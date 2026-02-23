@@ -1,0 +1,38 @@
+# OS and editor noise
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
+# Dependencies and build outputs
+node_modules/
+dist/
+build/
+coverage/
+
+# Runtime-local project state
+brain/_state/
+brain/_backups/
+brain/archive/
+
+# Local OpenClaw runtime cache/logs
+.openclaw/cache/
+.openclaw/logs/
+
+# Temporary local artifacts
+tmp_*.ps1
+tmp-*.ps1
+tmp_*.html
+tmp-*.html
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Vendored source mirror
+vendor/
+
+# Windows reserved file accidentally created
+NUL

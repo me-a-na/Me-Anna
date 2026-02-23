@@ -1,0 +1,11728 @@
+import fs from "node:fs/promises";
+import fsSync from "node:fs";
+import { createHash } from "node:crypto";
+import { spawn } from "node:child_process";
+import path from "node:path";
+
+type BrainAutoRecallConfig = {
+  allowedProviders?: string[];
+  minScore?: number;
+  maxResults?: number;
+  maxChars?: number;
+
+  // Indexing (lexical + graph)
+  indexReconcileMinutes?: number;
+  indexMaxDirtyPerRun?: number;
+  indexFileLimit?: number;
+  lexicalMaxCandidates?: number;
+  lexicalMaxReads?: number;
+
+  // Graph expansion
+  graphEnabled?: boolean;
+  graphHops?: number;
+  graphMaxNodes?: number;
+  graphExpandChildrenOnExplain?: boolean;
+
+  // Observability
+  runLogEnabled?: boolean;
+  runLogRotateBytes?: number;
+
+  promoteAfterHits?: number;
+  gcIntervalMinutes?: number;
+  autoCaptureEnabled?: boolean;
+  autoCaptureMaxPerRun?: number;
+  autoCaptureTtlDays?: number;
+  autoCaptureMaxPromptChars?: number;
+
+  // Safety: avoid self-cutoff during active runs.
+  blockGatewayLifecycleUnlessExplicit?: boolean;
+
+  // Tier-1 learning loop (error signatures -> policy)
+  errorLearningEnabled?: boolean;
+  errorSuggestAfter?: number;
+  errorPreflightAfter?: number;
+  errorEnforceAfter?: number;
+  errorStateMaxEntries?: number;
+  errorPolicyContextMax?: number;
+
+  // Phase-7 ingestion (map/reduce operational lessons)
+  ingestionEnabled?: boolean;
+  ingestionMapMaxPerRun?: number;
+  ingestionReduceMaxPerRun?: number;
+  ingestionPromotionMaxPerRun?: number;
+  ingestionBacklogMax?: number;
+  ingestionPromotionConfidenceMin?: number;
+
+  // Phase-8 policy tuning (shadow -> canary -> active + rollback)
+  autoTuneEnabled?: boolean;
+  autoTuneWindowRuns?: number;
+  autoTuneMinEvidence?: number;
+  autoTuneStep?: number;
+  autoTuneCanaryPercent?: number;
+  autoTuneShadowToCanaryRuns?: number;
+  autoTuneCanaryToActiveRuns?: number;
+  autoTuneRollbackErrorRateDelta?: number;
+  autoTuneRollbackUnmatchedRateDelta?: number;
+  autoTuneRollbackFlapRateDelta?: number;
+  autoTuneRollbackCooldownMinutes?: number;
+  autoTuneMinConfidence?: number;
+  autoTuneRollbackCreditDelta?: number;
+  autoTuneCreditSuccessWeight?: number;
+  autoTuneCreditFailureWeight?: number;
+  autoTuneCreditBlockedWeight?: number;
+  autoTuneCreditUnmatchedPenalty?: number;
+  autoTuneCreditFlapPenaltyWeight?: number;
+  autoTuneCreditTransitionPenaltyWeight?: number;
+  autoTuneCreditInhibitoryBias?: number;
+
+  // Tier-3 neuron-like memory (Hebbian co-access graph)
+  hebbianEnabled?: boolean;
+  hebbianWindow?: number;
+  hebbianHops?: number;
+  hebbianMaxNodes?: number;
+  hebbianNodeMax?: number;
+  hebbianDecayHalfLifeDays?: number;
+  hebbianBoost?: number;
+
+  // Tier-3 structural semantics graph (import/symbol/call-aware edges)
+  structuralEnabled?: boolean;
+  structuralUseTreeSitter?: boolean;
+  structuralHops?: number;
+  structuralMaxNodes?: number;
+  structuralUpdateMaxFiles?: number;
+  structuralNodeMax?: number;
+  structuralDecayHalfLifeDays?: number;
+  structuralShortDecayHalfLifeDays?: number;
+  structuralLongDecayHalfLifeDays?: number;
+  structuralDecayBlendLongWeight?: number;
+  structuralHubGamma?: number;
+  structuralHubPenaltyMin?: number;
+  structuralHubDominanceDegreeThreshold?: number;
+  structuralBoost?: number;
+
+  // Tier-2 continuity (canonical session buckets + rolling summary)
+  continuityEnabled?: boolean;
+  continuityWindowRuns?: number;
+  continuityPathMax?: number;
+  continuitySignatureMax?: number;
+  continuityInjectMaxLines?: number;
+  continuityFreshHalfLifeDays?: number;
+  continuityEpisodeMax?: number;
+  continuityTransitionMax?: number;
+  continuitySessionTtlDays?: number;
+
+  // SQLite shadow read-path canary (Tier-2/3 migration)
+  sqliteReadCanaryEnabled?: boolean;
+  sqliteReadCanaryPercent?: number;
+  sqliteReadFallbackOnZero?: boolean;
+  sqliteReadFallbackMinOverlap?: number;
+  sqliteReadFallbackMaxRankDrift?: number;
+  sqliteReadFallbackMaxMissingCritical?: number;
+
+  // SQLite shadow continuity read-path canary (Tier-2 migration)
+  continuitySqliteReadCanaryEnabled?: boolean;
+  continuitySqliteReadCanaryPercent?: number;
+  continuitySqliteReadFallbackOnZero?: boolean;
+  continuitySqliteReadFallbackMinOverlap?: number;
+  continuitySqliteReadFallbackMaxRunCountDrift?: number;
+  continuitySqliteReadFallbackMaxMissingCritical?: number;
+};
+
+type MemoryHit = {
+  hits: number;
+  firstAccessedAt: string;
+  lastAccessedAt: string;
+  promotedAt?: string;
+  promotedTo?: string;
+  archivedAt?: string;
+  archivedTo?: string;
+};
+
+type HitsState = {
+  version: 1;
+  updatedAt: string;
+  entries: Record<string, MemoryHit>;
+  gc?: { lastRunAt?: string };
+};
+
+type SearchResult = {
+  path: string;
+  startLine?: number;
+  endLine?: number;
+  score?: number;
+  snippet?: string;
+  source?: string;
+};
+
+type RunLogDraft = {
+  startedAt: string;
+  promptHash: string;
+  promptPreview: string;
+  wantsDepth: boolean;
+  provider?: string;
+  config: {
+    minScore: number;
+    maxResults: number;
+    maxChars: number;
+    graphEnabled: boolean;
+    graphHops: number;
+    graphMaxNodes: number;
+  };
+  index?: {
+    changed: boolean;
+    tookMs: number;
+    reconciled: boolean;
+    dirtyProcessed: number;
+    dirtyRemaining: number;
+  };
+  recall: {
+    vectorCount: number;
+    lexicalCount: number;
+    graphCount: number;
+    hebbianCount: number;
+    structuralCount: number;
+    structuralGraphSeedCount?: number;
+    structuralQuerySeedCount?: number;
+    structuralSeedCount?: number;
+    structuralCandidateCount?: number;
+    structuralOutgoingHopCount?: number;
+    structuralIncomingHopCount?: number;
+    structuralDroppedAsSeedCount?: number;
+    structuralDroppedMissingCount?: number;
+    structuralZeroReason?: string;
+    structuralSqliteShadowCompared?: boolean;
+    structuralSqliteShadowTopK?: number;
+    structuralSqliteShadowOverlap?: number;
+    structuralSqliteShadowRankDrift?: number;
+    structuralSqliteShadowMissingCriticalCount?: number;
+    structuralSqliteShadowJsonCount?: number;
+    structuralSqliteShadowSqliteCount?: number;
+    structuralSqliteShadowError?: string;
+    structuralReadMode?: string;
+    structuralReadFallbackReason?: string;
+    structuralReadCanarySelected?: boolean;
+    structuralReadForceFallback?: boolean;
+    structuralReadCanaryPercent?: number;
+    structuralReadCanaryBucket?: number;
+    structuralReadFallbackMinOverlap?: number;
+    structuralReadFallbackMaxRankDrift?: number;
+    structuralReadFallbackMaxMissingCritical?: number;
+    structuralJsonExpandMs?: number;
+    structuralSqliteExpandMs?: number;
+    structuralHubTopKRatio?: number;
+    structuralHubTop3Hits?: number;
+    structuralHubPenaltyAppliedAvg?: number;
+    structuralHubDominanceThreshold?: number;
+    structuralHubDegreeMedian?: number;
+    structuralHubGamma?: number;
+    structuralHubPenaltyMin?: number;
+    structuralShortHalfLifeDays?: number;
+    structuralLongHalfLifeDays?: number;
+    structuralDecayBlendLongWeight?: number;
+    injectedCount: number;
+    injectedPaths: string[];
+  };
+  continuity?: {
+    canonicalSessionKey: string;
+    injectedLineCount: number;
+    runCount: number;
+    readCanaryEnabled?: boolean;
+    readMode?: string;
+    readFallbackReason?: string;
+    readCanarySelected?: boolean;
+    readForceFallback?: boolean;
+    readCanaryPercent?: number;
+    readCanaryBucket?: number;
+    sqliteShadowCompared?: boolean;
+    sqliteShadowOverlap?: number;
+    sqliteShadowRunCountDrift?: number;
+    sqliteShadowMissingCriticalCount?: number;
+    sqliteShadowJsonLineCount?: number;
+    sqliteShadowSqliteLineCount?: number;
+    sqliteShadowError?: string;
+    readFallbackMinOverlap?: number;
+    readFallbackMaxRunCountDrift?: number;
+    readFallbackMaxMissingCritical?: number;
+  };
+};
+
+type PolicyLevel = "observe" | "suggest" | "preflight" | "enforce";
+
+type SignatureAction = "none" | "preflight_binary" | "block";
+
+type SignatureOutcome = "failure" | "blocked" | "success";
+
+type SignatureCaptureSource = "before_tool_call" | "after_tool_call" | "tool_result_persist";
+
+type SignatureEvent = {
+  signature: string;
+  toolName: string;
+  category: string;
+  title: string;
+  fixHint: string;
+  action: SignatureAction;
+  sample?: string;
+  outcome: SignatureOutcome;
+  captureSource?: SignatureCaptureSource;
+  sessionKey: string;
+  at: string;
+};
+
+type ToolCallIntent = {
+  toolName: string;
+  params: Record<string, unknown>;
+  queuedAtMs: number;
+};
+
+type ToolResultCaptureStats = {
+  matchedIntents: number;
+  unmatchedResults: number;
+  dedupeSkipped: number;
+  persistedResults: number;
+  persistedFailures: number;
+  persistedFailureEvents: number;
+};
+
+type SignatureStats = {
+  firstSeenAt: string;
+  lastSeenAt: string;
+  totalHits: number;
+  failureHits: number;
+  blockedHits: number;
+  successHits: number;
+  consecutiveFailures: number;
+  consecutiveSuccesses: number;
+  uniqueSessionKeys: string[];
+};
+
+type SignaturePolicyState = {
+  version: 1;
+  level: PolicyLevel;
+  confidence: number;
+  promotedAt?: string;
+  demotedAt?: string;
+  lastTransitionAt?: string;
+  holdUntil?: string;
+  cooldownUntil?: string;
+};
+
+type PolicyTransitionKind = "promote" | "demote" | "hold";
+
+type PolicyTransition = {
+  id?: string;
+  signature: string;
+  sessionKey: string;
+  toolName: string;
+  category: string;
+  action: SignatureAction;
+  fromLevel: PolicyLevel;
+  toLevel: PolicyLevel;
+  kind: PolicyTransitionKind;
+  reason: string;
+  confidence: number;
+  at: string;
+  holdUntil?: string;
+  cooldownUntil?: string;
+  lagMsSincePromote?: number;
+};
+
+type SignatureEntry = {
+  signature: string;
+  toolName: string;
+  category: string;
+  title: string;
+  fixHint: string;
+  action: SignatureAction;
+  policyLevel: PolicyLevel;
+  policyReason?: string;
+  policy?: SignaturePolicyState;
+  sample?: string;
+  stats: SignatureStats;
+  updatedAt: string;
+};
+
+type SignatureStateV1 = {
+  version: 1;
+  updatedAt: string;
+  entries: Record<string, SignatureEntry>;
+};
+
+type IngestionCursorStateV1 = {
+  version: 1;
+  updatedAt: string;
+  runsByFile: Record<string, number>;
+  errorEventsLine: number;
+  scratchLessonHashes: Record<string, string>;
+  episodesMapLine: number;
+  episodesReduceLine: number;
+  lastReduceFingerprintBySignature: Record<string, string>;
+};
+
+type MappedEpisodeV1 = {
+  version: 1;
+  id: string;
+  at: string;
+  source: "run_log" | "error_event" | "scratch_lesson";
+  sourceRef: string;
+  occurredAt: string;
+  signature: string;
+  toolName: string;
+  category: string;
+  outcome: SignatureOutcome | "unknown";
+  captureSource: SignatureCaptureSource | "unknown";
+  transitionKind?: PolicyTransitionKind;
+  transitionFrom?: PolicyLevel;
+  transitionTo?: PolicyLevel;
+  sessionKey: string;
+  promptPreview?: string;
+  signal: string;
+  fixHint?: string;
+};
+
+type ReducedEpisodeV1 = {
+  version: 1;
+  id: string;
+  at: string;
+  signature: string;
+  title: string;
+  lesson: string;
+  confidence: number;
+  evidenceCount: number;
+  failureCount: number;
+  blockedCount: number;
+  successCount: number;
+  promoteCount: number;
+  demoteCount: number;
+  holdCount: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  sampleSignals: string[];
+  sourceEpisodeIds: string[];
+  sourceRefs: string[];
+  fingerprint: string;
+};
+
+type LessonFingerprintStateV1 = {
+  version: 1;
+  updatedAt: string;
+  fingerprints: Record<string, { promotedAt: string; relPath: string; signature: string }>;
+};
+
+type IngestionSummary = {
+  enabled: boolean;
+  mapProcessed: number;
+  mapBacklog: number;
+  mapBudgetHit: boolean;
+  reduceProcessed: number;
+  reduceProduced: number;
+  reduceDeduped: number;
+  reduceBacklog: number;
+  reduceBudgetHit: boolean;
+  promoteScanned: number;
+  promoted: number;
+  promoteSkippedLowConfidence: number;
+  promoteSkippedDuplicate: number;
+  promoteBacklog: number;
+  promoteBudgetHit: boolean;
+  linkedEpisodeIds: string[];
+};
+
+type AutoTuneStage = "shadow" | "canary" | "active";
+
+type AutoTuneVariant = "control" | "canary" | "active";
+
+type AutoTuneRunPoint = {
+  at: string;
+  sessionKey: string;
+  variant: AutoTuneVariant;
+  negativeEvents: number;
+  blockedEvents: number;
+  failureEvents: number;
+  successEvents: number;
+  unmatchedResults: number;
+  flapRate: number;
+  transitionRate: number;
+  creditContractVersion: number;
+  successCredit: number;
+  inhibitoryCredit: number;
+  netCredit: number;
+};
+
+type AutoTuneCreditContract = {
+  version: number;
+  successWeight: number;
+  failureWeight: number;
+  blockedWeight: number;
+  unmatchedPenalty: number;
+  flapPenaltyWeight: number;
+  transitionPenaltyWeight: number;
+  inhibitoryBias: number;
+};
+
+type PolicyTunerRecommendation = {
+  thresholds: SignatureThresholds;
+  confidence: number;
+  reason: string;
+  basedOnRuns: number;
+  generatedAt: string;
+};
+
+type PolicyTunerKpiState = {
+  totalNegativeEvents: number;
+  recurrentNegativeEvents: number;
+  interventions: number;
+  interventionsResolved: number;
+  preventedRepeats: number;
+  estimatedTokenSavings: number;
+  seenNegativeAt: Record<string, string>;
+  pendingInterventions: Record<string, number>;
+};
+
+type PolicyTunerStateV1 = {
+  version: 1;
+  updatedAt: string;
+  stage: AutoTuneStage;
+  baselineThresholds: SignatureThresholds;
+  candidateThresholds: SignatureThresholds;
+  activeThresholds: SignatureThresholds;
+  canaryPercent: number;
+  history: AutoTuneRunPoint[];
+  recommendation?: PolicyTunerRecommendation;
+  rollbackCooldownUntil?: string;
+  lastDecision?: string;
+  lastDecisionAt?: string;
+  kpi: PolicyTunerKpiState;
+};
+
+type PolicyTunerJournalEntry = {
+  at: string;
+  kind: "recommendation" | "stage_change" | "rollback" | "snapshot";
+  stageBefore: AutoTuneStage;
+  stageAfter: AutoTuneStage;
+  variant: AutoTuneVariant;
+  decision: string;
+  reason: string;
+  baselineThresholds: SignatureThresholds;
+  candidateThresholds: SignatureThresholds;
+  activeThresholds: SignatureThresholds;
+  metrics: {
+    negativeEvents: number;
+    blockedEvents: number;
+    failureEvents: number;
+    successEvents: number;
+    unmatchedResults: number;
+    flapRate: number;
+    transitionRate: number;
+    successCredit: number;
+    inhibitoryCredit: number;
+    netCredit: number;
+  };
+};
+
+type SessionPolicyTuneContext = {
+  stage: AutoTuneStage;
+  variant: AutoTuneVariant;
+  appliedThresholds: SignatureThresholds;
+  baselineThresholds: SignatureThresholds;
+  recommendationConfidence?: number;
+  recommendationReason?: string;
+};
+
+type PolicyTunerSummary = {
+  enabled: boolean;
+  stageBefore: AutoTuneStage;
+  stageAfter: AutoTuneStage;
+  variant: AutoTuneVariant;
+  decision: string;
+  rollbackTriggered: boolean;
+  cooldownUntil?: string;
+  baselineThresholds: SignatureThresholds;
+  appliedThresholds: SignatureThresholds;
+  candidateThresholds: SignatureThresholds;
+  activeThresholds: SignatureThresholds;
+  recommendation?: PolicyTunerRecommendation;
+  windowRuns: number;
+  canaryRuns: number;
+  controlRuns: number;
+  creditContractVersion: number;
+  creditContract: AutoTuneCreditContract;
+  shadowCreditRuns: number;
+  shadowSuccessCreditWindow: number;
+  shadowInhibitoryCreditWindow: number;
+  shadowNetCreditWindow: number;
+  canarySuccessCreditWindow: number;
+  canaryInhibitoryCreditWindow: number;
+  canaryNetCreditWindow: number;
+  controlSuccessCreditWindow: number;
+  controlInhibitoryCreditWindow: number;
+  controlNetCreditWindow: number;
+  recurrenceRate: number;
+  preventedRepeatRatio: number;
+  interventionPrecision: number;
+  tokenSavingsEstimate: number;
+  negativeEventsThisRun: number;
+  blockedEventsThisRun: number;
+  failureEventsThisRun: number;
+  successEventsThisRun: number;
+  successCreditThisRun: number;
+  inhibitoryCreditThisRun: number;
+  netCreditThisRun: number;
+  unmatchedResultsThisRun: number;
+  flapRateThisRun: number;
+  transitionRateThisRun: number;
+};
+
+type HebbianEdgeEntry = {
+  weight: number;
+  count: number;
+  lastSeenAt: string;
+};
+
+type HebbianNodeEntry = {
+  hits: number;
+  lastSeenAt: string;
+};
+
+type HebbianStateV1 = {
+  version: 1;
+  updatedAt: string;
+  nodes: Record<string, HebbianNodeEntry>;
+  edgesByFrom: Record<string, Record<string, HebbianEdgeEntry>>;
+};
+
+type HebbianUpdateSummary = {
+  enabled: boolean;
+  accessCount: number;
+  uniquePaths: number;
+  pairsReinforced: number;
+  nodeCount: number;
+  edgeCount: number;
+};
+
+type StructuralEdgeKind = "import" | "symbol" | "call";
+
+type StructuralEdgeEntry = {
+  kind: StructuralEdgeKind;
+  weight: number;
+  shortWeight?: number;
+  longWeight?: number;
+  count: number;
+  lastSeenAt: string;
+};
+
+type StructuralNodeEntry = {
+  hits: number;
+  lastSeenAt: string;
+  lang?: string;
+};
+
+type StructuralStateV1 = {
+  version: 1;
+  updatedAt: string;
+  nodes: Record<string, StructuralNodeEntry>;
+  edgesByFrom: Record<string, Record<string, StructuralEdgeEntry>>;
+};
+
+type StructuralLink = {
+  to: string;
+  kind: StructuralEdgeKind;
+  weight: number;
+};
+
+type StructuralUpdateSummary = {
+  enabled: boolean;
+  accessCount: number;
+  uniquePaths: number;
+  parsedFiles: number;
+  edgesReinforced: number;
+  nodeCount: number;
+  edgeCount: number;
+  treeSitterUsed: boolean;
+  treeSitterAvailable: boolean;
+};
+
+type StructuralRecallDiagnostics = {
+  seedCount: number;
+  candidateCount: number;
+  outgoingHopCount: number;
+  incomingHopCount: number;
+  droppedAsSeedCount: number;
+  droppedZeroScoreCount: number;
+  hubTopKRatio: number;
+  hubTop3Hits: number;
+  hubPenaltyAppliedAvg: number;
+  hubDominanceThreshold: number;
+  hubDegreeMedian: number;
+  hubGamma: number;
+  hubPenaltyMin: number;
+  zeroReason: string;
+};
+
+type StructuralExpandResult = {
+  results: SearchResult[];
+  diagnostics: StructuralRecallDiagnostics;
+};
+
+type StructuralShadowParityMetrics = {
+  compared: boolean;
+  topK: number;
+  overlap: number;
+  rankDrift: number;
+  missingCriticalCount: number;
+  jsonCount: number;
+  sqliteCount: number;
+  error?: string;
+};
+
+type ContinuityShadowParityMetrics = {
+  compared: boolean;
+  overlap: number;
+  runCountDrift: number;
+  missingCriticalCount: number;
+  jsonLineCount: number;
+  sqliteLineCount: number;
+  error?: string;
+};
+
+type SqliteShadowSectionSummary = {
+  attempted: boolean;
+  synced: boolean;
+  parity: boolean;
+  jsonPrimaryCount: number;
+  sqlitePrimaryCount: number;
+  jsonSecondaryCount: number;
+  sqliteSecondaryCount: number;
+  error?: string;
+};
+
+type SqliteShadowParityStateV1 = {
+  version: 1;
+  updatedAt: string;
+  dbRelPath: string;
+  sqliteAvailable: boolean;
+  structural: SqliteShadowSectionSummary;
+  continuity: SqliteShadowSectionSummary;
+};
+
+type ContinuityStatItem = {
+  value: string;
+  count: number;
+  lastSeenAt: string;
+};
+
+type SessionContinuityEntry = {
+  canonicalSessionKey: string;
+  updatedAt: string;
+  lastSeenAt: string;
+  runCount: number;
+  recentPromptPreviews: string[];
+  recentInjectedPaths: string[];
+  recentTouchedPaths: string[];
+  recentSignatures: string[];
+  recentEpisodeRefs: string[];
+  recentTransitionRefs: string[];
+  recentEpisodeIds: string[];
+  recentTransitionIds: string[];
+  promptStats?: ContinuityStatItem[];
+  touchedPathStats?: ContinuityStatItem[];
+  injectedPathStats?: ContinuityStatItem[];
+  signatureStats?: ContinuityStatItem[];
+  lastTuneStage?: AutoTuneStage;
+  lastTuneVariant?: AutoTuneVariant;
+};
+
+type SessionContinuityStateV1 = {
+  version: 1;
+  updatedAt: string;
+  sessions: Record<string, SessionContinuityEntry>;
+};
+
+type SessionContinuitySummary = {
+  enabled: boolean;
+  canonicalSessionKey: string;
+  injectedLineCount: number;
+  runCount: number;
+  episodeRefsCount: number;
+  transitionRefsCount: number;
+  episodeIdsCount: number;
+  transitionIdsCount: number;
+};
+
+type SignatureThresholds = {
+  suggestAfter: number;
+  preflightAfter: number;
+  enforceAfter: number;
+};
+
+// If empty, auto-recall runs for all providers unless the user configures an allowlist.
+const DEFAULT_ALLOWED_PROVIDERS: string[] = [];
+const DEFAULT_MIN_SCORE = 0.35;
+const DEFAULT_MAX_RESULTS = 24;
+const DEFAULT_MAX_CHARS = 2500;
+const DEFAULT_PROMOTE_AFTER_HITS = 2;
+const DEFAULT_GC_INTERVAL_MINUTES = 30;
+const DEFAULT_SCRATCH_TTL_DAYS = 14;
+
+const DEFAULT_AUTOCAPTURE_ENABLED = true;
+const DEFAULT_AUTOCAPTURE_MAX_PER_RUN = 1;
+const DEFAULT_AUTOCAPTURE_TTL_DAYS = 14;
+const DEFAULT_AUTOCAPTURE_MAX_PROMPT_CHARS = 900;
+const DEFAULT_BLOCK_GATEWAY_LIFECYCLE_UNLESS_EXPLICIT = true;
+const GATEWAY_LIFECYCLE_APPROVAL_TTL_MS = 10 * 60_000;
+
+const DEFAULT_RUNLOG_ENABLED = true;
+const DEFAULT_RUNLOG_ROTATE_BYTES = 2_000_000;
+
+const DEFAULT_ERROR_LEARNING_ENABLED = true;
+const DEFAULT_ERROR_SUGGEST_AFTER = 1;
+const DEFAULT_ERROR_PREFLIGHT_AFTER = 2;
+const DEFAULT_ERROR_ENFORCE_AFTER = 4;
+const DEFAULT_ERROR_STATE_MAX_ENTRIES = 240;
+const DEFAULT_ERROR_POLICY_CONTEXT_MAX = 4;
+const DEFAULT_INGESTION_ENABLED = true;
+const DEFAULT_INGESTION_MAP_MAX_PER_RUN = 120;
+const DEFAULT_INGESTION_REDUCE_MAX_PER_RUN = 80;
+const DEFAULT_INGESTION_PROMOTION_MAX_PER_RUN = 2;
+const DEFAULT_INGESTION_BACKLOG_MAX = 400;
+const DEFAULT_INGESTION_PROMOTION_CONFIDENCE_MIN = 0.78;
+const DEFAULT_AUTOTUNE_ENABLED = true;
+const DEFAULT_AUTOTUNE_WINDOW_RUNS = 24;
+const DEFAULT_AUTOTUNE_MIN_EVIDENCE = 12;
+const DEFAULT_AUTOTUNE_STEP = 1;
+const DEFAULT_AUTOTUNE_CANARY_PERCENT = 20;
+const DEFAULT_AUTOTUNE_SHADOW_TO_CANARY_RUNS = 16;
+const DEFAULT_AUTOTUNE_CANARY_TO_ACTIVE_RUNS = 16;
+const DEFAULT_AUTOTUNE_ROLLBACK_ERROR_RATE_DELTA = 0.75;
+const DEFAULT_AUTOTUNE_ROLLBACK_UNMATCHED_RATE_DELTA = 0.12;
+const DEFAULT_AUTOTUNE_ROLLBACK_FLAP_RATE_DELTA = 0.2;
+const DEFAULT_AUTOTUNE_ROLLBACK_CREDIT_DELTA = 0.55;
+const DEFAULT_AUTOTUNE_ROLLBACK_COOLDOWN_MINUTES = 120;
+const DEFAULT_AUTOTUNE_MIN_CONFIDENCE = 0.62;
+const AUTOTUNE_CREDIT_CONTRACT_VERSION = 1;
+const DEFAULT_AUTOTUNE_CREDIT_SUCCESS_WEIGHT = 1;
+const DEFAULT_AUTOTUNE_CREDIT_FAILURE_WEIGHT = 1.2;
+const DEFAULT_AUTOTUNE_CREDIT_BLOCKED_WEIGHT = 0.55;
+const DEFAULT_AUTOTUNE_CREDIT_UNMATCHED_PENALTY = 0.65;
+const DEFAULT_AUTOTUNE_CREDIT_FLAP_PENALTY_WEIGHT = 0.9;
+const DEFAULT_AUTOTUNE_CREDIT_TRANSITION_PENALTY_WEIGHT = 0.35;
+const DEFAULT_AUTOTUNE_CREDIT_INHIBITORY_BIAS = 0;
+const POLICY_TUNER_HISTORY_MAX = 320;
+const POLICY_TUNER_SIGNATURE_TRACK_MAX = 400;
+const POLICY_TUNER_NEGATIVE_TTL_DAYS = 30;
+const TOKEN_SAVINGS_PER_PREVENTED_REPEAT = 260;
+const DEFAULT_HEBBIAN_ENABLED = true;
+const DEFAULT_HEBBIAN_WINDOW = 6;
+const DEFAULT_HEBBIAN_HOPS = 2;
+const DEFAULT_HEBBIAN_MAX_NODES = 24;
+const DEFAULT_HEBBIAN_NODE_MAX = 4000;
+const DEFAULT_HEBBIAN_DECAY_HALFLIFE_DAYS = 21;
+const DEFAULT_HEBBIAN_BOOST = 0.18;
+const DEFAULT_STRUCTURAL_ENABLED = true;
+const DEFAULT_STRUCTURAL_USE_TREE_SITTER = true;
+const DEFAULT_STRUCTURAL_HOPS = 2;
+const DEFAULT_STRUCTURAL_MAX_NODES = 24;
+const DEFAULT_STRUCTURAL_UPDATE_MAX_FILES = 28;
+const DEFAULT_STRUCTURAL_NODE_MAX = 5000;
+const DEFAULT_STRUCTURAL_DECAY_HALFLIFE_DAYS = 30;
+const DEFAULT_STRUCTURAL_SHORT_DECAY_HALFLIFE_DAYS = 5;
+const DEFAULT_STRUCTURAL_LONG_DECAY_HALFLIFE_DAYS = 60;
+const DEFAULT_STRUCTURAL_DECAY_BLEND_LONG_WEIGHT = 0.7;
+const DEFAULT_STRUCTURAL_HUB_GAMMA = 0.55;
+const DEFAULT_STRUCTURAL_HUB_PENALTY_MIN = 0.2;
+const DEFAULT_STRUCTURAL_HUB_DOMINANCE_DEGREE_THRESHOLD = 12;
+const DEFAULT_STRUCTURAL_BOOST = 0.14;
+const DEFAULT_CONTINUITY_ENABLED = true;
+const DEFAULT_CONTINUITY_WINDOW_RUNS = 10;
+const DEFAULT_CONTINUITY_PATH_MAX = 20;
+const DEFAULT_CONTINUITY_SIGNATURE_MAX = 8;
+const DEFAULT_CONTINUITY_INJECT_MAX_LINES = 7;
+const DEFAULT_CONTINUITY_FRESH_HALFLIFE_DAYS = 7;
+const DEFAULT_CONTINUITY_EPISODE_MAX = 8;
+const DEFAULT_CONTINUITY_TRANSITION_MAX = 8;
+const DEFAULT_CONTINUITY_SESSION_TTL_DAYS = 45;
+const TOOL_RESULT_FINGERPRINT_DEDUPE_WINDOW_MS = 2_500;
+const TOOL_RESULT_FINGERPRINT_CACHE_MAX = 500;
+
+const ERROR_SIGNATURES_REL = "brain/_state/error-signatures.json";
+const ERROR_EVENTS_REL = "brain/_state/error-events.jsonl";
+const ERROR_POLICY_TRANSITIONS_REL = "brain/_state/error-policy-transitions.jsonl";
+const INGEST_CURSORS_REL = "brain/_state/ingest-cursors.json";
+const EPISODES_MAP_REL = "brain/_state/episodes-map.jsonl";
+const EPISODES_REDUCE_REL = "brain/_state/episodes-reduce.jsonl";
+const LESSON_FINGERPRINTS_REL = "brain/_state/lesson-fingerprints.json";
+const POLICY_TUNER_REL = "brain/_state/policy-tuner.json";
+const POLICY_TUNER_JOURNAL_REL = "brain/_state/policy-tuner-journal.jsonl";
+const HEBBIAN_GRAPH_REL = "brain/_state/hebbian-graph.json";
+const STRUCTURAL_GRAPH_REL = "brain/_state/structural-graph.json";
+const SESSION_CONTINUITY_REL = "brain/_state/session-continuity.json";
+const SQLITE_SHADOW_DB_REL = "brain/_state/brain.db";
+const SQLITE_SHADOW_PARITY_REL = "brain/_state/sqlite-shadow-parity.json";
+const SQLITE_SHADOW_TIMEOUT_MS = 6_000;
+const DEFAULT_SQLITE_READ_CANARY_ENABLED = true;
+const DEFAULT_SQLITE_READ_CANARY_PERCENT = 100;
+const DEFAULT_SQLITE_READ_FALLBACK_ON_ZERO = true;
+const DEFAULT_SQLITE_READ_FALLBACK_MIN_OVERLAP = 0.8;
+const DEFAULT_SQLITE_READ_FALLBACK_MAX_RANK_DRIFT = 2;
+const DEFAULT_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL = 0;
+const DEFAULT_CONTINUITY_SQLITE_READ_CANARY_ENABLED = false;
+const DEFAULT_CONTINUITY_SQLITE_READ_CANARY_PERCENT = 0;
+const DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_ON_ZERO = true;
+const DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MIN_OVERLAP = 1;
+const DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_RUNCOUNT_DRIFT = 0;
+const DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL = 0;
+const MAX_SIGNATURE_SAMPLE_CHARS = 280;
+
+const STRUCTURAL_CODE_EXTS = new Set([
+  ".ts",
+  ".tsx",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".py",
+  ".go",
+  ".rs",
+  ".java",
+  ".kt",
+  ".swift",
+  ".c",
+  ".cc",
+  ".cpp",
+  ".h",
+  ".hpp",
+  ".cs",
+  ".php",
+  ".rb",
+  ".scala",
+  ".lua",
+  ".sh",
+  ".ps1",
+]);
+
+const POLICY_MIN_HOLD_MS: Record<PolicyLevel, number> = {
+  observe: 0,
+  suggest: 5 * 60_000,
+  preflight: 15 * 60_000,
+  enforce: 30 * 60_000,
+};
+
+const POLICY_TRANSITION_COOLDOWN_MS: Record<PolicyLevel, number> = {
+  observe: 2 * 60_000,
+  suggest: 5 * 60_000,
+  preflight: 10 * 60_000,
+  enforce: 20 * 60_000,
+};
+
+const POLICY_DEMOTE_SUCCESS_AFTER: Record<Exclude<PolicyLevel, "observe">, number> = {
+  suggest: 2,
+  preflight: 2,
+  enforce: 3,
+};
+
+const pendingScratchAccessBySession = new Map<string, Set<string>>();
+const pendingScratchWritesBySession = new Map<string, Set<string>>();
+const pendingSignatureEventsBySession = new Map<string, SignatureEvent[]>();
+const pendingPolicyTransitionsBySession = new Map<string, PolicyTransition[]>();
+const pendingToolIntentsBySession = new Map<string, ToolCallIntent[]>();
+const processedToolResultCallIdsBySession = new Map<string, Set<string>>();
+const processedToolResultFingerprintsBySession = new Map<string, Map<string, number>>();
+const toolResultCaptureStatsBySession = new Map<string, ToolResultCaptureStats>();
+const explicitRememberBySession = new Map<string, boolean>();
+const lastPromptBySession = new Map<string, string>();
+const pendingGatewayLifecycleApprovalBySession = new Map<string, number>();
+const activePolicyBySession = new Map<string, Record<string, SignatureEntry>>();
+const policyThresholdsBySession = new Map<string, SignatureThresholds>();
+const policyTuneContextBySession = new Map<string, SessionPolicyTuneContext>();
+const pendingPathAccessBySession = new Map<string, Array<{ path: string; atMs: number; source: string }>>();
+const continuityCanonicalBySession = new Map<string, string>();
+
+// Paths that changed outside the index reconciler (promotion, GC, etc.).
+// Applied on the next agent start.
+const pendingIndexDirtyGlobal = new Set<string>();
+
+const runLogDraftBySession = new Map<string, RunLogDraft>();
+const sqliteShadowSchemaReadyByDb = new Set<string>();
+const sqliteShadowParityByWorkspace = new Map<string, SqliteShadowParityStateV1>();
+const COMMAND_AVAILABILITY_CACHE_TTL_MS = 5 * 60_000;
+const commandAvailabilityCache = new Map<string, { available: boolean; checkedAtMs: number }>();
+const treeSitterRuntimeCache: {
+  checked: boolean;
+  parserCtor?: any;
+  languages: Map<string, any>;
+} = {
+  checked: false,
+  parserCtor: undefined,
+  languages: new Map<string, any>(),
+};
+
+function normalizeRelPath(value: unknown): string {
+  const raw = typeof value === "string" ? value.trim() : "";
+  return raw.replaceAll("\\", "/");
+}
+
+function normalizeSessionKey(value: unknown): string {
+  const raw = typeof value === "string" ? value.trim() : "";
+  return raw || "__no_session__";
+}
+
+function canonicalizeSessionKey(sessionKey: string, provider: string) {
+  if (sessionKey !== "__no_session__") {
+    return sessionKey;
+  }
+  const p = provider.trim().toLowerCase();
+  return p ? `anon:${p}` : "anon:default";
+}
+
+function compactUniqueTail(values: string[], max: number) {
+  const out: string[] = [];
+  for (const value of values) {
+    const v = typeof value === "string" ? value.trim() : "";
+    if (!v) {
+      continue;
+    }
+    const idx = out.indexOf(v);
+    if (idx >= 0) {
+      out.splice(idx, 1);
+    }
+    out.push(v);
+    if (out.length > max) {
+      out.splice(0, out.length - max);
+    }
+  }
+  return out;
+}
+
+function normalizeContinuityPromptPreview(value: string) {
+  const compact = value.replace(/\s+/g, " ").trim();
+  if (!compact) {
+    return "";
+  }
+  return compact.length <= 120 ? compact : `${compact.slice(0, 117)}...`;
+}
+
+function sanitizeContinuityValue(value: unknown, maxChars: number) {
+  const text = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  if (!text) {
+    return "";
+  }
+  return text.length <= maxChars ? text : `${text.slice(0, Math.max(1, maxChars - 3))}...`;
+}
+
+function continuityScore(item: ContinuityStatItem, nowMs: number, halfLifeMs: number) {
+  const lastMs = Date.parse(item.lastSeenAt);
+  const ageMs = Number.isFinite(lastMs) ? Math.max(0, nowMs - lastMs) : 0;
+  const recency = halfLifeMultiplier(ageMs, halfLifeMs);
+  const freq = Math.log2(2 + Math.max(0, item.count));
+  return recency * freq;
+}
+
+function normalizeContinuityStats(
+  stats: ContinuityStatItem[] | undefined,
+  fallbackValues: string[],
+  fallbackAt: string,
+  max: number,
+  maxChars: number,
+) {
+  const out = new Map<string, ContinuityStatItem>();
+
+  const safeMax = Math.max(1, max);
+  for (const raw of Array.isArray(stats) ? stats : []) {
+    if (!raw || typeof raw !== "object") {
+      continue;
+    }
+    const value = sanitizeContinuityValue((raw as any).value, maxChars);
+    if (!value) {
+      continue;
+    }
+    const count = clampInt((raw as any).count, 1, 100_000, 1);
+    const lastSeenAt =
+      typeof (raw as any).lastSeenAt === "string" && (raw as any).lastSeenAt.trim() ? (raw as any).lastSeenAt : fallbackAt;
+    const existing = out.get(value);
+    if (!existing) {
+      out.set(value, { value, count, lastSeenAt });
+      continue;
+    }
+    const existingMs = Date.parse(existing.lastSeenAt);
+    const nextMs = Date.parse(lastSeenAt);
+    out.set(value, {
+      value,
+      count: Math.max(existing.count, count),
+      lastSeenAt: Number.isFinite(nextMs) && (!Number.isFinite(existingMs) || nextMs > existingMs) ? lastSeenAt : existing.lastSeenAt,
+    });
+  }
+
+  for (const raw of fallbackValues) {
+    const value = sanitizeContinuityValue(raw, maxChars);
+    if (!value || out.has(value)) {
+      continue;
+    }
+    out.set(value, { value, count: 1, lastSeenAt: fallbackAt });
+  }
+
+  return Array.from(out.values())
+    .sort((a, b) => {
+      const am = Date.parse(a.lastSeenAt);
+      const bm = Date.parse(b.lastSeenAt);
+      if (Number.isFinite(am) && Number.isFinite(bm) && bm !== am) {
+        return bm - am;
+      }
+      if (b.count !== a.count) {
+        return b.count - a.count;
+      }
+      return a.value.localeCompare(b.value);
+    })
+    .slice(0, safeMax);
+}
+
+function mergeContinuityStats(params: {
+  prevStats: ContinuityStatItem[] | undefined;
+  fallbackValues: string[];
+  appendedValues: string[];
+  at: string;
+  max: number;
+  maxChars: number;
+  halfLifeDays: number;
+}) {
+  if (params.max <= 0) {
+    return [] as ContinuityStatItem[];
+  }
+  const normalized = normalizeContinuityStats(params.prevStats, params.fallbackValues, params.at, params.max * 3, params.maxChars);
+  const map = new Map<string, ContinuityStatItem>(normalized.map((x) => [x.value, { ...x }]));
+  for (const raw of params.appendedValues) {
+    const value = sanitizeContinuityValue(raw, params.maxChars);
+    if (!value) {
+      continue;
+    }
+    const existing = map.get(value);
+    if (existing) {
+      existing.count = clampInt(existing.count + 1, 1, 1_000_000, existing.count);
+      existing.lastSeenAt = params.at;
+      map.set(value, existing);
+    } else {
+      map.set(value, { value, count: 1, lastSeenAt: params.at });
+    }
+  }
+
+  const halfLifeMs = clampInt(params.halfLifeDays, 1, 365, DEFAULT_CONTINUITY_FRESH_HALFLIFE_DAYS) * 24 * 60 * 60 * 1000;
+  const nowMs = Date.parse(params.at);
+  return Array.from(map.values())
+    .sort((a, b) => {
+      const bs = continuityScore(b, nowMs, halfLifeMs);
+      const as = continuityScore(a, nowMs, halfLifeMs);
+      if (bs !== as) {
+        return bs - as;
+      }
+      return a.value.localeCompare(b.value);
+    })
+    .slice(0, Math.max(1, params.max));
+}
+
+function selectContinuityValues(
+  stats: ContinuityStatItem[] | undefined,
+  fallbackValues: string[],
+  maxTake: number,
+  halfLifeDays: number,
+  fallbackAt: string,
+  maxChars: number,
+) {
+  if (maxTake <= 0) {
+    return [] as string[];
+  }
+  const normalized = normalizeContinuityStats(stats, fallbackValues, fallbackAt, Math.max(1, maxTake * 3), maxChars);
+  const halfLifeMs = clampInt(halfLifeDays, 1, 365, DEFAULT_CONTINUITY_FRESH_HALFLIFE_DAYS) * 24 * 60 * 60 * 1000;
+  const nowMs = Date.now();
+  return normalized
+    .sort((a, b) => {
+      const bs = continuityScore(b, nowMs, halfLifeMs);
+      const as = continuityScore(a, nowMs, halfLifeMs);
+      if (bs !== as) {
+        return bs - as;
+      }
+      return a.value.localeCompare(b.value);
+    })
+    .slice(0, Math.max(0, maxTake))
+    .map((x) => x.value);
+}
+
+function continuityEpisodeRef(event: SignatureEvent) {
+  const outcome = event.outcome || "unknown";
+  const source = event.captureSource || "unknown";
+  return sanitizeContinuityValue(`${event.signature} (${outcome}, ${source})`, 140);
+}
+
+function continuityTransitionRef(tr: PolicyTransition) {
+  const from = tr.fromLevel || "observe";
+  const to = tr.toLevel || "observe";
+  const kind = tr.kind || "hold";
+  return sanitizeContinuityValue(`${tr.signature} (${kind}: ${from}->${to})`, 140);
+}
+
+function policyTransitionStableId(tr: PolicyTransition) {
+  const base = [
+    tr.signature || "",
+    tr.sessionKey || "",
+    tr.toolName || "",
+    tr.kind || "",
+    tr.fromLevel || "",
+    tr.toLevel || "",
+    tr.at || "",
+    tr.reason || "",
+  ].join("|");
+  return createHash("sha1").update(base).digest("hex").slice(0, 16);
+}
+
+function defaultSessionContinuityState(): SessionContinuityStateV1 {
+  return {
+    version: 1,
+    updatedAt: nowIso(),
+    sessions: {},
+  };
+}
+
+async function loadSessionContinuityState(workspaceDir: string): Promise<SessionContinuityStateV1> {
+  const abs = toAbsPath(workspaceDir, SESSION_CONTINUITY_REL);
+  try {
+    const raw = await fs.readFile(abs, "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.version === 1 && typeof parsed.sessions === "object") {
+      return parsed as SessionContinuityStateV1;
+    }
+  } catch {
+    // ignore
+  }
+  return defaultSessionContinuityState();
+}
+
+async function writeSessionContinuityState(workspaceDir: string, state: SessionContinuityStateV1) {
+  const abs = toAbsPath(workspaceDir, SESSION_CONTINUITY_REL);
+  const next = {
+    ...state,
+    version: 1 as const,
+    updatedAt: nowIso(),
+  };
+  await atomicWriteJson(abs, next);
+  await shadowWriteSessionContinuityToSqlite(workspaceDir, next);
+}
+
+function formatSessionContinuityContext(entry: SessionContinuityEntry, injectMaxLines: number, freshHalfLifeDays: number) {
+  const fallbackAt = entry.updatedAt || entry.lastSeenAt || nowIso();
+  const recentPromptPreviews = Array.isArray(entry.recentPromptPreviews) ? entry.recentPromptPreviews : [];
+  const recentTouchedPaths = Array.isArray(entry.recentTouchedPaths) ? entry.recentTouchedPaths : [];
+  const recentInjectedPaths = Array.isArray(entry.recentInjectedPaths) ? entry.recentInjectedPaths : [];
+  const recentSignatures = Array.isArray(entry.recentSignatures) ? entry.recentSignatures : [];
+  const recentTransitionRefs = Array.isArray(entry.recentTransitionRefs) ? entry.recentTransitionRefs : [];
+  const recentEpisodeRefs = Array.isArray(entry.recentEpisodeRefs) ? entry.recentEpisodeRefs : [];
+  const prompts = selectContinuityValues(
+    entry.promptStats,
+    recentPromptPreviews,
+    2,
+    freshHalfLifeDays,
+    fallbackAt,
+    160,
+  );
+  const touchedPaths = selectContinuityValues(
+    entry.touchedPathStats,
+    recentTouchedPaths,
+    3,
+    freshHalfLifeDays,
+    fallbackAt,
+    180,
+  );
+  const injectedPaths = selectContinuityValues(
+    entry.injectedPathStats,
+    recentInjectedPaths,
+    3,
+    freshHalfLifeDays,
+    fallbackAt,
+    180,
+  );
+  const signatures = selectContinuityValues(
+    entry.signatureStats,
+    recentSignatures,
+    3,
+    freshHalfLifeDays,
+    fallbackAt,
+    180,
+  );
+
+  const lines: string[] = [];
+  if (prompts.length > 0) {
+    lines.push(`- Recent prompts: ${prompts.join(" | ")}`);
+  }
+  if (touchedPaths.length > 0) {
+    lines.push(`- Recent touched paths: ${touchedPaths.join(", ")}`);
+  }
+  if (injectedPaths.length > 0) {
+    lines.push(`- Frequent recall paths: ${injectedPaths.join(", ")}`);
+  }
+  if (signatures.length > 0) {
+    lines.push(`- Recent error signatures: ${signatures.join(", ")}`);
+  }
+  if (recentTransitionRefs.length > 0) {
+    lines.push(`- Recent policy transitions: ${recentTransitionRefs.slice(-2).join(" | ")}`);
+  }
+  if (recentEpisodeRefs.length > 0) {
+    lines.push(`- Recent operational episodes: ${recentEpisodeRefs.slice(-2).join(" | ")}`);
+  }
+  const bounded = lines.slice(0, Math.max(0, injectMaxLines));
+  if (bounded.length === 0) {
+    return { text: "", lineCount: 0, runCount: entry.runCount };
+  }
+  return {
+    text: ["Session Continuity (auto):", ...bounded].join("\n"),
+    lineCount: bounded.length,
+    runCount: entry.runCount,
+  };
+}
+
+function normalizeWorkspaceRelPath(workspaceDir: string, candidatePath: unknown): string {
+  const raw = typeof candidatePath === "string" ? candidatePath.trim() : "";
+  if (!raw) {
+    return "";
+  }
+
+  const wsAbs = path.resolve(workspaceDir).replaceAll("\\", "/").replace(/\/+/g, "/");
+  const rawNormalized = raw.replaceAll("\\", "/").replace(/\/+/g, "/");
+
+  let rel = rawNormalized;
+  const looksAbsolute = /^[a-zA-Z]:\//.test(rawNormalized) || rawNormalized.startsWith("/");
+  if (looksAbsolute) {
+    const resolved = path.resolve(raw).replaceAll("\\", "/").replace(/\/+/g, "/");
+    const wsLower = wsAbs.toLowerCase();
+    const resolvedLower = resolved.toLowerCase();
+    if (resolvedLower === wsLower) {
+      return "";
+    }
+    if (!resolvedLower.startsWith(`${wsLower}/`)) {
+      return "";
+    }
+    rel = resolved.slice(wsAbs.length + 1);
+  }
+
+  rel = normalizeRelPath(rel).replace(/^\.\//, "").replace(/^\/+/, "").trim();
+  if (!rel) {
+    return "";
+  }
+
+  const normalized = path.posix.normalize(rel);
+  if (!normalized || normalized === "." || normalized === ".." || normalized.startsWith("../")) {
+    return "";
+  }
+
+  return normalized;
+}
+
+function isHebbianPathTrackable(relPath: string) {
+  const p = normalizeRelPath(relPath).toLowerCase();
+  if (!p) {
+    return false;
+  }
+  if (p.startsWith("brain/_state/") || p.startsWith("brain/archive/") || p.startsWith(".git/")) {
+    return false;
+  }
+  if (p.includes("/.git/") || p.includes("/node_modules/") || p.includes("/__pycache__/")) {
+    return false;
+  }
+  return true;
+}
+
+function structuralLanguageFromPath(relPath: string) {
+  const ext = path.posix.extname(relPath).toLowerCase();
+  if (ext === ".ts" || ext === ".tsx") {
+    return "typescript";
+  }
+  if (ext === ".js" || ext === ".jsx" || ext === ".mjs" || ext === ".cjs") {
+    return "javascript";
+  }
+  if (ext === ".py") {
+    return "python";
+  }
+  if (ext === ".go") {
+    return "go";
+  }
+  if (ext === ".rs") {
+    return "rust";
+  }
+  if (ext === ".java") {
+    return "java";
+  }
+  if (ext === ".kt") {
+    return "kotlin";
+  }
+  if (ext === ".swift") {
+    return "swift";
+  }
+  return "generic";
+}
+
+function isStructuralPathTrackable(relPath: string) {
+  const p = normalizeRelPath(relPath).trim();
+  if (!isHebbianPathTrackable(p)) {
+    return false;
+  }
+  if (!p || p.startsWith("brain/")) {
+    return false;
+  }
+  const ext = path.posix.extname(p).toLowerCase();
+  return STRUCTURAL_CODE_EXTS.has(ext);
+}
+
+function queuePathAccess(sessionKey: string, workspaceDir: string, candidatePath: unknown, source: string) {
+  const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  const relPath = normalizeWorkspaceRelPath(workspaceDir, candidatePath);
+  if (!isHebbianPathTrackable(relPath)) {
+    return;
+  }
+  const list = pendingPathAccessBySession.get(key) ?? [];
+  list.push({
+    path: relPath,
+    atMs: Date.now(),
+    source: source.trim().toLowerCase() || "unknown",
+  });
+  if (list.length > 400) {
+    pendingPathAccessBySession.set(key, list.slice(list.length - 300));
+  } else {
+    pendingPathAccessBySession.set(key, list);
+  }
+}
+
+function consumePathAccesses(sessionKey: string) {
+  const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  const list = pendingPathAccessBySession.get(key) ?? [];
+  pendingPathAccessBySession.delete(key);
+  return list;
+}
+
+function isExplicitRememberPrompt(prompt: string) {
+  const p = prompt.toLowerCase();
+  if (!p) {
+    return false;
+  }
+  // User-intent keywords.
+  if (/(^|\b)(remember|save this|store this|make this permanent|this is the decision)(\b|$)/.test(p)) {
+    return true;
+  }
+  // Pre-compaction memory flush prompts should behave like an explicit remember.
+  if (p.includes("no_reply") && (p.includes("compaction") || p.includes("memory") || p.includes("brain/"))) {
+    return true;
+  }
+  return false;
+}
+
+function isGatewayLifecycleApprovalPrompt(prompt: string) {
+  const p = prompt.toLowerCase().trim();
+  if (!p) {
+    return false;
+  }
+  if (p.length > 120) {
+    return false;
+  }
+  return /\b(go ahead|proceed|do it|yes|yeah|ok|okay|continue)\b/.test(p);
+}
+
+function hasExplicitGatewayLifecycleIntent(prompt: string) {
+  const p = prompt.toLowerCase();
+  if (!p) {
+    return false;
+  }
+
+  if (!/\b(gateway|openclaw)\b/.test(p)) {
+    return false;
+  }
+
+  return /\b(restart|reopen|open|start|stop|close|run|launch|install|uninstall|reload|reconfigure|rebind|bind|port|model|tailscale|serve)\b/.test(
+    p,
+  );
+}
+
+function isPotentialGatewayLifecycleExecCommand(command: string) {
+  const c = command.toLowerCase();
+  if (!c) {
+    return false;
+  }
+
+  if (/\bopenclaw(\.cmd)?\s+gateway\s+(run|start|stop|restart|install|uninstall)\b/.test(c)) {
+    return true;
+  }
+
+  // Config/model changes can trigger gateway reloads.
+  if (/\bopenclaw(\.cmd)?\s+config\s+(set|patch|apply)\b/.test(c)) {
+    return true;
+  }
+
+  if (/\bopenclaw(\.cmd)?\s+models\s+set\b/.test(c)) {
+    return true;
+  }
+
+  // Process-level kills often target gateway/node listener.
+  if (/\b(stop-process|taskkill|kill)\b/.test(c) && /\b(openclaw|gateway|node|18789)\b/.test(c)) {
+    return true;
+  }
+
+  return false;
+}
+
+function resolvePathEntries() {
+  const envPath = typeof process.env.PATH === "string" && process.env.PATH.trim()
+    ? process.env.PATH
+    : typeof process.env.Path === "string"
+      ? process.env.Path
+      : "";
+  if (!envPath) {
+    return [] as string[];
+  }
+  return envPath
+    .split(path.delimiter)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+function executableCandidates(commandName: string) {
+  const base = commandName.trim();
+  if (!base) {
+    return [] as string[];
+  }
+  if (process.platform !== "win32") {
+    return [base];
+  }
+  if (/\.[A-Za-z0-9]+$/.test(base)) {
+    return [base];
+  }
+  const extRaw = typeof process.env.PATHEXT === "string" && process.env.PATHEXT.trim()
+    ? process.env.PATHEXT
+    : ".COM;.EXE;.BAT;.CMD";
+  const extList = extRaw
+    .split(";")
+    .map((e) => e.trim())
+    .filter(Boolean);
+  const out = new Set<string>([base]);
+  for (const ext of extList) {
+    out.add(`${base}${ext}`);
+    out.add(`${base}${ext.toLowerCase()}`);
+  }
+  return Array.from(out);
+}
+
+function isCommandAvailableOnPath(commandName: string) {
+  const dirs = resolvePathEntries();
+  if (dirs.length === 0) {
+    return false;
+  }
+  const candidates = executableCandidates(commandName);
+  if (candidates.length === 0) {
+    return false;
+  }
+  for (const dir of dirs) {
+    for (const candidate of candidates) {
+      try {
+        if (fsSync.existsSync(path.join(dir, candidate))) {
+          return true;
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+  return false;
+}
+
+function isCommandAvailableCached(commandName: string) {
+  const key = commandName.trim().toLowerCase();
+  if (!key) {
+    return false;
+  }
+  const now = Date.now();
+  const cached = commandAvailabilityCache.get(key);
+  if (cached && now - cached.checkedAtMs <= COMMAND_AVAILABILITY_CACHE_TTL_MS) {
+    return cached.available;
+  }
+  const available = isCommandAvailableOnPath(key);
+  commandAvailabilityCache.set(key, { available, checkedAtMs: now });
+  return available;
+}
+
+function sqliteStringLiteral(value: string) {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
+function sqliteNumberLiteral(value: unknown, fallback = 0) {
+  const n = typeof value === "number" ? value : Number.NaN;
+  if (!Number.isFinite(n)) {
+    return `${fallback}`;
+  }
+  return `${n}`;
+}
+
+function defaultSqliteShadowSectionSummary(): SqliteShadowSectionSummary {
+  return {
+    attempted: false,
+    synced: false,
+    parity: false,
+    jsonPrimaryCount: 0,
+    sqlitePrimaryCount: 0,
+    jsonSecondaryCount: 0,
+    sqliteSecondaryCount: 0,
+  };
+}
+
+function defaultSqliteShadowParityState(): SqliteShadowParityStateV1 {
+  return {
+    version: 1,
+    updatedAt: nowIso(),
+    dbRelPath: SQLITE_SHADOW_DB_REL,
+    sqliteAvailable: false,
+    structural: defaultSqliteShadowSectionSummary(),
+    continuity: defaultSqliteShadowSectionSummary(),
+  };
+}
+
+async function recordSqliteShadowParityPatch(
+  workspaceDir: string,
+  patch: Partial<Pick<SqliteShadowParityStateV1, "sqliteAvailable" | "structural" | "continuity">>,
+) {
+  const current = sqliteShadowParityByWorkspace.get(workspaceDir) ?? defaultSqliteShadowParityState();
+  const next: SqliteShadowParityStateV1 = {
+    ...current,
+    version: 1,
+    dbRelPath: SQLITE_SHADOW_DB_REL,
+    updatedAt: nowIso(),
+    sqliteAvailable: typeof patch.sqliteAvailable === "boolean" ? patch.sqliteAvailable : current.sqliteAvailable,
+    structural: patch.structural ? { ...current.structural, ...patch.structural } : current.structural,
+    continuity: patch.continuity ? { ...current.continuity, ...patch.continuity } : current.continuity,
+  };
+  sqliteShadowParityByWorkspace.set(workspaceDir, next);
+  const abs = toAbsPath(workspaceDir, SQLITE_SHADOW_PARITY_REL);
+  try {
+    await atomicWriteJson(abs, next);
+  } catch {
+    // Shadow parity telemetry must never block memory writes.
+  }
+}
+
+async function runSqliteCliScript(dbAbsPath: string, sqlScript: string) {
+  await fs.mkdir(path.dirname(dbAbsPath), { recursive: true });
+  return await new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
+    const child = spawn("sqlite3", ["-batch", dbAbsPath], {
+      windowsHide: true,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error("sqlite3 shadow write timed out"));
+    }, SQLITE_SHADOW_TIMEOUT_MS);
+
+    child.stdout.on("data", (chunk) => {
+      stdout += String(chunk);
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += String(chunk);
+    });
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code === 0) {
+        resolve({ stdout, stderr });
+        return;
+      }
+      reject(new Error(`sqlite3 exited ${code}: ${stderr.trim() || "unknown error"}`));
+    });
+
+    child.stdin.end(sqlScript.endsWith("\n") ? sqlScript : `${sqlScript}\n`);
+  });
+}
+
+function buildSqliteInsertStatements(table: string, columns: string[], rows: string[][], chunkSize = 220) {
+  if (rows.length === 0) {
+    return [] as string[];
+  }
+  const out: string[] = [];
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    const chunk = rows.slice(i, i + chunkSize);
+    const values = chunk.map((row) => `(${row.join(", ")})`).join(",\n");
+    out.push(`INSERT INTO ${table} (${columns.join(", ")}) VALUES\n${values};`);
+  }
+  return out;
+}
+
+function parseSqliteCountPair(stdout: string) {
+  const lines = stdout
+    .split(/\r?\n/g)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length === 0) {
+    return { primary: 0, secondary: 0 };
+  }
+  const line = lines[lines.length - 1] ?? "";
+  const [a, b] = line.split("|");
+  return {
+    primary: clampInt(Number(a), 0, 20_000_000, 0),
+    secondary: clampInt(Number(b), 0, 20_000_000, 0),
+  };
+}
+
+function parseSqliteJsonRows(stdout: string) {
+  const trimmed = stdout.trim();
+  if (!trimmed) {
+    return [] as Array<Record<string, unknown>>;
+  }
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((row) => row && typeof row === "object") as Array<Record<string, unknown>>;
+    }
+  } catch {
+    // ignore
+  }
+  return [] as Array<Record<string, unknown>>;
+}
+
+function defaultStructuralShadowParityMetrics(): StructuralShadowParityMetrics {
+  return {
+    compared: false,
+    topK: 0,
+    overlap: 0,
+    rankDrift: 0,
+    missingCriticalCount: 0,
+    jsonCount: 0,
+    sqliteCount: 0,
+  };
+}
+
+function defaultContinuityShadowParityMetrics(): ContinuityShadowParityMetrics {
+  return {
+    compared: false,
+    overlap: 0,
+    runCountDrift: 0,
+    missingCriticalCount: 0,
+    jsonLineCount: 0,
+    sqliteLineCount: 0,
+  };
+}
+
+function normalizeContinuityContextLines(text: string) {
+  return text
+    .split(/\r?\n/g)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && line !== "Session Continuity (auto):");
+}
+
+function compareContinuityContextParity(params: {
+  jsonContext: string;
+  sqliteContext: string;
+  jsonRunCount: number;
+  sqliteRunCount: number;
+}) {
+  const jsonLines = normalizeContinuityContextLines(params.jsonContext);
+  const sqliteLines = normalizeContinuityContextLines(params.sqliteContext);
+  const sqliteSet = new Set(sqliteLines);
+  const overlapCount = jsonLines.filter((line) => sqliteSet.has(line)).length;
+  const denominator = jsonLines.length === 0 && sqliteLines.length === 0 ? 1 : Math.max(1, Math.min(jsonLines.length, sqliteLines.length));
+  const critical = jsonLines.slice(0, Math.min(2, jsonLines.length));
+  const missingCriticalCount = critical.filter((line) => !sqliteSet.has(line)).length;
+  const runCountDrift = Math.abs(
+    clampInt(params.jsonRunCount, 0, 1_000_000, 0) - clampInt(params.sqliteRunCount, 0, 1_000_000, 0),
+  );
+  return {
+    compared: true,
+    overlap: Number((overlapCount / denominator).toFixed(4)),
+    runCountDrift,
+    missingCriticalCount,
+    jsonLineCount: jsonLines.length,
+    sqliteLineCount: sqliteLines.length,
+  } as ContinuityShadowParityMetrics;
+}
+
+function normalizeTopRecallPaths(results: SearchResult[], topK: number) {
+  const max = clampInt(topK, 1, 64, 10);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const r of results) {
+    const p = normalizeRelPath(r?.path).trim();
+    if (!p || seen.has(p)) {
+      continue;
+    }
+    seen.add(p);
+    out.push(p);
+    if (out.length >= max) {
+      break;
+    }
+  }
+  return out;
+}
+
+function compareStructuralRecallParity(jsonResults: SearchResult[], sqliteResults: SearchResult[], topK: number) {
+  const normalizedTopK = clampInt(topK, 1, 64, 10);
+  const jsonTop = normalizeTopRecallPaths(jsonResults, normalizedTopK);
+  const sqliteTop = normalizeTopRecallPaths(sqliteResults, normalizedTopK);
+
+  const sqliteRank = new Map<string, number>();
+  for (let i = 0; i < sqliteTop.length; i++) {
+    sqliteRank.set(sqliteTop[i]!, i);
+  }
+
+  let overlapCount = 0;
+  let driftTotal = 0;
+  let driftPairs = 0;
+  for (let i = 0; i < jsonTop.length; i++) {
+    const p = jsonTop[i]!;
+    const other = sqliteRank.get(p);
+    if (typeof other !== "number") {
+      continue;
+    }
+    overlapCount += 1;
+    driftTotal += Math.abs(i - other);
+    driftPairs += 1;
+  }
+
+  const denominator = Math.max(1, Math.min(normalizedTopK, jsonTop.length, sqliteTop.length));
+  const critical = jsonTop.slice(0, Math.min(3, jsonTop.length));
+  const missingCriticalCount = critical.filter((p) => !sqliteRank.has(p)).length;
+
+  return {
+    compared: true,
+    topK: normalizedTopK,
+    overlap: Number((overlapCount / denominator).toFixed(4)),
+    rankDrift: Number((driftPairs > 0 ? driftTotal / driftPairs : normalizedTopK).toFixed(4)),
+    missingCriticalCount,
+    jsonCount: jsonTop.length,
+    sqliteCount: sqliteTop.length,
+  } as StructuralShadowParityMetrics;
+}
+
+async function loadStructuralStateFromSqliteShadow(workspaceDir: string) {
+  if (!isCommandAvailableCached("sqlite3")) {
+    return null as StructuralStateV1 | null;
+  }
+
+  const dbAbsPath = toAbsPath(workspaceDir, SQLITE_SHADOW_DB_REL);
+  if (!fsSync.existsSync(dbAbsPath)) {
+    return null as StructuralStateV1 | null;
+  }
+
+  try {
+    const nodesOut = await runSqliteCliScript(
+      dbAbsPath,
+      [
+        ".mode json",
+        "SELECT path, hits, last_seen_at, lang FROM structural_nodes ORDER BY path;",
+      ].join("\n"),
+    );
+    const edgesOut = await runSqliteCliScript(
+      dbAbsPath,
+      [
+        ".mode json",
+        "SELECT src_path, dst_path, kind, weight, short_weight, long_weight, edge_count, last_seen_at FROM structural_edges ORDER BY src_path, dst_path, kind;",
+      ].join("\n"),
+    );
+
+    const nodesRows = parseSqliteJsonRows(nodesOut.stdout);
+    const edgesRows = parseSqliteJsonRows(edgesOut.stdout);
+
+    const state: StructuralStateV1 = {
+      version: 1,
+      updatedAt: nowIso(),
+      nodes: {},
+      edgesByFrom: {},
+    };
+
+    for (const row of nodesRows) {
+      const relPath = normalizeRelPath(typeof row.path === "string" ? row.path : "").trim();
+      if (!relPath || !isStructuralPathTrackable(relPath)) {
+        continue;
+      }
+      const hits = clampNumber(typeof row.hits === "number" ? row.hits : Number.NaN, 0, 1_000_000, 0);
+      const lastSeenAt =
+        typeof row.last_seen_at === "string" && row.last_seen_at.trim() ? row.last_seen_at : nowIso();
+      const lang = typeof row.lang === "string" && row.lang.trim() ? row.lang.trim() : undefined;
+      state.nodes[relPath] = { hits, lastSeenAt, lang };
+    }
+
+    for (const row of edgesRows) {
+      const from = normalizeRelPath(typeof row.src_path === "string" ? row.src_path : "").trim();
+      const to = normalizeRelPath(typeof row.dst_path === "string" ? row.dst_path : "").trim();
+      if (!from || !to || !isStructuralPathTrackable(from) || !isStructuralPathTrackable(to)) {
+        continue;
+      }
+      const kindRaw = typeof row.kind === "string" ? row.kind.trim() : "";
+      const kind: StructuralEdgeKind = kindRaw === "symbol" || kindRaw === "call" ? kindRaw : "import";
+      const weight = clampNumber(typeof row.weight === "number" ? row.weight : Number.NaN, 0, 1, 0);
+      const shortWeight = clampNumber(
+        typeof row.short_weight === "number" ? row.short_weight : weight,
+        0,
+        1,
+        weight,
+      );
+      const longWeight = clampNumber(
+        typeof row.long_weight === "number" ? row.long_weight : weight,
+        0,
+        1,
+        weight,
+      );
+      const count = clampInt(typeof row.edge_count === "number" ? row.edge_count : Number.NaN, 1, 1_000_000, 1);
+      const lastSeenAt =
+        typeof row.last_seen_at === "string" && row.last_seen_at.trim() ? row.last_seen_at : nowIso();
+
+      const bucket = state.edgesByFrom[from] ?? {};
+      bucket[to] = { kind, weight, shortWeight, longWeight, count, lastSeenAt };
+      state.edgesByFrom[from] = bucket;
+    }
+
+    return state;
+  } catch {
+    return null as StructuralStateV1 | null;
+  }
+}
+
+function parseSqliteJsonStringArray(value: unknown) {
+  if (typeof value !== "string" || !value.trim()) {
+    return [] as string[];
+  }
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .map((x) => (typeof x === "string" ? x.trim() : ""))
+        .filter(Boolean);
+    }
+  } catch {
+    // ignore
+  }
+  return [] as string[];
+}
+
+async function loadSessionContinuityEntryFromSqliteShadow(workspaceDir: string, canonicalSessionKey: string) {
+  if (!isCommandAvailableCached("sqlite3")) {
+    return null as SessionContinuityEntry | null;
+  }
+
+  const key = canonicalSessionKey.trim();
+  if (!key) {
+    return null as SessionContinuityEntry | null;
+  }
+
+  const dbAbsPath = toAbsPath(workspaceDir, SQLITE_SHADOW_DB_REL);
+  if (!fsSync.existsSync(dbAbsPath)) {
+    return null as SessionContinuityEntry | null;
+  }
+
+  try {
+    const sessionOut = await runSqliteCliScript(
+      dbAbsPath,
+      [
+        ".mode json",
+        `SELECT canonical_session_key, updated_at, last_seen_at, run_count, last_tune_stage, last_tune_variant, recent_episode_refs_json, recent_transition_refs_json, recent_episode_ids_json, recent_transition_ids_json FROM continuity_sessions WHERE canonical_session_key = ${sqliteStringLiteral(key)};`,
+      ].join("\n"),
+    );
+    const sessionRows = parseSqliteJsonRows(sessionOut.stdout);
+    if (sessionRows.length === 0) {
+      return null as SessionContinuityEntry | null;
+    }
+    const row = sessionRows[0] ?? {};
+
+    const statsOut = await runSqliteCliScript(
+      dbAbsPath,
+      [
+        ".mode json",
+        `SELECT bucket, value, stat_count, last_seen_at FROM continuity_stats WHERE canonical_session_key = ${sqliteStringLiteral(key)} ORDER BY bucket, value;`,
+      ].join("\n"),
+    );
+    const statsRows = parseSqliteJsonRows(statsOut.stdout);
+
+    const updatedAt = typeof row.updated_at === "string" && row.updated_at.trim() ? row.updated_at : nowIso();
+    const lastSeenAt = typeof row.last_seen_at === "string" && row.last_seen_at.trim() ? row.last_seen_at : updatedAt;
+    const fallbackAt = updatedAt || lastSeenAt || nowIso();
+
+    const buildStats = (bucket: string, maxChars: number) => {
+      const raw = statsRows
+        .filter((x) => (typeof x.bucket === "string" ? x.bucket : "") === bucket)
+        .map((x) => ({
+          value: sanitizeContinuityValue(x.value, maxChars),
+          count: clampInt(x.stat_count, 1, 1_000_000, 1),
+          lastSeenAt: typeof x.last_seen_at === "string" && x.last_seen_at.trim() ? x.last_seen_at : fallbackAt,
+        }))
+        .filter((x) => x.value.length > 0);
+      return normalizeContinuityStats(raw, [], fallbackAt, 240, maxChars);
+    };
+
+    const promptStats = buildStats("prompt", 160);
+    const touchedPathStats = buildStats("touched_path", 180);
+    const injectedPathStats = buildStats("injected_path", 180);
+    const signatureStats = buildStats("signature", 180);
+    const lastTuneStageRaw = typeof row.last_tune_stage === "string" ? row.last_tune_stage.trim() : "";
+    const lastTuneVariantRaw = typeof row.last_tune_variant === "string" ? row.last_tune_variant.trim() : "";
+
+    return {
+      canonicalSessionKey: key,
+      updatedAt,
+      lastSeenAt,
+      runCount: clampInt(row.run_count, 0, 1_000_000, 0),
+      recentPromptPreviews: promptStats.map((x) => x.value).slice(0, 24),
+      recentTouchedPaths: touchedPathStats.map((x) => x.value).slice(0, 40),
+      recentInjectedPaths: injectedPathStats.map((x) => x.value).slice(0, 40),
+      recentSignatures: signatureStats.map((x) => x.value).slice(0, 24),
+      recentEpisodeRefs: parseSqliteJsonStringArray(row.recent_episode_refs_json),
+      recentTransitionRefs: parseSqliteJsonStringArray(row.recent_transition_refs_json),
+      recentEpisodeIds: parseSqliteJsonStringArray(row.recent_episode_ids_json),
+      recentTransitionIds: parseSqliteJsonStringArray(row.recent_transition_ids_json),
+      promptStats,
+      touchedPathStats,
+      injectedPathStats,
+      signatureStats,
+      lastTuneStage:
+        lastTuneStageRaw === "shadow" || lastTuneStageRaw === "canary" || lastTuneStageRaw === "active"
+          ? (lastTuneStageRaw as AutoTuneStage)
+          : undefined,
+      lastTuneVariant:
+        lastTuneVariantRaw === "control" || lastTuneVariantRaw === "canary" || lastTuneVariantRaw === "active"
+          ? (lastTuneVariantRaw as AutoTuneVariant)
+          : undefined,
+    } as SessionContinuityEntry;
+  } catch {
+    return null as SessionContinuityEntry | null;
+  }
+}
+
+async function ensureSqliteColumn(dbAbsPath: string, tableName: string, columnDef: string) {
+  try {
+    await runSqliteCliScript(dbAbsPath, `ALTER TABLE ${tableName} ADD COLUMN ${columnDef};`);
+  } catch (err) {
+    const msg = String(err).toLowerCase();
+    if (msg.includes("duplicate column name")) {
+      return;
+    }
+    throw err;
+  }
+}
+
+async function ensureSqliteShadowSchema(dbAbsPath: string) {
+  if (sqliteShadowSchemaReadyByDb.has(dbAbsPath)) {
+    return;
+  }
+  const schemaSql = [
+    "PRAGMA journal_mode=WAL;",
+    "PRAGMA synchronous=NORMAL;",
+    "CREATE TABLE IF NOT EXISTS structural_nodes (path TEXT PRIMARY KEY, hits REAL NOT NULL, last_seen_at TEXT NOT NULL, lang TEXT);",
+    "CREATE TABLE IF NOT EXISTS structural_edges (src_path TEXT NOT NULL, dst_path TEXT NOT NULL, kind TEXT NOT NULL, weight REAL NOT NULL, short_weight REAL, long_weight REAL, edge_count INTEGER NOT NULL, last_seen_at TEXT NOT NULL, PRIMARY KEY (src_path, dst_path, kind));",
+    "CREATE INDEX IF NOT EXISTS idx_structural_edges_src ON structural_edges(src_path);",
+    "CREATE INDEX IF NOT EXISTS idx_structural_edges_dst ON structural_edges(dst_path);",
+    "CREATE TABLE IF NOT EXISTS continuity_sessions (canonical_session_key TEXT PRIMARY KEY, updated_at TEXT NOT NULL, last_seen_at TEXT NOT NULL, run_count INTEGER NOT NULL, last_tune_stage TEXT, last_tune_variant TEXT, recent_episode_refs_json TEXT, recent_transition_refs_json TEXT, recent_episode_ids_json TEXT, recent_transition_ids_json TEXT);",
+    "CREATE TABLE IF NOT EXISTS continuity_stats (canonical_session_key TEXT NOT NULL, bucket TEXT NOT NULL, value TEXT NOT NULL, stat_count INTEGER NOT NULL, last_seen_at TEXT NOT NULL, PRIMARY KEY (canonical_session_key, bucket, value));",
+    "CREATE INDEX IF NOT EXISTS idx_continuity_stats_session ON continuity_stats(canonical_session_key, bucket);",
+  ].join("\n");
+  await runSqliteCliScript(dbAbsPath, schemaSql);
+  await ensureSqliteColumn(dbAbsPath, "structural_edges", "short_weight REAL");
+  await ensureSqliteColumn(dbAbsPath, "structural_edges", "long_weight REAL");
+  sqliteShadowSchemaReadyByDb.add(dbAbsPath);
+}
+
+function extractContinuityStatRows(state: SessionContinuityStateV1) {
+  const rows: Array<{
+    sessionKey: string;
+    bucket: string;
+    value: string;
+    count: number;
+    lastSeenAt: string;
+  }> = [];
+
+  for (const [sessionKey, entry] of Object.entries(state.sessions ?? {})) {
+    if (!sessionKey || !entry) {
+      continue;
+    }
+    const fallbackAt = entry.updatedAt || entry.lastSeenAt || nowIso();
+    const buckets: Array<{ bucket: string; stats: ContinuityStatItem[] | undefined; fallback: string[]; maxChars: number }> = [
+      {
+        bucket: "prompt",
+        stats: entry.promptStats,
+        fallback: Array.isArray(entry.recentPromptPreviews) ? entry.recentPromptPreviews : [],
+        maxChars: 160,
+      },
+      {
+        bucket: "touched_path",
+        stats: entry.touchedPathStats,
+        fallback: Array.isArray(entry.recentTouchedPaths) ? entry.recentTouchedPaths : [],
+        maxChars: 180,
+      },
+      {
+        bucket: "injected_path",
+        stats: entry.injectedPathStats,
+        fallback: Array.isArray(entry.recentInjectedPaths) ? entry.recentInjectedPaths : [],
+        maxChars: 180,
+      },
+      {
+        bucket: "signature",
+        stats: entry.signatureStats,
+        fallback: Array.isArray(entry.recentSignatures) ? entry.recentSignatures : [],
+        maxChars: 180,
+      },
+    ];
+
+    for (const b of buckets) {
+      const normalized = normalizeContinuityStats(b.stats, b.fallback, fallbackAt, 240, b.maxChars);
+      for (const item of normalized) {
+        rows.push({
+          sessionKey,
+          bucket: b.bucket,
+          value: item.value,
+          count: clampInt(item.count, 1, 1_000_000, 1),
+          lastSeenAt: item.lastSeenAt || fallbackAt,
+        });
+      }
+    }
+  }
+
+  return rows;
+}
+
+async function shadowWriteStructuralStateToSqlite(workspaceDir: string, state: StructuralStateV1) {
+  const sqliteAvailable = isCommandAvailableCached("sqlite3");
+  if (!sqliteAvailable) {
+    await recordSqliteShadowParityPatch(workspaceDir, {
+      sqliteAvailable: false,
+      structural: {
+        attempted: true,
+        synced: false,
+        parity: false,
+        jsonPrimaryCount: Object.keys(state.nodes ?? {}).length,
+        sqlitePrimaryCount: 0,
+        jsonSecondaryCount: countStructuralEdges(state),
+        sqliteSecondaryCount: 0,
+        error: "sqlite3 CLI unavailable",
+      },
+    });
+    return;
+  }
+
+  const dbAbsPath = toAbsPath(workspaceDir, SQLITE_SHADOW_DB_REL);
+  const nodeRows = Object.entries(state.nodes ?? {}).filter(([p]) => isStructuralPathTrackable(p));
+  const edgeRows: Array<{
+    from: string;
+    to: string;
+    kind: StructuralEdgeKind;
+    weight: number;
+    shortWeight: number;
+    longWeight: number;
+    count: number;
+    lastSeenAt: string;
+  }> = [];
+  for (const [from, targets] of Object.entries(state.edgesByFrom ?? {})) {
+    if (!isStructuralPathTrackable(from)) {
+      continue;
+    }
+    for (const [to, edge] of Object.entries(targets ?? {})) {
+      if (!to || !isStructuralPathTrackable(to)) {
+        continue;
+      }
+      edgeRows.push({
+        from,
+        to,
+        kind: edge?.kind ?? "import",
+        weight: clampNumber(edge?.weight, 0, 1, 0),
+        shortWeight: clampNumber(edge?.shortWeight, 0, 1, clampNumber(edge?.weight, 0, 1, 0)),
+        longWeight: clampNumber(edge?.longWeight, 0, 1, clampNumber(edge?.weight, 0, 1, 0)),
+        count: clampInt(edge?.count, 1, 1_000_000, 1),
+        lastSeenAt: typeof edge?.lastSeenAt === "string" && edge.lastSeenAt.trim() ? edge.lastSeenAt : nowIso(),
+      });
+    }
+  }
+
+  try {
+    await ensureSqliteShadowSchema(dbAbsPath);
+
+    const nodeInsertRows = nodeRows.map(([p, n]) => [
+      sqliteStringLiteral(p),
+      sqliteNumberLiteral(clampNumber(n?.hits, 0, 1_000_000, 0)),
+      sqliteStringLiteral(typeof n?.lastSeenAt === "string" && n.lastSeenAt.trim() ? n.lastSeenAt : nowIso()),
+      n?.lang ? sqliteStringLiteral(n.lang) : "NULL",
+    ]);
+    const edgeInsertRows = edgeRows.map((e) => [
+      sqliteStringLiteral(e.from),
+      sqliteStringLiteral(e.to),
+      sqliteStringLiteral(e.kind),
+      sqliteNumberLiteral(e.weight),
+      sqliteNumberLiteral(e.shortWeight),
+      sqliteNumberLiteral(e.longWeight),
+      sqliteNumberLiteral(e.count),
+      sqliteStringLiteral(e.lastSeenAt),
+    ]);
+
+    const sqlParts = [
+      "BEGIN IMMEDIATE;",
+      "DELETE FROM structural_nodes;",
+      "DELETE FROM structural_edges;",
+      ...buildSqliteInsertStatements(
+        "structural_nodes",
+        ["path", "hits", "last_seen_at", "lang"],
+        nodeInsertRows,
+      ),
+      ...buildSqliteInsertStatements(
+        "structural_edges",
+        ["src_path", "dst_path", "kind", "weight", "short_weight", "long_weight", "edge_count", "last_seen_at"],
+        edgeInsertRows,
+      ),
+      "COMMIT;",
+      "SELECT (SELECT COUNT(*) FROM structural_nodes), (SELECT COUNT(*) FROM structural_edges);",
+    ];
+
+    const out = await runSqliteCliScript(dbAbsPath, sqlParts.join("\n"));
+    const counts = parseSqliteCountPair(out.stdout);
+    const jsonNodeCount = nodeRows.length;
+    const jsonEdgeCount = edgeRows.length;
+    await recordSqliteShadowParityPatch(workspaceDir, {
+      sqliteAvailable: true,
+      structural: {
+        attempted: true,
+        synced: true,
+        parity: counts.primary === jsonNodeCount && counts.secondary === jsonEdgeCount,
+        jsonPrimaryCount: jsonNodeCount,
+        sqlitePrimaryCount: counts.primary,
+        jsonSecondaryCount: jsonEdgeCount,
+        sqliteSecondaryCount: counts.secondary,
+      },
+    });
+  } catch (err) {
+    await recordSqliteShadowParityPatch(workspaceDir, {
+      sqliteAvailable: true,
+      structural: {
+        attempted: true,
+        synced: false,
+        parity: false,
+        jsonPrimaryCount: nodeRows.length,
+        sqlitePrimaryCount: 0,
+        jsonSecondaryCount: edgeRows.length,
+        sqliteSecondaryCount: 0,
+        error: String(err),
+      },
+    });
+  }
+}
+
+async function shadowWriteSessionContinuityToSqlite(workspaceDir: string, state: SessionContinuityStateV1) {
+  const sqliteAvailable = isCommandAvailableCached("sqlite3");
+  if (!sqliteAvailable) {
+    await recordSqliteShadowParityPatch(workspaceDir, {
+      sqliteAvailable: false,
+      continuity: {
+        attempted: true,
+        synced: false,
+        parity: false,
+        jsonPrimaryCount: Object.keys(state.sessions ?? {}).length,
+        sqlitePrimaryCount: 0,
+        jsonSecondaryCount: extractContinuityStatRows(state).length,
+        sqliteSecondaryCount: 0,
+        error: "sqlite3 CLI unavailable",
+      },
+    });
+    return;
+  }
+
+  const dbAbsPath = toAbsPath(workspaceDir, SQLITE_SHADOW_DB_REL);
+  const sessionRows = Object.entries(state.sessions ?? {}).map(([sessionKey, entry]) => ({
+    sessionKey,
+    updatedAt: typeof entry?.updatedAt === "string" && entry.updatedAt.trim() ? entry.updatedAt : nowIso(),
+    lastSeenAt: typeof entry?.lastSeenAt === "string" && entry.lastSeenAt.trim() ? entry.lastSeenAt : nowIso(),
+    runCount: clampInt(entry?.runCount, 0, 1_000_000, 0),
+    lastTuneStage: entry?.lastTuneStage,
+    lastTuneVariant: entry?.lastTuneVariant,
+    recentEpisodeRefsJson: JSON.stringify(Array.isArray(entry?.recentEpisodeRefs) ? entry.recentEpisodeRefs : []),
+    recentTransitionRefsJson: JSON.stringify(Array.isArray(entry?.recentTransitionRefs) ? entry.recentTransitionRefs : []),
+    recentEpisodeIdsJson: JSON.stringify(Array.isArray(entry?.recentEpisodeIds) ? entry.recentEpisodeIds : []),
+    recentTransitionIdsJson: JSON.stringify(Array.isArray(entry?.recentTransitionIds) ? entry.recentTransitionIds : []),
+  }));
+  const statRows = extractContinuityStatRows(state);
+
+  try {
+    await ensureSqliteShadowSchema(dbAbsPath);
+
+    const sessionInsertRows = sessionRows.map((r) => [
+      sqliteStringLiteral(r.sessionKey),
+      sqliteStringLiteral(r.updatedAt),
+      sqliteStringLiteral(r.lastSeenAt),
+      sqliteNumberLiteral(r.runCount),
+      r.lastTuneStage ? sqliteStringLiteral(r.lastTuneStage) : "NULL",
+      r.lastTuneVariant ? sqliteStringLiteral(r.lastTuneVariant) : "NULL",
+      sqliteStringLiteral(r.recentEpisodeRefsJson),
+      sqliteStringLiteral(r.recentTransitionRefsJson),
+      sqliteStringLiteral(r.recentEpisodeIdsJson),
+      sqliteStringLiteral(r.recentTransitionIdsJson),
+    ]);
+    const statInsertRows = statRows.map((r) => [
+      sqliteStringLiteral(r.sessionKey),
+      sqliteStringLiteral(r.bucket),
+      sqliteStringLiteral(r.value),
+      sqliteNumberLiteral(r.count),
+      sqliteStringLiteral(r.lastSeenAt),
+    ]);
+
+    const sqlParts = [
+      "BEGIN IMMEDIATE;",
+      "DELETE FROM continuity_sessions;",
+      "DELETE FROM continuity_stats;",
+      ...buildSqliteInsertStatements(
+        "continuity_sessions",
+        [
+          "canonical_session_key",
+          "updated_at",
+          "last_seen_at",
+          "run_count",
+          "last_tune_stage",
+          "last_tune_variant",
+          "recent_episode_refs_json",
+          "recent_transition_refs_json",
+          "recent_episode_ids_json",
+          "recent_transition_ids_json",
+        ],
+        sessionInsertRows,
+      ),
+      ...buildSqliteInsertStatements(
+        "continuity_stats",
+        ["canonical_session_key", "bucket", "value", "stat_count", "last_seen_at"],
+        statInsertRows,
+      ),
+      "COMMIT;",
+      "SELECT (SELECT COUNT(*) FROM continuity_sessions), (SELECT COUNT(*) FROM continuity_stats);",
+    ];
+
+    const out = await runSqliteCliScript(dbAbsPath, sqlParts.join("\n"));
+    const counts = parseSqliteCountPair(out.stdout);
+
+    await recordSqliteShadowParityPatch(workspaceDir, {
+      sqliteAvailable: true,
+      continuity: {
+        attempted: true,
+        synced: true,
+        parity: counts.primary === sessionRows.length && counts.secondary === statRows.length,
+        jsonPrimaryCount: sessionRows.length,
+        sqlitePrimaryCount: counts.primary,
+        jsonSecondaryCount: statRows.length,
+        sqliteSecondaryCount: counts.secondary,
+      },
+    });
+  } catch (err) {
+    await recordSqliteShadowParityPatch(workspaceDir, {
+      sqliteAvailable: true,
+      continuity: {
+        attempted: true,
+        synced: false,
+        parity: false,
+        jsonPrimaryCount: sessionRows.length,
+        sqlitePrimaryCount: 0,
+        jsonSecondaryCount: statRows.length,
+        sqliteSecondaryCount: 0,
+        error: String(err),
+      },
+    });
+  }
+}
+
+function isPowerShellPythonHeredocCommand(command: string) {
+  const c = command.trim();
+  if (!c || !c.includes("<<")) {
+    return false;
+  }
+  // If the command explicitly invokes a Unix shell, allow heredoc usage there.
+  if (/^\s*(bash|wsl|sh)\b/i.test(c)) {
+    return false;
+  }
+  return /\b(?:python|python3|py)\b\s*-\s*<</i.test(c);
+}
+
+function isDirectFfmpegCommand(command: string) {
+  return /^\s*(?:&\s*)?(?:\.\/)?ffmpeg(?:\.exe)?(?:\s|$)/i.test(command);
+}
+
+function normalizeToolParamsForHooks(toolName: string, rawParams: Record<string, unknown>) {
+  const params: Record<string, unknown> = { ...rawParams };
+  let changed = false;
+
+  const pathValue = typeof params.path === "string" ? params.path.trim() : "";
+  const filePathValue = typeof params.file_path === "string" ? params.file_path.trim() : "";
+  if (!pathValue && filePathValue) {
+    params.path = params.file_path;
+    changed = true;
+  }
+
+  if (toolName === "edit") {
+    if (typeof params.oldText !== "string" && typeof params.old_string === "string") {
+      params.oldText = params.old_string;
+      changed = true;
+    }
+    if (typeof params.newText !== "string" && typeof params.new_string === "string") {
+      params.newText = params.new_string;
+      changed = true;
+    }
+  }
+
+  return { params, changed };
+}
+
+function getPathParamFromToolArgs(params: Record<string, unknown>) {
+  const pathValue = typeof params.path === "string" ? params.path.trim() : "";
+  if (pathValue) {
+    return pathValue;
+  }
+  const filePathValue = typeof params.file_path === "string" ? params.file_path.trim() : "";
+  return filePathValue;
+}
+
+function trimSampleText(value: string) {
+  const compact = value.replace(/\s+/g, " ").trim();
+  if (compact.length <= MAX_SIGNATURE_SAMPLE_CHARS) {
+    return compact;
+  }
+  return `${compact.slice(0, MAX_SIGNATURE_SAMPLE_CHARS - 3)}...`;
+}
+
+function toSignatureSlug(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+/, "")
+    .replace(/-+$/, "");
+}
+
+function policyLevelRank(level: PolicyLevel) {
+  if (level === "enforce") {
+    return 4;
+  }
+  if (level === "preflight") {
+    return 3;
+  }
+  if (level === "suggest") {
+    return 2;
+  }
+  return 1;
+}
+
+function isPolicyLevelAtLeast(level: PolicyLevel, min: PolicyLevel) {
+  return policyLevelRank(level) >= policyLevelRank(min);
+}
+
+function normalizePolicyLevel(value: unknown): PolicyLevel {
+  if (value === "enforce" || value === "preflight" || value === "suggest" || value === "observe") {
+    return value;
+  }
+  return "observe";
+}
+
+function policyLevelFromEntry(entry: SignatureEntry | undefined): PolicyLevel {
+  if (!entry) {
+    return "observe";
+  }
+  return normalizePolicyLevel(entry.policy?.level ?? entry.policyLevel);
+}
+
+function policyLevelBelow(level: PolicyLevel): PolicyLevel {
+  if (level === "enforce") {
+    return "preflight";
+  }
+  if (level === "preflight") {
+    return "suggest";
+  }
+  if (level === "suggest") {
+    return "observe";
+  }
+  return "observe";
+}
+
+function toIsoIfFinite(ms: number) {
+  if (!Number.isFinite(ms) || ms <= 0) {
+    return undefined;
+  }
+  return new Date(ms).toISOString();
+}
+
+function parseIsoMs(value: unknown) {
+  if (typeof value !== "string" || !value.trim()) {
+    return Number.NaN;
+  }
+  return Date.parse(value);
+}
+
+function clampConfidence(value: unknown, fallback: number) {
+  const n = typeof value === "number" && Number.isFinite(value) ? value : fallback;
+  return Math.max(0, Math.min(1, n));
+}
+
+function defaultPolicyConfidence(level: PolicyLevel) {
+  if (level === "enforce") {
+    return 0.95;
+  }
+  if (level === "preflight") {
+    return 0.75;
+  }
+  if (level === "suggest") {
+    return 0.55;
+  }
+  return 0.25;
+}
+
+function makePolicyState(params: { existing?: SignaturePolicyState; level: PolicyLevel }): SignaturePolicyState {
+  const existing = params.existing;
+  const level = normalizePolicyLevel(params.level);
+  const confidenceFallback = defaultPolicyConfidence(level);
+  return {
+    version: 1,
+    level,
+    confidence: clampConfidence(existing?.confidence, confidenceFallback),
+    promotedAt: existing?.promotedAt,
+    demotedAt: existing?.demotedAt,
+    lastTransitionAt: existing?.lastTransitionAt,
+    holdUntil: existing?.holdUntil,
+    cooldownUntil: existing?.cooldownUntil,
+  };
+}
+
+function queuePolicyTransitions(sessionKey: string, transitions: PolicyTransition[]) {
+  if (!transitions.length) {
+    return;
+  }
+  const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  const queued = pendingPolicyTransitionsBySession.get(key) ?? [];
+  queued.push(...transitions);
+  if (queued.length > 500) {
+    queued.splice(0, queued.length - 500);
+  }
+  pendingPolicyTransitionsBySession.set(key, queued);
+}
+
+function queueSignatureEvent(sessionKey: string, event: Omit<SignatureEvent, "sessionKey" | "at">): SignatureEvent {
+  const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  const queued: SignatureEvent = {
+    ...event,
+    sample: event.sample ? trimSampleText(event.sample) : undefined,
+    sessionKey: key,
+    at: nowIso(),
+  };
+  const list = pendingSignatureEventsBySession.get(key) ?? [];
+  list.push(queued);
+  if (list.length > 500) {
+    list.splice(0, list.length - 500);
+  }
+  pendingSignatureEventsBySession.set(key, list);
+  return queued;
+}
+
+function defaultToolResultCaptureStats(): ToolResultCaptureStats {
+  return {
+    matchedIntents: 0,
+    unmatchedResults: 0,
+    dedupeSkipped: 0,
+    persistedResults: 0,
+    persistedFailures: 0,
+    persistedFailureEvents: 0,
+  };
+}
+
+function bumpToolResultCaptureStats(sessionKey: string, patch: Partial<ToolResultCaptureStats>) {
+  const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  const next = toolResultCaptureStatsBySession.get(key) ?? defaultToolResultCaptureStats();
+
+  const matchedDelta =
+    typeof patch.matchedIntents === "number" && Number.isFinite(patch.matchedIntents)
+      ? Math.max(0, Math.trunc(patch.matchedIntents))
+      : 0;
+  const unmatchedDelta =
+    typeof patch.unmatchedResults === "number" && Number.isFinite(patch.unmatchedResults)
+      ? Math.max(0, Math.trunc(patch.unmatchedResults))
+      : 0;
+  const dedupeDelta =
+    typeof patch.dedupeSkipped === "number" && Number.isFinite(patch.dedupeSkipped)
+      ? Math.max(0, Math.trunc(patch.dedupeSkipped))
+      : 0;
+  const persistedResultsDelta =
+    typeof patch.persistedResults === "number" && Number.isFinite(patch.persistedResults)
+      ? Math.max(0, Math.trunc(patch.persistedResults))
+      : 0;
+  const persistedFailuresDelta =
+    typeof patch.persistedFailures === "number" && Number.isFinite(patch.persistedFailures)
+      ? Math.max(0, Math.trunc(patch.persistedFailures))
+      : 0;
+  const persistedFailureEventsDelta =
+    typeof patch.persistedFailureEvents === "number" && Number.isFinite(patch.persistedFailureEvents)
+      ? Math.max(0, Math.trunc(patch.persistedFailureEvents))
+      : 0;
+
+  next.matchedIntents += matchedDelta;
+  next.unmatchedResults += unmatchedDelta;
+  next.dedupeSkipped += dedupeDelta;
+  next.persistedResults += persistedResultsDelta;
+  next.persistedFailures += persistedFailuresDelta;
+  next.persistedFailureEvents += persistedFailureEventsDelta;
+  toolResultCaptureStatsBySession.set(key, next);
+}
+
+function takeToolResultCaptureStats(sessionKey: string): ToolResultCaptureStats {
+  const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  const stats = toolResultCaptureStatsBySession.get(key) ?? defaultToolResultCaptureStats();
+  toolResultCaptureStatsBySession.delete(key);
+  return stats;
+}
+
+function buildToolResultFingerprint(toolName: string, params: Record<string, unknown>, result: unknown) {
+  const normalizedTool = toolName.trim().toLowerCase();
+  if (!normalizedTool) {
+    return "";
+  }
+
+  let primary = "";
+  if (normalizedTool === "exec") {
+    primary = extractExecCommand(params).trim().toLowerCase();
+  }
+  if (!primary) {
+    const p = getPathParamFromToolArgs(params);
+    if (p) {
+      primary = normalizeRelPath(p).trim().toLowerCase();
+    }
+  }
+
+  const fullErrorText = extractToolErrorText(result);
+  const errorHeadline = firstMeaningfulLine(fullErrorText).toLowerCase().slice(0, 220);
+  const status = isToolResultFailure(normalizedTool, result, fullErrorText) ? "failure" : "success";
+  const payload = `${normalizedTool}|${primary}|${status}|${errorHeadline}`;
+  return createHash("sha1").update(payload).digest("hex").slice(0, 24);
+}
+
+function markToolResultFingerprintProcessed(sessionKey: string, fingerprint: string) {
+  const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  const fp = fingerprint.trim();
+  if (!fp) {
+    return true;
+  }
+
+  const nowMs = Date.now();
+  const seen = processedToolResultFingerprintsBySession.get(key) ?? new Map<string, number>();
+
+  for (const [k, atMs] of seen.entries()) {
+    if (nowMs - atMs > TOOL_RESULT_FINGERPRINT_DEDUPE_WINDOW_MS) {
+      seen.delete(k);
+    }
+  }
+
+  const lastSeenAt = seen.get(fp);
+  if (typeof lastSeenAt === "number" && nowMs - lastSeenAt <= TOOL_RESULT_FINGERPRINT_DEDUPE_WINDOW_MS) {
+    processedToolResultFingerprintsBySession.set(key, seen);
+    return false;
+  }
+
+  seen.set(fp, nowMs);
+  if (seen.size > TOOL_RESULT_FINGERPRINT_CACHE_MAX) {
+    const sorted = Array.from(seen.entries()).sort((a, b) => a[1] - b[1]);
+    const kept = sorted.slice(Math.max(0, sorted.length - Math.floor(TOOL_RESULT_FINGERPRINT_CACHE_MAX * 0.7)));
+    processedToolResultFingerprintsBySession.set(key, new Map(kept));
+  } else {
+    processedToolResultFingerprintsBySession.set(key, seen);
+  }
+
+  return true;
+}
+
+function queueToolIntent(sessionKey: string, toolName: string, params: Record<string, unknown>) {
+  const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  const normalizedTool = toolName.trim().toLowerCase();
+  if (!normalizedTool) {
+    return;
+  }
+  const nowMs = Date.now();
+  const list = pendingToolIntentsBySession.get(key) ?? [];
+  list.push({
+    toolName: normalizedTool,
+    params: { ...params },
+    queuedAtMs: nowMs,
+  });
+
+  // Keep queue bounded and remove very stale intents.
+  const freshThresholdMs = nowMs - 10 * 60_000;
+  const filtered = list.filter((x) => x.queuedAtMs >= freshThresholdMs);
+  const trimmed = filtered.length > 200 ? filtered.slice(filtered.length - 200) : filtered;
+  pendingToolIntentsBySession.set(key, trimmed);
+}
+
+function consumeToolIntent(sessionKey: string, toolName: string): ToolCallIntent | undefined {
+  const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  const normalizedTool = toolName.trim().toLowerCase();
+  if (!normalizedTool) {
+    return undefined;
+  }
+
+  const nowMs = Date.now();
+  const freshThresholdMs = nowMs - 10 * 60_000;
+
+  const consumeFromKey = (candidateKey: string): ToolCallIntent | undefined => {
+    const list = pendingToolIntentsBySession.get(candidateKey);
+    if (!list || list.length === 0) {
+      return undefined;
+    }
+
+    for (let i = 0; i < list.length; i++) {
+      const intent = list[i];
+      if (!intent || intent.queuedAtMs < freshThresholdMs) {
+        continue;
+      }
+      if (intent.toolName !== normalizedTool) {
+        continue;
+      }
+      list.splice(i, 1);
+      if (list.length === 0) {
+        pendingToolIntentsBySession.delete(candidateKey);
+      } else {
+        pendingToolIntentsBySession.set(candidateKey, list);
+      }
+      return intent;
+    }
+
+    const fresh = list.filter((x) => x.queuedAtMs >= freshThresholdMs);
+    if (fresh.length === 0) {
+      pendingToolIntentsBySession.delete(candidateKey);
+    } else {
+      pendingToolIntentsBySession.set(candidateKey, fresh);
+    }
+    return undefined;
+  };
+
+  const ownMatch = consumeFromKey(key);
+  if (ownMatch) {
+    return ownMatch;
+  }
+
+  if (key !== "__no_session__") {
+    const noSessionMatch = consumeFromKey("__no_session__");
+    if (noSessionMatch) {
+      return noSessionMatch;
+    }
+  }
+
+  if (key === "__no_session__") {
+    let bestKey = "";
+    let bestAt = -1;
+    for (const [candidateKey, list] of pendingToolIntentsBySession.entries()) {
+      if (!list || list.length === 0) {
+        continue;
+      }
+      for (const intent of list) {
+        if (!intent || intent.queuedAtMs < freshThresholdMs) {
+          continue;
+        }
+        if (intent.toolName !== normalizedTool) {
+          continue;
+        }
+        if (intent.queuedAtMs > bestAt) {
+          bestAt = intent.queuedAtMs;
+          bestKey = candidateKey;
+        }
+      }
+    }
+
+    if (bestKey) {
+      const crossSessionMatch = consumeFromKey(bestKey);
+      if (crossSessionMatch) {
+        return crossSessionMatch;
+      }
+    }
+  }
+
+  return undefined;
+}
+
+function markToolResultProcessed(sessionKey: string, toolCallId: string) {
+  const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  const callId = toolCallId.trim();
+  if (!callId) {
+    return true;
+  }
+  const seen = processedToolResultCallIdsBySession.get(key) ?? new Set<string>();
+  if (seen.has(callId)) {
+    return false;
+  }
+  seen.add(callId);
+  if (seen.size > 500) {
+    const arr = Array.from(seen);
+    const next = new Set(arr.slice(arr.length - 300));
+    processedToolResultCallIdsBySession.set(key, next);
+  } else {
+    processedToolResultCallIdsBySession.set(key, seen);
+  }
+  return true;
+}
+
+function extractExecCommand(params: Record<string, unknown>) {
+  return typeof params.command === "string" ? params.command : "";
+}
+
+function extractExecBinaryName(command: string) {
+  const c = command.trim();
+  if (!c) {
+    return "";
+  }
+  const m = /^\s*(?:&\s*)?(?:"([^"]+)"|'([^']+)'|([^\s]+))/.exec(c);
+  const token = (m?.[1] ?? m?.[2] ?? m?.[3] ?? "").trim();
+  if (!token) {
+    return "";
+  }
+  const leaf = token.split(/[\\/]/).pop() ?? token;
+  const withoutExt = leaf.replace(/\.(exe|cmd|bat|ps1|sh)$/i, "");
+  return toSignatureSlug(withoutExt);
+}
+
+function extractToolErrorText(result: unknown) {
+  const r = result && typeof result === "object" ? (result as any) : null;
+  const details = r?.details && typeof r.details === "object" ? r.details : null;
+
+  const directParts = [
+    details?.error,
+    details?.stderr,
+    details?.stderrText,
+    details?.message,
+    r?.error,
+    r?.stderr,
+    r?.message,
+  ]
+    .map((value) => (typeof value === "string" ? value.trim() : ""))
+    .filter(Boolean);
+  if (directParts.length > 0) {
+    return directParts.join("\n").trim();
+  }
+
+  const content = Array.isArray(r?.content) ? r.content : [];
+  const textParts = content
+    .map((item: any) => (item && typeof item === "object" && typeof item.text === "string" ? item.text.trim() : ""))
+    .filter(Boolean);
+  if (textParts.length > 0) {
+    return textParts.join("\n").trim();
+  }
+  return "";
+}
+
+function isToolResultFailure(toolName: string, result: unknown, errorText: string) {
+  const r = result && typeof result === "object" ? (result as any) : null;
+  const details = r?.details && typeof r.details === "object" ? r.details : null;
+  const status =
+    typeof details?.status === "string"
+      ? details.status.toLowerCase()
+      : typeof r?.status === "string"
+        ? r.status.toLowerCase()
+        : "";
+  const exitCodeCandidate =
+    typeof details?.exitCode === "number"
+      ? details.exitCode
+      : typeof details?.exit_code === "number"
+        ? details.exit_code
+        : typeof r?.exitCode === "number"
+          ? r.exitCode
+          : typeof r?.exit_code === "number"
+            ? r.exit_code
+            : Number.NaN;
+
+  if (status === "error" || status === "failed" || status === "failure") {
+    return true;
+  }
+  if (details?.ok === false || details?.success === false || r?.ok === false || r?.success === false) {
+    return true;
+  }
+  if (Number.isFinite(exitCodeCandidate) && exitCodeCandidate !== 0) {
+    return true;
+  }
+  if (r?.isError === true) {
+    return true;
+  }
+  if (toolName === "exec") {
+    if (errorText && /command exited with code\s*[1-9]/i.test(errorText)) {
+      return true;
+    }
+  }
+  if (errorText && /\b(parsererror|exception|not recognized|failed|error:)\b/i.test(errorText)) {
+    return true;
+  }
+  return false;
+}
+
+function firstMeaningfulLine(text: string) {
+  for (const raw of text.split(/\r?\n/g)) {
+    const line = raw.trim();
+    if (line) {
+      return line;
+    }
+  }
+  return "";
+}
+
+function missingBinaryNameFromError(errorText: string) {
+  const win = /The term '([^']+)' is not recognized/i.exec(errorText);
+  if (win?.[1]) {
+    return toSignatureSlug(win[1]);
+  }
+  const posix = /(?:^|\n)\s*([A-Za-z0-9._-]+):\s*command not found/i.exec(errorText);
+  if (posix?.[1]) {
+    return toSignatureSlug(posix[1]);
+  }
+  return "";
+}
+
+function inferFailureSignatureEvent(toolName: string, params: Record<string, unknown>, result: unknown) {
+  const errorText = extractToolErrorText(result);
+  if (!isToolResultFailure(toolName, result, errorText)) {
+    return null;
+  }
+
+  if (toolName === "exec") {
+    const command = extractExecCommand(params);
+    const lowerError = errorText.toLowerCase();
+
+    if (
+      isPowerShellPythonHeredocCommand(command) ||
+      /missing file specification after redirection operator|the '<' operator is reserved for future use/i.test(lowerError)
+    ) {
+      return {
+        signature: "exec.windows.powershell.python-heredoc",
+        toolName,
+        category: "shell_syntax",
+        title: "Bash heredoc used in PowerShell",
+        fixHint: "Use python -c \"...\" or write a temporary .py file when running through PowerShell.",
+        action: "block" as SignatureAction,
+        sample: command || firstMeaningfulLine(errorText),
+        outcome: "failure" as SignatureOutcome,
+      };
+    }
+
+    const missingBin = missingBinaryNameFromError(errorText);
+    if (missingBin) {
+      const binLabel = missingBin === "" ? "command" : missingBin;
+      return {
+        signature: `exec.missing-binary.${missingBin}`,
+        toolName,
+        category: "dependency",
+        title: `${binLabel} is missing on PATH`,
+        fixHint: `Verify with Get-Command ${binLabel} (Windows) or which ${binLabel} (POSIX), then install/add it to PATH before retrying.`,
+        action: "preflight_binary" as SignatureAction,
+        sample: command || firstMeaningfulLine(errorText),
+        outcome: "failure" as SignatureOutcome,
+      };
+    }
+
+    if (/\b(parsererror|unexpected token|missing argument|missing variable|terminator)\b/i.test(errorText)) {
+      return {
+        signature: "exec.shell.parse-error",
+        toolName,
+        category: "shell_syntax",
+        title: "Shell parsing failure",
+        fixHint: "Use shell-native syntax for the current runtime and avoid long fragile one-liners.",
+        action: "none" as SignatureAction,
+        sample: command || firstMeaningfulLine(errorText),
+        outcome: "failure" as SignatureOutcome,
+      };
+    }
+  }
+
+  const headline = firstMeaningfulLine(errorText) || `${toolName} failed`;
+  const hash = createHash("sha1").update(`${toolName}|${headline.toLowerCase()}`).digest("hex").slice(0, 10);
+  return {
+    signature: `tool.${toSignatureSlug(toolName)}.error.${hash}`,
+    toolName,
+    category: "tool_error",
+    title: `${toolName} error pattern`,
+    fixHint: "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
+    action: "none" as SignatureAction,
+    sample: headline,
+    outcome: "failure" as SignatureOutcome,
+  };
+}
+
+function inferSuccessSignatureEvents(
+  toolName: string,
+  params: Record<string, unknown>,
+  result: unknown,
+  sessionPolicies: Record<string, SignatureEntry>,
+) {
+  const out: Array<Omit<SignatureEvent, "sessionKey" | "at">> = [];
+  const errorText = extractToolErrorText(result);
+  if (isToolResultFailure(toolName, result, errorText)) {
+    return out;
+  }
+
+  if (toolName === "read") {
+    const hasPath = typeof params.path === "string" && params.path.trim().length > 0;
+    const hasFilePath = typeof params.file_path === "string" && params.file_path.trim().length > 0;
+    if (!hasPath && hasFilePath) {
+      out.push({
+        signature: "read.alias.file_path",
+        toolName,
+        category: "compat",
+        title: "read used file_path alias",
+        fixHint: "Prefer canonical path for read/write/edit tool calls.",
+        action: "none",
+        sample: params.file_path as string,
+        outcome: "success",
+      });
+    }
+    return out;
+  }
+
+  if (toolName === "exec") {
+    const command = extractExecCommand(params);
+    if (isPowerShellPythonHeredocCommand(command) && sessionPolicies["exec.windows.powershell.python-heredoc"]) {
+      out.push({
+        signature: "exec.windows.powershell.python-heredoc",
+        toolName,
+        category: "shell_syntax",
+        title: "Bash heredoc used in PowerShell",
+        fixHint: "Use python -c \"...\" or write a temporary .py file when running through PowerShell.",
+        action: "block",
+        sample: command,
+        outcome: "success",
+      });
+    }
+    const bin = extractExecBinaryName(command);
+    if (bin) {
+      const sig = `exec.missing-binary.${bin}`;
+      if (sessionPolicies[sig]) {
+        out.push({
+          signature: sig,
+          toolName,
+          category: "dependency",
+          title: `${bin} is missing on PATH`,
+          fixHint: `Verify with Get-Command ${bin} (Windows) or which ${bin} (POSIX), then install/add it to PATH before retrying.`,
+          action: "preflight_binary",
+          sample: command,
+          outcome: "success",
+        });
+      }
+    }
+  }
+
+  return out;
+}
+
+function defaultSignatureState(): SignatureStateV1 {
+  return {
+    version: 1,
+    updatedAt: nowIso(),
+    entries: {},
+  };
+}
+
+async function loadSignatureState(workspaceDir: string): Promise<SignatureStateV1> {
+  const abs = toAbsPath(workspaceDir, ERROR_SIGNATURES_REL);
+  try {
+    const raw = await fs.readFile(abs, "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.version === 1 && typeof parsed.entries === "object") {
+      const normalizedEntries: Record<string, SignatureEntry> = {};
+      for (const [key, value] of Object.entries(parsed.entries ?? {})) {
+        if (!value || typeof value !== "object") {
+          continue;
+        }
+        const current = value as any;
+        const signatureRaw = typeof current.signature === "string" && current.signature.trim() ? current.signature : key;
+        const signature = signatureRaw.trim();
+        if (!signature) {
+          continue;
+        }
+
+        const updatedAt = typeof current.updatedAt === "string" && current.updatedAt.trim() ? current.updatedAt : nowIso();
+        const statsRaw = current.stats && typeof current.stats === "object" ? current.stats : {};
+
+        const stats: SignatureStats = {
+          firstSeenAt:
+            typeof statsRaw.firstSeenAt === "string" && statsRaw.firstSeenAt.trim() ? statsRaw.firstSeenAt : updatedAt,
+          lastSeenAt: typeof statsRaw.lastSeenAt === "string" && statsRaw.lastSeenAt.trim() ? statsRaw.lastSeenAt : updatedAt,
+          totalHits: clampInt(statsRaw.totalHits, 0, 1_000_000_000, 0),
+          failureHits: clampInt(statsRaw.failureHits, 0, 1_000_000_000, 0),
+          blockedHits: clampInt(statsRaw.blockedHits, 0, 1_000_000_000, 0),
+          successHits: clampInt(statsRaw.successHits, 0, 1_000_000_000, 0),
+          consecutiveFailures: clampInt(statsRaw.consecutiveFailures, 0, 1_000_000_000, 0),
+          consecutiveSuccesses: clampInt(statsRaw.consecutiveSuccesses, 0, 1_000_000_000, 0),
+          uniqueSessionKeys: compactUniqueSessionKeys(
+            Array.isArray(statsRaw.uniqueSessionKeys)
+              ? statsRaw.uniqueSessionKeys
+                .map((v: unknown) => (typeof v === "string" ? v.trim() : ""))
+                .filter(Boolean)
+              : [],
+          ),
+        };
+
+        const policyLevel = normalizePolicyLevel(current.policy?.level ?? current.policyLevel);
+        const policy: SignaturePolicyState = {
+          version: 1,
+          level: policyLevel,
+          confidence: clampConfidence(current.policy?.confidence, defaultPolicyConfidence(policyLevel)),
+          promotedAt: typeof current.policy?.promotedAt === "string" ? current.policy.promotedAt : undefined,
+          demotedAt: typeof current.policy?.demotedAt === "string" ? current.policy.demotedAt : undefined,
+          lastTransitionAt: typeof current.policy?.lastTransitionAt === "string" ? current.policy.lastTransitionAt : undefined,
+          holdUntil: typeof current.policy?.holdUntil === "string" ? current.policy.holdUntil : undefined,
+          cooldownUntil: typeof current.policy?.cooldownUntil === "string" ? current.policy.cooldownUntil : undefined,
+        };
+
+        normalizedEntries[signature] = {
+          signature,
+          toolName: typeof current.toolName === "string" && current.toolName.trim() ? current.toolName : "unknown",
+          category: typeof current.category === "string" && current.category.trim() ? current.category : "tool_error",
+          title: typeof current.title === "string" && current.title.trim() ? current.title : `${signature} pattern`,
+          fixHint:
+            typeof current.fixHint === "string" && current.fixHint.trim()
+              ? current.fixHint
+              : "Inspect failure details and adjust the invocation before retrying.",
+          action:
+            current.action === "block" || current.action === "preflight_binary" || current.action === "none"
+              ? current.action
+              : "none",
+          policyLevel,
+          policyReason: typeof current.policyReason === "string" ? current.policyReason : undefined,
+          policy,
+          sample: typeof current.sample === "string" ? trimSampleText(current.sample) : undefined,
+          stats,
+          updatedAt,
+        };
+      }
+
+      return {
+        version: 1,
+        updatedAt: typeof parsed.updatedAt === "string" && parsed.updatedAt.trim() ? parsed.updatedAt : nowIso(),
+        entries: normalizedEntries,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return defaultSignatureState();
+}
+
+async function writeSignatureState(workspaceDir: string, state: SignatureStateV1) {
+  const abs = toAbsPath(workspaceDir, ERROR_SIGNATURES_REL);
+  const next = { ...state, updatedAt: nowIso() };
+  await atomicWriteJson(abs, next);
+}
+
+async function appendSignatureEvents(workspaceDir: string, events: SignatureEvent[]) {
+  if (events.length === 0) {
+    return;
+  }
+  const abs = toAbsPath(workspaceDir, ERROR_EVENTS_REL);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  const payload = `${events.map((e) => JSON.stringify(e)).join("\n")}\n`;
+  await fs.appendFile(abs, payload, "utf8");
+}
+
+async function appendPolicyTransitions(workspaceDir: string, transitions: PolicyTransition[]) {
+  if (transitions.length === 0) {
+    return;
+  }
+  const abs = toAbsPath(workspaceDir, ERROR_POLICY_TRANSITIONS_REL);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  const payload = `${transitions.map((e) => JSON.stringify(e)).join("\n")}\n`;
+  await fs.appendFile(abs, payload, "utf8");
+}
+
+function policyLevelForFailures(failures: number, thresholds: SignatureThresholds): PolicyLevel {
+  if (failures >= thresholds.enforceAfter) {
+    return "enforce";
+  }
+  if (failures >= thresholds.preflightAfter) {
+    return "preflight";
+  }
+  if (failures >= thresholds.suggestAfter) {
+    return "suggest";
+  }
+  return "observe";
+}
+
+function compactUniqueSessionKeys(keys: string[]) {
+  return Array.from(new Set(keys.filter(Boolean))).slice(-40);
+}
+
+function countPolicyLevels(entries: Record<string, SignatureEntry>) {
+  let suggestCount = 0;
+  let preflightCount = 0;
+  let enforceCount = 0;
+  for (const entry of Object.values(entries)) {
+    const level = policyLevelFromEntry(entry);
+    if (level === "suggest") {
+      suggestCount += 1;
+    } else if (level === "preflight") {
+      preflightCount += 1;
+    } else if (level === "enforce") {
+      enforceCount += 1;
+    }
+  }
+  return { suggestCount, preflightCount, enforceCount };
+}
+
+function applySignatureEventToState(
+  state: SignatureStateV1,
+  event: SignatureEvent,
+  thresholds: SignatureThresholds,
+): { entry: SignatureEntry; transitions: PolicyTransition[] } {
+  const existing = state.entries[event.signature];
+  const prev = existing?.stats;
+
+  const stats: SignatureStats = {
+    firstSeenAt: prev?.firstSeenAt ?? event.at,
+    lastSeenAt: event.at,
+    totalHits: (prev?.totalHits ?? 0) + 1,
+    failureHits: prev?.failureHits ?? 0,
+    blockedHits: prev?.blockedHits ?? 0,
+    successHits: prev?.successHits ?? 0,
+    consecutiveFailures: prev?.consecutiveFailures ?? 0,
+    consecutiveSuccesses: prev?.consecutiveSuccesses ?? 0,
+    uniqueSessionKeys: compactUniqueSessionKeys([...(prev?.uniqueSessionKeys ?? []), event.sessionKey]),
+  };
+
+  if (event.outcome === "success") {
+    stats.successHits += 1;
+    stats.consecutiveFailures = 0;
+    stats.consecutiveSuccesses += 1;
+  } else if (event.outcome === "blocked") {
+    stats.blockedHits += 1;
+    stats.consecutiveFailures += 1;
+    stats.consecutiveSuccesses = 0;
+  } else {
+    stats.failureHits += 1;
+    stats.consecutiveFailures += 1;
+    stats.consecutiveSuccesses = 0;
+  }
+
+  const previousLevel = policyLevelFromEntry(existing);
+  const targetFailureLevel = policyLevelForFailures(stats.consecutiveFailures, thresholds);
+  const nowMsRaw = parseIsoMs(event.at);
+  const nowMs = Number.isFinite(nowMsRaw) ? nowMsRaw : Date.now();
+
+  const policy = makePolicyState({ existing: existing?.policy, level: previousLevel });
+  policy.level = previousLevel;
+
+  const holdUntilMs = parseIsoMs(policy.holdUntil);
+  const cooldownUntilMs = parseIsoMs(policy.cooldownUntil);
+  const holdActive = Number.isFinite(holdUntilMs) && nowMs < holdUntilMs;
+  const cooldownActive = Number.isFinite(cooldownUntilMs) && nowMs < cooldownUntilMs;
+  const demotedAtMs = parseIsoMs(policy.demotedAt);
+  const promotedAtMs = parseIsoMs(policy.promotedAt);
+  const cooldownFromDemotion =
+    Number.isFinite(demotedAtMs) && (!Number.isFinite(promotedAtMs) || demotedAtMs >= promotedAtMs);
+
+  const transitions: PolicyTransition[] = [];
+
+  const pushTransition = (
+    kind: PolicyTransitionKind,
+    fromLevel: PolicyLevel,
+    toLevel: PolicyLevel,
+    reason: string,
+    includeTiming = false,
+    lagMsSincePromote?: number,
+  ) => {
+    const lagMs = typeof lagMsSincePromote === "number" && Number.isFinite(lagMsSincePromote)
+      ? Math.max(0, Math.trunc(lagMsSincePromote))
+      : undefined;
+    const transition: PolicyTransition = {
+      signature: event.signature,
+      sessionKey: event.sessionKey,
+      toolName: event.toolName,
+      category: event.category,
+      action: event.action,
+      fromLevel,
+      toLevel,
+      kind,
+      reason,
+      confidence: policy.confidence,
+      at: event.at,
+      holdUntil: includeTiming ? policy.holdUntil : undefined,
+      cooldownUntil: includeTiming ? policy.cooldownUntil : undefined,
+      lagMsSincePromote: lagMs,
+    };
+    transition.id = policyTransitionStableId(transition);
+    transitions.push(transition);
+  };
+
+  if (event.outcome === "success") {
+    if (previousLevel !== "observe") {
+      const required = POLICY_DEMOTE_SUCCESS_AFTER[previousLevel];
+      const notEnoughSuccesses = stats.consecutiveSuccesses < required;
+      if (holdActive || cooldownActive || notEnoughSuccesses) {
+        const holdReason = holdActive
+          ? `minimum_hold_until=${policy.holdUntil}`
+          : cooldownActive
+            ? `cooldown_until=${policy.cooldownUntil}`
+            : `consecutive_successes=${stats.consecutiveSuccesses}/${required}`;
+        policy.confidence = clampConfidence(policy.confidence - 0.04, defaultPolicyConfidence(previousLevel));
+        pushTransition("hold", previousLevel, previousLevel, `success_observed; ${holdReason}`);
+      } else {
+        const nextLevel = policyLevelBelow(previousLevel);
+        const lagMsSincePromote =
+          Number.isFinite(promotedAtMs) && promotedAtMs <= nowMs ? Math.max(0, nowMs - promotedAtMs) : undefined;
+        policy.level = nextLevel;
+        policy.demotedAt = event.at;
+        policy.lastTransitionAt = event.at;
+        policy.holdUntil = toIsoIfFinite(nowMs + POLICY_MIN_HOLD_MS[nextLevel]);
+        policy.cooldownUntil = toIsoIfFinite(nowMs + POLICY_TRANSITION_COOLDOWN_MS[nextLevel]);
+        policy.confidence = clampConfidence(policy.confidence - 0.2, defaultPolicyConfidence(nextLevel));
+        stats.consecutiveSuccesses = 0;
+        pushTransition(
+          "demote",
+          previousLevel,
+          nextLevel,
+          `recovery_successes=${required} reached; failure_target=${targetFailureLevel}`,
+          true,
+          lagMsSincePromote,
+        );
+      }
+    } else {
+      policy.confidence = clampConfidence(policy.confidence - 0.02, defaultPolicyConfidence("observe"));
+    }
+  } else if (policyLevelRank(targetFailureLevel) > policyLevelRank(previousLevel)) {
+    if (cooldownActive && cooldownFromDemotion) {
+      policy.confidence = clampConfidence(policy.confidence + 0.03, defaultPolicyConfidence(previousLevel));
+      pushTransition(
+        "hold",
+        previousLevel,
+        previousLevel,
+        `failure_target=${targetFailureLevel}; cooldown_until=${policy.cooldownUntil}`,
+      );
+    } else {
+      const nextLevel = targetFailureLevel;
+      policy.level = nextLevel;
+      policy.promotedAt = event.at;
+      policy.lastTransitionAt = event.at;
+      policy.holdUntil = toIsoIfFinite(nowMs + POLICY_MIN_HOLD_MS[nextLevel]);
+      policy.cooldownUntil = toIsoIfFinite(nowMs + POLICY_TRANSITION_COOLDOWN_MS[nextLevel]);
+      const rankDelta = Math.max(1, policyLevelRank(nextLevel) - policyLevelRank(previousLevel));
+      policy.confidence = clampConfidence(policy.confidence + 0.16 * rankDelta, defaultPolicyConfidence(nextLevel));
+      pushTransition(
+        "promote",
+        previousLevel,
+        nextLevel,
+        `consecutive_failures=${stats.consecutiveFailures}; thresholds=${thresholds.suggestAfter}/${thresholds.preflightAfter}/${thresholds.enforceAfter}`,
+        true,
+      );
+    }
+  } else {
+    policy.confidence = clampConfidence(policy.confidence + 0.02, defaultPolicyConfidence(previousLevel));
+  }
+
+  const policyLevel = normalizePolicyLevel(policy.level);
+  const lastTransition = transitions.length > 0 ? transitions[transitions.length - 1] : undefined;
+  const policyReason = `${lastTransition ? `${lastTransition.kind}:${lastTransition.fromLevel}->${lastTransition.toLevel}; ${lastTransition.reason}` : `stable:${policyLevel}`}; confidence=${policy.confidence.toFixed(2)}; fails=${stats.consecutiveFailures}; succ=${stats.consecutiveSuccesses}; thresholds=${thresholds.suggestAfter}/${thresholds.preflightAfter}/${thresholds.enforceAfter}`;
+
+  const nextEntry: SignatureEntry = {
+    signature: event.signature,
+    toolName: event.toolName,
+    category: event.category,
+    title: event.title,
+    fixHint: event.fixHint,
+    action: event.action,
+    policyLevel,
+    policyReason,
+    policy,
+    sample: event.sample ?? existing?.sample,
+    stats,
+    updatedAt: event.at,
+  };
+
+  state.entries[event.signature] = nextEntry;
+  return { entry: nextEntry, transitions };
+}
+
+function trimSignatureState(state: SignatureStateV1, maxEntries: number) {
+  const entries = Object.values(state.entries);
+  if (entries.length <= maxEntries) {
+    return;
+  }
+  entries.sort((a, b) => {
+    const ta = Date.parse(a.stats.lastSeenAt || a.updatedAt || "") || 0;
+    const tb = Date.parse(b.stats.lastSeenAt || b.updatedAt || "") || 0;
+    if (tb !== ta) {
+      return tb - ta;
+    }
+    return a.signature.localeCompare(b.signature);
+  });
+  const keep = new Set(entries.slice(0, maxEntries).map((e) => e.signature));
+  for (const key of Object.keys(state.entries)) {
+    if (!keep.has(key)) {
+      delete state.entries[key];
+    }
+  }
+}
+
+function resolveSignatureThresholds(rawCfg: BrainAutoRecallConfig): SignatureThresholds {
+  const suggestAfter = clampInt(rawCfg.errorSuggestAfter, 1, 20, DEFAULT_ERROR_SUGGEST_AFTER);
+  const preflightAfter = clampInt(rawCfg.errorPreflightAfter, suggestAfter, 30, DEFAULT_ERROR_PREFLIGHT_AFTER);
+  const enforceAfter = clampInt(rawCfg.errorEnforceAfter, preflightAfter, 50, DEFAULT_ERROR_ENFORCE_AFTER);
+  return { suggestAfter, preflightAfter, enforceAfter };
+}
+
+function normalizeSignatureThresholds(input: SignatureThresholds, fallback: SignatureThresholds): SignatureThresholds {
+  const suggestAfter = clampInt(input.suggestAfter, 1, 20, fallback.suggestAfter);
+  const preflightAfter = clampInt(input.preflightAfter, suggestAfter, 30, Math.max(suggestAfter, fallback.preflightAfter));
+  const enforceAfter = clampInt(input.enforceAfter, preflightAfter, 50, Math.max(preflightAfter, fallback.enforceAfter));
+  return { suggestAfter, preflightAfter, enforceAfter };
+}
+
+function cloneThresholds(value: SignatureThresholds): SignatureThresholds {
+  return {
+    suggestAfter: value.suggestAfter,
+    preflightAfter: value.preflightAfter,
+    enforceAfter: value.enforceAfter,
+  };
+}
+
+function thresholdsEqual(a: SignatureThresholds, b: SignatureThresholds) {
+  return a.suggestAfter === b.suggestAfter && a.preflightAfter === b.preflightAfter && a.enforceAfter === b.enforceAfter;
+}
+
+async function persistSignatureLearning(
+  workspaceDir: string,
+  events: SignatureEvent[],
+  opts: { thresholds: SignatureThresholds; maxEntries: number },
+) {
+  if (events.length === 0) {
+    return {
+      eventsCount: 0,
+      touchedCount: 0,
+      suggestCount: 0,
+      preflightCount: 0,
+      enforceCount: 0,
+      promotionCount: 0,
+      demotionCount: 0,
+      holdCount: 0,
+      transitions: [] as PolicyTransition[],
+    };
+  }
+
+  return await withBrainStateLock(workspaceDir, async () => {
+    const state = await loadSignatureState(workspaceDir);
+    const touched = new Set<string>();
+    const transitions: PolicyTransition[] = [];
+    for (const event of events) {
+      const applied = applySignatureEventToState(state, event, opts.thresholds);
+      transitions.push(...applied.transitions);
+      touched.add(event.signature);
+    }
+    trimSignatureState(state, opts.maxEntries);
+    await writeSignatureState(workspaceDir, state);
+    await appendSignatureEvents(workspaceDir, events);
+    await appendPolicyTransitions(workspaceDir, transitions);
+
+    const { suggestCount, preflightCount, enforceCount } = countPolicyLevels(state.entries);
+    let promotionCount = 0;
+    let demotionCount = 0;
+    let holdCount = 0;
+    for (const t of transitions) {
+      if (t.kind === "promote") {
+        promotionCount += 1;
+      } else if (t.kind === "demote") {
+        demotionCount += 1;
+      } else if (t.kind === "hold") {
+        holdCount += 1;
+      }
+    }
+
+    return {
+      eventsCount: events.length,
+      touchedCount: touched.size,
+      suggestCount,
+      preflightCount,
+      enforceCount,
+      promotionCount,
+      demotionCount,
+      holdCount,
+      transitions,
+    };
+  });
+}
+
+async function persistSignatureEventImmediate(
+  workspaceDir: string,
+  event: SignatureEvent,
+  rawCfg: BrainAutoRecallConfig,
+  logger?: { debug?: (msg: string) => void },
+) {
+  try {
+    const baselineThresholds = resolveSignatureThresholds(rawCfg);
+    const sessionThresholds = policyThresholdsBySession.get(event.sessionKey);
+    const thresholds = sessionThresholds ? normalizeSignatureThresholds(sessionThresholds, baselineThresholds) : baselineThresholds;
+    const maxEntries = clampInt(rawCfg.errorStateMaxEntries, 50, 2000, DEFAULT_ERROR_STATE_MAX_ENTRIES);
+    const summary = await persistSignatureLearning(workspaceDir, [event], {
+      thresholds,
+      maxEntries,
+    });
+    if (Array.isArray(summary.transitions) && summary.transitions.length > 0) {
+      queuePolicyTransitions(event.sessionKey, summary.transitions);
+    }
+  } catch (err) {
+    logger?.debug?.(`[brain-autorecall] immediate error learning persist failed: ${String(err)}`);
+  }
+}
+
+function selectPolicyContextEntries(state: SignatureStateV1, query: string, maxItems: number) {
+  const qTokens = new Set(extractQueryTokens(query));
+  const entries = Object.values(state.entries)
+    .filter((e) => policyLevelFromEntry(e) !== "observe")
+    .map((e) => {
+      let relevance = 0;
+      if (qTokens.size > 0) {
+        const hay = `${e.signature} ${e.title} ${e.fixHint}`.toLowerCase();
+        for (const t of qTokens) {
+          if (hay.includes(t)) {
+            relevance += 1;
+          }
+        }
+      }
+      const levelScore = policyLevelRank(policyLevelFromEntry(e)) * 3;
+      const recency = Date.parse(e.stats.lastSeenAt || e.updatedAt || "") || 0;
+      return { entry: e, score: levelScore + relevance, recency };
+    })
+    .sort((a, b) => {
+      if (b.score !== a.score) {
+        return b.score - a.score;
+      }
+      if (b.recency !== a.recency) {
+        return b.recency - a.recency;
+      }
+      return a.entry.signature.localeCompare(b.entry.signature);
+    })
+    .slice(0, Math.max(0, maxItems));
+  return entries.map((x) => x.entry);
+}
+
+function formatPolicyContext(entries: SignatureEntry[], maxChars: number) {
+  if (!entries.length) {
+    return "";
+  }
+  const lines: string[] = ["Operational Policies (auto):"];
+  let used = lines[0].length + 1;
+  for (const entry of entries) {
+    const level = policyLevelFromEntry(entry);
+    const line = `- [${level}] ${entry.signature}: ${compactSnippet(entry.fixHint || entry.title)}`;
+    if (used + line.length + 1 > maxChars) {
+      break;
+    }
+    lines.push(line);
+    used += line.length + 1;
+  }
+  return lines.length > 1 ? lines.join("\n") : "";
+}
+
+function evaluateLearnedExecPolicy(command: string, sessionPolicies: Record<string, SignatureEntry>) {
+  if (!command.trim()) {
+    return null;
+  }
+
+  if (process.platform === "win32" && isPowerShellPythonHeredocCommand(command)) {
+    const entry = sessionPolicies["exec.windows.powershell.python-heredoc"];
+    if (entry && entry.action === "block" && isPolicyLevelAtLeast(policyLevelFromEntry(entry), "enforce")) {
+      return {
+        signature: entry.signature,
+        category: entry.category,
+        title: entry.title,
+        fixHint: entry.fixHint,
+        action: entry.action,
+      };
+    }
+  }
+
+  const bin = extractExecBinaryName(command);
+  if (!bin) {
+    return null;
+  }
+  const sig = `exec.missing-binary.${bin}`;
+  const entry = sessionPolicies[sig];
+  if (!entry || entry.action !== "preflight_binary") {
+    return null;
+  }
+  if (!isPolicyLevelAtLeast(policyLevelFromEntry(entry), "preflight")) {
+    return null;
+  }
+  if (isCommandAvailableCached(bin)) {
+    return null;
+  }
+  return {
+    signature: entry.signature,
+    category: entry.category,
+    title: entry.title,
+    fixHint: entry.fixHint,
+    action: entry.action,
+  };
+}
+
+function isPotentialGatewayLifecycleGatewayToolCall(params: Record<string, unknown>) {
+  const raw = JSON.stringify(params).toLowerCase();
+  if (!raw || raw === "{}") {
+    return false;
+  }
+
+  if (/("action"|"op"|"method")\s*:\s*"(restart|stop|shutdown|start|run|install|uninstall|config\.patch|config\.apply)"/.test(raw)) {
+    return true;
+  }
+
+  return false;
+}
+
+function coerceBrainRelPath(value: string) {
+  const p = normalizeRelPath(value);
+  const lower = p.toLowerCase();
+  for (const prefix of ["brain/scratch/", "brain/nodes/", "brain/_state/", "brain/archive/"]) {
+    const i = lower.indexOf(prefix);
+    if (i !== -1) {
+      return p.slice(i);
+    }
+  }
+  return p;
+}
+
+function recordScratchAccess(sessionKey: string, relPath: string) {
+  const p = coerceBrainRelPath(relPath);
+  if (!p.startsWith("brain/scratch/") || isExcludedRecallPath(p)) {
+    return;
+  }
+  const set = pendingScratchAccessBySession.get(sessionKey) ?? new Set<string>();
+  set.add(p);
+  pendingScratchAccessBySession.set(sessionKey, set);
+}
+
+function recordScratchWrite(sessionKey: string, relPath: string) {
+  const p = coerceBrainRelPath(relPath);
+  if (!p.startsWith("brain/scratch/") || isExcludedRecallPath(p)) {
+    return;
+  }
+  const set = pendingScratchWritesBySession.get(sessionKey) ?? new Set<string>();
+  set.add(p);
+  pendingScratchWritesBySession.set(sessionKey, set);
+}
+
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof value === "number" ? value : Number.NaN;
+  if (!Number.isFinite(n)) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, n));
+}
+
+function clampInt(value: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof value === "number" ? Math.trunc(value) : Number.NaN;
+  if (!Number.isFinite(n)) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeProvider(value: unknown): string {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function resolveWorkspaceDir(api: any, ctx: { workspaceDir?: string } | undefined): string {
+  const fromCtx = typeof ctx?.workspaceDir === "string" ? ctx.workspaceDir.trim() : "";
+  if (fromCtx) {
+    return fromCtx;
+  }
+  const fromCfg = api?.config?.agents?.defaults?.workspace;
+  if (typeof fromCfg === "string" && fromCfg.trim()) {
+    return fromCfg.trim();
+  }
+  return process.cwd();
+}
+
+function toAbsPath(workspaceDir: string, relPath: string) {
+  const parts = relPath.split("/").filter(Boolean);
+  return path.join(workspaceDir, ...parts);
+}
+
+function isExcludedRecallPath(relPath: string) {
+  const p = relPath.replaceAll("\\", "/");
+  if (!p) {
+    return true;
+  }
+  if (p.startsWith("brain/_state/") || p.startsWith("brain/archive/")) {
+    return true;
+  }
+  if (p.endsWith("/_TEMPLATE.md") || p.endsWith("/README.md") || p === "brain/README.md") {
+    return true;
+  }
+  if (p.includes("/._") || p.includes("/.git/")) {
+    return true;
+  }
+  return false;
+}
+
+function pathTier(relPath: string) {
+  if (relPath.startsWith("brain/nodes/")) {
+    return 3;
+  }
+  if (relPath.startsWith("brain/scratch/")) {
+    return 2;
+  }
+  if (relPath === "MEMORY.md" || relPath.startsWith("memory/")) {
+    return 1;
+  }
+  return 0;
+}
+
+function shouldRunLexical(query: string) {
+  if (query.length <= 32) {
+    return true;
+  }
+  // Heuristic: token-ish queries benefit from exact match.
+  return /[0-9_=/\\.:#-]/.test(query);
+}
+
+async function listMarkdownFiles(absDir: string, relPrefix: string, out: string[], limit: number) {
+  if (out.length >= limit) {
+    return;
+  }
+  let entries: Array<fsSync.Dirent> = [];
+  try {
+    entries = await fs.readdir(absDir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  // Ensure deterministic traversal order across platforms/filesystems.
+  entries.sort((a, b) => a.name.localeCompare(b.name));
+  for (const ent of entries) {
+    if (out.length >= limit) {
+      return;
+    }
+    const name = ent.name;
+    if (!name || name === ".git" || name === "node_modules") {
+      continue;
+    }
+    const abs = path.join(absDir, name);
+    const rel = `${relPrefix}/${name}`.replaceAll("\\", "/");
+    if (ent.isDirectory()) {
+      if (name.startsWith(".") || name === "_state" || name === "archive") {
+        continue;
+      }
+      await listMarkdownFiles(abs, rel, out, limit);
+      continue;
+    }
+    if (!ent.isFile()) {
+      continue;
+    }
+    if (!name.toLowerCase().endsWith(".md")) {
+      continue;
+    }
+    out.push(rel.replaceAll("\\", "/"));
+  }
+}
+
+function extractSnippet(text: string, index: number, maxLen: number) {
+  const start = Math.max(0, index - Math.floor(maxLen / 2));
+  const end = Math.min(text.length, start + maxLen);
+  const raw = text.slice(start, end);
+  return raw.replace(/\s+/g, " ").trim();
+}
+
+function lineNumberAt(text: string, index: number) {
+  // 1-based
+  return text.slice(0, Math.max(0, index)).split("\n").length;
+}
+
+// --- Brain index (lexical + graph) ---
+
+const BRAIN_STATE_LOCK_REL = "brain/_state/.lock";
+const BRAIN_INDEX_REL = "brain/_state/brain.index.json";
+const BRAIN_BACKLINKS_REL = "brain/_state/backlinks.json";
+
+const DEFAULT_INDEX_RECONCILE_MINUTES = 15;
+const DEFAULT_INDEX_MAX_DIRTY_PER_RUN = 60;
+const DEFAULT_INDEX_FILE_LIMIT = 5000;
+
+const DEFAULT_LEXICAL_MAX_CANDIDATES = 120;
+const DEFAULT_LEXICAL_MAX_READS = 12;
+
+type IndexedEdge = {
+  type: string;
+  to: string;
+  weight: number;
+  source: "frontmatter" | "derived" | "hierarchy";
+};
+
+type IndexedFile = {
+  relPath: string;
+  id: string;
+  pathId: string;
+  rawId?: string;
+  tier: number;
+  depth: number;
+  mtimeMs: number;
+  size: number;
+  title?: string;
+  kind?: string;
+  status?: string;
+  scope?: string;
+  tags?: string[];
+  confidence?: number;
+  sources?: string[];
+  summary?: string;
+  tokenHashes: string[];
+  edgesOut: IndexedEdge[];
+};
+
+type BrainIndexV1 = {
+  version: 1;
+  updatedAt: string;
+  roots: string[];
+  lastReconcileAt?: string;
+  dirtyQueue: string[];
+  files: Record<string, IndexedFile>;
+  byId: Record<string, string>; // id -> relPath (canonical)
+  byPath: Record<string, string>; // relPath -> id
+  inverted: Record<string, string[]>; // tokenHash -> relPaths
+  edgesByFrom: Record<string, IndexedEdge[]>; // fromId -> edges
+  childrenByParent: Record<string, string[]>; // parentId -> childIds
+};
+
+type BacklinksV1 = {
+  version: 1;
+  updatedAt: string;
+  inbound: Record<string, Array<{ from: string; type: string; weight: number; source: string }>>;
+};
+
+type ParsedFrontmatter = {
+  id?: string;
+  title?: string;
+  kind?: string;
+  status?: string;
+  scope?: string;
+  tags?: string[];
+  confidence?: number;
+  sources?: string[];
+  supersedes?: string[];
+  superseded_by?: string[];
+  links?: Array<{ type?: string; to?: string }>;
+};
+
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+function asErrno(err: unknown) {
+  if (!err || typeof err !== "object") {
+    return null;
+  }
+  const anyErr = err as any;
+  const code = typeof anyErr.code === "string" ? anyErr.code : "";
+  return code ? { code } : null;
+}
+
+async function withBrainStateLock<T>(workspaceDir: string, fn: () => Promise<T>): Promise<T> {
+  const lockAbs = toAbsPath(workspaceDir, BRAIN_STATE_LOCK_REL);
+  await fs.mkdir(path.dirname(lockAbs), { recursive: true });
+
+  const start = Date.now();
+  const maxWaitMs = 8000;
+  const staleMs = 60_000;
+
+  // Attempt to acquire a best-effort lock.
+  // If the lock file is stale, we remove it.
+  while (true) {
+    try {
+      const fh = await fs.open(lockAbs, "wx");
+      try {
+        await fh.writeFile(`${JSON.stringify({ pid: process.pid, at: nowIso() })}\n`, "utf8");
+      } catch {
+        // ignore
+      }
+      try {
+        return await fn();
+      } finally {
+        try {
+          await fh.close();
+        } catch {
+          // ignore
+        }
+        await fs.unlink(lockAbs).catch(() => undefined);
+      }
+    } catch (err) {
+      const e = asErrno(err);
+      if (e?.code !== "EEXIST") {
+        throw err;
+      }
+      try {
+        const st = await fs.stat(lockAbs);
+        if (Date.now() - st.mtimeMs > staleMs) {
+          await fs.unlink(lockAbs).catch(() => undefined);
+          continue;
+        }
+      } catch {
+        // If we can't stat, just retry.
+      }
+      if (Date.now() - start > maxWaitMs) {
+        // Last resort: proceed without the lock.
+        return await fn();
+      }
+      await sleep(40 + Math.floor(Math.random() * 60));
+    }
+  }
+}
+
+async function atomicWriteText(absTarget: string, text: string) {
+  await fs.mkdir(path.dirname(absTarget), { recursive: true });
+  const tmp = `${absTarget}.tmp.${process.pid}.${Date.now()}`;
+  await fs.writeFile(tmp, text, "utf8");
+  try {
+    await fs.rename(tmp, absTarget);
+  } catch (err) {
+    const e = asErrno(err);
+    if (e?.code === "EEXIST") {
+      await fs.unlink(absTarget).catch(() => undefined);
+      await fs.rename(tmp, absTarget);
+      return;
+    }
+    throw err;
+  }
+}
+
+async function atomicWriteJson(absTarget: string, value: unknown) {
+  await atomicWriteText(absTarget, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function defaultBrainIndex(): BrainIndexV1 {
+  return {
+    version: 1,
+    updatedAt: nowIso(),
+    roots: ["brain/nodes", "brain/scratch"],
+    dirtyQueue: [],
+    files: {},
+    byId: {},
+    byPath: {},
+    inverted: {},
+    edgesByFrom: {},
+    childrenByParent: {},
+  };
+}
+
+function defaultBacklinks(): BacklinksV1 {
+  return { version: 1, updatedAt: nowIso(), inbound: {} };
+}
+
+async function loadBrainIndex(workspaceDir: string): Promise<BrainIndexV1> {
+  const abs = toAbsPath(workspaceDir, BRAIN_INDEX_REL);
+  try {
+    const raw = await fs.readFile(abs, "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.version === 1 && typeof parsed.files === "object") {
+      return parsed as BrainIndexV1;
+    }
+  } catch {
+    // ignore
+  }
+  return defaultBrainIndex();
+}
+
+async function loadBacklinks(workspaceDir: string): Promise<BacklinksV1> {
+  const abs = toAbsPath(workspaceDir, BRAIN_BACKLINKS_REL);
+  try {
+    const raw = await fs.readFile(abs, "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.version === 1 && typeof parsed.inbound === "object") {
+      return parsed as BacklinksV1;
+    }
+  } catch {
+    // ignore
+  }
+  return defaultBacklinks();
+}
+
+function stripMdExt(p: string) {
+  return p.toLowerCase().endsWith(".md") ? p.slice(0, -3) : p;
+}
+
+function derivePathId(relPath: string) {
+  const p = relPath.replaceAll("\\", "/");
+  if (p.startsWith("brain/nodes/")) {
+    return stripMdExt(p.slice("brain/nodes/".length));
+  }
+  if (p.startsWith("brain/scratch/")) {
+    return stripMdExt(p.slice("brain/scratch/".length));
+  }
+  return stripMdExt(p);
+}
+
+function normalizeIdRef(value: string) {
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (!raw) {
+    return "";
+  }
+  const noAnchor = raw.split("#")[0] ?? "";
+  const p = normalizeRelPath(noAnchor);
+  const lower = p.toLowerCase();
+  for (const prefix of ["brain/nodes/", "brain/scratch/"]) {
+    const i = lower.indexOf(prefix);
+    if (i !== -1) {
+      const rest = p.slice(i + prefix.length);
+      return stripMdExt(rest);
+    }
+  }
+  return stripMdExt(p.replace(/^\/+/, ""));
+}
+
+function canonicalizeNodeId(relPath: string, frontmatterId: string | undefined) {
+  const pathId = derivePathId(relPath);
+  const raw = typeof frontmatterId === "string" ? frontmatterId.trim() : "";
+  if (!raw) {
+    return { id: pathId, rawId: undefined, pathId };
+  }
+  const id = normalizeIdRef(raw);
+  if (!id) {
+    return { id: pathId, rawId: raw, pathId };
+  }
+  if (id.toLowerCase().startsWith("scratch/")) {
+    return { id: pathId, rawId: raw, pathId };
+  }
+  return { id, rawId: raw, pathId };
+}
+
+function idDepth(id: string) {
+  const p = id.replaceAll("\\", "/").replace(/^\/+/, "");
+  return p ? p.split("/").filter(Boolean).length : 0;
+}
+
+function parentIdOf(id: string) {
+  const p = id.replaceAll("\\", "/").replace(/^\/+/, "");
+  const parts = p.split("/").filter(Boolean);
+  if (parts.length <= 1) {
+    return "";
+  }
+  return parts.slice(0, -1).join("/");
+}
+
+function unquoteYamlScalar(value: string) {
+  const v = value.trim();
+  if (!v) {
+    return "";
+  }
+  if (v.startsWith('"') && v.endsWith('"')) {
+    try {
+      return JSON.parse(v);
+    } catch {
+      return v.slice(1, -1);
+    }
+  }
+  if (v.startsWith("'") && v.endsWith("'")) {
+    return v.slice(1, -1);
+  }
+  return v;
+}
+
+function parseInlineList(value: string) {
+  const v = value.trim();
+  if (!v.startsWith("[") || !v.endsWith("]")) {
+    return null as string[] | null;
+  }
+  const inner = v.slice(1, -1).trim();
+  if (!inner) {
+    return [];
+  }
+  return inner
+    .split(",")
+    .map((s) => unquoteYamlScalar(s))
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function parseListBlock(lines: string[], startIndex: number) {
+  const out: string[] = [];
+  let i = startIndex;
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+    if (!/^\s+/.test(line)) {
+      break;
+    }
+    const t = line.trim();
+    if (t.startsWith("-")) {
+      const v = t.slice(1).trim();
+      if (v) {
+        out.push(unquoteYamlScalar(v));
+      }
+    }
+    i++;
+  }
+  return { list: out, nextIndex: i };
+}
+
+function parseLinksBlock(lines: string[], startIndex: number) {
+  const links: Array<{ type?: string; to?: string }> = [];
+  let i = startIndex;
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+    if (!/^\s+/.test(line)) {
+      break;
+    }
+    const t = line.trim();
+    if (t.startsWith("-")) {
+      const item: Record<string, string> = {};
+      const after = t.slice(1).trim();
+      if (after) {
+        const m = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(after);
+        if (m) {
+          item[m[1].toLowerCase()] = unquoteYamlScalar(m[2] ?? "");
+        }
+      }
+      i++;
+      while (i < lines.length) {
+        const sub = lines[i] ?? "";
+        if (!/^\s+/.test(sub)) {
+          break;
+        }
+        const st = sub.trim();
+        if (st.startsWith("-")) {
+          break;
+        }
+        const m = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(st);
+        if (m) {
+          item[m[1].toLowerCase()] = unquoteYamlScalar(m[2] ?? "");
+        }
+        i++;
+      }
+      links.push({ type: item.type, to: item.to });
+      continue;
+    }
+    i++;
+  }
+  return { links, nextIndex: i };
+}
+
+function parseFrontmatter(text: string): { fm: ParsedFrontmatter; body: string } {
+  const normalized = normalizeNewlines(text);
+  const m = /^---\n([\s\S]*?)\n---\n?/.exec(normalized);
+  if (!m) {
+    return { fm: {}, body: normalized };
+  }
+  const fmText = m[1] ?? "";
+  const body = normalized.slice((m[0] ?? "").length);
+  const lines = fmText.split("\n");
+  const fm: ParsedFrontmatter = {};
+
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+    const t = line.trim();
+    if (!t || t.startsWith("#")) {
+      i++;
+      continue;
+    }
+    const mk = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
+    if (!mk) {
+      i++;
+      continue;
+    }
+    const key = (mk[1] ?? "").trim().toLowerCase();
+    const rest = (mk[2] ?? "").trim();
+
+    const parseInlineStringList = (value: string) => {
+      const inline = parseInlineList(value);
+      if (inline) {
+        return inline;
+      }
+      const single = unquoteYamlScalar(value);
+      return single ? [single] : [];
+    };
+
+    if (!rest) {
+      if (key === "links") {
+        const parsed = parseLinksBlock(lines, i + 1);
+        fm.links = parsed.links;
+        i = parsed.nextIndex;
+        continue;
+      }
+      if (key === "tags" || key === "sources" || key === "supersedes" || key === "superseded_by") {
+        const parsed = parseListBlock(lines, i + 1);
+        (fm as any)[key] = parsed.list;
+        i = parsed.nextIndex;
+        continue;
+      }
+      // Unknown block value: skip indented lines.
+      i++;
+      while (i < lines.length && /^\s+/.test(lines[i] ?? "")) {
+        i++;
+      }
+      continue;
+    }
+
+    if (key === "id") {
+      fm.id = unquoteYamlScalar(rest);
+      i++;
+      continue;
+    }
+    if (key === "title") {
+      fm.title = unquoteYamlScalar(rest);
+      i++;
+      continue;
+    }
+    if (key === "kind") {
+      fm.kind = unquoteYamlScalar(rest);
+      i++;
+      continue;
+    }
+    if (key === "status") {
+      fm.status = unquoteYamlScalar(rest);
+      i++;
+      continue;
+    }
+    if (key === "scope") {
+      fm.scope = unquoteYamlScalar(rest);
+      i++;
+      continue;
+    }
+    if (key === "confidence") {
+      const n = Number(rest);
+      fm.confidence = Number.isFinite(n) ? n : undefined;
+      i++;
+      continue;
+    }
+    if (key === "tags" || key === "sources" || key === "supersedes" || key === "superseded_by") {
+      (fm as any)[key] = parseInlineStringList(rest);
+      i++;
+      continue;
+    }
+
+    i++;
+  }
+
+  // Normalize known array fields.
+  fm.tags = Array.isArray(fm.tags) ? fm.tags.filter(Boolean) : undefined;
+  fm.sources = Array.isArray(fm.sources) ? fm.sources.filter(Boolean) : undefined;
+  fm.supersedes = Array.isArray(fm.supersedes) ? fm.supersedes.filter(Boolean) : undefined;
+  fm.superseded_by = Array.isArray(fm.superseded_by) ? fm.superseded_by.filter(Boolean) : undefined;
+  fm.links = Array.isArray(fm.links) ? fm.links : undefined;
+
+  return { fm, body };
+}
+
+function compactText(value: string, maxLen: number) {
+  const s = value
+    .replace(/\s+/g, " ")
+    .replace(/^#\s+/gm, "")
+    .trim();
+  if (!s) {
+    return "";
+  }
+  if (s.length <= maxLen) {
+    return s;
+  }
+  return `${s.slice(0, Math.max(0, maxLen - 3))}...`;
+}
+
+const STOP_WORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "this",
+  "that",
+  "from",
+  "into",
+  "when",
+  "where",
+  "what",
+  "why",
+  "how",
+  "you",
+  "your",
+  "about",
+  "then",
+  "also",
+  "like",
+]);
+
+const TOKEN_RE = /[A-Za-z0-9][A-Za-z0-9/_\-.]{2,}/g;
+
+function isProbablySecretToken(token: string) {
+  const t = token.trim();
+  if (!t) {
+    return false;
+  }
+  if (/^sk-[a-z0-9]{10,}$/i.test(t)) {
+    return true;
+  }
+  if (/^[a-f0-9]{32,}$/i.test(t)) {
+    return true;
+  }
+  if (/^[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}$/.test(t)) {
+    return true;
+  }
+  return false;
+}
+
+function hashToken(token: string) {
+  return createHash("sha1").update(token).digest("hex").slice(0, 16);
+}
+
+function addTokensFromText(out: Set<string>, text: string, opts: { allowNaturalWords: boolean }) {
+  const matches = text.match(TOKEN_RE) ?? [];
+  for (const raw of matches) {
+    const original = raw.trim();
+    if (!original) {
+      continue;
+    }
+    if (isProbablySecretToken(original)) {
+      continue;
+    }
+    const lower = original.toLowerCase();
+    if (lower.length < 3) {
+      continue;
+    }
+    if (STOP_WORDS.has(lower)) {
+      continue;
+    }
+    if (!opts.allowNaturalWords) {
+      const looksHard = /[0-9_\/\-.]/.test(original) || /[A-Z]/.test(original) || original.length >= 10;
+      if (!looksHard) {
+        continue;
+      }
+    }
+    out.add(lower);
+  }
+}
+
+function extractWikilinks(body: string) {
+  const links: string[] = [];
+  const re = /\[\[([^\]]+)\]\]/g;
+  for (const m of body.matchAll(re)) {
+    const raw = typeof m[1] === "string" ? m[1].trim() : "";
+    if (!raw) {
+      continue;
+    }
+    const target = raw.split("|")[0]?.trim() ?? "";
+    if (target) {
+      links.push(target);
+    }
+  }
+  return links;
+}
+
+function edgeWeight(type: string) {
+  const t = type.toLowerCase();
+  if (t === "supersedes" || t === "superseded_by") {
+    return 1.0;
+  }
+  if (t === "child_of") {
+    return 0.9;
+  }
+  if (t === "parent_of") {
+    return 0.6;
+  }
+  if (t === "supports" || t === "implements") {
+    return 0.85;
+  }
+  if (t === "related") {
+    return 0.7;
+  }
+  if (t === "mentions") {
+    return 0.35;
+  }
+  return 0.6;
+}
+
+function buildIndexedFile(params: { relPath: string; text: string; stat: fsSync.Stats }) {
+  const relPath = params.relPath.replaceAll("\\", "/");
+  const tier = pathTier(relPath);
+  const { fm, body } = parseFrontmatter(params.text);
+
+  const ids = canonicalizeNodeId(relPath, fm.id);
+  const depth = idDepth(ids.id);
+
+  const edgesOut: IndexedEdge[] = [];
+  for (const s of Array.isArray(fm.supersedes) ? fm.supersedes : []) {
+    const to = normalizeIdRef(String(s));
+    if (to) {
+      edgesOut.push({ type: "supersedes", to, weight: edgeWeight("supersedes"), source: "frontmatter" });
+    }
+  }
+  for (const s of Array.isArray(fm.superseded_by) ? fm.superseded_by : []) {
+    const to = normalizeIdRef(String(s));
+    if (to) {
+      edgesOut.push({ type: "superseded_by", to, weight: edgeWeight("superseded_by"), source: "frontmatter" });
+    }
+  }
+  for (const l of Array.isArray(fm.links) ? fm.links : []) {
+    const type = typeof l?.type === "string" ? l.type.trim() : "related";
+    const to = typeof l?.to === "string" ? normalizeIdRef(l.to) : "";
+    if (!to) {
+      continue;
+    }
+    edgesOut.push({ type: type || "related", to, weight: edgeWeight(type || "related"), source: "frontmatter" });
+  }
+  for (const wl of extractWikilinks(body)) {
+    const to = normalizeIdRef(wl);
+    if (!to) {
+      continue;
+    }
+    edgesOut.push({ type: "mentions", to, weight: edgeWeight("mentions"), source: "derived" });
+  }
+
+  // Tokenize.
+  const tokens = new Set<string>();
+  addTokensFromText(tokens, ids.id, { allowNaturalWords: true });
+  addTokensFromText(tokens, relPath, { allowNaturalWords: true });
+  if (fm.title) {
+    addTokensFromText(tokens, fm.title, { allowNaturalWords: true });
+  }
+  if (fm.kind) {
+    addTokensFromText(tokens, fm.kind, { allowNaturalWords: true });
+  }
+  if (fm.status) {
+    addTokensFromText(tokens, fm.status, { allowNaturalWords: true });
+  }
+  if (fm.scope) {
+    addTokensFromText(tokens, fm.scope, { allowNaturalWords: true });
+  }
+  for (const t of Array.isArray(fm.tags) ? fm.tags : []) {
+    addTokensFromText(tokens, String(t), { allowNaturalWords: true });
+  }
+  for (const e of edgesOut) {
+    addTokensFromText(tokens, e.type, { allowNaturalWords: true });
+    addTokensFromText(tokens, e.to, { allowNaturalWords: true });
+  }
+  // Body tokens: include only harder identifiers.
+  addTokensFromText(tokens, body, { allowNaturalWords: false });
+
+  const tokenHashes = Array.from(tokens).map(hashToken).sort();
+
+  const summary = compactText(stripFrontmatterFromText(params.text), 260);
+
+  return {
+    relPath,
+    id: ids.id,
+    pathId: ids.pathId,
+    rawId: ids.rawId,
+    tier,
+    depth,
+    mtimeMs: params.stat.mtimeMs,
+    size: params.stat.size,
+    title: fm.title,
+    kind: fm.kind,
+    status: fm.status,
+    scope: fm.scope,
+    tags: fm.tags,
+    confidence: fm.confidence,
+    sources: fm.sources,
+    summary,
+    tokenHashes,
+    edgesOut,
+  } satisfies IndexedFile;
+}
+
+function removeFromInverted(inverted: Record<string, string[]>, tokenHashes: string[], relPath: string) {
+  for (const h of tokenHashes) {
+    const list = inverted[h];
+    if (!Array.isArray(list) || list.length === 0) {
+      continue;
+    }
+    const next = list.filter((p) => p !== relPath);
+    if (next.length === 0) {
+      delete inverted[h];
+    } else {
+      inverted[h] = next;
+    }
+  }
+}
+
+function addToInverted(
+  inverted: Record<string, string[]>,
+  tokenHashes: string[],
+  relPath: string,
+  touched: Set<string>,
+) {
+  for (const h of tokenHashes) {
+    const list = inverted[h];
+    if (!Array.isArray(list)) {
+      inverted[h] = [relPath];
+      touched.add(h);
+      continue;
+    }
+    if (!list.includes(relPath)) {
+      list.push(relPath);
+      touched.add(h);
+    }
+  }
+}
+
+function rebuildDerivedMaps(index: BrainIndexV1) {
+  const byPath: Record<string, string> = {};
+  const byId: Record<string, { relPath: string; tier: number }> = {};
+
+  for (const [relPath, f] of Object.entries(index.files)) {
+    if (!f || typeof f.id !== "string" || !f.id) {
+      continue;
+    }
+    byPath[relPath] = f.id;
+    const existing = byId[f.id];
+    if (!existing || f.tier > existing.tier) {
+      byId[f.id] = { relPath, tier: f.tier };
+    }
+  }
+
+  const canonicalById: Record<string, string> = {};
+  for (const [id, v] of Object.entries(byId)) {
+    canonicalById[id] = v.relPath;
+  }
+
+  const edgesByFrom: Record<string, IndexedEdge[]> = {};
+  const childrenByParent: Record<string, string[]> = {};
+
+  for (const [id, relPath] of Object.entries(canonicalById)) {
+    const f = index.files[relPath];
+    if (!f) {
+      continue;
+    }
+    edgesByFrom[id] = Array.isArray(f.edgesOut) ? [...f.edgesOut] : [];
+  }
+
+  // Hierarchy: add parent/child edges when both nodes exist.
+  for (const id of Object.keys(canonicalById)) {
+    const parent = parentIdOf(id);
+    if (!parent || !canonicalById[parent]) {
+      continue;
+    }
+    edgesByFrom[id] = edgesByFrom[id] ?? [];
+    edgesByFrom[parent] = edgesByFrom[parent] ?? [];
+    edgesByFrom[id].push({ type: "child_of", to: parent, weight: edgeWeight("child_of"), source: "hierarchy" });
+    edgesByFrom[parent].push({
+      type: "parent_of",
+      to: id,
+      weight: edgeWeight("parent_of"),
+      source: "hierarchy",
+    });
+    const kids = childrenByParent[parent] ?? [];
+    kids.push(id);
+    childrenByParent[parent] = kids;
+  }
+
+  for (const [from, edges] of Object.entries(edgesByFrom)) {
+    const uniq = new Map<string, IndexedEdge>();
+    for (const e of edges) {
+      if (!e?.to) {
+        continue;
+      }
+      const k = `${e.type}|${e.to}|${e.source}`;
+      const existing = uniq.get(k);
+      if (!existing || e.weight > existing.weight) {
+        uniq.set(k, e);
+      }
+    }
+    edgesByFrom[from] = Array.from(uniq.values()).sort((a, b) => {
+      if (b.weight !== a.weight) {
+        return b.weight - a.weight;
+      }
+      const td = a.type.localeCompare(b.type);
+      if (td !== 0) {
+        return td;
+      }
+      return a.to.localeCompare(b.to);
+    });
+  }
+
+  for (const [parent, kids] of Object.entries(childrenByParent)) {
+    childrenByParent[parent] = Array.from(new Set(kids)).sort();
+  }
+
+  index.byPath = byPath;
+  index.byId = canonicalById;
+  index.edgesByFrom = edgesByFrom;
+  index.childrenByParent = childrenByParent;
+}
+
+function buildBacklinks(index: BrainIndexV1): BacklinksV1 {
+  const inbound: BacklinksV1["inbound"] = {};
+  for (const [from, edges] of Object.entries(index.edgesByFrom ?? {})) {
+    if (!Array.isArray(edges)) {
+      continue;
+    }
+    for (const e of edges) {
+      if (!e?.to) {
+        continue;
+      }
+      const list = inbound[e.to] ?? [];
+      list.push({ from, type: e.type, weight: e.weight, source: e.source });
+      inbound[e.to] = list;
+    }
+  }
+  for (const [to, list] of Object.entries(inbound)) {
+    inbound[to] = list
+      .sort((a, b) => {
+        if (b.weight !== a.weight) {
+          return b.weight - a.weight;
+        }
+        const td = a.type.localeCompare(b.type);
+        if (td !== 0) {
+          return td;
+        }
+        return a.from.localeCompare(b.from);
+      })
+      .slice();
+  }
+  return { version: 1, updatedAt: nowIso(), inbound };
+}
+
+async function ensureBrainIndex(
+  params: {
+    workspaceDir: string;
+    reconcileMinutes?: number;
+    maxDirtyPerRun?: number;
+    extraDirty?: string[];
+    fileLimit?: number;
+  },
+  apiLogger?: any,
+) {
+  const workspaceDir = params.workspaceDir;
+  const reconcileMinutes =
+    typeof params.reconcileMinutes === "number" && params.reconcileMinutes > 0
+      ? Math.trunc(params.reconcileMinutes)
+      : DEFAULT_INDEX_RECONCILE_MINUTES;
+  const maxDirtyPerRun =
+    typeof params.maxDirtyPerRun === "number" && params.maxDirtyPerRun > 0
+      ? Math.trunc(params.maxDirtyPerRun)
+      : DEFAULT_INDEX_MAX_DIRTY_PER_RUN;
+  const fileLimit =
+    typeof params.fileLimit === "number" && params.fileLimit > 0 ? Math.trunc(params.fileLimit) : DEFAULT_INDEX_FILE_LIMIT;
+
+  return await withBrainStateLock(workspaceDir, async () => {
+    const started = Date.now();
+    let index = await loadBrainIndex(workspaceDir);
+    let backlinks = await loadBacklinks(workspaceDir);
+
+    let changed = false;
+
+    const extraDirty = Array.isArray(params.extraDirty) ? params.extraDirty.map(coerceBrainRelPath).filter(Boolean) : [];
+    if (extraDirty.length > 0) {
+      index.dirtyQueue = Array.from(new Set([...index.dirtyQueue, ...extraDirty])).sort();
+    }
+
+    const lastRecMs = index.lastReconcileAt ? Date.parse(index.lastReconcileAt) : 0;
+    const shouldReconcile = !Number.isFinite(lastRecMs) || Date.now() - lastRecMs > reconcileMinutes * 60_000;
+    if (shouldReconcile) {
+      const roots = Array.isArray(index.roots) && index.roots.length > 0 ? index.roots : ["brain/nodes", "brain/scratch"];
+      const files: string[] = [];
+      for (const root of roots) {
+        const abs = toAbsPath(workspaceDir, root);
+        await listMarkdownFiles(abs, root, files, fileLimit);
+      }
+      const seen = new Set<string>();
+      const dirty = new Set<string>();
+
+      for (const relPath of files) {
+        if (isExcludedRecallPath(relPath)) {
+          continue;
+        }
+        seen.add(relPath);
+        let st: fsSync.Stats;
+        try {
+          st = await fs.stat(toAbsPath(workspaceDir, relPath));
+        } catch {
+          continue;
+        }
+        const existing = index.files[relPath];
+        if (!existing || existing.mtimeMs !== st.mtimeMs || existing.size !== st.size) {
+          dirty.add(relPath);
+        }
+      }
+
+      for (const relPath of Object.keys(index.files)) {
+        if (!seen.has(relPath)) {
+          dirty.add(relPath);
+        }
+      }
+
+      if (dirty.size > 0) {
+        index.dirtyQueue = Array.from(new Set([...index.dirtyQueue, ...Array.from(dirty)])).sort();
+      }
+
+      index.lastReconcileAt = nowIso();
+      changed = changed || dirty.size > 0;
+    }
+
+    const toProcess = index.dirtyQueue.slice(0, maxDirtyPerRun);
+    index.dirtyQueue = index.dirtyQueue.slice(maxDirtyPerRun);
+    const touchedTokens = new Set<string>();
+
+    for (const relPath of toProcess) {
+      const p = relPath.replaceAll("\\", "/");
+      if (!p || isExcludedRecallPath(p)) {
+        continue;
+      }
+      const abs = toAbsPath(workspaceDir, p);
+      let st: fsSync.Stats;
+      try {
+        st = await fs.stat(abs);
+      } catch {
+        const old = index.files[p];
+        if (old) {
+          removeFromInverted(index.inverted, old.tokenHashes ?? [], p);
+          delete index.files[p];
+          changed = true;
+        }
+        continue;
+      }
+
+      let text = "";
+      try {
+        text = await fs.readFile(abs, "utf8");
+      } catch {
+        continue;
+      }
+
+      const next = buildIndexedFile({ relPath: p, text, stat: st });
+      const old = index.files[p];
+      if (old) {
+        removeFromInverted(index.inverted, old.tokenHashes ?? [], p);
+      }
+      index.files[p] = next;
+      addToInverted(index.inverted, next.tokenHashes ?? [], p, touchedTokens);
+      changed = true;
+    }
+
+    for (const h of touchedTokens) {
+      const list = index.inverted[h];
+      if (Array.isArray(list)) {
+        index.inverted[h] = Array.from(new Set(list)).sort();
+      }
+    }
+
+    if (changed) {
+      rebuildDerivedMaps(index);
+      backlinks = buildBacklinks(index);
+
+      index.updatedAt = nowIso();
+      await atomicWriteJson(toAbsPath(workspaceDir, BRAIN_INDEX_REL), index);
+      await atomicWriteJson(toAbsPath(workspaceDir, BRAIN_BACKLINKS_REL), backlinks);
+    }
+
+    const tookMs = Date.now() - started;
+    if (tookMs > 1200) {
+      apiLogger?.debug?.(`[brain-autorecall] brain index update took ${tookMs}ms (dirty processed=${toProcess.length}, remaining=${index.dirtyQueue.length})`);
+    }
+
+    return {
+      index,
+      backlinks,
+      changed,
+      tookMs,
+      reconciled: shouldReconcile,
+      dirtyProcessed: toProcess.length,
+      dirtyRemaining: index.dirtyQueue.length,
+    };
+  });
+}
+
+function hashPromptForLog(prompt: string) {
+  return createHash("sha1").update(prompt).digest("hex").slice(0, 12);
+}
+
+function previewPromptForLog(prompt: string) {
+  const cleaned = sanitizePromptForCapture(prompt, 180);
+  if (!cleaned) {
+    return "";
+  }
+  if (looksSensitiveForCapture(cleaned)) {
+    return "<sensitive>";
+  }
+  return cleaned;
+}
+
+function runLogDateStamp() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function appendRunLog(workspaceDir: string, entry: unknown, rotateBytes: number) {
+  const maxBytes = Math.max(100_000, Math.min(50_000_000, Math.trunc(rotateBytes)));
+  const stamp = runLogDateStamp();
+
+  await withBrainStateLock(workspaceDir, async () => {
+    const runsDirAbs = toAbsPath(workspaceDir, "brain/_state/runs");
+    await fs.mkdir(runsDirAbs, { recursive: true });
+
+    let suffix = 0;
+    let targetAbs = path.join(runsDirAbs, `${stamp}.jsonl`);
+
+    while (true) {
+      try {
+        const st = await fs.stat(targetAbs);
+        if (st.size < maxBytes) {
+          break;
+        }
+        suffix++;
+        if (suffix > 50) {
+          break;
+        }
+        targetAbs = path.join(runsDirAbs, `${stamp}.${suffix}.jsonl`);
+        continue;
+      } catch {
+        // new file
+        break;
+      }
+    }
+
+    await fs.appendFile(targetAbs, `${JSON.stringify(entry)}\n`, "utf8");
+  });
+}
+
+function defaultIngestionSummary(enabled = false): IngestionSummary {
+  return {
+    enabled,
+    mapProcessed: 0,
+    mapBacklog: 0,
+    mapBudgetHit: false,
+    reduceProcessed: 0,
+    reduceProduced: 0,
+    reduceDeduped: 0,
+    reduceBacklog: 0,
+    reduceBudgetHit: false,
+    promoteScanned: 0,
+    promoted: 0,
+    promoteSkippedLowConfidence: 0,
+    promoteSkippedDuplicate: 0,
+    promoteBacklog: 0,
+    promoteBudgetHit: false,
+    linkedEpisodeIds: [],
+  };
+}
+
+function defaultIngestionCursorState(): IngestionCursorStateV1 {
+  return {
+    version: 1,
+    updatedAt: nowIso(),
+    runsByFile: {},
+    errorEventsLine: 0,
+    scratchLessonHashes: {},
+    episodesMapLine: 0,
+    episodesReduceLine: 0,
+    lastReduceFingerprintBySignature: {},
+  };
+}
+
+async function loadIngestionCursorState(workspaceDir: string): Promise<IngestionCursorStateV1> {
+  const abs = toAbsPath(workspaceDir, INGEST_CURSORS_REL);
+  try {
+    const raw = await fs.readFile(abs, "utf8");
+    const parsed = JSON.parse(raw) as any;
+    if (parsed && parsed.version === 1) {
+      return {
+        version: 1,
+        updatedAt: typeof parsed.updatedAt === "string" && parsed.updatedAt.trim() ? parsed.updatedAt : nowIso(),
+        runsByFile:
+          parsed.runsByFile && typeof parsed.runsByFile === "object"
+            ? Object.fromEntries(
+                Object.entries(parsed.runsByFile)
+                  .map(([k, v]) => [String(k), clampInt(v, 0, 1_000_000_000, 0)])
+                  .filter(([k]) => Boolean(k)),
+              )
+            : {},
+        errorEventsLine: clampInt(parsed.errorEventsLine, 0, 1_000_000_000, 0),
+        scratchLessonHashes:
+          parsed.scratchLessonHashes && typeof parsed.scratchLessonHashes === "object"
+            ? Object.fromEntries(
+                Object.entries(parsed.scratchLessonHashes)
+                  .map(([k, v]) => [String(k), typeof v === "string" ? v : ""])
+                  .filter(([k, v]) => Boolean(k) && Boolean(v)),
+              )
+            : {},
+        episodesMapLine: clampInt(parsed.episodesMapLine, 0, 1_000_000_000, 0),
+        episodesReduceLine: clampInt(parsed.episodesReduceLine, 0, 1_000_000_000, 0),
+        lastReduceFingerprintBySignature:
+          parsed.lastReduceFingerprintBySignature && typeof parsed.lastReduceFingerprintBySignature === "object"
+            ? Object.fromEntries(
+                Object.entries(parsed.lastReduceFingerprintBySignature)
+                  .map(([k, v]) => [String(k), typeof v === "string" ? v : ""])
+                  .filter(([k, v]) => Boolean(k) && Boolean(v)),
+              )
+            : {},
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return defaultIngestionCursorState();
+}
+
+async function writeIngestionCursorState(workspaceDir: string, state: IngestionCursorStateV1) {
+  const abs = toAbsPath(workspaceDir, INGEST_CURSORS_REL);
+  await atomicWriteJson(abs, { ...state, updatedAt: nowIso() });
+}
+
+function defaultLessonFingerprintState(): LessonFingerprintStateV1 {
+  return {
+    version: 1,
+    updatedAt: nowIso(),
+    fingerprints: {},
+  };
+}
+
+async function loadLessonFingerprintState(workspaceDir: string): Promise<LessonFingerprintStateV1> {
+  const abs = toAbsPath(workspaceDir, LESSON_FINGERPRINTS_REL);
+  try {
+    const raw = await fs.readFile(abs, "utf8");
+    const parsed = JSON.parse(raw) as any;
+    if (parsed && parsed.version === 1 && parsed.fingerprints && typeof parsed.fingerprints === "object") {
+      const fingerprints: Record<string, { promotedAt: string; relPath: string; signature: string }> = {};
+      for (const [k, v] of Object.entries(parsed.fingerprints)) {
+        if (!k || !v || typeof v !== "object") {
+          continue;
+        }
+        const promotedAt = typeof (v as any).promotedAt === "string" ? (v as any).promotedAt : nowIso();
+        const relPath = typeof (v as any).relPath === "string" ? normalizeRelPath((v as any).relPath) : "";
+        const signature = typeof (v as any).signature === "string" ? (v as any).signature : "";
+        if (!relPath || !signature) {
+          continue;
+        }
+        fingerprints[k] = { promotedAt, relPath, signature };
+      }
+      return {
+        version: 1,
+        updatedAt: typeof parsed.updatedAt === "string" && parsed.updatedAt.trim() ? parsed.updatedAt : nowIso(),
+        fingerprints,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return defaultLessonFingerprintState();
+}
+
+async function writeLessonFingerprintState(workspaceDir: string, state: LessonFingerprintStateV1) {
+  const abs = toAbsPath(workspaceDir, LESSON_FINGERPRINTS_REL);
+  await atomicWriteJson(abs, { ...state, updatedAt: nowIso() });
+}
+
+type JsonlReadRow = {
+  line: number;
+  raw: string;
+  parsed: unknown;
+};
+
+async function readJsonlRows(absPath: string, startLine: number, maxRows: number): Promise<{ rows: JsonlReadRow[]; totalLines: number }> {
+  if (maxRows <= 0) {
+    return { rows: [], totalLines: 0 };
+  }
+
+  let raw = "";
+  try {
+    raw = await fs.readFile(absPath, "utf8");
+  } catch {
+    return { rows: [], totalLines: 0 };
+  }
+
+  const rows: JsonlReadRow[] = [];
+  const lines = raw.split(/\r?\n/g);
+  const start = Math.max(0, Math.trunc(startLine));
+  let nonEmptyLine = 0;
+
+  for (const candidate of lines) {
+    const line = candidate.trim();
+    if (!line) {
+      continue;
+    }
+    nonEmptyLine += 1;
+    if (nonEmptyLine <= start) {
+      continue;
+    }
+    if (rows.length >= maxRows) {
+      continue;
+    }
+    try {
+      rows.push({ line: nonEmptyLine, raw: line, parsed: JSON.parse(line) });
+    } catch {
+      // ignore malformed line
+    }
+  }
+
+  return { rows, totalLines: nonEmptyLine };
+}
+
+async function appendJsonlRecords(workspaceDir: string, relPath: string, records: unknown[]) {
+  if (records.length === 0) {
+    return;
+  }
+  const abs = toAbsPath(workspaceDir, relPath);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  await fs.appendFile(abs, `${records.map((r) => JSON.stringify(r)).join("\n")}\n`, "utf8");
+}
+
+async function listRunLogRelFiles(workspaceDir: string) {
+  const runsDirAbs = toAbsPath(workspaceDir, "brain/_state/runs");
+  try {
+    const entries = await fs.readdir(runsDirAbs, { withFileTypes: true });
+    return entries
+      .filter((ent) => ent.isFile() && ent.name.toLowerCase().endsWith(".jsonl"))
+      .map((ent) => `brain/_state/runs/${ent.name}`)
+      .sort((a, b) => a.localeCompare(b));
+  } catch {
+    return [] as string[];
+  }
+}
+
+function oneLine(value: string, maxLen = 220) {
+  const cleaned = normalizeNewlines(value).replace(/\s+/g, " ").trim();
+  if (!cleaned) {
+    return "";
+  }
+  if (cleaned.length <= maxLen) {
+    return cleaned;
+  }
+  if (maxLen <= 6) {
+    return cleaned.slice(0, Math.max(0, maxLen));
+  }
+  return `${cleaned.slice(0, maxLen - 3)}...`;
+}
+
+function asOutcome(value: unknown): SignatureOutcome | "unknown" {
+  if (value === "failure" || value === "blocked" || value === "success") {
+    return value;
+  }
+  return "unknown";
+}
+
+function asCaptureSource(value: unknown): SignatureCaptureSource | "unknown" {
+  if (value === "before_tool_call" || value === "after_tool_call" || value === "tool_result_persist") {
+    return value;
+  }
+  return "unknown";
+}
+
+function asPolicyLevel(value: unknown): PolicyLevel | undefined {
+  if (value === "observe" || value === "suggest" || value === "preflight" || value === "enforce") {
+    return value;
+  }
+  return undefined;
+}
+
+function asTransitionKind(value: unknown): PolicyTransitionKind | undefined {
+  if (value === "promote" || value === "demote" || value === "hold") {
+    return value;
+  }
+  return undefined;
+}
+
+function buildEpisodeId(source: string, sourceRef: string, signature: string, occurredAt: string, signal: string) {
+  return createHash("sha1")
+    .update(`${source}|${sourceRef}|${signature}|${occurredAt}|${signal}`)
+    .digest("hex")
+    .slice(0, 16);
+}
+
+function mapErrorEventToEpisode(parsed: unknown, sourceRef: string): MappedEpisodeV1 | null {
+  if (!parsed || typeof parsed !== "object") {
+    return null;
+  }
+  const evt = parsed as any;
+  const signature = typeof evt.signature === "string" ? evt.signature.trim() : "";
+  if (!signature) {
+    return null;
+  }
+
+  const occurredAt = typeof evt.at === "string" && evt.at.trim() ? evt.at : nowIso();
+  const title = typeof evt.title === "string" && evt.title.trim() ? evt.title : signature;
+  const fixHint = typeof evt.fixHint === "string" && evt.fixHint.trim() ? oneLine(evt.fixHint, 240) : undefined;
+  const signal = oneLine(`${title}. ${fixHint ?? ""}`.trim(), 260);
+
+  return {
+    version: 1,
+    id: buildEpisodeId("error_event", sourceRef, signature, occurredAt, signal),
+    at: nowIso(),
+    source: "error_event",
+    sourceRef,
+    occurredAt,
+    signature,
+    toolName: typeof evt.toolName === "string" && evt.toolName.trim() ? evt.toolName.trim() : "unknown",
+    category: typeof evt.category === "string" && evt.category.trim() ? evt.category.trim() : "tool_error",
+    outcome: asOutcome(evt.outcome),
+    captureSource: asCaptureSource(evt.captureSource),
+    sessionKey: typeof evt.sessionKey === "string" && evt.sessionKey.trim() ? evt.sessionKey.trim() : "__no_session__",
+    signal,
+    fixHint,
+  };
+}
+
+function mapRunLogToEpisode(parsed: unknown, sourceRef: string): MappedEpisodeV1 | null {
+  if (!parsed || typeof parsed !== "object") {
+    return null;
+  }
+  const run = parsed as any;
+  const actions = run.actions && typeof run.actions === "object" ? (run.actions as any) : {};
+
+  const eventsCount = clampInt(actions.errorSignatureEventsCount, 0, 1_000_000, 0);
+  const transitionsCount = clampInt(actions.errorPolicyTransitionsCount, 0, 1_000_000, 0);
+  const unmatchedCount = clampInt(actions.errorToolResultUnmatchedResultsCount, 0, 1_000_000, 0);
+  const flapRate = clampNumber(actions.errorPolicyFlapRate, 0, 1, 0);
+  if (eventsCount <= 0 && transitionsCount <= 0 && unmatchedCount <= 0 && flapRate <= 0) {
+    return null;
+  }
+
+  const eventsSample = Array.isArray(actions.errorSignatureEventsSample) ? actions.errorSignatureEventsSample : [];
+  const transitionsSample = Array.isArray(actions.errorPolicyTransitionsSample) ? actions.errorPolicyTransitionsSample : [];
+  const firstEvent = eventsSample.find((x: unknown) => x && typeof x === "object") as any;
+  const firstTransition = transitionsSample.find((x: unknown) => x && typeof x === "object") as any;
+
+  const occurredAt = typeof run.at === "string" && run.at.trim() ? run.at.trim() : nowIso();
+  let signature = "";
+  if (typeof firstEvent?.signature === "string" && firstEvent.signature.trim()) {
+    signature = firstEvent.signature.trim();
+  } else if (typeof firstTransition?.signature === "string" && firstTransition.signature.trim()) {
+    signature = firstTransition.signature.trim();
+  } else if (unmatchedCount > 0) {
+    signature = "ops.tool-result.unmatched";
+  } else if (flapRate > 0) {
+    signature = "ops.policy.flap";
+  } else {
+    signature = "ops.error-learning.activity";
+  }
+
+  const signalParts: string[] = [];
+  signalParts.push(`events=${eventsCount}`);
+  signalParts.push(`transitions=${transitionsCount}`);
+  if (unmatchedCount > 0) {
+    signalParts.push(`unmatched=${unmatchedCount}`);
+  }
+  if (flapRate > 0) {
+    signalParts.push(`flapRate=${flapRate}`);
+  }
+  const signal = oneLine(`run ${signalParts.join(", ")}`, 220);
+
+  const fixHint =
+    typeof firstEvent?.fixHint === "string" && firstEvent.fixHint.trim()
+      ? oneLine(firstEvent.fixHint, 240)
+      : typeof firstTransition?.reason === "string" && firstTransition.reason.trim()
+        ? oneLine(firstTransition.reason, 240)
+        : undefined;
+
+  return {
+    version: 1,
+    id: buildEpisodeId("run_log", sourceRef, signature, occurredAt, signal),
+    at: nowIso(),
+    source: "run_log",
+    sourceRef,
+    occurredAt,
+    signature,
+    toolName:
+      typeof firstEvent?.toolName === "string" && firstEvent.toolName.trim()
+        ? firstEvent.toolName.trim()
+        : typeof firstTransition?.toolName === "string" && firstTransition.toolName.trim()
+          ? firstTransition.toolName.trim()
+          : "unknown",
+    category:
+      typeof firstEvent?.category === "string" && firstEvent.category.trim() ? firstEvent.category.trim() : "operational",
+    outcome: asOutcome(firstEvent?.outcome ?? (unmatchedCount > 0 ? "failure" : "unknown")),
+    captureSource: asCaptureSource(firstEvent?.captureSource),
+    transitionKind: asTransitionKind(firstTransition?.kind),
+    transitionFrom: asPolicyLevel(firstTransition?.fromLevel),
+    transitionTo: asPolicyLevel(firstTransition?.toLevel),
+    sessionKey: typeof run.sessionKey === "string" && run.sessionKey.trim() ? run.sessionKey.trim() : "__no_session__",
+    promptPreview: typeof run.promptPreview === "string" ? oneLine(run.promptPreview, 180) : undefined,
+    signal,
+    fixHint,
+  };
+}
+
+async function mapScratchLessonToEpisode(workspaceDir: string, relPath: string): Promise<{ hash: string; episode: MappedEpisodeV1 | null }> {
+  const abs = toAbsPath(workspaceDir, relPath);
+  let text = "";
+  try {
+    text = await fs.readFile(abs, "utf8");
+  } catch {
+    return { hash: "", episode: null };
+  }
+
+  const hash = createHash("sha1").update(text).digest("hex").slice(0, 20);
+  const { fm, body } = parseFrontmatter(text);
+  const heading = /^#\s+(.+)$/m.exec(body)?.[1] ?? "";
+  const title = typeof fm.title === "string" && fm.title.trim() ? fm.title.trim() : heading.trim() || derivePathId(relPath);
+
+  let occurredAt = nowIso();
+  try {
+    const st = await fs.stat(abs);
+    occurredAt = new Date(st.mtimeMs).toISOString();
+  } catch {
+    // ignore
+  }
+
+  const firstBullet = /(?:^|\n)\s*(?:[-*]|\d+\.)\s+(.+)/.exec(body)?.[1] ?? "";
+  const fixHint = firstBullet ? oneLine(firstBullet, 240) : undefined;
+  const signal = oneLine(`${title}. ${oneLine(body, 200)}`, 260);
+  const sigBase = derivePathId(relPath)
+    .replaceAll("\\", "/")
+    .replaceAll("/", ".")
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^-+/, "")
+    .replace(/-+$/, "");
+  const signature = `scratch.lesson.${sigBase || createHash("sha1").update(relPath).digest("hex").slice(0, 8)}`;
+
+  return {
+    hash,
+    episode: {
+      version: 1,
+      id: buildEpisodeId("scratch_lesson", relPath, signature, occurredAt, signal),
+      at: nowIso(),
+      source: "scratch_lesson",
+      sourceRef: relPath,
+      occurredAt,
+      signature,
+      toolName: "memory",
+      category: "lesson",
+      outcome: "success",
+      captureSource: "unknown",
+      sessionKey: "__no_session__",
+      signal,
+      fixHint,
+    },
+  };
+}
+
+function signatureToLessonSlug(signature: string) {
+  const base = signature
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+/, "")
+    .replace(/-+$/, "");
+  if (base) {
+    return base.slice(0, 90);
+  }
+  return createHash("sha1").update(signature).digest("hex").slice(0, 12);
+}
+
+function missingBinaryFromSignature(signature: string) {
+  const m = /^exec\.missing-binary\.([a-z0-9._-]+)$/i.exec(signature.trim());
+  return m?.[1] ? m[1] : "";
+}
+
+function computeReduceConfidence(input: {
+  signature: string;
+  evidenceCount: number;
+  failureCount: number;
+  blockedCount: number;
+  successCount: number;
+  promoteCount: number;
+  demoteCount: number;
+  holdCount: number;
+  hasFixHint: boolean;
+}) {
+  let score = 0.4;
+  score += Math.min(0.22, input.evidenceCount * 0.03);
+  score += Math.min(0.2, (input.failureCount + input.blockedCount) * 0.04);
+  score += Math.min(0.08, (input.promoteCount + input.demoteCount + input.holdCount) * 0.02);
+  if (input.hasFixHint) {
+    score += 0.08;
+  }
+  if (input.successCount > input.failureCount + input.blockedCount) {
+    score -= 0.05;
+  }
+  if (input.signature.startsWith("scratch.lesson.")) {
+    score = Math.max(score, 0.74);
+  }
+  return Number(clampNumber(score, 0.2, 0.98, 0.4).toFixed(2));
+}
+
+function buildReducedLessonText(signature: string, fixHints: string[], signals: string[]) {
+  const bin = missingBinaryFromSignature(signature);
+  if (bin) {
+    return `Before commands that rely on ${bin}, preflight availability with Get-Command ${bin} (Windows) or which ${bin} (POSIX). If missing, install/add to PATH or choose a fallback before retrying.`;
+  }
+  if (signature === "ops.tool-result.unmatched") {
+    return "Maintain strict correlation between tool intents and persisted tool results; investigate any unmatchedResults spikes before changing policy thresholds.";
+  }
+  if (signature === "ops.policy.flap") {
+    return "When promote/demote direction flips frequently, increase hold/cooldown stability and verify success/failure signal quality before tightening policies.";
+  }
+  const bestHint = fixHints.find(Boolean) ?? "";
+  if (bestHint) {
+    return oneLine(bestHint, 420);
+  }
+  const bestSignal = signals.find(Boolean) ?? "Operational pattern observed repeatedly.";
+  return `Observed recurring pattern: ${oneLine(bestSignal, 360)}.`;
+}
+
+function buildReducedTitle(signature: string, signals: string[]) {
+  const bin = missingBinaryFromSignature(signature);
+  if (bin) {
+    return `Dependency guardrail for ${bin}`;
+  }
+  if (signature.startsWith("scratch.lesson.")) {
+    return "Scratch lesson reinforcement";
+  }
+  if (signature === "ops.tool-result.unmatched") {
+    return "Tool-result correlation mismatch guardrail";
+  }
+  if (signature === "ops.policy.flap") {
+    return "Policy flap stabilization rule";
+  }
+  const first = signals.find(Boolean);
+  if (!first) {
+    return `Operational lesson: ${signature}`;
+  }
+  return oneLine(`Operational lesson: ${first}`, 90);
+}
+
+function reduceMappedEpisodes(rows: MappedEpisodeV1[], cursor: IngestionCursorStateV1): { reduced: ReducedEpisodeV1[]; deduped: number } {
+  type GroupState = {
+    signature: string;
+    firstSeenAt: string;
+    lastSeenAt: string;
+    sourceEpisodeIds: string[];
+    sourceRefs: string[];
+    signals: string[];
+    fixHints: string[];
+    failureCount: number;
+    blockedCount: number;
+    successCount: number;
+    promoteCount: number;
+    demoteCount: number;
+    holdCount: number;
+  };
+
+  const groups = new Map<string, GroupState>();
+  for (const row of rows) {
+    if (!row.signature) {
+      continue;
+    }
+    const g = groups.get(row.signature) ?? {
+      signature: row.signature,
+      firstSeenAt: row.occurredAt,
+      lastSeenAt: row.occurredAt,
+      sourceEpisodeIds: [],
+      sourceRefs: [],
+      signals: [],
+      fixHints: [],
+      failureCount: 0,
+      blockedCount: 0,
+      successCount: 0,
+      promoteCount: 0,
+      demoteCount: 0,
+      holdCount: 0,
+    };
+
+    if (!g.sourceEpisodeIds.includes(row.id)) {
+      g.sourceEpisodeIds.push(row.id);
+    }
+    if (!g.sourceRefs.includes(row.sourceRef)) {
+      g.sourceRefs.push(row.sourceRef);
+    }
+    if (row.signal && !g.signals.includes(row.signal)) {
+      g.signals.push(row.signal);
+    }
+    if (row.fixHint && !g.fixHints.includes(row.fixHint)) {
+      g.fixHints.push(row.fixHint);
+    }
+
+    const atMs = Date.parse(row.occurredAt);
+    const firstMs = Date.parse(g.firstSeenAt);
+    const lastMs = Date.parse(g.lastSeenAt);
+    if (Number.isFinite(atMs) && (!Number.isFinite(firstMs) || atMs < firstMs)) {
+      g.firstSeenAt = row.occurredAt;
+    }
+    if (Number.isFinite(atMs) && (!Number.isFinite(lastMs) || atMs > lastMs)) {
+      g.lastSeenAt = row.occurredAt;
+    }
+
+    if (row.outcome === "failure") {
+      g.failureCount += 1;
+    } else if (row.outcome === "blocked") {
+      g.blockedCount += 1;
+    } else if (row.outcome === "success") {
+      g.successCount += 1;
+    }
+
+    if (row.transitionKind === "promote") {
+      g.promoteCount += 1;
+    } else if (row.transitionKind === "demote") {
+      g.demoteCount += 1;
+    } else if (row.transitionKind === "hold") {
+      g.holdCount += 1;
+    }
+
+    groups.set(row.signature, g);
+  }
+
+  const reduced: ReducedEpisodeV1[] = [];
+  let deduped = 0;
+
+  for (const [signature, g] of groups.entries()) {
+    const evidenceCount = g.sourceEpisodeIds.length;
+    if (evidenceCount === 0) {
+      continue;
+    }
+    const title = buildReducedTitle(signature, g.signals);
+    const lesson = buildReducedLessonText(signature, g.fixHints, g.signals);
+    const confidence = computeReduceConfidence({
+      signature,
+      evidenceCount,
+      failureCount: g.failureCount,
+      blockedCount: g.blockedCount,
+      successCount: g.successCount,
+      promoteCount: g.promoteCount,
+      demoteCount: g.demoteCount,
+      holdCount: g.holdCount,
+      hasFixHint: g.fixHints.length > 0,
+    });
+
+    const fingerprint = createHash("sha1")
+      .update(`${signature}|${title}|${lesson}`)
+      .digest("hex")
+      .slice(0, 20);
+    if (cursor.lastReduceFingerprintBySignature[signature] === fingerprint) {
+      deduped += 1;
+      continue;
+    }
+    cursor.lastReduceFingerprintBySignature[signature] = fingerprint;
+
+    reduced.push({
+      version: 1,
+      id: createHash("sha1").update(`${signature}|${g.firstSeenAt}|${g.lastSeenAt}|${fingerprint}`).digest("hex").slice(0, 16),
+      at: nowIso(),
+      signature,
+      title,
+      lesson,
+      confidence,
+      evidenceCount,
+      failureCount: g.failureCount,
+      blockedCount: g.blockedCount,
+      successCount: g.successCount,
+      promoteCount: g.promoteCount,
+      demoteCount: g.demoteCount,
+      holdCount: g.holdCount,
+      firstSeenAt: g.firstSeenAt,
+      lastSeenAt: g.lastSeenAt,
+      sampleSignals: g.signals.slice(0, 5),
+      sourceEpisodeIds: g.sourceEpisodeIds.slice(0, 25),
+      sourceRefs: g.sourceRefs.slice(0, 25),
+      fingerprint,
+    });
+  }
+
+  return { reduced, deduped };
+}
+
+function parseMappedEpisode(value: unknown): MappedEpisodeV1 | null {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+  const v = value as any;
+  const signature = typeof v.signature === "string" ? v.signature.trim() : "";
+  if (!signature) {
+    return null;
+  }
+  return {
+    version: 1,
+    id: typeof v.id === "string" && v.id.trim() ? v.id : createHash("sha1").update(JSON.stringify(v)).digest("hex").slice(0, 16),
+    at: typeof v.at === "string" && v.at.trim() ? v.at : nowIso(),
+    source: v.source === "run_log" || v.source === "error_event" || v.source === "scratch_lesson" ? v.source : "run_log",
+    sourceRef: typeof v.sourceRef === "string" && v.sourceRef.trim() ? v.sourceRef : "unknown",
+    occurredAt: typeof v.occurredAt === "string" && v.occurredAt.trim() ? v.occurredAt : nowIso(),
+    signature,
+    toolName: typeof v.toolName === "string" && v.toolName.trim() ? v.toolName : "unknown",
+    category: typeof v.category === "string" && v.category.trim() ? v.category : "tool_error",
+    outcome: asOutcome(v.outcome),
+    captureSource: asCaptureSource(v.captureSource),
+    transitionKind: asTransitionKind(v.transitionKind),
+    transitionFrom: asPolicyLevel(v.transitionFrom),
+    transitionTo: asPolicyLevel(v.transitionTo),
+    sessionKey: typeof v.sessionKey === "string" && v.sessionKey.trim() ? v.sessionKey : "__no_session__",
+    promptPreview: typeof v.promptPreview === "string" ? oneLine(v.promptPreview, 180) : undefined,
+    signal: typeof v.signal === "string" && v.signal.trim() ? oneLine(v.signal, 260) : signature,
+    fixHint: typeof v.fixHint === "string" && v.fixHint.trim() ? oneLine(v.fixHint, 240) : undefined,
+  };
+}
+
+function parseReducedEpisode(value: unknown): ReducedEpisodeV1 | null {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+  const v = value as any;
+  const signature = typeof v.signature === "string" ? v.signature.trim() : "";
+  const fingerprint = typeof v.fingerprint === "string" ? v.fingerprint.trim() : "";
+  if (!signature || !fingerprint) {
+    return null;
+  }
+  return {
+    version: 1,
+    id: typeof v.id === "string" && v.id.trim() ? v.id : createHash("sha1").update(JSON.stringify(v)).digest("hex").slice(0, 16),
+    at: typeof v.at === "string" && v.at.trim() ? v.at : nowIso(),
+    signature,
+    title: typeof v.title === "string" && v.title.trim() ? oneLine(v.title, 120) : `Operational lesson: ${signature}`,
+    lesson: typeof v.lesson === "string" && v.lesson.trim() ? oneLine(v.lesson, 800) : `Operational pattern for ${signature}`,
+    confidence: clampNumber(v.confidence, 0, 1, 0.5),
+    evidenceCount: clampInt(v.evidenceCount, 0, 1_000_000, 0),
+    failureCount: clampInt(v.failureCount, 0, 1_000_000, 0),
+    blockedCount: clampInt(v.blockedCount, 0, 1_000_000, 0),
+    successCount: clampInt(v.successCount, 0, 1_000_000, 0),
+    promoteCount: clampInt(v.promoteCount, 0, 1_000_000, 0),
+    demoteCount: clampInt(v.demoteCount, 0, 1_000_000, 0),
+    holdCount: clampInt(v.holdCount, 0, 1_000_000, 0),
+    firstSeenAt: typeof v.firstSeenAt === "string" && v.firstSeenAt.trim() ? v.firstSeenAt : nowIso(),
+    lastSeenAt: typeof v.lastSeenAt === "string" && v.lastSeenAt.trim() ? v.lastSeenAt : nowIso(),
+    sampleSignals: Array.isArray(v.sampleSignals) ? v.sampleSignals.filter((x: unknown) => typeof x === "string").slice(0, 10) : [],
+    sourceEpisodeIds: Array.isArray(v.sourceEpisodeIds)
+      ? v.sourceEpisodeIds.filter((x: unknown) => typeof x === "string").slice(0, 50)
+      : [],
+    sourceRefs: Array.isArray(v.sourceRefs) ? v.sourceRefs.filter((x: unknown) => typeof x === "string").slice(0, 50) : [],
+    fingerprint,
+  };
+}
+
+async function upsertOperationalLessonNode(workspaceDir: string, reduced: ReducedEpisodeV1): Promise<string | null> {
+  const slug = signatureToLessonSlug(reduced.signature);
+  const relPath = `brain/nodes/openclaw/lessons/${slug}.md`;
+  const abs = toAbsPath(workspaceDir, relPath);
+
+  try {
+    const existing = await fs.readFile(abs, "utf8");
+    if (existing && !/^generated_by:\s*brain-autorecall\s*$/im.test(existing)) {
+      return null;
+    }
+  } catch {
+    // new file is fine
+  }
+
+  const now = nowIso();
+  const confidence = Number(clampNumber(reduced.confidence, 0, 1, 0.5).toFixed(2));
+  const tags = Array.from(
+    new Set([
+      "openclaw",
+      "lesson",
+      "operational",
+      ...reduced.signature.split(/[./:_-]+/g).map((x) => sanitizeTag(String(x))),
+    ]),
+  )
+    .filter(Boolean)
+    .slice(0, 10);
+
+  const body = [
+    "---",
+    `id: openclaw/lessons/${slug}`,
+    `title: ${yamlQuote(reduced.title)}`,
+    "kind: Decision",
+    "status: active",
+    "scope: openclaw",
+    `tags: [${tags.join(", ")}]`,
+    `updated_at: ${now}`,
+    `confidence: ${confidence}`,
+    "generated_by: brain-autorecall",
+    "sources: [brain/_state/episodes-reduce.jsonl]",
+    "---",
+    "",
+    `# ${reduced.title}`,
+    "",
+    `- Signature: \`${reduced.signature}\``,
+    `- Confidence: ${confidence}`,
+    `- Evidence count: ${reduced.evidenceCount}`,
+    `- First seen: ${reduced.firstSeenAt}`,
+    `- Last seen: ${reduced.lastSeenAt}`,
+    "",
+    reduced.lesson,
+    "",
+  ].join("\n");
+
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  await fs.writeFile(abs, body, "utf8");
+  return relPath;
+}
+
+async function runPhase7Ingestion(
+  workspaceDir: string,
+  rawCfg: BrainAutoRecallConfig,
+  dirtyForIndex: Set<string>,
+  logger?: { debug?: (msg: string) => void },
+  linkHint?: { sessionKey: string; signatures: string[] },
+): Promise<IngestionSummary> {
+  const ingestionEnabled =
+    typeof rawCfg.ingestionEnabled === "boolean" ? rawCfg.ingestionEnabled : DEFAULT_INGESTION_ENABLED;
+  const summary = defaultIngestionSummary(ingestionEnabled);
+  if (!ingestionEnabled) {
+    return summary;
+  }
+
+  const mapMax = clampInt(rawCfg.ingestionMapMaxPerRun, 10, 2000, DEFAULT_INGESTION_MAP_MAX_PER_RUN);
+  const reduceMax = clampInt(rawCfg.ingestionReduceMaxPerRun, 10, 2000, DEFAULT_INGESTION_REDUCE_MAX_PER_RUN);
+  const promoteMax = clampInt(rawCfg.ingestionPromotionMaxPerRun, 0, 25, DEFAULT_INGESTION_PROMOTION_MAX_PER_RUN);
+  const backlogMax = clampInt(rawCfg.ingestionBacklogMax, 50, 20_000, DEFAULT_INGESTION_BACKLOG_MAX);
+  const promotionConfidenceMin = clampNumber(
+    rawCfg.ingestionPromotionConfidenceMin,
+    0,
+    1,
+    DEFAULT_INGESTION_PROMOTION_CONFIDENCE_MIN,
+  );
+
+  try {
+    return await withBrainStateLock(workspaceDir, async () => {
+      const cursor = await loadIngestionCursorState(workspaceDir);
+      const fingerprintState = await loadLessonFingerprintState(workspaceDir);
+
+      const mapped: MappedEpisodeV1[] = [];
+      let mapBacklogAfter = 0;
+
+      const errorEventsAbs = toAbsPath(workspaceDir, ERROR_EVENTS_REL);
+      const errorRead = await readJsonlRows(errorEventsAbs, cursor.errorEventsLine, Math.min(backlogMax, mapMax));
+      const errorStart = Math.max(0, Math.min(cursor.errorEventsLine, errorRead.totalLines));
+      for (const row of errorRead.rows) {
+        if (mapped.length >= mapMax) {
+          break;
+        }
+        const ep = mapErrorEventToEpisode(row.parsed, `${ERROR_EVENTS_REL}:${row.line}`);
+        if (ep) {
+          mapped.push(ep);
+        }
+      }
+      cursor.errorEventsLine = errorStart + errorRead.rows.length;
+      mapBacklogAfter += Math.max(0, errorRead.totalLines - cursor.errorEventsLine);
+
+      const runFiles = await listRunLogRelFiles(workspaceDir);
+      const runFileSet = new Set(runFiles);
+      for (const key of Object.keys(cursor.runsByFile)) {
+        if (!runFileSet.has(key)) {
+          delete cursor.runsByFile[key];
+        }
+      }
+
+      for (const runRel of runFiles) {
+        if (mapped.length >= mapMax) {
+          break;
+        }
+        const runAbs = toAbsPath(workspaceDir, runRel);
+        const existingCursor = clampInt(cursor.runsByFile[runRel], 0, 1_000_000_000, 0);
+        const remainingBudget = mapMax - mapped.length;
+        const read = await readJsonlRows(runAbs, existingCursor, Math.min(backlogMax, remainingBudget));
+        const runStart = Math.max(0, Math.min(existingCursor, read.totalLines));
+        for (const row of read.rows) {
+          if (mapped.length >= mapMax) {
+            break;
+          }
+          const ep = mapRunLogToEpisode(row.parsed, `${runRel}:${row.line}`);
+          if (ep) {
+            mapped.push(ep);
+          }
+        }
+        cursor.runsByFile[runRel] = runStart + read.rows.length;
+        mapBacklogAfter += Math.max(0, read.totalLines - cursor.runsByFile[runRel]);
+      }
+
+      const scratchLessonPrefix = "brain/scratch/lessons";
+      const scratchLessonAbs = toAbsPath(workspaceDir, scratchLessonPrefix);
+      const scratchLessonFiles: string[] = [];
+      await listMarkdownFiles(scratchLessonAbs, scratchLessonPrefix, scratchLessonFiles, 500);
+      const scratchSet = new Set(scratchLessonFiles);
+      for (const key of Object.keys(cursor.scratchLessonHashes)) {
+        if (!scratchSet.has(key)) {
+          delete cursor.scratchLessonHashes[key];
+        }
+      }
+
+      const changedScratch: Array<{ relPath: string; hash: string; episode: MappedEpisodeV1 | null }> = [];
+      for (const relPath of scratchLessonFiles) {
+        const mappedLesson = await mapScratchLessonToEpisode(workspaceDir, relPath);
+        if (!mappedLesson.hash) {
+          continue;
+        }
+        const priorHash = cursor.scratchLessonHashes[relPath] ?? "";
+        if (priorHash === mappedLesson.hash) {
+          continue;
+        }
+        changedScratch.push({ relPath, hash: mappedLesson.hash, episode: mappedLesson.episode });
+      }
+      let processedScratchCount = 0;
+      for (const next of changedScratch) {
+        if (mapped.length >= mapMax) {
+          break;
+        }
+        cursor.scratchLessonHashes[next.relPath] = next.hash;
+        processedScratchCount += 1;
+        if (next.episode) {
+          mapped.push(next.episode);
+        }
+      }
+      mapBacklogAfter += Math.max(0, changedScratch.length - processedScratchCount);
+
+      if (mapped.length > 0) {
+        await appendJsonlRecords(workspaceDir, EPISODES_MAP_REL, mapped);
+      }
+
+      const hintSessionKey = typeof linkHint?.sessionKey === "string" ? normalizeSessionKey(linkHint.sessionKey) : "";
+      const hintSignatures = new Set(
+        (Array.isArray(linkHint?.signatures) ? linkHint?.signatures : [])
+          .map((x) => (typeof x === "string" ? x.trim() : ""))
+          .filter(Boolean),
+      );
+      summary.linkedEpisodeIds = compactUniqueTail(
+        mapped
+          .filter((ep) => {
+            if (!ep || !ep.id || !ep.signature) {
+              return false;
+            }
+            if (hintSessionKey && normalizeSessionKey(ep.sessionKey) !== hintSessionKey) {
+              return false;
+            }
+            if (hintSignatures.size > 0 && !hintSignatures.has(ep.signature)) {
+              return false;
+            }
+            return true;
+          })
+          .map((ep) => ep.id),
+        24,
+      );
+
+      summary.mapProcessed = mapped.length;
+      summary.mapBacklog = mapBacklogAfter;
+      summary.mapBudgetHit = mapped.length >= mapMax;
+
+      const mapAbs = toAbsPath(workspaceDir, EPISODES_MAP_REL);
+      const reduceRead = await readJsonlRows(mapAbs, cursor.episodesMapLine, Math.min(backlogMax, reduceMax));
+      const mapStart = Math.max(0, Math.min(cursor.episodesMapLine, reduceRead.totalLines));
+      const mapRows: MappedEpisodeV1[] = [];
+      for (const row of reduceRead.rows) {
+        const ep = parseMappedEpisode(row.parsed);
+        if (ep) {
+          mapRows.push(ep);
+        }
+      }
+      cursor.episodesMapLine = mapStart + reduceRead.rows.length;
+
+      const reduced = reduceMappedEpisodes(mapRows, cursor);
+      if (reduced.reduced.length > 0) {
+        await appendJsonlRecords(workspaceDir, EPISODES_REDUCE_REL, reduced.reduced);
+      }
+
+      summary.reduceProcessed = mapRows.length;
+      summary.reduceProduced = reduced.reduced.length;
+      summary.reduceDeduped = reduced.deduped;
+      summary.reduceBacklog = Math.max(0, reduceRead.totalLines - cursor.episodesMapLine);
+      summary.reduceBudgetHit = reduceRead.rows.length >= Math.min(backlogMax, reduceMax) && summary.reduceBacklog > 0;
+
+      const reduceAbs = toAbsPath(workspaceDir, EPISODES_REDUCE_REL);
+      const promotionScanMax = Math.max(promoteMax * 8, Math.min(backlogMax, 80));
+      const promoteRead = await readJsonlRows(reduceAbs, cursor.episodesReduceLine, promotionScanMax);
+      const reduceStart = Math.max(0, Math.min(cursor.episodesReduceLine, promoteRead.totalLines));
+
+      const promoteRows: ReducedEpisodeV1[] = [];
+      for (const row of promoteRead.rows) {
+        const rec = parseReducedEpisode(row.parsed);
+        if (rec) {
+          promoteRows.push(rec);
+        }
+      }
+
+      let consumedReduceRows = 0;
+      for (const rec of promoteRows) {
+        if (promoteMax <= 0) {
+          break;
+        }
+        if (summary.promoted >= promoteMax) {
+          break;
+        }
+
+        consumedReduceRows += 1;
+        summary.promoteScanned += 1;
+
+        if (rec.confidence < promotionConfidenceMin) {
+          summary.promoteSkippedLowConfidence += 1;
+          continue;
+        }
+        if (fingerprintState.fingerprints[rec.fingerprint]) {
+          summary.promoteSkippedDuplicate += 1;
+          continue;
+        }
+
+        const relPath = await upsertOperationalLessonNode(workspaceDir, rec);
+        if (!relPath) {
+          summary.promoteSkippedDuplicate += 1;
+          continue;
+        }
+
+        summary.promoted += 1;
+        fingerprintState.fingerprints[rec.fingerprint] = {
+          promotedAt: nowIso(),
+          relPath,
+          signature: rec.signature,
+        };
+        dirtyForIndex.add(relPath);
+      }
+
+      cursor.episodesReduceLine = reduceStart + consumedReduceRows;
+      summary.promoteBacklog = Math.max(0, promoteRead.totalLines - cursor.episodesReduceLine);
+      summary.promoteBudgetHit = summary.promoted >= promoteMax && summary.promoteBacklog > 0;
+
+      await writeIngestionCursorState(workspaceDir, cursor);
+      await writeLessonFingerprintState(workspaceDir, fingerprintState);
+
+      return summary;
+    });
+  } catch (err) {
+    logger?.debug?.(`[brain-autorecall] phase7 ingestion failed: ${String(err)}`);
+    return summary;
+  }
+}
+
+function normalizeAutoTuneStage(value: unknown): AutoTuneStage {
+  if (value === "shadow" || value === "canary" || value === "active") {
+    return value;
+  }
+  return "shadow";
+}
+
+function normalizeAutoTuneVariant(value: unknown): AutoTuneVariant {
+  if (value === "control" || value === "canary" || value === "active") {
+    return value;
+  }
+  return "control";
+}
+
+function defaultPolicyTunerKpiState(): PolicyTunerKpiState {
+  return {
+    totalNegativeEvents: 0,
+    recurrentNegativeEvents: 0,
+    interventions: 0,
+    interventionsResolved: 0,
+    preventedRepeats: 0,
+    estimatedTokenSavings: 0,
+    seenNegativeAt: {},
+    pendingInterventions: {},
+  };
+}
+
+function defaultPolicyTunerState(baselineThresholds: SignatureThresholds): PolicyTunerStateV1 {
+  const baseline = normalizeSignatureThresholds(baselineThresholds, resolveSignatureThresholds({}));
+  return {
+    version: 1,
+    updatedAt: nowIso(),
+    stage: "shadow",
+    baselineThresholds: baseline,
+    candidateThresholds: cloneThresholds(baseline),
+    activeThresholds: cloneThresholds(baseline),
+    canaryPercent: DEFAULT_AUTOTUNE_CANARY_PERCENT,
+    history: [],
+    recommendation: undefined,
+    rollbackCooldownUntil: undefined,
+    lastDecision: "init",
+    lastDecisionAt: nowIso(),
+    kpi: defaultPolicyTunerKpiState(),
+  };
+}
+
+function normalizeAutoTuneRunPoint(value: unknown): AutoTuneRunPoint | null {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+  const raw = value as any;
+  const at = typeof raw.at === "string" && raw.at.trim() ? raw.at : "";
+  const sessionKey = typeof raw.sessionKey === "string" && raw.sessionKey.trim() ? raw.sessionKey.trim() : "__no_session__";
+  if (!at) {
+    return null;
+  }
+  const negativeEvents = clampInt(raw.negativeEvents, 0, 1_000_000, 0);
+  const blockedEvents = clampInt(raw.blockedEvents, 0, 1_000_000, 0);
+  const successEvents = clampInt(raw.successEvents, 0, 1_000_000, 0);
+  const unmatchedResults = clampInt(raw.unmatchedResults, 0, 1_000_000, 0);
+  const flapRate = clampNumber(raw.flapRate, 0, 1, 0);
+  const transitionRate = clampNumber(raw.transitionRate, 0, 2, 0);
+  const fallbackContract: AutoTuneCreditContract = {
+    version: AUTOTUNE_CREDIT_CONTRACT_VERSION,
+    successWeight: DEFAULT_AUTOTUNE_CREDIT_SUCCESS_WEIGHT,
+    failureWeight: DEFAULT_AUTOTUNE_CREDIT_FAILURE_WEIGHT,
+    blockedWeight: DEFAULT_AUTOTUNE_CREDIT_BLOCKED_WEIGHT,
+    unmatchedPenalty: DEFAULT_AUTOTUNE_CREDIT_UNMATCHED_PENALTY,
+    flapPenaltyWeight: DEFAULT_AUTOTUNE_CREDIT_FLAP_PENALTY_WEIGHT,
+    transitionPenaltyWeight: DEFAULT_AUTOTUNE_CREDIT_TRANSITION_PENALTY_WEIGHT,
+    inhibitoryBias: DEFAULT_AUTOTUNE_CREDIT_INHIBITORY_BIAS,
+  };
+  const derivedCredits = computeAutoTuneRunCredits(
+    {
+      negativeEvents,
+      blockedEvents,
+      successEvents,
+      unmatchedResults,
+      flapRate,
+      transitionRate,
+    },
+    fallbackContract,
+  );
+  return {
+    at,
+    sessionKey,
+    variant: normalizeAutoTuneVariant(raw.variant),
+    negativeEvents,
+    blockedEvents,
+    failureEvents: Math.max(0, clampInt(raw.failureEvents, 0, 1_000_000, derivedCredits.failureEvents)),
+    successEvents,
+    unmatchedResults,
+    flapRate,
+    transitionRate,
+    creditContractVersion: clampInt(raw.creditContractVersion, 1, 100, AUTOTUNE_CREDIT_CONTRACT_VERSION),
+    successCredit: clampNumber(raw.successCredit, -100_000_000, 100_000_000, derivedCredits.successCredit),
+    inhibitoryCredit: clampNumber(raw.inhibitoryCredit, -100_000_000, 100_000_000, derivedCredits.inhibitoryCredit),
+    netCredit: clampNumber(raw.netCredit, -100_000_000, 100_000_000, derivedCredits.netCredit),
+  };
+}
+
+function normalizePolicyTunerRecommendation(
+  value: unknown,
+  fallbackThresholds: SignatureThresholds,
+): PolicyTunerRecommendation | undefined {
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
+  const raw = value as any;
+  const reason = typeof raw.reason === "string" ? oneLine(raw.reason, 300) : "";
+  const generatedAt = typeof raw.generatedAt === "string" && raw.generatedAt.trim() ? raw.generatedAt : nowIso();
+  const basedOnRuns = clampInt(raw.basedOnRuns, 0, 10_000, 0);
+  const confidence = clampNumber(raw.confidence, 0, 1, 0.5);
+  const thresholdsRaw = raw.thresholds && typeof raw.thresholds === "object" ? (raw.thresholds as SignatureThresholds) : fallbackThresholds;
+  return {
+    thresholds: normalizeSignatureThresholds(thresholdsRaw, fallbackThresholds),
+    confidence,
+    reason,
+    basedOnRuns,
+    generatedAt,
+  };
+}
+
+function normalizePolicyTunerKpiState(value: unknown): PolicyTunerKpiState {
+  if (!value || typeof value !== "object") {
+    return defaultPolicyTunerKpiState();
+  }
+  const raw = value as any;
+  const seenNegativeAt: Record<string, string> = {};
+  if (raw.seenNegativeAt && typeof raw.seenNegativeAt === "object") {
+    for (const [k, v] of Object.entries(raw.seenNegativeAt)) {
+      if (!k || typeof v !== "string" || !v.trim()) {
+        continue;
+      }
+      seenNegativeAt[String(k)] = v;
+    }
+  }
+  const pendingInterventions: Record<string, number> = {};
+  if (raw.pendingInterventions && typeof raw.pendingInterventions === "object") {
+    for (const [k, v] of Object.entries(raw.pendingInterventions)) {
+      if (!k) {
+        continue;
+      }
+      const count = clampInt(v, 0, 1_000_000, 0);
+      if (count > 0) {
+        pendingInterventions[String(k)] = count;
+      }
+    }
+  }
+  return {
+    totalNegativeEvents: clampInt(raw.totalNegativeEvents, 0, 1_000_000_000, 0),
+    recurrentNegativeEvents: clampInt(raw.recurrentNegativeEvents, 0, 1_000_000_000, 0),
+    interventions: clampInt(raw.interventions, 0, 1_000_000_000, 0),
+    interventionsResolved: clampInt(raw.interventionsResolved, 0, 1_000_000_000, 0),
+    preventedRepeats: clampInt(raw.preventedRepeats, 0, 1_000_000_000, 0),
+    estimatedTokenSavings: clampInt(raw.estimatedTokenSavings, 0, 10_000_000_000, 0),
+    seenNegativeAt,
+    pendingInterventions,
+  };
+}
+
+async function loadPolicyTunerState(workspaceDir: string, baselineThresholds: SignatureThresholds): Promise<PolicyTunerStateV1> {
+  const abs = toAbsPath(workspaceDir, POLICY_TUNER_REL);
+  const fallback = defaultPolicyTunerState(baselineThresholds);
+  try {
+    const raw = await fs.readFile(abs, "utf8");
+    const parsed = JSON.parse(raw) as any;
+    if (!parsed || parsed.version !== 1) {
+      return fallback;
+    }
+
+    const baseline = normalizeSignatureThresholds(
+      parsed.baselineThresholds && typeof parsed.baselineThresholds === "object"
+        ? (parsed.baselineThresholds as SignatureThresholds)
+        : baselineThresholds,
+      baselineThresholds,
+    );
+    const candidate = normalizeSignatureThresholds(
+      parsed.candidateThresholds && typeof parsed.candidateThresholds === "object"
+        ? (parsed.candidateThresholds as SignatureThresholds)
+        : baseline,
+      baseline,
+    );
+    const active = normalizeSignatureThresholds(
+      parsed.activeThresholds && typeof parsed.activeThresholds === "object"
+        ? (parsed.activeThresholds as SignatureThresholds)
+        : candidate,
+      candidate,
+    );
+
+    const historyRaw = Array.isArray(parsed.history) ? parsed.history : [];
+    const history = historyRaw
+      .map((x) => normalizeAutoTuneRunPoint(x))
+      .filter(Boolean)
+      .slice(-POLICY_TUNER_HISTORY_MAX) as AutoTuneRunPoint[];
+
+    return {
+      version: 1,
+      updatedAt: typeof parsed.updatedAt === "string" && parsed.updatedAt.trim() ? parsed.updatedAt : nowIso(),
+      stage: normalizeAutoTuneStage(parsed.stage),
+      baselineThresholds: baseline,
+      candidateThresholds: candidate,
+      activeThresholds: active,
+      canaryPercent: clampInt(parsed.canaryPercent, 1, 100, DEFAULT_AUTOTUNE_CANARY_PERCENT),
+      history,
+      recommendation: normalizePolicyTunerRecommendation(parsed.recommendation, candidate),
+      rollbackCooldownUntil:
+        typeof parsed.rollbackCooldownUntil === "string" && parsed.rollbackCooldownUntil.trim()
+          ? parsed.rollbackCooldownUntil
+          : undefined,
+      lastDecision: typeof parsed.lastDecision === "string" ? parsed.lastDecision : undefined,
+      lastDecisionAt: typeof parsed.lastDecisionAt === "string" ? parsed.lastDecisionAt : undefined,
+      kpi: normalizePolicyTunerKpiState(parsed.kpi),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+async function writePolicyTunerState(workspaceDir: string, state: PolicyTunerStateV1) {
+  const abs = toAbsPath(workspaceDir, POLICY_TUNER_REL);
+  const next = {
+    ...state,
+    version: 1,
+    updatedAt: nowIso(),
+    history: state.history.slice(-POLICY_TUNER_HISTORY_MAX),
+  };
+  await atomicWriteJson(abs, next);
+}
+
+async function appendPolicyTunerJournal(workspaceDir: string, entries: PolicyTunerJournalEntry[]) {
+  if (entries.length === 0) {
+    return;
+  }
+  const abs = toAbsPath(workspaceDir, POLICY_TUNER_JOURNAL_REL);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  await fs.appendFile(abs, `${entries.map((e) => JSON.stringify(e)).join("\n")}\n`, "utf8");
+}
+
+function autoTuneSeedBucket(seed: string) {
+  const digest = createHash("sha1").update(seed).digest();
+  const hi = digest?.[0] ?? 0;
+  const lo = digest?.[1] ?? 0;
+  return ((hi << 8) + lo) % 100;
+}
+
+function selectAutoTuneVariant(stage: AutoTuneStage, canaryPercent: number, seed: string): AutoTuneVariant {
+  if (stage === "active") {
+    return "active";
+  }
+  if (stage !== "canary") {
+    return "control";
+  }
+  const bucket = autoTuneSeedBucket(seed);
+  return bucket < clampInt(canaryPercent, 1, 100, DEFAULT_AUTOTUNE_CANARY_PERCENT) ? "canary" : "control";
+}
+
+function resolveAutoTuneVariantThresholds(
+  variant: AutoTuneVariant,
+  baselineThresholds: SignatureThresholds,
+  candidateThresholds: SignatureThresholds,
+  activeThresholds: SignatureThresholds,
+) {
+  if (variant === "canary") {
+    return normalizeSignatureThresholds(candidateThresholds, baselineThresholds);
+  }
+  if (variant === "active") {
+    return normalizeSignatureThresholds(activeThresholds, baselineThresholds);
+  }
+  return normalizeSignatureThresholds(baselineThresholds, baselineThresholds);
+}
+
+function resolveAutoTuneCreditContract(rawCfg: BrainAutoRecallConfig): AutoTuneCreditContract {
+  return {
+    version: AUTOTUNE_CREDIT_CONTRACT_VERSION,
+    successWeight: clampNumber(
+      rawCfg.autoTuneCreditSuccessWeight,
+      0,
+      3,
+      DEFAULT_AUTOTUNE_CREDIT_SUCCESS_WEIGHT,
+    ),
+    failureWeight: clampNumber(
+      rawCfg.autoTuneCreditFailureWeight,
+      0,
+      4,
+      DEFAULT_AUTOTUNE_CREDIT_FAILURE_WEIGHT,
+    ),
+    blockedWeight: clampNumber(
+      rawCfg.autoTuneCreditBlockedWeight,
+      0,
+      3,
+      DEFAULT_AUTOTUNE_CREDIT_BLOCKED_WEIGHT,
+    ),
+    unmatchedPenalty: clampNumber(
+      rawCfg.autoTuneCreditUnmatchedPenalty,
+      0,
+      4,
+      DEFAULT_AUTOTUNE_CREDIT_UNMATCHED_PENALTY,
+    ),
+    flapPenaltyWeight: clampNumber(
+      rawCfg.autoTuneCreditFlapPenaltyWeight,
+      0,
+      4,
+      DEFAULT_AUTOTUNE_CREDIT_FLAP_PENALTY_WEIGHT,
+    ),
+    transitionPenaltyWeight: clampNumber(
+      rawCfg.autoTuneCreditTransitionPenaltyWeight,
+      0,
+      4,
+      DEFAULT_AUTOTUNE_CREDIT_TRANSITION_PENALTY_WEIGHT,
+    ),
+    inhibitoryBias: clampNumber(
+      rawCfg.autoTuneCreditInhibitoryBias,
+      0,
+      3,
+      DEFAULT_AUTOTUNE_CREDIT_INHIBITORY_BIAS,
+    ),
+  };
+}
+
+function computeAutoTuneRunCredits(
+  point: Pick<AutoTuneRunPoint, "negativeEvents" | "blockedEvents" | "successEvents" | "unmatchedResults" | "flapRate" | "transitionRate">,
+  contract: AutoTuneCreditContract,
+) {
+  const negativeEvents = clampInt(point.negativeEvents, 0, 1_000_000, 0);
+  const blockedEvents = clampInt(point.blockedEvents, 0, 1_000_000, 0);
+  const failureEvents = Math.max(0, negativeEvents - blockedEvents);
+  const successEvents = clampInt(point.successEvents, 0, 1_000_000, 0);
+  const unmatchedResults = clampInt(point.unmatchedResults, 0, 1_000_000, 0);
+  const flapRate = clampNumber(point.flapRate, 0, 1, 0);
+  const transitionRate = clampNumber(point.transitionRate, 0, 2, 0);
+
+  const successCredit = Number((successEvents * contract.successWeight).toFixed(4));
+  const inhibitoryCredit = Number(
+    (
+      failureEvents * contract.failureWeight +
+      blockedEvents * contract.blockedWeight +
+      unmatchedResults * contract.unmatchedPenalty +
+      flapRate * contract.flapPenaltyWeight +
+      transitionRate * contract.transitionPenaltyWeight +
+      contract.inhibitoryBias
+    ).toFixed(4),
+  );
+  const netCredit = Number((successCredit - inhibitoryCredit).toFixed(4));
+
+  return {
+    failureEvents,
+    successCredit,
+    inhibitoryCredit,
+    netCredit,
+  };
+}
+
+function summarizeAutoTuneWindow(points: AutoTuneRunPoint[], creditContract: AutoTuneCreditContract) {
+  if (points.length === 0) {
+    return {
+      runs: 0,
+      negativePerRun: 0,
+      blockedPerRun: 0,
+      failurePerRun: 0,
+      successPerRun: 0,
+      unmatchedRate: 0,
+      flapRateAvg: 0,
+      transitionRateAvg: 0,
+      successCreditPerRun: 0,
+      inhibitoryCreditPerRun: 0,
+      netCreditPerRun: 0,
+      successCreditTotal: 0,
+      inhibitoryCreditTotal: 0,
+      netCreditTotal: 0,
+    };
+  }
+  const runs = points.length;
+  let negative = 0;
+  let blocked = 0;
+  let failure = 0;
+  let success = 0;
+  let unmatched = 0;
+  let flapRate = 0;
+  let transitionRate = 0;
+  let successCreditTotal = 0;
+  let inhibitoryCreditTotal = 0;
+  let netCreditTotal = 0;
+  for (const p of points) {
+    const credit = computeAutoTuneRunCredits(p, creditContract);
+    negative += p.negativeEvents;
+    blocked += p.blockedEvents;
+    failure += credit.failureEvents;
+    success += p.successEvents;
+    if (p.unmatchedResults > 0) {
+      unmatched += 1;
+    }
+    flapRate += p.flapRate;
+    transitionRate += p.transitionRate;
+    successCreditTotal += credit.successCredit;
+    inhibitoryCreditTotal += credit.inhibitoryCredit;
+    netCreditTotal += credit.netCredit;
+  }
+  return {
+    runs,
+    negativePerRun: Number((negative / runs).toFixed(4)),
+    blockedPerRun: Number((blocked / runs).toFixed(4)),
+    failurePerRun: Number((failure / runs).toFixed(4)),
+    successPerRun: Number((success / runs).toFixed(4)),
+    unmatchedRate: Number((unmatched / runs).toFixed(4)),
+    flapRateAvg: Number((flapRate / runs).toFixed(4)),
+    transitionRateAvg: Number((transitionRate / runs).toFixed(4)),
+    successCreditPerRun: Number((successCreditTotal / runs).toFixed(4)),
+    inhibitoryCreditPerRun: Number((inhibitoryCreditTotal / runs).toFixed(4)),
+    netCreditPerRun: Number((netCreditTotal / runs).toFixed(4)),
+    successCreditTotal: Number(successCreditTotal.toFixed(4)),
+    inhibitoryCreditTotal: Number(inhibitoryCreditTotal.toFixed(4)),
+    netCreditTotal: Number(netCreditTotal.toFixed(4)),
+  };
+}
+
+function adjustThresholdsByStep(base: SignatureThresholds, stepDelta: number) {
+  const suggestAfter = clampInt(base.suggestAfter + stepDelta, 1, 20, base.suggestAfter);
+  const preflightAfter = clampInt(base.preflightAfter + stepDelta, suggestAfter, 30, Math.max(suggestAfter, base.preflightAfter));
+  const enforceAfter = clampInt(base.enforceAfter + stepDelta, preflightAfter, 50, Math.max(preflightAfter, base.enforceAfter));
+  return { suggestAfter, preflightAfter, enforceAfter };
+}
+
+function buildPolicyTunerRecommendation(params: {
+  baseThresholds: SignatureThresholds;
+  points: AutoTuneRunPoint[];
+  minEvidence: number;
+  step: number;
+  creditContract: AutoTuneCreditContract;
+}): PolicyTunerRecommendation | undefined {
+  const points = params.points;
+  if (points.length < params.minEvidence) {
+    return undefined;
+  }
+
+  const stats = summarizeAutoTuneWindow(points, params.creditContract);
+  const step = clampInt(params.step, 1, 3, 1);
+  let direction = 0;
+  let reason = "signals stable; keep thresholds";
+
+  if (stats.unmatchedRate >= 0.08 || stats.flapRateAvg >= 0.1) {
+    direction = step;
+    reason = "noisy signals (unmatched/flap) detected; relax thresholds to reduce false positives";
+  } else if (stats.netCreditPerRun <= -0.35) {
+    direction = step;
+    reason = "inhibitory credit dominates success credit; relax thresholds to reduce suppressive pressure";
+  } else if (stats.netCreditPerRun >= 1.25 && stats.failurePerRun >= 0.5 && stats.unmatchedRate <= 0.03 && stats.flapRateAvg <= 0.05) {
+    direction = -step;
+    reason = "stable positive net credit with recurring failures; tighten thresholds for earlier prevention";
+  } else if (stats.negativePerRun >= 1.0 && stats.unmatchedRate <= 0.03 && stats.flapRateAvg <= 0.05) {
+    direction = -step;
+    reason = "repeated negatives with stable capture; tighten thresholds for earlier intervention";
+  } else if (stats.negativePerRun <= 0.2 && stats.blockedPerRun >= 0.4) {
+    direction = step;
+    reason = "block-heavy pattern with low failure pressure; relax thresholds to avoid over-enforcement";
+  }
+
+  const nextThresholds = normalizeSignatureThresholds(
+    direction === 0 ? params.baseThresholds : adjustThresholdsByStep(params.baseThresholds, direction),
+    params.baseThresholds,
+  );
+
+  const evidenceScore = Math.min(0.3, (points.length / Math.max(params.minEvidence, 1)) * 0.12);
+  const signalScore = Math.min(
+    0.22,
+    stats.negativePerRun * 0.08 +
+      stats.unmatchedRate * 0.2 +
+      stats.flapRateAvg * 0.2 +
+      Math.max(0, -stats.netCreditPerRun) * 0.1,
+  );
+  const changeBonus = direction === 0 ? -0.05 : 0.06;
+  const confidence = Number(clampNumber(0.48 + evidenceScore + signalScore + changeBonus, 0.35, 0.95, 0.5).toFixed(2));
+
+  return {
+    thresholds: nextThresholds,
+    confidence,
+    reason,
+    basedOnRuns: points.length,
+    generatedAt: nowIso(),
+  };
+}
+
+function prunePolicyTunerKpiState(kpi: PolicyTunerKpiState) {
+  const nowMs = Date.now();
+  const ttlMs = POLICY_TUNER_NEGATIVE_TTL_DAYS * 24 * 60 * 60 * 1000;
+  const seenEntries = Object.entries(kpi.seenNegativeAt)
+    .filter(([, at]) => {
+      const ms = Date.parse(at);
+      return Number.isFinite(ms) && nowMs - ms <= ttlMs;
+    })
+    .sort((a, b) => {
+      const am = Date.parse(a[1]) || 0;
+      const bm = Date.parse(b[1]) || 0;
+      return bm - am;
+    })
+    .slice(0, POLICY_TUNER_SIGNATURE_TRACK_MAX);
+  kpi.seenNegativeAt = Object.fromEntries(seenEntries);
+
+  const pendingEntries = Object.entries(kpi.pendingInterventions)
+    .filter(([, count]) => clampInt(count, 0, 1_000_000, 0) > 0)
+    .sort((a, b) => {
+      const av = clampInt(a[1], 0, 1_000_000, 0);
+      const bv = clampInt(b[1], 0, 1_000_000, 0);
+      return bv - av;
+    })
+    .slice(0, POLICY_TUNER_SIGNATURE_TRACK_MAX);
+  kpi.pendingInterventions = Object.fromEntries(pendingEntries);
+}
+
+function updatePolicyTunerKpis(state: PolicyTunerStateV1, signatureEvents: SignatureEvent[]) {
+  const kpi = state.kpi;
+  for (const evt of signatureEvents) {
+    const signature = evt.signature || "unknown";
+    if (evt.outcome === "failure" || evt.outcome === "blocked") {
+      kpi.totalNegativeEvents += 1;
+      if (kpi.seenNegativeAt[signature]) {
+        kpi.recurrentNegativeEvents += 1;
+      }
+      kpi.seenNegativeAt[signature] = evt.at || nowIso();
+
+      if (evt.outcome === "blocked") {
+        kpi.interventions += 1;
+        kpi.pendingInterventions[signature] = (kpi.pendingInterventions[signature] ?? 0) + 1;
+      }
+      continue;
+    }
+
+    if (evt.outcome === "success") {
+      if (kpi.seenNegativeAt[signature]) {
+        kpi.preventedRepeats += 1;
+        kpi.estimatedTokenSavings += TOKEN_SAVINGS_PER_PREVENTED_REPEAT;
+      }
+      const pending = clampInt(kpi.pendingInterventions[signature], 0, 1_000_000, 0);
+      if (pending > 0) {
+        kpi.interventionsResolved += 1;
+        if (pending <= 1) {
+          delete kpi.pendingInterventions[signature];
+        } else {
+          kpi.pendingInterventions[signature] = pending - 1;
+        }
+      }
+    }
+  }
+
+  prunePolicyTunerKpiState(kpi);
+  const recurrenceRate =
+    kpi.totalNegativeEvents > 0 ? Number((kpi.recurrentNegativeEvents / kpi.totalNegativeEvents).toFixed(4)) : 0;
+  const preventedRepeatRatio =
+    kpi.preventedRepeats + kpi.recurrentNegativeEvents > 0
+      ? Number((kpi.preventedRepeats / (kpi.preventedRepeats + kpi.recurrentNegativeEvents)).toFixed(4))
+      : 0;
+  const interventionPrecision =
+    kpi.interventions > 0 ? Number((kpi.interventionsResolved / kpi.interventions).toFixed(4)) : 0;
+  return {
+    recurrenceRate,
+    preventedRepeatRatio,
+    interventionPrecision,
+    tokenSavingsEstimate: kpi.estimatedTokenSavings,
+  };
+}
+
+function defaultPolicyTunerSummary(
+  enabled: boolean,
+  baselineThresholds: SignatureThresholds,
+  stage: AutoTuneStage,
+  variant: AutoTuneVariant,
+  creditContract: AutoTuneCreditContract,
+): PolicyTunerSummary {
+  return {
+    enabled,
+    stageBefore: stage,
+    stageAfter: stage,
+    variant,
+    decision: enabled ? "steady" : "disabled",
+    rollbackTriggered: false,
+    cooldownUntil: undefined,
+    baselineThresholds: cloneThresholds(baselineThresholds),
+    appliedThresholds: cloneThresholds(baselineThresholds),
+    candidateThresholds: cloneThresholds(baselineThresholds),
+    activeThresholds: cloneThresholds(baselineThresholds),
+    recommendation: undefined,
+    windowRuns: 0,
+    canaryRuns: 0,
+    controlRuns: 0,
+    creditContractVersion: creditContract.version,
+    creditContract,
+    shadowCreditRuns: 0,
+    shadowSuccessCreditWindow: 0,
+    shadowInhibitoryCreditWindow: 0,
+    shadowNetCreditWindow: 0,
+    canarySuccessCreditWindow: 0,
+    canaryInhibitoryCreditWindow: 0,
+    canaryNetCreditWindow: 0,
+    controlSuccessCreditWindow: 0,
+    controlInhibitoryCreditWindow: 0,
+    controlNetCreditWindow: 0,
+    recurrenceRate: 0,
+    preventedRepeatRatio: 0,
+    interventionPrecision: 0,
+    tokenSavingsEstimate: 0,
+    negativeEventsThisRun: 0,
+    blockedEventsThisRun: 0,
+    failureEventsThisRun: 0,
+    successEventsThisRun: 0,
+    successCreditThisRun: 0,
+    inhibitoryCreditThisRun: 0,
+    netCreditThisRun: 0,
+    unmatchedResultsThisRun: 0,
+    flapRateThisRun: 0,
+    transitionRateThisRun: 0,
+  };
+}
+
+async function runPhase8PolicyTuner(params: {
+  workspaceDir: string;
+  rawCfg: BrainAutoRecallConfig;
+  sessionKey: string;
+  prompt: string;
+  signatureEvents: SignatureEvent[];
+  unmatchedResults: number;
+  flapRate: number;
+  transitionRate: number;
+  logger?: { debug?: (msg: string) => void };
+}): Promise<PolicyTunerSummary> {
+  const baselineThresholds = resolveSignatureThresholds(params.rawCfg);
+  const creditContract = resolveAutoTuneCreditContract(params.rawCfg);
+  const autoTuneEnabled =
+    typeof params.rawCfg.autoTuneEnabled === "boolean" ? params.rawCfg.autoTuneEnabled : DEFAULT_AUTOTUNE_ENABLED;
+  const fallbackContext =
+    policyTuneContextBySession.get(params.sessionKey) ??
+    ({
+      stage: "shadow" as AutoTuneStage,
+      variant: "control" as AutoTuneVariant,
+      appliedThresholds: baselineThresholds,
+      baselineThresholds,
+    } as SessionPolicyTuneContext);
+
+  const summary = defaultPolicyTunerSummary(
+    autoTuneEnabled,
+    baselineThresholds,
+    fallbackContext.stage,
+    fallbackContext.variant,
+    creditContract,
+  );
+  summary.appliedThresholds = normalizeSignatureThresholds(fallbackContext.appliedThresholds, baselineThresholds);
+  summary.baselineThresholds = normalizeSignatureThresholds(fallbackContext.baselineThresholds, baselineThresholds);
+
+  const negativeEventsThisRun = params.signatureEvents.filter((e) => e.outcome === "failure" || e.outcome === "blocked").length;
+  const blockedEventsThisRun = params.signatureEvents.filter((e) => e.outcome === "blocked").length;
+  const failureEventsThisRun = Math.max(0, negativeEventsThisRun - blockedEventsThisRun);
+  const successEventsThisRun = params.signatureEvents.filter((e) => e.outcome === "success").length;
+  const runCredits = computeAutoTuneRunCredits(
+    {
+      negativeEvents: negativeEventsThisRun,
+      blockedEvents: blockedEventsThisRun,
+      successEvents: successEventsThisRun,
+      unmatchedResults: clampInt(params.unmatchedResults, 0, 1_000_000, 0),
+      flapRate: clampNumber(params.flapRate, 0, 1, 0),
+      transitionRate: clampNumber(params.transitionRate, 0, 2, 0),
+    },
+    creditContract,
+  );
+  summary.negativeEventsThisRun = negativeEventsThisRun;
+  summary.blockedEventsThisRun = blockedEventsThisRun;
+  summary.failureEventsThisRun = failureEventsThisRun;
+  summary.successEventsThisRun = successEventsThisRun;
+  summary.successCreditThisRun = runCredits.successCredit;
+  summary.inhibitoryCreditThisRun = runCredits.inhibitoryCredit;
+  summary.netCreditThisRun = runCredits.netCredit;
+  summary.unmatchedResultsThisRun = clampInt(params.unmatchedResults, 0, 1_000_000, 0);
+  summary.flapRateThisRun = clampNumber(params.flapRate, 0, 1, 0);
+  summary.transitionRateThisRun = clampNumber(params.transitionRate, 0, 2, 0);
+
+  if (!autoTuneEnabled) {
+    return summary;
+  }
+
+  const windowRuns = clampInt(params.rawCfg.autoTuneWindowRuns, 8, 200, DEFAULT_AUTOTUNE_WINDOW_RUNS);
+  const minEvidence = clampInt(params.rawCfg.autoTuneMinEvidence, 6, 120, DEFAULT_AUTOTUNE_MIN_EVIDENCE);
+  const step = clampInt(params.rawCfg.autoTuneStep, 1, 3, DEFAULT_AUTOTUNE_STEP);
+  const canaryPercentCfg = clampInt(params.rawCfg.autoTuneCanaryPercent, 1, 100, DEFAULT_AUTOTUNE_CANARY_PERCENT);
+  const shadowToCanaryRuns = clampInt(
+    params.rawCfg.autoTuneShadowToCanaryRuns,
+    minEvidence,
+    300,
+    DEFAULT_AUTOTUNE_SHADOW_TO_CANARY_RUNS,
+  );
+  const canaryToActiveRuns = clampInt(
+    params.rawCfg.autoTuneCanaryToActiveRuns,
+    Math.max(6, Math.floor(minEvidence / 2)),
+    300,
+    DEFAULT_AUTOTUNE_CANARY_TO_ACTIVE_RUNS,
+  );
+  const rollbackErrorRateDelta = clampNumber(
+    params.rawCfg.autoTuneRollbackErrorRateDelta,
+    0,
+    10,
+    DEFAULT_AUTOTUNE_ROLLBACK_ERROR_RATE_DELTA,
+  );
+  const rollbackUnmatchedRateDelta = clampNumber(
+    params.rawCfg.autoTuneRollbackUnmatchedRateDelta,
+    0,
+    1,
+    DEFAULT_AUTOTUNE_ROLLBACK_UNMATCHED_RATE_DELTA,
+  );
+  const rollbackFlapRateDelta = clampNumber(
+    params.rawCfg.autoTuneRollbackFlapRateDelta,
+    0,
+    1,
+    DEFAULT_AUTOTUNE_ROLLBACK_FLAP_RATE_DELTA,
+  );
+  const rollbackCreditDelta = clampNumber(
+    params.rawCfg.autoTuneRollbackCreditDelta,
+    0,
+    10,
+    DEFAULT_AUTOTUNE_ROLLBACK_CREDIT_DELTA,
+  );
+  const rollbackCooldownMinutes = clampInt(
+    params.rawCfg.autoTuneRollbackCooldownMinutes,
+    5,
+    24 * 60,
+    DEFAULT_AUTOTUNE_ROLLBACK_COOLDOWN_MINUTES,
+  );
+  const minConfidence = clampNumber(params.rawCfg.autoTuneMinConfidence, 0.2, 0.99, DEFAULT_AUTOTUNE_MIN_CONFIDENCE);
+
+  summary.windowRuns = windowRuns;
+
+  try {
+    const now = nowIso();
+    const variantSeed =
+      params.sessionKey === "__no_session__" ? `${params.sessionKey}:${hashPromptForLog(params.prompt || "")}` : params.sessionKey;
+
+    return await withBrainStateLock(params.workspaceDir, async () => {
+      const state = await loadPolicyTunerState(params.workspaceDir, baselineThresholds);
+      const stageBefore = state.stage;
+      const variant = fallbackContext.variant || selectAutoTuneVariant(stageBefore, canaryPercentCfg, variantSeed);
+      const appliedThresholds = normalizeSignatureThresholds(fallbackContext.appliedThresholds, baselineThresholds);
+
+      state.baselineThresholds = normalizeSignatureThresholds(baselineThresholds, baselineThresholds);
+      state.candidateThresholds = normalizeSignatureThresholds(state.candidateThresholds, state.baselineThresholds);
+      state.activeThresholds = normalizeSignatureThresholds(state.activeThresholds, state.baselineThresholds);
+      state.canaryPercent = canaryPercentCfg;
+
+      const runPoint: AutoTuneRunPoint = {
+        at: now,
+        sessionKey: params.sessionKey,
+        variant,
+        negativeEvents: negativeEventsThisRun,
+        blockedEvents: blockedEventsThisRun,
+        failureEvents: failureEventsThisRun,
+        successEvents: successEventsThisRun,
+        unmatchedResults: summary.unmatchedResultsThisRun,
+        flapRate: summary.flapRateThisRun,
+        transitionRate: summary.transitionRateThisRun,
+        creditContractVersion: creditContract.version,
+        successCredit: runCredits.successCredit,
+        inhibitoryCredit: runCredits.inhibitoryCredit,
+        netCredit: runCredits.netCredit,
+      };
+      state.history.push(runPoint);
+      if (state.history.length > POLICY_TUNER_HISTORY_MAX) {
+        state.history = state.history.slice(state.history.length - POLICY_TUNER_HISTORY_MAX);
+      }
+
+      const kpiSnapshot = updatePolicyTunerKpis(state, params.signatureEvents);
+
+      const nonCanaryWindow = state.history.filter((x) => x.variant !== "canary").slice(-windowRuns);
+      const recommendation = buildPolicyTunerRecommendation({
+        baseThresholds: state.candidateThresholds,
+        points: nonCanaryWindow,
+        minEvidence,
+        step,
+        creditContract,
+      });
+      const recommendationChanged =
+        Boolean(recommendation) &&
+        (!state.recommendation || !thresholdsEqual(state.recommendation.thresholds, recommendation.thresholds));
+      if (recommendation) {
+        state.recommendation = recommendation;
+      }
+
+      let decision = "steady";
+      let rollbackTriggered = false;
+      const nowMs = Date.parse(now);
+      const cooldownUntilMs = state.rollbackCooldownUntil ? Date.parse(state.rollbackCooldownUntil) : Number.NaN;
+      const cooldownActive = Number.isFinite(cooldownUntilMs) && cooldownUntilMs > nowMs;
+      let stageAfter = state.stage;
+
+      if (cooldownActive && stageAfter !== "shadow") {
+        stageAfter = "shadow";
+        decision = "cooldown-force-shadow";
+      }
+
+      if (!cooldownActive) {
+        if (
+          stageAfter === "shadow" &&
+          state.recommendation &&
+          state.recommendation.confidence >= minConfidence &&
+          nonCanaryWindow.length >= shadowToCanaryRuns
+        ) {
+          stageAfter = "canary";
+          state.candidateThresholds = cloneThresholds(state.recommendation.thresholds);
+          decision = "promote-shadow-to-canary";
+        } else if (stageAfter === "canary") {
+          if (state.recommendation && state.recommendation.confidence >= minConfidence) {
+            state.candidateThresholds = cloneThresholds(state.recommendation.thresholds);
+          }
+
+          const canaryWindow = state.history.filter((x) => x.variant === "canary").slice(-windowRuns);
+          const controlWindow = state.history.filter((x) => x.variant === "control").slice(-windowRuns);
+          summary.canaryRuns = canaryWindow.length;
+          summary.controlRuns = controlWindow.length;
+
+          const minCompareRuns = Math.max(4, Math.floor(minEvidence / 2));
+          if (canaryWindow.length >= minCompareRuns && controlWindow.length >= minCompareRuns) {
+            const canaryStats = summarizeAutoTuneWindow(canaryWindow, creditContract);
+            const controlStats = summarizeAutoTuneWindow(controlWindow, creditContract);
+            const errorRateDelta = canaryStats.negativePerRun - controlStats.negativePerRun;
+            const unmatchedDelta = canaryStats.unmatchedRate - controlStats.unmatchedRate;
+            const flapDelta = canaryStats.flapRateAvg - controlStats.flapRateAvg;
+            const creditDelta = controlStats.netCreditPerRun - canaryStats.netCreditPerRun;
+
+            if (
+              errorRateDelta > rollbackErrorRateDelta ||
+              unmatchedDelta > rollbackUnmatchedRateDelta ||
+              flapDelta > rollbackFlapRateDelta ||
+              creditDelta > rollbackCreditDelta
+            ) {
+              rollbackTriggered = true;
+              stageAfter = "shadow";
+              const cooldownMs = rollbackCooldownMinutes * 60_000;
+              state.rollbackCooldownUntil = toIsoIfFinite(nowMs + cooldownMs);
+              decision = `rollback-canary(errorDelta=${errorRateDelta.toFixed(3)}, unmatchedDelta=${unmatchedDelta.toFixed(3)}, flapDelta=${flapDelta.toFixed(3)}, creditDelta=${creditDelta.toFixed(3)})`;
+            } else if (
+              canaryWindow.length >= canaryToActiveRuns &&
+              state.recommendation &&
+              state.recommendation.confidence >= minConfidence &&
+              creditDelta <= rollbackCreditDelta * 0.5
+            ) {
+              stageAfter = "active";
+              state.activeThresholds = cloneThresholds(state.candidateThresholds);
+              decision = "promote-canary-to-active";
+            }
+          }
+        } else if (stageAfter === "active" && state.recommendation && state.recommendation.confidence >= minConfidence) {
+          if (!thresholdsEqual(state.activeThresholds, state.recommendation.thresholds)) {
+            state.activeThresholds = cloneThresholds(state.recommendation.thresholds);
+            decision = "active-threshold-adjust";
+          }
+        }
+      }
+
+      state.stage = stageAfter;
+      state.lastDecision = decision;
+      state.lastDecisionAt = now;
+
+      const journal: PolicyTunerJournalEntry[] = [];
+      if (recommendationChanged && state.recommendation) {
+        journal.push({
+          at: now,
+          kind: "recommendation",
+          stageBefore,
+          stageAfter,
+          variant,
+          decision,
+          reason: state.recommendation.reason,
+          baselineThresholds: cloneThresholds(state.baselineThresholds),
+          candidateThresholds: cloneThresholds(state.candidateThresholds),
+          activeThresholds: cloneThresholds(state.activeThresholds),
+          metrics: {
+            negativeEvents: negativeEventsThisRun,
+            blockedEvents: blockedEventsThisRun,
+            failureEvents: failureEventsThisRun,
+            successEvents: successEventsThisRun,
+            unmatchedResults: summary.unmatchedResultsThisRun,
+            flapRate: summary.flapRateThisRun,
+            transitionRate: summary.transitionRateThisRun,
+            successCredit: runCredits.successCredit,
+            inhibitoryCredit: runCredits.inhibitoryCredit,
+            netCredit: runCredits.netCredit,
+          },
+        });
+      }
+      if (rollbackTriggered) {
+        journal.push({
+          at: now,
+          kind: "rollback",
+          stageBefore,
+          stageAfter,
+          variant,
+          decision,
+          reason: "canary regression threshold exceeded",
+          baselineThresholds: cloneThresholds(state.baselineThresholds),
+          candidateThresholds: cloneThresholds(state.candidateThresholds),
+          activeThresholds: cloneThresholds(state.activeThresholds),
+          metrics: {
+            negativeEvents: negativeEventsThisRun,
+            blockedEvents: blockedEventsThisRun,
+            failureEvents: failureEventsThisRun,
+            successEvents: successEventsThisRun,
+            unmatchedResults: summary.unmatchedResultsThisRun,
+            flapRate: summary.flapRateThisRun,
+            transitionRate: summary.transitionRateThisRun,
+            successCredit: runCredits.successCredit,
+            inhibitoryCredit: runCredits.inhibitoryCredit,
+            netCredit: runCredits.netCredit,
+          },
+        });
+      }
+      if (stageBefore !== stageAfter) {
+        journal.push({
+          at: now,
+          kind: "stage_change",
+          stageBefore,
+          stageAfter,
+          variant,
+          decision,
+          reason: decision,
+          baselineThresholds: cloneThresholds(state.baselineThresholds),
+          candidateThresholds: cloneThresholds(state.candidateThresholds),
+          activeThresholds: cloneThresholds(state.activeThresholds),
+          metrics: {
+            negativeEvents: negativeEventsThisRun,
+            blockedEvents: blockedEventsThisRun,
+            failureEvents: failureEventsThisRun,
+            successEvents: successEventsThisRun,
+            unmatchedResults: summary.unmatchedResultsThisRun,
+            flapRate: summary.flapRateThisRun,
+            transitionRate: summary.transitionRateThisRun,
+            successCredit: runCredits.successCredit,
+            inhibitoryCredit: runCredits.inhibitoryCredit,
+            netCredit: runCredits.netCredit,
+          },
+        });
+      }
+      if (journal.length === 0 && (negativeEventsThisRun > 0 || summary.unmatchedResultsThisRun > 0)) {
+        journal.push({
+          at: now,
+          kind: "snapshot",
+          stageBefore,
+          stageAfter,
+          variant,
+          decision,
+          reason: "run snapshot",
+          baselineThresholds: cloneThresholds(state.baselineThresholds),
+          candidateThresholds: cloneThresholds(state.candidateThresholds),
+          activeThresholds: cloneThresholds(state.activeThresholds),
+          metrics: {
+            negativeEvents: negativeEventsThisRun,
+            blockedEvents: blockedEventsThisRun,
+            failureEvents: failureEventsThisRun,
+            successEvents: successEventsThisRun,
+            unmatchedResults: summary.unmatchedResultsThisRun,
+            flapRate: summary.flapRateThisRun,
+            transitionRate: summary.transitionRateThisRun,
+            successCredit: runCredits.successCredit,
+            inhibitoryCredit: runCredits.inhibitoryCredit,
+            netCredit: runCredits.netCredit,
+          },
+        });
+      }
+
+      await writePolicyTunerState(params.workspaceDir, state);
+      await appendPolicyTunerJournal(params.workspaceDir, journal);
+
+      const canaryWindow = state.history.filter((x) => x.variant === "canary").slice(-windowRuns);
+      const controlWindow = state.history.filter((x) => x.variant === "control").slice(-windowRuns);
+      const activeWindow = state.history.filter((x) => x.variant === "active").slice(-windowRuns);
+      const shadowWindow = state.history.filter((x) => x.variant !== "canary").slice(-windowRuns);
+      const controlCreditWindow = controlWindow.concat(state.stage === "active" ? activeWindow : []);
+      const compareControlRuns = controlWindow.length + (state.stage === "active" ? activeWindow.length : 0);
+      const canaryCreditStats = summarizeAutoTuneWindow(canaryWindow, creditContract);
+      const controlCreditStats = summarizeAutoTuneWindow(controlCreditWindow, creditContract);
+      const shadowCreditStats = summarizeAutoTuneWindow(shadowWindow, creditContract);
+
+      const out: PolicyTunerSummary = {
+        enabled: true,
+        stageBefore,
+        stageAfter,
+        variant,
+        decision,
+        rollbackTriggered,
+        cooldownUntil: state.rollbackCooldownUntil,
+        baselineThresholds: cloneThresholds(state.baselineThresholds),
+        appliedThresholds,
+        candidateThresholds: cloneThresholds(state.candidateThresholds),
+        activeThresholds: cloneThresholds(state.activeThresholds),
+        recommendation: state.recommendation,
+        windowRuns,
+        canaryRuns: canaryWindow.length,
+        controlRuns: compareControlRuns,
+        creditContractVersion: creditContract.version,
+        creditContract,
+        shadowCreditRuns: shadowCreditStats.runs,
+        shadowSuccessCreditWindow: shadowCreditStats.successCreditTotal,
+        shadowInhibitoryCreditWindow: shadowCreditStats.inhibitoryCreditTotal,
+        shadowNetCreditWindow: shadowCreditStats.netCreditTotal,
+        canarySuccessCreditWindow: canaryCreditStats.successCreditTotal,
+        canaryInhibitoryCreditWindow: canaryCreditStats.inhibitoryCreditTotal,
+        canaryNetCreditWindow: canaryCreditStats.netCreditTotal,
+        controlSuccessCreditWindow: controlCreditStats.successCreditTotal,
+        controlInhibitoryCreditWindow: controlCreditStats.inhibitoryCreditTotal,
+        controlNetCreditWindow: controlCreditStats.netCreditTotal,
+        recurrenceRate: kpiSnapshot.recurrenceRate,
+        preventedRepeatRatio: kpiSnapshot.preventedRepeatRatio,
+        interventionPrecision: kpiSnapshot.interventionPrecision,
+        tokenSavingsEstimate: kpiSnapshot.tokenSavingsEstimate,
+        negativeEventsThisRun,
+        blockedEventsThisRun,
+        failureEventsThisRun,
+        successEventsThisRun,
+        successCreditThisRun: runCredits.successCredit,
+        inhibitoryCreditThisRun: runCredits.inhibitoryCredit,
+        netCreditThisRun: runCredits.netCredit,
+        unmatchedResultsThisRun: summary.unmatchedResultsThisRun,
+        flapRateThisRun: summary.flapRateThisRun,
+        transitionRateThisRun: summary.transitionRateThisRun,
+      };
+      return out;
+    });
+  } catch (err) {
+    params.logger?.debug?.(`[brain-autorecall] phase8 policy tuner failed: ${String(err)}`);
+    return summary;
+  }
+}
+
+function defaultHebbianState(): HebbianStateV1 {
+  return {
+    version: 1,
+    updatedAt: nowIso(),
+    nodes: {},
+    edgesByFrom: {},
+  };
+}
+
+async function loadHebbianState(workspaceDir: string): Promise<HebbianStateV1> {
+  const abs = toAbsPath(workspaceDir, HEBBIAN_GRAPH_REL);
+  try {
+    const raw = await fs.readFile(abs, "utf8");
+    const parsed = JSON.parse(raw) as any;
+    if (parsed && parsed.version === 1 && parsed.nodes && parsed.edgesByFrom) {
+      return {
+        version: 1,
+        updatedAt: typeof parsed.updatedAt === "string" && parsed.updatedAt.trim() ? parsed.updatedAt : nowIso(),
+        nodes: typeof parsed.nodes === "object" && parsed.nodes ? parsed.nodes : {},
+        edgesByFrom: typeof parsed.edgesByFrom === "object" && parsed.edgesByFrom ? parsed.edgesByFrom : {},
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return defaultHebbianState();
+}
+
+async function writeHebbianState(workspaceDir: string, state: HebbianStateV1) {
+  const abs = toAbsPath(workspaceDir, HEBBIAN_GRAPH_REL);
+  const next = {
+    version: 1 as const,
+    updatedAt: nowIso(),
+    nodes: state.nodes,
+    edgesByFrom: state.edgesByFrom,
+  };
+  await atomicWriteJson(abs, next);
+}
+
+function halfLifeMultiplier(ageMs: number, halfLifeMs: number) {
+  if (!Number.isFinite(ageMs) || ageMs <= 0 || !Number.isFinite(halfLifeMs) || halfLifeMs <= 0) {
+    return 1;
+  }
+  return Math.pow(0.5, ageMs / halfLifeMs);
+}
+
+function decayedHebbianValue(value: number, lastSeenAt: string, nowMs: number, halfLifeMs: number) {
+  const base = Number.isFinite(value) ? Math.max(0, value) : 0;
+  const lastMs = Date.parse(lastSeenAt);
+  if (!Number.isFinite(lastMs)) {
+    return base;
+  }
+  const ageMs = Math.max(0, nowMs - lastMs);
+  return base * halfLifeMultiplier(ageMs, halfLifeMs);
+}
+
+function medianOfNumbers(values: number[]) {
+  if (!Array.isArray(values) || values.length === 0) {
+    return 1;
+  }
+  const sorted = values
+    .filter((x) => Number.isFinite(x) && x > 0)
+    .sort((a, b) => a - b);
+  if (sorted.length === 0) {
+    return 1;
+  }
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 0) {
+    return (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+  return sorted[mid] ?? 1;
+}
+
+function structuralHubPenaltyForDegree(params: {
+  degree: number;
+  degreeMedian: number;
+  gamma: number;
+  minPenalty: number;
+}) {
+  const degree = Math.max(0, Math.trunc(params.degree));
+  if (degree <= 1) {
+    return 1;
+  }
+  const degreeMedian = Math.max(1, params.degreeMedian);
+  const gamma = clampNumber(params.gamma, 0.2, 1.2, DEFAULT_STRUCTURAL_HUB_GAMMA);
+  const minPenalty = clampNumber(params.minPenalty, 0.05, 0.95, DEFAULT_STRUCTURAL_HUB_PENALTY_MIN);
+  const logPenalty = 1 / Math.max(1, Math.log2(2 + degree));
+  const ratioPenalty = Math.min(1, Math.pow(degreeMedian / Math.max(1, degree), gamma));
+  return clampNumber(Math.min(logPenalty, ratioPenalty), minPenalty, 1, minPenalty);
+}
+
+function structuralDecayedEdgeWeights(params: {
+  edge: Partial<StructuralEdgeEntry> | undefined;
+  nowMs: number;
+  shortHalfLifeMs: number;
+  longHalfLifeMs: number;
+  blendLongWeight: number;
+}) {
+  const edge = params.edge ?? {};
+  const lastSeenAt = typeof edge.lastSeenAt === "string" && edge.lastSeenAt.trim() ? edge.lastSeenAt : nowIso();
+  const shortBase = clampNumber(
+    typeof edge.shortWeight === "number" ? edge.shortWeight : edge.weight,
+    0,
+    1,
+    0,
+  );
+  const longBase = clampNumber(
+    typeof edge.longWeight === "number" ? edge.longWeight : edge.weight,
+    0,
+    1,
+    0,
+  );
+  const shortDecayed = decayedHebbianValue(shortBase, lastSeenAt, params.nowMs, params.shortHalfLifeMs);
+  const longDecayed = decayedHebbianValue(longBase, lastSeenAt, params.nowMs, params.longHalfLifeMs);
+  const blendLongWeight = clampNumber(params.blendLongWeight, 0.4, 0.95, DEFAULT_STRUCTURAL_DECAY_BLEND_LONG_WEIGHT);
+  const effective = clampNumber(longDecayed * blendLongWeight + shortDecayed * (1 - blendLongWeight), 0, 1, 0);
+  return {
+    shortDecayed,
+    longDecayed,
+    effective,
+    lastSeenAt,
+  };
+}
+
+function hasExplicitStructuralPathMatch(relPath: string, tokens: string[]) {
+  const p = normalizeRelPath(relPath).trim().toLowerCase();
+  if (!p || !Array.isArray(tokens) || tokens.length === 0) {
+    return false;
+  }
+  const base = path.basename(p).toLowerCase();
+  const baseNoExt = base.replace(/\.[^.]+$/, "");
+  const parts = p.split("/").filter(Boolean);
+  for (const rawToken of tokens) {
+    const t = String(rawToken || "").trim().toLowerCase();
+    if (!t) {
+      continue;
+    }
+    if (t === p || t === base || t === baseNoExt) {
+      return true;
+    }
+    if (parts.includes(t)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function countHebbianEdges(state: HebbianStateV1) {
+  let total = 0;
+  for (const targets of Object.values(state.edgesByFrom)) {
+    if (!targets || typeof targets !== "object") {
+      continue;
+    }
+    total += Object.keys(targets).length;
+  }
+  return total;
+}
+
+function reinforceHebbianDirectional(params: {
+  state: HebbianStateV1;
+  from: string;
+  to: string;
+  nowIso: string;
+  nowMs: number;
+  halfLifeMs: number;
+  distance: number;
+  fromHits: number;
+  toHits: number;
+}) {
+  const { state, from, to, nowIso, nowMs, halfLifeMs, distance, fromHits, toHits } = params;
+  if (!from || !to || from === to) {
+    return;
+  }
+
+  const edges = state.edgesByFrom[from] ?? {};
+  const edge = edges[to] ?? { weight: 0, count: 0, lastSeenAt: nowIso };
+  const currentWeight = decayedHebbianValue(edge.weight, edge.lastSeenAt, nowMs, halfLifeMs);
+
+  const distanceFactor = 1 / (1 + Math.max(0, distance - 1) * 0.45);
+  const myelinationFactor = 1 + Math.min(0.55, Math.log10(1 + Math.max(0, Math.min(fromHits, toHits))));
+  const learnRate = clampNumber(0.12 * distanceFactor * myelinationFactor, 0.03, 0.7, 0.12);
+
+  const nextWeight = clampNumber(currentWeight + (1 - currentWeight) * learnRate, 0, 1, currentWeight);
+  edges[to] = {
+    weight: Number(nextWeight.toFixed(5)),
+    count: clampInt((edge.count ?? 0) + 1, 0, 1_000_000_000, 0),
+    lastSeenAt: nowIso,
+  };
+  state.edgesByFrom[from] = edges;
+}
+
+function pruneHebbianState(state: HebbianStateV1, nowMs: number, halfLifeMs: number, nodeMax: number) {
+  for (const [from, targets] of Object.entries(state.edgesByFrom)) {
+    const keptEntries = Object.entries(targets ?? {})
+      .map(([to, edge]) => {
+        const decayed = decayedHebbianValue(edge?.weight ?? 0, edge?.lastSeenAt ?? nowIso(), nowMs, halfLifeMs);
+        return {
+          to,
+          edge,
+          decayed,
+        };
+      })
+      .filter((x) => x.decayed >= 0.02)
+      .sort((a, b) => {
+        if (b.decayed !== a.decayed) {
+          return b.decayed - a.decayed;
+        }
+        return a.to.localeCompare(b.to);
+      })
+      .slice(0, 140)
+      .map((x) => [
+        x.to,
+        {
+          weight: Number(clampNumber(x.decayed, 0, 1, 0).toFixed(5)),
+          count: clampInt(x.edge?.count, 0, 1_000_000_000, 0),
+          lastSeenAt: typeof x.edge?.lastSeenAt === "string" && x.edge.lastSeenAt.trim() ? x.edge.lastSeenAt : nowIso(),
+        },
+      ] as const);
+
+    if (keptEntries.length === 0) {
+      delete state.edgesByFrom[from];
+      continue;
+    }
+    state.edgesByFrom[from] = Object.fromEntries(keptEntries);
+  }
+
+  const nodeEntries = Object.entries(state.nodes)
+    .map(([p, node]) => {
+      const decayedHits = decayedHebbianValue(node?.hits ?? 0, node?.lastSeenAt ?? nowIso(), nowMs, halfLifeMs);
+      return {
+        path: p,
+        node: {
+          hits: Number(Math.max(0, decayedHits).toFixed(5)),
+          lastSeenAt: typeof node?.lastSeenAt === "string" && node.lastSeenAt.trim() ? node.lastSeenAt : nowIso(),
+        },
+      };
+    })
+    .filter((x) => x.node.hits >= 0.04)
+    .sort((a, b) => {
+      if (b.node.hits !== a.node.hits) {
+        return b.node.hits - a.node.hits;
+      }
+      return a.path.localeCompare(b.path);
+    })
+    .slice(0, Math.max(300, nodeMax));
+
+  const keepNodeSet = new Set(nodeEntries.map((x) => x.path));
+  state.nodes = Object.fromEntries(nodeEntries.map((x) => [x.path, x.node]));
+
+  for (const from of Object.keys(state.edgesByFrom)) {
+    if (!keepNodeSet.has(from)) {
+      delete state.edgesByFrom[from];
+      continue;
+    }
+    const targets = state.edgesByFrom[from] ?? {};
+    for (const to of Object.keys(targets)) {
+      if (!keepNodeSet.has(to)) {
+        delete targets[to];
+      }
+    }
+    if (Object.keys(targets).length === 0) {
+      delete state.edgesByFrom[from];
+    } else {
+      state.edgesByFrom[from] = targets;
+    }
+  }
+}
+
+async function updateHebbianGraphFromAccesses(params: {
+  workspaceDir: string;
+  rawCfg: BrainAutoRecallConfig;
+  accesses: Array<{ path: string; atMs: number; source: string }>;
+  logger?: { debug?: (msg: string) => void };
+}): Promise<HebbianUpdateSummary> {
+  const enabled = typeof params.rawCfg.hebbianEnabled === "boolean" ? params.rawCfg.hebbianEnabled : DEFAULT_HEBBIAN_ENABLED;
+  const summary: HebbianUpdateSummary = {
+    enabled,
+    accessCount: params.accesses.length,
+    uniquePaths: 0,
+    pairsReinforced: 0,
+    nodeCount: 0,
+    edgeCount: 0,
+  };
+  if (!enabled || params.accesses.length === 0) {
+    return summary;
+  }
+
+  const windowSize = clampInt(params.rawCfg.hebbianWindow, 2, 14, DEFAULT_HEBBIAN_WINDOW);
+  const nodeMax = clampInt(params.rawCfg.hebbianNodeMax, 400, 50_000, DEFAULT_HEBBIAN_NODE_MAX);
+  const halfLifeDays = clampInt(
+    params.rawCfg.hebbianDecayHalfLifeDays,
+    1,
+    365,
+    DEFAULT_HEBBIAN_DECAY_HALFLIFE_DAYS,
+  );
+  const halfLifeMs = halfLifeDays * 24 * 60 * 60 * 1000;
+
+  try {
+    return await withBrainStateLock(params.workspaceDir, async () => {
+      const now = nowIso();
+      const nowMs = Date.now();
+      const state = await loadHebbianState(params.workspaceDir);
+
+      const ordered = params.accesses
+        .filter((x) => x && typeof x.path === "string" && x.path.trim())
+        .sort((a, b) => {
+          if (a.atMs !== b.atMs) {
+            return a.atMs - b.atMs;
+          }
+          return a.path.localeCompare(b.path);
+        })
+        .map((x) => normalizeRelPath(x.path).trim())
+        .filter(Boolean);
+
+      const compacted: string[] = [];
+      for (const p of ordered) {
+        if (compacted.length > 0 && compacted[compacted.length - 1] === p) {
+          continue;
+        }
+        compacted.push(p);
+      }
+
+      const uniquePaths = new Set(compacted);
+      summary.uniquePaths = uniquePaths.size;
+
+      for (const p of compacted) {
+        const node = state.nodes[p] ?? { hits: 0, lastSeenAt: now };
+        const decayedHits = decayedHebbianValue(node.hits, node.lastSeenAt, nowMs, halfLifeMs);
+        state.nodes[p] = {
+          hits: Number((decayedHits + 1).toFixed(5)),
+          lastSeenAt: now,
+        };
+      }
+
+      for (let i = 0; i < compacted.length; i++) {
+        const from = compacted[i] ?? "";
+        if (!from) {
+          continue;
+        }
+        for (let j = i + 1; j < Math.min(compacted.length, i + windowSize + 1); j++) {
+          const to = compacted[j] ?? "";
+          if (!to || to === from) {
+            continue;
+          }
+          const fromHits = state.nodes[from]?.hits ?? 1;
+          const toHits = state.nodes[to]?.hits ?? 1;
+          const distance = j - i;
+
+          reinforceHebbianDirectional({ state, from, to, nowIso: now, nowMs, halfLifeMs, distance, fromHits, toHits });
+          reinforceHebbianDirectional({ state, from: to, to: from, nowIso: now, nowMs, halfLifeMs, distance, fromHits: toHits, toHits: fromHits });
+          summary.pairsReinforced += 1;
+        }
+      }
+
+      pruneHebbianState(state, nowMs, halfLifeMs, nodeMax);
+      await writeHebbianState(params.workspaceDir, state);
+
+      summary.nodeCount = Object.keys(state.nodes).length;
+      summary.edgeCount = countHebbianEdges(state);
+      return summary;
+    });
+  } catch (err) {
+    params.logger?.debug?.(`[brain-autorecall] hebbian update failed: ${String(err)}`);
+    return summary;
+  }
+}
+
+function hebbianExpand(params: {
+  seeds: SearchResult[];
+  state: HebbianStateV1;
+  hops: number;
+  maxNodes: number;
+  halfLifeDays: number;
+}) {
+  const hops = clampInt(params.hops, 0, 6, DEFAULT_HEBBIAN_HOPS);
+  const maxNodes = clampInt(params.maxNodes, 1, 500, DEFAULT_HEBBIAN_MAX_NODES);
+  if (hops <= 0 || maxNodes <= 0 || !params.state || !params.state.edgesByFrom) {
+    return [] as SearchResult[];
+  }
+
+  const nowMs = Date.now();
+  const halfLifeMs = clampInt(params.halfLifeDays, 1, 365, DEFAULT_HEBBIAN_DECAY_HALFLIFE_DAYS) * 24 * 60 * 60 * 1000;
+  const seedPaths = new Set<string>();
+  const selected = new Map<string, number>();
+  let frontier: Array<{ path: string; weight: number }> = [];
+
+  for (const seed of params.seeds) {
+    const p = normalizeRelPath(seed?.path).trim();
+    if (!p || !isHebbianPathTrackable(p)) {
+      continue;
+    }
+    const base = clampNumber(seed?.score, 0.2, 1, 0.6);
+    seedPaths.add(p);
+    const prev = selected.get(p) ?? 0;
+    if (base > prev) {
+      selected.set(p, base);
+      frontier.push({ path: p, weight: base });
+    }
+  }
+
+  for (let hop = 0; hop < hops; hop++) {
+    if (selected.size >= maxNodes) {
+      break;
+    }
+    const candidates = new Map<string, number>();
+
+    for (const cur of frontier) {
+      const edges = params.state.edgesByFrom[cur.path] ?? {};
+      const degree = Object.keys(edges).length;
+      if (degree <= 0) {
+        continue;
+      }
+      const fanPenalty = 1 / Math.max(1, Math.log2(2 + degree));
+
+      for (const [to, edge] of Object.entries(edges)) {
+        if (!to || selected.has(to) || !isHebbianPathTrackable(to)) {
+          continue;
+        }
+        const edgeWeight = decayedHebbianValue(edge?.weight ?? 0, edge?.lastSeenAt ?? nowIso(), nowMs, halfLifeMs);
+        if (edgeWeight <= 0.02) {
+          continue;
+        }
+
+        const nodeHits = params.state.nodes[to]?.hits ?? 0;
+        const nodeLast = params.state.nodes[to]?.lastSeenAt ?? nowIso();
+        const nodeStrength = decayedHebbianValue(nodeHits, nodeLast, nowMs, halfLifeMs);
+        const myelination = 1 + Math.min(0.4, Math.log10(1 + Math.max(0, nodeStrength)) * 0.2);
+
+        const candidateWeight = cur.weight * edgeWeight * fanPenalty * myelination;
+        const prev = candidates.get(to) ?? 0;
+        if (candidateWeight > prev) {
+          candidates.set(to, candidateWeight);
+        }
+      }
+    }
+
+    const remaining = maxNodes - selected.size;
+    if (remaining <= 0) {
+      break;
+    }
+
+    frontier = Array.from(candidates.entries())
+      .sort((a, b) => {
+        if (b[1] !== a[1]) {
+          return b[1] - a[1];
+        }
+        return a[0].localeCompare(b[0]);
+      })
+      .slice(0, remaining)
+      .map(([path, weight]) => ({ path, weight }));
+
+    if (frontier.length === 0) {
+      break;
+    }
+
+    for (const n of frontier) {
+      selected.set(n.path, n.weight);
+    }
+  }
+
+  const out: SearchResult[] = [];
+  for (const [p, activation] of selected.entries()) {
+    if (seedPaths.has(p)) {
+      continue;
+    }
+    out.push({
+      path: p,
+      score: clampNumber(0.22 + activation * 0.7, 0.1, 0.96, 0.22),
+      snippet: `Hebbian recall (activation ${activation.toFixed(2)})`,
+      source: "graph:hebbian",
+    });
+  }
+
+  return out.sort((a, b) => {
+    const as = clampNumber(a.score, 0, 1, 0);
+    const bs = clampNumber(b.score, 0, 1, 0);
+    if (bs !== as) {
+      return bs - as;
+    }
+    return a.path.localeCompare(b.path);
+  });
+}
+
+function countStructuralEdges(state: StructuralStateV1) {
+  let total = 0;
+  for (const targets of Object.values(state.edgesByFrom)) {
+    if (!targets || typeof targets !== "object") {
+      continue;
+    }
+    total += Object.keys(targets).length;
+  }
+  return total;
+}
+
+function defaultStructuralState(): StructuralStateV1 {
+  return {
+    version: 1,
+    updatedAt: nowIso(),
+    nodes: {},
+    edgesByFrom: {},
+  };
+}
+
+async function loadStructuralState(workspaceDir: string): Promise<StructuralStateV1> {
+  const abs = toAbsPath(workspaceDir, STRUCTURAL_GRAPH_REL);
+  try {
+    const raw = await fs.readFile(abs, "utf8");
+    const parsed = JSON.parse(raw) as any;
+    if (parsed && parsed.version === 1 && parsed.nodes && parsed.edgesByFrom) {
+      return {
+        version: 1,
+        updatedAt: typeof parsed.updatedAt === "string" && parsed.updatedAt.trim() ? parsed.updatedAt : nowIso(),
+        nodes: typeof parsed.nodes === "object" && parsed.nodes ? parsed.nodes : {},
+        edgesByFrom: typeof parsed.edgesByFrom === "object" && parsed.edgesByFrom ? parsed.edgesByFrom : {},
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return defaultStructuralState();
+}
+
+async function writeStructuralState(workspaceDir: string, state: StructuralStateV1) {
+  const abs = toAbsPath(workspaceDir, STRUCTURAL_GRAPH_REL);
+  const next = {
+    version: 1 as const,
+    updatedAt: nowIso(),
+    nodes: state.nodes,
+    edgesByFrom: state.edgesByFrom,
+  };
+  await atomicWriteJson(abs, next);
+  await shadowWriteStructuralStateToSqlite(workspaceDir, next);
+}
+
+async function getTreeSitterParserCtor() {
+  if (treeSitterRuntimeCache.checked) {
+    return treeSitterRuntimeCache.parserCtor;
+  }
+  treeSitterRuntimeCache.checked = true;
+  try {
+    const mod = await import("tree-sitter");
+    treeSitterRuntimeCache.parserCtor = (mod as any)?.default ?? (mod as any)?.Parser ?? mod;
+  } catch {
+    treeSitterRuntimeCache.parserCtor = undefined;
+  }
+  return treeSitterRuntimeCache.parserCtor;
+}
+
+async function getTreeSitterLanguage(language: string) {
+  if (treeSitterRuntimeCache.languages.has(language)) {
+    return treeSitterRuntimeCache.languages.get(language);
+  }
+
+  let langObj: any = null;
+  try {
+    if (language === "typescript") {
+      const mod = await import("tree-sitter-typescript");
+      langObj = (mod as any)?.typescript ?? (mod as any)?.default?.typescript ?? null;
+    } else if (language === "javascript") {
+      const mod = await import("tree-sitter-javascript");
+      langObj = (mod as any)?.default ?? mod;
+    } else if (language === "python") {
+      const mod = await import("tree-sitter-python");
+      langObj = (mod as any)?.default ?? mod;
+    }
+  } catch {
+    langObj = null;
+  }
+
+  treeSitterRuntimeCache.languages.set(language, langObj);
+  return langObj;
+}
+
+function extractImportSpecifiersByRegex(text: string, language: string) {
+  const specs: string[] = [];
+  const push = (value: unknown) => {
+    const v = typeof value === "string" ? value.trim() : "";
+    if (!v || v.startsWith("#")) {
+      return;
+    }
+    specs.push(v);
+  };
+
+  if (language === "javascript" || language === "typescript" || language === "generic") {
+    const patterns = [
+      /\bimport\s+[^'"\n]*?\s+from\s*["']([^"']+)["']/g,
+      /\bimport\s*["']([^"']+)["']/g,
+      /\bexport\s+[^'"\n]*?\s+from\s*["']([^"']+)["']/g,
+      /\brequire\(\s*["']([^"']+)["']\s*\)/g,
+      /\bimport\(\s*["']([^"']+)["']\s*\)/g,
+    ];
+    for (const re of patterns) {
+      re.lastIndex = 0;
+      let m: RegExpExecArray | null = null;
+      while ((m = re.exec(text))) {
+        push(m[1]);
+      }
+    }
+  }
+
+  if (language === "python" || language === "generic") {
+    const fromRe = /^\s*from\s+([.\w]+)\s+import\s+/gm;
+    const importRe = /^\s*import\s+(.+)$/gm;
+    let m: RegExpExecArray | null = null;
+    while ((m = fromRe.exec(text))) {
+      push(m[1]);
+    }
+    while ((m = importRe.exec(text))) {
+      const parts = String(m[1] ?? "")
+        .split(",")
+        .map((x) => x.trim().split(/\s+as\s+/i)[0]?.trim())
+        .filter(Boolean);
+      for (const p of parts) {
+        push(p);
+      }
+    }
+  }
+
+  return Array.from(new Set(specs)).slice(0, 120);
+}
+
+function extractImportSpecifiersFromTreeText(nodeText: string, language: string) {
+  const fromLang = extractImportSpecifiersByRegex(nodeText, language);
+  if (fromLang.length > 0) {
+    return fromLang;
+  }
+  return extractImportSpecifiersByRegex(nodeText, "generic");
+}
+
+function collectImportSpecifiersFromTree(rootNode: any, text: string, language: string) {
+  const specs: string[] = [];
+  const stack: any[] = [rootNode];
+
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (!node) {
+      continue;
+    }
+    const type = typeof node.type === "string" ? node.type : "";
+    if (type.includes("import") || type === "export_statement") {
+      const start = typeof node.startIndex === "number" ? node.startIndex : -1;
+      const end = typeof node.endIndex === "number" ? node.endIndex : -1;
+      if (start >= 0 && end > start && end <= text.length) {
+        const seg = text.slice(start, end);
+        specs.push(...extractImportSpecifiersFromTreeText(seg, language));
+      }
+    }
+
+    if (Array.isArray(node.namedChildren)) {
+      for (let i = node.namedChildren.length - 1; i >= 0; i--) {
+        const child = node.namedChildren[i];
+        if (child) {
+          stack.push(child);
+        }
+      }
+      continue;
+    }
+
+    if (typeof node.namedChildCount === "number" && typeof node.namedChild === "function") {
+      for (let i = node.namedChildCount - 1; i >= 0; i--) {
+        const child = node.namedChild(i);
+        if (child) {
+          stack.push(child);
+        }
+      }
+    }
+  }
+
+  return Array.from(new Set(specs)).slice(0, 120);
+}
+
+async function extractImportSpecifiersWithTreeSitter(text: string, language: string) {
+  const ParserCtor = await getTreeSitterParserCtor();
+  if (!ParserCtor) {
+    return { specs: [] as string[], used: false, available: false };
+  }
+
+  const languageObj = await getTreeSitterLanguage(language);
+  if (!languageObj) {
+    return { specs: [] as string[], used: false, available: true };
+  }
+
+  try {
+    const parser = new ParserCtor();
+    if (typeof parser?.setLanguage !== "function" || typeof parser?.parse !== "function") {
+      return { specs: [] as string[], used: false, available: true };
+    }
+    parser.setLanguage(languageObj);
+    const tree = parser.parse(text);
+    const root = tree?.rootNode;
+    if (!root) {
+      return { specs: [] as string[], used: true, available: true };
+    }
+    const specs = collectImportSpecifiersFromTree(root, text, language);
+    return { specs, used: true, available: true };
+  } catch {
+    return { specs: [] as string[], used: false, available: true };
+  }
+}
+
+function normalizeStructuralCandidatePath(value: string) {
+  const cleaned = normalizeRelPath(value).replace(/^\/+/, "").replace(/^\.\//, "").trim();
+  if (!cleaned) {
+    return "";
+  }
+  const normalized = path.posix.normalize(cleaned);
+  if (!normalized || normalized === "." || normalized === ".." || normalized.startsWith("../")) {
+    return "";
+  }
+  return normalized;
+}
+
+async function resolveStructuralImportTarget(params: {
+  workspaceDir: string;
+  fromPath: string;
+  language: string;
+  specifier: string;
+  existsCache: Map<string, boolean>;
+}) {
+  const spec = params.specifier.trim();
+  if (!spec) {
+    return "";
+  }
+
+  const ext = path.posix.extname(spec).toLowerCase();
+  const extAliases: Record<string, string[]> = {
+    ".js": ["", ".ts", ".tsx", ".js", ".mjs", ".cjs"],
+    ".mjs": ["", ".mts", ".mjs", ".ts", ".js"],
+    ".cjs": ["", ".cts", ".cjs", ".ts", ".js"],
+    ".jsx": ["", ".tsx", ".jsx", ".js", ".ts"],
+    ".ts": ["", ".ts", ".tsx", ".js"],
+    ".tsx": ["", ".tsx", ".ts", ".jsx", ".js"],
+  };
+  const candidateExts = ext ? extAliases[ext] ?? [""] : Array.from(STRUCTURAL_CODE_EXTS.values());
+
+  const hasRel = async (rel: string) => {
+    const p = normalizeStructuralCandidatePath(rel);
+    if (!p || !isStructuralPathTrackable(p)) {
+      return false;
+    }
+    if (params.existsCache.has(p)) {
+      return Boolean(params.existsCache.get(p));
+    }
+    const ok = await fileExists(params.workspaceDir, p);
+    params.existsCache.set(p, ok);
+    return ok;
+  };
+
+  const tryResolvePath = async (rawPath: string) => {
+    const base = normalizeStructuralCandidatePath(rawPath);
+    if (!base) {
+      return "";
+    }
+    if (await hasRel(base)) {
+      return base;
+    }
+
+    const baseExt = path.posix.extname(base).toLowerCase();
+    const baseNoExt = baseExt ? base.slice(0, Math.max(0, base.length - baseExt.length)) : base;
+    const baseCandidates = baseExt
+      ? Array.from(new Set([base, ...candidateExts.map((ex) => (ex ? `${baseNoExt}${ex}` : baseNoExt))]))
+      : Array.from(new Set([base, ...candidateExts.map((ex) => (ex ? `${base}${ex}` : base))]));
+
+    for (const cand of baseCandidates) {
+      if (await hasRel(cand)) {
+        return cand;
+      }
+    }
+
+    for (const ex of candidateExts) {
+      if (await hasRel(path.posix.join(baseNoExt, `index${ex || ""}`))) {
+        return path.posix.join(baseNoExt, `index${ex || ""}`);
+      }
+      if (await hasRel(path.posix.join(baseNoExt, "__init__.py"))) {
+        return path.posix.join(baseNoExt, "__init__.py");
+      }
+    }
+    return "";
+  };
+
+  if (spec.startsWith("@/")) {
+    return await tryResolvePath(spec.slice(2));
+  }
+
+  if (spec.startsWith("~/")) {
+    return await tryResolvePath(spec.slice(2));
+  }
+
+  if (spec.startsWith("brain/")) {
+    return await tryResolvePath(spec);
+  }
+
+  if (spec.startsWith(".") || spec.startsWith("/")) {
+    const fromDir = path.posix.dirname(params.fromPath);
+    const raw = spec.startsWith("/") ? spec.slice(1) : path.posix.join(fromDir, spec);
+    return await tryResolvePath(raw);
+  }
+
+  if (params.language === "python" && /^[.\w]+$/.test(spec)) {
+    const relDots = /^(\.+)(.*)$/.exec(spec);
+    if (relDots) {
+      const level = relDots[1]?.length ?? 1;
+      const rest = (relDots[2] ?? "").replace(/\./g, "/").trim();
+      let baseDir = path.posix.dirname(params.fromPath);
+      for (let i = 1; i < Math.max(1, level); i++) {
+        baseDir = path.posix.dirname(baseDir);
+      }
+      return await tryResolvePath(rest ? path.posix.join(baseDir, rest) : baseDir);
+    }
+    return await tryResolvePath(spec.replace(/\./g, "/"));
+  }
+
+  return "";
+}
+
+async function extractStructuralLinksFromFile(params: {
+  workspaceDir: string;
+  fromPath: string;
+  useTreeSitter: boolean;
+  existsCache: Map<string, boolean>;
+}) {
+  const fromPath = normalizeRelPath(params.fromPath);
+  if (!isStructuralPathTrackable(fromPath)) {
+    return {
+      fromPath,
+      language: "generic",
+      links: [] as StructuralLink[],
+      treeSitterUsed: false,
+      treeSitterAvailable: false,
+    };
+  }
+
+  let text = "";
+  try {
+    text = await fs.readFile(toAbsPath(params.workspaceDir, fromPath), "utf8");
+  } catch {
+    return {
+      fromPath,
+      language: structuralLanguageFromPath(fromPath),
+      links: [] as StructuralLink[],
+      treeSitterUsed: false,
+      treeSitterAvailable: false,
+    };
+  }
+
+  if (text.length > 350_000) {
+    return {
+      fromPath,
+      language: structuralLanguageFromPath(fromPath),
+      links: [] as StructuralLink[],
+      treeSitterUsed: false,
+      treeSitterAvailable: false,
+    };
+  }
+
+  const language = structuralLanguageFromPath(fromPath);
+  let treeSitterUsed = false;
+  let treeSitterAvailable = false;
+  let specs: string[] = [];
+
+  if (params.useTreeSitter && (language === "typescript" || language === "javascript" || language === "python")) {
+    const parsed = await extractImportSpecifiersWithTreeSitter(text, language);
+    specs = parsed.specs;
+    treeSitterUsed = parsed.used;
+    treeSitterAvailable = parsed.available;
+  }
+
+  if (specs.length === 0) {
+    specs = extractImportSpecifiersByRegex(text, language);
+  }
+
+  const links: StructuralLink[] = [];
+  for (const spec of specs.slice(0, 120)) {
+    const target = await resolveStructuralImportTarget({
+      workspaceDir: params.workspaceDir,
+      fromPath,
+      language,
+      specifier: spec,
+      existsCache: params.existsCache,
+    });
+    if (!target || target === fromPath || !isStructuralPathTrackable(target)) {
+      continue;
+    }
+    links.push({
+      to: target,
+      kind: "import",
+      weight: 0.72,
+    });
+  }
+
+  return {
+    fromPath,
+    language,
+    links: links.slice(0, 80),
+    treeSitterUsed,
+    treeSitterAvailable,
+  };
+}
+
+function reinforceStructuralDirectional(params: {
+  state: StructuralStateV1;
+  from: string;
+  to: string;
+  kind: StructuralEdgeKind;
+  edgeWeight: number;
+  nowIso: string;
+  nowMs: number;
+  shortHalfLifeMs: number;
+  longHalfLifeMs: number;
+  blendLongWeight: number;
+}) {
+  const from = normalizeRelPath(params.from);
+  const to = normalizeRelPath(params.to);
+  if (!from || !to || from === to) {
+    return;
+  }
+
+  const edges = params.state.edgesByFrom[from] ?? {};
+  const edge = edges[to] ?? { kind: params.kind, weight: 0, shortWeight: 0, longWeight: 0, count: 0, lastSeenAt: params.nowIso };
+  const decayed = structuralDecayedEdgeWeights({
+    edge,
+    nowMs: params.nowMs,
+    shortHalfLifeMs: params.shortHalfLifeMs,
+    longHalfLifeMs: params.longHalfLifeMs,
+    blendLongWeight: params.blendLongWeight,
+  });
+  const currentShortWeight = decayed.shortDecayed;
+  const currentLongWeight = decayed.longDecayed;
+  const learnRate = clampNumber(0.08 + clampNumber(params.edgeWeight, 0, 1, 0.6) * 0.2, 0.04, 0.65, 0.12);
+  const shortLearnRate = learnRate;
+  const longLearnRate = clampNumber(learnRate * 0.22, 0.01, 0.25, 0.03);
+  const nextShortWeight = clampNumber(
+    currentShortWeight + (1 - currentShortWeight) * shortLearnRate,
+    0,
+    1,
+    currentShortWeight,
+  );
+  const nextLongWeight = clampNumber(currentLongWeight + (1 - currentLongWeight) * longLearnRate, 0, 1, currentLongWeight);
+  const blendLongWeight = clampNumber(params.blendLongWeight, 0.4, 0.95, DEFAULT_STRUCTURAL_DECAY_BLEND_LONG_WEIGHT);
+  const nextWeight = clampNumber(
+    nextLongWeight * blendLongWeight + nextShortWeight * (1 - blendLongWeight),
+    0,
+    1,
+    currentLongWeight,
+  );
+
+  edges[to] = {
+    kind: params.kind,
+    weight: Number(nextWeight.toFixed(5)),
+    shortWeight: Number(nextShortWeight.toFixed(5)),
+    longWeight: Number(nextLongWeight.toFixed(5)),
+    count: clampInt((edge.count ?? 0) + 1, 0, 1_000_000_000, 0),
+    lastSeenAt: params.nowIso,
+  };
+  params.state.edgesByFrom[from] = edges;
+}
+
+function pruneStructuralState(
+  state: StructuralStateV1,
+  nowMs: number,
+  nodeHalfLifeMs: number,
+  shortHalfLifeMs: number,
+  longHalfLifeMs: number,
+  blendLongWeight: number,
+  nodeMax: number,
+) {
+  for (const [from, targets] of Object.entries(state.edgesByFrom)) {
+    const keptEntries = Object.entries(targets ?? {})
+      .map(([to, edge]) => {
+        const weights = structuralDecayedEdgeWeights({
+          edge,
+          nowMs,
+          shortHalfLifeMs,
+          longHalfLifeMs,
+          blendLongWeight,
+        });
+        return {
+          to,
+          edge,
+          decayed: weights.effective,
+          shortDecayed: weights.shortDecayed,
+          longDecayed: weights.longDecayed,
+        };
+      })
+      .filter((x) => x.decayed >= 0.025)
+      .sort((a, b) => {
+        if (b.decayed !== a.decayed) {
+          return b.decayed - a.decayed;
+        }
+        return a.to.localeCompare(b.to);
+      })
+      .slice(0, 90)
+      .map((x) => [
+        x.to,
+        {
+          kind: x.edge?.kind === "symbol" || x.edge?.kind === "call" ? x.edge.kind : "import",
+          weight: Number(clampNumber(x.decayed, 0, 1, 0).toFixed(5)),
+          shortWeight: Number(clampNumber(x.shortDecayed, 0, 1, 0).toFixed(5)),
+          longWeight: Number(clampNumber(x.longDecayed, 0, 1, 0).toFixed(5)),
+          count: clampInt(x.edge?.count, 0, 1_000_000_000, 0),
+          lastSeenAt: typeof x.edge?.lastSeenAt === "string" && x.edge.lastSeenAt.trim() ? x.edge.lastSeenAt : nowIso(),
+        },
+      ] as const);
+
+    if (keptEntries.length === 0) {
+      delete state.edgesByFrom[from];
+      continue;
+    }
+    state.edgesByFrom[from] = Object.fromEntries(keptEntries);
+  }
+
+  const nodeEntries = Object.entries(state.nodes)
+    .map(([p, node]) => {
+      const decayedHits = decayedHebbianValue(node?.hits ?? 0, node?.lastSeenAt ?? nowIso(), nowMs, nodeHalfLifeMs);
+      return {
+        path: p,
+        node: {
+          hits: Number(Math.max(0, decayedHits).toFixed(5)),
+          lastSeenAt: typeof node?.lastSeenAt === "string" && node.lastSeenAt.trim() ? node.lastSeenAt : nowIso(),
+          lang: typeof node?.lang === "string" && node.lang.trim() ? node.lang : undefined,
+        },
+      };
+    })
+    .filter((x) => x.node.hits >= 0.05)
+    .sort((a, b) => {
+      if (b.node.hits !== a.node.hits) {
+        return b.node.hits - a.node.hits;
+      }
+      return a.path.localeCompare(b.path);
+    })
+    .slice(0, Math.max(400, nodeMax));
+
+  const keepNodeSet = new Set(nodeEntries.map((x) => x.path));
+  state.nodes = Object.fromEntries(nodeEntries.map((x) => [x.path, x.node]));
+
+  for (const from of Object.keys(state.edgesByFrom)) {
+    if (!keepNodeSet.has(from)) {
+      delete state.edgesByFrom[from];
+      continue;
+    }
+    const targets = state.edgesByFrom[from] ?? {};
+    for (const to of Object.keys(targets)) {
+      if (!keepNodeSet.has(to)) {
+        delete targets[to];
+      }
+    }
+    if (Object.keys(targets).length === 0) {
+      delete state.edgesByFrom[from];
+    } else {
+      state.edgesByFrom[from] = targets;
+    }
+  }
+}
+
+async function updateStructuralGraphFromAccesses(params: {
+  workspaceDir: string;
+  rawCfg: BrainAutoRecallConfig;
+  accesses: Array<{ path: string; atMs: number; source: string }>;
+  logger?: { debug?: (msg: string) => void };
+}): Promise<StructuralUpdateSummary> {
+  const enabled =
+    typeof params.rawCfg.structuralEnabled === "boolean" ? params.rawCfg.structuralEnabled : DEFAULT_STRUCTURAL_ENABLED;
+  const summary: StructuralUpdateSummary = {
+    enabled,
+    accessCount: params.accesses.length,
+    uniquePaths: 0,
+    parsedFiles: 0,
+    edgesReinforced: 0,
+    nodeCount: 0,
+    edgeCount: 0,
+    treeSitterUsed: false,
+    treeSitterAvailable: false,
+  };
+  if (!enabled || params.accesses.length === 0) {
+    return summary;
+  }
+
+  const updateMaxFiles = clampInt(
+    params.rawCfg.structuralUpdateMaxFiles,
+    4,
+    120,
+    DEFAULT_STRUCTURAL_UPDATE_MAX_FILES,
+  );
+  const nodeMax = clampInt(params.rawCfg.structuralNodeMax, 300, 60_000, DEFAULT_STRUCTURAL_NODE_MAX);
+  const nodeHalfLifeDays = clampInt(
+    params.rawCfg.structuralDecayHalfLifeDays,
+    1,
+    365,
+    DEFAULT_STRUCTURAL_DECAY_HALFLIFE_DAYS,
+  );
+  const nodeHalfLifeMs = nodeHalfLifeDays * 24 * 60 * 60 * 1000;
+  const shortHalfLifeDays = clampInt(
+    params.rawCfg.structuralShortDecayHalfLifeDays,
+    1,
+    180,
+    DEFAULT_STRUCTURAL_SHORT_DECAY_HALFLIFE_DAYS,
+  );
+  const longHalfLifeDaysRaw = clampInt(
+    params.rawCfg.structuralLongDecayHalfLifeDays,
+    7,
+    720,
+    DEFAULT_STRUCTURAL_LONG_DECAY_HALFLIFE_DAYS,
+  );
+  const longHalfLifeDays = Math.max(shortHalfLifeDays + 1, longHalfLifeDaysRaw);
+  const shortHalfLifeMs = shortHalfLifeDays * 24 * 60 * 60 * 1000;
+  const longHalfLifeMs = longHalfLifeDays * 24 * 60 * 60 * 1000;
+  const blendLongWeight = clampNumber(
+    params.rawCfg.structuralDecayBlendLongWeight,
+    0.4,
+    0.95,
+    DEFAULT_STRUCTURAL_DECAY_BLEND_LONG_WEIGHT,
+  );
+  const useTreeSitter =
+    typeof params.rawCfg.structuralUseTreeSitter === "boolean"
+      ? params.rawCfg.structuralUseTreeSitter
+      : DEFAULT_STRUCTURAL_USE_TREE_SITTER;
+
+  const ordered = params.accesses
+    .filter((x) => x && typeof x.path === "string" && x.path.trim())
+    .sort((a, b) => {
+      if (a.atMs !== b.atMs) {
+        return a.atMs - b.atMs;
+      }
+      return a.path.localeCompare(b.path);
+    })
+    .map((x) => normalizeRelPath(x.path).trim())
+    .filter((p) => isStructuralPathTrackable(p));
+
+  const compacted: string[] = [];
+  for (const p of ordered) {
+    if (compacted.length > 0 && compacted[compacted.length - 1] === p) {
+      continue;
+    }
+    compacted.push(p);
+  }
+  summary.uniquePaths = new Set(compacted).size;
+
+  const parseTargets = compacted.slice(Math.max(0, compacted.length - updateMaxFiles));
+  const existsCache = new Map<string, boolean>();
+  const extractedRows: Array<{
+    fromPath: string;
+    language: string;
+    links: StructuralLink[];
+  }> = [];
+
+  for (const fromPath of parseTargets) {
+    try {
+      const extracted = await extractStructuralLinksFromFile({
+        workspaceDir: params.workspaceDir,
+        fromPath,
+        useTreeSitter,
+        existsCache,
+      });
+      summary.treeSitterAvailable = summary.treeSitterAvailable || extracted.treeSitterAvailable;
+      summary.treeSitterUsed = summary.treeSitterUsed || extracted.treeSitterUsed;
+      summary.parsedFiles += 1;
+      extractedRows.push({
+        fromPath: extracted.fromPath,
+        language: extracted.language,
+        links: extracted.links,
+      });
+    } catch (err) {
+      params.logger?.debug?.(`[brain-autorecall] structural parse failed for ${fromPath}: ${String(err)}`);
+    }
+  }
+
+  try {
+    return await withBrainStateLock(params.workspaceDir, async () => {
+      const now = nowIso();
+      const nowMs = Date.now();
+      const state = await loadStructuralState(params.workspaceDir);
+
+      for (const row of extractedRows) {
+        const sourceNode = state.nodes[row.fromPath] ?? { hits: 0, lastSeenAt: now, lang: row.language };
+        const sourceHits = decayedHebbianValue(sourceNode.hits, sourceNode.lastSeenAt, nowMs, nodeHalfLifeMs);
+        state.nodes[row.fromPath] = {
+          hits: Number((sourceHits + 1).toFixed(5)),
+          lastSeenAt: now,
+          lang: row.language || sourceNode.lang,
+        };
+
+        for (const link of row.links) {
+          if (!link?.to || !isStructuralPathTrackable(link.to)) {
+            continue;
+          }
+          const targetNode = state.nodes[link.to] ?? { hits: 0, lastSeenAt: now };
+          const targetHits = decayedHebbianValue(targetNode.hits, targetNode.lastSeenAt, nowMs, nodeHalfLifeMs);
+          state.nodes[link.to] = {
+            hits: Number((targetHits + 0.25).toFixed(5)),
+            lastSeenAt: now,
+            lang: targetNode.lang,
+          };
+
+          reinforceStructuralDirectional({
+            state,
+            from: row.fromPath,
+            to: link.to,
+            kind: link.kind,
+            edgeWeight: link.weight,
+            nowIso: now,
+            nowMs,
+            shortHalfLifeMs,
+            longHalfLifeMs,
+            blendLongWeight,
+          });
+          summary.edgesReinforced += 1;
+        }
+      }
+
+      pruneStructuralState(state, nowMs, nodeHalfLifeMs, shortHalfLifeMs, longHalfLifeMs, blendLongWeight, nodeMax);
+      await writeStructuralState(params.workspaceDir, state);
+
+      summary.nodeCount = Object.keys(state.nodes).length;
+      summary.edgeCount = countStructuralEdges(state);
+      return summary;
+    });
+  } catch (err) {
+    params.logger?.debug?.(`[brain-autorecall] structural update failed: ${String(err)}`);
+    return summary;
+  }
+}
+
+function defaultStructuralRecallDiagnostics(zeroReason: string): StructuralRecallDiagnostics {
+  return {
+    seedCount: 0,
+    candidateCount: 0,
+    outgoingHopCount: 0,
+    incomingHopCount: 0,
+    droppedAsSeedCount: 0,
+    droppedZeroScoreCount: 0,
+    hubTopKRatio: 0,
+    hubTop3Hits: 0,
+    hubPenaltyAppliedAvg: 0,
+    hubDominanceThreshold: DEFAULT_STRUCTURAL_HUB_DOMINANCE_DEGREE_THRESHOLD,
+    hubDegreeMedian: 1,
+    hubGamma: DEFAULT_STRUCTURAL_HUB_GAMMA,
+    hubPenaltyMin: DEFAULT_STRUCTURAL_HUB_PENALTY_MIN,
+    zeroReason,
+  };
+}
+
+function countUniqueTrackableStructuralPaths(results: SearchResult[]) {
+  const uniq = new Set<string>();
+  for (const r of results) {
+    const p = normalizeRelPath(r?.path).trim();
+    if (!p || !isStructuralPathTrackable(p)) {
+      continue;
+    }
+    uniq.add(p);
+  }
+  return uniq.size;
+}
+
+function structuralExpand(params: {
+  seeds: SearchResult[];
+  state: StructuralStateV1;
+  hops: number;
+  maxNodes: number;
+  halfLifeDays: number;
+  shortHalfLifeDays?: number;
+  longHalfLifeDays?: number;
+  blendLongWeight?: number;
+  hubGamma?: number;
+  hubPenaltyMin?: number;
+  hubDominanceDegreeThreshold?: number;
+  explicitPathSet?: Set<string>;
+}): StructuralExpandResult {
+  const hops = clampInt(params.hops, 0, 6, DEFAULT_STRUCTURAL_HOPS);
+  const maxNodes = clampInt(params.maxNodes, 1, 500, DEFAULT_STRUCTURAL_MAX_NODES);
+  if (hops <= 0 || maxNodes <= 0 || !params.state || !params.state.edgesByFrom) {
+    return {
+      results: [] as SearchResult[],
+      diagnostics: defaultStructuralRecallDiagnostics("disabled_or_invalid"),
+    } as StructuralExpandResult;
+  }
+
+  const baselineHalfLifeDays = clampInt(params.halfLifeDays, 1, 365, DEFAULT_STRUCTURAL_DECAY_HALFLIFE_DAYS);
+  const shortHalfLifeDays = clampInt(
+    params.shortHalfLifeDays,
+    1,
+    180,
+    Math.min(DEFAULT_STRUCTURAL_SHORT_DECAY_HALFLIFE_DAYS, baselineHalfLifeDays),
+  );
+  const longHalfLifeDaysRaw = clampInt(
+    params.longHalfLifeDays,
+    7,
+    720,
+    Math.max(DEFAULT_STRUCTURAL_LONG_DECAY_HALFLIFE_DAYS, baselineHalfLifeDays),
+  );
+  const longHalfLifeDays = Math.max(shortHalfLifeDays + 1, longHalfLifeDaysRaw);
+  const shortHalfLifeMs = shortHalfLifeDays * 24 * 60 * 60 * 1000;
+  const longHalfLifeMs = longHalfLifeDays * 24 * 60 * 60 * 1000;
+  const blendLongWeight = clampNumber(params.blendLongWeight, 0.4, 0.95, DEFAULT_STRUCTURAL_DECAY_BLEND_LONG_WEIGHT);
+  const hubGamma = clampNumber(params.hubGamma, 0.2, 1.2, DEFAULT_STRUCTURAL_HUB_GAMMA);
+  const hubPenaltyMin = clampNumber(params.hubPenaltyMin, 0.05, 0.95, DEFAULT_STRUCTURAL_HUB_PENALTY_MIN);
+  const hubDominanceDegreeThreshold = clampInt(
+    params.hubDominanceDegreeThreshold,
+    3,
+    200,
+    DEFAULT_STRUCTURAL_HUB_DOMINANCE_DEGREE_THRESHOLD,
+  );
+  const nowMs = Date.now();
+  const diagnostics = defaultStructuralRecallDiagnostics("ok");
+  diagnostics.hubDominanceThreshold = hubDominanceDegreeThreshold;
+  diagnostics.hubGamma = Number(hubGamma.toFixed(3));
+  diagnostics.hubPenaltyMin = Number(hubPenaltyMin.toFixed(3));
+
+  const explicitPathSet = params.explicitPathSet ?? new Set<string>();
+
+  const incomingByTo: Record<string, Record<string, StructuralEdgeEntry>> = {};
+  const inDegreeByPath = new Map<string, number>();
+  const outDegreeByPath = new Map<string, number>();
+  for (const [from, targets] of Object.entries(params.state.edgesByFrom ?? {})) {
+    if (!isStructuralPathTrackable(from)) {
+      continue;
+    }
+    let outDegree = 0;
+    for (const [to, edge] of Object.entries(targets ?? {})) {
+      if (!to || !isStructuralPathTrackable(to)) {
+        continue;
+      }
+      outDegree += 1;
+      const bucket = incomingByTo[to] ?? {};
+      const prev = bucket[from];
+      const prevWeight = clampNumber(prev?.weight, 0, 1, 0);
+      const nextWeight = clampNumber(edge?.weight, 0, 1, 0);
+      if (!prev || nextWeight >= prevWeight) {
+        bucket[from] = edge;
+      }
+      incomingByTo[to] = bucket;
+      inDegreeByPath.set(to, (inDegreeByPath.get(to) ?? 0) + 1);
+    }
+    outDegreeByPath.set(from, outDegree);
+  }
+
+  const getTotalDegree = (relPath: string) => (outDegreeByPath.get(relPath) ?? 0) + (inDegreeByPath.get(relPath) ?? 0);
+  const degreeSamples = new Set<string>([
+    ...Object.keys(params.state.nodes ?? {}),
+    ...Array.from(outDegreeByPath.keys()),
+    ...Array.from(inDegreeByPath.keys()),
+  ]);
+  const degreeMedian = Math.max(
+    1,
+    medianOfNumbers(
+      Array.from(degreeSamples)
+        .map((p) => getTotalDegree(p))
+        .filter((x) => x > 0),
+    ),
+  );
+  diagnostics.hubDegreeMedian = Number(degreeMedian.toFixed(3));
+
+  const seedPaths = new Set<string>();
+  const seedWeights = new Map<string, number>();
+  for (const seed of params.seeds) {
+    const p = normalizeRelPath(seed?.path).trim();
+    if (!p || !isStructuralPathTrackable(p)) {
+      continue;
+    }
+    const degree = getTotalDegree(p);
+    const explicitSeed = explicitPathSet.has(p);
+    const seedHubPenalty = explicitSeed
+      ? 1
+      : structuralHubPenaltyForDegree({
+          degree,
+          degreeMedian,
+          gamma: hubGamma,
+          minPenalty: hubPenaltyMin,
+        });
+    const w = clampNumber(clampNumber(seed?.score, 0.2, 1, 0.6) * seedHubPenalty, 0.1, 1, 0.6);
+    seedPaths.add(p);
+    const prev = seedWeights.get(p) ?? 0;
+    if (w > prev) {
+      seedWeights.set(p, w);
+    }
+  }
+  diagnostics.seedCount = seedWeights.size;
+  if (seedWeights.size === 0) {
+    diagnostics.zeroReason = "no_trackable_seeds";
+    return { results: [] as SearchResult[], diagnostics };
+  }
+
+  // Allow leaf->root traversal: files mentioning a leaf are useful structural parents.
+  const reverseTraversalFactor = 0.78;
+  const reverseRecallFactor = 0.72;
+
+  const candidateLimit = Math.max(maxNodes * 6, 40);
+  const candidateWeights = new Map<string, number>(seedWeights);
+  let frontier = Array.from(seedWeights.entries()).map(([path, weight]) => ({ path, weight }));
+
+  for (let hop = 0; hop < hops; hop++) {
+    if (candidateWeights.size >= candidateLimit) {
+      break;
+    }
+
+    const nextCandidates = new Map<string, number>();
+    for (const cur of frontier) {
+      const outgoing = params.state.edgesByFrom[cur.path] ?? {};
+      const incoming = incomingByTo[cur.path] ?? {};
+      const degree = getTotalDegree(cur.path);
+      if (degree <= 0) {
+        continue;
+      }
+      const fanPenalty = structuralHubPenaltyForDegree({
+        degree,
+        degreeMedian,
+        gamma: hubGamma,
+        minPenalty: hubPenaltyMin,
+      });
+      for (const [to, edge] of Object.entries(outgoing)) {
+        if (!to || !isStructuralPathTrackable(to) || candidateWeights.has(to)) {
+          continue;
+        }
+        const edgeWeight = structuralDecayedEdgeWeights({
+          edge,
+          nowMs,
+          shortHalfLifeMs,
+          longHalfLifeMs,
+          blendLongWeight,
+        }).effective;
+        if (edgeWeight <= 0.02) {
+          continue;
+        }
+        diagnostics.outgoingHopCount += 1;
+        const targetPenalty = explicitPathSet.has(to)
+          ? 1
+          : structuralHubPenaltyForDegree({
+              degree: getTotalDegree(to),
+              degreeMedian,
+              gamma: hubGamma,
+              minPenalty: hubPenaltyMin,
+            });
+        const proposed = cur.weight * edgeWeight * fanPenalty * targetPenalty;
+        const prev = nextCandidates.get(to) ?? 0;
+        if (proposed > prev) {
+          nextCandidates.set(to, proposed);
+        }
+      }
+      for (const [parent, edge] of Object.entries(incoming)) {
+        if (!parent || !isStructuralPathTrackable(parent) || candidateWeights.has(parent)) {
+          continue;
+        }
+        const edgeWeight = structuralDecayedEdgeWeights({
+          edge,
+          nowMs,
+          shortHalfLifeMs,
+          longHalfLifeMs,
+          blendLongWeight,
+        }).effective;
+        if (edgeWeight <= 0.02) {
+          continue;
+        }
+        diagnostics.incomingHopCount += 1;
+        const targetPenalty = explicitPathSet.has(parent)
+          ? 1
+          : structuralHubPenaltyForDegree({
+              degree: getTotalDegree(parent),
+              degreeMedian,
+              gamma: hubGamma,
+              minPenalty: hubPenaltyMin,
+            });
+        const proposed = cur.weight * edgeWeight * fanPenalty * targetPenalty * reverseTraversalFactor;
+        const prev = nextCandidates.get(parent) ?? 0;
+        if (proposed > prev) {
+          nextCandidates.set(parent, proposed);
+        }
+      }
+    }
+
+    const remaining = candidateLimit - candidateWeights.size;
+    if (remaining <= 0) {
+      break;
+    }
+    frontier = Array.from(nextCandidates.entries())
+      .sort((a, b) => {
+        if (b[1] !== a[1]) {
+          return b[1] - a[1];
+        }
+        return a[0].localeCompare(b[0]);
+      })
+      .slice(0, remaining)
+      .map(([path, weight]) => ({ path, weight }));
+    if (frontier.length === 0) {
+      break;
+    }
+    for (const n of frontier) {
+      candidateWeights.set(n.path, n.weight);
+    }
+  }
+
+  const candidatePaths = Array.from(candidateWeights.keys());
+  diagnostics.candidateCount = candidatePaths.length;
+  if (candidatePaths.length === 0) {
+    diagnostics.zeroReason = "no_candidates";
+    return { results: [] as SearchResult[], diagnostics };
+  }
+  const candidateSet = new Set(candidatePaths);
+
+  const seedMass = new Map<string, number>();
+  let seedTotal = 0;
+  for (const [p, w] of seedWeights.entries()) {
+    if (!candidateSet.has(p)) {
+      continue;
+    }
+    seedMass.set(p, w);
+    seedTotal += w;
+  }
+  if (seedTotal <= 0) {
+    diagnostics.zeroReason = "seed_mass_zero";
+    return { results: [] as SearchResult[], diagnostics };
+  }
+  for (const [p, w] of seedMass.entries()) {
+    seedMass.set(p, w / seedTotal);
+  }
+
+  const getOutgoing = (from: string) => {
+    const byTo = new Map<string, number>();
+
+    const edges = params.state.edgesByFrom[from] ?? {};
+    for (const [to, edge] of Object.entries(edges)) {
+      if (!candidateSet.has(to) || !isStructuralPathTrackable(to)) {
+        continue;
+      }
+      const w = structuralDecayedEdgeWeights({
+        edge,
+        nowMs,
+        shortHalfLifeMs,
+        longHalfLifeMs,
+        blendLongWeight,
+      }).effective;
+      if (w <= 0.02) {
+        continue;
+      }
+      const prev = byTo.get(to) ?? 0;
+      if (w > prev) {
+        byTo.set(to, w);
+      }
+    }
+
+    const incoming = incomingByTo[from] ?? {};
+    for (const [parent, edge] of Object.entries(incoming)) {
+      if (!candidateSet.has(parent) || !isStructuralPathTrackable(parent)) {
+        continue;
+      }
+      const base = structuralDecayedEdgeWeights({
+        edge,
+        nowMs,
+        shortHalfLifeMs,
+        longHalfLifeMs,
+        blendLongWeight,
+      }).effective;
+      if (base <= 0.02) {
+        continue;
+      }
+      const w = clampNumber(base * reverseRecallFactor, 0, 1, 0);
+      if (w <= 0.015) {
+        continue;
+      }
+      const prev = byTo.get(parent) ?? 0;
+      if (w > prev) {
+        byTo.set(parent, w);
+      }
+    }
+
+    return Array.from(byTo.entries()).map(([to, weight]) => ({ to, weight }));
+  };
+
+  const damping = 0.85;
+  const pprIters = Math.max(6, hops * 4);
+  let rank = new Map<string, number>();
+  for (const p of candidatePaths) {
+    rank.set(p, seedMass.get(p) ?? 0);
+  }
+
+  for (let iter = 0; iter < pprIters; iter++) {
+    const next = new Map<string, number>();
+    for (const [seed, mass] of seedMass.entries()) {
+      next.set(seed, (next.get(seed) ?? 0) + (1 - damping) * mass);
+    }
+
+    let danglingMass = 0;
+    for (const from of candidatePaths) {
+      const current = rank.get(from) ?? 0;
+      if (current <= 0) {
+        continue;
+      }
+      const outgoing = getOutgoing(from);
+      if (outgoing.length === 0) {
+        danglingMass += current;
+        continue;
+      }
+
+      const fromPenalty = explicitPathSet.has(from)
+        ? 1
+        : structuralHubPenaltyForDegree({
+            degree: getTotalDegree(from),
+            degreeMedian,
+            gamma: hubGamma,
+            minPenalty: hubPenaltyMin,
+          });
+      const sum = outgoing.reduce((acc, e) => {
+        const targetPenalty = explicitPathSet.has(e.to)
+          ? 1
+          : structuralHubPenaltyForDegree({
+              degree: getTotalDegree(e.to),
+              degreeMedian,
+              gamma: hubGamma,
+              minPenalty: hubPenaltyMin,
+            });
+        return acc + e.weight * fromPenalty * targetPenalty;
+      }, 0);
+      if (sum <= 0) {
+        danglingMass += current;
+        continue;
+      }
+      for (const e of outgoing) {
+        const targetPenalty = explicitPathSet.has(e.to)
+          ? 1
+          : structuralHubPenaltyForDegree({
+              degree: getTotalDegree(e.to),
+              degreeMedian,
+              gamma: hubGamma,
+              minPenalty: hubPenaltyMin,
+            });
+        const contribution = damping * current * ((e.weight * fromPenalty * targetPenalty) / sum);
+        next.set(e.to, (next.get(e.to) ?? 0) + contribution);
+      }
+    }
+
+    if (danglingMass > 0) {
+      for (const [seed, mass] of seedMass.entries()) {
+        next.set(seed, (next.get(seed) ?? 0) + damping * danglingMass * mass);
+      }
+    }
+
+    let total = 0;
+    for (const p of candidatePaths) {
+      total += Math.max(0, next.get(p) ?? 0);
+    }
+    if (total <= 0) {
+      break;
+    }
+    rank = new Map(candidatePaths.map((p) => [p, Math.max(0, next.get(p) ?? 0) / total]));
+  }
+
+  const normalizeL2 = (map: Map<string, number>) => {
+    let normSq = 0;
+    for (const p of candidatePaths) {
+      const v = Math.max(0, map.get(p) ?? 0);
+      normSq += v * v;
+    }
+    const norm = Math.sqrt(normSq);
+    if (norm <= 0) {
+      return map;
+    }
+    for (const p of candidatePaths) {
+      map.set(p, Math.max(0, map.get(p) ?? 0) / norm);
+    }
+    return map;
+  };
+
+  let auth = new Map<string, number>(candidatePaths.map((p) => [p, 1]));
+  let hub = new Map<string, number>(candidatePaths.map((p) => [p, 1]));
+  auth = normalizeL2(auth);
+  hub = normalizeL2(hub);
+
+  for (let iter = 0; iter < 3; iter++) {
+    const nextAuth = new Map<string, number>(candidatePaths.map((p) => [p, 0]));
+    const nextHub = new Map<string, number>(candidatePaths.map((p) => [p, 0]));
+
+    for (const from of candidatePaths) {
+      const fromHub = hub.get(from) ?? 0;
+      if (fromHub <= 0) {
+        continue;
+      }
+      const outgoing = getOutgoing(from);
+      for (const e of outgoing) {
+        nextAuth.set(e.to, (nextAuth.get(e.to) ?? 0) + fromHub * e.weight);
+      }
+    }
+
+    for (const from of candidatePaths) {
+      const outgoing = getOutgoing(from);
+      let score = 0;
+      for (const e of outgoing) {
+        score += (nextAuth.get(e.to) ?? 0) * e.weight;
+      }
+      nextHub.set(from, score);
+    }
+
+    auth = normalizeL2(nextAuth);
+    hub = normalizeL2(nextHub);
+  }
+
+  const out: SearchResult[] = [];
+  const appliedPenaltyByPath = new Map<string, number>();
+  const degreeByPath = new Map<string, number>();
+  for (const p of candidatePaths) {
+    if (seedPaths.has(p)) {
+      diagnostics.droppedAsSeedCount += 1;
+      continue;
+    }
+    const ppr = rank.get(p) ?? 0;
+    const authority = auth.get(p) ?? 0;
+    const degree = getTotalDegree(p);
+    degreeByPath.set(p, degree);
+    const hubPenalty = explicitPathSet.has(p)
+      ? 1
+      : structuralHubPenaltyForDegree({
+          degree,
+          degreeMedian,
+          gamma: hubGamma,
+          minPenalty: hubPenaltyMin,
+        });
+    appliedPenaltyByPath.set(p, hubPenalty);
+    const combined = (0.72 * ppr + 0.28 * authority) * hubPenalty;
+    if (combined <= 0) {
+      diagnostics.droppedZeroScoreCount += 1;
+      continue;
+    }
+    out.push({
+      path: p,
+      score: clampNumber(0.2 + combined * 0.76, 0.08, 0.95, 0.2),
+      snippet: `Structural recall (ppr ${ppr.toFixed(3)}, auth ${authority.toFixed(3)}, hubPenalty ${hubPenalty.toFixed(3)})`,
+      source: "graph:structure",
+    });
+  }
+
+  const ranked = out
+    .sort((a, b) => {
+      const as = clampNumber(a.score, 0, 1, 0);
+      const bs = clampNumber(b.score, 0, 1, 0);
+      if (bs !== as) {
+        return bs - as;
+      }
+      return a.path.localeCompare(b.path);
+    })
+      .slice(0, Math.max(1, maxNodes));
+
+  if (ranked.length > 0) {
+    const highDegreeTopKCount = ranked.filter((r) => (degreeByPath.get(r.path) ?? 0) >= hubDominanceDegreeThreshold).length;
+    const highDegreeTop3Hits = ranked
+      .slice(0, Math.min(3, ranked.length))
+      .filter((r) => (degreeByPath.get(r.path) ?? 0) >= hubDominanceDegreeThreshold).length;
+    const avgHubPenalty =
+      ranked.reduce((acc, r) => acc + (appliedPenaltyByPath.get(r.path) ?? 1), 0) / Math.max(1, ranked.length);
+    diagnostics.hubTopKRatio = Number((highDegreeTopKCount / Math.max(1, ranked.length)).toFixed(4));
+    diagnostics.hubTop3Hits = highDegreeTop3Hits;
+    diagnostics.hubPenaltyAppliedAvg = Number(avgHubPenalty.toFixed(4));
+  }
+
+  if (ranked.length <= 0) {
+    diagnostics.zeroReason =
+      diagnostics.candidateCount > 0 && diagnostics.droppedAsSeedCount >= diagnostics.candidateCount
+        ? "all_candidates_are_seeds"
+        : diagnostics.droppedZeroScoreCount > 0
+          ? "scores_non_positive"
+          : "ranked_empty";
+  }
+
+  return {
+    results: ranked,
+    diagnostics,
+  } as StructuralExpandResult;
+}
+
+function selectStructuralSeedPathsFromQuery(params: {
+  query: string;
+  state: StructuralStateV1;
+  maxSeeds: number;
+  halfLifeDays: number;
+  hubGamma: number;
+  hubPenaltyMin: number;
+}) {
+  const maxSeeds = clampInt(params.maxSeeds, 1, 80, 10);
+  const tokens = extractQueryTokens(params.query);
+  if (tokens.length === 0) {
+    return { seeds: [] as SearchResult[], explicitPaths: [] as string[] };
+  }
+
+  const nowMs = Date.now();
+  const halfLifeMs = clampInt(params.halfLifeDays, 1, 365, DEFAULT_STRUCTURAL_DECAY_HALFLIFE_DAYS) * 24 * 60 * 60 * 1000;
+  const hubGamma = clampNumber(params.hubGamma, 0.2, 1.2, DEFAULT_STRUCTURAL_HUB_GAMMA);
+  const hubPenaltyMin = clampNumber(params.hubPenaltyMin, 0.05, 0.95, DEFAULT_STRUCTURAL_HUB_PENALTY_MIN);
+  const incomingDegreeByPath = new Map<string, number>();
+  const outDegreeByPath = new Map<string, number>();
+  for (const [from, targets] of Object.entries(params.state.edgesByFrom ?? {})) {
+    if (!isStructuralPathTrackable(from)) {
+      continue;
+    }
+    let outDegree = 0;
+    for (const to of Object.keys(targets ?? {})) {
+      if (!to || !isStructuralPathTrackable(to)) {
+        continue;
+      }
+      outDegree += 1;
+      incomingDegreeByPath.set(to, (incomingDegreeByPath.get(to) ?? 0) + 1);
+    }
+    outDegreeByPath.set(from, outDegree);
+  }
+
+  const degreeSamples = new Set<string>([
+    ...Object.keys(params.state.nodes ?? {}),
+    ...Array.from(outDegreeByPath.keys()),
+    ...Array.from(incomingDegreeByPath.keys()),
+  ]);
+  const degreeValues = Array.from(degreeSamples)
+    .map((relPath) => {
+      const outDegree = outDegreeByPath.get(relPath) ?? 0;
+      const inDegree = incomingDegreeByPath.get(relPath) ?? 0;
+      return outDegree + inDegree;
+    })
+    .filter((x) => x > 0);
+  const degreeMedian = Math.max(1, medianOfNumbers(degreeValues));
+
+  const explicitPaths = new Set<string>();
+
+  const scored: Array<{
+    path: string;
+    score: number;
+    matches: number;
+    inDegree: number;
+    outDegree: number;
+    degree: number;
+    explicitMatch: boolean;
+    hubPenalty: number;
+  }> = [];
+
+  for (const [relPath, node] of Object.entries(params.state.nodes ?? {})) {
+    if (!isStructuralPathTrackable(relPath)) {
+      continue;
+    }
+    const pathLower = relPath.toLowerCase();
+    let matches = 0;
+    for (const t of tokens) {
+      if (pathLower.includes(t.toLowerCase())) {
+        matches += 1;
+      }
+    }
+    if (matches <= 0) {
+      continue;
+    }
+    const outDegree = Object.keys(params.state.edgesByFrom?.[relPath] ?? {}).length;
+    const inDegree = incomingDegreeByPath.get(relPath) ?? 0;
+    const degree = outDegree + inDegree;
+    const explicitMatch = hasExplicitStructuralPathMatch(relPath, tokens);
+    if (explicitMatch) {
+      explicitPaths.add(relPath);
+    }
+    const hubPenalty = explicitMatch
+      ? 1
+      : structuralHubPenaltyForDegree({
+          degree,
+          degreeMedian,
+          gamma: hubGamma,
+          minPenalty: hubPenaltyMin,
+        });
+    const decayedHits = decayedHebbianValue(node?.hits ?? 0, node?.lastSeenAt ?? nowIso(), nowMs, halfLifeMs);
+    const baseScore = clampNumber(0.32 + matches * 0.1 + Math.min(0.24, decayedHits * 0.05), 0.2, 0.97, 0.42);
+    const score = clampNumber(baseScore * hubPenalty + (explicitMatch ? 0.05 : 0), 0.2, 0.97, 0.42);
+    scored.push({ path: relPath, score, matches, inDegree, outDegree, degree, explicitMatch, hubPenalty });
+  }
+
+  const seeds = scored
+    .sort((a, b) => {
+      if (a.explicitMatch !== b.explicitMatch) {
+        return a.explicitMatch ? -1 : 1;
+      }
+      if (b.matches !== a.matches) {
+        return b.matches - a.matches;
+      }
+      if (b.score !== a.score) {
+        return b.score - a.score;
+      }
+      return a.path.localeCompare(b.path);
+    })
+    .slice(0, maxSeeds)
+    .map((x) => ({
+      path: x.path,
+      score: x.score,
+      snippet: `Structural seed (matches ${x.matches}, degree ${x.degree}, hubPenalty ${x.hubPenalty.toFixed(3)})`,
+      source: "graph:structure",
+    }));
+
+  return {
+    seeds,
+    explicitPaths: Array.from(explicitPaths),
+  };
+}
+
+function extractQueryTokens(query: string) {
+  const cleaned = sanitizePromptForCapture(query, 800);
+  if (!cleaned || looksSensitiveForCapture(cleaned)) {
+    return [] as string[];
+  }
+  const matches = cleaned.match(TOKEN_RE) ?? [];
+  const out: string[] = [];
+  for (const raw of matches) {
+    const t = raw.trim();
+    if (!t) {
+      continue;
+    }
+    if (isProbablySecretToken(t)) {
+      continue;
+    }
+    const lower = t.toLowerCase();
+    if (lower.length < 3 || STOP_WORDS.has(lower)) {
+      continue;
+    }
+    out.push(lower);
+  }
+  return Array.from(new Set(out)).slice(0, 40);
+}
+
+async function lexicalSearch(params: {
+  query: string;
+  workspaceDir: string;
+  index: BrainIndexV1;
+  maxCandidates?: number;
+  maxReads?: number;
+}) {
+  const q = params.query.trim();
+  if (!q) {
+    return [] as SearchResult[];
+  }
+  const tokens = extractQueryTokens(q);
+  if (tokens.length === 0) {
+    return [] as SearchResult[];
+  }
+  const tokenHashes = tokens.map(hashToken);
+
+  const counts = new Map<string, number>();
+  for (const h of tokenHashes) {
+    const paths = params.index.inverted?.[h];
+    if (!Array.isArray(paths)) {
+      continue;
+    }
+    for (const p of paths) {
+      counts.set(p, (counts.get(p) ?? 0) + 1);
+    }
+  }
+
+  const maxCandidates =
+    typeof params.maxCandidates === "number" && params.maxCandidates > 0
+      ? Math.trunc(params.maxCandidates)
+      : DEFAULT_LEXICAL_MAX_CANDIDATES;
+  const maxReads =
+    typeof params.maxReads === "number" && params.maxReads > 0 ? Math.trunc(params.maxReads) : DEFAULT_LEXICAL_MAX_READS;
+
+  const candidates = Array.from(counts.entries())
+    .map(([p, c]) => {
+      const f = params.index.files?.[p];
+      const tier = f?.tier ?? pathTier(p);
+      const depth = f?.depth ?? 0;
+      return { p, c, tier, depth };
+    })
+    .sort((a, b) => {
+      if (b.c !== a.c) {
+        return b.c - a.c;
+      }
+      if (b.tier !== a.tier) {
+        return b.tier - a.tier;
+      }
+      if (a.depth !== b.depth) {
+        return a.depth - b.depth;
+      }
+      return a.p.localeCompare(b.p);
+    })
+    .slice(0, maxCandidates);
+
+  const results: SearchResult[] = [];
+  const needleLowers = tokens;
+
+  let reads = 0;
+  for (const cand of candidates) {
+    const f = params.index.files?.[cand.p];
+    const baseScore = Math.min(0.99, 0.65 + Math.min(0.28, cand.c * 0.07) + (cand.tier >= 3 ? 0.04 : 0));
+    const out: SearchResult = {
+      path: cand.p,
+      score: baseScore,
+      snippet: f?.summary,
+      source: "lexical:index",
+    };
+
+    if (reads < maxReads) {
+      reads++;
+      let text = "";
+      try {
+        text = await fs.readFile(toAbsPath(params.workspaceDir, cand.p), "utf8");
+      } catch {
+        results.push(out);
+        continue;
+      }
+      const hay = text.toLowerCase();
+      let bestIdx = -1;
+      for (const n of needleLowers) {
+        const idx = hay.indexOf(n.toLowerCase());
+        if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) {
+          bestIdx = idx;
+        }
+      }
+      if (bestIdx !== -1) {
+        out.snippet = extractSnippet(text, bestIdx, 280);
+        const startLine = lineNumberAt(text, bestIdx);
+        out.startLine = startLine;
+        out.endLine = startLine;
+      }
+    }
+
+    results.push(out);
+  }
+
+  return results;
+}
+
+function wantsDeepRecall(prompt: string) {
+  const p = prompt.toLowerCase();
+  if (!p) {
+    return false;
+  }
+  return /(\bexplain\b|\bwhy\b|\bhow\b|\bproof\b|\bderive\b|\bderivation\b|step\s*-?by\s*-?step|walk me through|deep dive|details|intuition|break down|teach)/i.test(
+    p,
+  );
+}
+
+function allowOutgoingEdge(type: string, needsDepth: boolean) {
+  const t = (type ?? "").toLowerCase();
+  if (t === "parent_of") {
+    return needsDepth;
+  }
+  return true;
+}
+
+function allowInboundEdge(type: string, needsDepth: boolean) {
+  const t = (type ?? "").toLowerCase();
+  // Inbound traversal goes to `from`.
+  // If the inbound edge is `child_of`, then `from` is a child (descending).
+  if (t === "child_of") {
+    return needsDepth;
+  }
+  return true;
+}
+
+function graphExpand(params: {
+  seeds: SearchResult[];
+  index: BrainIndexV1;
+  backlinks: BacklinksV1;
+  hops: number;
+  maxNodes: number;
+  needsDepth: boolean;
+}) {
+  const maxNodes = Math.max(0, Math.trunc(params.maxNodes));
+  const hops = Math.max(0, Math.trunc(params.hops));
+  if (maxNodes <= 0 || hops <= 0) {
+    return [] as SearchResult[];
+  }
+
+  const index = params.index;
+  const backlinks = params.backlinks;
+
+  const seedPaths = new Set(params.seeds.map((s) => (typeof s?.path === "string" ? s.path : "")).filter(Boolean));
+  const selected = new Map<string, number>();
+  let frontier: Array<{ id: string; weight: number }> = [];
+
+  for (const s of params.seeds) {
+    const p = typeof s?.path === "string" ? s.path : "";
+    if (!p) {
+      continue;
+    }
+    const id = index.byPath?.[p];
+    if (!id) {
+      continue;
+    }
+    const w = typeof s.score === "number" && Number.isFinite(s.score) ? Math.max(0.35, Math.min(1.0, s.score)) : 0.6;
+    const prev = selected.get(id) ?? 0;
+    if (w > prev) {
+      selected.set(id, w);
+      frontier.push({ id, weight: w });
+    }
+  }
+
+  // Deterministic initial frontier.
+  frontier.sort((a, b) => {
+    if (b.weight !== a.weight) {
+      return b.weight - a.weight;
+    }
+    return a.id.localeCompare(b.id);
+  });
+
+  for (let hop = 0; hop < hops; hop++) {
+    if (selected.size >= maxNodes) {
+      break;
+    }
+    const candidates = new Map<string, number>();
+
+    for (const cur of frontier) {
+      const outEdges = index.edgesByFrom?.[cur.id] ?? [];
+      for (const e of outEdges) {
+        if (!e?.to || !allowOutgoingEdge(e.type, params.needsDepth)) {
+          continue;
+        }
+        if (!index.byId?.[e.to]) {
+          continue;
+        }
+        const tier = index.files?.[index.byId[e.to]]?.tier ?? 0;
+        const tierBoost = tier >= 3 ? 1.12 : tier === 2 ? 1.0 : 0.9;
+        const w = cur.weight * 0.88 * e.weight * tierBoost;
+        const prev = candidates.get(e.to) ?? 0;
+        if (w > prev) {
+          candidates.set(e.to, w);
+        }
+      }
+
+      const inEdges = backlinks.inbound?.[cur.id] ?? [];
+      for (const e of inEdges) {
+        const from = typeof e?.from === "string" ? e.from : "";
+        if (!from || !allowInboundEdge(e.type, params.needsDepth)) {
+          continue;
+        }
+        if (!index.byId?.[from]) {
+          continue;
+        }
+        const tier = index.files?.[index.byId[from]]?.tier ?? 0;
+        const tierBoost = tier >= 3 ? 1.08 : tier === 2 ? 1.0 : 0.9;
+        const w = cur.weight * 0.76 * (typeof e.weight === "number" ? e.weight : 0.6) * tierBoost;
+        const prev = candidates.get(from) ?? 0;
+        if (w > prev) {
+          candidates.set(from, w);
+        }
+      }
+    }
+
+    const remaining = maxNodes - selected.size;
+    if (remaining <= 0) {
+      break;
+    }
+
+    const nextFrontier = Array.from(candidates.entries())
+      .filter(([id]) => !selected.has(id))
+      .sort((a, b) => {
+        if (b[1] !== a[1]) {
+          return b[1] - a[1];
+        }
+        return a[0].localeCompare(b[0]);
+      })
+      .slice(0, remaining)
+      .map(([id, weight]) => ({ id, weight }));
+
+    if (nextFrontier.length === 0) {
+      break;
+    }
+
+    for (const n of nextFrontier) {
+      selected.set(n.id, n.weight);
+    }
+    frontier = nextFrontier;
+  }
+
+  const out: SearchResult[] = [];
+  for (const [id, weight] of selected.entries()) {
+    const relPath = index.byId?.[id];
+    if (!relPath || seedPaths.has(relPath)) {
+      continue;
+    }
+    const f = index.files?.[relPath];
+    const score = Math.min(0.96, 0.35 + Math.max(0, Math.min(1, weight)) * 0.6);
+    out.push({
+      path: relPath,
+      score,
+      snippet: f?.summary,
+      source: "graph",
+    });
+  }
+
+  return out.sort((a, b) => {
+    const as = typeof a.score === "number" ? a.score : 0;
+    const bs = typeof b.score === "number" ? b.score : 0;
+    if (bs !== as) {
+      return bs - as;
+    }
+    return a.path.localeCompare(b.path);
+  });
+}
+
+function mergeResults(vectorResults: SearchResult[], lexicalResults: SearchResult[]) {
+  const byPath = new Map<string, SearchResult>();
+  for (const r of vectorResults) {
+    if (!r || typeof r.path !== "string") {
+      continue;
+    }
+    byPath.set(r.path, r);
+  }
+  for (const r of lexicalResults) {
+    if (!r || typeof r.path !== "string") {
+      continue;
+    }
+    const existing = byPath.get(r.path);
+    if (!existing) {
+      byPath.set(r.path, r);
+      continue;
+    }
+    const existingScore = typeof existing.score === "number" ? existing.score : 0;
+    const nextScore = typeof r.score === "number" ? r.score : 0;
+    if (nextScore > existingScore) {
+      byPath.set(r.path, { ...existing, ...r });
+    }
+  }
+  return Array.from(byPath.values());
+}
+
+function formatRecall(params: { results: SearchResult[]; maxChars: number }) {
+  const lines: string[] = [];
+  lines.push("Accessed Memory (auto):");
+
+  let used = lines.join("\n").length + 1;
+  for (const r of params.results) {
+    const p = typeof r.path === "string" ? r.path : "";
+    if (!p || isExcludedRecallPath(p)) {
+      continue;
+    }
+    const score = typeof r.score === "number" && Number.isFinite(r.score) ? r.score : undefined;
+    const snippet = typeof r.snippet === "string" ? compactSnippet(r.snippet) : "(no snippet)";
+
+    const loc = typeof r.startLine === "number" && r.startLine > 0 ? `${p}:${r.startLine}` : p;
+    const scoreText = score !== undefined ? ` (score ${score.toFixed(2)})` : "";
+    const text = `- ${loc}${scoreText}: ${snippet}`;
+
+    if (used + text.length + 1 > params.maxChars) {
+      break;
+    }
+    lines.push(text);
+    used += text.length + 1;
+  }
+
+  return lines.length > 1 ? lines.join("\n") : "";
+}
+
+async function loadHitsState(workspaceDir: string): Promise<HitsState> {
+  const statePath = toAbsPath(workspaceDir, "brain/_state/hits.json");
+  try {
+    const raw = await fs.readFile(statePath, "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.version === 1 && typeof parsed.entries === "object") {
+      return parsed as HitsState;
+    }
+  } catch {
+    // ignore
+  }
+  return { version: 1, updatedAt: nowIso(), entries: {}, gc: {} };
+}
+
+async function writeHitsState(workspaceDir: string, state: HitsState) {
+  const abs = toAbsPath(workspaceDir, "brain/_state/hits.json");
+  const next = { ...state, updatedAt: nowIso() };
+  await atomicWriteJson(abs, next);
+}
+
+type PromoteScratchResult = {
+  promotedTo: string;
+  archivedTo?: string;
+  alreadyExisted?: boolean;
+};
+
+function normalizeNewlines(text: string) {
+  return text.replace(/\r\n/g, "\n");
+}
+
+function sanitizeScratchForNode(scratchText: string, updatedAtIso: string, desiredId?: string) {
+  const normalized = normalizeNewlines(scratchText);
+  const m = /^---\n([\s\S]*?)\n---\n/.exec(normalized);
+  if (!m) {
+    return scratchText;
+  }
+  const fmLines = m[1].split("\n");
+  const out: string[] = [];
+  const wantedId = typeof desiredId === "string" ? desiredId.trim() : "";
+  let sawId = false;
+  let sawStatus = false;
+  let sawUpdatedAt = false;
+  for (const line of fmLines) {
+    const t = line.trim();
+    if (!t) {
+      out.push(line);
+      continue;
+    }
+    if (/^id\s*:\s*/i.test(t)) {
+      sawId = true;
+      if (!wantedId) {
+        out.push(line);
+        continue;
+      }
+      const currentRaw = t.replace(/^id\s*:\s*/i, "").trim();
+      const current = normalizeIdRef(unquoteYamlScalar(currentRaw));
+      if (!current || current.toLowerCase().startsWith("scratch/")) {
+        out.push(`id: ${wantedId}`);
+      } else {
+        out.push(line);
+      }
+      continue;
+    }
+    if (/^ttl_days\s*:\s*/i.test(t)) {
+      continue;
+    }
+    if (/^promote_hint\s*:\s*/i.test(t)) {
+      continue;
+    }
+    if (/^status\s*:\s*/i.test(t)) {
+      out.push("status: active");
+      sawStatus = true;
+      continue;
+    }
+    if (/^updated_at\s*:\s*/i.test(t)) {
+      out.push(`updated_at: ${updatedAtIso}`);
+      sawUpdatedAt = true;
+      continue;
+    }
+    if (/^tags\s*:\s*\[/i.test(t) && t.endsWith("]")) {
+      const inner = t.replace(/^tags\s*:\s*\[/i, "").replace(/\]\s*$/, "");
+      const tags = inner
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .filter((s) => s.toLowerCase() !== "scratch");
+      out.push(`tags: [${tags.join(", ")}]`);
+      continue;
+    }
+    out.push(line);
+  }
+  if (wantedId && !sawId) {
+    out.unshift(`id: ${wantedId}`);
+  }
+  if (!sawStatus) {
+    out.push("status: active");
+  }
+  if (!sawUpdatedAt) {
+    out.push(`updated_at: ${updatedAtIso}`);
+  }
+  const rest = normalized.slice(m[0].length);
+  return `---\n${out.join("\n")}\n---\n${rest}`;
+}
+
+function stripFrontmatterFromText(text: string) {
+  const normalized = normalizeNewlines(text);
+  const m = /^---\n[\s\S]*?\n---\n/.exec(normalized);
+  return m ? normalized.slice(m[0].length) : normalized;
+}
+
+function compactSnippet(snippet: string) {
+  const body = stripFrontmatterFromText(snippet);
+  let s = body
+    .replace(/^#\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!s) {
+    return "(no snippet)";
+  }
+  const max = 180;
+  if (s.length > max) {
+    s = `${s.slice(0, max - 3)}...`;
+  }
+  return s;
+}
+
+async function fileExists(workspaceDir: string, relPath: string) {
+  try {
+    await fs.access(toAbsPath(workspaceDir, relPath));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function isActiveScratchFile(workspaceDir: string, relPath: string) {
+  if (!relPath.startsWith("brain/scratch/")) {
+    return true;
+  }
+  try {
+    const abs = toAbsPath(workspaceDir, relPath);
+    const text = await fs.readFile(abs, "utf8");
+    const head = text.slice(0, 2500);
+    const m = /^status:\s*(\w+)\s*$/im.exec(head);
+    if (!m) {
+      return true;
+    }
+    const status = (m[1] ?? "").trim().toLowerCase();
+    return status === "active";
+  } catch {
+    return false;
+  }
+}
+
+async function pickUniqueRelPath(workspaceDir: string, preferredRel: string) {
+  const abs = toAbsPath(workspaceDir, preferredRel);
+  try {
+    await fs.access(abs);
+  } catch {
+    return preferredRel;
+  }
+  const ext = preferredRel.toLowerCase().endsWith(".md") ? ".md" : "";
+  const base = ext ? preferredRel.slice(0, -ext.length) : preferredRel;
+  const candidate = `${base}.dup-${Date.now()}${ext || ".md"}`;
+  return candidate;
+}
+
+async function promoteScratch(workspaceDir: string, scratchRelPath: string): Promise<PromoteScratchResult | null> {
+  if (!scratchRelPath.startsWith("brain/scratch/")) {
+    return null;
+  }
+  if (isExcludedRecallPath(scratchRelPath)) {
+    return null;
+  }
+
+  const rest = scratchRelPath.slice("brain/scratch/".length);
+  const nodeRel = `brain/nodes/${rest}`;
+  const archiveBaseRel = `brain/archive/scratch/${rest}`;
+
+  const srcAbs = toAbsPath(workspaceDir, scratchRelPath);
+  const nodeAbs = toAbsPath(workspaceDir, nodeRel);
+
+  try {
+    await fs.access(srcAbs);
+  } catch {
+    return null;
+  }
+
+  let scratchText = "";
+  try {
+    scratchText = await fs.readFile(srcAbs, "utf8");
+  } catch {
+    return null;
+  }
+
+  let alreadyExisted = false;
+  try {
+    await fs.access(nodeAbs);
+    alreadyExisted = true;
+  } catch {
+    alreadyExisted = false;
+  }
+
+  if (!alreadyExisted) {
+    await fs.mkdir(path.dirname(nodeAbs), { recursive: true });
+    const desiredId = stripMdExt(rest);
+    const nodeText = sanitizeScratchForNode(scratchText, nowIso(), desiredId);
+    await fs.writeFile(nodeAbs, nodeText, "utf8");
+  }
+
+  const archiveRel = await pickUniqueRelPath(workspaceDir, archiveBaseRel);
+  const archiveAbs = toAbsPath(workspaceDir, archiveRel);
+  await fs.mkdir(path.dirname(archiveAbs), { recursive: true });
+  try {
+    await fs.rename(srcAbs, archiveAbs);
+  } catch {
+    // If we can't archive, leave the scratch file in place.
+    return { promotedTo: nodeRel, alreadyExisted };
+  }
+
+  return { promotedTo: nodeRel, archivedTo: archiveRel, alreadyExisted };
+}
+
+async function gcScratch(workspaceDir: string, state: HitsState) {
+  const scratchRootRel = "brain/scratch";
+  const scratchRootAbs = toAbsPath(workspaceDir, scratchRootRel);
+  const files: string[] = [];
+  await listMarkdownFiles(scratchRootAbs, scratchRootRel, files, 500);
+
+  const changed: Array<{ from: string; to: string }> = [];
+
+  const now = Date.now();
+  for (const relPath of files) {
+    if (isExcludedRecallPath(relPath)) {
+      continue;
+    }
+    const abs = toAbsPath(workspaceDir, relPath);
+    let stat: fsSync.Stats;
+    try {
+      stat = await fs.stat(abs);
+    } catch {
+      continue;
+    }
+
+    // TTL from frontmatter (fallback to default).
+    let ttlDays = DEFAULT_SCRATCH_TTL_DAYS;
+    try {
+      const head = await fs.readFile(abs, "utf8");
+      const m = /^ttl_days:\s*(\d+)\s*$/m.exec(head);
+      if (m) {
+        const n = Number.parseInt(m[1] ?? "", 10);
+        if (Number.isFinite(n) && n > 0) {
+          ttlDays = n;
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    const hit = state.entries[relPath];
+    const lastAccessMs = hit?.lastAccessedAt ? Date.parse(hit.lastAccessedAt) : stat.mtimeMs;
+    if (!Number.isFinite(lastAccessMs)) {
+      continue;
+    }
+    const ageDays = (now - lastAccessMs) / (1000 * 60 * 60 * 24);
+    if (ageDays <= ttlDays) {
+      continue;
+    }
+
+    const rest = relPath.slice("brain/scratch/".length);
+    const destRel = `brain/archive/scratch/${rest}`;
+    const destAbs = toAbsPath(workspaceDir, destRel);
+    await fs.mkdir(path.dirname(destAbs), { recursive: true });
+    try {
+      await fs.rename(abs, destAbs);
+    } catch {
+      continue;
+    }
+
+    changed.push({ from: relPath, to: destRel });
+
+    state.entries[relPath] = {
+      ...(hit ?? { hits: 0, firstAccessedAt: nowIso(), lastAccessedAt: nowIso() }),
+      archivedAt: nowIso(),
+      archivedTo: destRel,
+    };
+  }
+
+  return changed;
+}
+
+export default function register(api: any) {
+  api.on(
+    "before_tool_call",
+    (event: { toolName: string; params: Record<string, unknown> }, ctx: { sessionKey?: string }) => {
+      const toolName = typeof event?.toolName === "string" ? event.toolName : "";
+      const rawParams = event?.params && typeof event.params === "object" ? event.params : {};
+      const normalized = normalizeToolParamsForHooks(toolName, rawParams);
+      const params = normalized.params;
+      const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
+      const blockGatewayLifecycleUnlessExplicit =
+        typeof rawCfg.blockGatewayLifecycleUnlessExplicit === "boolean"
+          ? rawCfg.blockGatewayLifecycleUnlessExplicit
+          : DEFAULT_BLOCK_GATEWAY_LIFECYCLE_UNLESS_EXPLICIT;
+      const errorLearningEnabled =
+        typeof rawCfg.errorLearningEnabled === "boolean" ? rawCfg.errorLearningEnabled : DEFAULT_ERROR_LEARNING_ENABLED;
+      const hookWorkspaceDir = resolveWorkspaceDir(api, undefined);
+
+      const sessionKey = normalizeSessionKey(ctx?.sessionKey);
+      const sessionPolicies = activePolicyBySession.get(sessionKey) ?? {};
+      const prompt = lastPromptBySession.get(sessionKey) ?? "";
+      const pendingApprovalAt = pendingGatewayLifecycleApprovalBySession.get(sessionKey);
+      const hasFreshApproval =
+        typeof pendingApprovalAt === "number" && Date.now() - pendingApprovalAt <= GATEWAY_LIFECYCLE_APPROVAL_TTL_MS;
+
+      if (!hasFreshApproval && typeof pendingApprovalAt === "number") {
+        pendingGatewayLifecycleApprovalBySession.delete(sessionKey);
+      }
+
+      const explicitGatewayLifecycleIntent =
+        hasExplicitGatewayLifecycleIntent(prompt) || (hasFreshApproval && isGatewayLifecycleApprovalPrompt(prompt));
+
+      if (toolName === "exec") {
+        const command = typeof (params as any).command === "string" ? String((params as any).command) : "";
+
+        if (errorLearningEnabled) {
+          const learned = evaluateLearnedExecPolicy(command, sessionPolicies);
+          if (learned) {
+            const learnedEvent = queueSignatureEvent(sessionKey, {
+              signature: learned.signature,
+              toolName: "exec",
+              category: learned.category,
+              title: learned.title,
+              fixHint: learned.fixHint,
+              action: learned.action,
+              sample: command,
+              outcome: "blocked",
+              captureSource: "before_tool_call",
+            });
+            void persistSignatureEventImmediate(hookWorkspaceDir, learnedEvent, rawCfg, api.logger);
+            return {
+              block: true,
+              blockReason: `Policy (${learned.signature}) blocked this command: ${learned.fixHint}`,
+            };
+          }
+        }
+
+        if (process.platform === "win32" && isPowerShellPythonHeredocCommand(command)) {
+          if (errorLearningEnabled) {
+            const learnedEvent = queueSignatureEvent(sessionKey, {
+              signature: "exec.windows.powershell.python-heredoc",
+              toolName: "exec",
+              category: "shell_syntax",
+              title: "Bash heredoc used in PowerShell",
+              fixHint: "Use python -c \"...\" or write a temporary .py file when running through PowerShell.",
+              action: "block",
+              sample: command,
+              outcome: "blocked",
+              captureSource: "before_tool_call",
+            });
+            void persistSignatureEventImmediate(hookWorkspaceDir, learnedEvent, rawCfg, api.logger);
+          }
+          return {
+            block: true,
+            blockReason:
+              "This exec command uses Bash heredoc syntax (python - <<'PY') which PowerShell does not support. Use python -c \"...\" or write a temporary .py file and execute it.",
+          };
+        }
+
+        if (process.platform === "win32" && isDirectFfmpegCommand(command) && !isCommandAvailableCached("ffmpeg")) {
+          if (errorLearningEnabled) {
+            const learnedEvent = queueSignatureEvent(sessionKey, {
+              signature: "exec.missing-binary.ffmpeg",
+              toolName: "exec",
+              category: "dependency",
+              title: "ffmpeg is missing on PATH",
+              fixHint: "Verify with Get-Command ffmpeg first, then install ffmpeg or use a non-ffmpeg fallback.",
+              action: "preflight_binary",
+              sample: command,
+              outcome: "blocked",
+              captureSource: "before_tool_call",
+            });
+            void persistSignatureEventImmediate(hookWorkspaceDir, learnedEvent, rawCfg, api.logger);
+          }
+          return {
+            block: true,
+            blockReason:
+              "ffmpeg is not available on PATH for this host. Verify with Get-Command ffmpeg first, then install ffmpeg or choose a non-ffmpeg fallback.",
+          };
+        }
+
+        // Block git even when wrapped via shells like: cmd /c "git status".
+        // Intentionally broad: any standalone `git` token is blocked.
+        if (/\bgit(\.exe)?\b/i.test(command)) {
+          return {
+            block: true,
+            blockReason: "git commands are disabled in this workspace.",
+          };
+        }
+
+        if (blockGatewayLifecycleUnlessExplicit && isPotentialGatewayLifecycleExecCommand(command)) {
+          if (!explicitGatewayLifecycleIntent) {
+            pendingGatewayLifecycleApprovalBySession.set(sessionKey, Date.now());
+            if (errorLearningEnabled) {
+              const learnedEvent = queueSignatureEvent(sessionKey, {
+                signature: "gateway.lifecycle.confirmation-required",
+                toolName: "exec",
+                category: "safety",
+                title: "Gateway lifecycle command requires confirmation",
+                fixHint: "Ask the user for explicit restart timing before executing gateway lifecycle actions.",
+                action: "block",
+                sample: command,
+                outcome: "blocked",
+                captureSource: "before_tool_call",
+              });
+              void persistSignatureEventImmediate(hookWorkspaceDir, learnedEvent, rawCfg, api.logger);
+            }
+            return {
+              block: true,
+              blockReason:
+                "This command may restart/stop the OpenClaw gateway and interrupt the current task. Ask the user explicitly for restart timing first, then proceed after confirmation.",
+            };
+          }
+          pendingGatewayLifecycleApprovalBySession.delete(sessionKey);
+        }
+      }
+
+      if (toolName === "gateway" && blockGatewayLifecycleUnlessExplicit) {
+        if (isPotentialGatewayLifecycleGatewayToolCall(params)) {
+          if (!explicitGatewayLifecycleIntent) {
+            pendingGatewayLifecycleApprovalBySession.set(sessionKey, Date.now());
+            if (errorLearningEnabled) {
+              const learnedEvent = queueSignatureEvent(sessionKey, {
+                signature: "gateway.lifecycle.confirmation-required",
+                toolName: "gateway",
+                category: "safety",
+                title: "Gateway lifecycle action requires confirmation",
+                fixHint: "Ask the user for explicit restart timing before executing gateway lifecycle actions.",
+                action: "block",
+                sample: JSON.stringify(params),
+                outcome: "blocked",
+                captureSource: "before_tool_call",
+              });
+              void persistSignatureEventImmediate(hookWorkspaceDir, learnedEvent, rawCfg, api.logger);
+            }
+            return {
+              block: true,
+              blockReason:
+                "This gateway action may restart/stop service and interrupt the current task. Ask the user explicitly for restart timing first, then proceed after confirmation.",
+            };
+          }
+          pendingGatewayLifecycleApprovalBySession.delete(sessionKey);
+        }
+      }
+
+      if (toolName === "write" || toolName === "edit") {
+        const p = normalizeRelPath(getPathParamFromToolArgs(params)).toLowerCase();
+        if (/(^|\/)brain\/(nodes|_state|archive)\//.test(p)) {
+          return {
+            block: true,
+            blockReason: "Do not write to brain/nodes (durable writes are plugin-managed). Write to brain/scratch and set promote_hint:true if you want promotion.",
+          };
+        }
+      }
+
+      if (toolName === "apply_patch") {
+        const raw = typeof (params as any).input === "string" ? String((params as any).input) : "";
+        const input = raw.replaceAll("\\", "/").toLowerCase();
+        if (/(^|\s|\/)brain\/(nodes|_state|archive)\//.test(input)) {
+          return {
+            block: true,
+            blockReason: "Do not patch brain/nodes (durable writes are plugin-managed). Write to brain/scratch and set promote_hint:true if you want promotion.",
+          };
+        }
+      }
+
+      queueToolIntent(sessionKey, toolName, params);
+
+      if (normalized.changed) {
+        return { params };
+      }
+      return;
+    },
+    { priority: 200 },
+  );
+
+  api.on(
+    "after_tool_call",
+    (
+      event: { toolName: string; params: Record<string, unknown>; result?: unknown; toolCallId?: string },
+      ctx: { sessionKey?: string },
+    ) => {
+      const sessionKey = normalizeSessionKey(ctx?.sessionKey);
+      const toolCallId = typeof (event as any)?.toolCallId === "string" ? String((event as any).toolCallId) : "";
+      const result = (event as any)?.result;
+      if (toolCallId && !markToolResultProcessed(sessionKey, toolCallId)) {
+        bumpToolResultCaptureStats(sessionKey, { dedupeSkipped: 1 });
+        return;
+      }
+      const toolName = typeof event?.toolName === "string" ? event.toolName : "";
+      const rawParams = event?.params && typeof event.params === "object" ? event.params : {};
+      const params = normalizeToolParamsForHooks(toolName, rawParams).params;
+
+      if (!toolCallId) {
+        const fingerprint = buildToolResultFingerprint(toolName, params, result);
+        if (fingerprint && !markToolResultFingerprintProcessed(sessionKey, fingerprint)) {
+          bumpToolResultCaptureStats(sessionKey, { dedupeSkipped: 1 });
+          return;
+        }
+      }
+
+      const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
+      const errorLearningEnabled =
+        typeof rawCfg.errorLearningEnabled === "boolean" ? rawCfg.errorLearningEnabled : DEFAULT_ERROR_LEARNING_ENABLED;
+      const hookWorkspaceDir = resolveWorkspaceDir(api, undefined);
+      const sessionPolicies = activePolicyBySession.get(sessionKey) ?? {};
+
+      if (toolName === "write" || toolName === "edit") {
+        const p = getPathParamFromToolArgs(params);
+        if (p) {
+          recordScratchWrite(sessionKey, p);
+          queuePathAccess(sessionKey, hookWorkspaceDir, p, `${toolName}:after_tool_call`);
+        }
+      }
+
+      if (toolName === "read") {
+        const p = getPathParamFromToolArgs(params);
+        if (p) {
+          recordScratchAccess(sessionKey, p);
+          queuePathAccess(sessionKey, hookWorkspaceDir, p, "read:after_tool_call");
+        }
+      }
+
+      if (toolName === "memory_search") {
+        const details = (event as any)?.result?.details;
+        const results = Array.isArray(details?.results) ? details.results : [];
+        for (const r of results) {
+          const p = typeof r?.path === "string" ? r.path : "";
+          if (p) {
+            queuePathAccess(sessionKey, hookWorkspaceDir, p, "memory_search:after_tool_call");
+          }
+          if (p.startsWith("brain/scratch/")) {
+            recordScratchAccess(sessionKey, p);
+          }
+        }
+      }
+
+      if (toolName === "memory_get") {
+        const details = (event as any)?.result?.details;
+        const p = typeof details?.path === "string" ? details.path : "";
+        if (p) {
+          queuePathAccess(sessionKey, hookWorkspaceDir, p, "memory_get:after_tool_call");
+        }
+        if (p.startsWith("brain/scratch/")) {
+          recordScratchAccess(sessionKey, p);
+        }
+      }
+
+      if (errorLearningEnabled) {
+        const failureEvent = inferFailureSignatureEvent(toolName, params, result);
+        if (failureEvent) {
+          const queued = queueSignatureEvent(sessionKey, {
+            ...failureEvent,
+            captureSource: "after_tool_call",
+          });
+          void persistSignatureEventImmediate(hookWorkspaceDir, queued, rawCfg, api.logger);
+        }
+
+        const successEvents = inferSuccessSignatureEvents(toolName, params, result, sessionPolicies);
+        for (const evt of successEvents) {
+          const queued = queueSignatureEvent(sessionKey, {
+            ...evt,
+            captureSource: "after_tool_call",
+          });
+          void persistSignatureEventImmediate(hookWorkspaceDir, queued, rawCfg, api.logger);
+        }
+      }
+    },
+    { priority: 200 },
+  );
+
+  api.on(
+    "tool_result_persist",
+    (
+      event: { toolName?: string; toolCallId?: string; message?: unknown; isSynthetic?: boolean },
+      ctx: { sessionKey?: string },
+    ) => {
+      const sessionKey = normalizeSessionKey(ctx?.sessionKey);
+      const toolName = typeof event?.toolName === "string" ? event.toolName.trim().toLowerCase() : "";
+      if (!toolName) {
+        return;
+      }
+
+      const hookWorkspaceDir = resolveWorkspaceDir(api, undefined);
+
+      const toolCallId = typeof event?.toolCallId === "string" ? event.toolCallId.trim() : "";
+      if (toolCallId && !markToolResultProcessed(sessionKey, toolCallId)) {
+        bumpToolResultCaptureStats(sessionKey, { dedupeSkipped: 1 });
+        return;
+      }
+
+      const intent = consumeToolIntent(sessionKey, toolName);
+      const params = intent?.params ?? {};
+      const result = (event as any)?.message;
+
+      if (intent) {
+        bumpToolResultCaptureStats(sessionKey, { matchedIntents: 1 });
+      } else {
+        bumpToolResultCaptureStats(sessionKey, { unmatchedResults: 1 });
+      }
+
+      if (!toolCallId) {
+        const fingerprint = buildToolResultFingerprint(toolName, params, result);
+        if (fingerprint && !markToolResultFingerprintProcessed(sessionKey, fingerprint)) {
+          bumpToolResultCaptureStats(sessionKey, { dedupeSkipped: 1 });
+          return;
+        }
+      }
+
+      const persistedErrorText = extractToolErrorText(result);
+      const persistedFailure = isToolResultFailure(toolName, result, persistedErrorText);
+      if (event?.isSynthetic !== true) {
+        bumpToolResultCaptureStats(sessionKey, {
+          persistedResults: 1,
+          persistedFailures: persistedFailure ? 1 : 0,
+        });
+      }
+
+      if (toolName === "write" || toolName === "edit") {
+        const p = getPathParamFromToolArgs(params);
+        if (p) {
+          recordScratchWrite(sessionKey, p);
+          queuePathAccess(sessionKey, hookWorkspaceDir, p, `${toolName}:tool_result_persist`);
+        }
+      }
+
+      if (toolName === "read") {
+        const p = getPathParamFromToolArgs(params);
+        if (p) {
+          recordScratchAccess(sessionKey, p);
+          queuePathAccess(sessionKey, hookWorkspaceDir, p, "read:tool_result_persist");
+        }
+      }
+
+      if (toolName === "memory_search") {
+        const details = (result as any)?.details;
+        const results = Array.isArray(details?.results) ? details.results : [];
+        for (const r of results) {
+          const p = typeof r?.path === "string" ? r.path : "";
+          if (p) {
+            queuePathAccess(sessionKey, hookWorkspaceDir, p, "memory_search:tool_result_persist");
+          }
+          if (p.startsWith("brain/scratch/")) {
+            recordScratchAccess(sessionKey, p);
+          }
+        }
+      }
+
+      if (toolName === "memory_get") {
+        const details = (result as any)?.details;
+        const p = typeof details?.path === "string" ? details.path : "";
+        if (p) {
+          queuePathAccess(sessionKey, hookWorkspaceDir, p, "memory_get:tool_result_persist");
+        }
+        if (p.startsWith("brain/scratch/")) {
+          recordScratchAccess(sessionKey, p);
+        }
+      }
+
+      const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
+      const errorLearningEnabled =
+        typeof rawCfg.errorLearningEnabled === "boolean" ? rawCfg.errorLearningEnabled : DEFAULT_ERROR_LEARNING_ENABLED;
+      if (!errorLearningEnabled || event?.isSynthetic === true) {
+        return;
+      }
+
+      const sessionPolicies = activePolicyBySession.get(sessionKey) ?? {};
+
+      const failureEvent = inferFailureSignatureEvent(toolName, params, result);
+      if (failureEvent) {
+        const queued = queueSignatureEvent(sessionKey, {
+          ...failureEvent,
+          captureSource: "tool_result_persist",
+        });
+        bumpToolResultCaptureStats(sessionKey, { persistedFailureEvents: 1 });
+        void persistSignatureEventImmediate(hookWorkspaceDir, queued, rawCfg, api.logger);
+        return;
+      }
+
+      if (persistedFailure) {
+        const headline = firstMeaningfulLine(persistedErrorText) || `${toolName} failed`;
+        const hash = createHash("sha1").update(`${toolName}|${headline.toLowerCase()}|persist`).digest("hex").slice(0, 10);
+        const queued = queueSignatureEvent(sessionKey, {
+          signature: `tool.${toSignatureSlug(toolName)}.error.${hash}`,
+          toolName,
+          category: "tool_error",
+          title: `${toolName} error pattern`,
+          fixHint: "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
+          action: "none",
+          sample: headline,
+          outcome: "failure",
+          captureSource: "tool_result_persist",
+        });
+        bumpToolResultCaptureStats(sessionKey, { persistedFailureEvents: 1 });
+        void persistSignatureEventImmediate(hookWorkspaceDir, queued, rawCfg, api.logger);
+        return;
+      }
+
+      const successEvents = inferSuccessSignatureEvents(toolName, params, result, sessionPolicies);
+      for (const evt of successEvents) {
+        const queued = queueSignatureEvent(sessionKey, {
+          ...evt,
+          captureSource: "tool_result_persist",
+        });
+        void persistSignatureEventImmediate(hookWorkspaceDir, queued, rawCfg, api.logger);
+      }
+    },
+    { priority: 210 },
+  );
+
+  api.on(
+    "before_agent_start",
+    async (event: { prompt: string }, ctx: { agentId?: string; sessionKey?: string; messageProvider?: string; workspaceDir?: string }) => {
+      const provider = normalizeProvider(ctx?.messageProvider);
+      const sessionKeyForReset = normalizeSessionKey(ctx?.sessionKey);
+      const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
+
+      const allowedProviders =
+        Array.isArray(rawCfg.allowedProviders) && rawCfg.allowedProviders.length > 0
+          ? rawCfg.allowedProviders.map((p) => normalizeProvider(p)).filter(Boolean)
+          : DEFAULT_ALLOWED_PROVIDERS;
+
+      if (provider && allowedProviders.length > 0 && !allowedProviders.includes(provider)) {
+        pendingPathAccessBySession.delete(sessionKeyForReset);
+        policyThresholdsBySession.delete(sessionKeyForReset);
+        policyTuneContextBySession.delete(sessionKeyForReset);
+        continuityCanonicalBySession.delete(sessionKeyForReset);
+        return;
+      }
+
+      const query = typeof event?.prompt === "string" ? event.prompt.trim() : "";
+      const sessionKey = normalizeSessionKey(ctx?.sessionKey);
+      const continuityEnabled =
+        typeof rawCfg.continuityEnabled === "boolean" ? rawCfg.continuityEnabled : DEFAULT_CONTINUITY_ENABLED;
+      const continuityCanonicalSessionKey = canonicalizeSessionKey(sessionKey, provider);
+      if (query.length < 2) {
+        pendingPathAccessBySession.delete(sessionKey);
+        policyThresholdsBySession.delete(sessionKey);
+        policyTuneContextBySession.delete(sessionKey);
+        continuityCanonicalBySession.delete(sessionKey);
+        return;
+      }
+
+      continuityCanonicalBySession.set(sessionKey, continuityCanonicalSessionKey);
+
+      explicitRememberBySession.set(sessionKey, isExplicitRememberPrompt(query));
+      lastPromptBySession.set(sessionKey, query);
+      pendingScratchWritesBySession.delete(sessionKey);
+      pendingSignatureEventsBySession.delete(sessionKey);
+      pendingPolicyTransitionsBySession.delete(sessionKey);
+      pendingToolIntentsBySession.delete(sessionKey);
+      pendingPathAccessBySession.delete(sessionKey);
+      processedToolResultCallIdsBySession.delete(sessionKey);
+      processedToolResultFingerprintsBySession.delete(sessionKey);
+      toolResultCaptureStatsBySession.delete(sessionKey);
+      activePolicyBySession.delete(sessionKey);
+      policyThresholdsBySession.delete(sessionKey);
+      policyTuneContextBySession.delete(sessionKey);
+
+      const minScore = clampNumber(rawCfg.minScore, 0, 1, DEFAULT_MIN_SCORE);
+      const maxResults = clampInt(rawCfg.maxResults, 1, 30, DEFAULT_MAX_RESULTS);
+      const maxChars = clampInt(rawCfg.maxChars, 500, 20_000, DEFAULT_MAX_CHARS);
+      const runLogEnabled = typeof rawCfg.runLogEnabled === "boolean" ? rawCfg.runLogEnabled : DEFAULT_RUNLOG_ENABLED;
+      const errorLearningEnabled =
+        typeof rawCfg.errorLearningEnabled === "boolean" ? rawCfg.errorLearningEnabled : DEFAULT_ERROR_LEARNING_ENABLED;
+      const errorPolicyContextMax = clampInt(
+        rawCfg.errorPolicyContextMax,
+        0,
+        20,
+        DEFAULT_ERROR_POLICY_CONTEXT_MAX,
+      );
+
+      const workspaceDir = resolveWorkspaceDir(api, ctx);
+      const baselineThresholds = resolveSignatureThresholds(rawCfg);
+      const autoTuneEnabled =
+        typeof rawCfg.autoTuneEnabled === "boolean" ? rawCfg.autoTuneEnabled : DEFAULT_AUTOTUNE_ENABLED;
+      const autoTuneCanaryPercent = clampInt(
+        rawCfg.autoTuneCanaryPercent,
+        1,
+        100,
+        DEFAULT_AUTOTUNE_CANARY_PERCENT,
+      );
+      const tuneSeed = sessionKey === "__no_session__" ? `${sessionKey}:${hashPromptForLog(query)}` : sessionKey;
+      let sessionTuneContext: SessionPolicyTuneContext = {
+        stage: "shadow",
+        variant: "control",
+        appliedThresholds: cloneThresholds(baselineThresholds),
+        baselineThresholds: cloneThresholds(baselineThresholds),
+      };
+      if (autoTuneEnabled) {
+        try {
+          const tunerState = await loadPolicyTunerState(workspaceDir, baselineThresholds);
+          const variant = selectAutoTuneVariant(tunerState.stage, autoTuneCanaryPercent, tuneSeed);
+          const appliedThresholds = resolveAutoTuneVariantThresholds(
+            variant,
+            baselineThresholds,
+            tunerState.candidateThresholds,
+            tunerState.activeThresholds,
+          );
+          sessionTuneContext = {
+            stage: tunerState.stage,
+            variant,
+            appliedThresholds,
+            baselineThresholds: cloneThresholds(baselineThresholds),
+            recommendationConfidence: tunerState.recommendation?.confidence,
+            recommendationReason: tunerState.recommendation?.reason,
+          };
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] phase8 tune context load failed: ${String(err)}`);
+        }
+      }
+      policyThresholdsBySession.set(sessionKey, cloneThresholds(sessionTuneContext.appliedThresholds));
+      policyTuneContextBySession.set(sessionKey, sessionTuneContext);
+      let policyContext = "";
+
+      if (errorLearningEnabled && errorPolicyContextMax > 0) {
+        try {
+          const signatureState = await loadSignatureState(workspaceDir);
+          activePolicyBySession.set(sessionKey, signatureState.entries);
+          const contextEntries = selectPolicyContextEntries(signatureState, query, errorPolicyContextMax);
+          policyContext = formatPolicyContext(contextEntries, Math.max(280, Math.min(1800, Math.floor(maxChars * 0.6))));
+        } catch (err) {
+          activePolicyBySession.delete(sessionKey);
+          api.logger?.debug?.(`[brain-autorecall] policy context load failed: ${String(err)}`);
+        }
+      } else {
+        activePolicyBySession.delete(sessionKey);
+      }
+
+      const vectorResults: SearchResult[] = [];
+      try {
+        const tool = api.runtime?.tools?.createMemorySearchTool?.({
+          config: api.config,
+          agentSessionKey: ctx?.sessionKey,
+        });
+        if (tool) {
+          const res = await tool.execute("brain-autorecall", {
+            query,
+            maxResults: Math.max(1, maxResults * 2),
+            minScore,
+          });
+          const details = (res as any)?.details;
+          const raw = Array.isArray(details?.results) ? details.results : [];
+          for (const r of raw) {
+            if (!r || typeof r.path !== "string") {
+              continue;
+            }
+            vectorResults.push({
+              path: r.path,
+              startLine: r.startLine,
+              endLine: r.endLine,
+              score: r.score,
+              snippet: r.snippet,
+              source: r.source,
+            });
+          }
+        }
+      } catch (err) {
+        api.logger?.debug?.(`[brain-autorecall] memory_search tool failed: ${String(err)}`);
+      }
+
+      const wantsDepth = wantsDeepRecall(query);
+
+      const indexExtraDirty = Array.from(pendingIndexDirtyGlobal);
+      pendingIndexDirtyGlobal.clear();
+
+      let brainIndex: BrainIndexV1 | null = null;
+      let brainBacklinks: BacklinksV1 | null = null;
+      let indexStats: RunLogDraft["index"] | undefined = undefined;
+      try {
+        const ensured = await ensureBrainIndex(
+          {
+            workspaceDir,
+            reconcileMinutes: rawCfg.indexReconcileMinutes,
+            maxDirtyPerRun: rawCfg.indexMaxDirtyPerRun,
+            extraDirty: indexExtraDirty,
+            fileLimit: rawCfg.indexFileLimit,
+          },
+          api.logger,
+        );
+        brainIndex = ensured.index;
+        brainBacklinks = ensured.backlinks;
+        indexStats = {
+          changed: Boolean(ensured.changed),
+          tookMs: typeof ensured.tookMs === "number" ? ensured.tookMs : 0,
+          reconciled: Boolean((ensured as any).reconciled),
+          dirtyProcessed: typeof (ensured as any).dirtyProcessed === "number" ? (ensured as any).dirtyProcessed : 0,
+          dirtyRemaining: typeof (ensured as any).dirtyRemaining === "number" ? (ensured as any).dirtyRemaining : 0,
+        };
+      } catch (err) {
+        api.logger?.debug?.(`[brain-autorecall] brain index ensure failed: ${String(err)}`);
+      }
+
+      const lexicalResults = shouldRunLexical(query) && brainIndex
+        ? await lexicalSearch({
+            query,
+            workspaceDir,
+            index: brainIndex,
+            maxCandidates: rawCfg.lexicalMaxCandidates,
+            maxReads: rawCfg.lexicalMaxReads,
+          })
+        : [];
+
+      const seedMerged = mergeResults(vectorResults, lexicalResults);
+
+      const graphEnabled = typeof rawCfg.graphEnabled === "boolean" ? rawCfg.graphEnabled : true;
+      const graphHops = clampInt(rawCfg.graphHops, 0, 6, 2);
+      const graphMaxNodes = clampInt(rawCfg.graphMaxNodes, 1, 200, maxResults);
+      const graphNeedsDepth =
+        typeof rawCfg.graphExpandChildrenOnExplain === "boolean"
+          ? rawCfg.graphExpandChildrenOnExplain
+            ? wantsDepth
+            : true
+          : wantsDepth;
+      const graphSeeds = seedMerged.slice(0, Math.min(seedMerged.length, Math.max(8, Math.min(12, graphMaxNodes))));
+      const graphResults = graphEnabled && brainIndex && brainBacklinks
+        ? graphExpand({
+            seeds: graphSeeds,
+            index: brainIndex,
+            backlinks: brainBacklinks,
+            hops: graphHops,
+            maxNodes: graphMaxNodes,
+            needsDepth: graphNeedsDepth,
+          })
+        : [];
+
+      const hebbianEnabled = typeof rawCfg.hebbianEnabled === "boolean" ? rawCfg.hebbianEnabled : DEFAULT_HEBBIAN_ENABLED;
+      const hebbianHops = clampInt(rawCfg.hebbianHops, 0, 6, DEFAULT_HEBBIAN_HOPS);
+      const hebbianMaxNodes = clampInt(rawCfg.hebbianMaxNodes, 1, 400, Math.max(maxResults, DEFAULT_HEBBIAN_MAX_NODES));
+      const hebbianBoost = clampNumber(rawCfg.hebbianBoost, 0, 0.8, DEFAULT_HEBBIAN_BOOST);
+      const hebbianHalfLifeDays = clampInt(
+        rawCfg.hebbianDecayHalfLifeDays,
+        1,
+        365,
+        DEFAULT_HEBBIAN_DECAY_HALFLIFE_DAYS,
+      );
+      let hebbianState: HebbianStateV1 | null = null;
+      if (hebbianEnabled) {
+        try {
+          hebbianState = await loadHebbianState(workspaceDir);
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] hebbian state load failed: ${String(err)}`);
+        }
+      }
+      const hebbianResults = hebbianEnabled && hebbianState
+        ? hebbianExpand({
+            seeds: graphSeeds,
+            state: hebbianState,
+            hops: hebbianHops,
+            maxNodes: hebbianMaxNodes,
+            halfLifeDays: hebbianHalfLifeDays,
+          })
+        : [];
+
+      const structuralEnabled =
+        typeof rawCfg.structuralEnabled === "boolean" ? rawCfg.structuralEnabled : DEFAULT_STRUCTURAL_ENABLED;
+      const structuralHops = clampInt(rawCfg.structuralHops, 0, 6, DEFAULT_STRUCTURAL_HOPS);
+      const structuralMaxNodes = clampInt(
+        rawCfg.structuralMaxNodes,
+        1,
+        400,
+        Math.max(maxResults, DEFAULT_STRUCTURAL_MAX_NODES),
+      );
+      const structuralBoost = clampNumber(rawCfg.structuralBoost, 0, 0.8, DEFAULT_STRUCTURAL_BOOST);
+      const structuralHalfLifeDays = clampInt(
+        rawCfg.structuralDecayHalfLifeDays,
+        1,
+        365,
+        DEFAULT_STRUCTURAL_DECAY_HALFLIFE_DAYS,
+      );
+      const structuralShortHalfLifeDays = clampInt(
+        rawCfg.structuralShortDecayHalfLifeDays,
+        1,
+        180,
+        DEFAULT_STRUCTURAL_SHORT_DECAY_HALFLIFE_DAYS,
+      );
+      const structuralLongHalfLifeDaysRaw = clampInt(
+        rawCfg.structuralLongDecayHalfLifeDays,
+        7,
+        720,
+        DEFAULT_STRUCTURAL_LONG_DECAY_HALFLIFE_DAYS,
+      );
+      const structuralLongHalfLifeDays = Math.max(structuralShortHalfLifeDays + 1, structuralLongHalfLifeDaysRaw);
+      const structuralDecayBlendLongWeight = clampNumber(
+        rawCfg.structuralDecayBlendLongWeight,
+        0.4,
+        0.95,
+        DEFAULT_STRUCTURAL_DECAY_BLEND_LONG_WEIGHT,
+      );
+      const structuralHubGamma = clampNumber(rawCfg.structuralHubGamma, 0.2, 1.2, DEFAULT_STRUCTURAL_HUB_GAMMA);
+      const structuralHubPenaltyMin = clampNumber(
+        rawCfg.structuralHubPenaltyMin,
+        0.05,
+        0.95,
+        DEFAULT_STRUCTURAL_HUB_PENALTY_MIN,
+      );
+      const structuralHubDominanceDegreeThreshold = clampInt(
+        rawCfg.structuralHubDominanceDegreeThreshold,
+        3,
+        200,
+        DEFAULT_STRUCTURAL_HUB_DOMINANCE_DEGREE_THRESHOLD,
+      );
+      const sqliteReadCanaryEnabled =
+        typeof rawCfg.sqliteReadCanaryEnabled === "boolean"
+          ? rawCfg.sqliteReadCanaryEnabled
+          : DEFAULT_SQLITE_READ_CANARY_ENABLED;
+      const sqliteReadCanaryPercent = clampInt(
+        rawCfg.sqliteReadCanaryPercent,
+        0,
+        100,
+        DEFAULT_SQLITE_READ_CANARY_PERCENT,
+      );
+      const sqliteReadFallbackOnZero =
+        typeof rawCfg.sqliteReadFallbackOnZero === "boolean"
+          ? rawCfg.sqliteReadFallbackOnZero
+          : DEFAULT_SQLITE_READ_FALLBACK_ON_ZERO;
+      const sqliteReadFallbackMinOverlap = clampNumber(
+        rawCfg.sqliteReadFallbackMinOverlap,
+        0,
+        1,
+        DEFAULT_SQLITE_READ_FALLBACK_MIN_OVERLAP,
+      );
+      const sqliteReadFallbackMaxRankDrift = clampNumber(
+        rawCfg.sqliteReadFallbackMaxRankDrift,
+        0,
+        30,
+        DEFAULT_SQLITE_READ_FALLBACK_MAX_RANK_DRIFT,
+      );
+      const sqliteReadFallbackMaxMissingCritical = clampInt(
+        rawCfg.sqliteReadFallbackMaxMissingCritical,
+        0,
+        12,
+        DEFAULT_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL,
+      );
+      const sqliteReadForceFallback = process.env.BRAIN_SQLITE_FORCE_FALLBACK === "1";
+
+      let structuralState: StructuralStateV1 | null = null;
+      if (structuralEnabled) {
+        try {
+          structuralState = await loadStructuralState(workspaceDir);
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] structural state load failed: ${String(err)}`);
+        }
+      }
+
+      const structuralQuerySeedSelection = structuralEnabled && structuralState
+        ? selectStructuralSeedPathsFromQuery({
+            query,
+            state: structuralState,
+            maxSeeds: Math.max(1, Math.min(2, structuralMaxNodes)),
+            halfLifeDays: structuralHalfLifeDays,
+            hubGamma: structuralHubGamma,
+            hubPenaltyMin: structuralHubPenaltyMin,
+          })
+        : { seeds: [] as SearchResult[], explicitPaths: [] as string[] };
+      const structuralQuerySeeds = structuralQuerySeedSelection.seeds;
+      const structuralExplicitPathSet = new Set(structuralQuerySeedSelection.explicitPaths);
+      const structuralSeeds = mergeResults(graphSeeds, structuralQuerySeeds);
+      const structuralGraphSeedCount = countUniqueTrackableStructuralPaths(graphSeeds);
+      const structuralQuerySeedCount = countUniqueTrackableStructuralPaths(structuralQuerySeeds);
+      const structuralSeedCount = countUniqueTrackableStructuralPaths(structuralSeeds);
+
+      const structuralJsonExpandStartedMs = Date.now();
+      const structuralExpanded = structuralEnabled && structuralState
+        ? structuralExpand({
+            seeds: structuralSeeds,
+            state: structuralState,
+            hops: structuralHops,
+            maxNodes: structuralMaxNodes,
+            halfLifeDays: structuralHalfLifeDays,
+            shortHalfLifeDays: structuralShortHalfLifeDays,
+            longHalfLifeDays: structuralLongHalfLifeDays,
+            blendLongWeight: structuralDecayBlendLongWeight,
+            hubGamma: structuralHubGamma,
+            hubPenaltyMin: structuralHubPenaltyMin,
+            hubDominanceDegreeThreshold: structuralHubDominanceDegreeThreshold,
+            explicitPathSet: structuralExplicitPathSet,
+          })
+        : {
+            results: [] as SearchResult[],
+            diagnostics: defaultStructuralRecallDiagnostics(structuralEnabled ? "no_structural_state" : "disabled"),
+          };
+      const structuralJsonExpandMs = Date.now() - structuralJsonExpandStartedMs;
+      let structuralSqliteExpandMs = 0;
+
+      let structuralResults = structuralExpanded.results;
+      let structuralDiagnostics = structuralExpanded.diagnostics;
+      let structuralShadowParity = defaultStructuralShadowParityMetrics();
+      let structuralReadMode = "json_primary";
+      let structuralReadFallbackReason = "";
+      let structuralReadCanarySelected = false;
+      let structuralCanaryBucket = -1;
+
+      const structuralCanarySeed = sessionKey === "__no_session__" ? `${sessionKey}:${hashPromptForLog(query)}` : sessionKey;
+      const structuralCanaryEligible =
+        structuralEnabled && sqliteReadCanaryEnabled && sqliteReadCanaryPercent > 0 && structuralSeedCount > 0;
+      if (structuralCanaryEligible) {
+        structuralCanaryBucket = autoTuneSeedBucket(structuralCanarySeed);
+        structuralReadCanarySelected = structuralCanaryBucket < sqliteReadCanaryPercent;
+      }
+
+      if (structuralEnabled && structuralSeedCount > 0) {
+        try {
+          if (!isCommandAvailableCached("sqlite3")) {
+            structuralShadowParity.error = "sqlite3_cli_unavailable";
+            if (structuralReadCanarySelected) {
+              structuralReadMode = "json_fallback";
+              structuralReadFallbackReason = "sqlite3_cli_unavailable";
+            }
+          } else {
+            const sqliteStructuralState = await loadStructuralStateFromSqliteShadow(workspaceDir);
+            if (!sqliteStructuralState) {
+              structuralShadowParity.error = "sqlite_shadow_state_unavailable";
+              if (structuralReadCanarySelected) {
+                structuralReadMode = "json_fallback";
+                structuralReadFallbackReason = "sqlite_shadow_state_unavailable";
+              }
+            } else {
+              const sqliteExpandStartedMs = Date.now();
+              const sqliteExpanded = structuralExpand({
+                seeds: structuralSeeds,
+                state: sqliteStructuralState,
+                hops: structuralHops,
+                maxNodes: structuralMaxNodes,
+                halfLifeDays: structuralHalfLifeDays,
+                shortHalfLifeDays: structuralShortHalfLifeDays,
+                longHalfLifeDays: structuralLongHalfLifeDays,
+                blendLongWeight: structuralDecayBlendLongWeight,
+                hubGamma: structuralHubGamma,
+                hubPenaltyMin: structuralHubPenaltyMin,
+                hubDominanceDegreeThreshold: structuralHubDominanceDegreeThreshold,
+                explicitPathSet: structuralExplicitPathSet,
+              });
+              structuralSqliteExpandMs = Date.now() - sqliteExpandStartedMs;
+
+              structuralShadowParity = compareStructuralRecallParity(
+                structuralExpanded.results,
+                sqliteExpanded.results,
+                Math.max(1, Math.min(10, structuralMaxNodes)),
+              );
+
+              if (structuralReadCanarySelected) {
+                const fallbackReasons: string[] = [];
+                if (structuralShadowParity.overlap < sqliteReadFallbackMinOverlap) {
+                  fallbackReasons.push("low_overlap");
+                }
+                if (structuralShadowParity.rankDrift > sqliteReadFallbackMaxRankDrift) {
+                  fallbackReasons.push("high_rank_drift");
+                }
+                if (structuralShadowParity.missingCriticalCount > sqliteReadFallbackMaxMissingCritical) {
+                  fallbackReasons.push("missing_critical_paths");
+                }
+                if (sqliteReadFallbackOnZero && sqliteExpanded.results.length <= 0) {
+                  fallbackReasons.push("sqlite_zero_results");
+                }
+                if (sqliteReadForceFallback) {
+                  fallbackReasons.push("forced_drill");
+                }
+
+                if (fallbackReasons.length === 0) {
+                  structuralResults = sqliteExpanded.results;
+                  structuralDiagnostics = sqliteExpanded.diagnostics;
+                  structuralReadMode = "sqlite_canary";
+                } else {
+                  structuralReadMode = "json_fallback";
+                  structuralReadFallbackReason = fallbackReasons.join(",");
+                }
+              }
+            }
+          }
+        } catch (err) {
+          structuralShadowParity.error = String(err);
+          if (structuralReadCanarySelected) {
+            structuralReadMode = "json_fallback";
+            structuralReadFallbackReason = "sqlite_compare_error";
+          }
+        }
+      }
+
+      let suppressedScratch = new Set<string>();
+      try {
+        suppressedScratch = await withBrainStateLock(workspaceDir, async () => {
+          const state = await loadHitsState(workspaceDir);
+          return new Set(
+            Object.entries(state.entries)
+              .filter(([, v]) => Boolean(v?.promotedAt || v?.archivedAt))
+              .map(([k]) => k),
+          );
+        });
+      } catch {
+        // If we fail to read state under lock, just don't suppress scratch.
+        suppressedScratch = new Set<string>();
+      }
+
+      const effectiveScore = (r: SearchResult) => {
+        const base = typeof r.score === "number" && Number.isFinite(r.score) ? r.score : 0;
+        const sourcePenalty =
+          r.source === "graph" ? 0.02 : r.source === "graph:hebbian" ? 0.012 : r.source === "graph:structure" ? 0.01 : 0;
+        const sourceBoost =
+          r.source === "graph:hebbian" ? hebbianBoost : r.source === "graph:structure" ? structuralBoost : 0;
+        let depthPenalty = 0;
+        if (!wantsDepth && brainIndex) {
+          const d = brainIndex.files?.[r.path]?.depth;
+          if (typeof d === "number" && Number.isFinite(d) && d > 2) {
+            depthPenalty = Math.min(0.15, (d - 2) * 0.03);
+          }
+        }
+        return base + sourceBoost - sourcePenalty - depthPenalty;
+      };
+
+      const mergedAll = mergeResults(mergeResults(mergeResults(seedMerged, graphResults), hebbianResults), structuralResults)
+        .filter((r) => {
+          if (!r || typeof r.path !== "string") {
+            return false;
+          }
+          if (isExcludedRecallPath(r.path)) {
+            return false;
+          }
+          if (r.path.startsWith("brain/scratch/") && suppressedScratch.has(r.path)) {
+            return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const tierDiff = pathTier(b.path) - pathTier(a.path);
+          if (tierDiff !== 0) {
+            return tierDiff;
+          }
+          const as = effectiveScore(a);
+          const bs = effectiveScore(b);
+          if (bs !== as) {
+            return bs - as;
+          }
+          const ad = brainIndex?.files?.[a.path]?.depth ?? 0;
+          const bd = brainIndex?.files?.[b.path]?.depth ?? 0;
+          if (ad !== bd) {
+            return ad - bd;
+          }
+          return a.path.localeCompare(b.path);
+        });
+
+      // Prefer brain hits, but reserve a tiny carry slot for structural code-graph results.
+      const brainHits = mergedAll.filter((r) => typeof r.path === "string" && r.path.startsWith("brain/"));
+      const injectMax = Math.max(1, Math.min(maxResults, graphMaxNodes));
+      const structuralCarryBudget =
+        structuralEnabled && structuralResults.length > 0 ? Math.min(3, Math.max(0, injectMax - 1)) : 0;
+      let merged: SearchResult[] = [];
+      if (brainHits.length > 0) {
+        const structuralCarry =
+          structuralCarryBudget > 0
+            ? mergedAll
+                .filter((r) => r?.source === "graph:structure" && typeof r.path === "string" && !r.path.startsWith("brain/"))
+                .slice(0, structuralCarryBudget)
+            : [];
+        const brainBudget = Math.max(1, injectMax - structuralCarry.length);
+        merged = [...brainHits.slice(0, brainBudget), ...structuralCarry].slice(0, injectMax);
+      } else {
+        merged = mergedAll.slice(0, injectMax);
+      }
+
+      const selectedStructuralBeforeExists = merged.filter((r) => r?.source === "graph:structure").length;
+
+      // Drop stale index entries for moved/archived files.
+      const existing: SearchResult[] = [];
+      for (const r of merged) {
+        if (!r || typeof r.path !== "string") {
+          continue;
+        }
+        if (r.path.startsWith("brain/")) {
+          if (!(await fileExists(workspaceDir, r.path))) {
+            continue;
+          }
+          if (!(await isActiveScratchFile(workspaceDir, r.path))) {
+            continue;
+          }
+        } else if (r.source === "graph:hebbian" || r.source === "graph:structure") {
+          if (!(await fileExists(workspaceDir, r.path))) {
+            continue;
+          }
+        }
+        existing.push(r);
+      }
+
+      for (const r of existing) {
+        if (!r?.path) {
+          continue;
+        }
+        queuePathAccess(sessionKey, workspaceDir, r.path, "recall:injected");
+      }
+      const selectedStructuralAfterExists = existing.filter((r) => r?.source === "graph:structure").length;
+      const structuralDroppedMissingCount = Math.max(0, selectedStructuralBeforeExists - selectedStructuralAfterExists);
+
+      const recall = formatRecall({ results: existing, maxChars });
+      let continuityContext = "";
+      let continuityInjectedLineCount = 0;
+      let continuityRunCount = 0;
+      let continuityReadMode = "json_primary";
+      let continuityReadFallbackReason = "";
+      let continuityReadCanarySelected = false;
+      let continuityCanaryBucket = -1;
+      let continuityShadowParity = defaultContinuityShadowParityMetrics();
+      let continuityReadCanaryEnabled = DEFAULT_CONTINUITY_SQLITE_READ_CANARY_ENABLED;
+      let continuityReadCanaryPercent = DEFAULT_CONTINUITY_SQLITE_READ_CANARY_PERCENT;
+      let continuityReadFallbackMinOverlap = DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MIN_OVERLAP;
+      let continuityReadFallbackMaxRunCountDrift = DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_RUNCOUNT_DRIFT;
+      let continuityReadFallbackMaxMissingCritical = DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL;
+      if (continuityEnabled) {
+        const continuityFreshHalfLifeDays = clampInt(
+          rawCfg.continuityFreshHalfLifeDays,
+          1,
+          60,
+          DEFAULT_CONTINUITY_FRESH_HALFLIFE_DAYS,
+        );
+        const continuityInjectMaxLines = clampInt(
+          rawCfg.continuityInjectMaxLines,
+          0,
+          12,
+          DEFAULT_CONTINUITY_INJECT_MAX_LINES,
+        );
+        continuityReadCanaryEnabled =
+          typeof rawCfg.continuitySqliteReadCanaryEnabled === "boolean"
+            ? rawCfg.continuitySqliteReadCanaryEnabled
+            : DEFAULT_CONTINUITY_SQLITE_READ_CANARY_ENABLED;
+        continuityReadCanaryPercent = clampInt(
+          rawCfg.continuitySqliteReadCanaryPercent,
+          0,
+          100,
+          DEFAULT_CONTINUITY_SQLITE_READ_CANARY_PERCENT,
+        );
+        const continuitySqliteReadFallbackOnZero =
+          typeof rawCfg.continuitySqliteReadFallbackOnZero === "boolean"
+            ? rawCfg.continuitySqliteReadFallbackOnZero
+            : DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_ON_ZERO;
+        continuityReadFallbackMinOverlap = clampNumber(
+          rawCfg.continuitySqliteReadFallbackMinOverlap,
+          0,
+          1,
+          DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MIN_OVERLAP,
+        );
+        continuityReadFallbackMaxRunCountDrift = clampInt(
+          rawCfg.continuitySqliteReadFallbackMaxRunCountDrift,
+          0,
+          1_000_000,
+          DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_RUNCOUNT_DRIFT,
+        );
+        continuityReadFallbackMaxMissingCritical = clampInt(
+          rawCfg.continuitySqliteReadFallbackMaxMissingCritical,
+          0,
+          12,
+          DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL,
+        );
+        const continuityCanarySeed =
+          sessionKey === "__no_session__" ? `${sessionKey}:${hashPromptForLog(query)}` : sessionKey;
+        const continuityCanaryEligible =
+          continuityInjectMaxLines > 0 && continuityReadCanaryEnabled && continuityReadCanaryPercent > 0;
+        if (continuityCanaryEligible) {
+          continuityCanaryBucket = autoTuneSeedBucket(continuityCanarySeed);
+          continuityReadCanarySelected = continuityCanaryBucket < continuityReadCanaryPercent;
+        }
+        if (continuityInjectMaxLines > 0) {
+          try {
+            const continuityState = await loadSessionContinuityState(workspaceDir);
+            const jsonEntry = continuityState.sessions[continuityCanonicalSessionKey];
+            const jsonRendered = jsonEntry
+              ? formatSessionContinuityContext(jsonEntry, continuityInjectMaxLines, continuityFreshHalfLifeDays)
+              : { text: "", lineCount: 0, runCount: 0 };
+            let selectedRendered = jsonRendered;
+
+            if (continuityReadCanaryEnabled) {
+              try {
+                if (!isCommandAvailableCached("sqlite3")) {
+                  continuityShadowParity.error = "sqlite3_cli_unavailable";
+                  if (continuityReadCanarySelected) {
+                    continuityReadMode = "json_fallback";
+                    continuityReadFallbackReason = "sqlite3_cli_unavailable";
+                  }
+                } else {
+                  const sqliteEntry = await loadSessionContinuityEntryFromSqliteShadow(
+                    workspaceDir,
+                    continuityCanonicalSessionKey,
+                  );
+                  const sqliteRendered = sqliteEntry
+                    ? formatSessionContinuityContext(sqliteEntry, continuityInjectMaxLines, continuityFreshHalfLifeDays)
+                    : { text: "", lineCount: 0, runCount: 0 };
+                  continuityShadowParity = compareContinuityContextParity({
+                    jsonContext: jsonRendered.text,
+                    sqliteContext: sqliteRendered.text,
+                    jsonRunCount: jsonRendered.runCount,
+                    sqliteRunCount: sqliteRendered.runCount,
+                  });
+
+                  const fallbackReasons: string[] = [];
+                  if (continuityShadowParity.overlap < continuityReadFallbackMinOverlap) {
+                    fallbackReasons.push("low_overlap");
+                  }
+                  if (continuityShadowParity.runCountDrift > continuityReadFallbackMaxRunCountDrift) {
+                    fallbackReasons.push("high_run_count_drift");
+                  }
+                  if (continuityShadowParity.missingCriticalCount > continuityReadFallbackMaxMissingCritical) {
+                    fallbackReasons.push("missing_critical_lines");
+                  }
+                  if (continuitySqliteReadFallbackOnZero && jsonRendered.lineCount > 0 && sqliteRendered.lineCount <= 0) {
+                    fallbackReasons.push("sqlite_zero_lines");
+                  }
+                  if (sqliteReadForceFallback) {
+                    fallbackReasons.push("forced_drill");
+                  }
+
+                  if (continuityReadCanarySelected) {
+                    if (fallbackReasons.length === 0) {
+                      selectedRendered = sqliteRendered;
+                      continuityReadMode = "sqlite_canary";
+                    } else {
+                      continuityReadMode = "json_fallback";
+                      continuityReadFallbackReason = fallbackReasons.join(",");
+                    }
+                  }
+                }
+              } catch (err) {
+                continuityShadowParity.error = String(err);
+                if (continuityReadCanarySelected) {
+                  continuityReadMode = "json_fallback";
+                  continuityReadFallbackReason = "sqlite_compare_error";
+                }
+              }
+            }
+
+            continuityContext = selectedRendered.text;
+            continuityInjectedLineCount = selectedRendered.lineCount;
+            continuityRunCount = selectedRendered.runCount;
+          } catch (err) {
+            api.logger?.debug?.(`[brain-autorecall] continuity context load failed: ${String(err)}`);
+          }
+        }
+      }
+
+      const prependContext = [recall, continuityContext, policyContext]
+        .filter((s) => typeof s === "string" && s.trim().length > 0)
+        .join("\n\n");
+      if (!prependContext) {
+        return;
+      }
+
+      if (runLogEnabled) {
+        runLogDraftBySession.set(sessionKey, {
+          startedAt: nowIso(),
+          promptHash: hashPromptForLog(query),
+          promptPreview: previewPromptForLog(query),
+          wantsDepth,
+          provider,
+          config: {
+            minScore,
+            maxResults,
+            maxChars,
+            graphEnabled,
+            graphHops,
+            graphMaxNodes,
+          },
+          index: indexStats,
+          recall: {
+            vectorCount: vectorResults.length,
+            lexicalCount: lexicalResults.length,
+            graphCount: graphResults.length,
+            hebbianCount: hebbianResults.length,
+            structuralCount: structuralResults.length,
+            structuralGraphSeedCount,
+            structuralQuerySeedCount,
+            structuralSeedCount,
+            structuralCandidateCount: structuralDiagnostics.candidateCount,
+            structuralOutgoingHopCount: structuralDiagnostics.outgoingHopCount,
+            structuralIncomingHopCount: structuralDiagnostics.incomingHopCount,
+            structuralDroppedAsSeedCount: structuralDiagnostics.droppedAsSeedCount,
+            structuralDroppedMissingCount,
+            structuralHubTopKRatio: structuralDiagnostics.hubTopKRatio,
+            structuralHubTop3Hits: structuralDiagnostics.hubTop3Hits,
+            structuralHubPenaltyAppliedAvg: structuralDiagnostics.hubPenaltyAppliedAvg,
+            structuralHubDominanceThreshold: structuralDiagnostics.hubDominanceThreshold,
+            structuralHubDegreeMedian: structuralDiagnostics.hubDegreeMedian,
+            structuralHubGamma: structuralDiagnostics.hubGamma,
+            structuralHubPenaltyMin: structuralDiagnostics.hubPenaltyMin,
+            structuralShortHalfLifeDays,
+            structuralLongHalfLifeDays,
+            structuralDecayBlendLongWeight,
+            structuralZeroReason: structuralDiagnostics.zeroReason,
+            structuralSqliteShadowCompared: structuralShadowParity.compared,
+            structuralSqliteShadowTopK: structuralShadowParity.topK,
+            structuralSqliteShadowOverlap: structuralShadowParity.overlap,
+            structuralSqliteShadowRankDrift: structuralShadowParity.rankDrift,
+            structuralSqliteShadowMissingCriticalCount: structuralShadowParity.missingCriticalCount,
+            structuralSqliteShadowJsonCount: structuralShadowParity.jsonCount,
+            structuralSqliteShadowSqliteCount: structuralShadowParity.sqliteCount,
+            structuralSqliteShadowError: structuralShadowParity.error,
+            structuralReadMode,
+            structuralReadFallbackReason: structuralReadFallbackReason || undefined,
+            structuralReadCanarySelected,
+            structuralReadForceFallback: sqliteReadForceFallback,
+            structuralReadCanaryPercent: sqliteReadCanaryPercent,
+            structuralReadCanaryBucket: structuralCanaryBucket,
+            structuralReadFallbackMinOverlap: sqliteReadFallbackMinOverlap,
+            structuralReadFallbackMaxRankDrift: sqliteReadFallbackMaxRankDrift,
+            structuralReadFallbackMaxMissingCritical: sqliteReadFallbackMaxMissingCritical,
+            structuralJsonExpandMs,
+            structuralSqliteExpandMs,
+            injectedCount: existing.length,
+            injectedPaths: existing.map((r) => r.path),
+          },
+          continuity: {
+            canonicalSessionKey: continuityCanonicalSessionKey,
+            injectedLineCount: continuityInjectedLineCount,
+            runCount: continuityRunCount,
+            readCanaryEnabled: continuityReadCanaryEnabled,
+            readMode: continuityReadMode,
+            readFallbackReason: continuityReadFallbackReason || undefined,
+            readCanarySelected: continuityReadCanarySelected,
+            readForceFallback: sqliteReadForceFallback,
+            readCanaryPercent: continuityReadCanaryPercent,
+            readCanaryBucket: continuityCanaryBucket,
+            sqliteShadowCompared: continuityShadowParity.compared,
+            sqliteShadowOverlap: continuityShadowParity.overlap,
+            sqliteShadowRunCountDrift: continuityShadowParity.runCountDrift,
+            sqliteShadowMissingCriticalCount: continuityShadowParity.missingCriticalCount,
+            sqliteShadowJsonLineCount: continuityShadowParity.jsonLineCount,
+            sqliteShadowSqliteLineCount: continuityShadowParity.sqliteLineCount,
+            sqliteShadowError: continuityShadowParity.error,
+            readFallbackMinOverlap: continuityReadFallbackMinOverlap,
+            readFallbackMaxRunCountDrift: continuityReadFallbackMaxRunCountDrift,
+            readFallbackMaxMissingCritical: continuityReadFallbackMaxMissingCritical,
+          },
+        });
+      } else {
+        runLogDraftBySession.delete(sessionKey);
+      }
+
+      // Record which scratch nodes were actually injected (reinforcement signal).
+      const injectedScratch = existing
+        .map((r) => r.path)
+        .filter((p) => typeof p === "string" && p.startsWith("brain/scratch/") && !isExcludedRecallPath(p));
+      if (injectedScratch.length > 0) {
+        const set = pendingScratchAccessBySession.get(sessionKey) ?? new Set<string>();
+        for (const p of injectedScratch) {
+          set.add(p);
+        }
+        pendingScratchAccessBySession.set(sessionKey, set);
+      }
+
+      const systemPrompt =
+        "Memory recall is already provided under 'Accessed Memory (auto)'. Use it directly when relevant. Avoid calling memory_search unless you need additional recall beyond what was injected. Do not write to brain/nodes (durable writes are plugin-managed); write to brain/scratch and let the plugin promote (use promote_hint:true). Keep replies focused.";
+
+      return { prependContext, systemPrompt };
+    },
+    { priority: 100 },
+  );
+
+  api.on(
+    "agent_end",
+    async (_event: { messages: unknown[]; success: boolean }, ctx: { sessionKey?: string; workspaceDir?: string }) => {
+      const workspaceDir = resolveWorkspaceDir(api, ctx);
+      const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
+      const promoteAfterHits = clampInt(rawCfg.promoteAfterHits, 1, 50, DEFAULT_PROMOTE_AFTER_HITS);
+      const gcIntervalMinutes = clampInt(rawCfg.gcIntervalMinutes, 1, 24 * 60, DEFAULT_GC_INTERVAL_MINUTES);
+      const runLogEnabled = typeof rawCfg.runLogEnabled === "boolean" ? rawCfg.runLogEnabled : DEFAULT_RUNLOG_ENABLED;
+      const runLogRotateBytes = clampInt(
+        rawCfg.runLogRotateBytes,
+        100_000,
+        50_000_000,
+        DEFAULT_RUNLOG_ROTATE_BYTES,
+      );
+      const errorLearningEnabled =
+        typeof rawCfg.errorLearningEnabled === "boolean" ? rawCfg.errorLearningEnabled : DEFAULT_ERROR_LEARNING_ENABLED;
+
+      const sessionKey = normalizeSessionKey(ctx?.sessionKey);
+      const continuityCanonicalSessionKey = continuityCanonicalBySession.get(sessionKey) ?? canonicalizeSessionKey(sessionKey, "");
+      const accessed = pendingScratchAccessBySession.get(sessionKey);
+      pendingScratchAccessBySession.delete(sessionKey);
+      const wroteScratch = pendingScratchWritesBySession.get(sessionKey);
+      pendingScratchWritesBySession.delete(sessionKey);
+      const signatureEvents = pendingSignatureEventsBySession.get(sessionKey) ?? [];
+      pendingSignatureEventsBySession.delete(sessionKey);
+      const policyTransitions = pendingPolicyTransitionsBySession.get(sessionKey) ?? [];
+      pendingPolicyTransitionsBySession.delete(sessionKey);
+      const pathAccesses = consumePathAccesses(sessionKey);
+      const toolResultCaptureStats = takeToolResultCaptureStats(sessionKey);
+      const persistedFailureEventsFromQueue = signatureEvents.filter(
+        (evt) => evt.captureSource === "tool_result_persist" && evt.outcome === "failure",
+      ).length;
+      const persistedFailureEventsCaptured = Math.max(
+        toolResultCaptureStats.persistedFailureEvents,
+        persistedFailureEventsFromQueue,
+      );
+      const persistedFailureCoverageGap = Math.max(0, toolResultCaptureStats.persistedFailures - persistedFailureEventsCaptured);
+      pendingToolIntentsBySession.delete(sessionKey);
+      processedToolResultCallIdsBySession.delete(sessionKey);
+      processedToolResultFingerprintsBySession.delete(sessionKey);
+      activePolicyBySession.delete(sessionKey);
+      const tuneContext = policyTuneContextBySession.get(sessionKey);
+      const explicitRemember = Boolean(explicitRememberBySession.get(sessionKey));
+      explicitRememberBySession.delete(sessionKey);
+
+      const prompt = lastPromptBySession.get(sessionKey) ?? "";
+      lastPromptBySession.delete(sessionKey);
+
+      const draft = runLogEnabled ? runLogDraftBySession.get(sessionKey) : undefined;
+
+      const wroteScratchSet = new Set<string>(wroteScratch ? Array.from(wroteScratch) : []);
+      const dirtyForIndex = new Set<string>(Array.from(wroteScratchSet));
+      const promotions: Array<{ from: string; to: string; archivedTo?: string; mode: "reinforced" | "immediate" }> = [];
+      const gcArchived: Array<{ from: string; to: string }> = [];
+      let autoCaptureCandidatesCount = 0;
+      const autoCaptureCreated: string[] = [];
+      const ingestionEnabled =
+        typeof rawCfg.ingestionEnabled === "boolean" ? rawCfg.ingestionEnabled : DEFAULT_INGESTION_ENABLED;
+      const autoTuneEnabled =
+        typeof rawCfg.autoTuneEnabled === "boolean" ? rawCfg.autoTuneEnabled : DEFAULT_AUTOTUNE_ENABLED;
+      const hebbianEnabled =
+        typeof rawCfg.hebbianEnabled === "boolean" ? rawCfg.hebbianEnabled : DEFAULT_HEBBIAN_ENABLED;
+      const structuralEnabled =
+        typeof rawCfg.structuralEnabled === "boolean" ? rawCfg.structuralEnabled : DEFAULT_STRUCTURAL_ENABLED;
+      const continuityEnabled =
+        typeof rawCfg.continuityEnabled === "boolean" ? rawCfg.continuityEnabled : DEFAULT_CONTINUITY_ENABLED;
+      let errorLearningSummary = {
+        eventsCount: 0,
+        touchedCount: 0,
+        suggestCount: 0,
+        preflightCount: 0,
+        enforceCount: 0,
+        promoteCount: 0,
+        demoteCount: 0,
+        holdCount: 0,
+        capturedBeforeToolCallCount: 0,
+        capturedAfterToolCallCount: 0,
+        capturedToolResultPersistCount: 0,
+        capturedUnknownCount: 0,
+        transitionRate: 0,
+        demotionLagMsAvg: null as number | null,
+        flapRate: 0,
+        flapCount: 0,
+        directionalTransitionCount: 0,
+      };
+      let ingestionSummary = defaultIngestionSummary(ingestionEnabled);
+      let hebbianSummary: HebbianUpdateSummary = {
+        enabled: hebbianEnabled,
+        accessCount: pathAccesses.length,
+        uniquePaths: 0,
+        pairsReinforced: 0,
+        nodeCount: 0,
+        edgeCount: 0,
+      };
+      let structuralSummary: StructuralUpdateSummary = {
+        enabled: structuralEnabled,
+        accessCount: pathAccesses.length,
+        uniquePaths: 0,
+        parsedFiles: 0,
+        edgesReinforced: 0,
+        nodeCount: 0,
+        edgeCount: 0,
+        treeSitterUsed: false,
+        treeSitterAvailable: false,
+      };
+      const baselineThresholds = resolveSignatureThresholds(rawCfg);
+      const autoTuneCreditContract = resolveAutoTuneCreditContract(rawCfg);
+      let policyTunerSummary = defaultPolicyTunerSummary(
+        autoTuneEnabled,
+        baselineThresholds,
+        tuneContext?.stage ?? "shadow",
+        tuneContext?.variant ?? "control",
+        autoTuneCreditContract,
+      );
+      let continuitySummary: SessionContinuitySummary = {
+        enabled: continuityEnabled,
+        canonicalSessionKey: continuityCanonicalSessionKey,
+        injectedLineCount: draft?.continuity?.injectedLineCount ?? 0,
+        runCount: draft?.continuity?.runCount ?? 0,
+        episodeRefsCount: 0,
+        transitionRefsCount: 0,
+        episodeIdsCount: 0,
+        transitionIdsCount: 0,
+      };
+
+      if (errorLearningEnabled) {
+        try {
+          const signatureState = await loadSignatureState(workspaceDir);
+          const counts = countPolicyLevels(signatureState.entries);
+          errorLearningSummary.suggestCount = counts.suggestCount;
+          errorLearningSummary.preflightCount = counts.preflightCount;
+          errorLearningSummary.enforceCount = counts.enforceCount;
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] error learning summary load failed: ${String(err)}`);
+        }
+      }
+
+      const autoCaptureEnabled =
+        typeof rawCfg.autoCaptureEnabled === "boolean" ? rawCfg.autoCaptureEnabled : DEFAULT_AUTOCAPTURE_ENABLED;
+      const autoCaptureMaxPerRun = clampInt(rawCfg.autoCaptureMaxPerRun, 0, 10, DEFAULT_AUTOCAPTURE_MAX_PER_RUN);
+      const autoCaptureTtlDays = clampInt(rawCfg.autoCaptureTtlDays, 1, 365, DEFAULT_AUTOCAPTURE_TTL_DAYS);
+      const autoCaptureMaxPromptChars = clampInt(
+        rawCfg.autoCaptureMaxPromptChars,
+        200,
+        20000,
+        DEFAULT_AUTOCAPTURE_MAX_PROMPT_CHARS,
+      );
+
+      if (autoCaptureEnabled && autoCaptureMaxPerRun > 0 && prompt && !isMaintenancePromptForCapture(prompt)) {
+        try {
+          const caps = extractAutoCaptureCandidates(prompt, {
+            maxPromptChars: autoCaptureMaxPromptChars,
+            explicitRemember,
+            ttlDays: autoCaptureTtlDays,
+          }).slice(0, autoCaptureMaxPerRun);
+
+          autoCaptureCandidatesCount = caps.length;
+
+          for (const cap of caps) {
+            const rel = await upsertAutoCaptureScratchNode(workspaceDir, cap);
+            if (rel) {
+              wroteScratchSet.add(rel);
+              dirtyForIndex.add(rel);
+              autoCaptureCreated.push(rel);
+            }
+          }
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] auto-capture failed: ${String(err)}`);
+        }
+      }
+
+      const hasToolResultCaptureStats =
+        toolResultCaptureStats.matchedIntents > 0 ||
+        toolResultCaptureStats.unmatchedResults > 0 ||
+        toolResultCaptureStats.dedupeSkipped > 0 ||
+        toolResultCaptureStats.persistedResults > 0 ||
+        toolResultCaptureStats.persistedFailures > 0 ||
+        toolResultCaptureStats.persistedFailureEvents > 0;
+
+      if (
+        (!accessed || accessed.size === 0) &&
+        wroteScratchSet.size === 0 &&
+        gcIntervalMinutes <= 0 &&
+        signatureEvents.length === 0 &&
+        policyTransitions.length === 0 &&
+        !hasToolResultCaptureStats &&
+        !ingestionEnabled &&
+        (!hebbianEnabled || pathAccesses.length === 0) &&
+        (!structuralEnabled || pathAccesses.length === 0) &&
+        !autoTuneEnabled
+      ) {
+        runLogDraftBySession.delete(sessionKey);
+        pendingPathAccessBySession.delete(sessionKey);
+        policyThresholdsBySession.delete(sessionKey);
+        policyTuneContextBySession.delete(sessionKey);
+        continuityCanonicalBySession.delete(sessionKey);
+        return;
+      }
+
+      const state = await loadHitsState(workspaceDir);
+
+      const shouldPromoteImmediately = async (scratchRelPath: string) => {
+        if (explicitRemember) {
+          return true;
+        }
+        const abs = toAbsPath(workspaceDir, scratchRelPath);
+        try {
+          const text = await fs.readFile(abs, "utf8");
+          return /^promote_hint:\s*true\s*$/im.test(text);
+        } catch {
+          return false;
+        }
+      };
+
+      const touchedAt = nowIso();
+      for (const scratchRelPath of accessed ? Array.from(accessed) : []) {
+        if (!scratchRelPath.startsWith("brain/scratch/") || isExcludedRecallPath(scratchRelPath)) {
+          continue;
+        }
+        const existing = state.entries[scratchRelPath];
+        const nextHits = (existing?.hits ?? 0) + 1;
+        state.entries[scratchRelPath] = {
+          hits: nextHits,
+          firstAccessedAt: existing?.firstAccessedAt ?? touchedAt,
+          lastAccessedAt: touchedAt,
+          promotedAt: existing?.promotedAt,
+          promotedTo: existing?.promotedTo,
+          archivedAt: existing?.archivedAt,
+          archivedTo: existing?.archivedTo,
+        };
+
+        if (!existing?.promotedAt && !existing?.archivedAt && nextHits >= promoteAfterHits) {
+          try {
+            const promoted = await promoteScratch(workspaceDir, scratchRelPath);
+            if (promoted?.promotedTo) {
+              state.entries[scratchRelPath] = {
+                ...state.entries[scratchRelPath],
+                promotedAt: nowIso(),
+                promotedTo: promoted.promotedTo,
+                archivedAt: promoted.archivedTo ? nowIso() : state.entries[scratchRelPath]?.archivedAt,
+                archivedTo: promoted.archivedTo ?? state.entries[scratchRelPath]?.archivedTo,
+              };
+              promotions.push({ from: scratchRelPath, to: promoted.promotedTo, archivedTo: promoted.archivedTo, mode: "reinforced" });
+              dirtyForIndex.add(scratchRelPath);
+              dirtyForIndex.add(promoted.promotedTo);
+              if (promoted.archivedTo) {
+                dirtyForIndex.add(promoted.archivedTo);
+              }
+            }
+          } catch (err) {
+            api.logger?.debug?.(`[brain-autorecall] promote failed for ${scratchRelPath}: ${String(err)}`);
+          }
+        }
+      }
+
+      // Immediate promotion path for explicit remembers / promote_hint scratch writes.
+      for (const scratchRelPath of Array.from(wroteScratchSet)) {
+        if (!scratchRelPath.startsWith("brain/scratch/") || isExcludedRecallPath(scratchRelPath)) {
+          continue;
+        }
+        const existing = state.entries[scratchRelPath];
+        if (existing?.promotedAt || existing?.archivedAt) {
+          continue;
+        }
+        let shouldPromote = false;
+        try {
+          shouldPromote = await shouldPromoteImmediately(scratchRelPath);
+        } catch {
+          shouldPromote = explicitRemember;
+        }
+        if (!shouldPromote) {
+          continue;
+        }
+        try {
+          const promoted = await promoteScratch(workspaceDir, scratchRelPath);
+          if (promoted?.promotedTo) {
+            state.entries[scratchRelPath] = {
+              hits: Math.max(existing?.hits ?? 0, promoteAfterHits),
+              firstAccessedAt: existing?.firstAccessedAt ?? touchedAt,
+              lastAccessedAt: touchedAt,
+              promotedAt: nowIso(),
+              promotedTo: promoted.promotedTo,
+              archivedAt: promoted.archivedTo ? nowIso() : existing?.archivedAt,
+              archivedTo: promoted.archivedTo ?? existing?.archivedTo,
+            };
+            promotions.push({ from: scratchRelPath, to: promoted.promotedTo, archivedTo: promoted.archivedTo, mode: "immediate" });
+            dirtyForIndex.add(scratchRelPath);
+            dirtyForIndex.add(promoted.promotedTo);
+            if (promoted.archivedTo) {
+              dirtyForIndex.add(promoted.archivedTo);
+            }
+          }
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] immediate promote failed for ${scratchRelPath}: ${String(err)}`);
+        }
+      }
+
+      const lastGcAt = state.gc?.lastRunAt ? Date.parse(state.gc.lastRunAt) : 0;
+      const shouldGc = !Number.isFinite(lastGcAt) || Date.now() - lastGcAt > gcIntervalMinutes * 60_000;
+      if (shouldGc) {
+        try {
+          const gcChanged = await gcScratch(workspaceDir, state);
+          for (const m of gcChanged) {
+            if (!m) {
+              continue;
+            }
+            dirtyForIndex.add(m.from);
+            dirtyForIndex.add(m.to);
+            gcArchived.push(m);
+          }
+          state.gc = { lastRunAt: nowIso() };
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] scratch GC failed: ${String(err)}`);
+        }
+      }
+
+      await writeHitsState(workspaceDir, state);
+
+      if (errorLearningEnabled) {
+        const touched = new Set(signatureEvents.map((e) => e.signature));
+        errorLearningSummary.eventsCount = signatureEvents.length;
+        errorLearningSummary.touchedCount = touched.size;
+        for (const evt of signatureEvents) {
+          if (evt.captureSource === "before_tool_call") {
+            errorLearningSummary.capturedBeforeToolCallCount += 1;
+          } else if (evt.captureSource === "after_tool_call") {
+            errorLearningSummary.capturedAfterToolCallCount += 1;
+          } else if (evt.captureSource === "tool_result_persist") {
+            errorLearningSummary.capturedToolResultPersistCount += 1;
+          } else {
+            errorLearningSummary.capturedUnknownCount += 1;
+          }
+        }
+        for (const tr of policyTransitions) {
+          if (tr.kind === "promote") {
+            errorLearningSummary.promoteCount += 1;
+          } else if (tr.kind === "demote") {
+            errorLearningSummary.demoteCount += 1;
+          } else if (tr.kind === "hold") {
+            errorLearningSummary.holdCount += 1;
+          }
+        }
+
+        const directionalBySignature = new Map<string, PolicyTransitionKind>();
+        const demotionLagsMs: number[] = [];
+        for (const tr of policyTransitions) {
+          if (tr.kind === "demote") {
+            const lagMs = typeof tr.lagMsSincePromote === "number" ? tr.lagMsSincePromote : Number.NaN;
+            if (Number.isFinite(lagMs) && lagMs >= 0) {
+              demotionLagsMs.push(Math.trunc(lagMs));
+            }
+          }
+
+          if (tr.kind !== "promote" && tr.kind !== "demote") {
+            continue;
+          }
+
+          errorLearningSummary.directionalTransitionCount += 1;
+          const prevDirection = directionalBySignature.get(tr.signature);
+          if (prevDirection && prevDirection !== tr.kind) {
+            errorLearningSummary.flapCount += 1;
+          }
+          directionalBySignature.set(tr.signature, tr.kind);
+        }
+
+        errorLearningSummary.transitionRate =
+          signatureEvents.length > 0 ? Number((policyTransitions.length / signatureEvents.length).toFixed(4)) : 0;
+        errorLearningSummary.flapRate =
+          errorLearningSummary.directionalTransitionCount > 0
+            ? Number((errorLearningSummary.flapCount / errorLearningSummary.directionalTransitionCount).toFixed(4))
+            : 0;
+        errorLearningSummary.demotionLagMsAvg =
+          demotionLagsMs.length > 0
+            ? Math.trunc(demotionLagsMs.reduce((sum, value) => sum + value, 0) / demotionLagsMs.length)
+            : null;
+      }
+
+      hebbianSummary = await updateHebbianGraphFromAccesses({
+        workspaceDir,
+        rawCfg,
+        accesses: pathAccesses,
+        logger: api.logger,
+      });
+
+      structuralSummary = await updateStructuralGraphFromAccesses({
+        workspaceDir,
+        rawCfg,
+        accesses: pathAccesses,
+        logger: api.logger,
+      });
+
+      ingestionSummary = await runPhase7Ingestion(workspaceDir, rawCfg, dirtyForIndex, api.logger, {
+        sessionKey,
+        signatures: signatureEvents.map((evt) => evt.signature),
+      });
+
+      policyTunerSummary = await runPhase8PolicyTuner({
+        workspaceDir,
+        rawCfg,
+        sessionKey,
+        prompt,
+        signatureEvents,
+        unmatchedResults: toolResultCaptureStats.unmatchedResults,
+        flapRate: errorLearningSummary.flapRate,
+        transitionRate: errorLearningSummary.transitionRate,
+        logger: api.logger,
+      });
+
+      if (continuityEnabled) {
+        const continuityWindowRuns = clampInt(rawCfg.continuityWindowRuns, 2, 60, DEFAULT_CONTINUITY_WINDOW_RUNS);
+        const continuityPathMax = clampInt(rawCfg.continuityPathMax, 4, 80, DEFAULT_CONTINUITY_PATH_MAX);
+        const continuitySignatureMax = clampInt(
+          rawCfg.continuitySignatureMax,
+          0,
+          24,
+          DEFAULT_CONTINUITY_SIGNATURE_MAX,
+        );
+        const continuityFreshHalfLifeDays = clampInt(
+          rawCfg.continuityFreshHalfLifeDays,
+          1,
+          60,
+          DEFAULT_CONTINUITY_FRESH_HALFLIFE_DAYS,
+        );
+        const continuityEpisodeMax = clampInt(rawCfg.continuityEpisodeMax, 0, 24, DEFAULT_CONTINUITY_EPISODE_MAX);
+        const continuityTransitionMax = clampInt(
+          rawCfg.continuityTransitionMax,
+          0,
+          24,
+          DEFAULT_CONTINUITY_TRANSITION_MAX,
+        );
+        const continuitySessionTtlDays = clampInt(
+          rawCfg.continuitySessionTtlDays,
+          7,
+          365,
+          DEFAULT_CONTINUITY_SESSION_TTL_DAYS,
+        );
+        const promptPreview = normalizeContinuityPromptPreview(previewPromptForLog(prompt));
+        const touchedPaths = compactUniqueTail(
+          [
+            ...pathAccesses.map((p) => p.path),
+            ...Array.from(wroteScratchSet),
+            ...promotions.map((p) => p.to),
+            ...promotions.map((p) => p.from),
+          ],
+          continuityPathMax,
+        );
+        const injectedPaths = compactUniqueTail(draft?.recall?.injectedPaths ?? [], continuityPathMax);
+        const signatures = compactUniqueTail(
+          signatureEvents.map((evt) => evt.signature),
+          continuitySignatureMax,
+        );
+        const episodeRefs = compactUniqueTail(
+          signatureEvents
+            .map((evt) => continuityEpisodeRef(evt))
+            .filter((x) => typeof x === "string" && x.length > 0),
+          continuityEpisodeMax,
+        );
+        const transitionRefs = compactUniqueTail(
+          policyTransitions
+            .map((tr) => continuityTransitionRef(tr))
+            .filter((x) => typeof x === "string" && x.length > 0),
+          continuityTransitionMax,
+        );
+        const episodeIds = compactUniqueTail(
+          Array.isArray(ingestionSummary.linkedEpisodeIds) ? ingestionSummary.linkedEpisodeIds : [],
+          continuityEpisodeMax,
+        );
+        const transitionIds = compactUniqueTail(
+          policyTransitions
+            .map((tr) => (typeof tr?.id === "string" && tr.id.trim() ? tr.id : policyTransitionStableId(tr)))
+            .filter((x) => typeof x === "string" && x.length > 0),
+          continuityTransitionMax,
+        );
+        try {
+          continuitySummary = await withBrainStateLock(workspaceDir, async () => {
+            const continuityState = await loadSessionContinuityState(workspaceDir);
+            const prev = continuityState.sessions[continuityCanonicalSessionKey];
+            const updatedAt = nowIso();
+            const next: SessionContinuityEntry = {
+              canonicalSessionKey: continuityCanonicalSessionKey,
+              updatedAt,
+              lastSeenAt: updatedAt,
+              runCount: Math.max(0, prev?.runCount ?? 0) + 1,
+              recentPromptPreviews: compactUniqueTail(
+                [...(prev?.recentPromptPreviews ?? []), promptPreview],
+                continuityWindowRuns,
+              ),
+              recentInjectedPaths: compactUniqueTail(
+                [...(prev?.recentInjectedPaths ?? []), ...injectedPaths],
+                continuityPathMax,
+              ),
+              recentTouchedPaths: compactUniqueTail(
+                [...(prev?.recentTouchedPaths ?? []), ...touchedPaths],
+                continuityPathMax,
+              ),
+              recentSignatures: compactUniqueTail(
+                [...(prev?.recentSignatures ?? []), ...signatures],
+                continuitySignatureMax,
+              ),
+              recentEpisodeRefs: compactUniqueTail(
+                [...(prev?.recentEpisodeRefs ?? []), ...episodeRefs],
+                continuityEpisodeMax,
+              ),
+              recentTransitionRefs: compactUniqueTail(
+                [...(prev?.recentTransitionRefs ?? []), ...transitionRefs],
+                continuityTransitionMax,
+              ),
+              recentEpisodeIds: compactUniqueTail(
+                [...(prev?.recentEpisodeIds ?? []), ...episodeIds],
+                continuityEpisodeMax,
+              ),
+              recentTransitionIds: compactUniqueTail(
+                [...(prev?.recentTransitionIds ?? []), ...transitionIds],
+                continuityTransitionMax,
+              ),
+              promptStats: mergeContinuityStats({
+                prevStats: prev?.promptStats,
+                fallbackValues: prev?.recentPromptPreviews ?? [],
+                appendedValues: [promptPreview],
+                at: updatedAt,
+                max: continuityWindowRuns,
+                maxChars: 160,
+                halfLifeDays: continuityFreshHalfLifeDays,
+              }),
+              touchedPathStats: mergeContinuityStats({
+                prevStats: prev?.touchedPathStats,
+                fallbackValues: prev?.recentTouchedPaths ?? [],
+                appendedValues: touchedPaths,
+                at: updatedAt,
+                max: continuityPathMax,
+                maxChars: 180,
+                halfLifeDays: continuityFreshHalfLifeDays,
+              }),
+              injectedPathStats: mergeContinuityStats({
+                prevStats: prev?.injectedPathStats,
+                fallbackValues: prev?.recentInjectedPaths ?? [],
+                appendedValues: injectedPaths,
+                at: updatedAt,
+                max: continuityPathMax,
+                maxChars: 180,
+                halfLifeDays: continuityFreshHalfLifeDays,
+              }),
+              signatureStats: mergeContinuityStats({
+                prevStats: prev?.signatureStats,
+                fallbackValues: prev?.recentSignatures ?? [],
+                appendedValues: signatures,
+                at: updatedAt,
+                max: continuitySignatureMax,
+                maxChars: 180,
+                halfLifeDays: continuityFreshHalfLifeDays,
+              }),
+              lastTuneStage: policyTunerSummary.stageAfter,
+              lastTuneVariant: policyTunerSummary.variant,
+            };
+            continuityState.sessions[continuityCanonicalSessionKey] = next;
+
+            const ttlCutoffMs = Date.now() - continuitySessionTtlDays * 24 * 60 * 60 * 1000;
+            for (const [key, value] of Object.entries(continuityState.sessions)) {
+              if (!value || typeof value !== "object") {
+                delete continuityState.sessions[key];
+                continue;
+              }
+              const lastSeenMs = Date.parse(value.lastSeenAt || "");
+              if (Number.isFinite(lastSeenMs) && lastSeenMs < ttlCutoffMs) {
+                delete continuityState.sessions[key];
+              }
+            }
+
+            const all = Object.values(continuityState.sessions).sort((a, b) => {
+              return Date.parse(b.lastSeenAt || "") - Date.parse(a.lastSeenAt || "");
+            });
+            for (const stale of all.slice(120)) {
+              delete continuityState.sessions[stale.canonicalSessionKey];
+            }
+
+            await writeSessionContinuityState(workspaceDir, continuityState);
+            return {
+              enabled: true,
+              canonicalSessionKey: continuityCanonicalSessionKey,
+              injectedLineCount: draft?.continuity?.injectedLineCount ?? 0,
+              runCount: next.runCount,
+              episodeRefsCount: next.recentEpisodeRefs.length,
+              transitionRefsCount: next.recentTransitionRefs.length,
+              episodeIdsCount: next.recentEpisodeIds.length,
+              transitionIdsCount: next.recentTransitionIds.length,
+            };
+          });
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] continuity update failed: ${String(err)}`);
+        }
+      }
+
+      // Make index updates cheap: only the next run applies these deltas.
+      for (const p of dirtyForIndex) {
+        const rel = coerceBrainRelPath(p);
+        if (rel.startsWith("brain/")) {
+          pendingIndexDirtyGlobal.add(rel);
+        }
+      }
+
+      // Persist one run-level log entry.
+      if (runLogEnabled) {
+        const accessedList = accessed ? Array.from(accessed) : [];
+        const wroteScratchList = Array.from(wroteScratchSet);
+        const sqliteShadowParity = sqliteShadowParityByWorkspace.get(workspaceDir) ?? defaultSqliteShadowParityState();
+        const entry = {
+          at: nowIso(),
+          sessionKey,
+          promptHash: draft?.promptHash ?? hashPromptForLog(prompt),
+          promptPreview: draft?.promptPreview ?? previewPromptForLog(prompt),
+          provider: draft?.provider,
+          wantsDepth: draft?.wantsDepth,
+          config: draft?.config,
+          index: draft?.index,
+          recall: draft?.recall,
+          actions: {
+            explicitRemember,
+            accessedScratchCount: accessedList.length,
+            accessedScratch: accessedList.slice(0, 25),
+            wroteScratchCount: wroteScratchList.length,
+            wroteScratch: wroteScratchList.slice(0, 25),
+            autoCaptureEnabled,
+            autoCaptureCandidatesCount,
+            autoCaptureCreatedCount: autoCaptureCreated.length,
+            autoCaptureCreated: autoCaptureCreated.slice(0, 25),
+            promotionsCount: promotions.length,
+            promotions: promotions.slice(0, 25),
+            gcArchivedCount: gcArchived.length,
+            gcArchived: gcArchived.slice(0, 25),
+            hebbianEnabled: hebbianSummary.enabled,
+            hebbianAccessCount: hebbianSummary.accessCount,
+            hebbianUniquePathsCount: hebbianSummary.uniquePaths,
+            hebbianPairsReinforcedCount: hebbianSummary.pairsReinforced,
+            hebbianNodeCount: hebbianSummary.nodeCount,
+            hebbianEdgeCount: hebbianSummary.edgeCount,
+            structuralEnabled: structuralSummary.enabled,
+            structuralAccessCount: structuralSummary.accessCount,
+            structuralUniquePathsCount: structuralSummary.uniquePaths,
+            structuralParsedFilesCount: structuralSummary.parsedFiles,
+            structuralEdgesReinforcedCount: structuralSummary.edgesReinforced,
+            structuralNodeCount: structuralSummary.nodeCount,
+            structuralEdgeCount: structuralSummary.edgeCount,
+            structuralTreeSitterAvailable: structuralSummary.treeSitterAvailable,
+            structuralTreeSitterUsed: structuralSummary.treeSitterUsed,
+            structuralGraphSeedCount: draft?.recall?.structuralGraphSeedCount ?? 0,
+            structuralQuerySeedCount: draft?.recall?.structuralQuerySeedCount ?? 0,
+            structuralSeedCount: draft?.recall?.structuralSeedCount ?? 0,
+            structuralCandidateCount: draft?.recall?.structuralCandidateCount ?? 0,
+            structuralOutgoingHopCount: draft?.recall?.structuralOutgoingHopCount ?? 0,
+            structuralIncomingHopCount: draft?.recall?.structuralIncomingHopCount ?? 0,
+            structuralDroppedAsSeedCount: draft?.recall?.structuralDroppedAsSeedCount ?? 0,
+            structuralDroppedMissingCount: draft?.recall?.structuralDroppedMissingCount ?? 0,
+            structuralHubTopKRatio: draft?.recall?.structuralHubTopKRatio ?? 0,
+            structuralHubTop3Hits: draft?.recall?.structuralHubTop3Hits ?? 0,
+            structuralHubPenaltyAppliedAvg: draft?.recall?.structuralHubPenaltyAppliedAvg ?? 0,
+            structuralHubDominanceThreshold:
+              draft?.recall?.structuralHubDominanceThreshold ?? DEFAULT_STRUCTURAL_HUB_DOMINANCE_DEGREE_THRESHOLD,
+            structuralHubDegreeMedian: draft?.recall?.structuralHubDegreeMedian ?? 1,
+            structuralHubGamma: draft?.recall?.structuralHubGamma ?? DEFAULT_STRUCTURAL_HUB_GAMMA,
+            structuralHubPenaltyMin: draft?.recall?.structuralHubPenaltyMin ?? DEFAULT_STRUCTURAL_HUB_PENALTY_MIN,
+            structuralShortHalfLifeDays: draft?.recall?.structuralShortHalfLifeDays ?? DEFAULT_STRUCTURAL_SHORT_DECAY_HALFLIFE_DAYS,
+            structuralLongHalfLifeDays: draft?.recall?.structuralLongHalfLifeDays ?? DEFAULT_STRUCTURAL_LONG_DECAY_HALFLIFE_DAYS,
+            structuralDecayBlendLongWeight:
+              draft?.recall?.structuralDecayBlendLongWeight ?? DEFAULT_STRUCTURAL_DECAY_BLEND_LONG_WEIGHT,
+            structuralZeroReason: draft?.recall?.structuralZeroReason ?? "unknown",
+            structuralReadMode: draft?.recall?.structuralReadMode ?? "unknown",
+            structuralReadFallbackReason: draft?.recall?.structuralReadFallbackReason,
+            structuralReadCanarySelected: draft?.recall?.structuralReadCanarySelected ?? false,
+            structuralReadForceFallback: draft?.recall?.structuralReadForceFallback ?? false,
+            structuralReadCanaryPercent: draft?.recall?.structuralReadCanaryPercent ?? 0,
+            structuralReadCanaryBucket: draft?.recall?.structuralReadCanaryBucket ?? -1,
+            structuralReadFallbackMinOverlap: draft?.recall?.structuralReadFallbackMinOverlap ?? DEFAULT_SQLITE_READ_FALLBACK_MIN_OVERLAP,
+            structuralReadFallbackMaxRankDrift:
+              draft?.recall?.structuralReadFallbackMaxRankDrift ?? DEFAULT_SQLITE_READ_FALLBACK_MAX_RANK_DRIFT,
+            structuralReadFallbackMaxMissingCritical:
+              draft?.recall?.structuralReadFallbackMaxMissingCritical ?? DEFAULT_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL,
+            structuralJsonExpandMs: draft?.recall?.structuralJsonExpandMs ?? 0,
+            structuralSqliteExpandMs: draft?.recall?.structuralSqliteExpandMs ?? 0,
+            structuralSqliteShadowCompared: draft?.recall?.structuralSqliteShadowCompared ?? false,
+            structuralSqliteShadowTopK: draft?.recall?.structuralSqliteShadowTopK ?? 0,
+            structuralSqliteShadowOverlap: draft?.recall?.structuralSqliteShadowOverlap ?? 0,
+            structuralSqliteShadowRankDrift: draft?.recall?.structuralSqliteShadowRankDrift ?? 0,
+            structuralSqliteShadowMissingCriticalCount: draft?.recall?.structuralSqliteShadowMissingCriticalCount ?? 0,
+            structuralSqliteShadowJsonCount: draft?.recall?.structuralSqliteShadowJsonCount ?? 0,
+            structuralSqliteShadowSqliteCount: draft?.recall?.structuralSqliteShadowSqliteCount ?? 0,
+            structuralSqliteShadowError: draft?.recall?.structuralSqliteShadowError,
+            structuralSqliteShadowOverlapPass:
+              draft?.recall?.structuralSqliteShadowCompared === true
+                ? (draft?.recall?.structuralSqliteShadowOverlap ?? 0) >=
+                    (draft?.recall?.structuralReadFallbackMinOverlap ?? DEFAULT_SQLITE_READ_FALLBACK_MIN_OVERLAP)
+                : null,
+            structuralSqliteShadowRankDriftPass:
+              draft?.recall?.structuralSqliteShadowCompared === true
+                ? (draft?.recall?.structuralSqliteShadowRankDrift ?? 999) <=
+                    (draft?.recall?.structuralReadFallbackMaxRankDrift ?? DEFAULT_SQLITE_READ_FALLBACK_MAX_RANK_DRIFT)
+                : null,
+            structuralSqliteShadowMissingCriticalPass:
+              draft?.recall?.structuralSqliteShadowCompared === true
+                ? (draft?.recall?.structuralSqliteShadowMissingCriticalCount ?? 999) <=
+                    (draft?.recall?.structuralReadFallbackMaxMissingCritical ?? DEFAULT_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL)
+                : null,
+            sqliteShadowDbRelPath: sqliteShadowParity.dbRelPath,
+            sqliteShadowAvailable: sqliteShadowParity.sqliteAvailable,
+            sqliteShadowStructuralAttempted: sqliteShadowParity.structural.attempted,
+            sqliteShadowStructuralSynced: sqliteShadowParity.structural.synced,
+            sqliteShadowStructuralParity: sqliteShadowParity.structural.parity,
+            sqliteShadowStructuralJsonNodeCount: sqliteShadowParity.structural.jsonPrimaryCount,
+            sqliteShadowStructuralSqliteNodeCount: sqliteShadowParity.structural.sqlitePrimaryCount,
+            sqliteShadowStructuralJsonEdgeCount: sqliteShadowParity.structural.jsonSecondaryCount,
+            sqliteShadowStructuralSqliteEdgeCount: sqliteShadowParity.structural.sqliteSecondaryCount,
+            sqliteShadowStructuralError: sqliteShadowParity.structural.error,
+            sqliteShadowContinuityAttempted: sqliteShadowParity.continuity.attempted,
+            sqliteShadowContinuitySynced: sqliteShadowParity.continuity.synced,
+            sqliteShadowContinuityParity: sqliteShadowParity.continuity.parity,
+            sqliteShadowContinuityJsonSessionCount: sqliteShadowParity.continuity.jsonPrimaryCount,
+            sqliteShadowContinuitySqliteSessionCount: sqliteShadowParity.continuity.sqlitePrimaryCount,
+            sqliteShadowContinuityJsonStatCount: sqliteShadowParity.continuity.jsonSecondaryCount,
+            sqliteShadowContinuitySqliteStatCount: sqliteShadowParity.continuity.sqliteSecondaryCount,
+            sqliteShadowContinuityError: sqliteShadowParity.continuity.error,
+            ingestionEnabled: ingestionSummary.enabled,
+            ingestionMapProcessedCount: ingestionSummary.mapProcessed,
+            ingestionMapBacklogCount: ingestionSummary.mapBacklog,
+            ingestionMapBudgetHit: ingestionSummary.mapBudgetHit,
+            ingestionLinkedEpisodeIdsCount: ingestionSummary.linkedEpisodeIds.length,
+            ingestionLinkedEpisodeIds: ingestionSummary.linkedEpisodeIds.slice(0, 12),
+            ingestionReduceProcessedCount: ingestionSummary.reduceProcessed,
+            ingestionReduceProducedCount: ingestionSummary.reduceProduced,
+            ingestionReduceDedupedCount: ingestionSummary.reduceDeduped,
+            ingestionReduceBacklogCount: ingestionSummary.reduceBacklog,
+            ingestionReduceBudgetHit: ingestionSummary.reduceBudgetHit,
+            ingestionPromotionScannedCount: ingestionSummary.promoteScanned,
+            ingestionPromotedCount: ingestionSummary.promoted,
+            ingestionPromotionSkippedLowConfidenceCount: ingestionSummary.promoteSkippedLowConfidence,
+            ingestionPromotionSkippedDuplicateCount: ingestionSummary.promoteSkippedDuplicate,
+            ingestionPromotionBacklogCount: ingestionSummary.promoteBacklog,
+            ingestionPromotionBudgetHit: ingestionSummary.promoteBudgetHit,
+            autoTuneEnabled: policyTunerSummary.enabled,
+            autoTuneStageBefore: policyTunerSummary.stageBefore,
+            autoTuneStageAfter: policyTunerSummary.stageAfter,
+            autoTuneVariant: policyTunerSummary.variant,
+            autoTuneDecision: policyTunerSummary.decision,
+            autoTuneRollbackTriggered: policyTunerSummary.rollbackTriggered,
+            autoTuneRollbackCooldownUntil: policyTunerSummary.cooldownUntil,
+            autoTuneBaselineThresholds: policyTunerSummary.baselineThresholds,
+            autoTuneAppliedThresholds: policyTunerSummary.appliedThresholds,
+            autoTuneCandidateThresholds: policyTunerSummary.candidateThresholds,
+            autoTuneActiveThresholds: policyTunerSummary.activeThresholds,
+            autoTuneRecommendation: policyTunerSummary.recommendation,
+            autoTuneWindowRuns: policyTunerSummary.windowRuns,
+            autoTuneCanaryRuns: policyTunerSummary.canaryRuns,
+            autoTuneControlRuns: policyTunerSummary.controlRuns,
+            autoTuneCreditContractVersion: policyTunerSummary.creditContractVersion,
+            autoTuneCreditContract: policyTunerSummary.creditContract,
+            autoTuneShadowCreditRuns: policyTunerSummary.shadowCreditRuns,
+            autoTuneShadowSuccessCreditWindow: policyTunerSummary.shadowSuccessCreditWindow,
+            autoTuneShadowInhibitoryCreditWindow: policyTunerSummary.shadowInhibitoryCreditWindow,
+            autoTuneShadowNetCreditWindow: policyTunerSummary.shadowNetCreditWindow,
+            autoTuneCanarySuccessCreditWindow: policyTunerSummary.canarySuccessCreditWindow,
+            autoTuneCanaryInhibitoryCreditWindow: policyTunerSummary.canaryInhibitoryCreditWindow,
+            autoTuneCanaryNetCreditWindow: policyTunerSummary.canaryNetCreditWindow,
+            autoTuneControlSuccessCreditWindow: policyTunerSummary.controlSuccessCreditWindow,
+            autoTuneControlInhibitoryCreditWindow: policyTunerSummary.controlInhibitoryCreditWindow,
+            autoTuneControlNetCreditWindow: policyTunerSummary.controlNetCreditWindow,
+            autoTuneKpiRecurrenceRate: policyTunerSummary.recurrenceRate,
+            autoTuneKpiPreventedRepeatRatio: policyTunerSummary.preventedRepeatRatio,
+            autoTuneKpiInterventionPrecision: policyTunerSummary.interventionPrecision,
+            autoTuneKpiTokenSavingsEstimate: policyTunerSummary.tokenSavingsEstimate,
+            autoTuneNegativeEventsThisRun: policyTunerSummary.negativeEventsThisRun,
+            autoTuneBlockedEventsThisRun: policyTunerSummary.blockedEventsThisRun,
+            autoTuneFailureEventsThisRun: policyTunerSummary.failureEventsThisRun,
+            autoTuneSuccessEventsThisRun: policyTunerSummary.successEventsThisRun,
+            autoTuneSuccessCreditThisRun: policyTunerSummary.successCreditThisRun,
+            autoTuneInhibitoryCreditThisRun: policyTunerSummary.inhibitoryCreditThisRun,
+            autoTuneNetCreditThisRun: policyTunerSummary.netCreditThisRun,
+            autoTuneUnmatchedResultsThisRun: policyTunerSummary.unmatchedResultsThisRun,
+            autoTuneFlapRateThisRun: policyTunerSummary.flapRateThisRun,
+            autoTuneTransitionRateThisRun: policyTunerSummary.transitionRateThisRun,
+            continuityEnabled: continuitySummary.enabled,
+            continuityCanonicalSessionKey: continuitySummary.canonicalSessionKey,
+            continuityInjectedLineCount: continuitySummary.injectedLineCount,
+            continuityRunCount: continuitySummary.runCount,
+            continuityReadCanaryEnabled:
+              draft?.continuity?.readCanaryEnabled ?? DEFAULT_CONTINUITY_SQLITE_READ_CANARY_ENABLED,
+            continuityReadMode: draft?.continuity?.readMode ?? "unknown",
+            continuityReadFallbackReason: draft?.continuity?.readFallbackReason,
+            continuityReadCanarySelected: draft?.continuity?.readCanarySelected ?? false,
+            continuityReadForceFallback: draft?.continuity?.readForceFallback ?? false,
+            continuityReadCanaryPercent: draft?.continuity?.readCanaryPercent ?? 0,
+            continuityReadCanaryBucket: draft?.continuity?.readCanaryBucket ?? -1,
+            continuityReadFallbackMinOverlap:
+              draft?.continuity?.readFallbackMinOverlap ?? DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MIN_OVERLAP,
+            continuityReadFallbackMaxRunCountDrift:
+              draft?.continuity?.readFallbackMaxRunCountDrift ?? DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_RUNCOUNT_DRIFT,
+            continuityReadFallbackMaxMissingCritical:
+              draft?.continuity?.readFallbackMaxMissingCritical ?? DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL,
+            continuitySqliteShadowCompared: draft?.continuity?.sqliteShadowCompared ?? false,
+            continuitySqliteShadowOverlap: draft?.continuity?.sqliteShadowOverlap ?? 0,
+            continuitySqliteShadowRunCountDrift: draft?.continuity?.sqliteShadowRunCountDrift ?? 0,
+            continuitySqliteShadowMissingCriticalCount: draft?.continuity?.sqliteShadowMissingCriticalCount ?? 0,
+            continuitySqliteShadowJsonLineCount: draft?.continuity?.sqliteShadowJsonLineCount ?? 0,
+            continuitySqliteShadowSqliteLineCount: draft?.continuity?.sqliteShadowSqliteLineCount ?? 0,
+            continuitySqliteShadowError: draft?.continuity?.sqliteShadowError,
+            continuitySqliteShadowOverlapPass:
+              draft?.continuity?.sqliteShadowCompared === true
+                ? (draft?.continuity?.sqliteShadowOverlap ?? 0) >=
+                    (draft?.continuity?.readFallbackMinOverlap ?? DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MIN_OVERLAP)
+                : null,
+            continuitySqliteShadowRunCountDriftPass:
+              draft?.continuity?.sqliteShadowCompared === true
+                ? (draft?.continuity?.sqliteShadowRunCountDrift ?? 999999) <=
+                    (draft?.continuity?.readFallbackMaxRunCountDrift ?? DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_RUNCOUNT_DRIFT)
+                : null,
+            continuitySqliteShadowMissingCriticalPass:
+              draft?.continuity?.sqliteShadowCompared === true
+                ? (draft?.continuity?.sqliteShadowMissingCriticalCount ?? 999) <=
+                    (draft?.continuity?.readFallbackMaxMissingCritical ?? DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL)
+                : null,
+            continuityEpisodeRefsCount: continuitySummary.episodeRefsCount,
+            continuityTransitionRefsCount: continuitySummary.transitionRefsCount,
+            continuityEpisodeIdsCount: continuitySummary.episodeIdsCount,
+            continuityTransitionIdsCount: continuitySummary.transitionIdsCount,
+            errorLearningEnabled,
+            errorSignatureEventsCount: signatureEvents.length,
+            errorSignatureEventsSample: signatureEvents.slice(0, 25),
+            errorSignatureTouchedCount: errorLearningSummary.touchedCount,
+            errorSignatureSuggestCount: errorLearningSummary.suggestCount,
+            errorSignaturePreflightCount: errorLearningSummary.preflightCount,
+            errorSignatureEnforceCount: errorLearningSummary.enforceCount,
+            errorSignatureCapturedBeforeToolCallCount: errorLearningSummary.capturedBeforeToolCallCount,
+            errorSignatureCapturedAfterToolCallCount: errorLearningSummary.capturedAfterToolCallCount,
+            errorSignatureCapturedToolResultPersistCount: errorLearningSummary.capturedToolResultPersistCount,
+            errorSignatureCapturedUnknownCount: errorLearningSummary.capturedUnknownCount,
+            errorSignatureCapturedBySource: {
+              before_tool_call: errorLearningSummary.capturedBeforeToolCallCount,
+              after_tool_call: errorLearningSummary.capturedAfterToolCallCount,
+              tool_result_persist: errorLearningSummary.capturedToolResultPersistCount,
+              unknown: errorLearningSummary.capturedUnknownCount,
+            },
+            errorToolResultMatchedIntentCount: toolResultCaptureStats.matchedIntents,
+            errorToolResultUnmatchedResultsCount: toolResultCaptureStats.unmatchedResults,
+            errorToolResultDedupeSkippedCount: toolResultCaptureStats.dedupeSkipped,
+            errorToolResultPersistedResultsCount: toolResultCaptureStats.persistedResults,
+            errorToolResultPersistedFailureCount: toolResultCaptureStats.persistedFailures,
+            errorToolResultPersistedFailureEventCount: persistedFailureEventsCaptured,
+            errorToolResultPersistedFailureCoverageGap: persistedFailureCoverageGap,
+            errorPolicyTransitionsCount: policyTransitions.length,
+            errorPolicyTransitionsSample: policyTransitions.slice(0, 25),
+            errorPolicyPromoteCount: errorLearningSummary.promoteCount,
+            errorPolicyDemoteCount: errorLearningSummary.demoteCount,
+            errorPolicyHoldCount: errorLearningSummary.holdCount,
+            errorPolicyTransitionRate: errorLearningSummary.transitionRate,
+            errorPolicyDemotionLagMsAvg: errorLearningSummary.demotionLagMsAvg,
+            errorPolicyFlapCount: errorLearningSummary.flapCount,
+            errorPolicyDirectionalTransitionCount: errorLearningSummary.directionalTransitionCount,
+            errorPolicyFlapRate: errorLearningSummary.flapRate,
+            pendingIndexDirtyCount: pendingIndexDirtyGlobal.size,
+          },
+        };
+        try {
+          await appendRunLog(workspaceDir, entry, runLogRotateBytes);
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] run log write failed: ${String(err)}`);
+        }
+      }
+
+      runLogDraftBySession.delete(sessionKey);
+      pendingPathAccessBySession.delete(sessionKey);
+      policyThresholdsBySession.delete(sessionKey);
+      policyTuneContextBySession.delete(sessionKey);
+      continuityCanonicalBySession.delete(sessionKey);
+    },
+    { priority: 50 },
+  );
+}
+
+// --- Auto-capture (scratch-first learning) ---
+
+type AutoCaptureKind = "Preference" | "Decision" | "Fact";
+
+type AutoCaptureCandidate = {
+  kind: AutoCaptureKind;
+  title: string;
+  content: string;
+  tags: string[];
+  scope: string;
+  ttlDays: number;
+  promoteHint: boolean;
+  confidence: number;
+};
+
+function isMaintenancePromptForCapture(prompt: string) {
+  const p = prompt.toLowerCase();
+  if (p.includes("no_reply") && (p.includes("compaction") || p.includes("memoryflush") || p.includes("brain/scratch"))) {
+    return true;
+  }
+  if (p.includes("consolidate durable memory") || p.includes("session nearing compaction")) {
+    return true;
+  }
+  return false;
+}
+
+function looksSensitiveForCapture(text: string) {
+  const t = text.toLowerCase();
+  if (t.includes("token=") || t.includes("gateway.auth.token") || t.includes("auth.openai.com/oauth/authorize")) {
+    return true;
+  }
+  if (t.includes("openai_api_key") || t.includes("anthropic_api_key") || t.includes("brave_api_key")) {
+    return true;
+  }
+  if (/sk-[a-z0-9]{10,}/i.test(text)) {
+    return true;
+  }
+  if (/-----begin [a-z0-9 _-]+-----/i.test(text)) {
+    return true;
+  }
+  return false;
+}
+
+function sanitizePromptForCapture(prompt: string, maxChars: number) {
+  let p = prompt.trim();
+  if (!p) {
+    return "";
+  }
+  // Remove fenced code blocks.
+  p = p.replace(/```[\s\S]*?```/g, " ");
+  p = p.replace(/\s+/g, " ").trim();
+  if (p.length > maxChars) {
+    p = p.slice(0, maxChars);
+  }
+  return p;
+}
+
+function isTrivialPrompt(prompt: string) {
+  const p = prompt.trim();
+  if (!p) {
+    return true;
+  }
+  if (p.length < 12) {
+    return true;
+  }
+  if (/^(ok|okay|go|yes|no|thanks|thank you|lol|cool)\b/i.test(p)) {
+    return true;
+  }
+  return false;
+}
+
+function splitIntoSentences(text: string) {
+  return text
+    .split(/[\n\r]+/g)
+    .join(" ")
+    .split(/(?<=[.!?])\s+/g)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function inferScopeFromPrompt(prompt: string) {
+  const p = prompt.toLowerCase();
+  if (p.includes("tokenlight")) {
+    return "tokenlight";
+  }
+  return "general";
+}
+
+function extractAutoCaptureCandidates(
+  prompt: string,
+  opts: { maxPromptChars: number; explicitRemember: boolean; ttlDays: number },
+): AutoCaptureCandidate[] {
+  const cleaned = sanitizePromptForCapture(prompt, opts.maxPromptChars);
+  if (!cleaned || isTrivialPrompt(cleaned) || looksSensitiveForCapture(cleaned)) {
+    return [];
+  }
+  // Skip pure questions (unless user explicitly asked to remember/store).
+  if (!opts.explicitRemember && cleaned.endsWith("?") && /^(what|why|how|when|where|who)\b/i.test(cleaned)) {
+    return [];
+  }
+
+  const durabilitySignal =
+    /\b(always|never|don't|do not|must|should|prefer|instead|from now on|remember|save this|store this|decision)\b/i.test(
+      cleaned,
+    );
+  if (!durabilitySignal && !opts.explicitRemember) {
+    return [];
+  }
+
+  const scope = inferScopeFromPrompt(cleaned);
+  const sentences = splitIntoSentences(cleaned);
+  let best: { cand: AutoCaptureCandidate; score: number } | null = null;
+
+  for (const s of sentences) {
+    const sl = s.toLowerCase();
+    let score = 0;
+    let kind: AutoCaptureKind = "Fact";
+    let promoteHint = false;
+
+    if (/\b(remember|save this|store this|make this permanent|this is the decision)\b/.test(sl)) {
+      score += 4;
+      kind = "Decision";
+      promoteHint = true;
+    }
+    if (/\b(don't|do not|never|always|must|avoid|stop|remove)\b/.test(sl)) {
+      score += 3;
+      kind = "Preference";
+    }
+    if (/\b(from now on|going forward)\b/.test(sl)) {
+      score += 3;
+      if (kind === "Fact") {
+        kind = "Preference";
+      }
+    }
+    if (/\b(we will|we'll|let's|lets|do this first|first|then|next|continue|plan)\b/.test(sl)) {
+      score += 2;
+      if (kind === "Fact") {
+        kind = "Decision";
+      }
+    }
+
+    const tagMatches: string[] = [];
+    for (const t of [
+      "openclaw",
+      "clawdbot",
+      "brain",
+      "memory",
+      "scratch",
+      "promote",
+      "nodes",
+      "wsl",
+      "codex",
+      "oauth",
+      "git",
+      "tokenlight",
+    ]) {
+      if (sl.includes(t)) {
+        tagMatches.push(t);
+        score += 1;
+      }
+    }
+
+    if (s.includes("://") || sl.includes("http")) {
+      score -= 3;
+    }
+    if (s.length < 14) {
+      score -= 1;
+    }
+    if (s.length > 220) {
+      score -= 1;
+    }
+
+    if (score < 3 && !opts.explicitRemember) {
+      continue;
+    }
+
+    const titleBase = s.replace(/\s+/g, " ").trim();
+    const short = titleBase.length > 70 ? `${titleBase.slice(0, 67)}...` : titleBase;
+    const title =
+      kind === "Preference"
+        ? `Preference: ${short}`
+        : kind === "Decision"
+          ? `Decision: ${short}`
+          : `Fact: ${short}`;
+
+    const cand: AutoCaptureCandidate = {
+      kind,
+      title,
+      content: titleBase,
+      tags: ["capture", kind.toLowerCase(), ...tagMatches],
+      scope,
+      ttlDays: opts.ttlDays,
+      promoteHint: Boolean(opts.explicitRemember || promoteHint),
+      confidence: kind === "Preference" || kind === "Decision" ? 0.7 : 0.6,
+    };
+
+    if (!best || score > best.score) {
+      best = { cand, score };
+    }
+  }
+
+  return best ? [best.cand] : [];
+}
+
+function yamlQuote(value: string) {
+  return JSON.stringify(value);
+}
+
+function sanitizeTag(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+/, "")
+    .replace(/-+$/, "");
+}
+
+async function upsertAutoCaptureScratchNode(workspaceDir: string, cand: AutoCaptureCandidate): Promise<string | null> {
+  const normalized = cand.content.toLowerCase().replace(/\s+/g, " ").trim();
+  const key = `${cand.kind}|${cand.scope}|${normalized}`;
+  const hash = createHash("sha1").update(key).digest("hex").slice(0, 12);
+  const relPath = `brain/scratch/capture/${hash}.md`;
+  const nodeRelPath = `brain/nodes/capture/${hash}.md`;
+
+  if (await fileExists(workspaceDir, nodeRelPath)) {
+    return null;
+  }
+
+  const abs = toAbsPath(workspaceDir, relPath);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+
+  let createdAt = nowIso();
+  try {
+    const existing = await fs.readFile(abs, "utf8");
+    const m = /^created_at:\s*(.+)\s*$/im.exec(existing.slice(0, 2000));
+    if (m && m[1]) {
+      createdAt = m[1].trim();
+    }
+  } catch {
+    // new
+  }
+
+  const now = nowIso();
+  const tags = Array.from(new Set(cand.tags.map(sanitizeTag).filter(Boolean)));
+  const promoteHint = cand.promoteHint ? "true" : "false";
+  const ttlDays = Math.max(1, Math.min(365, Math.trunc(cand.ttlDays)));
+
+  const body = [
+    "---",
+    `id: capture/${hash}`,
+    `title: ${yamlQuote(cand.title)}`,
+    `kind: ${cand.kind}`,
+    "status: active",
+    `scope: ${cand.scope}`,
+    `tags: [${tags.join(", ")}]`,
+    `created_at: ${createdAt}`,
+    `updated_at: ${now}`,
+    `ttl_days: ${ttlDays}`,
+    `promote_hint: ${promoteHint}`,
+    `confidence: ${cand.confidence}`,
+    "sources: [auto]",
+    "---",
+    "",
+    `# ${cand.title}`,
+    "",
+    cand.content,
+    "",
+  ].join("\n");
+
+  await fs.writeFile(abs, body, "utf8");
+  return relPath;
+}

@@ -1,0 +1,592 @@
+{
+  "id": "brain-autorecall",
+  "name": "Brain Auto-Recall",
+  "description": "Automatically inject relevant workspace memory before each agent run.",
+  "uiHints": {
+    "allowedProviders": {
+      "label": "Allowed providers",
+      "help": "Only run auto-recall for these message providers (safety).",
+      "advanced": true
+    },
+    "minScore": {
+      "label": "Min recall score",
+      "help": "Drop results below this score.",
+      "advanced": true
+    },
+    "maxResults": {
+      "label": "Max results",
+      "help": "Max memories to inject per run.",
+      "advanced": true
+    },
+    "maxChars": {
+      "label": "Max injected chars",
+      "help": "Hard cap for injected memory context.",
+      "advanced": true
+    },
+    "indexReconcileMinutes": {
+      "label": "Index reconcile (min)",
+      "help": "How often to reconcile brain files into the local index.",
+      "advanced": true
+    },
+    "indexMaxDirtyPerRun": {
+      "label": "Index updates/run",
+      "help": "Max changed files to re-index per run.",
+      "advanced": true
+    },
+    "indexFileLimit": {
+      "label": "Index file limit",
+      "help": "Safety cap for files considered during reconcile.",
+      "advanced": true
+    },
+    "lexicalMaxCandidates": {
+      "label": "Lexical candidates",
+      "help": "Max candidate nodes scored by lexical index.",
+      "advanced": true
+    },
+    "lexicalMaxReads": {
+      "label": "Lexical reads",
+      "help": "Max files read to produce exact-match snippets.",
+      "advanced": true
+    },
+    "graphEnabled": {
+      "label": "Graph expansion",
+      "help": "Use links/supersedes/hierarchy + backlinks to expand recall.",
+      "advanced": true
+    },
+    "graphHops": {
+      "label": "Graph hops",
+      "help": "How many hops to traverse in the brain graph.",
+      "advanced": true
+    },
+    "graphMaxNodes": {
+      "label": "Graph max nodes",
+      "help": "Max total injected nodes after graph expansion.",
+      "advanced": true
+    },
+    "graphExpandChildrenOnExplain": {
+      "label": "Deepen on explain",
+      "help": "Only descend into subnodes when the prompt asks for explanation.",
+      "advanced": true
+    },
+    "hebbianEnabled": {
+      "label": "Hebbian memory",
+      "help": "Enable neuron-like co-access learning and associative recall expansion.",
+      "advanced": true
+    },
+    "hebbianWindow": {
+      "label": "Hebbian window",
+      "help": "Sequential co-access window size used to reinforce file synapses.",
+      "advanced": true
+    },
+    "hebbianHops": {
+      "label": "Hebbian hops",
+      "help": "Multi-hop associative expansion depth for Hebbian recall.",
+      "advanced": true
+    },
+    "hebbianMaxNodes": {
+      "label": "Hebbian max nodes",
+      "help": "Maximum nodes proposed by Hebbian associative expansion per run.",
+      "advanced": true
+    },
+    "hebbianNodeMax": {
+      "label": "Hebbian node cap",
+      "help": "Maximum retained nodes in persistent Hebbian graph state.",
+      "advanced": true
+    },
+    "hebbianDecayHalfLifeDays": {
+      "label": "Hebbian half-life",
+      "help": "Exponential decay half-life in days for synapse/node strength.",
+      "advanced": true
+    },
+    "hebbianBoost": {
+      "label": "Hebbian boost",
+      "help": "Score boost factor applied to Hebbian-expanded recall candidates.",
+      "advanced": true
+    },
+    "structuralEnabled": {
+      "label": "Structural graph",
+      "help": "Enable structural code-graph learning (imports/symbol/call semantics) for recall expansion.",
+      "advanced": true
+    },
+    "structuralUseTreeSitter": {
+      "label": "Use tree-sitter",
+      "help": "Prefer tree-sitter AST extraction for structural graph edges when parsers are available.",
+      "advanced": true
+    },
+    "structuralHops": {
+      "label": "Structural hops",
+      "help": "Traversal depth used by structural graph expansion at recall time.",
+      "advanced": true
+    },
+    "structuralMaxNodes": {
+      "label": "Structural max nodes",
+      "help": "Maximum structural graph candidates considered per run.",
+      "advanced": true
+    },
+    "structuralUpdateMaxFiles": {
+      "label": "Structural files/run",
+      "help": "Maximum recently accessed source files parsed per run to update structural edges.",
+      "advanced": true
+    },
+    "structuralNodeMax": {
+      "label": "Structural node cap",
+      "help": "Maximum retained nodes in persistent structural graph state.",
+      "advanced": true
+    },
+    "structuralDecayHalfLifeDays": {
+      "label": "Structural half-life",
+      "help": "Exponential decay half-life in days for structural edge and node strength.",
+      "advanced": true
+    },
+    "structuralShortDecayHalfLifeDays": {
+      "label": "Structural short half-life",
+      "help": "Fast-decay half-life in days for structural edge short-term memory band.",
+      "advanced": true
+    },
+    "structuralLongDecayHalfLifeDays": {
+      "label": "Structural long half-life",
+      "help": "Slow-decay half-life in days for structural edge long-term memory band.",
+      "advanced": true
+    },
+    "structuralDecayBlendLongWeight": {
+      "label": "Structural long blend",
+      "help": "Read-time blend weight for long-term structural edge memory (w_effective = long*w + short*(1-w)).",
+      "advanced": true
+    },
+    "structuralHubGamma": {
+      "label": "Structural hub gamma",
+      "help": "Exponent controlling how aggressively high-degree structural hubs are damped during seed/rank scoring.",
+      "advanced": true
+    },
+    "structuralHubPenaltyMin": {
+      "label": "Structural hub min",
+      "help": "Lower bound for structural hub damping penalty to avoid total suppression.",
+      "advanced": true
+    },
+    "structuralHubDominanceDegreeThreshold": {
+      "label": "Hub dominance degree",
+      "help": "Degree threshold used for hub dominance telemetry in structural top-K recall.",
+      "advanced": true
+    },
+    "structuralBoost": {
+      "label": "Structural boost",
+      "help": "Score boost applied to structural graph recall candidates.",
+      "advanced": true
+    },
+    "continuityEnabled": {
+      "label": "Session continuity",
+      "help": "Enable canonical session buckets and rolling continuity summaries across runs.",
+      "advanced": true
+    },
+    "continuityWindowRuns": {
+      "label": "Continuity window",
+      "help": "Number of recent runs retained per canonical session summary.",
+      "advanced": true
+    },
+    "continuityPathMax": {
+      "label": "Continuity path max",
+      "help": "Maximum tracked touched/recall paths retained per session summary.",
+      "advanced": true
+    },
+    "continuitySignatureMax": {
+      "label": "Continuity signature max",
+      "help": "Maximum recent error signatures retained per session summary.",
+      "advanced": true
+    },
+    "continuityInjectMaxLines": {
+      "label": "Continuity lines",
+      "help": "Maximum continuity summary lines injected into pre-run memory context.",
+      "advanced": true
+    },
+    "continuityFreshHalfLifeDays": {
+      "label": "Continuity freshness",
+      "help": "Half-life in days used to prioritize fresher continuity facts over stale ones.",
+      "advanced": true
+    },
+    "continuityEpisodeMax": {
+      "label": "Continuity episode max",
+      "help": "Maximum recent operational episode refs retained per session summary.",
+      "advanced": true
+    },
+    "continuityTransitionMax": {
+      "label": "Continuity transition max",
+      "help": "Maximum policy transition refs retained per session summary.",
+      "advanced": true
+    },
+    "continuitySessionTtlDays": {
+      "label": "Continuity session TTL",
+      "help": "Age in days after which inactive continuity sessions are pruned.",
+      "advanced": true
+    },
+    "continuitySqliteReadCanaryEnabled": {
+      "label": "Continuity SQLite canary",
+      "help": "Enable deterministic SQLite continuity read canary with guarded JSON fallback.",
+      "advanced": true
+    },
+    "continuitySqliteReadCanaryPercent": {
+      "label": "Continuity canary %",
+      "help": "Percent of sessions assigned to SQLite continuity read canary path.",
+      "advanced": true
+    },
+    "continuitySqliteReadFallbackOnZero": {
+      "label": "Continuity fallback on zero",
+      "help": "Fallback to JSON when SQLite continuity canary yields zero context lines while JSON has continuity context.",
+      "advanced": true
+    },
+    "continuitySqliteReadFallbackMinOverlap": {
+      "label": "Continuity min overlap",
+      "help": "Minimum JSON-vs-SQLite continuity context overlap required before using SQLite canary results.",
+      "advanced": true
+    },
+    "continuitySqliteReadFallbackMaxRunCountDrift": {
+      "label": "Continuity max run drift",
+      "help": "Maximum allowed JSON-vs-SQLite continuity runCount drift before fallback.",
+      "advanced": true
+    },
+    "continuitySqliteReadFallbackMaxMissingCritical": {
+      "label": "Continuity max critical miss",
+      "help": "Maximum allowed missing top-critical JSON continuity lines in SQLite canary results before fallback.",
+      "advanced": true
+    },
+    "sqliteReadCanaryEnabled": {
+      "label": "SQLite read canary",
+      "help": "Enable deterministic canary reads from SQLite structural shadow state with automatic JSON fallback.",
+      "advanced": true
+    },
+    "sqliteReadCanaryPercent": {
+      "label": "SQLite canary %",
+      "help": "Percent of sessions assigned to SQLite structural read canary path.",
+      "advanced": true
+    },
+    "sqliteReadFallbackOnZero": {
+      "label": "Fallback on zero",
+      "help": "Fallback to JSON when SQLite canary yields zero structural results.",
+      "advanced": true
+    },
+    "sqliteReadFallbackMinOverlap": {
+      "label": "Fallback min overlap",
+      "help": "Minimum JSON-vs-SQLite structural top-K overlap required before using SQLite canary results.",
+      "advanced": true
+    },
+    "sqliteReadFallbackMaxRankDrift": {
+      "label": "Fallback max drift",
+      "help": "Maximum allowed JSON-vs-SQLite structural rank drift before fallback.",
+      "advanced": true
+    },
+    "sqliteReadFallbackMaxMissingCritical": {
+      "label": "Fallback max critical miss",
+      "help": "Maximum allowed missing top-critical JSON paths in SQLite canary results before fallback.",
+      "advanced": true
+    },
+    "runLogEnabled": {
+      "label": "Run logs",
+      "help": "Write a JSONL log entry per run under brain/_state/runs.",
+      "advanced": true
+    },
+    "runLogRotateBytes": {
+      "label": "Run log rotate bytes",
+      "help": "Rotate daily run log files after this many bytes.",
+      "advanced": true
+    },
+    "promoteAfterHits": {
+      "label": "Promote after hits",
+      "help": "Promote brain/scratch/* -> brain/nodes/* after this many auto-recall hits.",
+      "advanced": true
+    },
+    "gcIntervalMinutes": {
+      "label": "Scratch GC interval (min)",
+      "help": "How often to archive expired scratch nodes.",
+      "advanced": true
+    },
+    "autoCaptureEnabled": {
+      "label": "Auto-capture",
+      "help": "Automatically capture durable preferences/decisions into brain/scratch.",
+      "advanced": true
+    },
+    "autoCaptureMaxPerRun": {
+      "label": "Auto-capture max/run",
+      "help": "Max scratch nodes to auto-create per agent run.",
+      "advanced": true
+    },
+    "autoCaptureTtlDays": {
+      "label": "Auto-capture TTL (days)",
+      "help": "TTL for auto-captured scratch nodes (before archival) unless reinforced.",
+      "advanced": true
+    },
+    "autoCaptureMaxPromptChars": {
+      "label": "Auto-capture prompt cap",
+      "help": "Max prompt chars inspected for auto-capture (avoid ingesting huge logs).",
+      "advanced": true
+    },
+    "blockGatewayLifecycleUnlessExplicit": {
+      "label": "Gateway lifecycle guard",
+      "help": "Block gateway restart/config lifecycle actions unless the user explicitly asks for that in the current turn.",
+      "advanced": true
+    },
+    "errorLearningEnabled": {
+      "label": "Error learning",
+      "help": "Track recurring tool failures and auto-escalate preventive policies.",
+      "advanced": true
+    },
+    "errorSuggestAfter": {
+      "label": "Suggest after",
+      "help": "Consecutive failures before policy reaches suggest level.",
+      "advanced": true
+    },
+    "errorPreflightAfter": {
+      "label": "Preflight after",
+      "help": "Consecutive failures before dependency preflight is enforced.",
+      "advanced": true
+    },
+    "errorEnforceAfter": {
+      "label": "Enforce after",
+      "help": "Consecutive failures before a blocking policy is enforced.",
+      "advanced": true
+    },
+    "errorStateMaxEntries": {
+      "label": "Error state max",
+      "help": "Maximum signature entries retained in brain/_state/error-signatures.json.",
+      "advanced": true
+    },
+    "errorPolicyContextMax": {
+      "label": "Policy context max",
+      "help": "Maximum learned policy lines injected per run.",
+      "advanced": true
+    },
+    "ingestionEnabled": {
+      "label": "Phase-7 ingestion",
+      "help": "Enable map/reduce ingestion from run artifacts into operational lessons.",
+      "advanced": true
+    },
+    "ingestionMapMaxPerRun": {
+      "label": "Map max/run",
+      "help": "Maximum mapped episode records produced per run.",
+      "advanced": true
+    },
+    "ingestionReduceMaxPerRun": {
+      "label": "Reduce max/run",
+      "help": "Maximum mapped episodes reduced into lesson candidates per run.",
+      "advanced": true
+    },
+    "ingestionPromotionMaxPerRun": {
+      "label": "Promote max/run",
+      "help": "Maximum reduced lessons promoted to durable nodes per run.",
+      "advanced": true
+    },
+    "ingestionBacklogMax": {
+      "label": "Ingestion backlog cap",
+      "help": "Per-stage cap to avoid large-history ingestion stalls.",
+      "advanced": true
+    },
+    "ingestionPromotionConfidenceMin": {
+      "label": "Promotion confidence min",
+      "help": "Minimum reduce confidence required before durable promotion.",
+      "advanced": true
+    },
+    "autoTuneEnabled": {
+      "label": "Phase-8 auto-tuning",
+      "help": "Enable shadow/canary/active policy threshold tuning with rollback safeguards.",
+      "advanced": true
+    },
+    "autoTuneWindowRuns": {
+      "label": "Auto-tune window runs",
+      "help": "Recent runs considered for tuner statistics and decisions.",
+      "advanced": true
+    },
+    "autoTuneMinEvidence": {
+      "label": "Auto-tune min evidence",
+      "help": "Minimum runs required before producing threshold recommendations.",
+      "advanced": true
+    },
+    "autoTuneStep": {
+      "label": "Auto-tune step",
+      "help": "Per-decision threshold step size (larger means faster changes).",
+      "advanced": true
+    },
+    "autoTuneCanaryPercent": {
+      "label": "Canary percent",
+      "help": "Session share assigned to canary thresholds in canary stage.",
+      "advanced": true
+    },
+    "autoTuneShadowToCanaryRuns": {
+      "label": "Shadow->canary runs",
+      "help": "Minimum evidence runs before moving from shadow to canary.",
+      "advanced": true
+    },
+    "autoTuneCanaryToActiveRuns": {
+      "label": "Canary->active runs",
+      "help": "Minimum canary runs required before full activation.",
+      "advanced": true
+    },
+    "autoTuneRollbackErrorRateDelta": {
+      "label": "Rollback error delta",
+      "help": "Rollback when canary negative-events/run exceeds control by this margin.",
+      "advanced": true
+    },
+    "autoTuneRollbackUnmatchedRateDelta": {
+      "label": "Rollback unmatched delta",
+      "help": "Rollback when canary unmatched-result rate exceeds control by this margin.",
+      "advanced": true
+    },
+    "autoTuneRollbackFlapRateDelta": {
+      "label": "Rollback flap delta",
+      "help": "Rollback when canary policy flap-rate exceeds control by this margin.",
+      "advanced": true
+    },
+    "autoTuneRollbackCooldownMinutes": {
+      "label": "Rollback cooldown (min)",
+      "help": "Cooldown duration after rollback before canary can be re-enabled.",
+      "advanced": true
+    },
+    "autoTuneMinConfidence": {
+      "label": "Auto-tune min confidence",
+      "help": "Minimum recommendation confidence required for stage promotion.",
+      "advanced": true
+    },
+    "autoTuneRollbackCreditDelta": {
+      "label": "Rollback credit delta",
+      "help": "Rollback when canary net credit/run trails control by this margin.",
+      "advanced": true
+    },
+    "autoTuneCreditSuccessWeight": {
+      "label": "Credit success weight",
+      "help": "Per-success reward weight in deterministic auto-tune credit scoring.",
+      "advanced": true
+    },
+    "autoTuneCreditFailureWeight": {
+      "label": "Credit failure weight",
+      "help": "Per-failure inhibitory weight in deterministic auto-tune credit scoring.",
+      "advanced": true
+    },
+    "autoTuneCreditBlockedWeight": {
+      "label": "Credit blocked weight",
+      "help": "Per-blocked-event inhibitory weight in deterministic auto-tune credit scoring.",
+      "advanced": true
+    },
+    "autoTuneCreditUnmatchedPenalty": {
+      "label": "Credit unmatched penalty",
+      "help": "Penalty weight for unmatched tool-result events in deterministic auto-tune scoring.",
+      "advanced": true
+    },
+    "autoTuneCreditFlapPenaltyWeight": {
+      "label": "Credit flap penalty",
+      "help": "Penalty weight applied to policy flap-rate in deterministic auto-tune scoring.",
+      "advanced": true
+    },
+    "autoTuneCreditTransitionPenaltyWeight": {
+      "label": "Credit transition penalty",
+      "help": "Penalty weight applied to policy transition-rate in deterministic auto-tune scoring.",
+      "advanced": true
+    },
+    "autoTuneCreditInhibitoryBias": {
+      "label": "Credit inhibitory bias",
+      "help": "Constant inhibitory offset added per run in deterministic auto-tune credit scoring.",
+      "advanced": true
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "allowedProviders": {
+        "type": "array",
+        "items": { "type": "string" }
+      },
+      "minScore": { "type": "number" },
+      "maxResults": { "type": "integer" },
+      "maxChars": { "type": "integer" },
+      "indexReconcileMinutes": { "type": "integer" },
+      "indexMaxDirtyPerRun": { "type": "integer" },
+      "indexFileLimit": { "type": "integer" },
+      "lexicalMaxCandidates": { "type": "integer" },
+      "lexicalMaxReads": { "type": "integer" },
+      "graphEnabled": { "type": "boolean" },
+      "graphHops": { "type": "integer" },
+      "graphMaxNodes": { "type": "integer" },
+      "graphExpandChildrenOnExplain": { "type": "boolean" },
+      "hebbianEnabled": { "type": "boolean" },
+      "hebbianWindow": { "type": "integer" },
+      "hebbianHops": { "type": "integer" },
+      "hebbianMaxNodes": { "type": "integer" },
+      "hebbianNodeMax": { "type": "integer" },
+      "hebbianDecayHalfLifeDays": { "type": "integer" },
+      "hebbianBoost": { "type": "number" },
+      "structuralEnabled": { "type": "boolean" },
+      "structuralUseTreeSitter": { "type": "boolean" },
+      "structuralHops": { "type": "integer" },
+      "structuralMaxNodes": { "type": "integer" },
+      "structuralUpdateMaxFiles": { "type": "integer" },
+      "structuralNodeMax": { "type": "integer" },
+      "structuralDecayHalfLifeDays": { "type": "integer" },
+      "structuralShortDecayHalfLifeDays": { "type": "integer" },
+      "structuralLongDecayHalfLifeDays": { "type": "integer" },
+      "structuralDecayBlendLongWeight": { "type": "number" },
+      "structuralHubGamma": { "type": "number" },
+      "structuralHubPenaltyMin": { "type": "number" },
+      "structuralHubDominanceDegreeThreshold": { "type": "integer" },
+      "structuralBoost": { "type": "number" },
+      "continuityEnabled": { "type": "boolean" },
+      "continuityWindowRuns": { "type": "integer" },
+      "continuityPathMax": { "type": "integer" },
+      "continuitySignatureMax": { "type": "integer" },
+      "continuityInjectMaxLines": { "type": "integer" },
+      "continuityFreshHalfLifeDays": { "type": "integer" },
+      "continuityEpisodeMax": { "type": "integer" },
+      "continuityTransitionMax": { "type": "integer" },
+      "continuitySessionTtlDays": { "type": "integer" },
+      "continuitySqliteReadCanaryEnabled": { "type": "boolean" },
+      "continuitySqliteReadCanaryPercent": { "type": "integer" },
+      "continuitySqliteReadFallbackOnZero": { "type": "boolean" },
+      "continuitySqliteReadFallbackMinOverlap": { "type": "number" },
+      "continuitySqliteReadFallbackMaxRunCountDrift": { "type": "integer" },
+      "continuitySqliteReadFallbackMaxMissingCritical": { "type": "integer" },
+      "sqliteReadCanaryEnabled": { "type": "boolean" },
+      "sqliteReadCanaryPercent": { "type": "integer" },
+      "sqliteReadFallbackOnZero": { "type": "boolean" },
+      "sqliteReadFallbackMinOverlap": { "type": "number" },
+      "sqliteReadFallbackMaxRankDrift": { "type": "number" },
+      "sqliteReadFallbackMaxMissingCritical": { "type": "integer" },
+      "runLogEnabled": { "type": "boolean" },
+      "runLogRotateBytes": { "type": "integer" },
+      "promoteAfterHits": { "type": "integer" },
+      "gcIntervalMinutes": { "type": "integer" },
+      "autoCaptureEnabled": { "type": "boolean" },
+      "autoCaptureMaxPerRun": { "type": "integer" },
+      "autoCaptureTtlDays": { "type": "integer" },
+      "autoCaptureMaxPromptChars": { "type": "integer" },
+      "blockGatewayLifecycleUnlessExplicit": { "type": "boolean" },
+      "errorLearningEnabled": { "type": "boolean" },
+      "errorSuggestAfter": { "type": "integer" },
+      "errorPreflightAfter": { "type": "integer" },
+      "errorEnforceAfter": { "type": "integer" },
+      "errorStateMaxEntries": { "type": "integer" },
+      "errorPolicyContextMax": { "type": "integer" },
+      "ingestionEnabled": { "type": "boolean" },
+      "ingestionMapMaxPerRun": { "type": "integer" },
+      "ingestionReduceMaxPerRun": { "type": "integer" },
+      "ingestionPromotionMaxPerRun": { "type": "integer" },
+      "ingestionBacklogMax": { "type": "integer" },
+      "ingestionPromotionConfidenceMin": { "type": "number" },
+      "autoTuneEnabled": { "type": "boolean" },
+      "autoTuneWindowRuns": { "type": "integer" },
+      "autoTuneMinEvidence": { "type": "integer" },
+      "autoTuneStep": { "type": "integer" },
+      "autoTuneCanaryPercent": { "type": "integer" },
+      "autoTuneShadowToCanaryRuns": { "type": "integer" },
+      "autoTuneCanaryToActiveRuns": { "type": "integer" },
+      "autoTuneRollbackErrorRateDelta": { "type": "number" },
+      "autoTuneRollbackUnmatchedRateDelta": { "type": "number" },
+      "autoTuneRollbackFlapRateDelta": { "type": "number" },
+      "autoTuneRollbackCooldownMinutes": { "type": "integer" },
+      "autoTuneMinConfidence": { "type": "number" },
+      "autoTuneRollbackCreditDelta": { "type": "number" },
+      "autoTuneCreditSuccessWeight": { "type": "number" },
+      "autoTuneCreditFailureWeight": { "type": "number" },
+      "autoTuneCreditBlockedWeight": { "type": "number" },
+      "autoTuneCreditUnmatchedPenalty": { "type": "number" },
+      "autoTuneCreditFlapPenaltyWeight": { "type": "number" },
+      "autoTuneCreditTransitionPenaltyWeight": { "type": "number" },
+      "autoTuneCreditInhibitoryBias": { "type": "number" }
+    }
+  }
+}
