@@ -712,6 +712,7 @@ type ContinuityStatItem = {
 
 type SessionContinuityEntry = {
   canonicalSessionKey: string;
+  executionContext?: string;
   updatedAt: string;
   lastSeenAt: string;
   runCount: number;
@@ -936,6 +937,8 @@ const policyTuneContextBySession = new Map<string, SessionPolicyTuneContext>();
 const pendingPathAccessBySession = new Map<string, Array<{ path: string; atMs: number; source: string }>>();
 const continuityCanonicalBySession = new Map<string, string>();
 
+const BODY_EXECUTION_CONTEXT = "body_v1";
+
 // Paths that changed outside the index reconciler (promotion, GC, etc.).
 // Applied on the next agent start.
 const pendingIndexDirtyGlobal = new Set<string>();
@@ -963,6 +966,37 @@ function normalizeRelPath(value: unknown): string {
 function normalizeSessionKey(value: unknown): string {
   const raw = typeof value === "string" ? value.trim() : "";
   return raw || "__no_session__";
+}
+
+function isBodySessionKey(value: unknown): boolean {
+  const key = normalizeSessionKey(value).toLowerCase();
+  if (!key || key === "__no_session__") {
+    return false;
+  }
+  return key.startsWith("bodyv1-") || key.startsWith("body-v1-");
+}
+
+function isBodyContextPrompt(prompt: string): boolean {
+  const p = prompt.toLowerCase();
+  if (!p) {
+    return false;
+  }
+  if (!/\b(body|internal voice|soak|future plans)\b/.test(p)) {
+    return false;
+  }
+  return /\b(status|state|future plans|queue|scheduler|body_v1|body v1|internal voice|soak)\b/.test(p);
+}
+
+function isBodyContinuityEntry(entry: SessionContinuityEntry | null | undefined): boolean {
+  if (!entry || typeof entry !== "object") {
+    return false;
+  }
+  if (isBodySessionKey(entry.canonicalSessionKey)) {
+    return true;
+  }
+  const executionContext =
+    typeof entry.executionContext === "string" ? entry.executionContext.trim().toLowerCase() : "";
+  return executionContext === BODY_EXECUTION_CONTEXT;
 }
 
 function canonicalizeSessionKey(sessionKey: string, provider: string) {
@@ -1369,6 +1403,9 @@ function isStructuralPathTrackable(relPath: string) {
 
 function queuePathAccess(sessionKey: string, workspaceDir: string, candidatePath: unknown, source: string) {
   const key = sessionKey.trim() ? sessionKey.trim() : "__no_session__";
+  if (isBodySessionKey(key)) {
+    return;
+  }
   const relPath = normalizeWorkspaceRelPath(workspaceDir, candidatePath);
   if (!isHebbianPathTrackable(relPath)) {
     return;
@@ -1959,6 +1996,7 @@ async function loadSessionContinuityEntryFromSqliteShadow(workspaceDir: string, 
 
     return {
       canonicalSessionKey: key,
+      executionContext: isBodySessionKey(key) ? BODY_EXECUTION_CONTEXT : "interactive",
       updatedAt,
       lastSeenAt,
       runCount: clampInt(row.run_count, 0, 1_000_000, 0),
@@ -3580,6 +3618,9 @@ function coerceBrainRelPath(value: string) {
 }
 
 function recordScratchAccess(sessionKey: string, relPath: string) {
+  if (isBodySessionKey(sessionKey)) {
+    return;
+  }
   const p = coerceBrainRelPath(relPath);
   if (!p.startsWith("brain/scratch/") || isExcludedRecallPath(p)) {
     return;
@@ -3590,6 +3631,9 @@ function recordScratchAccess(sessionKey: string, relPath: string) {
 }
 
 function recordScratchWrite(sessionKey: string, relPath: string) {
+  if (isBodySessionKey(sessionKey)) {
+    return;
+  }
   const p = coerceBrainRelPath(relPath);
   if (!p.startsWith("brain/scratch/") || isExcludedRecallPath(p)) {
     return;
@@ -5051,6 +5095,12 @@ function mapRunLogToEpisode(parsed: unknown, sourceRef: string): MappedEpisodeV1
     return null;
   }
   const run = parsed as any;
+  const runSessionKey = typeof run.sessionKey === "string" ? run.sessionKey.trim() : "";
+  const runExecutionContext =
+    typeof run.executionContext === "string" ? run.executionContext.trim().toLowerCase() : "";
+  if (isBodySessionKey(runSessionKey) || runExecutionContext === BODY_EXECUTION_CONTEXT) {
+    return null;
+  }
   const actions = run.actions && typeof run.actions === "object" ? (run.actions as any) : {};
 
   const eventsCount = clampInt(actions.errorSignatureEventsCount, 0, 1_000_000, 0);
@@ -9768,6 +9818,8 @@ export default function register(api: any) {
       const sessionKey = normalizeSessionKey(ctx?.sessionKey);
       const continuityEnabled =
         typeof rawCfg.continuityEnabled === "boolean" ? rawCfg.continuityEnabled : DEFAULT_CONTINUITY_ENABLED;
+      const bodySession = isBodySessionKey(sessionKey);
+      const bodyContextPrompt = isBodyContextPrompt(query);
       const continuityCanonicalSessionKey = canonicalizeSessionKey(sessionKey, provider);
       if (query.length < 2) {
         pendingPathAccessBySession.delete(sessionKey);
@@ -9777,7 +9829,11 @@ export default function register(api: any) {
         return;
       }
 
-      continuityCanonicalBySession.set(sessionKey, continuityCanonicalSessionKey);
+      if (bodySession) {
+        continuityCanonicalBySession.delete(sessionKey);
+      } else {
+        continuityCanonicalBySession.set(sessionKey, continuityCanonicalSessionKey);
+      }
 
       explicitRememberBySession.set(sessionKey, isExplicitRememberPrompt(query));
       lastPromptBySession.set(sessionKey, query);
@@ -10340,7 +10396,8 @@ export default function register(api: any) {
       let continuityReadFallbackMinOverlap = DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MIN_OVERLAP;
       let continuityReadFallbackMaxRunCountDrift = DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_RUNCOUNT_DRIFT;
       let continuityReadFallbackMaxMissingCritical = DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL;
-      if (continuityEnabled) {
+      const continuitySessionEnabled = continuityEnabled && !bodySession;
+      if (continuitySessionEnabled) {
         const continuityFreshHalfLifeDays = clampInt(
           rawCfg.continuityFreshHalfLifeDays,
           1,
@@ -10396,7 +10453,8 @@ export default function register(api: any) {
         if (continuityInjectMaxLines > 0) {
           try {
             const continuityState = await loadSessionContinuityState(workspaceDir);
-            const jsonEntry = continuityState.sessions[continuityCanonicalSessionKey];
+            const jsonEntryRaw = continuityState.sessions[continuityCanonicalSessionKey];
+            const jsonEntry = isBodyContinuityEntry(jsonEntryRaw) && !bodyContextPrompt ? undefined : jsonEntryRaw;
             const jsonRendered = jsonEntry
               ? formatSessionContinuityContext(jsonEntry, continuityInjectMaxLines, continuityFreshHalfLifeDays)
               : { text: "", lineCount: 0, runCount: 0 };
@@ -10411,10 +10469,11 @@ export default function register(api: any) {
                     continuityReadFallbackReason = "sqlite3_cli_unavailable";
                   }
                 } else {
-                  const sqliteEntry = await loadSessionContinuityEntryFromSqliteShadow(
+                  const sqliteEntryRaw = await loadSessionContinuityEntryFromSqliteShadow(
                     workspaceDir,
                     continuityCanonicalSessionKey,
                   );
+                  const sqliteEntry = isBodyContinuityEntry(sqliteEntryRaw) && !bodyContextPrompt ? null : sqliteEntryRaw;
                   const sqliteRendered = sqliteEntry
                     ? formatSessionContinuityContext(sqliteEntry, continuityInjectMaxLines, continuityFreshHalfLifeDays)
                     : { text: "", lineCount: 0, runCount: 0 };
@@ -10605,6 +10664,7 @@ export default function register(api: any) {
         typeof rawCfg.errorLearningEnabled === "boolean" ? rawCfg.errorLearningEnabled : DEFAULT_ERROR_LEARNING_ENABLED;
 
       const sessionKey = normalizeSessionKey(ctx?.sessionKey);
+      const bodySession = isBodySessionKey(sessionKey);
       const continuityCanonicalSessionKey = continuityCanonicalBySession.get(sessionKey) ?? canonicalizeSessionKey(sessionKey, "");
       const accessed = pendingScratchAccessBySession.get(sessionKey);
       pendingScratchAccessBySession.delete(sessionKey);
@@ -10653,6 +10713,7 @@ export default function register(api: any) {
         typeof rawCfg.structuralEnabled === "boolean" ? rawCfg.structuralEnabled : DEFAULT_STRUCTURAL_ENABLED;
       const continuityEnabled =
         typeof rawCfg.continuityEnabled === "boolean" ? rawCfg.continuityEnabled : DEFAULT_CONTINUITY_ENABLED;
+      const continuitySessionEnabled = continuityEnabled && !bodySession;
       let errorLearningSummary = {
         eventsCount: 0,
         touchedCount: 0,
@@ -10702,7 +10763,7 @@ export default function register(api: any) {
         autoTuneCreditContract,
       );
       let continuitySummary: SessionContinuitySummary = {
-        enabled: continuityEnabled,
+        enabled: continuitySessionEnabled,
         canonicalSessionKey: continuityCanonicalSessionKey,
         injectedLineCount: draft?.continuity?.injectedLineCount ?? 0,
         runCount: draft?.continuity?.runCount ?? 0,
@@ -10995,7 +11056,7 @@ export default function register(api: any) {
         logger: api.logger,
       });
 
-      if (continuityEnabled) {
+      if (continuitySessionEnabled) {
         const continuityWindowRuns = clampInt(rawCfg.continuityWindowRuns, 2, 60, DEFAULT_CONTINUITY_WINDOW_RUNS);
         const continuityPathMax = clampInt(rawCfg.continuityPathMax, 4, 80, DEFAULT_CONTINUITY_PATH_MAX);
         const continuitySignatureMax = clampInt(
@@ -11067,6 +11128,7 @@ export default function register(api: any) {
             const updatedAt = nowIso();
             const next: SessionContinuityEntry = {
               canonicalSessionKey: continuityCanonicalSessionKey,
+              executionContext: bodySession ? BODY_EXECUTION_CONTEXT : "interactive",
               updatedAt,
               lastSeenAt: updatedAt,
               runCount: Math.max(0, prev?.runCount ?? 0) + 1,
@@ -11195,6 +11257,7 @@ export default function register(api: any) {
         const entry = {
           at: nowIso(),
           sessionKey,
+          executionContext: bodySession ? BODY_EXECUTION_CONTEXT : "interactive",
           promptHash: draft?.promptHash ?? hashPromptForLog(prompt),
           promptPreview: draft?.promptPreview ?? previewPromptForLog(prompt),
           provider: draft?.provider,

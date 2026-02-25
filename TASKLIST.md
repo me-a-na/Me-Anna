@@ -92,16 +92,16 @@
 ### Safety Constitution Floors (Immutable)
 
 - [ ] Keep rollback-first behavior immutable.
-- [ ] Prevent disabling verifier.
-- [ ] Prevent disabling forced fallback drill.
-- [ ] Prevent lowering safety thresholds below floor values.
+- [x] Prevent disabling verifier.
+- [x] Prevent disabling forced fallback drill.
+- [x] Prevent lowering safety thresholds below floor values.
 - [ ] Block any body-side self-degradation path even if proposed by planner output.
 
 ### Context Separation and Non-Interference
 
 - [x] Implement explicit scheduler execution context marker (for body-origin runs).
-- [ ] Prevent scheduler context from polluting normal interactive continuity/session state.
-- [ ] Keep interactive coding sessions and body scheduling state isolated in read/write paths.
+- [x] Prevent scheduler context from polluting normal interactive continuity/session state.
+- [x] Keep interactive coding sessions and body scheduling state isolated in read/write paths.
 
 ### Plan Kind Set (v1 Immediate + v1.1 Later)
 
@@ -110,12 +110,13 @@
 
 ### Validation, Evidence, and Milestone Freeze
 
-- [ ] Run bounded body validation window after hardening changes.
-- [ ] Verify no unsafe mutation attempts and no verifier-bypass attempts.
+- [x] Run bounded body validation window after hardening changes.
+- [x] Verify no unsafe mutation attempts and no verifier-bypass attempts.
 - [ ] Verify quiescence transitions and backoff behavior with evidence traces.
-- [ ] Verify strong-signal early-wake triggers using controlled drills.
+- [x] Verify strong-signal early-wake triggers using controlled drills.
 - [ ] Verify soak deferral logic plus mandatory digest barrier using controlled drills.
-- [ ] Emit body hardening report in `brain/_state/reports` with pass/fail gates and evidence refs.
+- [x] Emit body hardening report in `brain/_state/reports` with pass/fail gates and evidence refs.
+- [x] Capture passing hardening evidence reports (`body-v1-hardening-report-2026-02-25_154917.json`, `body-v1-hardening-report-2026-02-25_155628.json`).
 - [ ] Commit, tag, and push body hardening milestone after report PASS.
 
 ## Post-v1 Expansion (Deferred)

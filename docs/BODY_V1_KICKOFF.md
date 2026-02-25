@@ -49,6 +49,8 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - Quiescence mode when all signals are green.
 - Evidence-carrying updates only (no evidence, no mutation).
 - Immutable constitution floors remain enforced.
+- Constitution clamps emit telemetry (`constitutionClampCountThisRun`, `clampReasons`) for every tick.
+- Body sessions are isolated from interactive continuity/history writes in autorecall plumbing.
 
 ## Exit criteria for Body v1
 
@@ -67,6 +69,12 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - `brain/tools/body_v1_seed_plans.py`: seeds default sleep/wake plans into `future_plans`.
 - `brain/tools/body_v1_tick_once.py`: executes one due plan or loop mode with budget/quiescence/strong-signal controls.
 - `brain/tools/start_body_v1_loop.ps1`: starts long-running body loop worker with log files under `brain/_state/body`.
+- `brain/tools/body_v1_hardening_report.py`: runs controlled drill battery and writes freeze-readiness report JSON.
+
+## Latest hardening evidence
+
+- PASS report: `brain/_state/reports/body-v1-hardening-report-2026-02-25_155628.json`.
+- Validation command: `python "brain/tools/body_v1_hardening_report.py" --workspace "C:\OpenClaw Brain FastLane\workspace"`.
 
 ## Not in v1
 

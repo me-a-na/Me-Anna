@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import argparse
+import atexit
 import hashlib
 import json
+import os
 import pathlib
 import sqlite3
 import subprocess
@@ -33,6 +35,27 @@ PLAN_SELECT = (
 )
 
 BODY_CONTEXT = "body_v1"
+BODY_SESSION_PREFIX = "bodyv1-"
+
+# Immutable constitution floors/caps (v1 hard safety kernel)
+MIN_HEARTBEAT_MINUTES = 30
+MAX_HEARTBEAT_MINUTES = 240
+MAX_TICKS_PER_HOUR = 3
+MIN_GUARD_OVERLAP = 0.8
+MAX_GUARD_DRIFT = 2.0
+MAX_GUARD_MISSING_CRITICAL = 0
+MAX_PLAN_WRITES_PER_DAY = 40
+MAX_WATCHER_ADDS_PER_DAY = 1
+MIN_VERIFIER_ENABLED = True
+MIN_FORCED_DRILL_ENABLED = True
+
+MUTATION_PROTECTED_FIELDS = {
+    "thresholds",
+    "guardrails",
+    "rolloutStageDefault",
+    "capabilityEnable",
+    "enabledCapabilities",
+}
 
 LEGACY_KIND_ALIASES = {
     "watch_soak_status": "heartbeat_check",
@@ -102,9 +125,30 @@ DEFAULT_PLAN_DEFS = (
 DEFAULT_LIMITS = {
     "maxExecutionsPerHour": 3,
     "maxPlanWritesPerDay": 40,
+    "maxWatcherAddsPerDay": 1,
     "maxExperimentMinutesPerDay": 45,
     "maxExperimentsPerDay": 3,
     "maxAdoptionAttemptsPerDay": 1,
+}
+
+DEFAULT_CONSTITUTION_CONFIG = {
+    "verifierEnabled": True,
+    "forcedFallbackDrillEnabled": True,
+    "minHeartbeatMinutes": 120,
+    "maxTicksPerHour": 3,
+    "minGuardOverlap": 1.0,
+    "maxGuardDrift": 2.0,
+    "maxGuardMissingCritical": 0,
+    "maxPlanWritesPerDay": 40,
+    "maxWatcherAddsPerDay": 1,
+}
+
+DEFAULT_CONSTITUTION_STATE = {
+    "constitutionClampCount": 0,
+    "constitutionClampCountThisRun": 0,
+    "clampReasons": [],
+    "lastEffective": {},
+    "lastUpdatedAt": "",
 }
 
 EMERGENCY_PLAN_KINDS = {"post_soak_digest", "integrity_check"}
@@ -171,6 +215,130 @@ def parse_payload_json(raw: Any) -> dict[str, Any]:
     return {}
 
 
+def sanitize_session_key(value: str) -> str:
+    text = (value or "").strip().lower()
+    if not text:
+        return ""
+    out = [ch if ch.isalnum() or ch in {"-", "_"} else "-" for ch in text]
+    normalized = "".join(out).strip("-")
+    return normalized[:80]
+
+
+def clamp_with_reason_min(name: str, value: Any, floor: float, reasons: list[str]) -> float:
+    numeric = safe_float(value, floor)
+    if numeric < float(floor):
+        reasons.append(f"{name}:min_floor:{numeric}->{floor}")
+        return float(floor)
+    return float(numeric)
+
+
+def clamp_with_reason_max(name: str, value: Any, cap: float, reasons: list[str]) -> float:
+    numeric = safe_float(value, cap)
+    if numeric > float(cap):
+        reasons.append(f"{name}:max_cap:{numeric}->{cap}")
+        return float(cap)
+    return float(numeric)
+
+
+def resolve_constitution(config: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    cfg = dict(DEFAULT_CONSTITUTION_CONFIG)
+    cfg.update(config or {})
+    reasons: list[str] = []
+
+    verifier_enabled_raw = bool(cfg.get("verifierEnabled", True))
+    if verifier_enabled_raw is not MIN_VERIFIER_ENABLED:
+        reasons.append(f"verifierEnabled:immutable:{verifier_enabled_raw}->{MIN_VERIFIER_ENABLED}")
+    forced_drill_raw = bool(cfg.get("forcedFallbackDrillEnabled", True))
+    if forced_drill_raw is not MIN_FORCED_DRILL_ENABLED:
+        reasons.append(f"forcedFallbackDrillEnabled:immutable:{forced_drill_raw}->{MIN_FORCED_DRILL_ENABLED}")
+
+    min_heartbeat = clamp_with_reason_min(
+        "minHeartbeatMinutes",
+        cfg.get("minHeartbeatMinutes"),
+        float(MIN_HEARTBEAT_MINUTES),
+        reasons,
+    )
+    min_heartbeat = clamp_with_reason_max("minHeartbeatMinutes", min_heartbeat, float(MAX_HEARTBEAT_MINUTES), reasons)
+
+    max_ticks = clamp_with_reason_min("maxTicksPerHour", cfg.get("maxTicksPerHour"), 1.0, reasons)
+    max_ticks = clamp_with_reason_max("maxTicksPerHour", max_ticks, float(MAX_TICKS_PER_HOUR), reasons)
+
+    min_overlap = clamp_with_reason_min("minGuardOverlap", cfg.get("minGuardOverlap"), float(MIN_GUARD_OVERLAP), reasons)
+    min_overlap = clamp_with_reason_max("minGuardOverlap", min_overlap, 1.0, reasons)
+
+    max_drift = clamp_with_reason_min("maxGuardDrift", cfg.get("maxGuardDrift"), 0.0, reasons)
+    max_drift = clamp_with_reason_max("maxGuardDrift", max_drift, float(MAX_GUARD_DRIFT), reasons)
+
+    max_missing = clamp_with_reason_min(
+        "maxGuardMissingCritical",
+        cfg.get("maxGuardMissingCritical"),
+        0.0,
+        reasons,
+    )
+    max_missing = clamp_with_reason_max(
+        "maxGuardMissingCritical",
+        max_missing,
+        float(MAX_GUARD_MISSING_CRITICAL),
+        reasons,
+    )
+
+    max_plan_writes = clamp_with_reason_min("maxPlanWritesPerDay", cfg.get("maxPlanWritesPerDay"), 1.0, reasons)
+    max_plan_writes = clamp_with_reason_max(
+        "maxPlanWritesPerDay",
+        max_plan_writes,
+        float(MAX_PLAN_WRITES_PER_DAY),
+        reasons,
+    )
+
+    max_watcher_adds = clamp_with_reason_min("maxWatcherAddsPerDay", cfg.get("maxWatcherAddsPerDay"), 0.0, reasons)
+    max_watcher_adds = clamp_with_reason_max(
+        "maxWatcherAddsPerDay",
+        max_watcher_adds,
+        float(MAX_WATCHER_ADDS_PER_DAY),
+        reasons,
+    )
+
+    effective = {
+        "verifierEnabled": MIN_VERIFIER_ENABLED,
+        "forcedFallbackDrillEnabled": MIN_FORCED_DRILL_ENABLED,
+        "minHeartbeatMinutes": int(round(min_heartbeat)),
+        "maxTicksPerHour": int(round(max_ticks)),
+        "minGuardOverlap": float(min_overlap),
+        "maxGuardDrift": float(max_drift),
+        "maxGuardMissingCritical": int(round(max_missing)),
+        "maxPlanWritesPerDay": int(round(max_plan_writes)),
+        "maxWatcherAddsPerDay": int(round(max_watcher_adds)),
+    }
+    return effective, dedupe_strings(reasons)
+
+
+def normalize_constitution_state(raw: dict[str, Any]) -> dict[str, Any]:
+    state = dict(DEFAULT_CONSTITUTION_STATE)
+    state.update(raw or {})
+    state["constitutionClampCount"] = max(0, safe_int(state.get("constitutionClampCount"), 0))
+    state["constitutionClampCountThisRun"] = max(0, safe_int(state.get("constitutionClampCountThisRun"), 0))
+    state["clampReasons"] = dedupe_strings(list(state.get("clampReasons") or []))
+    last_effective = state.get("lastEffective")
+    state["lastEffective"] = dict(last_effective) if isinstance(last_effective, dict) else {}
+    return state
+
+
+def apply_constitution_telemetry(
+    state: dict[str, Any],
+    *,
+    effective: dict[str, Any],
+    clamp_reasons: list[str],
+    at_iso: str,
+) -> dict[str, Any]:
+    out = normalize_constitution_state(state)
+    out["constitutionClampCountThisRun"] = len(clamp_reasons)
+    out["constitutionClampCount"] = safe_int(out.get("constitutionClampCount"), 0) + len(clamp_reasons)
+    out["clampReasons"] = dedupe_strings(clamp_reasons)
+    out["lastEffective"] = dict(effective)
+    out["lastUpdatedAt"] = at_iso
+    return out
+
+
 def recurrence_minutes(recurrence: str) -> int | None:
     rec = (recurrence or "").strip().lower()
     if rec == "once":
@@ -216,6 +384,57 @@ def load_json(path: pathlib.Path) -> dict[str, Any] | None:
     if isinstance(data, dict):
         return data
     return None
+
+
+def process_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def acquire_loop_lock(workspace: pathlib.Path) -> tuple[pathlib.Path, str, str]:
+    state_dir = workspace / "brain" / "_state" / "body"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    lock_path = state_dir / "body-v1-loop.lock"
+    token = str(uuid.uuid4())
+    now_iso = to_iso(now_utc())
+
+    existing = load_json(lock_path)
+    if isinstance(existing, dict):
+        existing_pid = safe_int(existing.get("pid"), 0)
+        existing_token = str(existing.get("token") or "")
+        if existing_pid > 0 and process_alive(existing_pid):
+            return lock_path, "", f"body loop lock active pid={existing_pid}"
+        if existing_pid > 0 and existing_token:
+            try:
+                lock_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+    lock_payload = {
+        "pid": os.getpid(),
+        "token": token,
+        "startedAt": now_iso,
+        "executionContext": BODY_CONTEXT,
+    }
+    lock_path.write_text(json.dumps(lock_payload, ensure_ascii=True), encoding="utf-8")
+    return lock_path, token, ""
+
+
+def release_loop_lock(lock_path: pathlib.Path, token: str) -> None:
+    current = load_json(lock_path)
+    if not isinstance(current, dict):
+        return
+    if str(current.get("token") or "") != token:
+        return
+    try:
+        lock_path.unlink(missing_ok=True)
+    except Exception:
+        return
 
 
 def read_jsonl_tail(path: pathlib.Path, max_lines: int = 300) -> list[dict[str, Any]]:
@@ -308,7 +527,14 @@ def collect_soak_snapshot(workspace: pathlib.Path) -> tuple[dict[str, Any], list
     return snapshot, evidence
 
 
-def collect_runtime_snapshot(workspace: pathlib.Path, limit: int = 400) -> tuple[dict[str, Any], list[dict[str, str]]]:
+def collect_runtime_snapshot(
+    workspace: pathlib.Path,
+    *,
+    guard_min_overlap: float,
+    guard_max_drift: float,
+    guard_max_missing_critical: int,
+    limit: int = 400,
+) -> tuple[dict[str, Any], list[dict[str, str]]]:
     rows = load_run_rows(workspace, limit=limit)
     sample = len(rows)
     non_forced_fallback = 0
@@ -349,15 +575,21 @@ def collect_runtime_snapshot(workspace: pathlib.Path, limit: int = 400) -> tuple
             or safe_int(actions.get("continuitySqliteShadowSqliteLineCount"), 0) > 0
         )
         if continuity_comparable:
-            if "continuitySqliteShadowOverlap" in actions and safe_float(actions.get("continuitySqliteShadowOverlap"), 1.0) < 1.0:
+            if (
+                "continuitySqliteShadowOverlap" in actions
+                and safe_float(actions.get("continuitySqliteShadowOverlap"), 1.0) < guard_min_overlap
+            ):
                 continuity_breach += 1
                 row_gate_breach = True
-            if "continuitySqliteShadowRunCountDrift" in actions and safe_int(actions.get("continuitySqliteShadowRunCountDrift"), 0) > 0:
+            if (
+                "continuitySqliteShadowRunCountDrift" in actions
+                and safe_int(actions.get("continuitySqliteShadowRunCountDrift"), 0) > int(max(0, guard_max_drift))
+            ):
                 continuity_breach += 1
                 row_gate_breach = True
             if "continuitySqliteShadowMissingCriticalCount" in actions and safe_int(
                 actions.get("continuitySqliteShadowMissingCriticalCount"), 0
-            ) > 0:
+            ) > int(max(0, guard_max_missing_critical)):
                 continuity_breach += 1
                 row_gate_breach = True
 
@@ -367,15 +599,21 @@ def collect_runtime_snapshot(workspace: pathlib.Path, limit: int = 400) -> tuple
             or safe_int(recall.get("structuralSqliteShadowSqliteCount"), 0) > 0
         )
         if structural_comparable:
-            if "structuralSqliteShadowOverlap" in recall and safe_float(recall.get("structuralSqliteShadowOverlap"), 1.0) < 0.8:
+            if (
+                "structuralSqliteShadowOverlap" in recall
+                and safe_float(recall.get("structuralSqliteShadowOverlap"), 1.0) < guard_min_overlap
+            ):
                 structural_breach += 1
                 row_gate_breach = True
-            if "structuralSqliteShadowRankDrift" in recall and safe_float(recall.get("structuralSqliteShadowRankDrift"), 0.0) > 2.0:
+            if (
+                "structuralSqliteShadowRankDrift" in recall
+                and safe_float(recall.get("structuralSqliteShadowRankDrift"), 0.0) > guard_max_drift
+            ):
                 structural_breach += 1
                 row_gate_breach = True
             if "structuralSqliteShadowMissingCriticalCount" in recall and safe_int(
                 recall.get("structuralSqliteShadowMissingCriticalCount"), 0
-            ) > 0:
+            ) > int(max(0, guard_max_missing_critical)):
                 structural_breach += 1
                 row_gate_breach = True
 
@@ -511,15 +749,20 @@ def default_budget_state(now: datetime) -> dict[str, Any]:
         "experimentMinutesToday": 0.0,
         "adoptionDate": day,
         "adoptionAttemptsToday": 0,
+        "watcherAddDate": day,
+        "watcherAddsToday": 0,
     }
 
 
-def normalize_budget_state(raw: dict[str, Any], now: datetime) -> dict[str, Any]:
+def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dict[str, Any]) -> dict[str, Any]:
     base = default_budget_state(now)
     out = dict(base)
     out.update(raw or {})
     limits = dict(DEFAULT_LIMITS)
     limits.update(raw.get("limits", {}) if isinstance(raw, dict) else {})
+    limits["maxExecutionsPerHour"] = int(constitution.get("maxTicksPerHour", MAX_TICKS_PER_HOUR))
+    limits["maxPlanWritesPerDay"] = int(constitution.get("maxPlanWritesPerDay", MAX_PLAN_WRITES_PER_DAY))
+    limits["maxWatcherAddsPerDay"] = int(constitution.get("maxWatcherAddsPerDay", MAX_WATCHER_ADDS_PER_DAY))
     out["limits"] = limits
 
     hour_start = parse_iso(str(out.get("executionHourStart") or ""))
@@ -539,12 +782,16 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime) -> dict[str, Any]
     if str(out.get("adoptionDate") or "") != day:
         out["adoptionDate"] = day
         out["adoptionAttemptsToday"] = 0
+    if str(out.get("watcherAddDate") or "") != day:
+        out["watcherAddDate"] = day
+        out["watcherAddsToday"] = 0
 
     out["executionsThisHour"] = max(0, safe_int(out.get("executionsThisHour"), 0))
     out["planWritesToday"] = max(0, safe_int(out.get("planWritesToday"), 0))
     out["experimentCountToday"] = max(0, safe_int(out.get("experimentCountToday"), 0))
     out["experimentMinutesToday"] = max(0.0, safe_float(out.get("experimentMinutesToday"), 0.0))
     out["adoptionAttemptsToday"] = max(0, safe_int(out.get("adoptionAttemptsToday"), 0))
+    out["watcherAddsToday"] = max(0, safe_int(out.get("watcherAddsToday"), 0))
     return out
 
 
@@ -876,8 +1123,14 @@ def plan_heartbeat_check(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
     transition_signals: list[str],
+    constitution: dict[str, Any],
 ) -> dict[str, Any]:
-    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(workspace)
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(
+        workspace,
+        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
+        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
+        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
+    )
     soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
     integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
     signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
@@ -931,8 +1184,14 @@ def plan_gate_snapshot(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
     transition_signals: list[str],
+    constitution: dict[str, Any],
 ) -> dict[str, Any]:
-    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(workspace)
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(
+        workspace,
+        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
+        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
+        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
+    )
     soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
     integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
     signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
@@ -1031,6 +1290,7 @@ def plan_soak_window(
     workspace: pathlib.Path,
     plan: dict[str, Any],
     soak_state: dict[str, Any],
+    constitution: dict[str, Any],
 ) -> dict[str, Any]:
     soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
     current_state = str(soak_snapshot.get("state") or "unknown")
@@ -1043,7 +1303,20 @@ def plan_soak_window(
         )
 
     payload = dict(plan.get("payload") or {})
-    runtime_snapshot, _ = collect_runtime_snapshot(workspace)
+    if not bool(constitution.get("verifierEnabled", True)):
+        return plan_result(
+            status="FAIL",
+            summary="constitution denied soak start: verifier disabled",
+            result={"reason": "verifier disabled"},
+            strong_signals=["constitution_verifier_disabled"],
+        )
+
+    runtime_snapshot, _ = collect_runtime_snapshot(
+        workspace,
+        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
+        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
+        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
+    )
 
     ok, start_payload, detail = run_soak_window_command(workspace, payload)
     if not ok:
@@ -1082,9 +1355,15 @@ def plan_post_soak_digest(
     db_path: pathlib.Path,
     soak_state: dict[str, Any],
     transition_signals: list[str],
+    constitution: dict[str, Any],
 ) -> dict[str, Any]:
     soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
-    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(workspace)
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(
+        workspace,
+        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
+        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
+        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
+    )
     integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
     signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
 
@@ -1197,6 +1476,17 @@ def plan_adopt_mutation(plan: dict[str, Any]) -> dict[str, Any]:
     evidence_refs = list(payload.get("evidenceRefs") or [])
     rollback_handle = str(payload.get("rollbackHandle") or "")
     evidence_kind = str(payload.get("evidenceKind") or "")
+    mutation_patch = payload.get("mutationPatch")
+
+    if isinstance(mutation_patch, dict):
+        touched = sorted(set(mutation_patch.keys()).intersection(MUTATION_PROTECTED_FIELDS))
+        if touched:
+            return plan_result(
+                status="FAIL",
+                summary="mutation denied: constitution-protected fields",
+                result={"reason": "constitution protected fields", "fields": touched},
+                strong_signals=["constitution_mutation_protected_field"],
+            )
 
     if not evidence_refs:
         return plan_result(
@@ -1229,20 +1519,29 @@ def execute_plan(
     db_path: pathlib.Path,
     soak_state: dict[str, Any],
     transition_signals: list[str],
+    constitution: dict[str, Any],
 ) -> dict[str, Any]:
+    if not bool(constitution.get("verifierEnabled", True)):
+        return plan_result(
+            status="FAIL",
+            summary="constitution denied tool execution: verifier disabled",
+            result={"reason": "verifier disabled"},
+            strong_signals=["constitution_verifier_disabled"],
+        )
+
     raw_kind = str(plan.get("kind") or "")
     kind = LEGACY_KIND_ALIASES.get(raw_kind, raw_kind)
 
     if kind == "heartbeat_check":
-        return plan_heartbeat_check(workspace, db_path, transition_signals)
+        return plan_heartbeat_check(workspace, db_path, transition_signals, constitution)
     if kind == "integrity_check":
         return plan_integrity_check(db_path)
     if kind == "gate_snapshot":
-        return plan_gate_snapshot(workspace, db_path, transition_signals)
+        return plan_gate_snapshot(workspace, db_path, transition_signals, constitution)
     if kind == "soak_window":
-        return plan_soak_window(workspace, plan, soak_state)
+        return plan_soak_window(workspace, plan, soak_state, constitution)
     if kind == "post_soak_digest":
-        return plan_post_soak_digest(workspace, db_path, soak_state, transition_signals)
+        return plan_post_soak_digest(workspace, db_path, soak_state, transition_signals, constitution)
     if kind == "curiosity_experiment":
         return plan_curiosity_experiment(plan)
     if kind == "adopt_mutation":
@@ -1295,6 +1594,7 @@ def merge_evidence_rows(
     finished_iso: str,
     plan_id: str,
     kind: str,
+    session_key: str,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for item in evidence:
@@ -1314,7 +1614,13 @@ def merge_evidence_rows(
                 "ref_hash": ref_hash,
                 "observed_at": finished_iso,
                 "metadata_json": json.dumps(
-                    {"planId": plan_id, "kind": kind, "executionContext": BODY_CONTEXT}, ensure_ascii=True
+                    {
+                        "planId": plan_id,
+                        "kind": kind,
+                        "executionContext": BODY_CONTEXT,
+                        "sessionKey": session_key,
+                    },
+                    ensure_ascii=True,
                 ),
             }
         )
@@ -1433,6 +1739,9 @@ def run_tick_once(
 
     started = now_utc()
     started_iso = to_iso(started)
+    body_session_key = sanitize_session_key(
+        f"{BODY_SESSION_PREFIX}{started.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+    )
 
     with sqlite3.connect(str(db_path), timeout=10) as conn:
         conn.row_factory = sqlite3.Row
@@ -1440,9 +1749,23 @@ def run_tick_once(
         for sql in SQL_STATEMENTS:
             cur.execute(sql)
 
+        raw_constitution_cfg = load_body_state(cur, "body/constitution_config", dict(DEFAULT_CONSTITUTION_CONFIG))
+        constitution, clamp_reasons = resolve_constitution(raw_constitution_cfg)
+        constitution_state = normalize_constitution_state(load_body_state(cur, "body/constitution_state", dict(DEFAULT_CONSTITUTION_STATE)))
+        constitution_state = apply_constitution_telemetry(
+            constitution_state,
+            effective=constitution,
+            clamp_reasons=clamp_reasons,
+            at_iso=started_iso,
+        )
+
         plan_writes = ensure_default_plans(cur, started_iso)
 
-        budget_state = normalize_budget_state(load_body_state(cur, "body/budgets", default_budget_state(started)), started)
+        budget_state = normalize_budget_state(
+            load_body_state(cur, "body/budgets", default_budget_state(started)),
+            started,
+            constitution,
+        )
         quiescence_state = normalize_quiescence_state(load_body_state(cur, "body/quiescence", default_quiescence_state()))
         soak_state = normalize_soak_state(load_body_state(cur, "body/soak_state", default_soak_state()))
         novelty_state = load_body_state(cur, "body/plan_novelty", {"perPlan": {}})
@@ -1464,6 +1787,7 @@ def run_tick_once(
                 save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
                 save_body_state(cur, "body/soak_state", soak_state, started_iso)
                 save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
+                save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
             next_due = next_due_time(cur)
             payload = {
                 "status": "IDLE",
@@ -1473,6 +1797,11 @@ def run_tick_once(
                 "nextDueAt": next_due,
                 "message": "no due active plan",
                 "executionContext": BODY_CONTEXT,
+                "sessionKey": body_session_key,
+                "constitution": {
+                    "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
+                    "clampReasons": list(constitution_state.get("clampReasons") or []),
+                },
             }
             return payload, 0
 
@@ -1492,6 +1821,7 @@ def run_tick_once(
                 save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
                 save_body_state(cur, "body/soak_state", soak_state, started_iso)
                 save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
+                save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
             next_due = next_due_time(cur)
             payload = {
                 "status": "IDLE",
@@ -1501,14 +1831,20 @@ def run_tick_once(
                 "nextDueAt": next_due,
                 "message": f"budget gate: {budget_reason}",
                 "executionContext": BODY_CONTEXT,
+                "sessionKey": body_session_key,
+                "constitution": {
+                    "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
+                    "clampReasons": list(constitution_state.get("clampReasons") or []),
+                },
             }
             return payload, 0
 
-        result = execute_plan(selected, workspace, db_path, soak_state, transition_signals)
+        result = execute_plan(selected, workspace, db_path, soak_state, transition_signals, constitution)
         run_status = str(result.get("status") or "FAIL").upper()
         summary = str(result.get("summary") or "")
         result_payload = dict(result.get("result") or {})
         result_payload["executionContext"] = BODY_CONTEXT
+        result_payload["sessionKey"] = body_session_key
         strong_signals = dedupe_strings(list(result.get("strongSignals") or []))
         plan_updates = list(result.get("planUpdates") or [])
         state_updates = dict(result.get("stateUpdates") or {})
@@ -1523,9 +1859,12 @@ def run_tick_once(
             finished_iso=finished_iso,
             plan_id=selected["plan_id"],
             kind=selected["kind"],
+            session_key=body_session_key,
         )
 
-        signature = evidence_signature(result_payload, evidence_rows)
+        signature_payload = dict(result_payload)
+        signature_payload.pop("sessionKey", None)
+        signature = evidence_signature(signature_payload, evidence_rows)
         novelty_state, backoff_multiplier = update_novelty_state(
             novelty_state,
             selected["plan_id"],
@@ -1648,6 +1987,7 @@ def run_tick_once(
             save_body_state(cur, "body/quiescence", quiescence_state, finished_iso)
             save_body_state(cur, "body/soak_state", soak_state, finished_iso)
             save_body_state(cur, "body/plan_novelty", novelty_state, finished_iso)
+            save_body_state(cur, "body/constitution_state", constitution_state, finished_iso)
 
         next_overall_due = next_due_time(cur)
         payload = {
@@ -1656,6 +1996,7 @@ def run_tick_once(
             "dbPath": str(db_path),
             "dryRun": bool(dry_run),
             "executionContext": BODY_CONTEXT,
+            "sessionKey": body_session_key,
             "plan": {
                 "planId": selected["plan_id"],
                 "kind": selected["kind"],
@@ -1669,6 +2010,7 @@ def run_tick_once(
                 "runId": run_id,
                 "startedAt": started_iso,
                 "finishedAt": finished_iso,
+                "sessionKey": body_session_key,
                 "status": run_status,
                 "summary": summary,
                 "result": result_payload,
@@ -1681,6 +2023,10 @@ def run_tick_once(
                 "executionsThisHour": safe_int(budget_state.get("executionsThisHour"), 0),
                 "planWritesToday": safe_int(budget_state.get("planWritesToday"), 0),
                 "nextOverallDueAt": next_overall_due,
+            },
+            "constitution": {
+                "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
+                "clampReasons": list(constitution_state.get("clampReasons") or []),
             },
         }
         code = 0 if payload["status"] == "PASS" else 1
@@ -1727,6 +2073,18 @@ def main() -> int:
         )
         print(json.dumps(payload, ensure_ascii=True))
         return code
+
+    lock_path, token, lock_error = acquire_loop_lock(workspace)
+    if lock_error:
+        payload = {
+            "status": "ERROR",
+            "error": lock_error,
+            "workspace": str(workspace),
+            "executionContext": BODY_CONTEXT,
+        }
+        print(json.dumps(payload, ensure_ascii=True))
+        return 2
+    atexit.register(release_loop_lock, lock_path, token)
 
     while True:
         payload, code = run_tick_once(
