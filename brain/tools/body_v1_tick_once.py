@@ -414,11 +414,58 @@ def load_json(path: pathlib.Path) -> dict[str, Any] | None:
     return None
 
 
+def process_alive_windows(pid: int) -> bool:
+    if pid <= 0:
+        return False
+
+    try:
+        import ctypes
+        from ctypes import wintypes
+    except Exception:
+        return False
+
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    STILL_ACTIVE = 259
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, wintypes.DWORD(pid))
+    if not handle:
+        err = ctypes.get_last_error()
+        if int(err) == 5:
+            return True
+        return False
+
+    try:
+        code = wintypes.DWORD()
+        ok = bool(kernel32.GetExitCodeProcess(handle, ctypes.byref(code)))
+        if not ok:
+            return True
+        return int(code.value) == STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(handle)
+
+
 def process_alive(pid: int) -> bool:
     if pid <= 0:
         return False
+
+    if os.name == "nt":
+        return process_alive_windows(pid)
+
     try:
         os.kill(pid, 0)
+    except PermissionError:
+        return True
+    except ProcessLookupError:
+        return False
     except OSError:
         return False
     return True
@@ -534,9 +581,15 @@ def collect_soak_snapshot(workspace: pathlib.Path) -> tuple[dict[str, Any], list
     nonzero_count = sum(1 for row in turns if safe_int(row.get("exitCode"), 0) != 0)
     durations = [safe_float(row.get("durationMs"), 0.0) for row in turns if safe_float(row.get("durationMs"), 0.0) > 0]
     state = str(status.get("state") or "unknown")
+    process_id = safe_int(status.get("processId"), 0)
+    process_alive_now = process_alive(process_id) if process_id > 0 else False
+    if state == "running" and process_id > 0 and not process_alive_now:
+        state = "aborted"
 
     snapshot = {
         "state": state,
+        "processId": process_id,
+        "processAlive": process_alive_now,
         "run": safe_int(status.get("run"), 0),
         "remainingSeconds": safe_int(status.get("remainingSeconds"), 0),
         "timeoutCount": timeout_count,
@@ -1529,16 +1582,30 @@ def run_soak_window_command(workspace: pathlib.Path, payload: dict[str, Any]) ->
         "-Profile",
         profile,
     ]
-    proc = subprocess.run(
-        cmd,
-        cwd=str(workspace),
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=120,
-        check=False,
-    )
+    launcher_timeout = max(30, safe_int(payload.get("launcherTimeoutSeconds"), 120))
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(workspace),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=launcher_timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        stderr_tail = str(exc.stderr or "").strip()[-500:]
+        stdout_tail = str(exc.stdout or "").strip()[-500:]
+        detail = f"soak launcher timed out after {launcher_timeout}s"
+        if stderr_tail:
+            detail += f"; stderr={stderr_tail}"
+        elif stdout_tail:
+            detail += f"; stdout={stdout_tail}"
+        return False, {}, detail
+    except Exception as exc:
+        return False, {}, f"soak launcher exception: {exc}"
 
     output_payload: dict[str, Any] = {}
     for raw in (proc.stdout or "").splitlines():
