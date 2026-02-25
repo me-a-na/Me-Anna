@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed Body v1 read-only plans into future_plans."""
+"""Seed Body v1 scheduler plans (sleep/wake + soak/digest)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import json
 import pathlib
 import sqlite3
 from datetime import datetime, timezone
+from typing import Any
 
 
 SQL_STATEMENTS = (
@@ -25,35 +26,68 @@ SQL_STATEMENTS = (
 
 DEFAULT_PLANS = (
     {
-        "plan_id": "watch_soak_status",
-        "kind": "watch_soak_status",
-        "recurrence": "every_30m",
-        "priority": 100,
-    },
-    {
-        "plan_id": "check_fallback_rate",
-        "kind": "check_fallback_rate",
+        "plan_id": "heartbeat_check",
+        "kind": "heartbeat_check",
         "recurrence": "hourly",
-        "priority": 95,
+        "priority": 130,
+        "status": "active",
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "heartbeatMinutesGreen": 120,
+            "heartbeatMinutesAlert": 30,
+        },
     },
     {
-        "plan_id": "check_integrity_wal",
-        "kind": "check_integrity_wal",
-        "recurrence": "every_4h",
-        "priority": 90,
-    },
-    {
-        "plan_id": "distill_run_summary",
-        "kind": "distill_run_summary",
-        "recurrence": "hourly",
-        "priority": 80,
-    },
-    {
-        "plan_id": "run_matrix_snapshot",
-        "kind": "run_matrix_snapshot",
+        "plan_id": "integrity_check",
+        "kind": "integrity_check",
         "recurrence": "daily",
-        "priority": 70,
+        "priority": 115,
+        "status": "active",
+        "payload": {"v": 1, "mode": "read_only"},
     },
+    {
+        "plan_id": "gate_snapshot",
+        "kind": "gate_snapshot",
+        "recurrence": "hourly",
+        "priority": 120,
+        "status": "active",
+        "payload": {"v": 1, "mode": "read_only"},
+    },
+    {
+        "plan_id": "soak_window",
+        "kind": "soak_window",
+        "recurrence": "daily",
+        "priority": 80,
+        "status": "active",
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "durationHours": 4,
+            "cadenceSeconds": 120,
+            "processTimeoutSeconds": 45,
+            "latestStartMinutes": 360,
+            "profile": "fastlane",
+            "openclawCmd": "openclaw.cmd",
+        },
+    },
+    {
+        "plan_id": "post_soak_digest",
+        "kind": "post_soak_digest",
+        "recurrence": "once",
+        "priority": 1000,
+        "status": "paused",
+        "payload": {"v": 1, "mode": "read_only"},
+    },
+)
+
+
+LEGACY_IDS = (
+    "watch_soak_status",
+    "check_fallback_rate",
+    "check_integrity_wal",
+    "distill_run_summary",
+    "run_matrix_snapshot",
 )
 
 
@@ -62,7 +96,7 @@ def now_iso() -> str:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Seed Body v1 plans")
+    parser = argparse.ArgumentParser(description="Seed Body v1 scheduler plans")
     parser.add_argument(
         "--workspace",
         default=r"C:\OpenClaw Brain FastLane\workspace",
@@ -76,9 +110,41 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--force-reset",
         action="store_true",
-        help="Delete and recreate default plans",
+        help="Delete and recreate default scheduler plans",
     )
     return parser.parse_args()
+
+
+def upsert_plan(cur: sqlite3.Cursor, item: dict[str, Any], ts: str) -> bool:
+    plan_id = str(item["plan_id"])
+    kind = str(item["kind"])
+    recurrence = str(item["recurrence"])
+    priority = int(item["priority"])
+    status = str(item["status"])
+    payload_json = json.dumps(item.get("payload") or {}, ensure_ascii=True)
+
+    cur.execute("SELECT plan_id FROM future_plans WHERE plan_id = ?;", (plan_id,))
+    exists = cur.fetchone() is not None
+    if exists:
+        cur.execute(
+            """
+            UPDATE future_plans
+            SET kind = ?, recurrence = ?, priority = ?, payload_json = ?, status = ?, updated_at = ?
+            WHERE plan_id = ?;
+            """,
+            (kind, recurrence, priority, payload_json, status, ts, plan_id),
+        )
+    else:
+        cur.execute(
+            """
+            INSERT INTO future_plans (
+                plan_id, due_at, recurrence, kind, priority, payload_json, status,
+                cooldown_until, last_run_at, last_status, run_count, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, 0, ?, ?);
+            """,
+            (plan_id, ts, recurrence, kind, priority, payload_json, status, ts, ts),
+        )
+    return not exists
 
 
 def main() -> int:
@@ -96,6 +162,8 @@ def main() -> int:
     created = 0
     updated = 0
     deleted = 0
+    paused_legacy = 0
+
     with sqlite3.connect(str(db_path), timeout=10) as conn:
         cur = conn.cursor()
         for sql in SQL_STATEMENTS:
@@ -109,45 +177,29 @@ def main() -> int:
 
         ts = now_iso()
         for item in DEFAULT_PLANS:
-            cur.execute("SELECT plan_id FROM future_plans WHERE plan_id = ?;", (item["plan_id"],))
-            exists = cur.fetchone() is not None
-            payload = json.dumps({"v": 1, "mode": "read_only"}, ensure_ascii=True)
-            if exists:
-                cur.execute(
-                    """
-                    UPDATE future_plans
-                    SET kind = ?, recurrence = ?, priority = ?, payload_json = ?, updated_at = ?
-                    WHERE plan_id = ?;
-                    """,
-                    (item["kind"], item["recurrence"], int(item["priority"]), payload, ts, item["plan_id"]),
-                )
-                updated += 1
-            else:
-                cur.execute(
-                    """
-                    INSERT INTO future_plans (
-                        plan_id, due_at, recurrence, kind, priority, payload_json, status,
-                        cooldown_until, last_run_at, last_status, run_count, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, 'active', NULL, NULL, NULL, 0, ?, ?);
-                    """,
-                    (item["plan_id"], ts, item["recurrence"], item["kind"], int(item["priority"]), payload, ts, ts),
-                )
+            if upsert_plan(cur, item, ts):
                 created += 1
+            else:
+                updated += 1
 
-    print(
-        json.dumps(
-            {
-                "status": "PASS",
-                "workspace": str(workspace),
-                "dbPath": str(db_path),
-                "created": created,
-                "updated": updated,
-                "deleted": deleted,
-                "plans": [item["plan_id"] for item in DEFAULT_PLANS],
-            },
-            ensure_ascii=True,
-        )
-    )
+        for plan_id in LEGACY_IDS:
+            cur.execute(
+                "UPDATE future_plans SET status = 'completed', updated_at = ? WHERE plan_id = ? AND status = 'active';",
+                (ts, plan_id),
+            )
+            paused_legacy += int(cur.rowcount or 0)
+
+    payload = {
+        "status": "PASS",
+        "workspace": str(workspace),
+        "dbPath": str(db_path),
+        "created": created,
+        "updated": updated,
+        "deleted": deleted,
+        "pausedLegacy": paused_legacy,
+        "plans": [str(item["plan_id"]) for item in DEFAULT_PLANS],
+    }
+    print(json.dumps(payload, ensure_ascii=True))
     return 0
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute one Body v1 due plan (read-only + plan-writing only)."""
+"""Execute Body v1 scheduler ticks (single-run or loop mode)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,10 @@ import hashlib
 import json
 import pathlib
 import sqlite3
+import subprocess
+import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 
@@ -25,6 +27,90 @@ SQL_STATEMENTS = (
     "CREATE TABLE IF NOT EXISTS body_state (state_key TEXT PRIMARY KEY, state_value_json TEXT NOT NULL, updated_at TEXT NOT NULL);",
 )
 
+PLAN_SELECT = (
+    "SELECT plan_id, due_at, recurrence, kind, priority, payload_json, status, cooldown_until, "
+    "last_run_at, last_status, run_count, created_at, updated_at FROM future_plans"
+)
+
+BODY_CONTEXT = "body_v1"
+
+LEGACY_KIND_ALIASES = {
+    "watch_soak_status": "heartbeat_check",
+    "check_integrity_wal": "integrity_check",
+    "check_fallback_rate": "gate_snapshot",
+    "run_matrix_snapshot": "gate_snapshot",
+    "distill_run_summary": "gate_snapshot",
+}
+
+DEFAULT_PLAN_DEFS = (
+    {
+        "plan_id": "heartbeat_check",
+        "kind": "heartbeat_check",
+        "recurrence": "hourly",
+        "priority": 130,
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "heartbeatMinutesGreen": 120,
+            "heartbeatMinutesAlert": 30,
+        },
+        "status": "active",
+    },
+    {
+        "plan_id": "integrity_check",
+        "kind": "integrity_check",
+        "recurrence": "daily",
+        "priority": 115,
+        "payload": {"v": 1, "mode": "read_only"},
+        "status": "active",
+    },
+    {
+        "plan_id": "gate_snapshot",
+        "kind": "gate_snapshot",
+        "recurrence": "hourly",
+        "priority": 120,
+        "payload": {"v": 1, "mode": "read_only"},
+        "status": "active",
+    },
+    {
+        "plan_id": "soak_window",
+        "kind": "soak_window",
+        "recurrence": "daily",
+        "priority": 80,
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "durationHours": 4,
+            "cadenceSeconds": 120,
+            "processTimeoutSeconds": 45,
+            "latestStartMinutes": 360,
+            "profile": "fastlane",
+            "openclawCmd": "openclaw.cmd",
+        },
+        "status": "active",
+    },
+    {
+        "plan_id": "post_soak_digest",
+        "kind": "post_soak_digest",
+        "recurrence": "once",
+        "priority": 1000,
+        "payload": {"v": 1, "mode": "read_only"},
+        "status": "paused",
+    },
+)
+
+DEFAULT_LIMITS = {
+    "maxExecutionsPerHour": 3,
+    "maxPlanWritesPerDay": 40,
+    "maxExperimentMinutesPerDay": 45,
+    "maxExperimentsPerDay": 3,
+    "maxAdoptionAttemptsPerDay": 1,
+}
+
+EMERGENCY_PLAN_KINDS = {"post_soak_digest", "integrity_check"}
+MUTATION_PLAN_KINDS = {"adopt_mutation"}
+EXPERIMENT_PLAN_KINDS = {"curiosity_experiment"}
+
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
@@ -37,18 +123,52 @@ def to_iso(dt: datetime) -> str:
 def parse_iso(value: str | None) -> datetime | None:
     if not value:
         return None
-    txt = str(value).strip()
-    if not txt:
+    raw = str(value).strip()
+    if not raw:
         return None
-    if txt.endswith("Z"):
-        txt = txt[:-1] + "+00:00"
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
     try:
-        parsed = datetime.fromisoformat(txt)
+        dt = datetime.fromisoformat(raw)
     except ValueError:
         return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def safe_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except Exception:
+        return default
+
+
+def safe_float(value: Any, default: float = 0.0) -> float:
+    try:
+        out = float(value)
+    except Exception:
+        return default
+    if out != out or out in (float("inf"), float("-inf")):
+        return default
+    return out
+
+
+def parse_payload_json(raw: Any) -> dict[str, Any]:
+    if isinstance(raw, dict):
+        return dict(raw)
+    if not isinstance(raw, str):
+        return {}
+    txt = raw.strip()
+    if not txt:
+        return {}
+    try:
+        obj = json.loads(txt)
+    except json.JSONDecodeError:
+        return {}
+    if isinstance(obj, dict):
+        return obj
+    return {}
 
 
 def recurrence_minutes(recurrence: str) -> int | None:
@@ -64,6 +184,15 @@ def recurrence_minutes(recurrence: str) -> int | None:
     if rec == "daily":
         return 1440
     return 60
+
+
+def percentile(values: list[float], p: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    index = int(round((len(ordered) - 1) * min(1.0, max(0.0, p))))
+    index = max(0, min(len(ordered) - 1, index))
+    return float(ordered[index])
 
 
 def file_hash(path: pathlib.Path) -> str:
@@ -89,12 +218,33 @@ def load_json(path: pathlib.Path) -> dict[str, Any] | None:
     return None
 
 
-def load_run_rows(run_dir: pathlib.Path, limit: int = 300) -> list[dict[str, Any]]:
+def read_jsonl_tail(path: pathlib.Path, max_lines: int = 300) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except Exception:
+        return []
+    parsed: list[dict[str, Any]] = []
+    for line in lines[-max_lines:]:
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(row, dict):
+            parsed.append(row)
+    return parsed
+
+
+def load_run_rows(workspace: pathlib.Path, limit: int = 400) -> list[dict[str, Any]]:
+    run_dir = workspace / "brain" / "_state" / "runs"
     rows: list[dict[str, Any]] = []
     files = sorted(run_dir.glob("*.jsonl"), key=lambda p: p.stat().st_mtime)
-    for file in files:
+    for path in files:
         try:
-            lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
         except Exception:
             continue
         for line in lines:
@@ -111,31 +261,145 @@ def load_run_rows(run_dir: pathlib.Path, limit: int = 300) -> list[dict[str, Any
     return rows
 
 
-def plan_watch_soak_status(workspace: pathlib.Path) -> tuple[str, str, dict[str, Any], list[dict[str, str]]]:
-    soak_path = workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json"
-    payload = load_json(soak_path)
-    if not payload:
-        return (
-            "WARN",
-            "soak status file missing or unreadable",
-            {"state": "unknown"},
-            [],
-        )
+def load_latest_soak_status(workspace: pathlib.Path) -> dict[str, Any]:
+    payload = load_json(workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json")
+    return payload if isinstance(payload, dict) else {}
 
-    state = str(payload.get("state") or "unknown")
-    status = "PASS" if state in {"running", "completed"} else "WARN"
-    result = {
+
+def resolve_latest_soak_log_path(workspace: pathlib.Path, soak_status: dict[str, Any]) -> pathlib.Path | None:
+    log_path = pathlib.Path(str(soak_status.get("logPath") or ""))
+    if str(log_path) and log_path.exists():
+        return log_path
+    soak_dir = workspace / "brain" / "_state" / "soak"
+    logs = sorted(soak_dir.glob("sqlite-soak-*.jsonl"), key=lambda p: p.stat().st_mtime)
+    return logs[-1] if logs else None
+
+
+def collect_soak_snapshot(workspace: pathlib.Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    status = load_latest_soak_status(workspace)
+    log_path = resolve_latest_soak_log_path(workspace, status)
+    turns: list[dict[str, Any]] = []
+    if log_path is not None:
+        rows = read_jsonl_tail(log_path, max_lines=600)
+        turns = [row for row in rows if row.get("event") == "turn"]
+
+    timeout_count = sum(1 for row in turns if bool(row.get("processTimedOut")))
+    nonzero_count = sum(1 for row in turns if safe_int(row.get("exitCode"), 0) != 0)
+    durations = [safe_float(row.get("durationMs"), 0.0) for row in turns if safe_float(row.get("durationMs"), 0.0) > 0]
+    state = str(status.get("state") or "unknown")
+
+    snapshot = {
         "state": state,
-        "run": int(payload.get("run") or 0),
-        "remainingSeconds": int(payload.get("remainingSeconds") or 0),
-        "startedAt": payload.get("startedAt"),
-        "plannedEndAt": payload.get("plannedEndAt"),
+        "run": safe_int(status.get("run"), 0),
+        "remainingSeconds": safe_int(status.get("remainingSeconds"), 0),
+        "timeoutCount": timeout_count,
+        "nonZeroExitCount": nonzero_count,
+        "durationP95Ms": round(percentile(durations, 0.95), 3),
+        "startedAt": status.get("startedAt"),
+        "plannedEndAt": status.get("plannedEndAt"),
+        "statusPath": str(workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json"),
+        "logPath": str(log_path) if log_path else "",
     }
-    evidence = [{"type": "file", "path": str(soak_path)}]
-    return status, f"soak state={state}", result, evidence
+    evidence = [
+        {"type": "file", "path": str(workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json")},
+    ]
+    if log_path:
+        evidence.append({"type": "file", "path": str(log_path)})
+    return snapshot, evidence
 
 
-def plan_check_integrity_wal(db_path: pathlib.Path) -> tuple[str, str, dict[str, Any], list[dict[str, str]]]:
+def collect_runtime_snapshot(workspace: pathlib.Path, limit: int = 400) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    rows = load_run_rows(workspace, limit=limit)
+    sample = len(rows)
+    non_forced_fallback = 0
+    forced_fallback = 0
+    gate_breach_rows = 0
+    mismatch_rows = 0
+    continuity_breach = 0
+    structural_breach = 0
+
+    for row in rows:
+        actions = row.get("actions") or {}
+        recall = row.get("recall") or {}
+
+        continuity_mode = str(actions.get("continuityReadMode") or "")
+        continuity_reason = str(actions.get("continuityReadFallbackReason") or "")
+        structural_mode = str(recall.get("structuralReadMode") or "")
+        structural_reason = str(recall.get("structuralReadFallbackReason") or "")
+
+        row_gate_breach = False
+
+        if continuity_mode == "json_fallback":
+            if continuity_reason == "forced_drill":
+                forced_fallback += 1
+            else:
+                non_forced_fallback += 1
+                row_gate_breach = True
+
+        if structural_mode == "json_fallback":
+            if structural_reason == "forced_drill":
+                forced_fallback += 1
+            else:
+                non_forced_fallback += 1
+                row_gate_breach = True
+
+        continuity_comparable = (
+            safe_int(actions.get("continuityInjectedLineCount"), 0) > 0
+            or safe_int(actions.get("continuitySqliteShadowJsonLineCount"), 0) > 0
+            or safe_int(actions.get("continuitySqliteShadowSqliteLineCount"), 0) > 0
+        )
+        if continuity_comparable:
+            if "continuitySqliteShadowOverlap" in actions and safe_float(actions.get("continuitySqliteShadowOverlap"), 1.0) < 1.0:
+                continuity_breach += 1
+                row_gate_breach = True
+            if "continuitySqliteShadowRunCountDrift" in actions and safe_int(actions.get("continuitySqliteShadowRunCountDrift"), 0) > 0:
+                continuity_breach += 1
+                row_gate_breach = True
+            if "continuitySqliteShadowMissingCriticalCount" in actions and safe_int(
+                actions.get("continuitySqliteShadowMissingCriticalCount"), 0
+            ) > 0:
+                continuity_breach += 1
+                row_gate_breach = True
+
+        structural_comparable = (
+            safe_int(recall.get("structuralCount"), 0) > 0
+            or safe_int(recall.get("structuralSqliteShadowJsonCount"), 0) > 0
+            or safe_int(recall.get("structuralSqliteShadowSqliteCount"), 0) > 0
+        )
+        if structural_comparable:
+            if "structuralSqliteShadowOverlap" in recall and safe_float(recall.get("structuralSqliteShadowOverlap"), 1.0) < 0.8:
+                structural_breach += 1
+                row_gate_breach = True
+            if "structuralSqliteShadowRankDrift" in recall and safe_float(recall.get("structuralSqliteShadowRankDrift"), 0.0) > 2.0:
+                structural_breach += 1
+                row_gate_breach = True
+            if "structuralSqliteShadowMissingCriticalCount" in recall and safe_int(
+                recall.get("structuralSqliteShadowMissingCriticalCount"), 0
+            ) > 0:
+                structural_breach += 1
+                row_gate_breach = True
+
+        if row_gate_breach:
+            gate_breach_rows += 1
+            mismatch_rows += 1
+
+    fallback_rate = (non_forced_fallback / sample) if sample else 0.0
+    mismatch_rate = (mismatch_rows / sample) if sample else 0.0
+    snapshot = {
+        "sampleSize": sample,
+        "nonForcedFallbackCount": non_forced_fallback,
+        "forcedFallbackCount": forced_fallback,
+        "fallbackRate": round(fallback_rate, 4),
+        "gateBreachRows": gate_breach_rows,
+        "continuityGateBreachCount": continuity_breach,
+        "structuralGateBreachCount": structural_breach,
+        "mismatchRate": round(mismatch_rate, 4),
+    }
+    evidence = [{"type": "directory", "path": str(workspace / "brain" / "_state" / "runs")}]
+    return snapshot, evidence
+
+
+def collect_integrity_snapshot(db_path: pathlib.Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
     with sqlite3.connect(str(db_path), timeout=5) as conn:
         cur = conn.cursor()
         cur.execute("PRAGMA integrity_check;")
@@ -144,146 +408,969 @@ def plan_check_integrity_wal(db_path: pathlib.Path) -> tuple[str, str, dict[str,
         quick = str((cur.fetchone() or [""])[0])
         cur.execute("PRAGMA journal_mode;")
         journal = str((cur.fetchone() or [""])[0])
-
-    ok = integrity.strip().lower() == "ok" and quick.strip().lower() == "ok" and journal.strip().lower() == "wal"
-    status = "PASS" if ok else "FAIL"
-    result = {
+    snapshot = {
         "integrityCheck": integrity,
         "quickCheck": quick,
         "journalMode": journal,
+        "ok": integrity.strip().lower() == "ok" and quick.strip().lower() == "ok" and journal.strip().lower() == "wal",
     }
     evidence = [{"type": "file", "path": str(db_path)}]
-    return status, f"integrity={integrity}, quick={quick}, journal={journal}", result, evidence
+    return snapshot, evidence
 
 
-def plan_check_fallback_rate(workspace: pathlib.Path) -> tuple[str, str, dict[str, Any], list[dict[str, str]]]:
-    run_dir = workspace / "brain" / "_state" / "runs"
-    rows = load_run_rows(run_dir, limit=400)
-    if not rows:
-        return "WARN", "no run rows", {"sampleSize": 0, "fallbackRatio": 0.0}, []
-
-    fallback = 0
-    checked = 0
-    for row in rows:
-        actions = row.get("actions") or {}
-        recall = row.get("recall") or {}
-        continuity_mode = str(actions.get("continuityReadMode") or "")
-        structural_mode = str(recall.get("structuralReadMode") or "")
-        checked += 1
-        if continuity_mode == "json_fallback" or structural_mode == "json_fallback":
-            fallback += 1
-
-    ratio = (fallback / checked) if checked else 0.0
-    if ratio <= 0.05:
-        status = "PASS"
-    elif ratio <= 0.15:
-        status = "WARN"
-    else:
-        status = "FAIL"
-    result = {
-        "sampleSize": checked,
-        "fallbackCount": fallback,
-        "fallbackRatio": round(ratio, 4),
-    }
-    evidence = [{"type": "directory", "path": str(run_dir)}]
-    return status, f"fallbackRatio={ratio:.4f} over {checked} rows", result, evidence
-
-
-def plan_run_matrix_snapshot(workspace: pathlib.Path) -> tuple[str, str, dict[str, Any], list[dict[str, str]]]:
-    reports_dir = workspace / "brain" / "_state" / "reports"
-    if not reports_dir.exists():
-        return "WARN", "reports dir missing", {"latest": []}, []
-
-    files = sorted(reports_dir.glob("*.json"), key=lambda p: p.stat().st_mtime)
-    latest = [str(p) for p in files[-5:]]
-    status = "PASS" if latest else "WARN"
-    result = {"latest": latest}
-    evidence = [{"type": "directory", "path": str(reports_dir)}]
-    return status, f"found {len(latest)} recent report files", result, evidence
-
-
-def plan_distill_run_summary(workspace: pathlib.Path) -> tuple[str, str, dict[str, Any], list[dict[str, str]]]:
-    run_dir = workspace / "brain" / "_state" / "runs"
-    rows = load_run_rows(run_dir, limit=600)
-    if not rows:
-        return "WARN", "no run rows", {"sampleSize": 0}, []
-
-    cutoff = now_utc() - timedelta(hours=24)
-    sample = 0
-    fallback = 0
-    sqlite_mode = 0
-    for row in rows:
-        at = parse_iso(str(row.get("at") or ""))
-        if not at or at < cutoff:
+def dedupe_strings(items: list[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        txt = str(item or "").strip()
+        if not txt or txt in seen:
             continue
-        sample += 1
-        actions = row.get("actions") or {}
-        recall = row.get("recall") or {}
-        continuity_mode = str(actions.get("continuityReadMode") or "")
-        structural_mode = str(recall.get("structuralReadMode") or "")
-        if continuity_mode.startswith("sqlite") and structural_mode.startswith("sqlite"):
-            sqlite_mode += 1
-        if continuity_mode == "json_fallback" or structural_mode == "json_fallback":
-            fallback += 1
+        seen.add(txt)
+        out.append(txt)
+    return out
 
-    ratio = (fallback / sample) if sample else 0.0
-    status = "PASS" if sample > 0 else "WARN"
-    result = {
-        "sample24h": sample,
-        "sqliteDualModeCount": sqlite_mode,
-        "fallbackCount": fallback,
-        "fallbackRatio": round(ratio, 4),
+
+def build_strong_signals(
+    runtime_snapshot: dict[str, Any],
+    soak_snapshot: dict[str, Any],
+    integrity_snapshot: dict[str, Any],
+    transition_signals: list[str],
+) -> list[str]:
+    signals: list[str] = []
+    if safe_int(runtime_snapshot.get("nonForcedFallbackCount"), 0) > 0:
+        signals.append("json_fallback_non_forced")
+    if safe_int(runtime_snapshot.get("gateBreachRows"), 0) > 0:
+        signals.append("gate_breach")
+    if safe_int(soak_snapshot.get("timeoutCount"), 0) > 0:
+        signals.append("process_timeout")
+    if safe_int(soak_snapshot.get("nonZeroExitCount"), 0) > 0:
+        signals.append("process_nonzero_exit")
+    if integrity_snapshot.get("ok") is False:
+        signals.append("integrity_check_failed")
+    for sig in transition_signals:
+        signals.append(sig)
+    return dedupe_strings(signals)
+
+
+def row_to_plan(row: sqlite3.Row | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    payload = parse_payload_json(row["payload_json"])
+    return {
+        "plan_id": str(row["plan_id"]),
+        "due_at": str(row["due_at"]),
+        "recurrence": str(row["recurrence"]),
+        "kind": str(row["kind"]),
+        "priority": safe_int(row["priority"], 0),
+        "payload": payload,
+        "status": str(row["status"]),
+        "cooldown_until": str(row["cooldown_until"] or ""),
+        "last_run_at": str(row["last_run_at"] or ""),
+        "last_status": str(row["last_status"] or ""),
+        "run_count": safe_int(row["run_count"], 0),
+        "created_at": str(row["created_at"]),
+        "updated_at": str(row["updated_at"]),
     }
-    evidence = [{"type": "directory", "path": str(run_dir)}]
-    return status, f"sample24h={sample}, fallbackRatio={ratio:.4f}", result, evidence
 
 
-def execute_plan(kind: str, workspace: pathlib.Path, db_path: pathlib.Path) -> tuple[str, str, dict[str, Any], list[dict[str, str]]]:
-    if kind == "watch_soak_status":
-        return plan_watch_soak_status(workspace)
-    if kind == "check_integrity_wal":
-        return plan_check_integrity_wal(db_path)
-    if kind == "check_fallback_rate":
-        return plan_check_fallback_rate(workspace)
-    if kind == "run_matrix_snapshot":
-        return plan_run_matrix_snapshot(workspace)
-    if kind == "distill_run_summary":
-        return plan_distill_run_summary(workspace)
-    return "FAIL", f"unsupported plan kind: {kind}", {}, []
+def load_body_state(cur: sqlite3.Cursor, key: str, default: dict[str, Any]) -> dict[str, Any]:
+    cur.execute("SELECT state_value_json FROM body_state WHERE state_key = ? LIMIT 1;", (key,))
+    row = cur.fetchone()
+    if not row:
+        return dict(default)
+    payload = parse_payload_json(row[0])
+    merged = dict(default)
+    merged.update(payload)
+    return merged
 
 
-def pick_plan(cur: sqlite3.Cursor, now_iso: str, plan_id: str) -> sqlite3.Row | None:
-    if plan_id:
+def save_body_state(cur: sqlite3.Cursor, key: str, value: dict[str, Any], now_iso: str) -> None:
+    cur.execute(
+        """
+        INSERT INTO body_state (state_key, state_value_json, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(state_key) DO UPDATE SET
+            state_value_json = excluded.state_value_json,
+            updated_at = excluded.updated_at;
+        """,
+        (key, json.dumps(value, ensure_ascii=True), now_iso),
+    )
+
+
+def default_budget_state(now: datetime) -> dict[str, Any]:
+    day = now.date().isoformat()
+    hour_start = now.replace(minute=0, second=0, microsecond=0)
+    return {
+        "limits": dict(DEFAULT_LIMITS),
+        "executionHourStart": to_iso(hour_start),
+        "executionsThisHour": 0,
+        "planWriteDate": day,
+        "planWritesToday": 0,
+        "experimentDate": day,
+        "experimentCountToday": 0,
+        "experimentMinutesToday": 0.0,
+        "adoptionDate": day,
+        "adoptionAttemptsToday": 0,
+    }
+
+
+def normalize_budget_state(raw: dict[str, Any], now: datetime) -> dict[str, Any]:
+    base = default_budget_state(now)
+    out = dict(base)
+    out.update(raw or {})
+    limits = dict(DEFAULT_LIMITS)
+    limits.update(raw.get("limits", {}) if isinstance(raw, dict) else {})
+    out["limits"] = limits
+
+    hour_start = parse_iso(str(out.get("executionHourStart") or ""))
+    current_hour = now.replace(minute=0, second=0, microsecond=0)
+    if not hour_start or hour_start < current_hour:
+        out["executionHourStart"] = to_iso(current_hour)
+        out["executionsThisHour"] = 0
+
+    day = now.date().isoformat()
+    if str(out.get("planWriteDate") or "") != day:
+        out["planWriteDate"] = day
+        out["planWritesToday"] = 0
+    if str(out.get("experimentDate") or "") != day:
+        out["experimentDate"] = day
+        out["experimentCountToday"] = 0
+        out["experimentMinutesToday"] = 0.0
+    if str(out.get("adoptionDate") or "") != day:
+        out["adoptionDate"] = day
+        out["adoptionAttemptsToday"] = 0
+
+    out["executionsThisHour"] = max(0, safe_int(out.get("executionsThisHour"), 0))
+    out["planWritesToday"] = max(0, safe_int(out.get("planWritesToday"), 0))
+    out["experimentCountToday"] = max(0, safe_int(out.get("experimentCountToday"), 0))
+    out["experimentMinutesToday"] = max(0.0, safe_float(out.get("experimentMinutesToday"), 0.0))
+    out["adoptionAttemptsToday"] = max(0, safe_int(out.get("adoptionAttemptsToday"), 0))
+    return out
+
+
+def default_quiescence_state() -> dict[str, Any]:
+    return {
+        "mode": "active",
+        "greenStreak": 0,
+        "lastStrongSignals": [],
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_quiescence_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_quiescence_state()
+    out.update(raw or {})
+    out["greenStreak"] = max(0, safe_int(out.get("greenStreak"), 0))
+    out["lastStrongSignals"] = dedupe_strings(list(out.get("lastStrongSignals") or []))
+    mode = str(out.get("mode") or "active").strip().lower()
+    out["mode"] = mode if mode in {"active", "quiescent"} else "active"
+    return out
+
+
+def default_soak_state() -> dict[str, Any]:
+    return {
+        "windowId": "",
+        "running": False,
+        "startedAt": "",
+        "expectedEndAt": "",
+        "digestRequired": False,
+        "digestCompletedAt": "",
+        "lastKnownSoakState": "unknown",
+        "lastStatusUpdatedAt": "",
+        "baselineSnapshot": {},
+    }
+
+
+def normalize_soak_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_soak_state()
+    out.update(raw or {})
+    out["running"] = bool(out.get("running"))
+    out["digestRequired"] = bool(out.get("digestRequired"))
+    if not isinstance(out.get("baselineSnapshot"), dict):
+        out["baselineSnapshot"] = {}
+    return out
+
+
+def ensure_plan_exists(cur: sqlite3.Cursor, definition: dict[str, Any], now_iso: str) -> bool:
+    plan_id = str(definition["plan_id"])
+    kind = str(definition["kind"])
+    recurrence = str(definition["recurrence"])
+    priority = safe_int(definition["priority"], 0)
+    payload_json = json.dumps(definition.get("payload") or {}, ensure_ascii=True)
+    status = str(definition.get("status") or "active")
+
+    cur.execute(f"{PLAN_SELECT} WHERE plan_id = ? LIMIT 1;", (plan_id,))
+    row = cur.fetchone()
+    if not row:
         cur.execute(
             """
-            SELECT plan_id, due_at, recurrence, kind, priority, payload_json, status, cooldown_until,
-                   last_run_at, last_status, run_count, created_at, updated_at
-            FROM future_plans
-            WHERE plan_id = ?
-            LIMIT 1;
+            INSERT INTO future_plans (
+                plan_id, due_at, recurrence, kind, priority, payload_json, status,
+                cooldown_until, last_run_at, last_status, run_count, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, 0, ?, ?);
             """,
-            (plan_id,),
+            (plan_id, now_iso, recurrence, kind, priority, payload_json, status, now_iso, now_iso),
         )
-        return cur.fetchone()
+        return True
+
+    changed = False
+    row_payload_json = str(row["payload_json"] or "{}")
+    if str(row["kind"]) != kind:
+        changed = True
+    if str(row["recurrence"]) != recurrence:
+        changed = True
+    if safe_int(row["priority"], 0) != priority:
+        changed = True
+    if row_payload_json != payload_json:
+        changed = True
+    if str(row["status"] or "") != status and plan_id == "post_soak_digest":
+        changed = True
+    if not changed:
+        return False
 
     cur.execute(
         """
-        SELECT plan_id, due_at, recurrence, kind, priority, payload_json, status, cooldown_until,
-               last_run_at, last_status, run_count, created_at, updated_at
-        FROM future_plans
-        WHERE status = 'active'
-          AND due_at <= ?
-          AND (cooldown_until IS NULL OR cooldown_until = '' OR cooldown_until <= ?)
-        ORDER BY priority DESC, due_at ASC
-        LIMIT 1;
+        UPDATE future_plans
+        SET kind = ?, recurrence = ?, priority = ?, payload_json = ?,
+            status = CASE WHEN plan_id = 'post_soak_digest' THEN ? ELSE status END,
+            updated_at = ?
+        WHERE plan_id = ?;
         """,
+        (kind, recurrence, priority, payload_json, status, now_iso, plan_id),
+    )
+    return True
+
+
+def schedule_plan(
+    cur: sqlite3.Cursor,
+    plan_id: str,
+    *,
+    due_at: str,
+    now_iso: str,
+    status: str = "active",
+    recurrence: str | None = None,
+    priority: int | None = None,
+    payload_patch: dict[str, Any] | None = None,
+) -> bool:
+    cur.execute(f"{PLAN_SELECT} WHERE plan_id = ? LIMIT 1;", (plan_id,))
+    row = cur.fetchone()
+    if not row:
+        return False
+
+    payload = parse_payload_json(row["payload_json"])
+    if payload_patch:
+        payload.update(payload_patch)
+    payload_json = json.dumps(payload, ensure_ascii=True)
+
+    next_recurrence = recurrence if recurrence is not None else str(row["recurrence"])
+    next_priority = safe_int(priority, safe_int(row["priority"], 0)) if priority is not None else safe_int(row["priority"], 0)
+
+    cur.execute(
+        """
+        UPDATE future_plans
+        SET due_at = ?, status = ?, recurrence = ?, priority = ?, payload_json = ?, cooldown_until = NULL, updated_at = ?
+        WHERE plan_id = ?;
+        """,
+        (due_at, status, next_recurrence, next_priority, payload_json, now_iso, plan_id),
+    )
+    return True
+
+
+def ensure_default_plans(cur: sqlite3.Cursor, now_iso: str) -> int:
+    writes = 0
+    for definition in DEFAULT_PLAN_DEFS:
+        if ensure_plan_exists(cur, definition, now_iso):
+            writes += 1
+
+    for legacy_id in (
+        "watch_soak_status",
+        "check_fallback_rate",
+        "check_integrity_wal",
+        "distill_run_summary",
+        "run_matrix_snapshot",
+    ):
+        cur.execute(
+            "UPDATE future_plans SET status = 'completed', updated_at = ? WHERE plan_id = ? AND status = 'active';",
+            (now_iso, legacy_id),
+        )
+        if safe_int(cur.rowcount, 0) > 0:
+            writes += 1
+    return writes
+
+
+def sync_soak_state(
+    soak_state: dict[str, Any],
+    soak_snapshot: dict[str, Any],
+    now_iso: str,
+) -> tuple[dict[str, Any], list[str]]:
+    state = normalize_soak_state(soak_state)
+    signals: list[str] = []
+
+    current = str(soak_snapshot.get("state") or "unknown")
+    currently_running = current == "running"
+    was_running = bool(state.get("running"))
+
+    if was_running and not currently_running:
+        state["running"] = False
+        state["digestRequired"] = True
+        if current != "completed":
+            signals.append("soak_process_died")
+
+    if currently_running:
+        state["running"] = True
+
+    state["lastKnownSoakState"] = current
+    state["lastStatusUpdatedAt"] = now_iso
+    return state, signals
+
+
+def get_latest_start_time(plan: dict[str, Any]) -> datetime | None:
+    payload = dict(plan.get("payload") or {})
+    latest_start = parse_iso(str(payload.get("latestStartAt") or ""))
+    if latest_start:
+        return latest_start
+    due_at = parse_iso(str(plan.get("due_at") or ""))
+    if not due_at:
+        return None
+    latest_minutes = max(1, safe_int(payload.get("latestStartMinutes"), 360))
+    return due_at + timedelta(minutes=latest_minutes)
+
+
+def pick_plan(cur: sqlite3.Cursor, now_iso: str, digest_required: bool, forced_plan_id: str) -> dict[str, Any] | None:
+    if forced_plan_id:
+        cur.execute(f"{PLAN_SELECT} WHERE plan_id = ? LIMIT 1;", (forced_plan_id,))
+        return row_to_plan(cur.fetchone())
+
+    if digest_required:
+        cur.execute(f"{PLAN_SELECT} WHERE plan_id = 'post_soak_digest' LIMIT 1;")
+        return row_to_plan(cur.fetchone())
+
+    now_dt = parse_iso(now_iso) or now_utc()
+    cur.execute(
+        f"{PLAN_SELECT} WHERE status = 'active' AND due_at <= ? AND kind = 'soak_window' ORDER BY due_at ASC LIMIT 20;",
+        (now_iso,),
+    )
+    soak_candidates = [row_to_plan(row) for row in cur.fetchall()]
+    soak_candidates = [plan for plan in soak_candidates if plan is not None]
+    for plan in soak_candidates:
+        latest_start = get_latest_start_time(plan)
+        if latest_start and now_dt >= latest_start:
+            return plan
+
+    cur.execute(
+        f"{PLAN_SELECT} "
+        "WHERE status = 'active' "
+        "AND due_at <= ? "
+        "AND (cooldown_until IS NULL OR cooldown_until = '' OR cooldown_until <= ?) "
+        "ORDER BY priority DESC, due_at ASC LIMIT 1;",
         (now_iso, now_iso),
     )
-    return cur.fetchone()
+    return row_to_plan(cur.fetchone())
+
+
+def next_due_time(cur: sqlite3.Cursor) -> str:
+    cur.execute(
+        """
+        SELECT due_at FROM future_plans
+        WHERE status = 'active'
+        ORDER BY due_at ASC
+        LIMIT 1;
+        """,
+    )
+    row = cur.fetchone()
+    return str(row[0]) if row and row[0] else ""
+
+
+def ensure_alive_plan(cur: sqlite3.Cursor, now_iso: str) -> bool:
+    cur.execute("SELECT COUNT(*) FROM future_plans WHERE status = 'active';")
+    active = safe_int((cur.fetchone() or [0])[0], 0)
+    if active > 0:
+        return False
+    due = to_iso((parse_iso(now_iso) or now_utc()) + timedelta(minutes=60))
+    return schedule_plan(cur, "heartbeat_check", due_at=due, now_iso=now_iso, status="active")
+
+
+def budget_gate(
+    budget: dict[str, Any],
+    plan: dict[str, Any],
+    now: datetime,
+) -> tuple[bool, str, str]:
+    limits = dict(DEFAULT_LIMITS)
+    limits.update(budget.get("limits", {}))
+    kind = str(plan.get("kind") or "")
+    payload = dict(plan.get("payload") or {})
+
+    if kind in EMERGENCY_PLAN_KINDS:
+        return True, "", ""
+
+    max_exec = max(1, safe_int(limits.get("maxExecutionsPerHour"), DEFAULT_LIMITS["maxExecutionsPerHour"]))
+    if safe_int(budget.get("executionsThisHour"), 0) >= max_exec:
+        next_hour = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+        return False, "execution_budget_exceeded", to_iso(next_hour)
+
+    if kind in EXPERIMENT_PLAN_KINDS:
+        max_exp = max(1, safe_int(limits.get("maxExperimentsPerDay"), DEFAULT_LIMITS["maxExperimentsPerDay"]))
+        max_min = max(1, safe_int(limits.get("maxExperimentMinutesPerDay"), DEFAULT_LIMITS["maxExperimentMinutesPerDay"]))
+        est_minutes = max(1, safe_int(payload.get("estimatedMinutes"), 10))
+        if safe_int(budget.get("experimentCountToday"), 0) >= max_exp:
+            next_day = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+            return False, "experiment_count_budget_exceeded", to_iso(next_day)
+        if safe_float(budget.get("experimentMinutesToday"), 0.0) + float(est_minutes) > float(max_min):
+            next_day = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+            return False, "experiment_minutes_budget_exceeded", to_iso(next_day)
+
+    if kind in MUTATION_PLAN_KINDS:
+        max_adopt = max(
+            1, safe_int(limits.get("maxAdoptionAttemptsPerDay"), DEFAULT_LIMITS["maxAdoptionAttemptsPerDay"])
+        )
+        if safe_int(budget.get("adoptionAttemptsToday"), 0) >= max_adopt:
+            next_day = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+            return False, "adoption_budget_exceeded", to_iso(next_day)
+
+    return True, "", ""
+
+
+def apply_execution_budget(budget: dict[str, Any], plan: dict[str, Any]) -> None:
+    kind = str(plan.get("kind") or "")
+    payload = dict(plan.get("payload") or {})
+    budget["executionsThisHour"] = safe_int(budget.get("executionsThisHour"), 0) + 1
+
+    if kind in EXPERIMENT_PLAN_KINDS:
+        budget["experimentCountToday"] = safe_int(budget.get("experimentCountToday"), 0) + 1
+        budget["experimentMinutesToday"] = safe_float(budget.get("experimentMinutesToday"), 0.0) + float(
+            max(1, safe_int(payload.get("estimatedMinutes"), 10))
+        )
+
+    if kind in MUTATION_PLAN_KINDS:
+        budget["adoptionAttemptsToday"] = safe_int(budget.get("adoptionAttemptsToday"), 0) + 1
+
+
+def apply_plan_write_budget(budget: dict[str, Any], writes: int) -> None:
+    if writes <= 0:
+        return
+    budget["planWritesToday"] = safe_int(budget.get("planWritesToday"), 0) + int(writes)
+
+
+def plan_result(
+    *,
+    status: str,
+    summary: str,
+    result: dict[str, Any],
+    evidence: list[dict[str, str]] | None = None,
+    strong_signals: list[str] | None = None,
+    state_updates: dict[str, Any] | None = None,
+    plan_updates: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    return {
+        "status": str(status).upper(),
+        "summary": summary,
+        "result": dict(result or {}),
+        "evidence": list(evidence or []),
+        "strongSignals": dedupe_strings(list(strong_signals or [])),
+        "stateUpdates": dict(state_updates or {}),
+        "planUpdates": list(plan_updates or []),
+    }
+
+
+def plan_heartbeat_check(
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    transition_signals: list[str],
+) -> dict[str, Any]:
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(workspace)
+    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
+
+    critical = {
+        "process_timeout",
+        "process_nonzero_exit",
+        "integrity_check_failed",
+        "soak_process_died",
+    }
+    if any(sig in critical for sig in signals):
+        status = "FAIL"
+    elif signals:
+        status = "WARN"
+    else:
+        status = "PASS"
+
+    result = {
+        "runtime": runtime_snapshot,
+        "soak": soak_snapshot,
+        "integrity": integrity_snapshot,
+        "strongSignals": signals,
+    }
+    summary = f"heartbeat signals={len(signals)}"
+    evidence = runtime_evidence + soak_evidence + integrity_evidence
+    return plan_result(status=status, summary=summary, result=result, evidence=evidence, strong_signals=signals)
+
+
+def plan_integrity_check(db_path: pathlib.Path) -> dict[str, Any]:
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    if integrity_snapshot.get("ok"):
+        status = "PASS"
+        signals: list[str] = []
+    else:
+        status = "FAIL"
+        signals = ["integrity_check_failed"]
+    summary = (
+        f"integrity={integrity_snapshot.get('integrityCheck')}, "
+        f"quick={integrity_snapshot.get('quickCheck')}, journal={integrity_snapshot.get('journalMode')}"
+    )
+    return plan_result(
+        status=status,
+        summary=summary,
+        result=integrity_snapshot,
+        evidence=integrity_evidence,
+        strong_signals=signals,
+    )
+
+
+def plan_gate_snapshot(
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    transition_signals: list[str],
+) -> dict[str, Any]:
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(workspace)
+    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
+
+    fallback_rate = safe_float(runtime_snapshot.get("fallbackRate"), 0.0)
+    mismatch_rate = safe_float(runtime_snapshot.get("mismatchRate"), 0.0)
+    latency_p95 = safe_float(soak_snapshot.get("durationP95Ms"), 0.0)
+
+    if any(sig in {"process_timeout", "process_nonzero_exit", "integrity_check_failed", "soak_process_died"} for sig in signals):
+        status = "FAIL"
+    elif fallback_rate > 0.05 or mismatch_rate > 0.05:
+        status = "WARN"
+    else:
+        status = "PASS"
+
+    result = {
+        "fallbackRate": round(fallback_rate, 4),
+        "mismatchRate": round(mismatch_rate, 4),
+        "latencyP95Ms": round(latency_p95, 3),
+        "runtime": runtime_snapshot,
+        "soak": soak_snapshot,
+        "integrity": integrity_snapshot,
+        "strongSignals": signals,
+    }
+    summary = (
+        f"fallbackRate={fallback_rate:.4f}, mismatchRate={mismatch_rate:.4f}, "
+        f"latencyP95Ms={latency_p95:.1f}"
+    )
+    evidence = runtime_evidence + soak_evidence + integrity_evidence
+    return plan_result(status=status, summary=summary, result=result, evidence=evidence, strong_signals=signals)
+
+
+def run_soak_window_command(workspace: pathlib.Path, payload: dict[str, Any]) -> tuple[bool, dict[str, Any], str]:
+    script = workspace / "brain" / "tools" / "start_sqlite_soak.ps1"
+    if not script.exists():
+        return False, {}, f"missing script: {script}"
+
+    duration = max(0.5, safe_float(payload.get("durationHours"), 4.0))
+    cadence = max(30, safe_int(payload.get("cadenceSeconds"), 120))
+    timeout_seconds = max(10, safe_int(payload.get("processTimeoutSeconds"), 45))
+    profile = str(payload.get("profile") or "fastlane")
+    openclaw_cmd = str(payload.get("openclawCmd") or "openclaw.cmd")
+
+    cmd = [
+        "powershell",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(script),
+        "-DurationHours",
+        str(duration),
+        "-CadenceSeconds",
+        str(cadence),
+        "-ProcessTimeoutSeconds",
+        str(timeout_seconds),
+        "-Workspace",
+        str(workspace),
+        "-OpenclawCmd",
+        openclaw_cmd,
+        "-Profile",
+        profile,
+    ]
+    proc = subprocess.run(
+        cmd,
+        cwd=str(workspace),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
+        check=False,
+    )
+
+    output_payload: dict[str, Any] = {}
+    for raw in (proc.stdout or "").splitlines():
+        line = raw.strip()
+        if not (line.startswith("{") and line.endswith("}")):
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict):
+            output_payload = obj
+
+    detail = (proc.stderr or "").strip()
+    if not detail:
+        detail = (proc.stdout or "").strip()[-500:]
+
+    ok = bool(proc.returncode == 0 and output_payload)
+    return ok, output_payload, detail
+
+
+def plan_soak_window(
+    workspace: pathlib.Path,
+    plan: dict[str, Any],
+    soak_state: dict[str, Any],
+) -> dict[str, Any]:
+    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
+    current_state = str(soak_snapshot.get("state") or "unknown")
+    if current_state == "running":
+        return plan_result(
+            status="PASS",
+            summary="soak already running",
+            result={"soak": soak_snapshot, "action": "observe"},
+            evidence=soak_evidence,
+        )
+
+    payload = dict(plan.get("payload") or {})
+    runtime_snapshot, _ = collect_runtime_snapshot(workspace)
+
+    ok, start_payload, detail = run_soak_window_command(workspace, payload)
+    if not ok:
+        return plan_result(
+            status="FAIL",
+            summary="failed to start soak window",
+            result={"error": detail, "soak": soak_snapshot},
+            evidence=soak_evidence,
+            strong_signals=["soak_process_died"],
+        )
+
+    duration = max(0.5, safe_float(payload.get("durationHours"), 4.0))
+    started_at = now_utc()
+    updates = normalize_soak_state(soak_state)
+    updates["windowId"] = str(uuid.uuid4())
+    updates["running"] = True
+    updates["startedAt"] = to_iso(started_at)
+    updates["expectedEndAt"] = to_iso(started_at + timedelta(hours=duration))
+    updates["digestRequired"] = False
+    updates["baselineSnapshot"] = {
+        "runtime": runtime_snapshot,
+        "soakLatencyP95Ms": soak_snapshot.get("durationP95Ms"),
+    }
+
+    return plan_result(
+        status="PASS",
+        summary="soak window started",
+        result={"start": start_payload, "durationHours": duration},
+        evidence=soak_evidence,
+        state_updates={"soak_state": updates},
+    )
+
+
+def plan_post_soak_digest(
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    soak_state: dict[str, Any],
+    transition_signals: list[str],
+) -> dict[str, Any]:
+    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(workspace)
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
+
+    state = normalize_soak_state(soak_state)
+    baseline_raw = state.get("baselineSnapshot")
+    baseline = baseline_raw if isinstance(baseline_raw, dict) else {}
+    baseline_runtime_raw = baseline.get("runtime")
+    baseline_runtime = baseline_runtime_raw if isinstance(baseline_runtime_raw, dict) else {}
+    baseline_soak_latency = safe_float(baseline.get("soakLatencyP95Ms"), 0.0)
+
+    fallback_delta = safe_float(runtime_snapshot.get("fallbackRate"), 0.0) - safe_float(
+        baseline_runtime.get("fallbackRate"), 0.0
+    )
+    mismatch_delta = safe_float(runtime_snapshot.get("mismatchRate"), 0.0) - safe_float(
+        baseline_runtime.get("mismatchRate"), 0.0
+    )
+    latency_delta = safe_float(soak_snapshot.get("durationP95Ms"), 0.0) - baseline_soak_latency
+
+    anomalies = list(signals)
+    if str(soak_snapshot.get("state") or "") not in {"completed", "running", "unknown"}:
+        anomalies.append("soak_state_abnormal")
+    anomalies = dedupe_strings(anomalies)
+
+    now_iso = to_iso(now_utc())
+    plan_updates: list[dict[str, Any]] = []
+    if anomalies:
+        plan_updates.append(
+            {
+                "plan_id": "heartbeat_check",
+                "due_at": now_iso,
+                "status": "active",
+                "recurrence": "every_30m",
+            }
+        )
+        plan_updates.append(
+            {
+                "plan_id": "gate_snapshot",
+                "due_at": now_iso,
+                "status": "active",
+                "recurrence": "every_30m",
+            }
+        )
+        mode = "active"
+        status = "WARN"
+    else:
+        plan_updates.append(
+            {
+                "plan_id": "heartbeat_check",
+                "due_at": to_iso((parse_iso(now_iso) or now_utc()) + timedelta(minutes=120)),
+                "status": "active",
+                "recurrence": "every_4h",
+            }
+        )
+        plan_updates.append(
+            {
+                "plan_id": "gate_snapshot",
+                "due_at": to_iso((parse_iso(now_iso) or now_utc()) + timedelta(minutes=240)),
+                "status": "active",
+                "recurrence": "every_4h",
+            }
+        )
+        mode = "quiescent"
+        status = "PASS"
+
+    state["running"] = False
+    state["digestRequired"] = False
+    state["digestCompletedAt"] = now_iso
+
+    result = {
+        "kpiDeltas": {
+            "fallbackRateDelta": round(fallback_delta, 4),
+            "mismatchRateDelta": round(mismatch_delta, 4),
+            "latencyP95MsDelta": round(latency_delta, 3),
+        },
+        "anomalies": anomalies,
+        "runtime": runtime_snapshot,
+        "soak": soak_snapshot,
+        "integrity": integrity_snapshot,
+        "updatedSchedule": plan_updates,
+        "quiescenceMode": mode,
+    }
+    summary = f"post-soak digest anomalies={len(anomalies)}"
+    evidence = runtime_evidence + soak_evidence + integrity_evidence
+    return plan_result(
+        status=status,
+        summary=summary,
+        result=result,
+        evidence=evidence,
+        strong_signals=anomalies,
+        state_updates={"soak_state": state, "quiescence_mode": mode},
+        plan_updates=plan_updates,
+    )
+
+
+def plan_curiosity_experiment(plan: dict[str, Any]) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    sandbox = str(payload.get("sandbox") or "read_only")
+    estimated_minutes = max(1, safe_int(payload.get("estimatedMinutes"), 10))
+    result = {
+        "mode": "explore",
+        "sandbox": sandbox,
+        "estimatedMinutes": estimated_minutes,
+        "note": "explore scheduling is allowed without proof when budgeted and sandboxed",
+    }
+    return plan_result(status="PASS", summary="curiosity experiment queued", result=result)
+
+
+def plan_adopt_mutation(plan: dict[str, Any]) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    evidence_refs = list(payload.get("evidenceRefs") or [])
+    rollback_handle = str(payload.get("rollbackHandle") or "")
+    evidence_kind = str(payload.get("evidenceKind") or "")
+
+    if not evidence_refs:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: no evidence refs",
+            result={"reason": "no evidence -> no mutation"},
+            strong_signals=["mutation_without_evidence"],
+        )
+    if not rollback_handle:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: missing rollback handle",
+            result={"reason": "rollback handle required"},
+            strong_signals=["mutation_without_rollback"],
+        )
+
+    result = {
+        "mode": "adopt",
+        "evidenceRefs": evidence_refs,
+        "rollbackHandle": rollback_handle,
+        "evidenceKind": evidence_kind,
+        "note": "improvement evidence and failure evidence are both valid; adoption remains gated in body v1",
+    }
+    return plan_result(status="WARN", summary="mutation validated but deferred in body v1", result=result)
+
+
+def execute_plan(
+    plan: dict[str, Any],
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    soak_state: dict[str, Any],
+    transition_signals: list[str],
+) -> dict[str, Any]:
+    raw_kind = str(plan.get("kind") or "")
+    kind = LEGACY_KIND_ALIASES.get(raw_kind, raw_kind)
+
+    if kind == "heartbeat_check":
+        return plan_heartbeat_check(workspace, db_path, transition_signals)
+    if kind == "integrity_check":
+        return plan_integrity_check(db_path)
+    if kind == "gate_snapshot":
+        return plan_gate_snapshot(workspace, db_path, transition_signals)
+    if kind == "soak_window":
+        return plan_soak_window(workspace, plan, soak_state)
+    if kind == "post_soak_digest":
+        return plan_post_soak_digest(workspace, db_path, soak_state, transition_signals)
+    if kind == "curiosity_experiment":
+        return plan_curiosity_experiment(plan)
+    if kind == "adopt_mutation":
+        return plan_adopt_mutation(plan)
+
+    return plan_result(status="FAIL", summary=f"unsupported plan kind: {raw_kind}", result={})
+
+
+def evidence_signature(result_payload: dict[str, Any], evidence_rows: list[dict[str, Any]]) -> str:
+    hashes = [str(row.get("ref_hash") or "") for row in evidence_rows if str(row.get("ref_hash") or "")]
+    signature_input = {
+        "result": result_payload,
+        "evidenceHashes": sorted(hashes),
+    }
+    raw = json.dumps(signature_input, ensure_ascii=True, sort_keys=True)
+    return hashlib.sha256(raw.encode("utf-8", errors="replace")).hexdigest()
+
+
+def update_novelty_state(
+    novelty_state: dict[str, Any],
+    plan_id: str,
+    signature: str,
+    has_strong_signals: bool,
+) -> tuple[dict[str, Any], int]:
+    state = dict(novelty_state or {})
+    per_plan = dict(state.get("perPlan") or {})
+    entry = dict(per_plan.get(plan_id) or {})
+
+    previous = str(entry.get("lastSignature") or "")
+    repeat_count = safe_int(entry.get("repeatNoNovel"), 0)
+    if signature and signature == previous and not has_strong_signals:
+        repeat_count += 1
+    else:
+        repeat_count = 0
+
+    entry["lastSignature"] = signature
+    entry["repeatNoNovel"] = repeat_count
+    per_plan[plan_id] = entry
+    state["perPlan"] = per_plan
+
+    multiplier = 1
+    if repeat_count >= 2 and not has_strong_signals:
+        multiplier = min(16, 2 ** (repeat_count - 1))
+    return state, multiplier
+
+
+def merge_evidence_rows(
+    evidence: list[dict[str, str]],
+    run_id: str,
+    finished_iso: str,
+    plan_id: str,
+    kind: str,
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for item in evidence:
+        ref_path = pathlib.Path(str(item.get("path") or ""))
+        ref_hash = ""
+        if ref_path.exists() and ref_path.is_file():
+            try:
+                ref_hash = file_hash(ref_path)
+            except Exception:
+                ref_hash = ""
+        rows.append(
+            {
+                "ref_id": str(uuid.uuid4()),
+                "run_id": run_id,
+                "ref_type": str(item.get("type") or "file"),
+                "ref_path": str(ref_path),
+                "ref_hash": ref_hash,
+                "observed_at": finished_iso,
+                "metadata_json": json.dumps(
+                    {"planId": plan_id, "kind": kind, "executionContext": BODY_CONTEXT}, ensure_ascii=True
+                ),
+            }
+        )
+    return rows
+
+
+def apply_plan_updates(cur: sqlite3.Cursor, updates: list[dict[str, Any]], now_iso: str) -> int:
+    writes = 0
+    for item in updates:
+        plan_id = str(item.get("plan_id") or "").strip()
+        due_at = str(item.get("due_at") or "").strip()
+        if not plan_id or not due_at:
+            continue
+        if schedule_plan(
+            cur,
+            plan_id,
+            due_at=due_at,
+            now_iso=now_iso,
+            status=str(item.get("status") or "active"),
+            recurrence=str(item.get("recurrence")) if item.get("recurrence") else None,
+            priority=safe_int(item.get("priority"), 0) if item.get("priority") is not None else None,
+            payload_patch=item.get("payload_patch") if isinstance(item.get("payload_patch"), dict) else None,
+        ):
+            writes += 1
+    return writes
+
+
+def calc_quiescence_mode(
+    quiescence_state: dict[str, Any],
+    run_status: str,
+    strong_signals: list[str],
+    now_iso: str,
+    requested_mode: str,
+) -> dict[str, Any]:
+    state = normalize_quiescence_state(quiescence_state)
+
+    if requested_mode in {"active", "quiescent"}:
+        state["mode"] = requested_mode
+
+    if strong_signals:
+        state["mode"] = "active"
+        state["greenStreak"] = 0
+        state["lastStrongSignals"] = dedupe_strings(strong_signals)
+    else:
+        if run_status == "PASS":
+            state["greenStreak"] = safe_int(state.get("greenStreak"), 0) + 1
+        else:
+            state["greenStreak"] = 0
+        if safe_int(state.get("greenStreak"), 0) >= 3:
+            state["mode"] = "quiescent"
+    state["lastUpdatedAt"] = now_iso
+    return state
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run one Body v1 due plan")
+    parser = argparse.ArgumentParser(description="Run body scheduler tick(s)")
     parser.add_argument(
         "--workspace",
         default=r"C:\OpenClaw Brain FastLane\workspace",
@@ -297,93 +1384,205 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--plan-id",
         default="",
-        help="Optional explicit plan_id to run even if not due",
+        help="Optional explicit plan_id to run, bypassing due selection",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Execute without persisting plan_run/evidence/future_plan updates",
+        help="Execute without persisting plan/evidence/body_state updates",
+    )
+    parser.add_argument(
+        "--loop",
+        action="store_true",
+        help="Run continuously with sleep between ticks",
+    )
+    parser.add_argument(
+        "--sleep-min-seconds",
+        type=int,
+        default=10,
+        help="Minimum sleep between loop ticks",
+    )
+    parser.add_argument(
+        "--sleep-max-seconds",
+        type=int,
+        default=300,
+        help="Maximum sleep between loop ticks",
+    )
+    parser.add_argument(
+        "--idle-sleep-seconds",
+        type=int,
+        default=120,
+        help="Sleep when there is no next due plan",
     )
     return parser.parse_args()
 
 
-def main() -> int:
-    args = parse_args()
-    workspace = pathlib.Path(args.workspace)
-    db_path = pathlib.Path(args.db_path) if args.db_path else (workspace / "brain" / "_state" / "brain.db")
-
+def run_tick_once(
+    *,
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    forced_plan_id: str,
+    dry_run: bool,
+) -> tuple[dict[str, Any], int]:
     if not workspace.exists():
-        print(json.dumps({"status": "ERROR", "error": f"workspace missing: {workspace}"}, ensure_ascii=True))
-        return 2
+        payload = {"status": "ERROR", "error": f"workspace missing: {workspace}"}
+        return payload, 2
     if not db_path.exists():
-        print(json.dumps({"status": "ERROR", "error": f"db missing: {db_path}"}, ensure_ascii=True))
-        return 2
+        payload = {"status": "ERROR", "error": f"db missing: {db_path}"}
+        return payload, 2
 
     started = now_utc()
     started_iso = to_iso(started)
+
     with sqlite3.connect(str(db_path), timeout=10) as conn:
         conn.row_factory = sqlite3.Row
         cur = conn.cursor()
         for sql in SQL_STATEMENTS:
             cur.execute(sql)
 
-        plan = pick_plan(cur, started_iso, args.plan_id.strip())
-        if not plan:
-            print(
-                json.dumps(
-                    {
-                        "status": "IDLE",
-                        "workspace": str(workspace),
-                        "dbPath": str(db_path),
-                        "at": started_iso,
-                        "message": "no due active plan",
-                    },
-                    ensure_ascii=True,
-                )
-            )
-            return 0
+        plan_writes = ensure_default_plans(cur, started_iso)
 
-        plan_id = str(plan["plan_id"])
-        kind = str(plan["kind"])
-        recurrence = str(plan["recurrence"])
-        due_at = str(plan["due_at"])
+        budget_state = normalize_budget_state(load_body_state(cur, "body/budgets", default_budget_state(started)), started)
+        quiescence_state = normalize_quiescence_state(load_body_state(cur, "body/quiescence", default_quiescence_state()))
+        soak_state = normalize_soak_state(load_body_state(cur, "body/soak_state", default_soak_state()))
+        novelty_state = load_body_state(cur, "body/plan_novelty", {"perPlan": {}})
 
-        run_status, summary, result_payload, evidence = execute_plan(kind, workspace, db_path)
-        verifier_status = "PASS" if run_status in {"PASS", "WARN", "FAIL"} else "FAIL"
+        soak_snapshot, _ = collect_soak_snapshot(workspace)
+        soak_state, transition_signals = sync_soak_state(soak_state, soak_snapshot, started_iso)
+
+        if soak_state.get("digestRequired"):
+            if schedule_plan(cur, "post_soak_digest", due_at=started_iso, now_iso=started_iso, status="active", priority=1000):
+                plan_writes += 1
+
+        selected = pick_plan(cur, started_iso, bool(soak_state.get("digestRequired")), forced_plan_id.strip())
+        if not selected:
+            if ensure_alive_plan(cur, started_iso):
+                plan_writes += 1
+            apply_plan_write_budget(budget_state, plan_writes)
+            if not dry_run:
+                save_body_state(cur, "body/budgets", budget_state, started_iso)
+                save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
+                save_body_state(cur, "body/soak_state", soak_state, started_iso)
+                save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
+            next_due = next_due_time(cur)
+            payload = {
+                "status": "IDLE",
+                "workspace": str(workspace),
+                "dbPath": str(db_path),
+                "at": started_iso,
+                "nextDueAt": next_due,
+                "message": "no due active plan",
+                "executionContext": BODY_CONTEXT,
+            }
+            return payload, 0
+
+        allowed, budget_reason, budget_cooldown = budget_gate(budget_state, selected, started)
+        if not allowed:
+            if schedule_plan(
+                cur,
+                selected["plan_id"],
+                due_at=budget_cooldown or started_iso,
+                now_iso=started_iso,
+                status="active",
+            ):
+                plan_writes += 1
+            apply_plan_write_budget(budget_state, plan_writes)
+            if not dry_run:
+                save_body_state(cur, "body/budgets", budget_state, started_iso)
+                save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
+                save_body_state(cur, "body/soak_state", soak_state, started_iso)
+                save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
+            next_due = next_due_time(cur)
+            payload = {
+                "status": "IDLE",
+                "workspace": str(workspace),
+                "dbPath": str(db_path),
+                "at": started_iso,
+                "nextDueAt": next_due,
+                "message": f"budget gate: {budget_reason}",
+                "executionContext": BODY_CONTEXT,
+            }
+            return payload, 0
+
+        result = execute_plan(selected, workspace, db_path, soak_state, transition_signals)
+        run_status = str(result.get("status") or "FAIL").upper()
+        summary = str(result.get("summary") or "")
+        result_payload = dict(result.get("result") or {})
+        result_payload["executionContext"] = BODY_CONTEXT
+        strong_signals = dedupe_strings(list(result.get("strongSignals") or []))
+        plan_updates = list(result.get("planUpdates") or [])
+        state_updates = dict(result.get("stateUpdates") or {})
+
         finished = now_utc()
         finished_iso = to_iso(finished)
         run_id = str(uuid.uuid4())
 
-        evidence_rows: list[dict[str, Any]] = []
-        for item in evidence:
-            ref_path = pathlib.Path(str(item.get("path") or ""))
-            ref_hash = ""
-            if ref_path.exists() and ref_path.is_file():
-                try:
-                    ref_hash = file_hash(ref_path)
-                except Exception:
-                    ref_hash = ""
-            evidence_rows.append(
-                {
-                    "ref_id": str(uuid.uuid4()),
-                    "run_id": run_id,
-                    "ref_type": str(item.get("type") or "file"),
-                    "ref_path": str(ref_path),
-                    "ref_hash": ref_hash,
-                    "observed_at": finished_iso,
-                    "metadata_json": json.dumps({"planId": plan_id, "kind": kind}, ensure_ascii=True),
-                }
-            )
+        evidence_rows = merge_evidence_rows(
+            evidence=list(result.get("evidence") or []),
+            run_id=run_id,
+            finished_iso=finished_iso,
+            plan_id=selected["plan_id"],
+            kind=selected["kind"],
+        )
 
-        next_minutes = recurrence_minutes(recurrence)
-        if next_minutes is None:
-            next_due = None
+        signature = evidence_signature(result_payload, evidence_rows)
+        novelty_state, backoff_multiplier = update_novelty_state(
+            novelty_state,
+            selected["plan_id"],
+            signature,
+            has_strong_signals=bool(strong_signals),
+        )
+
+        recurrence = str(selected.get("recurrence") or "once")
+        recurrence_mins = recurrence_minutes(recurrence)
+        if recurrence_mins is None:
+            next_due = ""
             next_status = "completed"
         else:
+            next_minutes = recurrence_mins * max(1, backoff_multiplier)
+            normalized_kind = LEGACY_KIND_ALIASES.get(str(selected.get("kind") or ""), str(selected.get("kind") or ""))
+            if quiescence_state.get("mode") == "quiescent" and normalized_kind == "heartbeat_check":
+                heartbeat_payload = dict(selected.get("payload") or {})
+                next_minutes = max(next_minutes, max(30, safe_int(heartbeat_payload.get("heartbeatMinutesGreen"), 120)))
             next_due = to_iso(finished + timedelta(minutes=next_minutes))
             next_status = "active"
 
-        if not args.dry_run:
+        requested_mode = str(state_updates.get("quiescence_mode") or "").strip().lower()
+        quiescence_state = calc_quiescence_mode(
+            quiescence_state,
+            run_status=run_status,
+            strong_signals=strong_signals,
+            now_iso=finished_iso,
+            requested_mode=requested_mode,
+        )
+
+        if "soak_state" in state_updates and isinstance(state_updates.get("soak_state"), dict):
+            soak_state = normalize_soak_state(state_updates.get("soak_state") or {})
+
+        extra_plan_writes = 0
+        if strong_signals and LEGACY_KIND_ALIASES.get(selected["kind"], selected["kind"]) != "gate_snapshot":
+            if schedule_plan(cur, "gate_snapshot", due_at=finished_iso, now_iso=finished_iso, status="active", priority=990):
+                extra_plan_writes += 1
+            if schedule_plan(
+                cur,
+                "heartbeat_check",
+                due_at=to_iso(finished + timedelta(minutes=5)),
+                now_iso=finished_iso,
+                status="active",
+                recurrence="every_30m",
+                priority=995,
+            ):
+                extra_plan_writes += 1
+
+        extra_plan_writes += apply_plan_updates(cur, plan_updates, finished_iso)
+
+        if ensure_alive_plan(cur, finished_iso):
+            extra_plan_writes += 1
+
+        apply_execution_budget(budget_state, selected)
+        apply_plan_write_budget(budget_state, plan_writes + extra_plan_writes)
+
+        if not dry_run:
             cur.execute(
                 """
                 INSERT INTO plan_runs (
@@ -393,11 +1592,11 @@ def main() -> int:
                 """,
                 (
                     run_id,
-                    plan_id,
+                    selected["plan_id"],
                     started_iso,
                     finished_iso,
                     run_status,
-                    verifier_status,
+                    "PASS" if run_status in {"PASS", "WARN", "FAIL"} else "FAIL",
                     summary,
                     json.dumps(result_payload, ensure_ascii=True),
                     json.dumps([row["ref_id"] for row in evidence_rows], ensure_ascii=True),
@@ -436,41 +1635,110 @@ def main() -> int:
                 WHERE plan_id = ?;
                 """,
                 (
-                    next_due,
+                    next_due if next_due else selected["due_at"],
                     next_status,
                     finished_iso,
                     run_status,
                     finished_iso,
-                    plan_id,
+                    selected["plan_id"],
                 ),
             )
 
-    payload = {
-        "status": "PASS" if run_status in {"PASS", "WARN"} else "FAIL",
-        "workspace": str(workspace),
-        "dbPath": str(db_path),
-        "dryRun": bool(args.dry_run),
-        "plan": {
-            "planId": plan_id,
-            "kind": kind,
-            "dueAt": due_at,
-            "recurrence": recurrence,
-            "nextDueAt": next_due,
-            "nextStatus": next_status,
-        },
-        "run": {
-            "runId": run_id,
-            "startedAt": started_iso,
-            "finishedAt": finished_iso,
-            "status": run_status,
-            "verifierStatus": verifier_status,
-            "summary": summary,
-            "result": result_payload,
-            "evidenceCount": len(evidence_rows),
-        },
-    }
-    print(json.dumps(payload, ensure_ascii=True))
-    return 0 if payload["status"] == "PASS" else 1
+            save_body_state(cur, "body/budgets", budget_state, finished_iso)
+            save_body_state(cur, "body/quiescence", quiescence_state, finished_iso)
+            save_body_state(cur, "body/soak_state", soak_state, finished_iso)
+            save_body_state(cur, "body/plan_novelty", novelty_state, finished_iso)
+
+        next_overall_due = next_due_time(cur)
+        payload = {
+            "status": "PASS" if run_status in {"PASS", "WARN"} else "FAIL",
+            "workspace": str(workspace),
+            "dbPath": str(db_path),
+            "dryRun": bool(dry_run),
+            "executionContext": BODY_CONTEXT,
+            "plan": {
+                "planId": selected["plan_id"],
+                "kind": selected["kind"],
+                "dueAt": selected["due_at"],
+                "recurrence": selected["recurrence"],
+                "nextDueAt": next_due,
+                "nextStatus": next_status,
+                "backoffMultiplier": backoff_multiplier,
+            },
+            "run": {
+                "runId": run_id,
+                "startedAt": started_iso,
+                "finishedAt": finished_iso,
+                "status": run_status,
+                "summary": summary,
+                "result": result_payload,
+                "strongSignals": strong_signals,
+                "evidenceCount": len(evidence_rows),
+            },
+            "body": {
+                "quiescenceMode": quiescence_state.get("mode"),
+                "greenStreak": safe_int(quiescence_state.get("greenStreak"), 0),
+                "executionsThisHour": safe_int(budget_state.get("executionsThisHour"), 0),
+                "planWritesToday": safe_int(budget_state.get("planWritesToday"), 0),
+                "nextOverallDueAt": next_overall_due,
+            },
+        }
+        code = 0 if payload["status"] == "PASS" else 1
+        return payload, code
+
+
+def decide_sleep_seconds(payload: dict[str, Any], args: argparse.Namespace) -> int:
+    minimum = max(1, int(args.sleep_min_seconds))
+    maximum = max(minimum, int(args.sleep_max_seconds))
+    idle = max(minimum, int(args.idle_sleep_seconds))
+
+    run = dict(payload.get("run") or {})
+    plan = dict(payload.get("plan") or {})
+    status = str(payload.get("status") or "").upper()
+    strong = list(run.get("strongSignals") or [])
+    if status == "FAIL" or strong:
+        return minimum
+
+    next_due = parse_iso(str(plan.get("nextDueAt") or ""))
+    if not next_due:
+        body = dict(payload.get("body") or {})
+        next_due = parse_iso(str(body.get("nextOverallDueAt") or ""))
+
+    if not next_due:
+        return min(maximum, idle)
+
+    delta = int((next_due - now_utc()).total_seconds())
+    if delta <= minimum:
+        return minimum
+    return max(minimum, min(maximum, delta))
+
+
+def main() -> int:
+    args = parse_args()
+    workspace = pathlib.Path(args.workspace)
+    db_path = pathlib.Path(args.db_path) if args.db_path else (workspace / "brain" / "_state" / "brain.db")
+
+    if not args.loop:
+        payload, code = run_tick_once(
+            workspace=workspace,
+            db_path=db_path,
+            forced_plan_id=args.plan_id,
+            dry_run=bool(args.dry_run),
+        )
+        print(json.dumps(payload, ensure_ascii=True))
+        return code
+
+    while True:
+        payload, code = run_tick_once(
+            workspace=workspace,
+            db_path=db_path,
+            forced_plan_id=args.plan_id,
+            dry_run=bool(args.dry_run),
+        )
+        print(json.dumps(payload, ensure_ascii=True), flush=True)
+        if code >= 2:
+            return code
+        time.sleep(decide_sleep_seconds(payload, args))
 
 
 if __name__ == "__main__":
