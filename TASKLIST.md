@@ -66,7 +66,7 @@
 
 - [x] Add exponential backoff when same plan repeats with no novel evidence.
 - [x] Add quiescence mode that suppresses noisy loops and keeps only heartbeat checks when all green.
-- [ ] Add scheduler budget caps (plan executions per hour/day, plan writes per day, watcher additions per day).
+- [x] Add scheduler budget caps (plan executions per hour/day, plan writes per day, watcher additions per day).
 - [x] Add curiosity budget caps (experiment minutes/day, experiment count/day, adoption attempts/day).
 - [x] Enforce queueing of over-budget exploratory actions instead of executing immediately.
 
@@ -112,12 +112,13 @@
 
 - [x] Run bounded body validation window after hardening changes.
 - [x] Verify no unsafe mutation attempts and no verifier-bypass attempts.
-- [ ] Verify quiescence transitions and backoff behavior with evidence traces.
+- [x] Verify quiescence transitions and backoff behavior with evidence traces.
 - [x] Verify strong-signal early-wake triggers using controlled drills.
-- [ ] Verify soak deferral logic plus mandatory digest barrier using controlled drills.
+- [x] Verify soak deferral logic plus mandatory digest barrier using controlled drills.
 - [x] Emit body hardening report in `brain/_state/reports` with pass/fail gates and evidence refs.
 - [x] Capture passing hardening evidence reports (`body-v1-hardening-report-2026-02-25_154917.json`, `body-v1-hardening-report-2026-02-25_155628.json`).
-- [ ] Commit, tag, and push body hardening milestone after report PASS.
+- [x] Capture expanded passing hardening report with quiescence/soak-deferral drills (`body-v1-hardening-report-2026-02-25_164534.json`).
+- [x] Commit, tag, and push body hardening milestone after report PASS.
 
 ## Post-v1 Expansion (Deferred)
 

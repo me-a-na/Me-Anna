@@ -44,7 +44,7 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 
 ## Safety guardrails
 
-- Budget caps per hour/day on plan executions and plan writes.
+- Budget caps per hour/day on plan executions plus per-day caps on plan writes and watcher additions.
 - Exponential backoff when repeated runs show no novel evidence.
 - Quiescence mode when all signals are green.
 - Evidence-carrying updates only (no evidence, no mutation).
@@ -74,6 +74,7 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 ## Latest hardening evidence
 
 - PASS report: `brain/_state/reports/body-v1-hardening-report-2026-02-25_155628.json`.
+- Expanded PASS report (includes quiescence transition + soak deferral drills): `brain/_state/reports/body-v1-hardening-report-2026-02-25_164534.json`.
 - Validation command: `python "brain/tools/body_v1_hardening_report.py" --workspace "C:\OpenClaw Brain FastLane\workspace"`.
 
 ## Not in v1

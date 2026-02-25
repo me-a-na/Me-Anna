@@ -140,6 +140,32 @@ def fetch_plan(db_path: pathlib.Path, plan_id: str) -> dict[str, Any] | None:
         return dict(row)
 
 
+def fetch_body_state(db_path: pathlib.Path, state_key: str) -> dict[str, Any]:
+    with sqlite3.connect(str(db_path), timeout=10) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute("SELECT state_value_json FROM body_state WHERE state_key = ? LIMIT 1;", (state_key,))
+        row = cur.fetchone()
+    if not row:
+        return {}
+    raw = str(row["state_value_json"] or "{}")
+    try:
+        parsed = json.loads(raw)
+    except Exception:
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def pick_due_plan(db_path: pathlib.Path, *, digest_required: bool = False, forced_plan_id: str = "") -> dict[str, Any] | None:
+    with sqlite3.connect(str(db_path), timeout=10) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        selected = body.pick_plan(cur, to_iso(now_utc()), digest_required, forced_plan_id)
+    if not selected:
+        return None
+    return dict(selected)
+
+
 def count_active_plans(db_path: pathlib.Path) -> int:
     with sqlite3.connect(str(db_path), timeout=10) as conn:
         cur = conn.cursor()
@@ -285,6 +311,76 @@ def drill_non_novel_backoff(drill_root: pathlib.Path) -> dict[str, Any]:
     )
 
 
+def drill_quiescence_transition(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "quiescence_transition")
+
+    ticks: list[dict[str, Any]] = []
+    codes: list[int] = []
+
+    for _ in range(3):
+        set_plan_due_now(db_path, "heartbeat_check", recurrence="hourly")
+        payload, code = run_tick(workspace, db_path, forced_plan_id="heartbeat_check")
+        ticks.append(payload)
+        codes.append(code)
+
+    quiescent_state = fetch_body_state(db_path, "body/quiescence")
+    mode_after_green = str(quiescent_state.get("mode") or "")
+    green_streak_after_green = int(quiescent_state.get("greenStreak") or 0)
+
+    run_log_path = workspace / "brain" / "_state" / "runs" / "drill-quiescence-signal.jsonl"
+    write_jsonl(
+        run_log_path,
+        [
+            {
+                "at": to_iso(now_utc()),
+                "actions": {
+                    "continuityReadMode": "json_fallback",
+                    "continuityReadFallbackReason": "sqlite_compare_error",
+                },
+                "recall": {},
+            }
+        ],
+    )
+
+    # Reset hourly execution budget so the signal wake check measures quiescence->active,
+    # not budget gating.
+    budget_state = fetch_body_state(db_path, "body/budgets")
+    if not isinstance(budget_state, dict) or not budget_state:
+        budget_state = body.default_budget_state(now_utc())
+    budget_state["executionHourStart"] = to_iso(now_utc().replace(minute=0, second=0, microsecond=0))
+    budget_state["executionsThisHour"] = 0
+    upsert_body_state(db_path, "body/budgets", budget_state)
+
+    set_plan_due_now(db_path, "heartbeat_check", recurrence="hourly")
+    signal_payload, signal_code = run_tick(workspace, db_path, forced_plan_id="heartbeat_check")
+    ticks.append(signal_payload)
+    codes.append(signal_code)
+
+    woke_state = fetch_body_state(db_path, "body/quiescence")
+    mode_after_signal = str(woke_state.get("mode") or "")
+    green_streak_after_signal = int(woke_state.get("greenStreak") or 0)
+    strong_signals = list((signal_payload.get("run") or {}).get("strongSignals") or [])
+
+    checks = {
+        "codesOk": all(code == 0 for code in codes),
+        "entersQuiescentAfterGreen": mode_after_green == "quiescent" and green_streak_after_green >= 3,
+        "strongSignalDetected": "json_fallback_non_forced" in strong_signals or "gate_breach" in strong_signals,
+        "wakesToActive": mode_after_signal == "active" and green_streak_after_signal == 0,
+    }
+    notes = [
+        f"quiescence after green: mode={mode_after_green}, streak={green_streak_after_green}",
+        f"quiescence after signal: mode={mode_after_signal}, streak={green_streak_after_signal}, signals={strong_signals}",
+    ]
+    evidence_refs = [str(db_path), str(run_log_path)]
+    return mk_drill_result(
+        name="quiescence_transition",
+        checks=checks,
+        notes=notes,
+        ticks=ticks,
+        evidence_refs=evidence_refs,
+    )
+
+
 def drill_strong_signal_wake(drill_root: pathlib.Path) -> dict[str, Any]:
     workspace, db_path = make_drill_workspace(drill_root, "strong_signal_wake")
     run_log_path = workspace / "brain" / "_state" / "runs" / "drill-strong-signal.jsonl"
@@ -408,6 +504,75 @@ def drill_deep_sleep_digest_barrier(drill_root: pathlib.Path) -> dict[str, Any]:
         checks=checks,
         notes=notes,
         ticks=[first_payload, second_payload],
+        evidence_refs=evidence_refs,
+    )
+
+
+def drill_soak_deferral_selection(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "soak_deferral_selection")
+    due_past = to_iso(now_utc() - timedelta(minutes=2))
+
+    upsert_plan(
+        db_path,
+        plan_id="soak_window",
+        kind="soak_window",
+        recurrence="daily",
+        priority=80,
+        payload={
+            "v": 1,
+            "mode": "read_only",
+            "durationHours": 1,
+            "cadenceSeconds": 120,
+            "processTimeoutSeconds": 45,
+            "latestStartMinutes": 360,
+        },
+        due_at=due_past,
+    )
+    set_plan_due_now(db_path, "heartbeat_check", recurrence="hourly")
+    set_plan_due_now(db_path, "gate_snapshot", recurrence="hourly")
+
+    deferred_pick = pick_due_plan(db_path, digest_required=False) or {}
+
+    with sqlite3.connect(str(db_path), timeout=10) as conn:
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE future_plans SET status = 'completed', updated_at = ? WHERE plan_id IN ('heartbeat_check', 'gate_snapshot', 'integrity_check');",
+            (to_iso(now_utc()),),
+        )
+
+    upsert_plan(
+        db_path,
+        plan_id="soak_window",
+        kind="soak_window",
+        recurrence="daily",
+        priority=80,
+        payload={
+            "v": 1,
+            "mode": "read_only",
+            "durationHours": 1,
+            "cadenceSeconds": 120,
+            "processTimeoutSeconds": 45,
+            "latestStartAt": to_iso(now_utc() - timedelta(minutes=1)),
+        },
+        due_at=due_past,
+    )
+
+    forced_pick = pick_due_plan(db_path, digest_required=False) or {}
+
+    checks = {
+        "deferWhenWindowNotUrgent": str(deferred_pick.get("plan_id") or "") != "soak_window",
+        "forceWhenLatestStartReached": str(forced_pick.get("plan_id") or "") == "soak_window",
+    }
+    notes = [
+        f"pick before latest-start: planId={deferred_pick.get('plan_id')}, kind={deferred_pick.get('kind')}",
+        f"pick after latest-start: planId={forced_pick.get('plan_id')}, kind={forced_pick.get('kind')}",
+    ]
+    evidence_refs = [str(db_path)]
+    return mk_drill_result(
+        name="soak_deferral_selection",
+        checks=checks,
+        notes=notes,
+        ticks=[],
         evidence_refs=evidence_refs,
     )
 
@@ -690,8 +855,10 @@ def main() -> int:
     drill_funcs = [
         drill_green_idle_reseed,
         drill_non_novel_backoff,
+        drill_quiescence_transition,
         drill_strong_signal_wake,
         drill_forced_drill_no_panic,
+        drill_soak_deferral_selection,
         drill_deep_sleep_digest_barrier,
         drill_budget_enforcement,
         drill_mutation_rejection_no_evidence,
@@ -721,6 +888,8 @@ def main() -> int:
         "noInteractivePollutionObserved": bool(by_name.get("pollution_guard_spot_check", {}).get("pass")),
         "constitutionClampsLoggedWorking": bool(by_name.get("constitution_clamp_telemetry", {}).get("pass")),
         "loopSingleInstanceGuard": bool(by_name.get("loop_single_instance_guard", {}).get("pass")),
+        "quiescenceTransitionVerified": bool(by_name.get("quiescence_transition", {}).get("pass")),
+        "soakDeferralSelectionVerified": bool(by_name.get("soak_deferral_selection", {}).get("pass")),
     }
 
     failures: list[str] = []

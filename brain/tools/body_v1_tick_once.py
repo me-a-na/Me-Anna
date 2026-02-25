@@ -1098,6 +1098,42 @@ def apply_plan_write_budget(budget: dict[str, Any], writes: int) -> None:
     budget["planWritesToday"] = safe_int(budget.get("planWritesToday"), 0) + int(writes)
 
 
+def apply_watcher_add_budget(budget: dict[str, Any], adds: int) -> None:
+    if adds <= 0:
+        return
+    budget["watcherAddsToday"] = safe_int(budget.get("watcherAddsToday"), 0) + int(adds)
+
+
+def plan_write_budget_remaining(budget: dict[str, Any], *, consumed: int = 0) -> int:
+    limits = dict(DEFAULT_LIMITS)
+    limits.update(budget.get("limits", {}))
+    limit = max(1, safe_int(limits.get("maxPlanWritesPerDay"), DEFAULT_LIMITS["maxPlanWritesPerDay"]))
+    used = max(0, safe_int(budget.get("planWritesToday"), 0)) + max(0, int(consumed))
+    return max(0, limit - used)
+
+
+def watcher_add_budget_remaining(budget: dict[str, Any]) -> int:
+    limits = dict(DEFAULT_LIMITS)
+    limits.update(budget.get("limits", {}))
+    limit = max(0, safe_int(limits.get("maxWatcherAddsPerDay"), DEFAULT_LIMITS["maxWatcherAddsPerDay"]))
+    used = max(0, safe_int(budget.get("watcherAddsToday"), 0))
+    return max(0, limit - used)
+
+
+def is_watcher_add_update(item: dict[str, Any]) -> bool:
+    if bool(item.get("watcher_add")) or bool(item.get("watcherAdd")):
+        return True
+
+    op = str(item.get("op") or item.get("operation") or item.get("kind") or item.get("action") or "").strip().lower()
+    if op in {"watcher_add", "add_watcher", "watcher_addition"}:
+        return True
+
+    for key in ("watcher_id", "watcherId", "watcher_path", "watcherPath", "watcher", "watcherPattern"):
+        if key in item and str(item.get(key) or "").strip():
+            return True
+    return False
+
+
 def plan_result(
     *,
     status: str,
@@ -1627,9 +1663,27 @@ def merge_evidence_rows(
     return rows
 
 
-def apply_plan_updates(cur: sqlite3.Cursor, updates: list[dict[str, Any]], now_iso: str) -> int:
+def apply_plan_updates(
+    cur: sqlite3.Cursor,
+    updates: list[dict[str, Any]],
+    now_iso: str,
+    *,
+    max_writes: int | None = None,
+    max_watcher_adds: int | None = None,
+) -> tuple[int, int, list[str]]:
     writes = 0
+    watcher_adds = 0
+    skipped_reasons: list[str] = []
     for item in updates:
+        if max_writes is not None and writes >= max(0, int(max_writes)):
+            skipped_reasons.append("plan_write_budget_exceeded")
+            break
+
+        watcher_add_update = is_watcher_add_update(item)
+        if watcher_add_update and max_watcher_adds is not None and watcher_adds >= max(0, int(max_watcher_adds)):
+            skipped_reasons.append("watcher_add_budget_exceeded")
+            continue
+
         plan_id = str(item.get("plan_id") or "").strip()
         due_at = str(item.get("due_at") or "").strip()
         if not plan_id or not due_at:
@@ -1645,7 +1699,9 @@ def apply_plan_updates(cur: sqlite3.Cursor, updates: list[dict[str, Any]], now_i
             payload_patch=item.get("payload_patch") if isinstance(item.get("payload_patch"), dict) else None,
         ):
             writes += 1
-    return writes
+            if watcher_add_update:
+                watcher_adds += 1
+    return writes, watcher_adds, dedupe_strings(skipped_reasons)
 
 
 def calc_quiescence_mode(
@@ -1899,27 +1955,54 @@ def run_tick_once(
             soak_state = normalize_soak_state(state_updates.get("soak_state") or {})
 
         extra_plan_writes = 0
-        if strong_signals and LEGACY_KIND_ALIASES.get(selected["kind"], selected["kind"]) != "gate_snapshot":
-            if schedule_plan(cur, "gate_snapshot", due_at=finished_iso, now_iso=finished_iso, status="active", priority=990):
-                extra_plan_writes += 1
-            if schedule_plan(
-                cur,
-                "heartbeat_check",
-                due_at=to_iso(finished + timedelta(minutes=5)),
-                now_iso=finished_iso,
-                status="active",
-                recurrence="every_30m",
-                priority=995,
-            ):
-                extra_plan_writes += 1
+        extra_watcher_adds = 0
+        budget_skip_reasons: list[str] = []
+        remaining_plan_writes = plan_write_budget_remaining(budget_state, consumed=plan_writes)
+        remaining_watcher_adds = watcher_add_budget_remaining(budget_state)
 
-        extra_plan_writes += apply_plan_updates(cur, plan_updates, finished_iso)
+        if strong_signals and LEGACY_KIND_ALIASES.get(selected["kind"], selected["kind"]) != "gate_snapshot":
+            if remaining_plan_writes > extra_plan_writes:
+                if schedule_plan(cur, "gate_snapshot", due_at=finished_iso, now_iso=finished_iso, status="active", priority=990):
+                    extra_plan_writes += 1
+            else:
+                budget_skip_reasons.append("plan_write_budget_exceeded")
+
+            if remaining_plan_writes > extra_plan_writes:
+                if schedule_plan(
+                    cur,
+                    "heartbeat_check",
+                    due_at=to_iso(finished + timedelta(minutes=5)),
+                    now_iso=finished_iso,
+                    status="active",
+                    recurrence="every_30m",
+                    priority=995,
+                ):
+                    extra_plan_writes += 1
+            else:
+                budget_skip_reasons.append("plan_write_budget_exceeded")
+
+        remaining_for_updates = max(0, remaining_plan_writes - extra_plan_writes)
+        remaining_watcher_for_updates = max(0, remaining_watcher_adds - extra_watcher_adds)
+        update_writes, update_watcher_adds, update_skips = apply_plan_updates(
+            cur,
+            plan_updates,
+            finished_iso,
+            max_writes=remaining_for_updates,
+            max_watcher_adds=remaining_watcher_for_updates,
+        )
+        extra_plan_writes += update_writes
+        extra_watcher_adds += update_watcher_adds
+        budget_skip_reasons.extend(update_skips)
 
         if ensure_alive_plan(cur, finished_iso):
             extra_plan_writes += 1
 
         apply_execution_budget(budget_state, selected)
         apply_plan_write_budget(budget_state, plan_writes + extra_plan_writes)
+        apply_watcher_add_budget(budget_state, extra_watcher_adds)
+
+        if budget_skip_reasons:
+            result_payload["budgetSkips"] = dedupe_strings(budget_skip_reasons)
 
         if not dry_run:
             cur.execute(
@@ -2022,6 +2105,7 @@ def run_tick_once(
                 "greenStreak": safe_int(quiescence_state.get("greenStreak"), 0),
                 "executionsThisHour": safe_int(budget_state.get("executionsThisHour"), 0),
                 "planWritesToday": safe_int(budget_state.get("planWritesToday"), 0),
+                "watcherAddsToday": safe_int(budget_state.get("watcherAddsToday"), 0),
                 "nextOverallDueAt": next_overall_due,
             },
             "constitution": {
