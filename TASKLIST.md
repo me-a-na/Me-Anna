@@ -1,6 +1,6 @@
 # ME-ANNA Fastlane Tasklist
 
-## Current Baseline
+## Current Baseline (Completed)
 
 - [x] Private git repo and lane branch established (`me-anna`).
 - [x] Recovery and operations runbook exists.
@@ -9,7 +9,7 @@
 - [x] Strict closeout gate pack returned PASS.
 - [x] Declaration artifact generated (`declarationReady: true`).
 
-## Evidence and Closeout Pack
+## Evidence and Closeout Pack (Completed)
 
 - [x] Canonical declaration report captured in `brain/_state/reports`.
 - [x] Human-readable declaration closeout doc added.
@@ -17,7 +17,7 @@
 - [x] Commit declaration and hardening changes to `me-anna` branch.
 - [x] Tag frozen declaration baseline after commit.
 
-## Final Frontier Learning Rollout (Active)
+## Final Frontier Learning Rollout (Completed)
 
 - [x] Deterministic credit assignment contract integrated in auto-tuner (`success`/`inhibitory`/`net`).
 - [x] Shadow journal path exists for policy tuner (`brain/_state/policy-tuner-journal.jsonl`).
@@ -31,15 +31,93 @@
 - [x] Run active 100% gate and capture PASS evidence.
 - [x] Publish final-frontier completion report in `brain/_state/reports`.
 
-## Body Phase (Paused Until Final Frontier Completes)
+## Body Internal Voice v1 (Active)
 
-- [x] Define Body v1 schema: `future_plans`, `plan_runs`, `evidence_refs`, `body_state`.
+### Ordering and Scope Lock
+
+- [x] Keep corrected sequence: body hardening resumes only after final-frontier rollout PASS.
+- [x] Keep body v1 as read-only plus plan-writing only (no autonomous risky promotions/code edits).
+
+### Body Bootstrap (Already Done)
+
+- [x] Define schema tables: `future_plans`, `plan_runs`, `evidence_refs`, `body_state`.
 - [x] Add schema apply/check tooling (`body_v1_schema_apply.py`, `body_v1_schema_check.py`).
-- [x] Implement tick runner (read-only + plan-writing only): wake -> execute one due plan -> verify -> record -> reschedule -> sleep.
-- [x] Implement plan verifier allowlist for supported read-only plan kinds.
-- [x] Seed initial read-only plans: soak watch, integrity watch, fallback watch, matrix snapshot, distill summary.
-- [ ] Add quiescence and bounded budget controls (caps, cooldown, exponential backoff).
-- [ ] Add context separation guard so scheduler context does not pollute interactive sessions.
+- [x] Implement single-tick runner contract: wake -> execute one due plan -> verify -> record -> reschedule -> sleep.
+- [x] Implement allowlisted plan kinds in tick executor.
+- [x] Seed initial plans: `heartbeat_check`, `integrity_check`, `gate_snapshot`, `soak_window`, `post_soak_digest`.
+
+### Sleep/Wake Model and Always-Alive Invariant (Next)
+
+- [x] Implement `light sleep`: low-frequency heartbeat-only scheduling when system is green.
+- [x] Implement `deep sleep`: explicit `soak_window` plan with reserved runtime window.
+- [x] Implement `recovery wake`: mandatory `post_soak_digest` barrier before normal plan execution resumes.
+- [x] Enforce always-alive invariant: after every run, ensure at least one future plan exists.
+- [x] Add fallback auto-plan: if queue empties and all is green, schedule `heartbeat_check` (30-120 min range).
+
+### Strong Signals (Early Wake / Adrenaline Reflex)
+
+- [x] Wake early on any `json_fallback` where reason is not `forced_drill`.
+- [x] Wake early on gate breach (`overlap < threshold`, `drift > threshold`, `missingCritical > 0`).
+- [x] Wake early on `nonZeroExit` or timeout events.
+- [x] Wake early on integrity failure (`integrity_check != ok`).
+- [x] Wake early on unexpected soak process death.
+
+### Quiescence, Backoff, and Budgets
+
+- [x] Add exponential backoff when same plan repeats with no novel evidence.
+- [x] Add quiescence mode that suppresses noisy loops and keeps only heartbeat checks when all green.
+- [ ] Add scheduler budget caps (plan executions per hour/day, plan writes per day, watcher additions per day).
+- [x] Add curiosity budget caps (experiment minutes/day, experiment count/day, adoption attempts/day).
+- [x] Enforce queueing of over-budget exploratory actions instead of executing immediately.
+
+### Soak Planning, Deferral, and Digest Barrier
+
+- [x] Implement `soak_window` plan kind with explicit duration, priority, and latest-start deadline.
+- [x] Permit soak deferral only when higher-priority due plans exist and defer within bounded horizon.
+- [x] Forbid indefinite soak postponement; force soak when latest-start is reached.
+- [x] Implement hard `post_soak_digest` barrier as first action after soak completion.
+- [x] In digest output, include KPI deltas (`fallback rate`, `latency p95`, `drift margin`), anomalies, and updated plan schedule.
+- [x] Require normal scheduling to resume only after digest writes are committed.
+
+### Proof-Carrying Mutations (Failure + Improvement Evidence)
+
+- [ ] Require evidence IDs for all mutations that change thresholds/guardrails.
+- [ ] Require evidence IDs for default rollout-stage changes.
+- [ ] Require evidence IDs for capability enables and non-shadow adoption changes.
+- [x] Accept improvement evidence as valid proof (`fallback down`, `latency improved`, `drift margin improved`) in addition to failure evidence.
+- [x] Enforce rule: no evidence -> no mutation.
+- [x] Keep explore-mode scheduling allowed without proof only if sandboxed and inside curiosity budgets.
+- [x] Require rollback handle for every adoption/mutation attempt.
+
+### Safety Constitution Floors (Immutable)
+
+- [ ] Keep rollback-first behavior immutable.
+- [x] Prevent disabling verifier.
+- [x] Prevent disabling forced fallback drill.
+- [x] Prevent lowering safety thresholds below floor values.
+- [ ] Block any body-side self-degradation path even if proposed by planner output.
+
+### Context Separation and Non-Interference
+
+- [x] Implement explicit scheduler execution context marker (for body-origin runs).
+- [x] Prevent scheduler context from polluting normal interactive continuity/session state.
+- [x] Keep interactive coding sessions and body scheduling state isolated in read/write paths.
+
+### Plan Kind Set (v1 Immediate + v1.1 Later)
+
+- [x] v1 immediate: `heartbeat_check`, `integrity_check`, `gate_snapshot`, `soak_window`, `post_soak_digest`.
+- [x] v1.1 add: `curiosity_experiment` plan kind with strict sandbox and budget limits.
+
+### Validation, Evidence, and Milestone Freeze
+
+- [x] Run bounded body validation window after hardening changes.
+- [x] Verify no unsafe mutation attempts and no verifier-bypass attempts.
+- [ ] Verify quiescence transitions and backoff behavior with evidence traces.
+- [x] Verify strong-signal early-wake triggers using controlled drills.
+- [ ] Verify soak deferral logic plus mandatory digest barrier using controlled drills.
+- [x] Emit body hardening report in `brain/_state/reports` with pass/fail gates and evidence refs.
+- [x] Capture passing hardening evidence reports (`body-v1-hardening-report-2026-02-25_154917.json`, `body-v1-hardening-report-2026-02-25_155628.json`).
+- [ ] Commit, tag, and push body hardening milestone after report PASS.
 
 ## Post-v1 Expansion (Deferred)
 

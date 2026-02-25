@@ -2,7 +2,7 @@
 
 This document starts the post-declaration animation phase for ME-ANNA.
 
-Current sequencing rule: Body implementation is paused until final-frontier learning rollout reaches `active100` with green gates.
+Current sequencing rule: final-frontier rollout is complete, so body hardening is now the active phase.
 
 ## Scope
 
@@ -29,11 +29,18 @@ Current sequencing rule: Body implementation is paused until final-frontier lear
 
 ## v1 plan types
 
-- `watch_soak_status`
-- `check_integrity_wal`
-- `check_fallback_rate`
-- `run_matrix_snapshot`
-- `distill_run_summary`
+- `heartbeat_check`
+- `integrity_check`
+- `gate_snapshot`
+- `soak_window`
+- `post_soak_digest`
+
+## Sleep model implemented
+
+- Light sleep: quiescence mode with low-frequency heartbeat scheduling.
+- Deep sleep: explicit `soak_window` plan windows.
+- Recovery wake: mandatory `post_soak_digest` barrier after soak completion.
+- Always-alive invariant: scheduler auto-reseeds heartbeat when queue is empty.
 
 ## Safety guardrails
 
@@ -42,6 +49,8 @@ Current sequencing rule: Body implementation is paused until final-frontier lear
 - Quiescence mode when all signals are green.
 - Evidence-carrying updates only (no evidence, no mutation).
 - Immutable constitution floors remain enforced.
+- Constitution clamps emit telemetry (`constitutionClampCountThisRun`, `clampReasons`) for every tick.
+- Body sessions are isolated from interactive continuity/history writes in autorecall plumbing.
 
 ## Exit criteria for Body v1
 
@@ -57,8 +66,15 @@ Current sequencing rule: Body implementation is paused until final-frontier lear
 
 ## Implemented bootstrap
 
-- `brain/tools/body_v1_seed_plans.py`: seeds default read-only plans into `future_plans`.
-- `brain/tools/body_v1_tick_once.py`: executes one due plan and records artifacts into `plan_runs` and `evidence_refs`.
+- `brain/tools/body_v1_seed_plans.py`: seeds default sleep/wake plans into `future_plans`.
+- `brain/tools/body_v1_tick_once.py`: executes one due plan or loop mode with budget/quiescence/strong-signal controls.
+- `brain/tools/start_body_v1_loop.ps1`: starts long-running body loop worker with log files under `brain/_state/body`.
+- `brain/tools/body_v1_hardening_report.py`: runs controlled drill battery and writes freeze-readiness report JSON.
+
+## Latest hardening evidence
+
+- PASS report: `brain/_state/reports/body-v1-hardening-report-2026-02-25_155628.json`.
+- Validation command: `python "brain/tools/body_v1_hardening_report.py" --workspace "C:\OpenClaw Brain FastLane\workspace"`.
 
 ## Not in v1
 
