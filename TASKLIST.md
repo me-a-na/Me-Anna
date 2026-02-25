@@ -17,15 +17,29 @@
 - [x] Commit declaration and hardening changes to `me-anna` branch.
 - [x] Tag frozen declaration baseline after commit.
 
-## Animation Phase v1 (Active)
+## Final Frontier Learning Rollout (Active)
+
+- [x] Deterministic credit assignment contract integrated in auto-tuner (`success`/`inhibitory`/`net`).
+- [x] Shadow journal path exists for policy tuner (`brain/_state/policy-tuner-journal.jsonl`).
+- [x] Structural hub suppression and dual decay bands are implemented in recall path.
+- [x] Add operator stage-control tool for learning rollout (`set_learning_rollout_stage.py`).
+- [x] Add rollout gate report for real-task windows (`learning_rollout_gate_report.py`).
+- [x] Add bounded real-task eval runner (`run_learning_eval_tasks.py`).
+- [x] Run shadow-stage gate using 10-30 real tasks and capture PASS evidence.
+- [x] Run canary 10% gate and capture PASS evidence.
+- [x] Run canary 50% gate and capture PASS evidence.
+- [x] Run active 100% gate and capture PASS evidence.
+- [x] Publish final-frontier completion report in `brain/_state/reports`.
+
+## Body Phase (Paused Until Final Frontier Completes)
 
 - [x] Define Body v1 schema: `future_plans`, `plan_runs`, `evidence_refs`, `body_state`.
 - [x] Add schema apply/check tooling (`body_v1_schema_apply.py`, `body_v1_schema_check.py`).
 - [x] Implement tick runner (read-only + plan-writing only): wake -> execute one due plan -> verify -> record -> reschedule -> sleep.
 - [x] Implement plan verifier allowlist for supported read-only plan kinds.
+- [x] Seed initial read-only plans: soak watch, integrity watch, fallback watch, matrix snapshot, distill summary.
 - [ ] Add quiescence and bounded budget controls (caps, cooldown, exponential backoff).
 - [ ] Add context separation guard so scheduler context does not pollute interactive sessions.
-- [x] Seed initial read-only plans: soak watch, integrity watch, fallback watch, matrix snapshot, distill summary.
 
 ## Post-v1 Expansion (Deferred)
 

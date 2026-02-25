@@ -2,6 +2,8 @@
 
 This document starts the post-declaration animation phase for ME-ANNA.
 
+Current sequencing rule: Body implementation is paused until final-frontier learning rollout reaches `active100` with green gates.
+
 ## Scope
 
 - Goal: add an autonomic body loop that keeps time, watches evidence, and schedules bounded follow-up work.
