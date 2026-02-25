@@ -122,6 +122,6 @@
 
 ## Post-v1 Expansion (Deferred)
 
-- [ ] Controlled mutations (no direct risky promotions without evidence + rollback handle).
+- [x] Controlled mutations (no direct risky promotions without evidence + rollback handle).
 - [ ] Optional council layer (`jarvis` <-> `me-anna`) over neutral transcript bus.
 - [ ] MCP enablement after v1 stability and safety verification.

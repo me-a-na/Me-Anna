@@ -26,6 +26,7 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - `plan_runs`: immutable execution records.
 - `evidence_refs`: normalized evidence links used by plan decisions.
 - `body_state`: global bounded state (budgets, quiescence level, watchdog counters).
+- `mutation_queue`: controlled mutation intents with risk class, status, evidence IDs/refs, and rollback handle.
 
 ## v1 plan types
 
@@ -73,11 +74,13 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - `brain/tools/body_v1_tick_once.py`: executes one due plan or loop mode with budget/quiescence/strong-signal controls.
 - `brain/tools/start_body_v1_loop.ps1`: starts long-running body loop worker with log files under `brain/_state/body`.
 - `brain/tools/body_v1_hardening_report.py`: runs controlled drill battery and writes freeze-readiness report JSON.
+- `brain/tools/body_v1_mutation_control.py`: operator list/decision tool for controlled mutation queue items.
 
 ## Latest hardening evidence
 
 - PASS report: `brain/_state/reports/body-v1-hardening-report-2026-02-25_155628.json`.
 - Expanded PASS report (includes quiescence transition + soak deferral drills): `brain/_state/reports/body-v1-hardening-report-2026-02-25_164534.json`.
+- Expanded PASS report (includes proof-closure + controlled-mutation queue drills): `brain/_state/reports/body-v1-hardening-report-2026-02-25_170848.json`.
 - Validation command: `python "brain/tools/body_v1_hardening_report.py" --workspace "C:\OpenClaw Brain FastLane\workspace"`.
 
 ## Not in v1

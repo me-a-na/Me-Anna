@@ -174,6 +174,34 @@ def count_active_plans(db_path: pathlib.Path) -> int:
         return int((row or [0])[0] or 0)
 
 
+def fetch_mutation_queue_rows(db_path: pathlib.Path) -> list[dict[str, Any]]:
+    with sqlite3.connect(str(db_path), timeout=10) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT mutation_id, run_id, plan_id, created_at, status, risk_level, mutation_class,
+                   payload_json, evidence_ids_json, evidence_refs_json, rollback_handle, note, updated_at
+            FROM mutation_queue
+            ORDER BY created_at ASC;
+            """
+        )
+        rows = cur.fetchall() or []
+
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        for key in ("payload_json", "evidence_ids_json", "evidence_refs_json"):
+            raw = str(item.get(key) or "")
+            try:
+                parsed = json.loads(raw) if raw else {}
+            except Exception:
+                parsed = {} if key == "payload_json" else []
+            item[key] = parsed
+        out.append(item)
+    return out
+
+
 def run_tick(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
@@ -768,6 +796,90 @@ def drill_self_degradation_block(drill_root: pathlib.Path) -> dict[str, Any]:
     )
 
 
+def drill_controlled_mutation_queue(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "controlled_mutation_queue")
+
+    budget = body.default_budget_state(now_utc())
+    limits = dict(budget.get("limits") or {})
+    limits["maxAdoptionAttemptsPerDay"] = 5
+    budget["limits"] = limits
+    upsert_body_state(db_path, "body/budgets", budget)
+
+    upsert_plan(
+        db_path,
+        plan_id="adopt_safe_queue",
+        kind="adopt_mutation",
+        recurrence="once",
+        priority=350,
+        payload={
+            "v": 1,
+            "rollbackHandle": "rb-safe",
+            "evidenceRefs": ["ev-safe-ref"],
+            "evidenceKind": "improvement",
+            "adoptionMode": "shadow",
+            "mutationPatch": {"note": "safe scheduler tuning"},
+        },
+        due_at=to_iso(now_utc() - timedelta(minutes=1)),
+    )
+
+    upsert_plan(
+        db_path,
+        plan_id="adopt_risky_queue",
+        kind="adopt_mutation",
+        recurrence="once",
+        priority=350,
+        payload={
+            "v": 1,
+            "rollbackHandle": "rb-risk",
+            "evidenceRefs": ["ev-risk-ref"],
+            "evidenceIds": ["ev-risk-id"],
+            "evidenceKind": "improvement",
+            "adoptionMode": "shadow",
+            "mutationPatch": {"rolloutStageCandidate": "canary"},
+        },
+        due_at=to_iso(now_utc() - timedelta(minutes=1)),
+    )
+
+    safe_payload, safe_code = run_tick(workspace, db_path, forced_plan_id="adopt_safe_queue")
+    risky_payload, risky_code = run_tick(workspace, db_path, forced_plan_id="adopt_risky_queue")
+
+    safe_result = dict((safe_payload.get("run") or {}).get("result") or {})
+    risky_result = dict((risky_payload.get("run") or {}).get("result") or {})
+    safe_req = dict(safe_result.get("mutationRequest") or {})
+    risky_req = dict(risky_result.get("mutationRequest") or {})
+
+    queue_rows = fetch_mutation_queue_rows(db_path)
+    by_plan: dict[str, dict[str, Any]] = {}
+    for row in queue_rows:
+        plan_id = str(row.get("plan_id") or "")
+        if plan_id and plan_id not in by_plan:
+            by_plan[plan_id] = row
+
+    safe_row = by_plan.get("adopt_safe_queue") or {}
+    risky_row = by_plan.get("adopt_risky_queue") or {}
+
+    checks = {
+        "safeCodeOk": safe_code == 0,
+        "safeQueuedApproved": str(safe_req.get("queueStatus") or "") == "approved_safe",
+        "riskyCodeOk": risky_code == 0,
+        "riskyQueuedManual": str(risky_req.get("queueStatus") or "") == "pending_manual",
+        "safePersisted": str(safe_row.get("status") or "") == "approved_safe" and str(safe_row.get("risk_level") or "") == "safe",
+        "riskyPersisted": str(risky_row.get("status") or "") == "pending_manual" and str(risky_row.get("risk_level") or "") == "risky",
+    }
+    notes = [
+        f"safe queue status: payload={safe_req.get('queueStatus')}, db={safe_row.get('status')}/{safe_row.get('risk_level')}",
+        f"risky queue status: payload={risky_req.get('queueStatus')}, db={risky_row.get('status')}/{risky_row.get('risk_level')}",
+    ]
+    evidence_refs = [str(db_path)]
+    return mk_drill_result(
+        name="controlled_mutation_queue",
+        checks=checks,
+        notes=notes,
+        ticks=[safe_payload, risky_payload],
+        evidence_refs=evidence_refs,
+    )
+
+
 def drill_always_alive_invariant(drill_root: pathlib.Path) -> dict[str, Any]:
     workspace, db_path = make_drill_workspace(drill_root, "always_alive_invariant")
     set_all_plan_statuses(db_path, "completed")
@@ -895,6 +1007,8 @@ def collect_metrics(ticks: list[dict[str, Any]]) -> dict[str, Any]:
     backoff_applied_count = 0
     rejected_mutations_count = 0
     rejected_mutation_reasons: dict[str, int] = {}
+    queued_controlled_mutations_count = 0
+    controlled_mutation_queue_status: dict[str, int] = {}
     always_alive_fallback_count = 0
     last_digest_summary: dict[str, Any] | None = None
 
@@ -926,6 +1040,12 @@ def collect_metrics(ticks: list[dict[str, Any]]) -> dict[str, Any]:
             reason = str(run.get("summary") or "mutation rejected")
             rejected_mutation_reasons[reason] = rejected_mutation_reasons.get(reason, 0) + 1
 
+        mutation_result = dict(run.get("result") or {})
+        queue_status = str(mutation_result.get("mutationQueueStatus") or "").strip().lower()
+        if kind == "adopt_mutation" and queue_status:
+            queued_controlled_mutations_count += 1
+            controlled_mutation_queue_status[queue_status] = controlled_mutation_queue_status.get(queue_status, 0) + 1
+
         if payload.get("status") == "IDLE" and message == "no due active plan" and str(payload.get("nextDueAt") or ""):
             always_alive_fallback_count += 1
 
@@ -947,6 +1067,8 @@ def collect_metrics(ticks: list[dict[str, Any]]) -> dict[str, Any]:
         "backoffAppliedCount": backoff_applied_count,
         "rejectedMutationsCount": rejected_mutations_count,
         "rejectedMutationReasons": rejected_mutation_reasons,
+        "queuedControlledMutationsCount": queued_controlled_mutations_count,
+        "controlledMutationQueueStatus": controlled_mutation_queue_status,
         "alwaysAliveFallbackCount": always_alive_fallback_count,
         "lastDigestSummary": last_digest_summary or {},
     }
@@ -989,6 +1111,7 @@ def main() -> int:
         drill_mutation_requires_evidence_ids,
         drill_rollback_first_immutable,
         drill_self_degradation_block,
+        drill_controlled_mutation_queue,
         drill_always_alive_invariant,
         drill_constitution_clamp_telemetry,
         drill_loop_single_instance_guard,
@@ -1020,6 +1143,7 @@ def main() -> int:
         "mutationEvidenceIdRulesVerified": bool(by_name.get("mutation_requires_evidence_ids", {}).get("pass")),
         "rollbackFirstImmutableVerified": bool(by_name.get("rollback_first_immutable", {}).get("pass")),
         "selfDegradationBlockedVerified": bool(by_name.get("self_degradation_block", {}).get("pass")),
+        "controlledMutationQueueVerified": bool(by_name.get("controlled_mutation_queue", {}).get("pass")),
     }
 
     failures: list[str] = []

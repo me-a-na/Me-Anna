@@ -27,6 +27,8 @@ SQL_STATEMENTS = (
     "CREATE TABLE IF NOT EXISTS evidence_refs (ref_id TEXT PRIMARY KEY, run_id TEXT, ref_type TEXT NOT NULL, ref_path TEXT NOT NULL, ref_hash TEXT, observed_at TEXT NOT NULL, metadata_json TEXT);",
     "CREATE INDEX IF NOT EXISTS idx_evidence_refs_run ON evidence_refs(run_id, observed_at);",
     "CREATE TABLE IF NOT EXISTS body_state (state_key TEXT PRIMARY KEY, state_value_json TEXT NOT NULL, updated_at TEXT NOT NULL);",
+    "CREATE TABLE IF NOT EXISTS mutation_queue (mutation_id TEXT PRIMARY KEY, run_id TEXT, plan_id TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL, risk_level TEXT NOT NULL, mutation_class TEXT NOT NULL, payload_json TEXT NOT NULL, evidence_ids_json TEXT NOT NULL, evidence_refs_json TEXT NOT NULL, rollback_handle TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL);",
+    "CREATE INDEX IF NOT EXISTS idx_mutation_queue_status_created ON mutation_queue(status, created_at);",
 )
 
 PLAN_SELECT = (
@@ -807,6 +809,101 @@ def mutation_self_degrade_reasons(flat_patch: dict[str, Any]) -> list[str]:
             elif str(value or "").strip():
                 reasons.append(f"{path}:enabled_capabilities_non_empty")
     return dedupe_strings(reasons)
+
+
+def mutation_class_from_reasons(reasons: list[str]) -> str:
+    if "threshold_guardrail_change" in reasons:
+        return "threshold_guardrail_change"
+    if "rollout_stage_default_change" in reasons:
+        return "rollout_stage_default_change"
+    if "capability_enable_change" in reasons:
+        return "capability_enable_change"
+    if "non_shadow_adoption_change" in reasons:
+        return "non_shadow_adoption_change"
+    return "non_risky_scheduler_tuning"
+
+
+def sanitize_mutation_request(value: Any) -> dict[str, Any]:
+    req = dict(value) if isinstance(value, dict) else {}
+    mutation_id = str(req.get("mutationId") or "").strip() or str(uuid.uuid4())
+    queue_status = str(req.get("queueStatus") or "pending_manual").strip().lower()
+    if queue_status not in {"pending_manual", "approved_safe"}:
+        queue_status = "pending_manual"
+    risk_level = str(req.get("riskLevel") or "risky").strip().lower()
+    if risk_level not in {"safe", "risky"}:
+        risk_level = "risky"
+    mutation_class = str(req.get("mutationClass") or "unknown").strip().lower() or "unknown"
+
+    evidence_ids = dedupe_strings([str(item or "").strip() for item in list(req.get("evidenceIds") or []) if str(item or "").strip()])
+    evidence_refs = dedupe_strings([str(item or "").strip() for item in list(req.get("evidenceRefs") or []) if str(item or "").strip()])
+    rollback_handle = str(req.get("rollbackHandle") or "").strip()
+
+    patch_summary = req.get("patchSummary")
+    if isinstance(patch_summary, list):
+        patch_summary_list = dedupe_strings([str(item or "").strip() for item in patch_summary if str(item or "").strip()])
+    else:
+        patch_summary_list = []
+
+    return {
+        "mutationId": mutation_id,
+        "queueStatus": queue_status,
+        "riskLevel": risk_level,
+        "mutationClass": mutation_class,
+        "evidenceIds": evidence_ids,
+        "evidenceRefs": evidence_refs,
+        "rollbackHandle": rollback_handle,
+        "requiredEvidenceReasons": dedupe_strings(
+            [str(item or "").strip() for item in list(req.get("requiredEvidenceReasons") or []) if str(item or "").strip()]
+        ),
+        "patchSummary": patch_summary_list,
+        "note": str(req.get("note") or "").strip(),
+    }
+
+
+def enqueue_mutation_request(
+    cur: sqlite3.Cursor,
+    *,
+    request: dict[str, Any],
+    run_id: str,
+    plan_id: str,
+    now_iso: str,
+) -> None:
+    req = sanitize_mutation_request(request)
+    cur.execute(
+        """
+        INSERT INTO mutation_queue (
+            mutation_id, run_id, plan_id, created_at, status, risk_level, mutation_class,
+            payload_json, evidence_ids_json, evidence_refs_json, rollback_handle, note, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(mutation_id) DO UPDATE SET
+            run_id = excluded.run_id,
+            plan_id = excluded.plan_id,
+            status = excluded.status,
+            risk_level = excluded.risk_level,
+            mutation_class = excluded.mutation_class,
+            payload_json = excluded.payload_json,
+            evidence_ids_json = excluded.evidence_ids_json,
+            evidence_refs_json = excluded.evidence_refs_json,
+            rollback_handle = excluded.rollback_handle,
+            note = excluded.note,
+            updated_at = excluded.updated_at;
+        """,
+        (
+            req["mutationId"],
+            run_id,
+            plan_id,
+            now_iso,
+            req["queueStatus"],
+            req["riskLevel"],
+            req["mutationClass"],
+            json.dumps(req, ensure_ascii=True),
+            json.dumps(req["evidenceIds"], ensure_ascii=True),
+            json.dumps(req["evidenceRefs"], ensure_ascii=True),
+            req["rollbackHandle"],
+            req["note"],
+            now_iso,
+        ),
+    )
 
 
 def build_strong_signals(
@@ -1719,6 +1816,23 @@ def plan_adopt_mutation(plan: dict[str, Any], constitution: dict[str, Any]) -> d
             strong_signals=["constitution_mutation_protected_field"],
         )
 
+    mutation_class = mutation_class_from_reasons(evidence_required_reasons)
+    is_risky = mutation_class != "non_risky_scheduler_tuning"
+    queue_status = "pending_manual" if is_risky else "approved_safe"
+
+    mutation_request = {
+        "mutationId": str(payload.get("mutationId") or uuid.uuid4()),
+        "queueStatus": queue_status,
+        "riskLevel": "risky" if is_risky else "safe",
+        "mutationClass": mutation_class,
+        "evidenceIds": evidence_ids,
+        "evidenceRefs": evidence_refs,
+        "requiredEvidenceReasons": evidence_required_reasons,
+        "rollbackHandle": rollback_handle,
+        "patchSummary": sorted(flat_patch.keys()),
+        "note": "controlled mutation queue enforces no direct risky promotions",
+    }
+
     result = {
         "mode": "adopt",
         "adoptionMode": adoption_mode,
@@ -1728,9 +1842,13 @@ def plan_adopt_mutation(plan: dict[str, Any], constitution: dict[str, Any]) -> d
         "evidenceKind": evidence_kind,
         "requiredEvidenceReasons": evidence_required_reasons,
         "rollbackHandle": rollback_handle,
-        "note": "improvement evidence and failure evidence are both valid; adoption remains gated in body v1",
+        "mutationRequest": mutation_request,
+        "mutationQueueStatus": queue_status,
+        "note": "improvement evidence and failure evidence are both valid; controlled mutations are queue-mediated",
     }
-    return plan_result(status="WARN", summary="mutation validated but deferred in body v1", result=result)
+    if is_risky:
+        return plan_result(status="WARN", summary="mutation queued for manual review", result=result)
+    return plan_result(status="PASS", summary="controlled mutation queued", result=result)
 
 
 def execute_plan(
@@ -2083,6 +2201,10 @@ def run_tick_once(
         run_status = str(result.get("status") or "FAIL").upper()
         summary = str(result.get("summary") or "")
         result_payload = dict(result.get("result") or {})
+        mutation_request_raw = result_payload.get("mutationRequest")
+        mutation_request = sanitize_mutation_request(mutation_request_raw) if isinstance(mutation_request_raw, dict) else None
+        if mutation_request:
+            result_payload["mutationRequest"] = mutation_request
         result_payload["executionContext"] = BODY_CONTEXT
         result_payload["sessionKey"] = body_session_key
         strong_signals = dedupe_strings(list(result.get("strongSignals") or []))
@@ -2209,6 +2331,15 @@ def run_tick_once(
                     finished_iso,
                 ),
             )
+
+            if mutation_request:
+                enqueue_mutation_request(
+                    cur,
+                    request=mutation_request,
+                    run_id=run_id,
+                    plan_id=selected["plan_id"],
+                    now_iso=finished_iso,
+                )
 
             for row in evidence_rows:
                 cur.execute(
