@@ -1,35 +1,32 @@
-# Operations A to Z
+# Operations A to Z - ME-ANNA Fastlane
 
-This runbook is written for disaster recovery and handoff.
+This is the disaster-recovery and full-operation runbook for the upgraded dual-lane system.
 
-Goal: if all local folders are wiped and only the Git repos remain, an operator can rebuild and run the full two-lane OpenClaw system.
+If local machines are wiped and only repos remain, this file is the restoration contract.
 
-## 1) What This System Is
+## 1) System Model
 
-- `ME-ANNA` (`me-anna` branch): fastlane execution lane for accelerated implementation.
-- `ADAMU` (`jarvis` branch): control lane for conservative validation and rollback safety.
-- Both lanes use the same integration model:
-  - OpenClaw extension: `.openclaw/extensions/brain-autorecall/*`
-  - Lane-local tools: `brain/tools/*`
-  - Lane-local state (NOT in git): `brain/_state/*`
+- ME-ANNA (`me-anna`) = fastlane execution and convergence lane.
+- ADAMU (`jarvis`) = control rollback anchor.
+- Both lanes share integration architecture but keep runtime state isolated.
+- This is not the old JSON-only prototype path.
 
-## 2) Hard Separation Rules
+## 2) Mandatory Isolation
 
 - Never copy runtime state between lanes.
-- Never merge these across lanes: `brain/_state/*`, `brain/_backups/*`, `*.db`, `*.jsonl`, `*.log`, `tmp*`, `vendor/*`.
-- Keep gateway ports distinct.
-- Keep workspace roots distinct.
+- Never merge `brain/_state/*`, `brain/_backups/*`, `*.db`, `*.jsonl`, `*.log`.
+- Keep lane roots and ports distinct.
 
-## 3) Clean Machine Prerequisites
+## 3) Prerequisites
 
 Install:
 - Git
 - Node.js 20+
 - Python 3.11+
-- OpenClaw CLI (`openclaw.cmd` must exist in PATH)
-- PowerShell 5+
+- OpenClaw CLI (`openclaw.cmd` in PATH)
+- PowerShell
 
-Quick checks:
+Verify:
 
 ```powershell
 git --version
@@ -38,9 +35,7 @@ python --version
 openclaw.cmd --version
 ```
 
-## 4) Clone Repos
-
-Recommended roots:
+## 4) Clone and Checkout
 
 ```powershell
 git clone git@github.com:ceausexu/Me-Anna.git "C:\OpenClaw Brain FastLane\workspace"
@@ -50,51 +45,35 @@ git clone git@github.com:ceausexu/Adamu.git "C:\OpenClaw Brain\workspace"
 git -C "C:\OpenClaw Brain\workspace" checkout jarvis
 ```
 
-## 5) Verify Integration Files Exist
-
-In each lane, confirm:
-- `.openclaw/extensions/brain-autorecall/index.ts`
-- `.openclaw/extensions/brain-autorecall/openclaw.plugin.json`
-- `brain/tools/*`
-
-## 6) Enable Plugin Per Lane
-
-Fastlane:
+## 5) Enable Plugin
 
 ```powershell
 openclaw.cmd --profile fastlane plugins enable brain-autorecall
-```
-
-Control lane:
-
-```powershell
 openclaw.cmd plugins enable brain-autorecall
 ```
 
-## 7) Gateway Startup
+## 6) Gateway Bring-Up
 
-Use separate terminals.
-
-Fastlane gateway:
+Fastlane:
 
 ```powershell
 openclaw.cmd --profile fastlane gateway run --port 18790 --bind loopback
 ```
 
-Control lane gateway (example):
+Control:
 
 ```powershell
 openclaw.cmd gateway run --port 18789 --bind loopback
 ```
 
-Health checks:
+Health:
 
 ```powershell
 openclaw.cmd --profile fastlane status --json
 openclaw.cmd status --json
 ```
 
-## 8) Soak Operation
+## 7) Soak Operations
 
 Fastlane soak:
 
@@ -102,35 +81,29 @@ Fastlane soak:
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\start_sqlite_soak.ps1" -DurationHours 24 -CadenceSeconds 120 -ProcessTimeoutSeconds 45 -Workspace "C:\OpenClaw Brain FastLane\workspace" -OpenclawCmd "openclaw.cmd" -Profile fastlane
 ```
 
-Control lane soak:
+Control soak:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain\workspace\brain\tools\start_sqlite_soak.ps1" -DurationHours 24 -CadenceSeconds 120 -ProcessTimeoutSeconds 35 -Workspace "C:\OpenClaw Brain\workspace" -OpenclawCmd "openclaw.cmd"
 ```
 
 Status files:
-- Fastlane: `C:\OpenClaw Brain FastLane\workspace\brain\_state\soak\sqlite-soak-latest.json`
-- Control: `C:\OpenClaw Brain\workspace\brain\_state\soak\sqlite-soak-latest.json`
+- `C:\OpenClaw Brain FastLane\workspace\brain\_state\soak\sqlite-soak-latest.json`
+- `C:\OpenClaw Brain\workspace\brain\_state\soak\sqlite-soak-latest.json`
 
-## 9) Continuity Stage Control
+## 8) Abnormal Stop Definition (Strict)
 
-Fastlane:
+Block declaration and switch to remediation if any condition is true in the declaration lane window:
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\set_continuity_rollout_stage.ps1" -Stage active100 -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -Profile fastlane
-```
+- soak status `state != completed`
+- soak `timeoutCount > 0`
+- soak `nonZeroExitCount > 0`
+- fallback reason observed outside explicit forced-drill validation
+- continuity metric breach (`overlap`, `run drift`, `missing critical`, persisted coverage gap)
 
-Control lane:
+## 9) Strict Closeout Gate Pack
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain\workspace\brain\tools\set_continuity_rollout_stage.ps1" -Stage active100 -WorkspaceRoot "C:\OpenClaw Brain\workspace"
-```
-
-## 10) Closeout Gate Pack (Strict)
-
-Run for the lane being declared ready.
-
-Fastlane examples:
+All checks must PASS.
 
 ```powershell
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_integrity_check.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --include-counts
@@ -140,66 +113,67 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\phase9_promotion_readin
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_sovereignty_drill.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --surface both --prompt-token "postsoak-token-a" --max-gap-rows 20
 ```
 
-Strict policy:
-- Any gate FAIL => no declaration.
-- Fix smallest failing slice first, rerun failed gate, then rerun full pack.
+Policy:
+- Any FAIL = no declaration.
+- Fix smallest failing slice, rerun failed gate, then rerun full pack.
 
-## 11) Evidence Freeze and Baseline
+## 10) Evidence Freeze
 
-Collect and archive:
-- `brain/_state/soak/*`
-- `brain/_state/reports/*`
-- DB snapshot (`brain/_state/brain.db`)
-- backup zip to `brain/_backups/*`
+Archive:
+- soak logs
+- reports
+- DB snapshot
+- backup artifacts
 
-Record:
-- commit hash
-- gate outputs
-- declaration timestamp
+Declaration artifact must include:
+- git commit hash
+- DB schema/version snapshot
+- config knob snapshot
+- gate outputs and timestamps
 - rollback target
 
-## 12) Animation (Internal Voice) Phase
+## 11) Animation Phase Entry Rules
 
-Only start after strict declaration gates are all PASS.
+Start only after strict closeout PASS.
 
-Phase entry constraints:
-- read-only + plan-writing only at first
-- no autonomous risky actions
-- maintain safety floors and verifier requirements
+Hard constraints:
+- read-only plus plan-writing only in v1
+- one plan execution per tick
+- bounded plans per hour/day
+- exponential backoff on repeated no-signal loops
+- immutable safety floors
 
-Recommended v1 objects:
-- `future_plans`
-- `plan_runs`
-- `evidence_refs`
-- `body_state`
+Context separation:
+- body/scheduler context is injected only into body tasks
+- normal interactive sessions query body state on demand
+- body state must not pollute normal coding sessions
 
-## 13) Troubleshooting
+Plan verifier requirements:
+- allowlisted plan kinds
+- frequency caps
+- required evidence IDs for adoption-level changes
+- forbidden actions list enforced
 
-If CLI wrapper hangs on soak turns:
-- trust lane evidence (`runs` + gate metrics), not blank shells
-- reap stale child agent processes only
-- never kill soak parent process or gateway process
+## 12) Process Hygiene
 
-If gateway unreachable:
-- verify listener port
-- verify profile/port pairing
-- restart only affected gateway
+- Never terminate active soak parent, gateway, or server by cleanup automation.
+- Reap stale child agent hangs only after command-line verification.
 
-## 14) Recovery Checklist
+## 13) Recovery Checklist
 
-If a machine is rebuilt:
 1. Install prerequisites.
-2. Clone both repos and checkout lane branches.
+2. Clone repos and checkout lane branches.
 3. Enable plugin in each lane.
 4. Start gateways on separate ports.
-5. Run smoke status commands.
-6. Resume soak/gate workflow using lane-local scripts.
-7. Recreate runtime state naturally from operation (state is not git-tracked by design).
+5. Run status checks.
+6. Resume soak and gate workflow.
+7. Rebuild runtime state naturally through operation.
 
-## 15) Source-of-Truth Files
+## 14) Canonical Documentation
 
-- Fastlane integration runbook details: `brain/merge.md`
-- Lane tools: `brain/tools/*`
-- Identity/operating rules: `AGENTS.md`, `SOUL.md`, `TASKLIST.md`
+- `AGENTS.md`
+- `SOUL.md`
+- `TASKLIST.md`
+- `brain/merge.md`
 
-Keep this file updated whenever command signatures, paths, ports, or gate criteria change.
+Keep these updated whenever commands, thresholds, ports, or policy change.

@@ -1,32 +1,36 @@
 # ME-ANNA (Fast Lane)
 
-This repository is the fastlane execution lane in the OpenClaw dual-lane system.
+ME-ANNA is the upgraded fastlane execution repo.
 
-It contains:
+It is not the old prototype stack. It tracks the modern lane model:
 - OpenClaw extension integration (`.openclaw/extensions/brain-autorecall/*`)
-- Fastlane operational tools (`brain/tools/*`)
-- Runbooks, decisions, and memory nodes (`brain/*`, `memory/*`, `AGENTS.md`)
+- lane tooling and validators (`brain/tools/*`)
+- runbooks and operational memory (`docs/*`, `brain/*`, root `*.md`)
 
-It intentionally does NOT track runtime state artifacts such as:
+Runtime state is intentionally excluded from git:
 - `brain/_state/*`
 - `brain/_backups/*`
-- local DB/log/jsonl outputs
-- local machine config outside the repo root
+- DB/log/jsonl artifacts
 
-## Start Here (If Restoring From Scratch)
+## What This Lane Does
 
-Read:
-- `docs/OPERATIONS_A_TO_Z.md`
+- Executes accelerated implementation and integrated validation.
+- Drives strict gate closure toward declaration readiness.
+- Hands off a reproducible production baseline with evidence.
 
-That document is the full operator runbook for wipe/recovery, lane startup, soak, gates, and closeout.
+## Canonical Repositories
 
-## Canonical Repos
+- ME-ANNA fastlane: `git@github.com:ceausexu/Me-Anna.git` (`me-anna`)
+- ADAMU control: `git@github.com:ceausexu/Adamu.git` (`jarvis`)
 
-- Fast lane (this repo): `git@github.com:ceausexu/Me-Anna.git` (branch `me-anna`)
-- Control lane: `git@github.com:ceausexu/Adamu.git` (branch `jarvis`)
+## Start Here
 
-## Safety Rules
+1. Read `AGENTS.md` for execution behavior.
+2. Read `docs/OPERATIONS_A_TO_Z.md` for restore and operations.
+3. Read `brain/merge.md` for merge/cutover and isolation policy.
 
-- Keep fastlane and control runtime states fully isolated.
-- Do not merge `brain/_state`, backups, logs, or DB files across lanes.
-- Use strict evidence gates before any production declaration.
+## Non-Negotiables
+
+- Never merge runtime state across lanes.
+- Never kill active soak parent or gateway/server processes.
+- Never declare production without strict closeout gate PASS.

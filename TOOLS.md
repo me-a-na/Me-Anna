@@ -1,52 +1,50 @@
-# TOOLS.md - Local Notes
+# TOOLS.md - ME-ANNA Local Operators Cheat Sheet
 
-Skills define _how_ tools work. This file is for _your_ specifics — the stuff that's unique to your setup.
+## Canonical Paths
 
-## What Goes Here
+- Fastlane workspace: `C:\OpenClaw Brain FastLane\workspace`
+- Control workspace: `C:\OpenClaw Brain\workspace`
 
-Things like:
+## Branch and Remote
 
-- Camera names and locations
-- SSH hosts and aliases
-- Preferred voices for TTS
-- Speaker/room names
-- Device nicknames
-- Anything environment-specific
+- Branch: `me-anna`
+- Remote: `git@github.com:ceausexu/Me-Anna.git`
 
-## Examples
+## Gateway
 
-```markdown
-### Cameras
+- Fastlane gateway port: `18790`
+- Typical start:
 
-- living-room → Main area, 180° wide angle
-- front-door → Entrance, motion-triggered
-
-### SSH
-
-- home-server → 192.168.1.100, user: admin
-
-### TTS
-
-- Preferred voice: "Nova" (warm, slightly British)
-- Default speaker: Kitchen HomePod
+```powershell
+openclaw.cmd --profile fastlane gateway run --port 18790 --bind loopback
 ```
 
-## Why Separate?
+## Soak (Fastlane)
 
-Skills are shared. Your setup is yours. Keeping them apart means you can update skills without losing your notes, and share skills without leaking your infrastructure.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\start_sqlite_soak.ps1" -DurationHours 24 -CadenceSeconds 120 -ProcessTimeoutSeconds 45 -Workspace "C:\OpenClaw Brain FastLane\workspace" -OpenclawCmd "openclaw.cmd" -Profile fastlane
+```
 
----
+Status file:
+- `C:\OpenClaw Brain FastLane\workspace\brain\_state\soak\sqlite-soak-latest.json`
 
-### Automation
+## Core Validation Commands
 
-- AutoHotkey v2: C:\Users\Ceausexu\AppData\Local\Programs\AutoHotkey\v2\AutoHotkey64.exe
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_integrity_check.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --include-counts
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\continuity_stage_gate_report.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --stage active --min-runs 40
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\policy_tuner_eval_suite.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --tail-modern 8 --min-runs 8
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\phase9_promotion_readiness.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --tail-modern 8 --min-modern-runs 8
+```
 
-### Windows exec guardrails (learned)
+## Safety and Process Hygiene
 
-- Prefer temporary `.ps1` scripts over long inline PowerShell one-liners (fewer quoting/parser failures).
-- Always pass explicit `file_path` to `read`.
-- Verify path exists before `Get-ChildItem` recursion.
-- Use `Select-String` fallback when `rg` is missing.
-- Use `./gradlew.bat` on PowerShell for local Gradle wrapper execution.
+- Do not terminate soak parent, gateway, or server during normal operation.
+- Kill only stale child agent hangs after validating process command lines.
+- Keep lane isolation strict; never move runtime state between repos.
 
-Add whatever helps you do your job. This is your cheat sheet.
+## Windows Guardrails
+
+- Use explicit absolute paths in commands.
+- Prefer script files for complex PowerShell operations.
+- Verify target paths before recursive commands.

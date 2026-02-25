@@ -26,6 +26,8 @@ PROMPTS = [
     "zalouser canary probe 23. Reply only ok and use no tools.",
 ]
 
+OUTPUT_CAPTURE_LIMIT = 64_000
+
 
 def now_iso_local() -> str:
     return datetime.now().astimezone().isoformat(timespec="microseconds")
@@ -98,14 +100,69 @@ def as_text(value: Any) -> str:
     return ""
 
 
-def stop_and_collect(proc: subprocess.Popen[str]) -> tuple[str, str]:
+def append_capped(existing: str, extra: str, limit: int = OUTPUT_CAPTURE_LIMIT) -> str:
+    if not extra:
+        return existing
+    if not existing:
+        return extra[-limit:]
+    combined = existing + extra
+    if len(combined) <= limit:
+        return combined
+    return combined[-limit:]
+
+
+def kill_process_tree(proc: subprocess.Popen[str]) -> None:
+    if proc.poll() is not None:
+        return
+
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+                timeout=6,
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return
+
     try:
         proc.terminate()
     except OSError:
         pass
 
+
+def read_recent_lines(path: Path, max_bytes: int = 512_000, max_lines: int = 4_000) -> list[str]:
     try:
-        out, err = proc.communicate(timeout=2)
+        size = path.stat().st_size
+    except OSError:
+        return []
+
+    start = max(0, size - max_bytes)
+    try:
+        with path.open("rb") as fh:
+            if start > 0:
+                fh.seek(start)
+                # Discard potential partial line when seeking into file middle.
+                fh.readline()
+            data = fh.read()
+    except (OSError, MemoryError):
+        return []
+
+    text = data.decode("utf-8", errors="ignore")
+    lines = text.splitlines()
+    if max_lines > 0 and len(lines) > max_lines:
+        lines = lines[-max_lines:]
+    return lines
+
+
+def stop_and_collect(proc: subprocess.Popen[str]) -> tuple[str, str]:
+    kill_process_tree(proc)
+
+    try:
+        out, err = proc.communicate(timeout=3)
         return as_text(out), as_text(err)
     except subprocess.TimeoutExpired:
         try:
@@ -113,7 +170,7 @@ def stop_and_collect(proc: subprocess.Popen[str]) -> tuple[str, str]:
         except OSError:
             pass
         try:
-            out, err = proc.communicate(timeout=5)
+            out, err = proc.communicate(timeout=3)
             return as_text(out), as_text(err)
         except subprocess.TimeoutExpired:
             return "", ""
@@ -126,9 +183,8 @@ def has_run_log_evidence(workspace: Path, prompt: str, started_after_utc: dateti
 
     files = sorted(run_dir.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)[:2]
     for path in files:
-        try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except OSError:
+        lines = read_recent_lines(path)
+        if not lines:
             continue
         for line in reversed(lines):
             if not line.strip():
@@ -157,6 +213,10 @@ def run_agent_turn(
     prompt: str,
     started_after_utc: datetime,
 ) -> dict[str, Any]:
+    creationflags = 0
+    if os.name == "nt":
+        creationflags = int(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+
     proc = subprocess.Popen(
         cmd,
         cwd=str(cwd),
@@ -165,6 +225,7 @@ def run_agent_turn(
         stderr=subprocess.PIPE,
         encoding="utf-8",
         errors="replace",
+        creationflags=creationflags,
     )
 
     deadline = time.time() + max(1, process_timeout_seconds)
@@ -175,9 +236,9 @@ def run_agent_turn(
         if has_run_log_evidence(cwd, prompt, started_after_utc):
             out2_text, err2_text = stop_and_collect(proc)
             if out2_text:
-                stdout += out2_text
+                stdout = append_capped(stdout, out2_text)
             if err2_text:
-                stderr += err2_text
+                stderr = append_capped(stderr, err2_text)
             return {
                 "timed_out": False,
                 "exit_code": 0,
@@ -195,9 +256,9 @@ def run_agent_turn(
             out_text = as_text(out)
             err_text = as_text(err)
             if out_text:
-                stdout += out_text
+                stdout = append_capped(stdout, out_text)
             if err_text:
-                stderr += err_text
+                stderr = append_capped(stderr, err_text)
             payload = parse_agent_json(stdout)
             return {
                 "timed_out": False,
@@ -212,16 +273,16 @@ def run_agent_turn(
             out = as_text(exc.output)
             err = as_text(exc.stderr)
             if out:
-                stdout = out
+                stdout = append_capped(stdout, out)
             if err:
-                stderr = err
+                stderr = append_capped(stderr, err)
 
             if parse_agent_json(stdout) is not None:
                 out2_text, err2_text = stop_and_collect(proc)
                 if out2_text:
-                    stdout += out2_text
+                    stdout = append_capped(stdout, out2_text)
                 if err2_text:
-                    stderr += err2_text
+                    stderr = append_capped(stderr, err2_text)
                 return {
                     "timed_out": False,
                     "exit_code": 0,
@@ -235,9 +296,9 @@ def run_agent_turn(
             if has_run_log_evidence(cwd, prompt, started_after_utc):
                 out2_text, err2_text = stop_and_collect(proc)
                 if out2_text:
-                    stdout += out2_text
+                    stdout = append_capped(stdout, out2_text)
                 if err2_text:
-                    stderr += err2_text
+                    stderr = append_capped(stderr, err2_text)
                 return {
                     "timed_out": False,
                     "exit_code": 0,
@@ -251,9 +312,9 @@ def run_agent_turn(
             if remaining <= 0:
                 out2_text, err2_text = stop_and_collect(proc)
                 if out2_text:
-                    stdout += out2_text
+                    stdout = append_capped(stdout, out2_text)
                 if err2_text:
-                    stderr += err2_text
+                    stderr = append_capped(stderr, err2_text)
                 if parse_agent_json(stdout) is not None:
                     return {
                         "timed_out": False,
@@ -304,6 +365,7 @@ def main() -> int:
             "promptCount": len(PROMPTS),
         },
     )
+    print(f"{now_iso_local()} event=soak_start pid={os.getpid()}", flush=True)
 
     def write_status(
         state: str,
@@ -398,6 +460,10 @@ def main() -> int:
                 "stderrPreview": stderr[:180],
             },
         )
+        print(
+            f"{now_iso_local()} run={run} exit={exit_code} timeout={timed_out} wrapperHung={wrapper_hung}",
+            flush=True,
+        )
 
         write_status("running", run, session_id, exit_code, timed_out, duration_ms, prompt)
 
@@ -408,6 +474,7 @@ def main() -> int:
 
     append_jsonl(log_path, {"at": now_iso_local(), "event": "soak_complete", "runCount": run})
     write_status("completed", run, "", 0, False, 0, "")
+    print(f"{now_iso_local()} event=soak_complete runCount={run}", flush=True)
     return 0
 
 

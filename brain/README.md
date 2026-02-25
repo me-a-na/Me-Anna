@@ -1,40 +1,35 @@
-# Brain Store (OpenClaw)
+# Brain Store - Upgraded Lane Architecture
 
-This folder is a structured "brain tree" inside your OpenClaw workspace.
+This directory is the lane-local knowledge and operations surface for the upgraded OpenClaw system.
 
-Layout
-- `brain/nodes/`   long-term, curated nodes (durable)
-- `brain/scratch/` short-term notes (TTL; promote if they prove durable)
-- `brain/_state/`  plugin-managed state (hits, GC timestamps)
-- `brain/archive/` archived scratch nodes (not indexed)
+## Structure
 
-Why Markdown?
-- OpenClaw's memory indexer searches Markdown (and can be pointed at extra paths).
-- Keeping nodes as Markdown keeps them readable, greppable, and versionable.
+- `brain/nodes/` durable markdown memory nodes
+- `brain/scratch/` short-lived working notes
+- `brain/tools/` operational scripts and validators
+- `brain/_state/` runtime state and evidence artifacts (not tracked in git)
+- `brain/_backups/` local backup artifacts (not tracked in git)
 
-Node format
-- One node = one `.md` file.
-- Use YAML frontmatter for metadata.
+## Important Distinction
 
-Recommended frontmatter fields
-- `id`: stable node id (usually matches the file path under `brain/nodes/` without `.md`)
-- `title`: human-friendly title
-- `kind`: `Decision` | `Preference` | `Fact` | `Procedure` | `Map` | `Glossary` | `State`
-- `status`: `active` | `deprecated` | `draft`
-- `scope`: `general` or a project key (example: `tokenlight`)
-- `tags`: list of keywords
-- `updated_at`: ISO timestamp
-- `last_verified_at`: ISO timestamp (optional)
-- `confidence`: 0..1 (optional)
-- `links`: list of `{ type, to }` edges (optional)
-- `supersedes` / `superseded_by`: list of node ids (optional)
-- `sources`: short provenance notes (optional)
+This lane no longer represents the old JSON-only prototype model.
+Current operation is evidence-driven and script-backed, with lane-isolated runtime state.
 
-Conventions
-- Prefer many small nodes over one giant file.
-- Don't store secrets or credentials.
-- When something changes, avoid silent overwrites: deprecate/supersede instead.
+## What Belongs in Git
 
-Auto-promotion
-- The `brain-autorecall` plugin can promote `brain/scratch/**` -> `brain/nodes/**` automatically
-  once a scratch node is recalled/injected enough times.
+- deterministic tooling
+- runbooks and policy docs
+- curated durable memory nodes
+
+## What Must Stay Out of Git
+
+- live DB files
+- soak logs, run logs, state snapshots
+- local backup zips
+- machine-local config outside repository root
+
+## Node Guidance
+
+- Use `brain/nodes/**` for durable decisions/facts/procedures.
+- Use `brain/scratch/**` for temporary notes and promote only proven durable insights.
+- Prefer small, focused nodes with clear titles and updated timestamps.

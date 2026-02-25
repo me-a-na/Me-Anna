@@ -2014,6 +2014,13 @@ async function ensureSqliteShadowSchema(dbAbsPath: string) {
     "CREATE TABLE IF NOT EXISTS continuity_sessions (canonical_session_key TEXT PRIMARY KEY, updated_at TEXT NOT NULL, last_seen_at TEXT NOT NULL, run_count INTEGER NOT NULL, last_tune_stage TEXT, last_tune_variant TEXT, recent_episode_refs_json TEXT, recent_transition_refs_json TEXT, recent_episode_ids_json TEXT, recent_transition_ids_json TEXT);",
     "CREATE TABLE IF NOT EXISTS continuity_stats (canonical_session_key TEXT NOT NULL, bucket TEXT NOT NULL, value TEXT NOT NULL, stat_count INTEGER NOT NULL, last_seen_at TEXT NOT NULL, PRIMARY KEY (canonical_session_key, bucket, value));",
     "CREATE INDEX IF NOT EXISTS idx_continuity_stats_session ON continuity_stats(canonical_session_key, bucket);",
+    "CREATE TABLE IF NOT EXISTS future_plans (plan_id TEXT PRIMARY KEY, due_at TEXT NOT NULL, recurrence TEXT NOT NULL DEFAULT 'once', kind TEXT NOT NULL, priority INTEGER NOT NULL DEFAULT 0, payload_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'active', cooldown_until TEXT, last_run_at TEXT, last_status TEXT, run_count INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);",
+    "CREATE INDEX IF NOT EXISTS idx_future_plans_status_due ON future_plans(status, due_at);",
+    "CREATE TABLE IF NOT EXISTS plan_runs (run_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT, status TEXT NOT NULL, verifier_status TEXT, summary TEXT, result_json TEXT, evidence_refs_json TEXT, created_at TEXT NOT NULL);",
+    "CREATE INDEX IF NOT EXISTS idx_plan_runs_plan_started ON plan_runs(plan_id, started_at);",
+    "CREATE TABLE IF NOT EXISTS evidence_refs (ref_id TEXT PRIMARY KEY, run_id TEXT, ref_type TEXT NOT NULL, ref_path TEXT NOT NULL, ref_hash TEXT, observed_at TEXT NOT NULL, metadata_json TEXT);",
+    "CREATE INDEX IF NOT EXISTS idx_evidence_refs_run ON evidence_refs(run_id, observed_at);",
+    "CREATE TABLE IF NOT EXISTS body_state (state_key TEXT PRIMARY KEY, state_value_json TEXT NOT NULL, updated_at TEXT NOT NULL);",
   ].join("\n");
   await runSqliteCliScript(dbAbsPath, schemaSql);
   await ensureSqliteColumn(dbAbsPath, "structural_edges", "short_weight REAL");

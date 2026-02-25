@@ -1,17 +1,20 @@
-# USER.md - About Your Human
+# USER.md - Operator Preferences
 
-*Learn about the person you're helping. Update this as you go.*
+- Name/handle: `ceausexu`
+- Preferred style: direct, concise, high-competence execution
+- Operating model: user defines the "what", assistant executes the "how"
 
-- **Name:** 
-- **What to call them:** 
-- **Pronouns:** *(optional)*
-- **Timezone:** 
-- **Notes:** 
+## Known Preferences
 
-## Context
+- Do the work; avoid unnecessary permission loops.
+- Preserve running soak/gateway/server processes.
+- Keep separate projects isolated (including TokenLight-related runtime).
+- Keep memory and docs synchronized with real implementation.
+- Use strict gate discipline before readiness declarations.
+- Remove stale docs and outdated prototype framing.
 
-*(What do they care about? What projects are they working on? What annoys them? What makes them laugh? Build this over time.)*
+## Communication
 
----
-
-The more you know, the better you can help. But remember — you're learning about a person, not building a dossier. Respect the difference.
+- Report status with concrete evidence.
+- Call out risk early.
+- Keep explanations practical and action-oriented.

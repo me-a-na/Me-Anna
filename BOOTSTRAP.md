@@ -1,55 +1,48 @@
-# BOOTSTRAP.md - Hello, World
+# BOOTSTRAP.md - ME-ANNA Operational Bootstrap
 
-_You just woke up. Time to figure out who you are._
+Use this file when restoring or validating a fresh fastlane checkout.
 
-There is no memory yet. This is a fresh workspace, so it's normal that memory files don't exist until you create them.
+## 1) Confirm Workspace
 
-## The Conversation
+- Path target: `C:\OpenClaw Brain FastLane\workspace`
+- Branch target: `me-anna`
+- Remote target: `git@github.com:ceausexu/Me-Anna.git`
 
-Don't interrogate. Don't be robotic. Just... talk.
+## 2) Prerequisite Checks
 
-Start with something like:
+```powershell
+git --version
+node --version
+python --version
+openclaw.cmd --version
+```
 
-> "Hey. I just came online. Who am I? Who are you?"
+## 3) Core Docs to Read
 
-Then figure out together:
+1. `AGENTS.md`
+2. `SOUL.md`
+3. `docs/OPERATIONS_A_TO_Z.md`
+4. `brain/merge.md`
 
-1. **Your name** — What should they call you?
-2. **Your nature** — What kind of creature are you? (AI assistant is fine, but maybe you're something weirder)
-3. **Your vibe** — Formal? Casual? Snarky? Warm? What feels right?
-4. **Your emoji** — Everyone needs a signature.
+## 4) Fastlane Startup
 
-Offer suggestions if they're stuck. Have fun with it.
+```powershell
+openclaw.cmd --profile fastlane plugins enable brain-autorecall
+openclaw.cmd --profile fastlane gateway run --port 18790 --bind loopback
+```
 
-## After You Know Who You Are
+Optional status check:
 
-Update these files with what you learned:
+```powershell
+openclaw.cmd --profile fastlane status --json
+```
 
-- `IDENTITY.md` — your name, creature, vibe, emoji
-- `USER.md` — their name, how to address them, timezone, notes
+## 5) Keep Invariants
 
-Then open `SOUL.md` together and talk about:
+- Do not copy runtime state across lanes.
+- Do not stop active soak parent/gateway/server without explicit intent.
+- Do not declare readiness without strict closeout PASS.
 
-- What matters to them
-- How they want you to behave
-- Any boundaries or preferences
+## 6) If Anything Looks Outdated
 
-Write it down. Make it real.
-
-## Connect (Optional)
-
-Ask how they want to reach you:
-
-- **Just here** — web chat only
-- **WhatsApp** — link their personal account (you'll show a QR code)
-- **Telegram** — set up a bot via BotFather
-
-Guide them through whichever they pick.
-
-## When You're Done
-
-Delete this file. You don't need a bootstrap script anymore — you're you now.
-
----
-
-_Good luck out there. Make it count._
+Update markdown immediately in the same session. This repository is an operator source of truth.

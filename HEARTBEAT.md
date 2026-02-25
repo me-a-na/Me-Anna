@@ -1,5 +1,19 @@
-# HEARTBEAT.md
+# HEARTBEAT.md - ME-ANNA
 
-# Keep this file empty (or with only comments) to skip heartbeat API calls.
+Use heartbeat for low-noise operational checks.
 
-# Add tasks below when you want the agent to check something periodically.
+## Check List
+
+1. Fastlane gateway listener health (`127.0.0.1:18790`).
+2. Fastlane soak status if running (`brain/_state/soak/sqlite-soak-latest.json`).
+3. Closeout-gate readiness drift warnings (if new failures appear).
+
+## Response Policy
+
+- If nothing actionable: `HEARTBEAT_OK`
+- If issue found: concise alert with path, symptom, and next action.
+
+## Noise Controls
+
+- Do not spam periodic chatter.
+- Prefer one useful update over repeated low-signal pings.

@@ -1,0 +1,65 @@
+# ME-ANNA Body v1 Kickoff
+
+This document starts the post-declaration animation phase for ME-ANNA.
+
+## Scope
+
+- Goal: add an autonomic body loop that keeps time, watches evidence, and schedules bounded follow-up work.
+- Version: v1 is read-only plus plan-writing only.
+- Hard rule: no autonomous risky actions in v1 (no direct promotions, no code edits, no guardrail downgrades).
+
+## Runtime loop contract
+
+- Wake one due plan.
+- Build a resume packet from current state plus evidence references.
+- Execute one bounded plan step.
+- Verify result against allowlist and safety policy.
+- Record run artifact.
+- Reschedule next due time.
+- Sleep.
+
+## Minimum tables
+
+- `future_plans`: schedule/intention state.
+- `plan_runs`: immutable execution records.
+- `evidence_refs`: normalized evidence links used by plan decisions.
+- `body_state`: global bounded state (budgets, quiescence level, watchdog counters).
+
+## v1 plan types
+
+- `watch_soak_status`
+- `check_integrity_wal`
+- `check_fallback_rate`
+- `run_matrix_snapshot`
+- `distill_run_summary`
+
+## Safety guardrails
+
+- Budget caps per hour/day on plan executions and plan writes.
+- Exponential backoff when repeated runs show no novel evidence.
+- Quiescence mode when all signals are green.
+- Evidence-carrying updates only (no evidence, no mutation).
+- Immutable constitution floors remain enforced.
+
+## Exit criteria for Body v1
+
+- Tick loop runs stably for at least one bounded validation window.
+- No unsafe action attempts and no verifier bypass.
+- Plan runs produce reproducible evidence references.
+- Quiescence/budget controls demonstrably active.
+
+## Validation hook
+
+- Use `brain/tools/body_v1_schema_apply.py` to seed schema in `brain/_state/brain.db`.
+- Use `brain/tools/body_v1_schema_check.py` to verify table/index presence in `brain/_state/brain.db`.
+
+## Implemented bootstrap
+
+- `brain/tools/body_v1_seed_plans.py`: seeds default read-only plans into `future_plans`.
+- `brain/tools/body_v1_tick_once.py`: executes one due plan and records artifacts into `plan_runs` and `evidence_refs`.
+
+## Not in v1
+
+- Autonomous feature promotion.
+- Autonomous code changes.
+- Cross-lane writes between `jarvis` and `me-anna`.
