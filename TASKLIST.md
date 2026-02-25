@@ -14,8 +14,8 @@
 - [x] Canonical declaration report captured in `brain/_state/reports`.
 - [x] Human-readable declaration closeout doc added.
 - [x] Operator acceptance decision recorded for progression.
-- [ ] Commit declaration and hardening changes to `me-anna` branch.
-- [ ] Tag frozen declaration baseline after commit.
+- [x] Commit declaration and hardening changes to `me-anna` branch.
+- [x] Tag frozen declaration baseline after commit.
 
 ## Animation Phase v1 (Active)
 
