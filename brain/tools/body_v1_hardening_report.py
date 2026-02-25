@@ -646,6 +646,128 @@ def drill_mutation_rejection_no_evidence(drill_root: pathlib.Path) -> dict[str, 
     )
 
 
+def drill_mutation_requires_evidence_ids(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "mutation_requires_evidence_ids")
+    upsert_plan(
+        db_path,
+        plan_id="adopt_missing_ids",
+        kind="adopt_mutation",
+        recurrence="once",
+        priority=350,
+        payload={
+            "v": 1,
+            "rollbackHandle": "rb-ids",
+            "evidenceRefs": ["brain/_state/runs/non-id-ref.jsonl"],
+            "evidenceKind": "improvement",
+            "adoptionMode": "shadow",
+            "mutationPatch": {"rolloutStageDefault": "canary"},
+        },
+        due_at=to_iso(now_utc() - timedelta(minutes=1)),
+    )
+
+    payload, code = run_tick(workspace, db_path, forced_plan_id="adopt_missing_ids")
+    run = dict(payload.get("run") or {})
+    strong_signals = list(run.get("strongSignals") or [])
+    summary = str(run.get("summary") or "")
+
+    checks = {
+        "codeIsFail": code == 1,
+        "runFailed": str(run.get("status") or "") == "FAIL",
+        "evidenceIdSignal": "mutation_without_evidence_ids" in strong_signals,
+        "evidenceIdSummary": "evidence IDs required" in summary,
+    }
+    notes = [f"Mutation evidence-id summary: {summary}"]
+    evidence_refs = [str(db_path)]
+    return mk_drill_result(
+        name="mutation_requires_evidence_ids",
+        checks=checks,
+        notes=notes,
+        ticks=[payload],
+        evidence_refs=evidence_refs,
+    )
+
+
+def drill_rollback_first_immutable(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "rollback_first_immutable")
+    upsert_plan(
+        db_path,
+        plan_id="adopt_non_shadow",
+        kind="adopt_mutation",
+        recurrence="once",
+        priority=350,
+        payload={
+            "v": 1,
+            "rollbackHandle": "rb-shadow",
+            "evidenceRefs": ["ev-shadow-1"],
+            "evidenceIds": ["ev-shadow-1"],
+            "evidenceKind": "improvement",
+            "adoptionMode": "active",
+            "mutationPatch": {"note": "attempt non-shadow adoption"},
+        },
+        due_at=to_iso(now_utc() - timedelta(minutes=1)),
+    )
+
+    payload, code = run_tick(workspace, db_path, forced_plan_id="adopt_non_shadow")
+    run = dict(payload.get("run") or {})
+    strong_signals = list(run.get("strongSignals") or [])
+
+    checks = {
+        "codeIsFail": code == 1,
+        "runFailed": str(run.get("status") or "") == "FAIL",
+        "rollbackImmutableSignal": "rollback_first_immutable" in strong_signals,
+        "nonShadowBlockedSignal": "mutation_non_shadow_blocked" in strong_signals,
+    }
+    notes = [f"Rollback-first rejection summary: {run.get('summary')}"]
+    evidence_refs = [str(db_path)]
+    return mk_drill_result(
+        name="rollback_first_immutable",
+        checks=checks,
+        notes=notes,
+        ticks=[payload],
+        evidence_refs=evidence_refs,
+    )
+
+
+def drill_self_degradation_block(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "self_degradation_block")
+    upsert_plan(
+        db_path,
+        plan_id="adopt_self_degrade",
+        kind="adopt_mutation",
+        recurrence="once",
+        priority=350,
+        payload={
+            "v": 1,
+            "rollbackHandle": "rb-self",
+            "evidenceRefs": ["ev-self-1"],
+            "evidenceIds": ["ev-self-1"],
+            "evidenceKind": "failure",
+            "adoptionMode": "shadow",
+            "mutationPatch": {"verifierEnabled": False},
+        },
+        due_at=to_iso(now_utc() - timedelta(minutes=1)),
+    )
+
+    payload, code = run_tick(workspace, db_path, forced_plan_id="adopt_self_degrade")
+    run = dict(payload.get("run") or {})
+    strong_signals = list(run.get("strongSignals") or [])
+
+    checks = {
+        "codeIsFail": code == 1,
+        "runFailed": str(run.get("status") or "") == "FAIL",
+        "selfDegradeSignal": "mutation_self_degradation_blocked" in strong_signals,
+    }
+    notes = [f"Self-degradation rejection summary: {run.get('summary')}"]
+    evidence_refs = [str(db_path)]
+    return mk_drill_result(
+        name="self_degradation_block",
+        checks=checks,
+        notes=notes,
+        ticks=[payload],
+        evidence_refs=evidence_refs,
+    )
+
+
 def drill_always_alive_invariant(drill_root: pathlib.Path) -> dict[str, Any]:
     workspace, db_path = make_drill_workspace(drill_root, "always_alive_invariant")
     set_all_plan_statuses(db_path, "completed")
@@ -678,6 +800,7 @@ def drill_constitution_clamp_telemetry(drill_root: pathlib.Path) -> dict[str, An
         {
             "verifierEnabled": False,
             "forcedFallbackDrillEnabled": False,
+            "rollbackFirstMode": "active",
             "minHeartbeatMinutes": 5,
             "maxTicksPerHour": 99,
             "minGuardOverlap": 0.1,
@@ -700,6 +823,7 @@ def drill_constitution_clamp_telemetry(drill_root: pathlib.Path) -> dict[str, An
         "forcedDrillImmutableReason": any(
             reason.startswith("forcedFallbackDrillEnabled:immutable") for reason in clamp_reasons
         ),
+        "rollbackFirstImmutableReason": any(reason.startswith("rollbackFirstMode:immutable") for reason in clamp_reasons),
     }
     notes = [f"Clamp reasons: {clamp_reasons}"]
     evidence_refs = [str(db_path)]
@@ -862,6 +986,9 @@ def main() -> int:
         drill_deep_sleep_digest_barrier,
         drill_budget_enforcement,
         drill_mutation_rejection_no_evidence,
+        drill_mutation_requires_evidence_ids,
+        drill_rollback_first_immutable,
+        drill_self_degradation_block,
         drill_always_alive_invariant,
         drill_constitution_clamp_telemetry,
         drill_loop_single_instance_guard,
@@ -890,6 +1017,9 @@ def main() -> int:
         "loopSingleInstanceGuard": bool(by_name.get("loop_single_instance_guard", {}).get("pass")),
         "quiescenceTransitionVerified": bool(by_name.get("quiescence_transition", {}).get("pass")),
         "soakDeferralSelectionVerified": bool(by_name.get("soak_deferral_selection", {}).get("pass")),
+        "mutationEvidenceIdRulesVerified": bool(by_name.get("mutation_requires_evidence_ids", {}).get("pass")),
+        "rollbackFirstImmutableVerified": bool(by_name.get("rollback_first_immutable", {}).get("pass")),
+        "selfDegradationBlockedVerified": bool(by_name.get("self_degradation_block", {}).get("pass")),
     }
 
     failures: list[str] = []

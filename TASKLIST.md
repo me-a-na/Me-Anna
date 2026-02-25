@@ -81,9 +81,9 @@
 
 ### Proof-Carrying Mutations (Failure + Improvement Evidence)
 
-- [ ] Require evidence IDs for all mutations that change thresholds/guardrails.
-- [ ] Require evidence IDs for default rollout-stage changes.
-- [ ] Require evidence IDs for capability enables and non-shadow adoption changes.
+- [x] Require evidence IDs for all mutations that change thresholds/guardrails.
+- [x] Require evidence IDs for default rollout-stage changes.
+- [x] Require evidence IDs for capability enables and non-shadow adoption changes.
 - [x] Accept improvement evidence as valid proof (`fallback down`, `latency improved`, `drift margin improved`) in addition to failure evidence.
 - [x] Enforce rule: no evidence -> no mutation.
 - [x] Keep explore-mode scheduling allowed without proof only if sandboxed and inside curiosity budgets.
@@ -91,11 +91,11 @@
 
 ### Safety Constitution Floors (Immutable)
 
-- [ ] Keep rollback-first behavior immutable.
+- [x] Keep rollback-first behavior immutable.
 - [x] Prevent disabling verifier.
 - [x] Prevent disabling forced fallback drill.
 - [x] Prevent lowering safety thresholds below floor values.
-- [ ] Block any body-side self-degradation path even if proposed by planner output.
+- [x] Block any body-side self-degradation path even if proposed by planner output.
 
 ### Context Separation and Non-Interference
 

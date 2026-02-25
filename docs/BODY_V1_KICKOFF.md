@@ -48,7 +48,10 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - Exponential backoff when repeated runs show no novel evidence.
 - Quiescence mode when all signals are green.
 - Evidence-carrying updates only (no evidence, no mutation).
+- Sensitive mutation classes require evidence IDs (threshold/guardrail changes, rollout-stage defaults, capability enable or non-shadow adoption intent).
 - Immutable constitution floors remain enforced.
+- Rollback-first mode is immutable (`shadow`) and non-shadow adoption attempts are denied.
+- Body-side self-degradation proposals are blocked even when syntactically valid.
 - Constitution clamps emit telemetry (`constitutionClampCountThisRun`, `clampReasons`) for every tick.
 - Body sessions are isolated from interactive continuity/history writes in autorecall plumbing.
 

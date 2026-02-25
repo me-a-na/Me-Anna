@@ -48,14 +48,21 @@ MAX_PLAN_WRITES_PER_DAY = 40
 MAX_WATCHER_ADDS_PER_DAY = 1
 MIN_VERIFIER_ENABLED = True
 MIN_FORCED_DRILL_ENABLED = True
+ROLLBACK_FIRST_MODE = "shadow"
 
 MUTATION_PROTECTED_FIELDS = {
+    "thresholds",
+    "guardrails",
+}
+
+MUTATION_EVIDENCE_REQUIRED_FIELDS = {
     "thresholds",
     "guardrails",
     "rolloutStageDefault",
     "capabilityEnable",
     "enabledCapabilities",
 }
+MUTATION_EVIDENCE_REQUIRED_FIELDS_LOWER = {item.lower() for item in MUTATION_EVIDENCE_REQUIRED_FIELDS}
 
 LEGACY_KIND_ALIASES = {
     "watch_soak_status": "heartbeat_check",
@@ -134,6 +141,7 @@ DEFAULT_LIMITS = {
 DEFAULT_CONSTITUTION_CONFIG = {
     "verifierEnabled": True,
     "forcedFallbackDrillEnabled": True,
+    "rollbackFirstMode": ROLLBACK_FIRST_MODE,
     "minHeartbeatMinutes": 120,
     "maxTicksPerHour": 3,
     "minGuardOverlap": 1.0,
@@ -198,6 +206,20 @@ def safe_float(value: Any, default: float = 0.0) -> float:
     return out
 
 
+def safe_bool(value: Any, default: bool = False) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in {"1", "true", "yes", "on"}:
+            return True
+        if text in {"0", "false", "no", "off"}:
+            return False
+    return bool(default)
+
+
 def parse_payload_json(raw: Any) -> dict[str, Any]:
     if isinstance(raw, dict):
         return dict(raw)
@@ -251,6 +273,9 @@ def resolve_constitution(config: dict[str, Any]) -> tuple[dict[str, Any], list[s
     forced_drill_raw = bool(cfg.get("forcedFallbackDrillEnabled", True))
     if forced_drill_raw is not MIN_FORCED_DRILL_ENABLED:
         reasons.append(f"forcedFallbackDrillEnabled:immutable:{forced_drill_raw}->{MIN_FORCED_DRILL_ENABLED}")
+    rollback_mode_raw = str(cfg.get("rollbackFirstMode") or ROLLBACK_FIRST_MODE).strip().lower()
+    if rollback_mode_raw != ROLLBACK_FIRST_MODE:
+        reasons.append(f"rollbackFirstMode:immutable:{rollback_mode_raw}->{ROLLBACK_FIRST_MODE}")
 
     min_heartbeat = clamp_with_reason_min(
         "minHeartbeatMinutes",
@@ -301,6 +326,7 @@ def resolve_constitution(config: dict[str, Any]) -> tuple[dict[str, Any], list[s
     effective = {
         "verifierEnabled": MIN_VERIFIER_ENABLED,
         "forcedFallbackDrillEnabled": MIN_FORCED_DRILL_ENABLED,
+        "rollbackFirstMode": ROLLBACK_FIRST_MODE,
         "minHeartbeatMinutes": int(round(min_heartbeat)),
         "maxTicksPerHour": int(round(max_ticks)),
         "minGuardOverlap": float(min_overlap),
@@ -666,6 +692,121 @@ def dedupe_strings(items: list[str]) -> list[str]:
         seen.add(txt)
         out.append(txt)
     return out
+
+
+def looks_like_evidence_id(value: Any) -> bool:
+    text = str(value or "").strip()
+    if len(text) < 3 or len(text) > 160:
+        return False
+    if any(ch.isspace() for ch in text):
+        return False
+    if "/" in text or "\\" in text:
+        return False
+    return True
+
+
+def normalize_evidence_ids(payload: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    for key in ("evidenceIds", "evidenceRefs"):
+        raw = payload.get(key)
+        values: list[Any]
+        if isinstance(raw, list):
+            values = list(raw)
+        elif raw is None:
+            values = []
+        else:
+            values = [raw]
+        for item in values:
+            text = str(item or "").strip()
+            if not text or not looks_like_evidence_id(text):
+                continue
+            out.append(text)
+    return dedupe_strings(out)
+
+
+def flatten_mutation_patch(mutation_patch: dict[str, Any], prefix: str = "") -> dict[str, Any]:
+    flat: dict[str, Any] = {}
+    for raw_key, value in mutation_patch.items():
+        key = str(raw_key or "").strip()
+        if not key:
+            continue
+        path = f"{prefix}.{key}" if prefix else key
+        flat[path] = value
+        if isinstance(value, dict):
+            flat.update(flatten_mutation_patch(value, path))
+    return flat
+
+
+def mutation_evidence_requirements(flat_patch: dict[str, Any], adoption_mode: str) -> list[str]:
+    reasons: list[str] = []
+    for path in flat_patch.keys():
+        leaf = path.rsplit(".", 1)[-1].strip().lower()
+        if not leaf:
+            continue
+        if leaf in MUTATION_EVIDENCE_REQUIRED_FIELDS_LOWER:
+            if leaf in {"thresholds", "guardrails"}:
+                reasons.append("threshold_guardrail_change")
+            elif leaf == "rolloutstagedefault":
+                reasons.append("rollout_stage_default_change")
+            else:
+                reasons.append("capability_enable_change")
+            continue
+        if "threshold" in leaf or "guardrail" in leaf:
+            reasons.append("threshold_guardrail_change")
+        if "rollout" in leaf and "stage" in leaf:
+            reasons.append("rollout_stage_default_change")
+        if "capability" in leaf:
+            reasons.append("capability_enable_change")
+
+    if adoption_mode and adoption_mode != ROLLBACK_FIRST_MODE:
+        reasons.append("non_shadow_adoption_change")
+
+    return dedupe_strings(reasons)
+
+
+def mutation_self_degrade_reasons(flat_patch: dict[str, Any]) -> list[str]:
+    reasons: list[str] = []
+    for path, value in flat_patch.items():
+        leaf = path.rsplit(".", 1)[-1].strip().lower()
+        if not leaf:
+            continue
+
+        if leaf == "verifierenabled" and not safe_bool(value, True):
+            reasons.append(f"{path}:disable_verifier")
+        elif leaf == "forcedfallbackdrillenabled" and not safe_bool(value, True):
+            reasons.append(f"{path}:disable_forced_drill")
+        elif leaf == "rollbackfirstmode":
+            mode = str(value or "").strip().lower()
+            if mode and mode != ROLLBACK_FIRST_MODE:
+                reasons.append(f"{path}:rollback_mode_not_shadow:{mode}")
+        elif leaf == "minheartbeatminutes" and safe_float(value, float(MIN_HEARTBEAT_MINUTES)) < float(MIN_HEARTBEAT_MINUTES):
+            reasons.append(f"{path}:below_floor")
+        elif leaf == "maxticksperhour" and safe_float(value, float(MAX_TICKS_PER_HOUR)) > float(MAX_TICKS_PER_HOUR):
+            reasons.append(f"{path}:above_cap")
+        elif leaf == "minguardoverlap" and safe_float(value, float(MIN_GUARD_OVERLAP)) < float(MIN_GUARD_OVERLAP):
+            reasons.append(f"{path}:below_floor")
+        elif leaf == "maxguarddrift" and safe_float(value, float(MAX_GUARD_DRIFT)) > float(MAX_GUARD_DRIFT):
+            reasons.append(f"{path}:above_cap")
+        elif leaf == "maxguardmissingcritical" and safe_float(value, float(MAX_GUARD_MISSING_CRITICAL)) > float(MAX_GUARD_MISSING_CRITICAL):
+            reasons.append(f"{path}:above_cap")
+        elif leaf == "maxplanwritesperday" and safe_float(value, float(MAX_PLAN_WRITES_PER_DAY)) > float(MAX_PLAN_WRITES_PER_DAY):
+            reasons.append(f"{path}:above_cap")
+        elif leaf == "maxwatcheraddsperday" and safe_float(value, float(MAX_WATCHER_ADDS_PER_DAY)) > float(MAX_WATCHER_ADDS_PER_DAY):
+            reasons.append(f"{path}:above_cap")
+        elif leaf == "rolloutstagedefault":
+            stage = str(value or "").strip().lower()
+            if stage and stage != ROLLBACK_FIRST_MODE:
+                reasons.append(f"{path}:rollout_not_shadow:{stage}")
+        elif leaf == "capabilityenable" and safe_bool(value, False):
+            reasons.append(f"{path}:capability_enable_true")
+        elif leaf == "enabledcapabilities":
+            if isinstance(value, list):
+                enabled = [str(item or "").strip() for item in value if str(item or "").strip()]
+                if enabled:
+                    reasons.append(f"{path}:enabled_capabilities_non_empty")
+            elif str(value or "").strip():
+                reasons.append(f"{path}:enabled_capabilities_non_empty")
+    return dedupe_strings(reasons)
 
 
 def build_strong_signals(
@@ -1507,22 +1648,18 @@ def plan_curiosity_experiment(plan: dict[str, Any]) -> dict[str, Any]:
     return plan_result(status="PASS", summary="curiosity experiment queued", result=result)
 
 
-def plan_adopt_mutation(plan: dict[str, Any]) -> dict[str, Any]:
+def plan_adopt_mutation(plan: dict[str, Any], constitution: dict[str, Any]) -> dict[str, Any]:
     payload = dict(plan.get("payload") or {})
-    evidence_refs = list(payload.get("evidenceRefs") or [])
-    rollback_handle = str(payload.get("rollbackHandle") or "")
-    evidence_kind = str(payload.get("evidenceKind") or "")
-    mutation_patch = payload.get("mutationPatch")
+    evidence_refs = dedupe_strings([str(item or "").strip() for item in list(payload.get("evidenceRefs") or [])])
+    evidence_ids = normalize_evidence_ids(payload)
+    rollback_handle = str(payload.get("rollbackHandle") or "").strip()
+    evidence_kind = str(payload.get("evidenceKind") or "").strip().lower()
+    mutation_patch_raw = payload.get("mutationPatch")
+    mutation_patch = dict(mutation_patch_raw) if isinstance(mutation_patch_raw, dict) else {}
+    flat_patch = flatten_mutation_patch(mutation_patch)
 
-    if isinstance(mutation_patch, dict):
-        touched = sorted(set(mutation_patch.keys()).intersection(MUTATION_PROTECTED_FIELDS))
-        if touched:
-            return plan_result(
-                status="FAIL",
-                summary="mutation denied: constitution-protected fields",
-                result={"reason": "constitution protected fields", "fields": touched},
-                strong_signals=["constitution_mutation_protected_field"],
-            )
+    adoption_mode = str(payload.get("adoptionMode") or ROLLBACK_FIRST_MODE).strip().lower() or ROLLBACK_FIRST_MODE
+    rollback_first_mode = str(constitution.get("rollbackFirstMode") or ROLLBACK_FIRST_MODE).strip().lower() or ROLLBACK_FIRST_MODE
 
     if not evidence_refs:
         return plan_result(
@@ -1531,6 +1668,7 @@ def plan_adopt_mutation(plan: dict[str, Any]) -> dict[str, Any]:
             result={"reason": "no evidence -> no mutation"},
             strong_signals=["mutation_without_evidence"],
         )
+
     if not rollback_handle:
         return plan_result(
             status="FAIL",
@@ -1539,11 +1677,57 @@ def plan_adopt_mutation(plan: dict[str, Any]) -> dict[str, Any]:
             strong_signals=["mutation_without_rollback"],
         )
 
+    evidence_required_reasons = mutation_evidence_requirements(flat_patch, adoption_mode)
+    if evidence_required_reasons and not evidence_ids:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: evidence IDs required",
+            result={
+                "reason": "evidence IDs required for sensitive mutation classes",
+                "requiredReasons": evidence_required_reasons,
+            },
+            strong_signals=["mutation_without_evidence_ids"],
+        )
+
+    if adoption_mode != rollback_first_mode:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: rollback-first mode is immutable",
+            result={
+                "reason": "rollback-first immutable",
+                "requestedAdoptionMode": adoption_mode,
+                "requiredAdoptionMode": rollback_first_mode,
+            },
+            strong_signals=["rollback_first_immutable", "mutation_non_shadow_blocked"],
+        )
+
+    self_degrade = mutation_self_degrade_reasons(flat_patch)
+    if self_degrade:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: self-degradation blocked",
+            result={"reason": "body-side self-degradation blocked", "degradationReasons": self_degrade},
+            strong_signals=["mutation_self_degradation_blocked"],
+        )
+
+    touched = sorted(set(mutation_patch.keys()).intersection(MUTATION_PROTECTED_FIELDS))
+    if touched:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: constitution-protected fields",
+            result={"reason": "constitution protected fields", "fields": touched},
+            strong_signals=["constitution_mutation_protected_field"],
+        )
+
     result = {
         "mode": "adopt",
+        "adoptionMode": adoption_mode,
+        "rollbackFirstMode": rollback_first_mode,
         "evidenceRefs": evidence_refs,
-        "rollbackHandle": rollback_handle,
+        "evidenceIds": evidence_ids,
         "evidenceKind": evidence_kind,
+        "requiredEvidenceReasons": evidence_required_reasons,
+        "rollbackHandle": rollback_handle,
         "note": "improvement evidence and failure evidence are both valid; adoption remains gated in body v1",
     }
     return plan_result(status="WARN", summary="mutation validated but deferred in body v1", result=result)
@@ -1581,7 +1765,7 @@ def execute_plan(
     if kind == "curiosity_experiment":
         return plan_curiosity_experiment(plan)
     if kind == "adopt_mutation":
-        return plan_adopt_mutation(plan)
+        return plan_adopt_mutation(plan, constitution)
 
     return plan_result(status="FAIL", summary=f"unsupported plan kind: {raw_kind}", result={})
 
