@@ -1,14 +1,32 @@
 param(
   [string]$Profile = "fastlane",
   [string]$Token = "sqlite-priority-s3",
-  [string]$SessionId = "sovereignty-drill-20260227",
+  [string]$SessionId = "sqlite-sovereignty-drill",
   [int]$TimeoutSeconds = 120,
-  [switch]$Local
+  [switch]$Local,
+  [switch]$AllowMainSession
 )
 
 $ErrorActionPreference = "Stop"
 
 $prompt = "sqlite sovereignty drill ${Token}: reply only ok and use no tools"
+
+if (-not $AllowMainSession.IsPresent) {
+  try {
+    $statusRaw = & openclaw.cmd --profile $Profile status --json
+    if ($LASTEXITCODE -eq 0 -and $statusRaw) {
+      $statusObj = $statusRaw | ConvertFrom-Json
+      $mainSession = $statusObj.sessions.recent | Where-Object { $_.key -eq "agent:main:main" } | Select-Object -First 1
+      $mainSessionId = [string]($mainSession.sessionId)
+      if ($mainSessionId -and ($SessionId -eq $mainSessionId)) {
+        throw "Refusing to run sovereignty drill against active main session '$SessionId'. Use a dedicated -SessionId or pass -AllowMainSession to override."
+      }
+    }
+  }
+  catch {
+    throw
+  }
+}
 
 function Invoke-AgentTurn {
   param(

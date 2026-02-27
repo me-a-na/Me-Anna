@@ -38,6 +38,7 @@ Prioritize SQLite convergence work before new MCP rollout so core memory/body se
 - Restart/reload gateway to apply full rollout.
 - Run forced fallback drill and clean recovery verification.
 - For `forced_drill` capture via `BRAIN_SQLITE_FORCE_FALLBACK=1`, ensure the env var is present in the process executing brain-autorecall (use local drill helper mode or restart runtime with env var for the forced turn).
+- Run drill prompts in a dedicated drill session id (never active `agent:main:main` session) to avoid polluting live operator chat.
 
 ### S4 — Promotion decision gate
 - Produce final readiness evidence pack.
