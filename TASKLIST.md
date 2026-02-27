@@ -131,5 +131,5 @@
 - [x] Controlled mutations (no direct risky promotions without evidence + rollback handle).
 - [x] Draft council-layer execution plan + acceptance gates documented (`docs/POST_V1_EXPANSION_PLAN.md`).
 - [x] C1 contract/schema drafted for neutral transcript bus (`docs/COUNCIL_TRANSCRIPT_SCHEMA.md`).
-- [ ] Optional council layer (`jarvis` <-> `me-anna`) over neutral transcript bus.
+- [x] Optional council layer (`jarvis` <-> `me-anna`) over neutral transcript bus.
 - [ ] MCP enablement after v1 stability and safety verification.

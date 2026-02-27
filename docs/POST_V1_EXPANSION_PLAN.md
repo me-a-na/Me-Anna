@@ -8,8 +8,7 @@ Close the remaining Post-v1 expansion items in a strict, evidence-first sequence
 
 ## Remaining Items
 
-1. Optional council layer (`jarvis` <-> `me-anna`) over neutral transcript bus.
-2. MCP enablement after v1 stability and safety verification.
+1. MCP enablement after v1 stability and safety verification.
 
 ## Execution Order (Locked)
 
@@ -51,6 +50,7 @@ Acceptance:
 - Execute rollback drill to previous known-good behavior.
 - Progress (2026-02-27): preflight roundtrip drill PASS via `brain/tools/council_roundtrip_dryrun.py` (proposal + ack accepted in dry-run, correlation preserved, audit artifacts written).
 - Progress (2026-02-27): C3 preflight validation rerun + DB integrity PASS captured in `brain/scratch/openclaw/council/c3-preflight-validation-increment-2026-02-27.md`.
+- Progress (2026-02-27): C3 closeout evidence pack captured (validation + rollback PASS) in `brain/scratch/openclaw/council/c3-closeout-evidence-increment-2026-02-27.md`.
 
 Acceptance:
 - Validation report in `brain/_state/reports` with PASS.
