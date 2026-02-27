@@ -99,6 +99,7 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_tick_once.py" -
 ```
 
 - This reconciles status to `aborted` (`reconciledReason=stale_running_pid_dead`) and emits strong signal `soak_process_died` for wake/escalation.
+- Output keeps canonical UTC timestamps (`...Z`) and now also includes local companion fields (`...Local`) using `Europe/Bucharest` by default (override with `BODY_OUTPUT_TIMEZONE`).
 
 Temporary suspension (animation implementation window):
 - Abort any running soak process and set latest status to `aborted`.

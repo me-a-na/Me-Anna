@@ -75,7 +75,7 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 ## Implemented bootstrap
 
 - `brain/tools/body_v1_seed_plans.py`: seeds default sleep/wake plans into `future_plans`.
-- `brain/tools/body_v1_tick_once.py`: executes one due plan or loop mode with budget/quiescence/strong-signal controls.
+- `brain/tools/body_v1_tick_once.py`: executes one due plan or loop mode with budget/quiescence/strong-signal controls; output includes canonical UTC (`...Z`) plus local companion timestamps (`...Local`, default `Europe/Bucharest`).
 - `brain/tools/start_body_v1_loop.ps1`: starts long-running body loop worker with log files under `brain/_state/body`.
 - `brain/tools/body_v1_hardening_report.py`: runs controlled drill battery and writes freeze-readiness report JSON.
 - `brain/tools/body_v1_mutation_control.py`: operator list/decision tool for controlled mutation queue items.

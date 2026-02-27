@@ -6,9 +6,7 @@ status: active
 scope: project
 tags: [openclaw, timezone, config, runtime, lifecycle]
 created_at: 2026-02-27T02:15:00Z
-updated_at: 2026-02-27T02:15:00Z
-ttl_days: 30
-promote_hint: true
+updated_at: 2026-02-27T01:51:39.265Z
 confidence: 0.87
 sources: [user, tool-verification]
 related: [openclaw/config/timezone-local-display-fix-2026-02-27]

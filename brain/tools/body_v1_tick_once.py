@@ -16,6 +16,11 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+try:
+    from zoneinfo import ZoneInfo
+except Exception:  # pragma: no cover - Python builds without zoneinfo support
+    ZoneInfo = None  # type: ignore[assignment]
+
 
 SQL_STATEMENTS = (
     "PRAGMA journal_mode=WAL;",
@@ -206,6 +211,37 @@ RATE_LIMIT_SIGNATURES = (
 RATE_LIMIT_BACKOFF_MINUTES = (2, 10, 30, 60, 120)
 MAX_RATE_LIMIT_JITTER_SECONDS = 45
 
+DEFAULT_DISPLAY_TIMEZONE = "Europe/Bucharest"
+TIMESTAMP_FIELD_NAMES = {
+    "at",
+    "startedAt",
+    "finishedAt",
+    "dueAt",
+    "nextDueAt",
+    "nextOverallDueAt",
+    "generatedAt",
+    "eventAt",
+    "nextRetryAt",
+    "rateLimitNextRetryAt",
+    "reconciledAt",
+    "cooldownUntil",
+}
+
+
+def resolve_display_timezone() -> tuple[str, Any]:
+    raw_name = str(os.environ.get("BODY_OUTPUT_TIMEZONE") or DEFAULT_DISPLAY_TIMEZONE).strip()
+    tz_name = raw_name or DEFAULT_DISPLAY_TIMEZONE
+    if ZoneInfo is not None:
+        try:
+            return tz_name, ZoneInfo(tz_name)
+        except Exception:
+            pass
+    fallback = datetime.now().astimezone().tzinfo or timezone.utc
+    return "system-local", fallback
+
+
+DISPLAY_TIMEZONE_NAME, DISPLAY_TIMEZONE = resolve_display_timezone()
+
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
@@ -230,6 +266,51 @@ def parse_iso(value: str | None) -> datetime | None:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc)
+
+
+def to_display_iso(value: str | datetime | None) -> str:
+    dt: datetime | None
+    if isinstance(value, datetime):
+        dt = value
+    elif isinstance(value, str):
+        dt = parse_iso(value)
+    else:
+        dt = None
+    if dt is None:
+        return ""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(DISPLAY_TIMEZONE).replace(microsecond=0).isoformat()
+
+
+def add_local_time_fields(node: Any) -> None:
+    if isinstance(node, list):
+        for item in node:
+            add_local_time_fields(item)
+        return
+    if not isinstance(node, dict):
+        return
+
+    for key, value in list(node.items()):
+        add_local_time_fields(value)
+        if not isinstance(key, str) or key.endswith("Local"):
+            continue
+        if key not in TIMESTAMP_FIELD_NAMES:
+            continue
+        local_value = to_display_iso(value if isinstance(value, (str, datetime)) else None)
+        if local_value:
+            node[f"{key}Local"] = local_value
+
+
+def finalize_output_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        return payload
+    add_local_time_fields(payload)
+    payload["timezones"] = {
+        "storage": "UTC",
+        "display": DISPLAY_TIMEZONE_NAME,
+    }
+    return payload
 
 
 def safe_int(value: Any, default: int = 0) -> int:
@@ -2758,10 +2839,10 @@ def run_tick_once(
 ) -> tuple[dict[str, Any], int]:
     if not workspace.exists():
         payload = {"status": "ERROR", "error": f"workspace missing: {workspace}"}
-        return payload, 2
+        return finalize_output_payload(payload), 2
     if not db_path.exists():
         payload = {"status": "ERROR", "error": f"db missing: {db_path}"}
-        return payload, 2
+        return finalize_output_payload(payload), 2
 
     started = now_utc()
     started_iso = to_iso(started)
@@ -2840,7 +2921,7 @@ def run_tick_once(
                     "clampReasons": list(constitution_state.get("clampReasons") or []),
                 },
             }
-            return payload, 0
+            return finalize_output_payload(payload), 0
 
         allowed, budget_reason, budget_cooldown = budget_gate(budget_state, selected, started)
         if not allowed:
@@ -2880,7 +2961,7 @@ def run_tick_once(
                     "clampReasons": list(constitution_state.get("clampReasons") or []),
                 },
             }
-            return payload, 0
+            return finalize_output_payload(payload), 0
 
         result = execute_plan(selected, workspace, db_path, soak_state, transition_signals, constitution)
         run_status = str(result.get("status") or "FAIL").upper()
@@ -3182,7 +3263,7 @@ def run_tick_once(
             },
         }
         code = 0 if payload["status"] == "PASS" else 1
-        return payload, code
+        return finalize_output_payload(payload), code
 
 
 def decide_sleep_seconds(payload: dict[str, Any], args: argparse.Namespace) -> int:

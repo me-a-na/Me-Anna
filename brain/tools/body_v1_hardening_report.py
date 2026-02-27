@@ -1673,6 +1673,7 @@ def main() -> int:
         "failures": failures,
         "evidenceRefs": evidence_refs,
     }
+    report = body.finalize_output_payload(report)
 
     reports_dir = workspace / "brain" / "_state" / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
