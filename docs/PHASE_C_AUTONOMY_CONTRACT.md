@@ -48,6 +48,8 @@ Acceptance:
 - Controlled strong-signal drills PASS.
 - No unattended dead zones in configured watch window.
 
+Status (2026-02-27): C1 evidence captured in `brain/scratch/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md` (strong-signal wake + quiescence transition drills PASS).
+
 ### C2 — Bounded autonomous change envelope
 
 Allowed autonomous changes:
