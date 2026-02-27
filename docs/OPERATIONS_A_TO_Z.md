@@ -73,6 +73,30 @@ openclaw.cmd --profile fastlane status --json
 openclaw.cmd status --json
 ```
 
+### Gateway restart handoff (agent intent + external executor)
+
+When config is persisted but runtime restart is required, use handoff instead of in-band self-termination.
+
+1) Agent/request writer (safe inside session):
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\request_gateway_restart.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --profile fastlane --port 18790 --bind loopback --reason "apply runtime config"
+```
+
+2) External executor (separate shell/session):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\process_gateway_restart_request.ps1" -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -Profile fastlane
+```
+
+3) Optional checkpoint update around restarts:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_rollout_checkpoint.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --action set --stage S1 --step pre-restart --status waiting_restart --desired-percent 10
+```
+
+Detailed notes: `docs/GATEWAY_SELF_RESTART_HANDOFF.md`.
+
 ## 7) Soak Operations
 
 Fastlane soak:

@@ -23,7 +23,7 @@ Prioritize SQLite convergence work before new MCP rollout so core memory/body se
 
 ### S1 — Continuity canary small-percent rollout
 - Set continuity SQLite read canary to low percentage (10% target) in profile config.
-- Restart/reload gateway so runtime adopts the updated canary percent.
+- Restart/reload gateway so runtime adopts the updated canary percent (use restart handoff pattern in `docs/GATEWAY_SELF_RESTART_HANDOFF.md`).
 - Run bounded validation window.
 - Require all S1 gates PASS before progression.
 

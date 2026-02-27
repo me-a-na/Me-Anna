@@ -1,0 +1,73 @@
+# Gateway Self-Restart Handoff (Agent Intent + External Executor)
+
+Last updated: 2026-02-27 (Europe/Bucharest)
+
+## Why this exists
+
+The running gateway process should not cut its own power directly in-band.
+This pattern splits restart into two parts:
+
+1. **Agent intent** writes a restart request ticket.
+2. **External executor** (separate PowerShell/Task Scheduler) performs restart and resumes work.
+
+This keeps restarts short and restart-safe while preserving checkpointed continuation.
+
+## Files
+
+- Request writer (agent-safe):
+  - `brain/tools/request_gateway_restart.py`
+- Checkpoint helper:
+  - `brain/tools/sqlite_rollout_checkpoint.py`
+- External executor (run outside active gateway session):
+  - `brain/tools/process_gateway_restart_request.ps1`
+
+Lifecycle state path:
+- `brain/_state/lifecycle/`
+  - `gateway-restart-request.json`
+  - `gateway-restart-in-progress.json`
+  - `gateway-restart-completed.json`
+  - `gateway-restart-failed.json`
+  - `sqlite-rollout-checkpoint.json`
+
+## Standard flow
+
+### 1) Write rollout checkpoint (optional but recommended)
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_rollout_checkpoint.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --action set --stage S1 --step pre-restart --status waiting_restart --desired-percent 10 --note "apply canary config"
+```
+
+### 2) Agent writes restart request
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\request_gateway_restart.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --profile fastlane --port 18790 --bind loopback --reason "apply continuity canary percent 10" --resume-command "python C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_rollout_checkpoint.py --workspace C:\OpenClaw Brain FastLane\workspace --action set --stage S1 --step post-restart --status running"
+```
+
+### 3) External executor processes request
+
+Run from a separate shell/session (or scheduler):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\process_gateway_restart_request.ps1" -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -Profile fastlane
+```
+
+If request exists, the executor:
+- starts `openclaw.cmd --profile fastlane gateway run --port 18790 --bind loopback --force` in a new process,
+- waits for health via `openclaw ... status --json` reachable check,
+- runs optional resume command,
+- writes completion/failure artifact.
+
+If no request exists, returns `NO_REQUEST`.
+
+## Optional watch mode
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\process_gateway_restart_request.ps1" -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -Profile fastlane -Watch -WatchIntervalSeconds 5
+```
+
+## Safety notes
+
+- This design avoids in-band self-termination.
+- Request file is explicit audit trail for why restart happened.
+- Resume command should be idempotent.
+- Keep JSON canonical policy unchanged unless explicitly approved.

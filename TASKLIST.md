@@ -131,6 +131,7 @@
 - [x] Lock operator override: prioritize SQLite convergence work before MCP staged enablement.
 - [x] Publish SQLite-first plan (`docs/SQLITE_CONVERGENCE_PRIORITY_PLAN.md`).
 - [x] S0: Baseline snapshot captured + full gate pack pass recorded (`brain/scratch/openclaw/sqlite/sqlite-priority-s0-baseline-2026-02-27.md`).
+- [x] Restart handoff automation scaffolded (restart ticket + external executor + checkpoint helper) (`docs/GATEWAY_SELF_RESTART_HANDOFF.md`).
 - [ ] S1: Continuity SQLite canary low-percent rollout with guarded gates + evidence note.
 - [ ] S2: Continuity SQLite canary mid-percent rollout with guarded gates + evidence note.
 - [ ] S3: Continuity SQLite canary full rollout + sovereignty fallback/recovery drill PASS.
