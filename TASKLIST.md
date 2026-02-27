@@ -132,10 +132,10 @@
 - [x] Publish SQLite-first plan (`docs/SQLITE_CONVERGENCE_PRIORITY_PLAN.md`).
 - [x] S0: Baseline snapshot captured + full gate pack pass recorded (`brain/scratch/openclaw/sqlite/sqlite-priority-s0-baseline-2026-02-27.md`).
 - [x] Restart handoff automation scaffolded (restart ticket + external executor + checkpoint helper) (`docs/GATEWAY_SELF_RESTART_HANDOFF.md`).
-- [ ] S1: Continuity SQLite canary low-percent rollout with guarded gates + evidence note.
-- [ ] S2: Continuity SQLite canary mid-percent rollout with guarded gates + evidence note.
-- [ ] S3: Continuity SQLite canary full rollout + sovereignty fallback/recovery drill PASS.
-- [ ] S4: Final SQLite readiness evidence pack PASS (`sqlite_integrity_check`, `sqlite_structural_matrix`, `sqlite_continuity_matrix`, `policy_tuner_eval_suite`, `phase9_promotion_readiness`).
+- [x] S1: Continuity SQLite canary low-percent rollout with guarded gates + evidence note (`brain/scratch/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md`).
+- [x] S2: Continuity SQLite canary mid-percent rollout with guarded gates + evidence note (`brain/scratch/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md`).
+- [x] S3: Continuity SQLite canary full rollout + sovereignty fallback/recovery drill PASS (`brain/scratch/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md`).
+- [x] S4: Final SQLite readiness evidence pack PASS (`sqlite_integrity_check`, `sqlite_structural_matrix`, `sqlite_continuity_matrix`, `policy_tuner_eval_suite`, `phase9_promotion_readiness`) (`brain/scratch/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md`).
 - [ ] Explicit operator decision on any JSON source-of-truth change (no automatic hard cutover).
 
 ## Post-v1 Expansion (Deferred)
