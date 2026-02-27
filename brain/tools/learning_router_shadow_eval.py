@@ -103,13 +103,7 @@ def main() -> int:
 
     active_candidate_id = as_text(registry.get("activeCandidateId") if isinstance(registry, dict) else "").strip()
 
-    passed_ids: set[str] = set()
-    if isinstance(gates, dict):
-        for row in gates.get("passedCandidates", []):
-            if isinstance(row, dict):
-                cid = as_text(row.get("candidateId")).strip()
-                if cid:
-                    passed_ids.add(cid)
+    # Latest gate payload is consumed indirectly via active registry + evaluation artifacts.
 
     eval_by_id: dict[str, dict[str, Any]] = {}
     if isinstance(evals, dict):
