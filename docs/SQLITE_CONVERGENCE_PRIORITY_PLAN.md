@@ -1,0 +1,62 @@
+# SQLite Convergence Priority Plan (JSON-Canonical, Guarded)
+
+Last updated: 2026-02-27 (Europe/Bucharest)
+
+## Purpose
+
+Prioritize SQLite convergence work before new MCP rollout so core memory/body sensing reliability is hardened first.
+
+## Current State (baseline)
+
+- JSON remains canonical source of truth.
+- Dual-write to SQLite is active (`brain/_state/brain.db`) with non-blocking fallback.
+- Structural SQLite read canary is guarded.
+- Continuity SQLite read path is still guarded and staged.
+- Shadow parity snapshot currently shows structural + continuity parity true.
+
+## Priority Execution Order (SQLite-first)
+
+### S0 — Baseline freeze and evidence snapshot
+- Capture current parity (`brain/_state/sqlite-shadow-parity.json`).
+- Capture current strict gate status and latest reports.
+- Record baseline note under `brain/scratch/openclaw/sqlite/`.
+
+### S1 — Continuity canary small-percent rollout
+- Enable continuity SQLite read canary at low percentage (10% target).
+- Run bounded validation window.
+- Require all S1 gates PASS before progression.
+
+### S2 — Continuity canary mid rollout
+- Increase continuity canary to 50% only if S1 PASS is clean.
+- Repeat same validation pack.
+- Roll back immediately on any gate breach.
+
+### S3 — Continuity canary full guarded rollout
+- Move to 100% continuity canary only after S2 PASS.
+- Run forced fallback drill and clean recovery verification.
+
+### S4 — Promotion decision gate
+- Produce final readiness evidence pack.
+- Keep JSON canonical unless explicit operator sign-off is given for any source-of-truth change.
+
+## Required Gate Pack (each rollout stage)
+
+- `python brain/tools/sqlite_integrity_check.py --workspace "C:\OpenClaw Brain FastLane\workspace" --include-counts`
+- `python brain/tools/sqlite_structural_matrix.py --workspace "C:\OpenClaw Brain FastLane\workspace"`
+- `python brain/tools/sqlite_continuity_matrix.py --workspace "C:\OpenClaw Brain FastLane\workspace"`
+- `python brain/tools/policy_tuner_eval_suite.py --workspace "C:\OpenClaw Brain FastLane\workspace" --tail-modern 8 --min-runs 8`
+- `python brain/tools/phase9_promotion_readiness.py --workspace "C:\OpenClaw Brain FastLane\workspace" --tail-modern 8 --min-modern-runs 8`
+- `python brain/tools/sqlite_sovereignty_drill.py --workspace "C:\OpenClaw Brain FastLane\workspace" --surface both`
+
+## Stop / Rollback Conditions
+
+Stop progression and roll back to previous known-good stage when any occurs:
+- continuity overlap/drift/missing-critical gate breach
+- non-forced fallback events repeating
+- integrity check failure
+- sovereignty drill failure
+- unresolved regression after one bounded remediation cycle
+
+## MCP Dependency
+
+MCP staged enablement remains deferred until this SQLite-first checklist reaches PASS (or user explicitly overrides this order).

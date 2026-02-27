@@ -126,6 +126,16 @@
 - [x] Capture expanded passing hardening report with quiescence/soak-deferral drills (`body-v1-hardening-report-2026-02-25_164534.json`).
 - [x] Commit, tag, and push body hardening milestone after report PASS.
 
+## SQLite Convergence Priority (Active)
+
+- [x] Lock operator override: prioritize SQLite convergence work before MCP staged enablement.
+- [x] Publish SQLite-first plan (`docs/SQLITE_CONVERGENCE_PRIORITY_PLAN.md`).
+- [ ] S1: Continuity SQLite canary low-percent rollout with guarded gates + evidence note.
+- [ ] S2: Continuity SQLite canary mid-percent rollout with guarded gates + evidence note.
+- [ ] S3: Continuity SQLite canary full rollout + sovereignty fallback/recovery drill PASS.
+- [ ] S4: Final SQLite readiness evidence pack PASS (`sqlite_integrity_check`, `sqlite_structural_matrix`, `sqlite_continuity_matrix`, `policy_tuner_eval_suite`, `phase9_promotion_readiness`).
+- [ ] Explicit operator decision on any JSON source-of-truth change (no automatic hard cutover).
+
 ## Post-v1 Expansion (Deferred)
 
 - [x] Controlled mutations (no direct risky promotions without evidence + rollback handle).
@@ -133,4 +143,4 @@
 - [x] C1 contract/schema drafted for neutral transcript bus (`docs/COUNCIL_TRANSCRIPT_SCHEMA.md`).
 - [x] Optional council layer (`jarvis` <-> `me-anna`) over neutral transcript bus.
 - [x] MCP design review + initial allowlist scope documented (`docs/MCP_ENABLEMENT_SCOPE.md`).
-- [ ] MCP staged enablement after v1 stability and safety verification.
+- [ ] MCP staged enablement after SQLite-priority convergence checklist PASS and v1 stability/safety verification.

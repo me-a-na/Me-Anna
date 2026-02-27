@@ -8,16 +8,18 @@ Close the remaining Post-v1 expansion items in a strict, evidence-first sequence
 
 ## Remaining Items
 
-1. MCP enablement after v1 stability and safety verification.
+1. SQLite convergence staged progression (continuity canary S1->S4) with JSON-canonical guardrails.
+2. MCP enablement after SQLite-priority convergence checklist PASS and v1 stability/safety verification.
 
 ## Execution Order (Locked)
 
-1. Council layer design + bounded implementation.
-2. Council layer validation and rollback drill.
-3. MCP enablement design review and allowlist scope.
-4. MCP staged enablement with validation pack.
+1. Council layer design + bounded implementation. *(completed)*
+2. Council layer validation and rollback drill. *(completed)*
+3. SQLite-first convergence plan execution (`docs/SQLITE_CONVERGENCE_PRIORITY_PLAN.md`).
+4. MCP enablement design review and allowlist scope. *(already drafted; keep frozen until step 3 PASS)*
+5. MCP staged enablement with validation pack.
 
-MCP work does **not** start before council layer reaches PASS or explicit BLOCKED state with recorded reason.
+MCP work does **not** start before council layer reaches PASS **and** SQLite-priority checklist reaches PASS (unless explicit operator override is recorded).
 
 ## Council Layer - Slice Plan
 

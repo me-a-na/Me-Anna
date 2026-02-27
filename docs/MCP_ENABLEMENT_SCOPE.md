@@ -11,8 +11,9 @@ Define the bounded, safety-first MCP enablement scope that can proceed only afte
 MCP rollout may start only when all are true:
 
 1. Council layer C1-C3 validation + rollback artifacts are PASS.
-2. Recent continuity/security checks show no new regressions.
-3. This scope doc is approved as the active allowlist baseline.
+2. SQLite-priority convergence checklist is PASS (`docs/SQLITE_CONVERGENCE_PRIORITY_PLAN.md`).
+3. Recent continuity/security checks show no new regressions.
+4. This scope doc is approved as the active allowlist baseline.
 
 If any precondition fails, MCP remains disabled.
 
