@@ -229,16 +229,36 @@ Keep these updated whenever commands, thresholds, ports, or policy change.
 
 ## 15) Gated Learning A->Z (Continuous)
 
-Full pipeline command:
+Core A->Z pipeline command:
 
 ```powershell
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_pipeline.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --max-runs 300 --min-traces 6 --min-samples 6 --promote-if-pass --reason "manual-a2z"
+```
+
+Done-done extended pipeline command:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_done_done_pipeline.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --max-runs 300 --min-traces 6 --min-samples 6 --promote-if-pass --activate-router-if-pass --reason "manual-done-done"
+```
+
+Router evaluation + mode activation:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_router_shadow_eval.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_route_mode_set.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --mode active --reason "manual-activate" --require-pass-for-active
+```
+
+Done-done readiness report:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_done_done_report.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
 ```
 
 Evidence/report outputs:
 - `brain/_state/learning/**`
 - `brain/_state/reports/learning-*.json`
 - `brain/scratch/openclaw/learning/learning-pipeline-run-YYYY-MM-DD.md`
+- `brain/scratch/openclaw/learning/learning-done-done-pipeline-YYYY-MM-DD.md`
 
 Rollback command:
 
@@ -248,4 +268,5 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_rollback.py" -
 
 Scheduled automation:
 - Cron job `26150716-09ee-4528-af29-c57512430b74` (`learning-a2z-gated-pipeline`, every 6h, isolated, delivery none)
+- Cron payload executes `learning_done_done_pipeline.py`.
 - Runlog: `brain/_state/body/learning-a2z-runlog.jsonl`

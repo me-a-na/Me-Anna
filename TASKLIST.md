@@ -168,3 +168,7 @@
 - [x] Implement promotion registry + one-command rollback (`brain/tools/learning_promote.py`, `brain/tools/learning_rollback.py`).
 - [x] Implement full A->Z orchestrator (`brain/tools/learning_pipeline.py`) and digest/report outputs.
 - [x] Add continuous scheduled A->Z run (`learning-a2z-gated-pipeline`, cron `26150716-09ee-4528-af29-c57512430b74`).
+- [x] Implement runtime fastpath router + shadow comparator (`learning_fastpath_router.py`, `learning_router_shadow_eval.py`).
+- [x] Implement router mode control + done-done readiness report (`learning_route_mode_set.py`, `learning_done_done_report.py`).
+- [x] Implement extended done-done orchestrator (`learning_done_done_pipeline.py`) and validate PASS report output.
+- [x] Update scheduled learning cron payload to run done-done extended pipeline (no lifecycle actions).

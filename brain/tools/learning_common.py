@@ -98,3 +98,23 @@ def as_text(value: Any) -> str:
     if value is None:
         return ""
     return str(value)
+
+
+def classify_task(prompt: str) -> str:
+    text = (prompt or "").lower()
+    rules = [
+        ("sqlite", "sqlite_ops"),
+        ("continuity", "continuity_ops"),
+        ("rollback", "rollback_ops"),
+        ("gate", "gate_check"),
+        ("status", "status_check"),
+        ("memory", "memory_ops"),
+        ("remember", "memory_ops"),
+        ("reply only ok", "drill_probe"),
+        ("cron", "scheduler_ops"),
+        ("phase", "phase_execution"),
+    ]
+    for needle, label in rules:
+        if needle in text:
+            return label
+    return "general_ops"

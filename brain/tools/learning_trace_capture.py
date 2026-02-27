@@ -9,7 +9,16 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from learning_common import as_bool, as_int, as_text, now_iso_utc, parse_iso_utc, sha1_short, write_json
+from learning_common import (
+    as_bool,
+    as_int,
+    as_text,
+    classify_task,
+    now_iso_utc,
+    parse_iso_utc,
+    sha1_short,
+    write_json,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -23,25 +32,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def classify_task(prompt: str) -> str:
-    text = prompt.lower()
-    rules = [
-        ("sqlite", "sqlite_ops"),
-        ("continuity", "continuity_ops"),
-        ("rollback", "rollback_ops"),
-        ("gate", "gate_check"),
-        ("status", "status_check"),
-        ("memory", "memory_ops"),
-        ("remember", "memory_ops"),
-        ("reply only ok", "drill_probe"),
-        ("cron", "scheduler_ops"),
-        ("phase", "phase_execution"),
-    ]
-    for needle, label in rules:
-        if needle in text:
-            return label
-    return "general_ops"
-
+# classify_task imported from learning_common
 
 def infer_tools(actions: dict[str, Any]) -> list[str]:
     tools: set[str] = set()

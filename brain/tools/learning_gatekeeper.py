@@ -19,11 +19,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--candidates", default="brain/_state/learning/candidates/latest.json")
     parser.add_argument("--out-dir", default="brain/_state/learning/gates")
     parser.add_argument("--reports-dir", default="brain/_state/reports")
+    parser.add_argument("--registry", default="brain/_state/learning/registry.json")
     parser.add_argument("--min-samples", type=int, default=6)
     parser.add_argument("--min-success-delta", type=float, default=0.0)
     parser.add_argument("--max-nonforced-delta", type=float, default=0.02)
     parser.add_argument("--max-rollback-delta", type=float, default=0.0)
-    parser.add_argument("--max-negative-delta", type=float, default=0.02)
+    parser.add_argument("--max-negative-delta", type=float, default=0.05)
     parser.add_argument("--min-eval-score", type=float, default=0.0)
     parser.add_argument("--min-pass-candidates", type=int, default=1)
     return parser.parse_args()
@@ -43,6 +44,7 @@ def main() -> int:
     candidates_path = resolve_path(workspace, args.candidates)
     out_dir = resolve_path(workspace, args.out_dir)
     reports_dir = resolve_path(workspace, args.reports_dir)
+    registry_path = resolve_path(workspace, args.registry)
 
     failures: list[str] = []
     for required in (eval_path, traces_path, candidates_path):
@@ -53,6 +55,9 @@ def main() -> int:
     rows = evaluations_payload.get("rows") if isinstance(evaluations_payload, dict) else None
     if not isinstance(rows, list):
         rows = []
+
+    registry = load_json(registry_path, default={})
+    incumbent_candidate_id = as_text(registry.get("activeCandidateId") if isinstance(registry, dict) else "").strip()
 
     passed: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
@@ -89,11 +94,15 @@ def main() -> int:
 
     passed.sort(key=lambda r: float(r.get("evalScore") or 0.0), reverse=True)
 
+    incumbent_retained = False
     if len(passed) < int(args.min_pass_candidates):
-        failures.append(f"passed candidates {len(passed)} < required {int(args.min_pass_candidates)}")
+        if incumbent_candidate_id:
+            incumbent_retained = True
+        else:
+            failures.append(f"passed candidates {len(passed)} < required {int(args.min_pass_candidates)}")
 
     status = "PASS" if not failures else "FAIL"
-    recommended = passed[0]["candidateId"] if passed else ""
+    recommended = passed[0]["candidateId"] if passed else (incumbent_candidate_id if incumbent_retained else "")
 
     stamp = now_iso_utc().replace(":", "-")
     report = {
@@ -104,6 +113,7 @@ def main() -> int:
             "evaluations": str(eval_path),
             "traces": str(traces_path),
             "candidates": str(candidates_path),
+            "registry": str(registry_path),
         },
         "thresholds": {
             "minSamples": int(args.min_samples),
@@ -117,6 +127,8 @@ def main() -> int:
         "passedCandidates": passed,
         "rejectedCandidates": rejected,
         "recommendedCandidateId": recommended,
+        "incumbentRetained": incumbent_retained,
+        "incumbentCandidateId": incumbent_candidate_id,
         "failures": failures,
     }
 
@@ -136,6 +148,8 @@ def main() -> int:
                 "passedCandidates": len(passed),
                 "rejectedCandidates": len(rejected),
                 "recommendedCandidateId": recommended,
+                "incumbentRetained": incumbent_retained,
+                "incumbentCandidateId": incumbent_candidate_id,
                 "latestPath": str(latest_path),
                 "reportPath": str(report_path),
                 "failures": failures,

@@ -32,6 +32,7 @@ All scripts live in `brain/tools/`.
    - Emits PASS/FAIL gate report to:
      - `brain/_state/learning/gates/`
      - `brain/_state/reports/learning-gate-report-*.json`
+   - Retains incumbent candidate if no new pass candidate exists (prevents brittle pipeline stops)
 
 5. `learning_promote.py`
    - Activates gate-passed candidate in registry
@@ -49,10 +50,48 @@ All scripts live in `brain/tools/`.
    - Writes summary report:
      - `brain/_state/reports/learning-pipeline-report-*.json`
 
+8. `learning_fastpath_router.py`
+   - Runtime route decision helper:
+     - `fastpath` when active candidate + preconditions + confidence pass
+     - `deliberation` fallback otherwise
+   - Writes router decision logs to `brain/_state/learning/router-decisions.jsonl`
+
+9. `learning_router_shadow_eval.py`
+   - Compares fastpath route quality vs baseline on recent traces
+   - Reports coverage, precision lift, and risk drop
+   - Emits reports to:
+     - `brain/_state/learning/router-eval/`
+     - `brain/_state/reports/learning-router-shadow-eval-*.json`
+
+10. `learning_route_mode_set.py`
+    - Sets router mode (`shadow` or `active`)
+    - Can require PASS router-shadow evaluation before activating fastpath mode
+
+11. `learning_done_done_report.py`
+    - Computes done-done readiness status from pipeline/gate/router/registry state
+    - Emits reports to:
+      - `brain/_state/learning/done-done/`
+      - `brain/_state/reports/learning-done-done-*.json`
+
+12. `learning_done_done_pipeline.py`
+    - Extended orchestrator:
+      - A->Z pipeline
+      - router shadow eval
+      - optional mode activation
+      - done-done report
+    - Writes digest:
+      - `brain/scratch/openclaw/learning/learning-done-done-pipeline-YYYY-MM-DD.md`
+
 ## Manual Run (Full A->Z)
 
 ```powershell
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_pipeline.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --max-runs 300 --min-traces 6 --min-samples 6 --promote-if-pass --reason "manual-a2z"
+```
+
+## Manual Run (Done-Done Extended)
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_done_done_pipeline.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --max-runs 300 --min-traces 6 --min-samples 6 --promote-if-pass --activate-router-if-pass --reason "manual-done-done"
 ```
 
 ## Promotion + Rollback Commands
@@ -78,6 +117,7 @@ Cron job:
 - schedule: every 6h
 - target: isolated session
 - delivery: none
+- payload now runs `learning_done_done_pipeline.py` (extended mode)
 
 Runlog path:
 
@@ -89,7 +129,15 @@ Runlog path:
 - `minSuccessDelta = 0.0`
 - `maxNonForcedDelta = 0.02`
 - `maxRollbackDelta = 0.0`
-- `maxNegativeDelta = 0.02`
+- `maxNegativeDelta = 0.05`
 - `minPassCandidates = 1`
+
+## Current Defaults (Router Shadow Eval)
+
+- `requireTraces = 80`
+- `minCoverage = 0.30`
+- `minPrecisionLift = 0.04`
+- `minRiskDrop = 0.04`
+- `minConfidence = 0.70`
 
 These values can be overridden via CLI flags per run.

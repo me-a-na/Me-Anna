@@ -247,6 +247,22 @@ Required toggles:
 
 ---
 
+## Done-Done Criteria (runtime-ready)
+
+A-to-Z implementation alone is not considered final completion. Done-done requires:
+
+1. A->Z pipeline PASS on sustained windows.
+2. Active candidate present in registry with rollback target.
+3. Router shadow evaluation PASS (coverage + precision lift + risk drop).
+4. Router mode activated (`active`) with PASS guard.
+5. Done-done readiness report PASS.
+6. Multi-run stability window with no safety-regression alerts.
+
+Artifacts:
+
+- `brain/_state/learning/done-done/latest.json`
+- `brain/_state/reports/learning-done-done-*.json`
+
 ## Practical note on model adaptation
 
 If you later add a tiny NN scorer (LSTM/LTC or transformer head), keep it in this envelope:
