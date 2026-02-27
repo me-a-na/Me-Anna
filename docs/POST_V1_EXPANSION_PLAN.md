@@ -38,6 +38,7 @@ Acceptance:
 - Add dry-run mode and audit log output.
 - Progress (2026-02-27): contract guard helper added: `brain/tools/council_transcript_contract_check.py`.
 - Progress (2026-02-27): dry-run transport/audit helper added: `brain/tools/council_transcript_bus.py` (accept path + denylist rejection path verified).
+- Progress (2026-02-27): deterministic roundtrip harness added: `brain/tools/council_roundtrip_dryrun.py` (proposal `me-anna -> jarvis` + ack `jarvis -> me-anna` dry-run PASS with audit reports).
 
 Acceptance:
 - Dry-run roundtrip succeeds between lanes (no side effects).
