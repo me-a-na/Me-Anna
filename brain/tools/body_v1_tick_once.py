@@ -1793,13 +1793,23 @@ def build_sensing_fusion_snapshot(
     stale_surfaces = [surface for surface in surfaces if bool((freshness_snapshot.get(surface) or {}).get("stale"))]
     anomalous_surfaces = [surface for surface in surfaces if bool((freshness_snapshot.get(surface) or {}).get("anomalous"))]
 
-    coverage_window_total = sum(safe_int(sensing_coverage_state.get(f"{surface}CountWindow"), 0) for surface in surfaces)
+    coverage_window_by_surface = {
+        surface: max(0, safe_int(sensing_coverage_state.get(f"{surface}CountWindow"), 0)) for surface in surfaces
+    }
+    coverage_window_total = sum(coverage_window_by_surface.values())
     signal_count = len(dedupe_strings(list(strong_signals or [])))
+
+    min_coverage = min(coverage_window_by_surface.values()) if coverage_window_by_surface else 0
+    max_coverage = max(coverage_window_by_surface.values()) if coverage_window_by_surface else 0
+    coverage_imbalance = max(0, max_coverage - min_coverage)
+    coverage_skewed = coverage_window_total > 0 and coverage_imbalance >= 3
 
     health_score = 100
     health_score -= min(60, len(stale_surfaces) * 20)
     health_score -= min(30, len(anomalous_surfaces) * 10)
     health_score -= min(10, signal_count)
+    if coverage_skewed:
+        health_score -= min(10, coverage_imbalance)
     health_score = max(0, min(100, health_score))
 
     urgency = "high" if health_score <= 55 else "medium" if health_score <= 80 else "low"
@@ -1808,6 +1818,9 @@ def build_sensing_fusion_snapshot(
     return {
         "healthScore": health_score,
         "coverageWindowTotal": coverage_window_total,
+        "coverageWindowBySurface": coverage_window_by_surface,
+        "coverageImbalance": coverage_imbalance,
+        "coverageSkewed": coverage_skewed,
         "staleSurfaces": stale_surfaces,
         "anomalousSurfaces": anomalous_surfaces,
         "signalCount": signal_count,
@@ -3640,7 +3653,12 @@ def run_tick_once(
             freshness_snapshot,
             strong_signals=strong_signals,
         )
-        wake_priority_hint = "elevated" if bool(sensing_fusion_snapshot.get("wakeBiasRequired")) or bool(strong_signals) else "normal"
+        fusion_urgency = str(sensing_fusion_snapshot.get("urgency") or "").strip().lower()
+        wake_priority_hint = (
+            "elevated"
+            if bool(sensing_fusion_snapshot.get("wakeBiasRequired")) or bool(strong_signals) or fusion_urgency == "high"
+            else "normal"
+        )
 
         result_payload["surfaceFreshness"] = freshness_snapshot
         result_payload["sensingFusion"] = sensing_fusion_snapshot
