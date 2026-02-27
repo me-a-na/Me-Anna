@@ -4015,21 +4015,32 @@ def decide_sleep_seconds(payload: dict[str, Any], args: argparse.Namespace) -> i
     strong = list(run.get("strongSignals") or [])
     body = dict(payload.get("body") or {})
     freshness = dict(body.get("surfaceFreshness") or {})
-    wake_bias = bool(freshness.get("wakeBiasRequired"))
-    if status == "FAIL" or strong or wake_bias:
+    sensing_fusion = dict(body.get("sensingFusion") or {})
+
+    wake_bias = bool(freshness.get("wakeBiasRequired")) or bool(sensing_fusion.get("wakeBiasRequired"))
+    urgency = str(sensing_fusion.get("urgency") or "").strip().lower()
+    health_score = max(0, min(100, safe_int(sensing_fusion.get("healthScore"), 100)))
+    if status == "FAIL" or strong or wake_bias or urgency == "high":
         return minimum
+
+    adaptive_cap = maximum
+    # Tighter awareness loop when fusion is degraded, while keeping hard 60s ceiling.
+    if urgency == "medium" or health_score <= 80:
+        adaptive_cap = min(adaptive_cap, 30)
+    if safe_int(sensing_fusion.get("coverageImbalance"), 0) >= 3:
+        adaptive_cap = min(adaptive_cap, 20)
 
     next_due = parse_iso(str(plan.get("nextDueAt") or ""))
     if not next_due:
         next_due = parse_iso(str(body.get("nextOverallDueAt") or ""))
 
     if not next_due:
-        return idle
+        return max(minimum, min(adaptive_cap, idle))
 
     delta = int((next_due - now_utc()).total_seconds())
     if delta <= minimum:
         return minimum
-    return max(minimum, min(maximum, delta))
+    return max(minimum, min(adaptive_cap, delta))
 
 
 def main() -> int:
