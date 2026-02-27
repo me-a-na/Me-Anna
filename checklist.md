@@ -53,7 +53,7 @@ Acceptance:
 - [x] Continuity/integrity PASS.
 
 ### B10 — 72h Unattended Body-Only Stability Window
-- [ ] Run a bounded unattended body-only window.
+- [x] Run a bounded unattended body-only window.
 - [ ] Verify no unsafe mutation attempts, no verifier bypass, no lane contamination.
 - [ ] Collect before/after latency + cadence + coverage evidence.
 
