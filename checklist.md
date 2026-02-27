@@ -36,13 +36,13 @@ Acceptance:
 - [x] Validation pack PASS.
 
 ### B8 — Latency Budget Governor
-- [ ] Add rolling latency budget tracking from existing source telemetry (`wakeToPersistFinishMs` etc.).
-- [ ] Add bounded early-attention behavior when latency budget breaches persist.
+- [x] Add rolling latency budget tracking from existing source telemetry (`wakeToPersistFinishMs` etc.).
+- [x] Add bounded early-attention behavior when latency budget breaches persist.
 
 Acceptance:
-- [ ] Budget metrics emitted in output/report.
-- [ ] Breach path visible and bounded (no runaway loop).
-- [ ] Validation pack PASS.
+- [x] Budget metrics emitted in output/report.
+- [x] Breach path visible and bounded (no runaway loop).
+- [x] Validation pack PASS.
 
 ### B9 — Fusion Quality Hardening
 - [ ] Refine sensing-fusion health scoring for better priority ordering under mixed signals.

@@ -178,6 +178,12 @@ DEFAULT_LIMITS = {
     "maxAdoptionAttemptsPerDay": 1,
 }
 
+LATENCY_BUDGET_DEFAULT_TARGET_MS = 45000
+LATENCY_BUDGET_DEFAULT_WINDOW_SIZE = 12
+LATENCY_BUDGET_BREACH_STREAK_THRESHOLD = 3
+LATENCY_BUDGET_EARLY_ATTENTION_CYCLES = 4
+LATENCY_BUDGET_EARLY_ATTENTION_SLEEP_CAP_SECONDS = 10
+
 DEFAULT_CONSTITUTION_CONFIG = {
     "verifierEnabled": True,
     "forcedFallbackDrillEnabled": True,
@@ -1559,6 +1565,99 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
     out["adoptionAttemptsToday"] = max(0, safe_int(out.get("adoptionAttemptsToday"), 0))
     out["watcherAddsToday"] = max(0, safe_int(out.get("watcherAddsToday"), 0))
     return out
+
+
+def default_latency_budget_state() -> dict[str, Any]:
+    return {
+        "targetMs": LATENCY_BUDGET_DEFAULT_TARGET_MS,
+        "windowSize": LATENCY_BUDGET_DEFAULT_WINDOW_SIZE,
+        "recentWakeToPersistMs": [],
+        "rollingP95Ms": 0.0,
+        "breachStreak": 0,
+        "lastBreachAt": "",
+        "earlyAttentionCyclesRemaining": 0,
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_latency_budget_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_latency_budget_state()
+    out.update(raw or {})
+    out["targetMs"] = max(1000, safe_int(out.get("targetMs"), LATENCY_BUDGET_DEFAULT_TARGET_MS))
+    out["windowSize"] = max(4, min(48, safe_int(out.get("windowSize"), LATENCY_BUDGET_DEFAULT_WINDOW_SIZE)))
+
+    recent_raw = list(out.get("recentWakeToPersistMs") or [])
+    recent: list[int] = []
+    for item in recent_raw:
+        value = safe_int(item, 0)
+        if value > 0:
+            recent.append(value)
+    out["recentWakeToPersistMs"] = recent[-out["windowSize"] :]
+
+    out["rollingP95Ms"] = max(0.0, safe_float(out.get("rollingP95Ms"), 0.0))
+    out["breachStreak"] = max(0, safe_int(out.get("breachStreak"), 0))
+    out["earlyAttentionCyclesRemaining"] = max(0, safe_int(out.get("earlyAttentionCyclesRemaining"), 0))
+
+    breach_at = str(out.get("lastBreachAt") or "").strip()
+    out["lastBreachAt"] = breach_at if parse_iso(breach_at) else ""
+    out["lastUpdatedAt"] = str(out.get("lastUpdatedAt") or "").strip()
+    return out
+
+
+def apply_latency_budget_state(state: dict[str, Any], *, observed_ms: int, now_iso: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    out = normalize_latency_budget_state(state)
+    observed = max(0, safe_int(observed_ms, 0))
+    target_ms = max(1000, safe_int(out.get("targetMs"), LATENCY_BUDGET_DEFAULT_TARGET_MS))
+    window_size = max(4, min(48, safe_int(out.get("windowSize"), LATENCY_BUDGET_DEFAULT_WINDOW_SIZE)))
+
+    recent = list(out.get("recentWakeToPersistMs") or [])
+    if observed > 0:
+        recent.append(observed)
+    recent = [max(0, safe_int(item, 0)) for item in recent if safe_int(item, 0) > 0][-window_size:]
+
+    rolling_p95 = round(percentile([float(item) for item in recent], 0.95), 3) if recent else 0.0
+    current_breach = observed > target_ms if observed > 0 else False
+    rolling_breach = rolling_p95 > float(target_ms) if recent else False
+    breach = current_breach or rolling_breach
+
+    breach_streak = max(0, safe_int(out.get("breachStreak"), 0))
+    if breach:
+        breach_streak += 1
+    else:
+        breach_streak = 0
+
+    early_cycles = max(0, safe_int(out.get("earlyAttentionCyclesRemaining"), 0))
+    if breach_streak >= LATENCY_BUDGET_BREACH_STREAK_THRESHOLD:
+        early_cycles = max(early_cycles, LATENCY_BUDGET_EARLY_ATTENTION_CYCLES)
+    elif early_cycles > 0:
+        early_cycles -= 1
+
+    out["targetMs"] = target_ms
+    out["windowSize"] = window_size
+    out["recentWakeToPersistMs"] = recent
+    out["rollingP95Ms"] = rolling_p95
+    out["breachStreak"] = breach_streak
+    out["lastBreachAt"] = now_iso if breach else str(out.get("lastBreachAt") or "")
+    out["earlyAttentionCyclesRemaining"] = early_cycles
+    out["lastUpdatedAt"] = now_iso
+
+    snapshot = {
+        "targetMs": target_ms,
+        "windowSize": window_size,
+        "recentSampleCount": len(recent),
+        "latestWakeToPersistMs": observed,
+        "rollingP95Ms": rolling_p95,
+        "breach": bool(breach),
+        "currentBreach": bool(current_breach),
+        "rollingBreach": bool(rolling_breach),
+        "breachStreak": breach_streak,
+        "lastBreachAt": str(out.get("lastBreachAt") or ""),
+        "earlyAttentionCyclesRemaining": early_cycles,
+        "earlyAttentionActive": early_cycles > 0,
+        "earlyAttentionSleepCapSeconds": LATENCY_BUDGET_EARLY_ATTENTION_SLEEP_CAP_SECONDS,
+        "breachStreakThreshold": LATENCY_BUDGET_BREACH_STREAK_THRESHOLD,
+    }
+    return out, snapshot
 
 
 def default_quiescence_state() -> dict[str, Any]:
@@ -3387,6 +3486,9 @@ def run_tick_once(
             started,
             constitution,
         )
+        latency_budget_state = normalize_latency_budget_state(
+            load_body_state(cur, "body/latency_budget", default_latency_budget_state())
+        )
         quiescence_state = normalize_quiescence_state(load_body_state(cur, "body/quiescence", default_quiescence_state()))
         soak_state = normalize_soak_state(load_body_state(cur, "body/soak_state", default_soak_state()))
         novelty_state = load_body_state(cur, "body/plan_novelty", {"perPlan": {}})
@@ -3419,6 +3521,23 @@ def run_tick_once(
             initial_sensing_fusion_snapshot,
             transition_signals,
         )
+        initial_latency_budget_snapshot = {
+            "targetMs": safe_int(latency_budget_state.get("targetMs"), LATENCY_BUDGET_DEFAULT_TARGET_MS),
+            "windowSize": safe_int(latency_budget_state.get("windowSize"), LATENCY_BUDGET_DEFAULT_WINDOW_SIZE),
+            "recentSampleCount": len(list(latency_budget_state.get("recentWakeToPersistMs") or [])),
+            "latestWakeToPersistMs": 0,
+            "rollingP95Ms": round(safe_float(latency_budget_state.get("rollingP95Ms"), 0.0), 3),
+            "breach": False,
+            "currentBreach": False,
+            "rollingBreach": safe_float(latency_budget_state.get("rollingP95Ms"), 0.0)
+            > float(safe_int(latency_budget_state.get("targetMs"), LATENCY_BUDGET_DEFAULT_TARGET_MS)),
+            "breachStreak": safe_int(latency_budget_state.get("breachStreak"), 0),
+            "lastBreachAt": str(latency_budget_state.get("lastBreachAt") or ""),
+            "earlyAttentionCyclesRemaining": safe_int(latency_budget_state.get("earlyAttentionCyclesRemaining"), 0),
+            "earlyAttentionActive": safe_int(latency_budget_state.get("earlyAttentionCyclesRemaining"), 0) > 0,
+            "earlyAttentionSleepCapSeconds": LATENCY_BUDGET_EARLY_ATTENTION_SLEEP_CAP_SECONDS,
+            "breachStreakThreshold": LATENCY_BUDGET_BREACH_STREAK_THRESHOLD,
+        }
         rate_limit_state = cool_rate_limit_state(
             rate_limit_state,
             now_iso=started_iso,
@@ -3449,6 +3568,7 @@ def run_tick_once(
                 save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
                 save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
                 save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
+                save_body_state(cur, "body/latency_budget", latency_budget_state, started_iso)
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
             next_due = next_due_time(cur)
             payload = {
@@ -3479,6 +3599,7 @@ def run_tick_once(
                     "surfaceFreshness": freshness_snapshot,
                     "sensingFusion": initial_sensing_fusion_snapshot,
                     "wakePriorityHint": initial_wake_priority_hint,
+                    "latencyBudget": initial_latency_budget_snapshot,
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3526,6 +3647,7 @@ def run_tick_once(
                 save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
                 save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
                 save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
+                save_body_state(cur, "body/latency_budget", latency_budget_state, started_iso)
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
             next_due = next_due_time(cur)
             payload = {
@@ -3556,6 +3678,7 @@ def run_tick_once(
                     "surfaceFreshness": freshness_snapshot,
                     "sensingFusion": initial_sensing_fusion_snapshot,
                     "wakePriorityHint": initial_wake_priority_hint,
+                    "latencyBudget": initial_latency_budget_snapshot,
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3593,6 +3716,7 @@ def run_tick_once(
                 save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
                 save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
                 save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
+                save_body_state(cur, "body/latency_budget", latency_budget_state, started_iso)
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
             next_due = next_due_time(cur)
             payload = {
@@ -3623,6 +3747,7 @@ def run_tick_once(
                     "surfaceFreshness": freshness_snapshot,
                     "sensingFusion": initial_sensing_fusion_snapshot,
                     "wakePriorityHint": initial_wake_priority_hint,
+                    "latencyBudget": initial_latency_budget_snapshot,
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3659,6 +3784,13 @@ def run_tick_once(
 
         finished = now_utc()
         finished_iso = to_iso(finished)
+
+        latency_budget_state, latency_budget_snapshot = apply_latency_budget_state(
+            latency_budget_state,
+            observed_ms=delta_ms(wake_at, finished),
+            now_iso=finished_iso,
+        )
+        result_payload["latencyBudget"] = latency_budget_snapshot
 
         last_run_at_dt = parse_iso(str(selected.get("last_run_at") or ""))
         due_at_dt = parse_iso(str(selected.get("due_at") or ""))
@@ -3794,6 +3926,9 @@ def run_tick_once(
             surface_specific = [f"surface_starvation:{surface}" for surface in forced_attention_surfaces]
             if surface_specific:
                 strong_signals = dedupe_strings(strong_signals + surface_specific)
+
+        if bool(latency_budget_snapshot.get("earlyAttentionActive")):
+            strong_signals = dedupe_strings(strong_signals + ["latency_budget_breach_persistent"])
 
         sensing_fusion_state = {
             "lastHealthScore": safe_int(sensing_fusion_snapshot.get("healthScore"), 0),
@@ -3993,6 +4128,7 @@ def run_tick_once(
             save_body_state(cur, "body/sensing_coverage", sensing_coverage_state, finished_iso)
             save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, finished_iso)
             save_body_state(cur, "body/sensing_fusion", sensing_fusion_state, finished_iso)
+            save_body_state(cur, "body/latency_budget", latency_budget_state, finished_iso)
             save_body_state(cur, "body/constitution_state", constitution_state, finished_iso)
 
         persist_finished_at = now_utc()
@@ -4057,6 +4193,7 @@ def run_tick_once(
                 "surfaceFreshness": freshness_snapshot,
                 "sensingFusion": sensing_fusion_snapshot,
                 "wakePriorityHint": wake_priority_hint,
+                "latencyBudget": latency_budget_snapshot,
             },
             "constitution": {
                 "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -4093,6 +4230,7 @@ def decide_sleep_seconds(payload: dict[str, Any], args: argparse.Namespace) -> i
     body = dict(payload.get("body") or {})
     freshness = dict(body.get("surfaceFreshness") or {})
     sensing_fusion = dict(body.get("sensingFusion") or {})
+    latency_budget = dict(body.get("latencyBudget") or {})
 
     wake_bias = bool(freshness.get("wakeBiasRequired")) or bool(sensing_fusion.get("wakeBiasRequired"))
     urgency = str(sensing_fusion.get("urgency") or "").strip().lower()
@@ -4106,6 +4244,9 @@ def decide_sleep_seconds(payload: dict[str, Any], args: argparse.Namespace) -> i
         adaptive_cap = min(adaptive_cap, 30)
     if safe_int(sensing_fusion.get("coverageImbalance"), 0) >= 3:
         adaptive_cap = min(adaptive_cap, 20)
+
+    if bool(latency_budget.get("earlyAttentionActive")):
+        adaptive_cap = min(adaptive_cap, max(minimum, LATENCY_BUDGET_EARLY_ATTENTION_SLEEP_CAP_SECONDS))
 
     next_due = parse_iso(str(plan.get("nextDueAt") or ""))
     if not next_due:
