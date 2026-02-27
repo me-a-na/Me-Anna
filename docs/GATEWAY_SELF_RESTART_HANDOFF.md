@@ -59,6 +59,15 @@ If request exists, the executor:
 
 If no request exists, returns `NO_REQUEST`.
 
+### Phase-B authority activation example
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_rollout_checkpoint.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --action set --stage S4 --step phase-b-pre-restart --status waiting_restart --desired-percent 100 --note "activate sqliteStateAuthority=sqlite"
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\request_gateway_restart.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --profile fastlane --port 18790 --bind loopback --reason "activate Phase-B sqlite authority mode"
+```
+
+Then run the external executor command above and continue with post-restart validation.
+
 ## Optional watch mode
 
 ```powershell
@@ -70,4 +79,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\
 - This design avoids in-band self-termination.
 - Request file is explicit audit trail for why restart happened.
 - Resume command should be idempotent.
-- Keep JSON canonical policy unchanged unless explicitly approved.
+- Keep authority policy aligned with recorded operator decision (JSON-canonical vs Phase-B SQLite authority).

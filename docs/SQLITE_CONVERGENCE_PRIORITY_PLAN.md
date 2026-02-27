@@ -1,4 +1,4 @@
-# SQLite Convergence Priority Plan (JSON-Canonical, Guarded)
+# SQLite Convergence Priority Plan (Guarded Rollout + Phase-B Authority)
 
 Last updated: 2026-02-27 (Europe/Bucharest)
 
@@ -8,11 +8,11 @@ Prioritize SQLite convergence work before new MCP rollout so core memory/body se
 
 ## Current State (baseline)
 
-- JSON remains canonical source of truth.
+- S1->S4 guarded read-path rollout is complete and PASS.
 - Dual-write to SQLite is active (`brain/_state/brain.db`) with non-blocking fallback.
-- Structural SQLite read canary is guarded.
-- Continuity SQLite read path is still guarded and staged.
-- Shadow parity snapshot currently shows structural + continuity parity true.
+- Structural + continuity SQLite read paths are active with guardrails.
+- Phase-B operator approval to proceed with SQLite authority cutover is granted (2026-02-27).
+- Runtime activation of Phase-B authority still requires restart handoff + post-restart validation.
 
 ## Priority Execution Order (SQLite-first)
 
@@ -42,7 +42,18 @@ Prioritize SQLite convergence work before new MCP rollout so core memory/body se
 
 ### S4 — Promotion decision gate
 - Produce final readiness evidence pack.
-- Keep JSON canonical unless explicit operator sign-off is given for any source-of-truth change.
+- Require explicit operator sign-off before any source-of-truth authority change.
+- Status: operator sign-off received (2026-02-27) to begin Phase-B cutover.
+
+### Phase B — SQLite authority cutover (operator-approved)
+- Set plugin config:
+  - `sqliteStateAuthority = "sqlite"`
+  - `sqliteStateMirrorJsonWrites = true` (burn-in safety mirror)
+  - `sqliteStateReadFallbackToJson = true`
+  - `sqliteStateWriteFallbackToJsonOnError = true`
+- Restart/reload gateway via handoff (`docs/GATEWAY_SELF_RESTART_HANDOFF.md`) so runtime adopts authority mode.
+- Re-run validation pack + sovereignty drill after restart.
+- Keep JSON mirror writes enabled through burn-in window; disable only by explicit follow-up decision.
 
 ## Required Gate Pack (each rollout stage)
 

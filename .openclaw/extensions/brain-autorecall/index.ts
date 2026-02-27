@@ -126,7 +126,15 @@ type BrainAutoRecallConfig = {
   continuitySqliteReadFallbackMinOverlap?: number;
   continuitySqliteReadFallbackMaxRunCountDrift?: number;
   continuitySqliteReadFallbackMaxMissingCritical?: number;
+
+  // SQLite authority mode (Phase-B cutover)
+  sqliteStateAuthority?: "json" | "sqlite";
+  sqliteStateMirrorJsonWrites?: boolean;
+  sqliteStateReadFallbackToJson?: boolean;
+  sqliteStateWriteFallbackToJsonOnError?: boolean;
 };
+
+type SqliteStateAuthorityMode = "json" | "sqlite";
 
 type MemoryHit = {
   hits: number;
@@ -871,6 +879,10 @@ const DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_ON_ZERO = true;
 const DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MIN_OVERLAP = 1;
 const DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_RUNCOUNT_DRIFT = 0;
 const DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL = 0;
+const DEFAULT_SQLITE_STATE_AUTHORITY: SqliteStateAuthorityMode = "json";
+const DEFAULT_SQLITE_STATE_MIRROR_JSON_WRITES = true;
+const DEFAULT_SQLITE_STATE_READ_FALLBACK_TO_JSON = true;
+const DEFAULT_SQLITE_STATE_WRITE_FALLBACK_TO_JSON_ON_ERROR = true;
 const MAX_SIGNATURE_SAMPLE_CHARS = 280;
 
 const STRUCTURAL_CODE_EXTS = new Set([
@@ -1005,6 +1017,29 @@ function canonicalizeSessionKey(sessionKey: string, provider: string) {
   }
   const p = provider.trim().toLowerCase();
   return p ? `anon:${p}` : "anon:default";
+}
+
+function resolveSqliteStateAuthorityMode(rawCfg: BrainAutoRecallConfig): SqliteStateAuthorityMode {
+  const raw = typeof rawCfg.sqliteStateAuthority === "string" ? rawCfg.sqliteStateAuthority.trim().toLowerCase() : "";
+  return raw === "sqlite" ? "sqlite" : DEFAULT_SQLITE_STATE_AUTHORITY;
+}
+
+function resolveSqliteStateMirrorJsonWrites(rawCfg: BrainAutoRecallConfig) {
+  return typeof rawCfg.sqliteStateMirrorJsonWrites === "boolean"
+    ? rawCfg.sqliteStateMirrorJsonWrites
+    : DEFAULT_SQLITE_STATE_MIRROR_JSON_WRITES;
+}
+
+function resolveSqliteStateReadFallbackToJson(rawCfg: BrainAutoRecallConfig) {
+  return typeof rawCfg.sqliteStateReadFallbackToJson === "boolean"
+    ? rawCfg.sqliteStateReadFallbackToJson
+    : DEFAULT_SQLITE_STATE_READ_FALLBACK_TO_JSON;
+}
+
+function resolveSqliteStateWriteFallbackToJsonOnError(rawCfg: BrainAutoRecallConfig) {
+  return typeof rawCfg.sqliteStateWriteFallbackToJsonOnError === "boolean"
+    ? rawCfg.sqliteStateWriteFallbackToJsonOnError
+    : DEFAULT_SQLITE_STATE_WRITE_FALLBACK_TO_JSON_ON_ERROR;
 }
 
 function compactUniqueTail(values: string[], max: number) {
@@ -1213,7 +1248,35 @@ function defaultSessionContinuityState(): SessionContinuityStateV1 {
   };
 }
 
-async function loadSessionContinuityState(workspaceDir: string): Promise<SessionContinuityStateV1> {
+type SqliteStateIoOptions = {
+  authorityMode?: SqliteStateAuthorityMode;
+  mirrorJsonWrites?: boolean;
+  readFallbackToJson?: boolean;
+  writeFallbackToJsonOnError?: boolean;
+  logger?: { debug?: (msg: string) => void };
+};
+
+async function loadSessionContinuityState(
+  workspaceDir: string,
+  options?: SqliteStateIoOptions,
+): Promise<SessionContinuityStateV1> {
+  const authorityMode = options?.authorityMode ?? DEFAULT_SQLITE_STATE_AUTHORITY;
+  const readFallbackToJson =
+    typeof options?.readFallbackToJson === "boolean"
+      ? options.readFallbackToJson
+      : DEFAULT_SQLITE_STATE_READ_FALLBACK_TO_JSON;
+
+  if (authorityMode === "sqlite") {
+    const sqliteState = await loadSessionContinuityStateFromSqliteShadow(workspaceDir);
+    if (sqliteState) {
+      return sqliteState;
+    }
+    if (!readFallbackToJson) {
+      return defaultSessionContinuityState();
+    }
+    options?.logger?.debug?.("[brain-autorecall] sqlite continuity authority unavailable; falling back to JSON state");
+  }
+
   const abs = toAbsPath(workspaceDir, SESSION_CONTINUITY_REL);
   try {
     const raw = await fs.readFile(abs, "utf8");
@@ -1227,13 +1290,42 @@ async function loadSessionContinuityState(workspaceDir: string): Promise<Session
   return defaultSessionContinuityState();
 }
 
-async function writeSessionContinuityState(workspaceDir: string, state: SessionContinuityStateV1) {
+async function writeSessionContinuityState(
+  workspaceDir: string,
+  state: SessionContinuityStateV1,
+  options?: SqliteStateIoOptions,
+) {
   const abs = toAbsPath(workspaceDir, SESSION_CONTINUITY_REL);
   const next = {
     ...state,
     version: 1 as const,
     updatedAt: nowIso(),
   };
+  const authorityMode = options?.authorityMode ?? DEFAULT_SQLITE_STATE_AUTHORITY;
+  const mirrorJsonWrites =
+    typeof options?.mirrorJsonWrites === "boolean"
+      ? options.mirrorJsonWrites
+      : DEFAULT_SQLITE_STATE_MIRROR_JSON_WRITES;
+  const writeFallbackToJsonOnError =
+    typeof options?.writeFallbackToJsonOnError === "boolean"
+      ? options.writeFallbackToJsonOnError
+      : DEFAULT_SQLITE_STATE_WRITE_FALLBACK_TO_JSON_ON_ERROR;
+
+  if (authorityMode === "sqlite") {
+    const sqliteSynced = await shadowWriteSessionContinuityToSqlite(workspaceDir, next);
+    if (sqliteSynced) {
+      if (mirrorJsonWrites) {
+        await atomicWriteJson(abs, next);
+      }
+      return;
+    }
+    if (writeFallbackToJsonOnError) {
+      options?.logger?.debug?.("[brain-autorecall] sqlite continuity authority write failed; persisting JSON fallback");
+      await atomicWriteJson(abs, next);
+    }
+    return;
+  }
+
   await atomicWriteJson(abs, next);
   await shadowWriteSessionContinuityToSqlite(workspaceDir, next);
 }
@@ -1933,6 +2025,120 @@ function parseSqliteJsonStringArray(value: unknown) {
   return [] as string[];
 }
 
+async function loadSessionContinuityStateFromSqliteShadow(workspaceDir: string) {
+  if (!isCommandAvailableCached("sqlite3")) {
+    return null as SessionContinuityStateV1 | null;
+  }
+
+  const dbAbsPath = toAbsPath(workspaceDir, SQLITE_SHADOW_DB_REL);
+  if (!fsSync.existsSync(dbAbsPath)) {
+    return null as SessionContinuityStateV1 | null;
+  }
+
+  try {
+    const sessionOut = await runSqliteCliScript(
+      dbAbsPath,
+      [
+        ".mode json",
+        "SELECT canonical_session_key, updated_at, last_seen_at, run_count, last_tune_stage, last_tune_variant, recent_episode_refs_json, recent_transition_refs_json, recent_episode_ids_json, recent_transition_ids_json FROM continuity_sessions ORDER BY canonical_session_key;",
+      ].join("\n"),
+    );
+    const statsOut = await runSqliteCliScript(
+      dbAbsPath,
+      [
+        ".mode json",
+        "SELECT canonical_session_key, bucket, value, stat_count, last_seen_at FROM continuity_stats ORDER BY canonical_session_key, bucket, value;",
+      ].join("\n"),
+    );
+
+    const sessionRows = parseSqliteJsonRows(sessionOut.stdout);
+    const statsRows = parseSqliteJsonRows(statsOut.stdout);
+
+    const statsBySession = new Map<string, Array<{ bucket: string; value: string; count: number; lastSeenAt: string }>>();
+    for (const row of statsRows) {
+      const key = normalizeSessionKey(row.canonical_session_key);
+      if (!key || key === "__no_session__") {
+        continue;
+      }
+      const bucket = typeof row.bucket === "string" ? row.bucket.trim() : "";
+      if (!bucket) {
+        continue;
+      }
+      const value = typeof row.value === "string" ? row.value : "";
+      const count = clampInt(row.stat_count, 1, 1_000_000, 1);
+      const lastSeenAt = typeof row.last_seen_at === "string" && row.last_seen_at.trim() ? row.last_seen_at : nowIso();
+      const arr = statsBySession.get(key) ?? [];
+      arr.push({ bucket, value, count, lastSeenAt });
+      statsBySession.set(key, arr);
+    }
+
+    const state: SessionContinuityStateV1 = defaultSessionContinuityState();
+    state.updatedAt = nowIso();
+
+    for (const row of sessionRows) {
+      const key = normalizeSessionKey(row.canonical_session_key);
+      if (!key || key === "__no_session__") {
+        continue;
+      }
+      const updatedAt = typeof row.updated_at === "string" && row.updated_at.trim() ? row.updated_at : nowIso();
+      const lastSeenAt = typeof row.last_seen_at === "string" && row.last_seen_at.trim() ? row.last_seen_at : updatedAt;
+      const fallbackAt = updatedAt || lastSeenAt || nowIso();
+      const sessionStats = statsBySession.get(key) ?? [];
+
+      const buildStats = (bucket: string, maxChars: number) => {
+        const raw = sessionStats
+          .filter((x) => x.bucket === bucket)
+          .map((x) => ({
+            value: sanitizeContinuityValue(x.value, maxChars),
+            count: clampInt(x.count, 1, 1_000_000, 1),
+            lastSeenAt: typeof x.lastSeenAt === "string" && x.lastSeenAt.trim() ? x.lastSeenAt : fallbackAt,
+          }))
+          .filter((x) => x.value.length > 0);
+        return normalizeContinuityStats(raw, [], fallbackAt, 240, maxChars);
+      };
+
+      const promptStats = buildStats("prompt", 160);
+      const touchedPathStats = buildStats("touched_path", 180);
+      const injectedPathStats = buildStats("injected_path", 180);
+      const signatureStats = buildStats("signature", 180);
+      const lastTuneStageRaw = typeof row.last_tune_stage === "string" ? row.last_tune_stage.trim() : "";
+      const lastTuneVariantRaw = typeof row.last_tune_variant === "string" ? row.last_tune_variant.trim() : "";
+
+      state.sessions[key] = {
+        canonicalSessionKey: key,
+        executionContext: isBodySessionKey(key) ? BODY_EXECUTION_CONTEXT : "interactive",
+        updatedAt,
+        lastSeenAt,
+        runCount: clampInt(row.run_count, 0, 1_000_000, 0),
+        recentPromptPreviews: promptStats.map((x) => x.value).slice(0, 24),
+        recentTouchedPaths: touchedPathStats.map((x) => x.value).slice(0, 40),
+        recentInjectedPaths: injectedPathStats.map((x) => x.value).slice(0, 40),
+        recentSignatures: signatureStats.map((x) => x.value).slice(0, 24),
+        recentEpisodeRefs: parseSqliteJsonStringArray(row.recent_episode_refs_json),
+        recentTransitionRefs: parseSqliteJsonStringArray(row.recent_transition_refs_json),
+        recentEpisodeIds: parseSqliteJsonStringArray(row.recent_episode_ids_json),
+        recentTransitionIds: parseSqliteJsonStringArray(row.recent_transition_ids_json),
+        promptStats,
+        touchedPathStats,
+        injectedPathStats,
+        signatureStats,
+        lastTuneStage:
+          lastTuneStageRaw === "shadow" || lastTuneStageRaw === "canary" || lastTuneStageRaw === "active"
+            ? (lastTuneStageRaw as AutoTuneStage)
+            : undefined,
+        lastTuneVariant:
+          lastTuneVariantRaw === "control" || lastTuneVariantRaw === "canary" || lastTuneVariantRaw === "active"
+            ? (lastTuneVariantRaw as AutoTuneVariant)
+            : undefined,
+      } as SessionContinuityEntry;
+    }
+
+    return state;
+  } catch {
+    return null as SessionContinuityStateV1 | null;
+  }
+}
+
 async function loadSessionContinuityEntryFromSqliteShadow(workspaceDir: string, canonicalSessionKey: string) {
   if (!isCommandAvailableCached("sqlite3")) {
     return null as SessionContinuityEntry | null;
@@ -2124,7 +2330,7 @@ function extractContinuityStatRows(state: SessionContinuityStateV1) {
   return rows;
 }
 
-async function shadowWriteStructuralStateToSqlite(workspaceDir: string, state: StructuralStateV1) {
+async function shadowWriteStructuralStateToSqlite(workspaceDir: string, state: StructuralStateV1): Promise<boolean> {
   const sqliteAvailable = isCommandAvailableCached("sqlite3");
   if (!sqliteAvailable) {
     await recordSqliteShadowParityPatch(workspaceDir, {
@@ -2140,7 +2346,7 @@ async function shadowWriteStructuralStateToSqlite(workspaceDir: string, state: S
         error: "sqlite3 CLI unavailable",
       },
     });
-    return;
+    return false;
   }
 
   const dbAbsPath = toAbsPath(workspaceDir, SQLITE_SHADOW_DB_REL);
@@ -2230,6 +2436,7 @@ async function shadowWriteStructuralStateToSqlite(workspaceDir: string, state: S
         sqliteSecondaryCount: counts.secondary,
       },
     });
+    return true;
   } catch (err) {
     await recordSqliteShadowParityPatch(workspaceDir, {
       sqliteAvailable: true,
@@ -2244,10 +2451,14 @@ async function shadowWriteStructuralStateToSqlite(workspaceDir: string, state: S
         error: String(err),
       },
     });
+    return false;
   }
 }
 
-async function shadowWriteSessionContinuityToSqlite(workspaceDir: string, state: SessionContinuityStateV1) {
+async function shadowWriteSessionContinuityToSqlite(
+  workspaceDir: string,
+  state: SessionContinuityStateV1,
+): Promise<boolean> {
   const sqliteAvailable = isCommandAvailableCached("sqlite3");
   if (!sqliteAvailable) {
     await recordSqliteShadowParityPatch(workspaceDir, {
@@ -2263,7 +2474,7 @@ async function shadowWriteSessionContinuityToSqlite(workspaceDir: string, state:
         error: "sqlite3 CLI unavailable",
       },
     });
-    return;
+    return false;
   }
 
   const dbAbsPath = toAbsPath(workspaceDir, SQLITE_SHADOW_DB_REL);
@@ -2348,6 +2559,7 @@ async function shadowWriteSessionContinuityToSqlite(workspaceDir: string, state:
         sqliteSecondaryCount: counts.secondary,
       },
     });
+    return true;
   } catch (err) {
     await recordSqliteShadowParityPatch(workspaceDir, {
       sqliteAvailable: true,
@@ -2362,6 +2574,7 @@ async function shadowWriteSessionContinuityToSqlite(workspaceDir: string, state:
         error: String(err),
       },
     });
+    return false;
   }
 }
 
@@ -7341,7 +7554,27 @@ function defaultStructuralState(): StructuralStateV1 {
   };
 }
 
-async function loadStructuralState(workspaceDir: string): Promise<StructuralStateV1> {
+async function loadStructuralState(
+  workspaceDir: string,
+  options?: SqliteStateIoOptions,
+): Promise<StructuralStateV1> {
+  const authorityMode = options?.authorityMode ?? DEFAULT_SQLITE_STATE_AUTHORITY;
+  const readFallbackToJson =
+    typeof options?.readFallbackToJson === "boolean"
+      ? options.readFallbackToJson
+      : DEFAULT_SQLITE_STATE_READ_FALLBACK_TO_JSON;
+
+  if (authorityMode === "sqlite") {
+    const sqliteState = await loadStructuralStateFromSqliteShadow(workspaceDir);
+    if (sqliteState) {
+      return sqliteState;
+    }
+    if (!readFallbackToJson) {
+      return defaultStructuralState();
+    }
+    options?.logger?.debug?.("[brain-autorecall] sqlite structural authority unavailable; falling back to JSON state");
+  }
+
   const abs = toAbsPath(workspaceDir, STRUCTURAL_GRAPH_REL);
   try {
     const raw = await fs.readFile(abs, "utf8");
@@ -7360,7 +7593,7 @@ async function loadStructuralState(workspaceDir: string): Promise<StructuralStat
   return defaultStructuralState();
 }
 
-async function writeStructuralState(workspaceDir: string, state: StructuralStateV1) {
+async function writeStructuralState(workspaceDir: string, state: StructuralStateV1, options?: SqliteStateIoOptions) {
   const abs = toAbsPath(workspaceDir, STRUCTURAL_GRAPH_REL);
   const next = {
     version: 1 as const,
@@ -7368,6 +7601,31 @@ async function writeStructuralState(workspaceDir: string, state: StructuralState
     nodes: state.nodes,
     edgesByFrom: state.edgesByFrom,
   };
+  const authorityMode = options?.authorityMode ?? DEFAULT_SQLITE_STATE_AUTHORITY;
+  const mirrorJsonWrites =
+    typeof options?.mirrorJsonWrites === "boolean"
+      ? options.mirrorJsonWrites
+      : DEFAULT_SQLITE_STATE_MIRROR_JSON_WRITES;
+  const writeFallbackToJsonOnError =
+    typeof options?.writeFallbackToJsonOnError === "boolean"
+      ? options.writeFallbackToJsonOnError
+      : DEFAULT_SQLITE_STATE_WRITE_FALLBACK_TO_JSON_ON_ERROR;
+
+  if (authorityMode === "sqlite") {
+    const sqliteSynced = await shadowWriteStructuralStateToSqlite(workspaceDir, next);
+    if (sqliteSynced) {
+      if (mirrorJsonWrites) {
+        await atomicWriteJson(abs, next);
+      }
+      return;
+    }
+    if (writeFallbackToJsonOnError) {
+      options?.logger?.debug?.("[brain-autorecall] sqlite structural authority write failed; persisting JSON fallback");
+      await atomicWriteJson(abs, next);
+    }
+    return;
+  }
+
   await atomicWriteJson(abs, next);
   await shadowWriteStructuralStateToSqlite(workspaceDir, next);
 }
@@ -7911,6 +8169,10 @@ async function updateStructuralGraphFromAccesses(params: {
     treeSitterUsed: false,
     treeSitterAvailable: false,
   };
+  const sqliteStateAuthority = resolveSqliteStateAuthorityMode(params.rawCfg);
+  const sqliteStateMirrorJsonWrites = resolveSqliteStateMirrorJsonWrites(params.rawCfg);
+  const sqliteStateReadFallbackToJson = resolveSqliteStateReadFallbackToJson(params.rawCfg);
+  const sqliteStateWriteFallbackToJsonOnError = resolveSqliteStateWriteFallbackToJsonOnError(params.rawCfg);
   if (!enabled || params.accesses.length === 0) {
     return summary;
   }
@@ -8008,7 +8270,11 @@ async function updateStructuralGraphFromAccesses(params: {
     return await withBrainStateLock(params.workspaceDir, async () => {
       const now = nowIso();
       const nowMs = Date.now();
-      const state = await loadStructuralState(params.workspaceDir);
+      const state = await loadStructuralState(params.workspaceDir, {
+        authorityMode: sqliteStateAuthority,
+        readFallbackToJson: sqliteStateReadFallbackToJson,
+        logger: params.logger,
+      });
 
       for (const row of extractedRows) {
         const sourceNode = state.nodes[row.fromPath] ?? { hits: 0, lastSeenAt: now, lang: row.language };
@@ -8048,7 +8314,12 @@ async function updateStructuralGraphFromAccesses(params: {
       }
 
       pruneStructuralState(state, nowMs, nodeHalfLifeMs, shortHalfLifeMs, longHalfLifeMs, blendLongWeight, nodeMax);
-      await writeStructuralState(params.workspaceDir, state);
+      await writeStructuralState(params.workspaceDir, state, {
+        authorityMode: sqliteStateAuthority,
+        mirrorJsonWrites: sqliteStateMirrorJsonWrites,
+        writeFallbackToJsonOnError: sqliteStateWriteFallbackToJsonOnError,
+        logger: params.logger,
+      });
 
       summary.nodeCount = Object.keys(state.nodes).length;
       summary.edgeCount = countStructuralEdges(state);
@@ -10118,6 +10389,10 @@ export default function register(api: any) {
         DEFAULT_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL,
       );
       const sqliteReadForceFallback = process.env.BRAIN_SQLITE_FORCE_FALLBACK === "1";
+      const sqliteStateAuthority = resolveSqliteStateAuthorityMode(rawCfg);
+      const sqliteStateMirrorJsonWrites = resolveSqliteStateMirrorJsonWrites(rawCfg);
+      const sqliteStateReadFallbackToJson = resolveSqliteStateReadFallbackToJson(rawCfg);
+      const sqliteStateWriteFallbackToJsonOnError = resolveSqliteStateWriteFallbackToJsonOnError(rawCfg);
 
       let structuralState: StructuralStateV1 | null = null;
       if (structuralEnabled) {
@@ -10707,6 +10982,10 @@ export default function register(api: any) {
       const continuityEnabled =
         typeof rawCfg.continuityEnabled === "boolean" ? rawCfg.continuityEnabled : DEFAULT_CONTINUITY_ENABLED;
       const continuitySessionEnabled = continuityEnabled && !bodySession;
+      const sqliteStateAuthority = resolveSqliteStateAuthorityMode(rawCfg);
+      const sqliteStateMirrorJsonWrites = resolveSqliteStateMirrorJsonWrites(rawCfg);
+      const sqliteStateReadFallbackToJson = resolveSqliteStateReadFallbackToJson(rawCfg);
+      const sqliteStateWriteFallbackToJsonOnError = resolveSqliteStateWriteFallbackToJsonOnError(rawCfg);
       let errorLearningSummary = {
         eventsCount: 0,
         touchedCount: 0,
@@ -11116,7 +11395,11 @@ export default function register(api: any) {
         );
         try {
           continuitySummary = await withBrainStateLock(workspaceDir, async () => {
-            const continuityState = await loadSessionContinuityState(workspaceDir);
+            const continuityState = await loadSessionContinuityState(workspaceDir, {
+              authorityMode: sqliteStateAuthority,
+              readFallbackToJson: sqliteStateReadFallbackToJson,
+              logger: api.logger,
+            });
             const prev = continuityState.sessions[continuityCanonicalSessionKey];
             const updatedAt = nowIso();
             const next: SessionContinuityEntry = {
@@ -11217,7 +11500,12 @@ export default function register(api: any) {
               delete continuityState.sessions[stale.canonicalSessionKey];
             }
 
-            await writeSessionContinuityState(workspaceDir, continuityState);
+            await writeSessionContinuityState(workspaceDir, continuityState, {
+              authorityMode: sqliteStateAuthority,
+              mirrorJsonWrites: sqliteStateMirrorJsonWrites,
+              writeFallbackToJsonOnError: sqliteStateWriteFallbackToJsonOnError,
+              logger: api.logger,
+            });
             return {
               enabled: true,
               canonicalSessionKey: continuityCanonicalSessionKey,
@@ -11344,6 +11632,10 @@ export default function register(api: any) {
                 ? (draft?.recall?.structuralSqliteShadowMissingCriticalCount ?? 999) <=
                     (draft?.recall?.structuralReadFallbackMaxMissingCritical ?? DEFAULT_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL)
                 : null,
+            sqliteStateAuthority,
+            sqliteStateMirrorJsonWrites,
+            sqliteStateReadFallbackToJson,
+            sqliteStateWriteFallbackToJsonOnError,
             sqliteShadowDbRelPath: sqliteShadowParity.dbRelPath,
             sqliteShadowAvailable: sqliteShadowParity.sqliteAvailable,
             sqliteShadowStructuralAttempted: sqliteShadowParity.structural.attempted,

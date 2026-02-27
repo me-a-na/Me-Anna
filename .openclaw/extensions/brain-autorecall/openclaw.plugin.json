@@ -278,6 +278,26 @@
       "help": "Maximum allowed missing top-critical JSON paths in SQLite canary results before fallback.",
       "advanced": true
     },
+    "sqliteStateAuthority": {
+      "label": "SQLite state authority",
+      "help": "Choose canonical state authority for structural+continuity updates: json or sqlite.",
+      "advanced": true
+    },
+    "sqliteStateMirrorJsonWrites": {
+      "label": "Mirror JSON writes",
+      "help": "When SQLite is authority, also mirror state to JSON files for rollback safety.",
+      "advanced": true
+    },
+    "sqliteStateReadFallbackToJson": {
+      "label": "SQLite read fallback",
+      "help": "When SQLite authority read is unavailable, fallback to JSON state files.",
+      "advanced": true
+    },
+    "sqliteStateWriteFallbackToJsonOnError": {
+      "label": "SQLite write fallback",
+      "help": "When SQLite authority write fails, persist JSON fallback state instead of dropping updates.",
+      "advanced": true
+    },
     "runLogEnabled": {
       "label": "Run logs",
       "help": "Write a JSONL log entry per run under brain/_state/runs.",
@@ -546,6 +566,10 @@
       "sqliteReadFallbackMinOverlap": { "type": "number" },
       "sqliteReadFallbackMaxRankDrift": { "type": "number" },
       "sqliteReadFallbackMaxMissingCritical": { "type": "integer" },
+      "sqliteStateAuthority": { "type": "string", "enum": ["json", "sqlite"] },
+      "sqliteStateMirrorJsonWrites": { "type": "boolean" },
+      "sqliteStateReadFallbackToJson": { "type": "boolean" },
+      "sqliteStateWriteFallbackToJsonOnError": { "type": "boolean" },
       "runLogEnabled": { "type": "boolean" },
       "runLogRotateBytes": { "type": "integer" },
       "promoteAfterHits": { "type": "integer" },
