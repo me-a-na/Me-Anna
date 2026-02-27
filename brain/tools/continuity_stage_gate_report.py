@@ -82,6 +82,18 @@ def main() -> int:
     parser.add_argument("--max-missing-critical", type=int, default=0)
     parser.add_argument("--max-persisted-coverage-gap", type=int, default=0)
     parser.add_argument(
+        "--nonforced-fallback-window-runs",
+        type=int,
+        default=120,
+        help="Tail window (eligible runs) for non-forced fallback alerting.",
+    )
+    parser.add_argument(
+        "--max-nonforced-fallback",
+        type=int,
+        default=2,
+        help="Fail when non-forced json_fallback count in window exceeds this value.",
+    )
+    parser.add_argument(
         "--enforce-cli-health",
         action="store_true",
         help="Fail when soak turn launcher reports timeouts/non-zero exits.",
@@ -133,16 +145,7 @@ def main() -> int:
         print(json.dumps({"status": "FAIL", "metrics": metrics, "failures": ["no run rows in scope"]}, ensure_ascii=True))
         return 1
 
-    overlaps: list[float] = []
-    drifts: list[int] = []
-    missing_values: list[int] = []
-    coverage_gaps: list[int] = []
-    compared_count = 0
-    eligible_count = 0
-    mode_counts: dict[str, int] = {}
-    fallback_count = 0
-    canary_selected_count = 0
-
+    eligible_rows: list[dict[str, Any]] = []
     for row in scoped_rows:
         actions = row.get("actions") or {}
         has_continuity_metrics = any(
@@ -170,16 +173,53 @@ def main() -> int:
             )
         ):
             continue
+        eligible_rows.append(row)
 
-        eligible_count += 1
+    window_runs = max(0, as_int(args.nonforced_fallback_window_runs, 0))
+    analysis_rows = eligible_rows[-window_runs:] if window_runs > 0 else eligible_rows
+
+    if not analysis_rows:
+        metrics["runs"] = {"count": 0, "eligibleCount": len(eligible_rows), "windowRuns": window_runs}
+        print(
+            json.dumps(
+                {"status": "FAIL", "metrics": metrics, "failures": ["no eligible continuity runs in analysis window"]},
+                ensure_ascii=True,
+            )
+        )
+        return 1
+
+    overlaps: list[float] = []
+    drifts: list[int] = []
+    missing_values: list[int] = []
+    coverage_gaps: list[int] = []
+    compared_count = 0
+    mode_counts: dict[str, int] = {}
+    fallback_count = 0
+    forced_fallback_count = 0
+    nonforced_fallback_count = 0
+    nonforced_reason_counts: dict[str, int] = {}
+    canary_selected_count = 0
+
+    for row in analysis_rows:
+        actions = row.get("actions") or {}
         mode = str(actions.get("continuityReadMode") or "unknown")
         mode_counts[mode] = mode_counts.get(mode, 0) + 1
+
         if mode == "json_fallback":
             fallback_count += 1
+            reason = str(actions.get("continuityReadFallbackReason") or "").strip()
+            reason_tokens = {token.strip() for token in reason.split(",") if token.strip()}
+            if "forced_drill" in reason_tokens:
+                forced_fallback_count += 1
+            else:
+                nonforced_fallback_count += 1
+                key = reason or "unknown"
+                nonforced_reason_counts[key] = nonforced_reason_counts.get(key, 0) + 1
 
         if actions.get("continuityReadCanarySelected") is True:
             canary_selected_count += 1
 
+        compared = actions.get("continuitySqliteShadowCompared") is True
         if compared:
             compared_count += 1
             # Active/canary quality gates should be based on canary sqlite reads.
@@ -191,7 +231,7 @@ def main() -> int:
 
         coverage_gaps.append(as_int(actions.get("errorToolResultPersistedFailureCoverageGap"), 0))
 
-    run_count = eligible_count
+    run_count = len(analysis_rows)
     overlap_min = min(overlaps) if overlaps else 0.0
     overlap_avg = statistics.mean(overlaps) if overlaps else 0.0
     drift_max = max(drifts) if drifts else 0
@@ -200,10 +240,15 @@ def main() -> int:
 
     metrics["runs"] = {
         "scopedCount": len(scoped_rows),
+        "eligibleCount": len(eligible_rows),
+        "windowRuns": window_runs,
         "count": run_count,
         "comparedCount": compared_count,
         "modeCounts": mode_counts,
         "fallbackCount": fallback_count,
+        "forcedFallbackCount": forced_fallback_count,
+        "nonForcedFallbackCount": nonforced_fallback_count,
+        "nonForcedFallbackReasonCounts": nonforced_reason_counts,
         "canarySelectedCount": canary_selected_count,
         "overlapMin": round(overlap_min, 4),
         "overlapAvg": round(overlap_avg, 4),
@@ -225,6 +270,10 @@ def main() -> int:
         failures.append(f"missing critical max {missing_max} > {args.max_missing_critical}")
     if coverage_gap_max > args.max_persisted_coverage_gap:
         failures.append(f"persisted coverage gap max {coverage_gap_max} > {args.max_persisted_coverage_gap}")
+    if nonforced_fallback_count > args.max_nonforced_fallback:
+        failures.append(
+            f"non-forced fallback count {nonforced_fallback_count} > max-nonforced-fallback {args.max_nonforced_fallback}"
+        )
     if args.enforce_cli_health:
         if soak_timeout_count > 0:
             failures.append(f"soak timeouts present: {soak_timeout_count}")

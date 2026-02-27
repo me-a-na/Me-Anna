@@ -61,6 +61,7 @@ Prioritize SQLite convergence work before new MCP rollout so core memory/body se
 - `python brain/tools/sqlite_integrity_check.py --workspace "C:\OpenClaw Brain FastLane\workspace" --include-counts`
 - `python brain/tools/sqlite_structural_matrix.py --workspace "C:\OpenClaw Brain FastLane\workspace"`
 - `python brain/tools/sqlite_continuity_matrix.py --workspace "C:\OpenClaw Brain FastLane\workspace"`
+- `python brain/tools/continuity_stage_gate_report.py --workspace "C:\OpenClaw Brain FastLane\workspace" --stage active --min-runs 40 --nonforced-fallback-window-runs 120 --max-nonforced-fallback 2`
 - `python brain/tools/policy_tuner_eval_suite.py --workspace "C:\OpenClaw Brain FastLane\workspace" --tail-modern 8 --min-runs 8`
 - `python brain/tools/phase9_promotion_readiness.py --workspace "C:\OpenClaw Brain FastLane\workspace" --tail-modern 8 --min-modern-runs 8`
 - `python brain/tools/sqlite_sovereignty_drill.py --workspace "C:\OpenClaw Brain FastLane\workspace" --surface both`
@@ -69,7 +70,7 @@ Prioritize SQLite convergence work before new MCP rollout so core memory/body se
 
 Stop progression and roll back to previous known-good stage when any occurs:
 - continuity overlap/drift/missing-critical gate breach
-- non-forced fallback events repeating
+- non-forced fallback events repeating (alert rule: >2 non-forced `json_fallback` events within last 120 eligible runs)
 - integrity check failure
 - sovereignty drill failure
 - unresolved regression after one bounded remediation cycle
