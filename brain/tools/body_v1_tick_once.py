@@ -523,6 +523,23 @@ def recurrence_label(minutes: int) -> str:
     return "every_4h"
 
 
+def cadence_floor_minutes_for_plan(plan: dict[str, Any], constitution: dict[str, Any]) -> int:
+    kind_raw = str(plan.get("kind") or "")
+    kind = LEGACY_KIND_ALIASES.get(kind_raw, kind_raw)
+    payload = dict(plan.get("payload") or {})
+
+    if kind == "heartbeat_check":
+        return max(MIN_HEARTBEAT_MINUTES, safe_int(payload.get("heartbeatMinutesAlert"), MIN_HEARTBEAT_MINUTES))
+    if kind == "internal_voice_tick":
+        return max(MIN_HEARTBEAT_MINUTES, safe_int(payload.get("minHeartbeatMinutes"), safe_int(constitution.get("minHeartbeatMinutes"), MIN_HEARTBEAT_MINUTES)))
+
+    recurrence = str(plan.get("recurrence") or "")
+    recurrence_mins = recurrence_minutes(recurrence)
+    if recurrence_mins is None:
+        return 0
+    return max(1, recurrence_mins)
+
+
 def percentile(values: list[float], p: float) -> float:
     if not values:
         return 0.0
@@ -2901,6 +2918,14 @@ def run_tick_once(
                 plan_writes += 1
 
         selected = pick_plan(cur, started_iso, bool(soak_state.get("digestRequired")), forced_plan_id.strip())
+        cadence_floor_minutes = 0
+        cadence_allowed_drift_minutes = 0
+        selected_kind = ""
+        if selected:
+            selected_kind = LEGACY_KIND_ALIASES.get(str(selected.get("kind") or ""), str(selected.get("kind") or ""))
+            if selected_kind in {"heartbeat_check", "internal_voice_tick"}:
+                cadence_floor_minutes = cadence_floor_minutes_for_plan(selected, constitution)
+                cadence_allowed_drift_minutes = min(60, cadence_floor_minutes) if cadence_floor_minutes > 0 else 0
         if not selected:
             plan_writes += ensure_alive_plan(cur, started_iso)
             apply_plan_write_budget(budget_state, plan_writes)
@@ -3014,6 +3039,22 @@ def run_tick_once(
         finished = now_utc()
         finished_iso = to_iso(finished)
 
+        last_run_at_dt = parse_iso(str(selected.get("last_run_at") or ""))
+        due_at_dt = parse_iso(str(selected.get("due_at") or ""))
+        cadence_actual_minutes = 0.0
+        if last_run_at_dt:
+            cadence_actual_minutes = max(0.0, (finished - last_run_at_dt).total_seconds() / 60.0)
+        cadence_drift_minutes = 0.0
+        if cadence_floor_minutes > 0 and cadence_actual_minutes > 0:
+            cadence_drift_minutes = max(0.0, cadence_actual_minutes - float(cadence_floor_minutes))
+        cadence_due_lateness_minutes = 0.0
+        if cadence_floor_minutes > 0 and due_at_dt:
+            cadence_due_lateness_minutes = max(0.0, (finished - due_at_dt).total_seconds() / 60.0)
+        cadence_drift_breached = bool(cadence_allowed_drift_minutes > 0 and cadence_drift_minutes > float(cadence_allowed_drift_minutes))
+        if cadence_drift_breached and selected_kind in {"heartbeat_check", "internal_voice_tick"}:
+            strong_signals = dedupe_strings(strong_signals + ["cadence_floor_drift"])
+            summary = f"{summary}; cadence floor drift {cadence_drift_minutes:.1f}m > {cadence_allowed_drift_minutes}m" if summary else f"cadence floor drift {cadence_drift_minutes:.1f}m > {cadence_allowed_drift_minutes}m"
+
         rate_limit_detected = "rate_limited" in strong_signals
         if rate_limit_detected:
             rate_event_at = rate_limit_event_at_from_result(result_payload, finished_iso)
@@ -3071,6 +3112,15 @@ def run_tick_once(
                 summary = f"{summary}; {failure_summary}" if summary else failure_summary
                 run_status = "FAIL"
                 mutation_request = None
+
+        result_payload["cadence"] = {
+            "floorMinutes": cadence_floor_minutes,
+            "allowedDriftMinutes": cadence_allowed_drift_minutes,
+            "actualMinutes": round(cadence_actual_minutes, 3),
+            "driftMinutes": round(cadence_drift_minutes, 3),
+            "dueLatenessMinutes": round(cadence_due_lateness_minutes, 3),
+            "driftBreached": cadence_drift_breached,
+        }
 
         signature_payload = dict(result_payload)
         signature_payload.pop("sessionKey", None)
@@ -3291,6 +3341,10 @@ def run_tick_once(
                 "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
                 "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
                 "nextOverallDueAt": next_overall_due,
+                "cadenceFloorMinutes": cadence_floor_minutes,
+                "cadenceDriftMinutes": round(cadence_drift_minutes, 3),
+                "cadenceDueLatenessMinutes": round(cadence_due_lateness_minutes, 3),
+                "cadenceDriftBreached": cadence_drift_breached,
             },
             "constitution": {
                 "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
