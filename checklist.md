@@ -54,12 +54,12 @@ Acceptance:
 
 ### B10 — 72h Unattended Body-Only Stability Window
 - [x] Run a bounded unattended body-only window.
-- [ ] Verify no unsafe mutation attempts, no verifier bypass, no lane contamination.
-- [ ] Collect before/after latency + cadence + coverage evidence.
+- [x] Verify no unsafe mutation attempts, no verifier bypass, no lane contamination.
+- [x] Collect before/after latency + cadence + coverage evidence.
 
 Acceptance:
-- [ ] Hardening/continuity/integrity PASS across window.
-- [ ] Evidence note + report artifacts committed.
+- [x] Hardening/continuity/integrity PASS across window.
+- [x] Evidence note + report artifacts committed.
 
 ### B11 — Closeout Comparison (Now vs Improved)
 - [ ] Publish concise comparison report: baseline vs post-checklist behavior.
