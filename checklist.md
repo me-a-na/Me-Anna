@@ -62,11 +62,11 @@ Acceptance:
 - [x] Evidence note + report artifacts committed.
 
 ### B11 — Closeout Comparison (Now vs Improved)
-- [ ] Publish concise comparison report: baseline vs post-checklist behavior.
-- [ ] Include practical user-facing expectation for multi-day absence.
+- [x] Publish concise comparison report: baseline vs post-checklist behavior.
+- [x] Include practical user-facing expectation for multi-day absence.
 
 Acceptance:
-- [ ] Report committed in `brain/scratch/openclaw/body/` and promoted if durable.
+- [x] Report committed in `brain/scratch/openclaw/body/` and promoted if durable.
 
 ## Validation Pack (mandatory for body code changes)
 
