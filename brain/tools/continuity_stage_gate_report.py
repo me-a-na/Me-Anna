@@ -182,9 +182,12 @@ def main() -> int:
 
         if compared:
             compared_count += 1
-            overlaps.append(as_float(actions.get("continuitySqliteShadowOverlap"), 0.0))
-            drifts.append(as_int(actions.get("continuitySqliteShadowRunCountDrift"), 0))
-            missing_values.append(as_int(actions.get("continuitySqliteShadowMissingCriticalCount"), 0))
+            # Active/canary quality gates should be based on canary sqlite reads.
+            # json_fallback rows are tracked separately via mode/fallback counters.
+            if mode != "json_fallback":
+                overlaps.append(as_float(actions.get("continuitySqliteShadowOverlap"), 0.0))
+                drifts.append(as_int(actions.get("continuitySqliteShadowRunCountDrift"), 0))
+                missing_values.append(as_int(actions.get("continuitySqliteShadowMissingCriticalCount"), 0))
 
         coverage_gaps.append(as_int(actions.get("errorToolResultPersistedFailureCoverageGap"), 0))
 

@@ -251,6 +251,12 @@ def to_iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+def delta_ms(start: datetime | None, end: datetime | None) -> int:
+    if not start or not end:
+        return 0
+    return max(0, int((end - start).total_seconds() * 1000))
+
+
 def parse_iso(value: str | None) -> datetime | None:
     if not value:
         return None
@@ -2846,6 +2852,10 @@ def run_tick_once(
 
     started = now_utc()
     started_iso = to_iso(started)
+    wake_at = started
+    plan_selected_at: datetime | None = None
+    tool_finished_at: datetime | None = None
+    persist_finished_at: datetime | None = None
     body_session_key = sanitize_session_key(
         f"{BODY_SESSION_PREFIX}{started.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
     )
@@ -2920,9 +2930,21 @@ def run_tick_once(
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
                     "clampReasons": list(constitution_state.get("clampReasons") or []),
                 },
+                "latency": {
+                    "wakeAt": started_iso,
+                    "planSelectAt": "",
+                    "toolFinishAt": "",
+                    "persistFinishAt": started_iso,
+                    "nextWakeScheduledAt": next_due,
+                    "wakeToPlanSelectMs": 0,
+                    "planSelectToToolFinishMs": 0,
+                    "toolFinishToPersistFinishMs": 0,
+                    "wakeToPersistFinishMs": 0,
+                },
             }
             return finalize_output_payload(payload), 0
 
+        plan_selected_at = now_utc()
         allowed, budget_reason, budget_cooldown = budget_gate(budget_state, selected, started)
         if not allowed:
             if schedule_plan(
@@ -2960,10 +2982,22 @@ def run_tick_once(
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
                     "clampReasons": list(constitution_state.get("clampReasons") or []),
                 },
+                "latency": {
+                    "wakeAt": started_iso,
+                    "planSelectAt": to_iso(plan_selected_at) if plan_selected_at else "",
+                    "toolFinishAt": "",
+                    "persistFinishAt": started_iso,
+                    "nextWakeScheduledAt": next_due,
+                    "wakeToPlanSelectMs": delta_ms(wake_at, plan_selected_at),
+                    "planSelectToToolFinishMs": 0,
+                    "toolFinishToPersistFinishMs": 0,
+                    "wakeToPersistFinishMs": delta_ms(wake_at, started),
+                },
             }
             return finalize_output_payload(payload), 0
 
         result = execute_plan(selected, workspace, db_path, soak_state, transition_signals, constitution)
+        tool_finished_at = now_utc()
         run_status = str(result.get("status") or "FAIL").upper()
         summary = str(result.get("summary") or "")
         result_payload = dict(result.get("result") or {})
@@ -3218,6 +3252,7 @@ def run_tick_once(
             save_body_state(cur, "body/rate_limit", rate_limit_state, finished_iso)
             save_body_state(cur, "body/constitution_state", constitution_state, finished_iso)
 
+        persist_finished_at = now_utc()
         next_overall_due = next_due_time(cur)
         payload = {
             "status": "PASS" if run_status in {"PASS", "WARN"} else "FAIL",
@@ -3260,6 +3295,17 @@ def run_tick_once(
             "constitution": {
                 "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
                 "clampReasons": list(constitution_state.get("clampReasons") or []),
+            },
+            "latency": {
+                "wakeAt": started_iso,
+                "planSelectAt": to_iso(plan_selected_at) if plan_selected_at else "",
+                "toolFinishAt": to_iso(tool_finished_at) if tool_finished_at else "",
+                "persistFinishAt": to_iso(persist_finished_at) if persist_finished_at else "",
+                "nextWakeScheduledAt": next_due if next_due else next_overall_due,
+                "wakeToPlanSelectMs": delta_ms(wake_at, plan_selected_at),
+                "planSelectToToolFinishMs": delta_ms(plan_selected_at, tool_finished_at),
+                "toolFinishToPersistFinishMs": delta_ms(tool_finished_at, persist_finished_at),
+                "wakeToPersistFinishMs": delta_ms(wake_at, persist_finished_at),
             },
         }
         code = 0 if payload["status"] == "PASS" else 1
@@ -3326,10 +3372,17 @@ def main() -> int:
             forced_plan_id=args.plan_id,
             dry_run=bool(args.dry_run),
         )
+        sleep_seconds = decide_sleep_seconds(payload, args)
+        next_wake_local = now_utc() + timedelta(seconds=sleep_seconds)
+        latency = dict(payload.get("latency") or {})
+        if not latency.get("nextWakeScheduledAt"):
+            latency["nextWakeScheduledAt"] = to_iso(next_wake_local)
+        latency["sleepSeconds"] = int(sleep_seconds)
+        payload["latency"] = latency
         print(json.dumps(payload, ensure_ascii=True), flush=True)
         if code >= 2:
             return code
-        time.sleep(decide_sleep_seconds(payload, args))
+        time.sleep(sleep_seconds)
 
 
 if __name__ == "__main__":
