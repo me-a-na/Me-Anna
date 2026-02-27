@@ -138,7 +138,7 @@
 - [x] S4: Final SQLite readiness evidence pack PASS (`sqlite_integrity_check`, `sqlite_structural_matrix`, `sqlite_continuity_matrix`, `policy_tuner_eval_suite`, `phase9_promotion_readiness`) (`brain/scratch/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md`).
 - [x] Operator decision recorded: proceed with Phase-B SQLite authority cutover (2026-02-27).
 - [x] Phase-B implementation landed in plugin (`sqliteStateAuthority` + mirror/fallback controls + schema/ui hints + drill session guard) (`brain/scratch/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md`).
-- [ ] Phase-B activation on running fastlane gateway (restart handoff apply + post-restart validation pack).
+- [x] Phase-B activation on running fastlane gateway (restart handoff apply + post-restart validation pack) (`brain/scratch/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md`).
 - [ ] Optional later: disable JSON mirror writes after burn-in window and explicit confirmation.
 
 ## Post-v1 Expansion (Deferred)

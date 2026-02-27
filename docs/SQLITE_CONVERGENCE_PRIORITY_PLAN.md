@@ -12,7 +12,7 @@ Prioritize SQLite convergence work before new MCP rollout so core memory/body se
 - Dual-write to SQLite is active (`brain/_state/brain.db`) with non-blocking fallback.
 - Structural + continuity SQLite read paths are active with guardrails.
 - Phase-B operator approval to proceed with SQLite authority cutover is granted (2026-02-27).
-- Runtime activation of Phase-B authority still requires restart handoff + post-restart validation.
+- Phase-B authority activation completed in runtime (`sqliteStateAuthority=sqlite`) with post-restart validation PASS.
 
 ## Priority Execution Order (SQLite-first)
 
@@ -53,6 +53,7 @@ Prioritize SQLite convergence work before new MCP rollout so core memory/body se
   - `sqliteStateWriteFallbackToJsonOnError = true`
 - Restart/reload gateway via handoff (`docs/GATEWAY_SELF_RESTART_HANDOFF.md`) so runtime adopts authority mode.
 - Re-run validation pack + sovereignty drill after restart.
+- Status: completed with PASS evidence (`brain/scratch/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md`).
 - Keep JSON mirror writes enabled through burn-in window; disable only by explicit follow-up decision.
 
 ## Required Gate Pack (each rollout stage)
