@@ -22,17 +22,20 @@ Prioritize SQLite convergence work before new MCP rollout so core memory/body se
 - Record baseline note under `brain/scratch/openclaw/sqlite/`.
 
 ### S1 — Continuity canary small-percent rollout
-- Enable continuity SQLite read canary at low percentage (10% target).
+- Set continuity SQLite read canary to low percentage (10% target) in profile config.
+- Restart/reload gateway so runtime adopts the updated canary percent.
 - Run bounded validation window.
 - Require all S1 gates PASS before progression.
 
 ### S2 — Continuity canary mid rollout
 - Increase continuity canary to 50% only if S1 PASS is clean.
+- Restart/reload gateway to apply the stage value.
 - Repeat same validation pack.
 - Roll back immediately on any gate breach.
 
 ### S3 — Continuity canary full guarded rollout
 - Move to 100% continuity canary only after S2 PASS.
+- Restart/reload gateway to apply full rollout.
 - Run forced fallback drill and clean recovery verification.
 
 ### S4 — Promotion decision gate
