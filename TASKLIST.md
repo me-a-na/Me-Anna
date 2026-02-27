@@ -132,4 +132,5 @@
 - [x] Draft council-layer execution plan + acceptance gates documented (`docs/POST_V1_EXPANSION_PLAN.md`).
 - [x] C1 contract/schema drafted for neutral transcript bus (`docs/COUNCIL_TRANSCRIPT_SCHEMA.md`).
 - [x] Optional council layer (`jarvis` <-> `me-anna`) over neutral transcript bus.
-- [ ] MCP enablement after v1 stability and safety verification.
+- [x] MCP design review + initial allowlist scope documented (`docs/MCP_ENABLEMENT_SCOPE.md`).
+- [ ] MCP staged enablement after v1 stability and safety verification.
