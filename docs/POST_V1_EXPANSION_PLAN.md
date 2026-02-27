@@ -1,4 +1,4 @@
-# Post-v1 Expansion Plan (Council Layer + MCP)
+# Post-v1 Expansion Plan (Phase-C Autonomy + MCP)
 
 Last updated: 2026-02-27 (Europe/Bucharest)
 
@@ -8,18 +8,19 @@ Close the remaining Post-v1 expansion items in a strict, evidence-first sequence
 
 ## Remaining Items
 
-1. SQLite convergence staged progression (continuity canary S1->S4) with JSON-canonical guardrails.
-2. MCP enablement after SQLite-priority convergence checklist PASS and v1 stability/safety verification.
+1. Phase-C autonomy contract execution (`docs/PHASE_C_AUTONOMY_CONTRACT.md`) with bounded safety envelope.
+2. MCP enablement after Phase-C baseline/validation checkpoints and v1 safety invariants remain green.
 
 ## Execution Order (Locked)
 
 1. Council layer design + bounded implementation. *(completed)*
 2. Council layer validation and rollback drill. *(completed)*
-3. SQLite-first convergence plan execution (`docs/SQLITE_CONVERGENCE_PRIORITY_PLAN.md`).
-4. MCP enablement design review and allowlist scope. *(already drafted; keep frozen until step 3 PASS)*
-5. MCP staged enablement with validation pack.
+3. SQLite-first convergence + Phase-B authority activation (`docs/SQLITE_CONVERGENCE_PRIORITY_PLAN.md`). *(completed)*
+4. Phase-C autonomy contract execution (`docs/PHASE_C_AUTONOMY_CONTRACT.md`). *(active)*
+5. MCP enablement design review and allowlist scope. *(already drafted; keep frozen until step 4 checkpoints PASS)*
+6. MCP staged enablement with validation pack.
 
-MCP work does **not** start before council layer reaches PASS **and** SQLite-priority checklist reaches PASS (unless explicit operator override is recorded).
+MCP work does **not** start before council layer reaches PASS, SQLite/Phase-B checkpoints stay green, and Phase-C checkpoint gates are satisfied (unless explicit operator override is recorded).
 
 ## Council Layer - Slice Plan
 

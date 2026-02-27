@@ -150,3 +150,11 @@
 - [x] Optional council layer (`jarvis` <-> `me-anna`) over neutral transcript bus.
 - [x] MCP design review + initial allowlist scope documented (`docs/MCP_ENABLEMENT_SCOPE.md`).
 - [ ] MCP staged enablement after SQLite-priority convergence checklist PASS and v1 stability/safety verification.
+
+## Phase-C Autonomy Contract (Active)
+
+- [x] Draft autonomy contract (`docs/PHASE_C_AUTONOMY_CONTRACT.md`).
+- [ ] C0 baseline: record awareness/fallback/wake latency baseline note.
+- [ ] C1: run strong-signal wake drills and capture PASS evidence.
+- [ ] C2: validate bounded autonomous change envelope + rollback drills.
+- [ ] C3: run bounded unattended validation window with concise digest.
