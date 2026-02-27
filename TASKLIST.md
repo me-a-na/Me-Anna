@@ -156,5 +156,5 @@
 - [x] Draft autonomy contract (`docs/PHASE_C_AUTONOMY_CONTRACT.md`).
 - [x] C0 baseline: record awareness/fallback/wake latency baseline note (`brain/scratch/openclaw/autonomy/phase-c-c0-baseline-2026-02-27.md`).
 - [x] C1: run strong-signal wake drills and capture PASS evidence (`brain/scratch/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md`).
-- [ ] C2: validate bounded autonomous change envelope + rollback drills.
+- [x] C2: validate bounded autonomous change envelope + rollback drills (`brain/scratch/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md`).
 - [ ] C3: run bounded unattended validation window with concise digest.

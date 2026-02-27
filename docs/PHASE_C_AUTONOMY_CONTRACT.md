@@ -68,6 +68,8 @@ Acceptance:
 - Mutation proof verifier PASS on all queued mutations.
 - Rollback drills PASS.
 
+Status (2026-02-27): C2 evidence captured in `brain/scratch/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md` (verifier + rollback drills PASS).
+
 ### C3 — Unattended validation window
 
 - Run a bounded unattended window with:
