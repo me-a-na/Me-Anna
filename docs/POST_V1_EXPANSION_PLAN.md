@@ -49,6 +49,7 @@ Acceptance:
 - Run controlled council exchange drills.
 - Verify no contamination in `brain/_state/*` across lanes.
 - Execute rollback drill to previous known-good behavior.
+- Progress (2026-02-27): preflight roundtrip drill PASS via `brain/tools/council_roundtrip_dryrun.py` (proposal + ack accepted in dry-run, correlation preserved, audit artifacts written).
 
 Acceptance:
 - Validation report in `brain/_state/reports` with PASS.
