@@ -1,10 +1,10 @@
-# Live Supervisor Latest Snapshot
+﻿# Live Supervisor Latest Snapshot
 
-- Timestamp: 2026-02-28 01:04:30 +02:00
+- Timestamp: 2026-02-28 01:25:00 +02:00
 - Objective: BODY-only autonomous supervisor maintenance
 - Loop: lock pid 159448 is alive.
-- Health: latest body-loop .err file remains empty; cadence healthy (~10s bounded_adaptive idle ticks).
-- Stability window: active, ending at 2026-02-28T01:06:17.4889703Z.
-- Current watch item: API budget pause still active (next retry at 2026-02-28T02:16:53+02:00). Sensing urgency is high from stale surfaces during pause, with no crash/safety-floor regression.
+- Health: latest body-loop .err file remains empty; cadence healthy (bounded_adaptive idle mode, 60s sleep cap).
+- Stability window: active marker file still present, but end time already passed at 2026-02-28T01:06:17.4889703Z.
+- Current watch item: API budget pause remains active (next retry around 2026-02-28T03:17:22+02:00). Latest sensing fusion is low urgency with no stale surfaces.
 - Changes this run: none (monitor-only).
-- Next action: continue monitor-only past window end and retry boundary; apply at most one rollback-first verifier-required fix only if a persistent post-retry regression appears.
+- Next action: continue monitor-only; apply at most one rollback-first verifier-required fix only if a persistent post-retry regression appears.
