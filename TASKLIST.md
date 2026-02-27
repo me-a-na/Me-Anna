@@ -157,4 +157,4 @@
 - [x] C0 baseline: record awareness/fallback/wake latency baseline note (`brain/scratch/openclaw/autonomy/phase-c-c0-baseline-2026-02-27.md`).
 - [x] C1: run strong-signal wake drills and capture PASS evidence (`brain/scratch/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md`).
 - [x] C2: validate bounded autonomous change envelope + rollback drills (`brain/scratch/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md`).
-- [ ] C3: run bounded unattended validation window with concise digest.
+- [ ] C3: run bounded unattended validation window with concise digest (active 6h window started: `brain/scratch/openclaw/autonomy/phase-c-c3-window-start-2026-02-27.md`; closeout cron job `5ccadc3a-e433-46d3-9fb0-deafd001327d`).
