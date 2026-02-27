@@ -124,6 +124,18 @@ If any denylisted material is detected, the message must be rejected as `kind=er
 }
 ```
 
+## Contract Validation Helper
+
+Use the local checker to validate envelope structure + denylist guard:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\council_transcript_contract_check.py" "<path-to-transcript.json>"
+```
+
+Expected behavior:
+- valid transcript => `PASS` (exit 0)
+- denylist violation or schema mismatch => `FAIL` with explicit reason (exit 1)
+
 ## C1 Acceptance Checklist
 
 - [x] Neutral envelope schema documented.

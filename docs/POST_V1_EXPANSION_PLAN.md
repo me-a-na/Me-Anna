@@ -36,6 +36,7 @@ Acceptance:
 - Implement bounded transport in `brain/tools/` with explicit lane targeting.
 - Add guard to block non-allowlisted payload classes.
 - Add dry-run mode and audit log output.
+- Progress (2026-02-27): contract guard helper added: `brain/tools/council_transcript_contract_check.py`.
 
 Acceptance:
 - Dry-run roundtrip succeeds between lanes (no side effects).
