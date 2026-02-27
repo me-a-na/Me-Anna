@@ -1,12 +1,10 @@
 # Live Supervisor Latest Snapshot
 
-- Timestamp: 2026-02-27 23:44:54 +02:00
+- Timestamp: 2026-02-28 00:04:59 +02:00
 - Objective: BODY-only autonomous supervisor maintenance
-- Status: ok
-- Loop: lock pid 159448 alive; no lock churn
-- Errors: latest .err file body-loop-2026-02-27_091338.err is still empty
-- Stability window: active (ends 2026-02-28T01:06:17.4889703Z)
-- Cadence: supervisor polling cadence stable (no drift observed)
-- Changes this run: none
-- Validations: monitor-only (no code changes)
-- Next action: continue monitor-only through window end; intervene only on true persistent regression
+- Loop: lock pid 159448 is alive.
+- Health: latest .err remains empty; cadence steady (bounded_adaptive ~10s idle ticks).
+- Stability window: active (ends 2026-02-28T01:06:17.4889703Z).
+- Current watch item: sensing fusion urgency is high because runtime/soak/integrity are stale while API budget pause is active (next retry 2026-02-28T01:17:01+02:00).
+- Changes this run: none (monitor-only).
+- Next action: keep monitor-only mode; apply at most one rollback-first verifier-required fix only if a real post-retry regression persists.
