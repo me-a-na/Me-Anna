@@ -226,3 +226,26 @@ Plan verifier requirements:
 - `brain/merge.md`
 
 Keep these updated whenever commands, thresholds, ports, or policy change.
+
+## 15) Gated Learning A->Z (Continuous)
+
+Full pipeline command:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_pipeline.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --max-runs 300 --min-traces 6 --min-samples 6 --promote-if-pass --reason "manual-a2z"
+```
+
+Evidence/report outputs:
+- `brain/_state/learning/**`
+- `brain/_state/reports/learning-*.json`
+- `brain/scratch/openclaw/learning/learning-pipeline-run-YYYY-MM-DD.md`
+
+Rollback command:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_rollback.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --rollback-to baseline-control --reason "manual-rollback"
+```
+
+Scheduled automation:
+- Cron job `26150716-09ee-4528-af29-c57512430b74` (`learning-a2z-gated-pipeline`, every 6h, isolated, delivery none)
+- Runlog: `brain/_state/body/learning-a2z-runlog.jsonl`

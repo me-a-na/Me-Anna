@@ -158,3 +158,13 @@
 - [x] C1: run strong-signal wake drills and capture PASS evidence (`brain/scratch/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md`).
 - [x] C2: validate bounded autonomous change envelope + rollback drills (`brain/scratch/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md`).
 - [ ] C3: run bounded unattended validation window with concise digest (active 6h window started: `brain/scratch/openclaw/autonomy/phase-c-c3-window-start-2026-02-27.md`; closeout cron job `5ccadc3a-e433-46d3-9fb0-deafd001327d`).
+
+## Gated Online Skill Learning A->Z (Active)
+
+- [x] Implement trace capture layer (`brain/tools/learning_trace_capture.py`).
+- [x] Implement candidate synthesizer + scratch candidate output (`brain/tools/learning_candidate_synth.py`).
+- [x] Implement evaluator reports (`brain/tools/learning_evaluator.py`).
+- [x] Implement hard gatekeeper (`brain/tools/learning_gatekeeper.py`).
+- [x] Implement promotion registry + one-command rollback (`brain/tools/learning_promote.py`, `brain/tools/learning_rollback.py`).
+- [x] Implement full A->Z orchestrator (`brain/tools/learning_pipeline.py`) and digest/report outputs.
+- [x] Add continuous scheduled A->Z run (`learning-a2z-gated-pipeline`, cron `26150716-09ee-4528-af29-c57512430b74`).
