@@ -1783,11 +1783,29 @@ def build_surface_freshness_metrics(
     return freshness
 
 
+def default_sensing_fusion_state() -> dict[str, Any]:
+    return {
+        "lastHealthScore": 0,
+        "lastUrgency": "",
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_sensing_fusion_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_sensing_fusion_state()
+    out.update(raw or {})
+    out["lastHealthScore"] = max(0, min(100, safe_int(out.get("lastHealthScore"), 0)))
+    out["lastUrgency"] = str(out.get("lastUrgency") or "").strip().lower()
+    out["lastUpdatedAt"] = str(out.get("lastUpdatedAt") or "") if parse_iso(str(out.get("lastUpdatedAt") or "")) else ""
+    return out
+
+
 def build_sensing_fusion_snapshot(
     sensing_coverage_state: dict[str, Any],
     freshness_snapshot: dict[str, Any],
     *,
     strong_signals: list[str] | None = None,
+    previous_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     surfaces = ("runtime", "soak", "integrity")
     stale_surfaces = [surface for surface in surfaces if bool((freshness_snapshot.get(surface) or {}).get("stale"))]
@@ -1804,23 +1822,48 @@ def build_sensing_fusion_snapshot(
     coverage_imbalance = max(0, max_coverage - min_coverage)
     coverage_skewed = coverage_window_total > 0 and coverage_imbalance >= 3
 
+    coverage_share_by_surface: dict[str, float] = {}
+    for surface in surfaces:
+        count = max(0, safe_int(coverage_window_by_surface.get(surface), 0))
+        share = (float(count) / float(coverage_window_total)) if coverage_window_total > 0 else 0.0
+        coverage_share_by_surface[surface] = round(share, 4)
+    starvation_surfaces = [
+        surface
+        for surface in surfaces
+        if coverage_window_total >= len(surfaces) and safe_float(coverage_share_by_surface.get(surface), 0.0) < 0.2
+    ]
+    dominant_surface = max(coverage_window_by_surface.items(), key=lambda item: item[1])[0] if coverage_window_by_surface else ""
+
     health_score = 100
     health_score -= min(60, len(stale_surfaces) * 20)
     health_score -= min(30, len(anomalous_surfaces) * 10)
     health_score -= min(10, signal_count)
     if coverage_skewed:
         health_score -= min(10, coverage_imbalance)
+    if starvation_surfaces:
+        health_score -= min(6, len(starvation_surfaces) * 2)
     health_score = max(0, min(100, health_score))
 
     urgency = "high" if health_score <= 55 else "medium" if health_score <= 80 else "low"
     wake_bias_required = bool(stale_surfaces or anomalous_surfaces)
 
+    prev = normalize_sensing_fusion_state(previous_state or {})
+    health_delta = health_score - safe_int(prev.get("lastHealthScore"), health_score)
+    urgency_rank = {"low": 0, "medium": 1, "high": 2}
+    urgency_escalated = urgency_rank.get(urgency, 0) > urgency_rank.get(str(prev.get("lastUrgency") or ""), 0)
+
     return {
         "healthScore": health_score,
+        "healthDelta": health_delta,
+        "healthImproving": health_delta > 0,
+        "urgencyEscalated": urgency_escalated,
         "coverageWindowTotal": coverage_window_total,
         "coverageWindowBySurface": coverage_window_by_surface,
+        "coverageShareBySurface": coverage_share_by_surface,
         "coverageImbalance": coverage_imbalance,
         "coverageSkewed": coverage_skewed,
+        "starvationSurfaces": starvation_surfaces,
+        "dominantSurface": dominant_surface,
         "staleSurfaces": stale_surfaces,
         "anomalousSurfaces": anomalous_surfaces,
         "signalCount": signal_count,
@@ -3285,6 +3328,9 @@ def run_tick_once(
         sensing_freshness_state = normalize_sensing_freshness_state(
             load_body_state(cur, "body/sensing_freshness", default_sensing_freshness_state())
         )
+        sensing_fusion_state = normalize_sensing_fusion_state(
+            load_body_state(cur, "body/sensing_fusion", default_sensing_fusion_state())
+        )
 
         soak_snapshot, _ = collect_soak_snapshot(workspace)
         soak_state, transition_signals = sync_soak_state(soak_state, soak_snapshot, started_iso)
@@ -3652,7 +3698,13 @@ def run_tick_once(
             sensing_coverage_state,
             freshness_snapshot,
             strong_signals=strong_signals,
+            previous_state=sensing_fusion_state,
         )
+        sensing_fusion_state = {
+            "lastHealthScore": safe_int(sensing_fusion_snapshot.get("healthScore"), 0),
+            "lastUrgency": str(sensing_fusion_snapshot.get("urgency") or "").strip().lower(),
+            "lastUpdatedAt": finished_iso,
+        }
         fusion_urgency = str(sensing_fusion_snapshot.get("urgency") or "").strip().lower()
         wake_priority_hint = (
             "elevated"
@@ -3665,6 +3717,11 @@ def run_tick_once(
 
         signature_payload = dict(result_payload)
         signature_payload.pop("sessionKey", None)
+        # Keep novelty/backoff based on semantic plan outcomes, not per-run telemetry churn.
+        signature_payload.pop("cadence", None)
+        signature_payload.pop("sensingCoverage", None)
+        signature_payload.pop("surfaceFreshness", None)
+        signature_payload.pop("sensingFusion", None)
         signature = evidence_signature(signature_payload, evidence_rows)
         novelty_state, backoff_multiplier = update_novelty_state(
             novelty_state,
@@ -3843,6 +3900,7 @@ def run_tick_once(
             save_body_state(cur, "body/rate_limit", rate_limit_state, finished_iso)
             save_body_state(cur, "body/sensing_coverage", sensing_coverage_state, finished_iso)
             save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, finished_iso)
+            save_body_state(cur, "body/sensing_fusion", sensing_fusion_state, finished_iso)
             save_body_state(cur, "body/constitution_state", constitution_state, finished_iso)
 
         persist_finished_at = now_utc()
