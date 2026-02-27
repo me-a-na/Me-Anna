@@ -1874,7 +1874,13 @@ def build_sensing_fusion_snapshot(
 
 def derive_wake_priority_hint(sensing_fusion_snapshot: dict[str, Any], strong_signals: list[str] | None = None) -> str:
     fusion_urgency = str(sensing_fusion_snapshot.get("urgency") or "").strip().lower()
-    if bool(sensing_fusion_snapshot.get("wakeBiasRequired")) or bool(strong_signals) or fusion_urgency == "high":
+    coverage_skewed = bool(sensing_fusion_snapshot.get("coverageSkewed"))
+    if (
+        bool(sensing_fusion_snapshot.get("wakeBiasRequired"))
+        or bool(strong_signals)
+        or fusion_urgency == "high"
+        or coverage_skewed
+    ):
         return "elevated"
     return "normal"
 
