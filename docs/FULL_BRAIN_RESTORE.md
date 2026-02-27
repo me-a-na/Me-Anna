@@ -80,15 +80,18 @@ For reproducibility without secret leakage:
 3. Store safe restore snapshots under a dedicated tracked folder when needed (`brain/restore_snapshots/`) or local-only path (`_tmp/...`) for test snapshots.
 4. Use secret-inclusive snapshots only for local offline backup, not remote push.
 
-## Scheduled safe snapshots
+## Scheduled full snapshots (current runtime)
 
-A safe no-spam cron job is installed:
+A no-spam cron job is installed and currently configured to include secrets/profiles:
 
 - id: `326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb`
-- name: `full-brain-snapshot-safe`
+- name: `full-brain-snapshot-full`
 - cadence: every 30 minutes
 - trigger mode: assistant-activity based (no-op when no new assistant replies)
+- includes: `--include-secrets`
 - runlog: `brain/_state/body/full-brain-snapshot-runlog.jsonl`
+
+> Operational caution: snapshot artifacts may contain credentials/tokens when this mode is active.
 
 ## What this does not guarantee
 
