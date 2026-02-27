@@ -1672,6 +1672,39 @@ def build_surface_freshness_metrics(
     return freshness
 
 
+def build_sensing_fusion_snapshot(
+    sensing_coverage_state: dict[str, Any],
+    freshness_snapshot: dict[str, Any],
+    *,
+    strong_signals: list[str] | None = None,
+) -> dict[str, Any]:
+    surfaces = ("runtime", "soak", "integrity")
+    stale_surfaces = [surface for surface in surfaces if bool((freshness_snapshot.get(surface) or {}).get("stale"))]
+    anomalous_surfaces = [surface for surface in surfaces if bool((freshness_snapshot.get(surface) or {}).get("anomalous"))]
+
+    coverage_window_total = sum(safe_int(sensing_coverage_state.get(f"{surface}CountWindow"), 0) for surface in surfaces)
+    signal_count = len(dedupe_strings(list(strong_signals or [])))
+
+    health_score = 100
+    health_score -= min(60, len(stale_surfaces) * 20)
+    health_score -= min(30, len(anomalous_surfaces) * 10)
+    health_score -= min(10, signal_count)
+    health_score = max(0, min(100, health_score))
+
+    urgency = "high" if health_score <= 55 else "medium" if health_score <= 80 else "low"
+    wake_bias_required = bool(stale_surfaces or anomalous_surfaces)
+
+    return {
+        "healthScore": health_score,
+        "coverageWindowTotal": coverage_window_total,
+        "staleSurfaces": stale_surfaces,
+        "anomalousSurfaces": anomalous_surfaces,
+        "signalCount": signal_count,
+        "urgency": urgency,
+        "wakeBiasRequired": wake_bias_required,
+    }
+
+
 def normalize_rate_limit_state(raw: dict[str, Any]) -> dict[str, Any]:
     out = default_rate_limit_state()
     out.update(raw or {})
@@ -3367,7 +3400,6 @@ def run_tick_once(
             at_iso=finished_iso,
         )
         freshness_snapshot = freshness_view(sensing_freshness_state, finished_iso)
-        wake_priority_hint = "elevated" if bool(freshness_snapshot.get("anyStale")) or bool(strong_signals) else "normal"
 
         result_payload["sensingCoverage"] = {
             "runtimeCountWindow": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
@@ -3382,7 +3414,15 @@ def run_tick_once(
             at_dt=finished,
             strong_signals=strong_signals,
         )
+        sensing_fusion_snapshot = build_sensing_fusion_snapshot(
+            sensing_coverage_state,
+            freshness_snapshot,
+            strong_signals=strong_signals,
+        )
+        wake_priority_hint = "elevated" if bool(sensing_fusion_snapshot.get("wakeBiasRequired")) or bool(strong_signals) else "normal"
+
         result_payload["surfaceFreshness"] = freshness_snapshot
+        result_payload["sensingFusion"] = sensing_fusion_snapshot
 
         signature_payload = dict(result_payload)
         signature_payload.pop("sessionKey", None)
@@ -3620,6 +3660,7 @@ def run_tick_once(
                     "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                 },
                 "surfaceFreshness": freshness_snapshot,
+                "sensingFusion": sensing_fusion_snapshot,
                 "wakePriorityHint": wake_priority_hint,
             },
             "constitution": {
