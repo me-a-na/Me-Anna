@@ -6,9 +6,7 @@ status: active
 scope: user
 tags: [preference, gateway, restart, safety]
 created_at: 2026-02-17T22:13:31Z
-updated_at: 2026-02-18T16:32:00Z
-ttl_days: 30
-promote_hint: true
+updated_at: 2026-02-26T22:50:26.275Z
 confidence: 0.97
 sources: [user]
 ---

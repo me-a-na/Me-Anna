@@ -1,6 +1,6 @@
 param(
-  [double]$DurationHours = 4,
-  [int]$CadenceSeconds = 120,
+  [double]$DurationHours = 2,
+  [int]$CadenceSeconds = 60,
   [int]$ProcessTimeoutSeconds = 35,
   [string]$Workspace = "C:\OpenClaw Brain FastLane\workspace",
   [string]$OpenclawCmd = "openclaw.cmd",

@@ -6,9 +6,7 @@ status: active
 scope: user
 tags: [preference, desktop, automation, verification]
 created_at: 2026-02-17T18:42:30Z
-updated_at: 2026-02-17T18:42:30Z
-ttl_days: 30
-promote_hint: true
+updated_at: 2026-02-26T21:06:14.897Z
 confidence: 0.92
 sources: [user]
 ---

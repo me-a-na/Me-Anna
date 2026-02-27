@@ -6,9 +6,7 @@ status: active
 scope: project
 tags: [openclaw, gateway, timeout, config]
 created_at: 2026-02-18T16:31:00Z
-updated_at: 2026-02-18T16:31:00Z
-ttl_days: 30
-promote_hint: true
+updated_at: 2026-02-26T22:50:26.288Z
 confidence: 0.93
 sources: [user, assistant]
 ---

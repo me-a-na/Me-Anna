@@ -55,6 +55,21 @@ DEFAULT_PLANS = (
         "payload": {"v": 1, "mode": "read_only"},
     },
     {
+        "plan_id": "internal_voice_tick",
+        "kind": "internal_voice_tick",
+        "recurrence": "hourly",
+        "priority": 125,
+        "status": "active",
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "minHeartbeatMinutes": 30,
+            "maxHeartbeatMinutes": 240,
+            "minGateMinutes": 30,
+            "maxGateMinutes": 240,
+        },
+    },
+    {
         "plan_id": "soak_window",
         "kind": "soak_window",
         "recurrence": "daily",
@@ -63,8 +78,8 @@ DEFAULT_PLANS = (
         "payload": {
             "v": 1,
             "mode": "read_only",
-            "durationHours": 4,
-            "cadenceSeconds": 120,
+            "durationHours": 2,
+            "cadenceSeconds": 60,
             "processTimeoutSeconds": 45,
             "latestStartMinutes": 360,
             "profile": "fastlane",
@@ -123,8 +138,15 @@ def upsert_plan(cur: sqlite3.Cursor, item: dict[str, Any], ts: str) -> bool:
     status = str(item["status"])
     payload_json = json.dumps(item.get("payload") or {}, ensure_ascii=True)
 
-    cur.execute("SELECT plan_id FROM future_plans WHERE plan_id = ?;", (plan_id,))
-    exists = cur.fetchone() is not None
+    cur.execute("SELECT plan_id, status FROM future_plans WHERE plan_id = ?;", (plan_id,))
+    row = cur.fetchone()
+    exists = row is not None
+    effective_status = status
+    if exists and plan_id == "soak_window":
+        current_status = str((row[1] if isinstance(row, tuple) else row["status"]) or "").strip().lower()
+        if current_status == "paused":
+            effective_status = "paused"
+
     if exists:
         cur.execute(
             """
@@ -132,7 +154,7 @@ def upsert_plan(cur: sqlite3.Cursor, item: dict[str, Any], ts: str) -> bool:
             SET kind = ?, recurrence = ?, priority = ?, payload_json = ?, status = ?, updated_at = ?
             WHERE plan_id = ?;
             """,
-            (kind, recurrence, priority, payload_json, status, ts, plan_id),
+            (kind, recurrence, priority, payload_json, effective_status, ts, plan_id),
         )
     else:
         cur.execute(
@@ -142,7 +164,7 @@ def upsert_plan(cur: sqlite3.Cursor, item: dict[str, Any], ts: str) -> bool:
                 cooldown_until, last_run_at, last_status, run_count, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, 0, ?, ?);
             """,
-            (plan_id, ts, recurrence, kind, priority, payload_json, status, ts, ts),
+            (plan_id, ts, recurrence, kind, priority, payload_json, effective_status, ts, ts),
         )
     return not exists
 

@@ -50,8 +50,8 @@ def write_json(path: Path, obj: dict) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run SQLite soak turns")
-    parser.add_argument("--duration-hours", type=float, default=4.0)
-    parser.add_argument("--cadence-seconds", type=int, default=120)
+    parser.add_argument("--duration-hours", type=float, default=2.0)
+    parser.add_argument("--cadence-seconds", type=int, default=60)
     parser.add_argument("--process-timeout-seconds", type=int, default=35)
     parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
     parser.add_argument("--openclaw-cmd", default="openclaw.cmd")

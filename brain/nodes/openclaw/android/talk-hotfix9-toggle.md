@@ -6,9 +6,7 @@ status: active
 scope: project
 tags: [openclaw, android, talk, toggle, hotfix]
 created_at: 2026-02-17T22:13:31Z
-updated_at: 2026-02-17T22:13:31Z
-ttl_days: 30
-promote_hint: true
+updated_at: 2026-02-26T22:04:30.515Z
 confidence: 0.95
 sources: [user, assistant]
 ---

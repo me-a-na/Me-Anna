@@ -91,6 +91,25 @@ Status files:
 - `C:\OpenClaw Brain FastLane\workspace\brain\_state\soak\sqlite-soak-latest.json`
 - `C:\OpenClaw Brain\workspace\brain\_state\soak\sqlite-soak-latest.json`
 
+Stale-status reconciliation (fastlane body):
+- If soak status is stuck at `state=running` with dead PID, run:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_tick_once.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --dry-run
+```
+
+- This reconciles status to `aborted` (`reconciledReason=stale_running_pid_dead`) and emits strong signal `soak_process_died` for wake/escalation.
+
+Temporary suspension (animation implementation window):
+- Abort any running soak process and set latest status to `aborted`.
+- Pause scheduler row:
+
+```powershell
+python -c "import sqlite3; db=r'C:\OpenClaw Brain FastLane\workspace\brain\_state\brain.db'; conn=sqlite3.connect(db, timeout=10); cur=conn.cursor(); cur.execute(\"UPDATE future_plans SET status='paused' WHERE plan_id='soak_window'\"); conn.commit(); conn.close()"
+```
+
+- Keep `soak_window` paused until explicit final integrated soak is requested.
+
 ## 8) Abnormal Stop Definition (Strict)
 
 Block declaration and switch to remediation if any condition is true in the declaration lane window:
@@ -141,6 +160,8 @@ Hard constraints:
 - one plan execution per tick
 - bounded plans per hour/day
 - exponential backoff on repeated no-signal loops
+- explicit rate-limit backoff state (`rate_limited` signal, streak+retry timestamps, soak-window deferral)
+- always-alive reseed path when queue empties (`heartbeat_check` + `internal_voice_tick`)
 - immutable safety floors
 
 Context separation:
@@ -149,9 +170,11 @@ Context separation:
 - body state must not pollute normal coding sessions
 
 Plan verifier requirements:
-- allowlisted plan kinds
+- allowlisted plan kinds (`heartbeat_check`, `integrity_check`, `gate_snapshot`, `internal_voice_tick`, `soak_window`, `post_soak_digest`, `curiosity_experiment`, `adopt_mutation`)
 - frequency caps
 - required evidence IDs for adoption-level changes
+- mutation queue persist only after proof verifier gate (rollback handle + linked evidence refs + hashed evidence)
+- plan-update self-mod writes pass verifier envelope (allowlisted plan IDs + bounded recurrence/status/priority + soak pause lock)
 - forbidden actions list enforced
 
 ## 12) Process Hygiene

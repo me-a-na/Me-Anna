@@ -131,13 +131,21 @@ def fetch_plan(db_path: pathlib.Path, plan_id: str) -> dict[str, Any] | None:
         conn.row_factory = sqlite3.Row
         cur = conn.cursor()
         cur.execute(
-            "SELECT plan_id, due_at, recurrence, kind, priority, status FROM future_plans WHERE plan_id = ? LIMIT 1;",
+            "SELECT plan_id, due_at, recurrence, kind, priority, status, payload_json, last_run_at, last_status, run_count, updated_at FROM future_plans WHERE plan_id = ? LIMIT 1;",
             (plan_id,),
         )
         row = cur.fetchone()
         if not row:
             return None
-        return dict(row)
+
+    out = dict(row)
+    raw_payload = str(out.get("payload_json") or "{}")
+    try:
+        parsed_payload = json.loads(raw_payload)
+    except Exception:
+        parsed_payload = {}
+    out["payload"] = parsed_payload if isinstance(parsed_payload, dict) else {}
+    return out
 
 
 def fetch_body_state(db_path: pathlib.Path, state_key: str) -> dict[str, Any]:
@@ -202,6 +210,77 @@ def fetch_mutation_queue_rows(db_path: pathlib.Path) -> list[dict[str, Any]]:
     return out
 
 
+def fetch_plan_run_row(db_path: pathlib.Path, run_id: str) -> dict[str, Any] | None:
+    if not str(run_id or "").strip():
+        return None
+
+    with sqlite3.connect(str(db_path), timeout=10) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT run_id, plan_id, started_at, finished_at, status, verifier_status, summary,
+                   result_json, evidence_refs_json, created_at
+            FROM plan_runs
+            WHERE run_id = ?
+            LIMIT 1;
+            """,
+            (str(run_id),),
+        )
+        row = cur.fetchone()
+
+    if not row:
+        return None
+
+    out = dict(row)
+    for key in ("result_json", "evidence_refs_json"):
+        raw = str(out.get(key) or "")
+        try:
+            parsed = json.loads(raw) if raw else ({} if key == "result_json" else [])
+        except Exception:
+            parsed = {} if key == "result_json" else []
+        out[key] = parsed
+    return out
+
+
+def fetch_evidence_rows_for_run(db_path: pathlib.Path, run_id: str) -> list[dict[str, Any]]:
+    if not str(run_id or "").strip():
+        return []
+
+    with sqlite3.connect(str(db_path), timeout=10) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT ref_id, run_id, ref_type, ref_path, ref_hash, observed_at, metadata_json
+            FROM evidence_refs
+            WHERE run_id = ?
+            ORDER BY observed_at ASC;
+            """,
+            (str(run_id),),
+        )
+        rows = cur.fetchall() or []
+
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        raw_meta = str(item.get("metadata_json") or "")
+        try:
+            item["metadata_json"] = json.loads(raw_meta) if raw_meta else {}
+        except Exception:
+            item["metadata_json"] = {}
+        out.append(item)
+    return out
+
+
+def fetch_body_state_keys(db_path: pathlib.Path) -> list[str]:
+    with sqlite3.connect(str(db_path), timeout=10) as conn:
+        cur = conn.cursor()
+        cur.execute("SELECT state_key FROM body_state ORDER BY state_key ASC;")
+        rows = cur.fetchall() or []
+    return [str((row[0] if isinstance(row, tuple) else row["state_key"]) or "") for row in rows]
+
+
 def run_tick(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
@@ -245,6 +324,11 @@ def compact_tick(payload: dict[str, Any]) -> dict[str, Any]:
 def write_jsonl(path: pathlib.Path, rows: list[dict[str, Any]]) -> None:
     lines = [json.dumps(row, ensure_ascii=True) for row in rows]
     path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+
+
+def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
 
 
 def mk_drill_result(
@@ -605,6 +689,268 @@ def drill_soak_deferral_selection(drill_root: pathlib.Path) -> dict[str, Any]:
     )
 
 
+def drill_rate_limit_backoff_policy(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "rate_limit_backoff_policy")
+    soak_dir = workspace / "brain" / "_state" / "soak"
+    soak_dir.mkdir(parents=True, exist_ok=True)
+
+    now = now_utc()
+    event_1_at = to_iso(now - timedelta(minutes=6))
+    event_2_at = to_iso(now - timedelta(minutes=1))
+
+    soak_log_path = soak_dir / "drill-rate-limit.jsonl"
+    write_jsonl(
+        soak_log_path,
+        [
+            {
+                "at": event_1_at,
+                "event": "turn",
+                "run": 1,
+                "processTimedOut": False,
+                "exitCode": 429,
+                "durationMs": 2300,
+                "stderrPreview": "HTTP 429 rate limit reached",
+                "stdoutPreview": "",
+            }
+        ],
+    )
+    status_path = soak_dir / "sqlite-soak-latest.json"
+    write_json(
+        status_path,
+        {
+            "state": "aborted",
+            "now": to_iso(now),
+            "startedAt": to_iso(now - timedelta(hours=1)),
+            "plannedEndAt": to_iso(now + timedelta(hours=1)),
+            "remainingSeconds": 120,
+            "run": 1,
+            "lastSessionId": "drill-rate-limit-1",
+            "lastExitCode": 429,
+            "lastTimedOut": False,
+            "lastDurationMs": 2300,
+            "lastPrompt": "drill",
+            "processId": 999999,
+            "logPath": str(soak_log_path),
+        },
+    )
+
+    ticks: list[dict[str, Any]] = []
+    codes: list[int] = []
+
+    set_plan_due_now(db_path, "heartbeat_check", recurrence="hourly")
+    first_payload, first_code = run_tick(workspace, db_path, forced_plan_id="heartbeat_check")
+    ticks.append(first_payload)
+    codes.append(first_code)
+    rate_state_first = fetch_body_state(db_path, "body/rate_limit")
+
+    set_plan_due_now(db_path, "heartbeat_check", recurrence="hourly")
+    second_payload, second_code = run_tick(workspace, db_path, forced_plan_id="heartbeat_check")
+    ticks.append(second_payload)
+    codes.append(second_code)
+    rate_state_second = fetch_body_state(db_path, "body/rate_limit")
+
+    write_jsonl(
+        soak_log_path,
+        [
+            {
+                "at": event_1_at,
+                "event": "turn",
+                "run": 1,
+                "processTimedOut": False,
+                "exitCode": 429,
+                "durationMs": 2300,
+                "stderrPreview": "HTTP 429 rate limit reached",
+                "stdoutPreview": "",
+            },
+            {
+                "at": event_2_at,
+                "event": "turn",
+                "run": 2,
+                "processTimedOut": False,
+                "exitCode": 429,
+                "durationMs": 2400,
+                "stderrPreview": "insufficient_quota hard limit",
+                "stdoutPreview": "",
+            },
+        ],
+    )
+
+    set_plan_due_now(db_path, "heartbeat_check", recurrence="hourly")
+    third_payload, third_code = run_tick(workspace, db_path, forced_plan_id="heartbeat_check")
+    ticks.append(third_payload)
+    codes.append(third_code)
+    rate_state_third = fetch_body_state(db_path, "body/rate_limit")
+    soak_plan = fetch_plan(db_path, "soak_window") or {}
+
+    run_first = dict(first_payload.get("run") or {})
+    result_first = dict(run_first.get("result") or {})
+    strong_first = list(run_first.get("strongSignals") or [])
+
+    retry_1 = body.parse_iso(str(rate_state_first.get("nextRetryAt") or ""))
+    retry_2 = body.parse_iso(str(rate_state_second.get("nextRetryAt") or ""))
+    retry_3 = body.parse_iso(str(rate_state_third.get("nextRetryAt") or ""))
+    soak_due = body.parse_iso(str(soak_plan.get("due_at") or ""))
+
+    checks = {
+        "codesOk": all(code == 0 for code in codes),
+        "rateLimitedSignalDetected": "rate_limited" in strong_first,
+        "runClassTagged": str(result_first.get("runClass") or "") == "rate_limited" and str(result_first.get("runReason") or "") == "rate_limited",
+        "streakStartsAtOne": body.safe_int(rate_state_first.get("rateLimitStreak"), 0) >= 1 and body.safe_int(rate_state_first.get("backoffMultiplier"), 0) == 1,
+        "sameEventNoSpam": body.safe_int(rate_state_second.get("rateLimitStreak"), 0) == body.safe_int(rate_state_first.get("rateLimitStreak"), 0)
+        and str(rate_state_second.get("nextRetryAt") or "") == str(rate_state_first.get("nextRetryAt") or ""),
+        "newEventEscalatesBackoff": body.safe_int(rate_state_third.get("rateLimitStreak"), 0) >= body.safe_int(rate_state_first.get("rateLimitStreak"), 0) + 1
+        and body.safe_int(rate_state_third.get("backoffMultiplier"), 0) >= 2,
+        "retryTimestampPresent": bool(retry_1 and retry_2 and retry_3),
+        "soakDeferred": bool(soak_due and retry_3 and soak_due >= retry_3),
+    }
+    notes = [
+        f"rate state first={rate_state_first}",
+        f"rate state second={rate_state_second}",
+        f"rate state third={rate_state_third}",
+    ]
+    evidence_refs = [str(db_path), str(status_path), str(soak_log_path)]
+    return mk_drill_result(
+        name="rate_limit_backoff_policy",
+        checks=checks,
+        notes=notes,
+        ticks=ticks,
+        evidence_refs=evidence_refs,
+    )
+
+
+def drill_stale_soak_status_reconciliation(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "stale_soak_status_reconciliation")
+    soak_dir = workspace / "brain" / "_state" / "soak"
+    soak_dir.mkdir(parents=True, exist_ok=True)
+
+    now = now_utc()
+    soak_log_path = soak_dir / "drill-stale-soak.jsonl"
+    write_jsonl(
+        soak_log_path,
+        [
+            {
+                "at": to_iso(now - timedelta(minutes=2)),
+                "event": "turn",
+                "run": 1,
+                "processTimedOut": False,
+                "exitCode": 0,
+                "durationMs": 1800,
+                "stderrPreview": "",
+                "stdoutPreview": "ok",
+            }
+        ],
+    )
+
+    status_path = soak_dir / "sqlite-soak-latest.json"
+    write_json(
+        status_path,
+        {
+            "state": "running",
+            "now": to_iso(now),
+            "startedAt": to_iso(now - timedelta(minutes=20)),
+            "plannedEndAt": to_iso(now + timedelta(minutes=100)),
+            "remainingSeconds": 6000,
+            "run": 5,
+            "lastSessionId": "drill-stale-1",
+            "lastExitCode": 0,
+            "lastTimedOut": False,
+            "lastDurationMs": 1800,
+            "lastPrompt": "drill",
+            "processId": 999999,
+            "logPath": str(soak_log_path),
+        },
+    )
+
+    upsert_body_state(
+        db_path,
+        "body/soak_state",
+        {
+            "windowId": "drill-stale-window",
+            "running": True,
+            "startedAt": to_iso(now - timedelta(minutes=20)),
+            "expectedEndAt": to_iso(now + timedelta(minutes=100)),
+            "digestRequired": False,
+            "digestCompletedAt": "",
+            "lastKnownSoakState": "running",
+            "lastStatusUpdatedAt": to_iso(now - timedelta(minutes=1)),
+            "baselineSnapshot": {},
+        },
+    )
+
+    set_plan_due_now(db_path, "heartbeat_check", recurrence="hourly")
+    payload, code = run_tick(workspace, db_path, forced_plan_id="heartbeat_check")
+
+    status_after = body.load_json(status_path) or {}
+    soak_state_after = fetch_body_state(db_path, "body/soak_state")
+    strong_signals = list((payload.get("run") or {}).get("strongSignals") or [])
+
+    checks = {
+        "codeOk": code == 0,
+        "statusReconciledToAborted": str(status_after.get("state") or "") == "aborted",
+        "statusTimestamped": bool(str(status_after.get("reconciledAt") or "")),
+        "bodyStateRunningFalse": body.safe_bool(soak_state_after.get("running"), True) is False,
+        "bodyDigestRequired": body.safe_bool(soak_state_after.get("digestRequired"), False),
+        "signalRaised": "soak_process_died" in strong_signals,
+    }
+    notes = [f"status_after={status_after}", f"soak_state_after={soak_state_after}", f"signals={strong_signals}"]
+    evidence_refs = [str(db_path), str(status_path), str(soak_log_path)]
+    return mk_drill_result(
+        name="stale_soak_status_reconciliation",
+        checks=checks,
+        notes=notes,
+        ticks=[payload],
+        evidence_refs=evidence_refs,
+    )
+
+
+def drill_soak_config_defaults_active(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "soak_config_defaults_active")
+    soak_plan = fetch_plan(db_path, "soak_window") or {}
+    soak_payload = dict(soak_plan.get("payload") or {})
+
+    default_soak = next((item for item in body.DEFAULT_PLAN_DEFS if str(item.get("plan_id") or "") == "soak_window"), {})
+    default_payload = dict(default_soak.get("payload") or {})
+
+    source_workspace = SCRIPT_DIR.parent.parent
+    start_script_path = source_workspace / "brain" / "tools" / "start_sqlite_soak.ps1"
+    run_script_path = source_workspace / "brain" / "tools" / "run_sqlite_soak.py"
+    seed_script_path = source_workspace / "brain" / "tools" / "body_v1_seed_plans.py"
+    try:
+        start_script_text = start_script_path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        start_script_text = ""
+    try:
+        run_script_text = run_script_path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        run_script_text = ""
+    try:
+        seed_script_text = seed_script_path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        seed_script_text = ""
+
+    checks = {
+        "seededDuration2h": body.safe_float(soak_payload.get("durationHours"), 0.0) == 2.0,
+        "seededCadence60s": body.safe_int(soak_payload.get("cadenceSeconds"), 0) == 60,
+        "defaultDuration2h": body.safe_float(default_payload.get("durationHours"), 0.0) == 2.0,
+        "defaultCadence60s": body.safe_int(default_payload.get("cadenceSeconds"), 0) == 60,
+        "launcherDefaults2h60s": "[double]$DurationHours = 2" in start_script_text and "[int]$CadenceSeconds = 60" in start_script_text,
+        "workerDefaults2h60s": "default=2.0" in run_script_text and "default=60" in run_script_text,
+        "seedScriptDefaults2h60s": '"durationHours": 2' in seed_script_text and '"cadenceSeconds": 60' in seed_script_text,
+    }
+    notes = [
+        f"seeded soak payload={soak_payload}",
+        f"default soak payload={default_payload}",
+    ]
+    evidence_refs = [str(db_path), str(start_script_path), str(run_script_path), str(seed_script_path)]
+    return mk_drill_result(
+        name="soak_config_defaults_active",
+        checks=checks,
+        notes=notes,
+        ticks=[],
+        evidence_refs=evidence_refs,
+    )
+
+
 def drill_budget_enforcement(drill_root: pathlib.Path) -> dict[str, Any]:
     workspace, db_path = make_drill_workspace(drill_root, "budget_enforcement")
     upsert_plan(
@@ -880,26 +1226,163 @@ def drill_controlled_mutation_queue(drill_root: pathlib.Path) -> dict[str, Any]:
     )
 
 
-def drill_always_alive_invariant(drill_root: pathlib.Path) -> dict[str, Any]:
-    workspace, db_path = make_drill_workspace(drill_root, "always_alive_invariant")
-    set_all_plan_statuses(db_path, "completed")
-    payload, code = run_tick(workspace, db_path)
-    active_count = count_active_plans(db_path)
-    heartbeat = fetch_plan(db_path, "heartbeat_check") or {}
+def drill_plan_update_verifier_guard(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "plan_update_verifier_guard")
+
+    now_iso = to_iso(now_utc())
+    due_iso = to_iso(now_utc() + timedelta(minutes=15))
+
+    with sqlite3.connect(str(db_path), timeout=10) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute("UPDATE future_plans SET status = 'paused', updated_at = ? WHERE plan_id = 'soak_window';", (now_iso,))
+        writes, watcher_adds, skipped = body.apply_plan_updates(
+            cur,
+            [
+                {
+                    "plan_id": "soak_window",
+                    "due_at": due_iso,
+                    "status": "active",
+                    "recurrence": "daily",
+                    "priority": 80,
+                },
+                {
+                    "plan_id": "heartbeat_check",
+                    "due_at": due_iso,
+                    "status": "active",
+                    "recurrence": "hourly",
+                    "priority": 130,
+                },
+            ],
+            now_iso,
+        )
+        conn.commit()
+
+    soak_row = fetch_plan(db_path, "soak_window") or {}
+    heartbeat_row = fetch_plan(db_path, "heartbeat_check") or {}
+
+    checks = {
+        "writesOneApplied": writes == 1,
+        "watcherAddsZero": watcher_adds == 0,
+        "soakLockDenied": any("plan_update_verifier_denied:soak_window_locked_paused" == str(item or "") for item in list(skipped or [])),
+        "soakStillPaused": str(soak_row.get("status") or "") == "paused",
+        "heartbeatUpdated": str(heartbeat_row.get("due_at") or "") == due_iso and str(heartbeat_row.get("status") or "") == "active",
+    }
+    notes = [
+        f"writes={writes}, watcherAdds={watcher_adds}, skipped={list(skipped or [])}",
+        f"soak status after update: {soak_row.get('status')}",
+    ]
+    evidence_refs = [str(db_path)]
+    return mk_drill_result(
+        name="plan_update_verifier_guard",
+        checks=checks,
+        notes=notes,
+        ticks=[],
+        evidence_refs=evidence_refs,
+    )
+
+
+def drill_lifecycle_pipeline(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "lifecycle_pipeline")
+    set_plan_due_now(db_path, "heartbeat_check", recurrence="hourly")
+
+    payload, code = run_tick(workspace, db_path, forced_plan_id="heartbeat_check")
+    run = dict(payload.get("run") or {})
+    plan = dict(payload.get("plan") or {})
+
+    run_id = str(run.get("runId") or "")
+    run_row = fetch_plan_run_row(db_path, run_id) or {}
+    evidence_rows = fetch_evidence_rows_for_run(db_path, run_id)
+    heartbeat_row = fetch_plan(db_path, "heartbeat_check") or {}
+    state_keys = set(fetch_body_state_keys(db_path))
+
+    persisted_result = dict(run_row.get("result_json") or {})
+    persisted_ref_ids = [str(item or "") for item in list(run_row.get("evidence_refs_json") or []) if str(item or "")]
+    evidence_ref_ids = [str(item.get("ref_id") or "") for item in evidence_rows if str(item.get("ref_id") or "")]
+
+    metadata_ok = True
+    for row in evidence_rows:
+        meta = dict(row.get("metadata_json") or {})
+        if str(meta.get("executionContext") or "") != body.BODY_CONTEXT or not str(meta.get("sessionKey") or "").strip():
+            metadata_ok = False
+            break
+
+    expected_body_keys = {
+        "body/budgets",
+        "body/quiescence",
+        "body/soak_state",
+        "body/plan_novelty",
+        "body/rate_limit",
+        "body/constitution_state",
+    }
 
     checks = {
         "codeOk": code == 0,
-        "idleWhenEmpty": payload.get("status") == "IDLE" and "no due active plan" in str(payload.get("message") or ""),
-        "activePlanRecreated": active_count > 0,
-        "heartbeatActive": str(heartbeat.get("status") or "") == "active",
+        "heartbeatRan": str(plan.get("planId") or "") == "heartbeat_check",
+        "planRunPersisted": bool(run_row),
+        "evidencePersisted": len(evidence_rows) > 0,
+        "runEvidenceLinksMatch": set(persisted_ref_ids) == set(evidence_ref_ids) and len(persisted_ref_ids) > 0,
+        "lifecyclePlanUpdated": bool(str(heartbeat_row.get("last_run_at") or ""))
+        and body.safe_int(heartbeat_row.get("run_count"), 0) >= 1
+        and bool(str(heartbeat_row.get("last_status") or "")),
+        "bodyStatePipelineUpdated": expected_body_keys.issubset(state_keys),
+        "executionContextPersisted": str(persisted_result.get("executionContext") or "") == body.BODY_CONTEXT
+        and bool(str(persisted_result.get("sessionKey") or "")),
+        "evidenceMetadataContext": metadata_ok,
     }
-    notes = [f"Active plans after empty-queue tick: {active_count}"]
+    notes = [
+        f"runId={run_id}; evidenceRows={len(evidence_rows)}; persistedRefs={len(persisted_ref_ids)}",
+        f"body state keys present={len(state_keys)}",
+    ]
+    evidence_refs = [str(db_path)] + [str(item.get("ref_path") or "") for item in evidence_rows if str(item.get("ref_path") or "")]
+    return mk_drill_result(
+        name="lifecycle_pipeline",
+        checks=checks,
+        notes=notes,
+        ticks=[payload],
+        evidence_refs=dedupe(evidence_refs),
+    )
+
+
+def drill_always_alive_invariant(drill_root: pathlib.Path) -> dict[str, Any]:
+    workspace, db_path = make_drill_workspace(drill_root, "always_alive_invariant")
+
+    # cycle 1: force empty queue and verify reseed
+    set_all_plan_statuses(db_path, "completed")
+    first_payload, first_code = run_tick(workspace, db_path)
+    first_active_count = count_active_plans(db_path)
+    heartbeat_first = fetch_plan(db_path, "heartbeat_check") or {}
+    internal_first = fetch_plan(db_path, "internal_voice_tick") or {}
+
+    # cycle 2: force empty queue again to prove persistence over repeated empties
+    set_all_plan_statuses(db_path, "completed")
+    second_payload, second_code = run_tick(workspace, db_path)
+    second_active_count = count_active_plans(db_path)
+    heartbeat_second = fetch_plan(db_path, "heartbeat_check") or {}
+    internal_second = fetch_plan(db_path, "internal_voice_tick") or {}
+
+    checks = {
+        "codesOk": first_code == 0 and second_code == 0,
+        "firstIdleWhenEmpty": first_payload.get("status") == "IDLE"
+        and "no due active plan" in str(first_payload.get("message") or ""),
+        "secondIdleWhenEmpty": second_payload.get("status") == "IDLE"
+        and "no due active plan" in str(second_payload.get("message") or ""),
+        "activePlansRecreatedTwice": first_active_count > 0 and second_active_count > 0,
+        "heartbeatActiveTwice": str(heartbeat_first.get("status") or "") == "active"
+        and str(heartbeat_second.get("status") or "") == "active",
+        "internalVoiceActiveTwice": str(internal_first.get("status") or "") == "active"
+        and str(internal_second.get("status") or "") == "active",
+    }
+    notes = [
+        f"Cycle1 active plans={first_active_count}, heartbeat={heartbeat_first.get('status')}, internal={internal_first.get('status')}",
+        f"Cycle2 active plans={second_active_count}, heartbeat={heartbeat_second.get('status')}, internal={internal_second.get('status')}",
+    ]
     evidence_refs = [str(db_path)]
     return mk_drill_result(
         name="always_alive_invariant",
         checks=checks,
         notes=notes,
-        ticks=[payload],
+        ticks=[first_payload, second_payload],
         evidence_refs=evidence_refs,
     )
 
@@ -1105,13 +1588,18 @@ def main() -> int:
         drill_strong_signal_wake,
         drill_forced_drill_no_panic,
         drill_soak_deferral_selection,
+        drill_rate_limit_backoff_policy,
+        drill_stale_soak_status_reconciliation,
+        drill_soak_config_defaults_active,
         drill_deep_sleep_digest_barrier,
         drill_budget_enforcement,
         drill_mutation_rejection_no_evidence,
         drill_mutation_requires_evidence_ids,
         drill_rollback_first_immutable,
         drill_self_degradation_block,
+        drill_plan_update_verifier_guard,
         drill_controlled_mutation_queue,
+        drill_lifecycle_pipeline,
         drill_always_alive_invariant,
         drill_constitution_clamp_telemetry,
         drill_loop_single_instance_guard,
@@ -1140,10 +1628,16 @@ def main() -> int:
         "loopSingleInstanceGuard": bool(by_name.get("loop_single_instance_guard", {}).get("pass")),
         "quiescenceTransitionVerified": bool(by_name.get("quiescence_transition", {}).get("pass")),
         "soakDeferralSelectionVerified": bool(by_name.get("soak_deferral_selection", {}).get("pass")),
+        "rateLimitBackoffPolicyVerified": bool(by_name.get("rate_limit_backoff_policy", {}).get("pass")),
+        "staleSoakStatusReconciliationVerified": bool(by_name.get("stale_soak_status_reconciliation", {}).get("pass")),
+        "soakConfigDefaultsVerified": bool(by_name.get("soak_config_defaults_active", {}).get("pass")),
         "mutationEvidenceIdRulesVerified": bool(by_name.get("mutation_requires_evidence_ids", {}).get("pass")),
         "rollbackFirstImmutableVerified": bool(by_name.get("rollback_first_immutable", {}).get("pass")),
         "selfDegradationBlockedVerified": bool(by_name.get("self_degradation_block", {}).get("pass")),
+        "planUpdateVerifierGuardVerified": bool(by_name.get("plan_update_verifier_guard", {}).get("pass")),
         "controlledMutationQueueVerified": bool(by_name.get("controlled_mutation_queue", {}).get("pass")),
+        "lifecyclePipelineVerified": bool(by_name.get("lifecycle_pipeline", {}).get("pass")),
+        "alwaysAliveInvariantVerified": bool(by_name.get("always_alive_invariant", {}).get("pass")),
     }
 
     failures: list[str] = []

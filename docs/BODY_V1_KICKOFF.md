@@ -33,6 +33,7 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - `heartbeat_check`
 - `integrity_check`
 - `gate_snapshot`
+- `internal_voice_tick` (bounded adaptive cadence selection for heartbeat/gate plans)
 - `soak_window`
 - `post_soak_digest`
 
@@ -41,7 +42,7 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - Light sleep: quiescence mode with low-frequency heartbeat scheduling.
 - Deep sleep: explicit `soak_window` plan windows.
 - Recovery wake: mandatory `post_soak_digest` barrier after soak completion.
-- Always-alive invariant: scheduler auto-reseeds heartbeat when queue is empty.
+- Always-alive invariant: scheduler auto-reseeds `heartbeat_check` + `internal_voice_tick` when queue is empty.
 
 ## Safety guardrails
 
@@ -49,6 +50,9 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - Exponential backoff when repeated runs show no novel evidence.
 - Quiescence mode when all signals are green.
 - Evidence-carrying updates only (no evidence, no mutation).
+- Mutation queue writes pass a proof verifier gate (rollback handle required, linked evidence refs, hashed evidence present, proof payload persisted with request).
+- Plan-update self-mod writes pass a verifier envelope (allowlisted plan IDs + bounded recurrence/status/priority + soak lock protection while paused).
+- Always-alive invariant is drill-verified across repeated empty-queue cycles (scheduler rehydrates `heartbeat_check` + `internal_voice_tick`).
 - Sensitive mutation classes require evidence IDs (threshold/guardrail changes, rollout-stage defaults, capability enable or non-shadow adoption intent).
 - Immutable constitution floors remain enforced.
 - Rollback-first mode is immutable (`shadow`) and non-shadow adoption attempts are denied.
@@ -81,7 +85,17 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - PASS report: `brain/_state/reports/body-v1-hardening-report-2026-02-25_155628.json`.
 - Expanded PASS report (includes quiescence transition + soak deferral drills): `brain/_state/reports/body-v1-hardening-report-2026-02-25_164534.json`.
 - Expanded PASS report (includes proof-closure + controlled-mutation queue drills): `brain/_state/reports/body-v1-hardening-report-2026-02-25_170848.json`.
+- PASS report (includes `internal_voice_tick` + mutation proof verifier gate): `brain/_state/reports/body-v1-hardening-report-2026-02-27_002247.json`.
+- PASS report (adds lifecycle pipeline drill coverage): `brain/_state/reports/body-v1-hardening-report-2026-02-27_002947.json`.
+- PASS report (includes always-alive reseed with `internal_voice_tick`): `brain/_state/reports/body-v1-hardening-report-2026-02-27_003121.json`.
+- PASS report (includes plan-update verifier guard + lifecycle + proof path): `brain/_state/reports/body-v1-hardening-report-2026-02-27_005235.json`.
+- PASS report (extends always-alive invariant to repeated empty-queue cycles + freeze criterion): `brain/_state/reports/body-v1-hardening-report-2026-02-27_011723.json`.
 - Validation command: `python "brain/tools/body_v1_hardening_report.py" --workspace "C:\OpenClaw Brain FastLane\workspace"`.
+
+## Operator runtime override (2026-02-27)
+
+- During animation implementation, scheduled soak is intentionally suspended.
+- `future_plans.plan_id='soak_window'` remains `paused` until explicit final integrated soak authorization.
 
 ## Not in v1
 

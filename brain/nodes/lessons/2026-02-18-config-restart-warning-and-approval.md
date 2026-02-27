@@ -6,9 +6,7 @@ status: active
 scope: general
 tags: [lesson, gateway, restart, config, communication]
 created_at: 2026-02-17T22:05:00Z
-updated_at: 2026-02-17T22:05:00Z
-ttl_days: 30
-promote_hint: true
+updated_at: 2026-02-26T20:14:07.302Z
 confidence: 0.97
 sources: [user]
 ---

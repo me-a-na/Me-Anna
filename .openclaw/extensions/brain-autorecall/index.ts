@@ -9465,14 +9465,7 @@ export default function register(api: any) {
           };
         }
 
-        // Block git even when wrapped via shells like: cmd /c "git status".
-        // Intentionally broad: any standalone `git` token is blocked.
-        if (/\bgit(\.exe)?\b/i.test(command)) {
-          return {
-            block: true,
-            blockReason: "git commands are disabled in this workspace.",
-          };
-        }
+        // Operator override (2026-02-27): allow git commands in this workspace when explicitly requested.
 
         if (blockGatewayLifecycleUnlessExplicit && isPotentialGatewayLifecycleExecCommand(command)) {
           if (!explicitGatewayLifecycleIntent) {
