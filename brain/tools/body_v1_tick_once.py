@@ -3494,8 +3494,11 @@ def run_tick_once(
 
 def decide_sleep_seconds(payload: dict[str, Any], args: argparse.Namespace) -> int:
     minimum = max(1, int(args.sleep_min_seconds))
-    maximum = max(minimum, int(args.sleep_max_seconds))
-    idle = max(minimum, int(args.idle_sleep_seconds))
+    configured_max = max(minimum, int(args.sleep_max_seconds))
+    # Awareness floor: never allow blind/unaware gap above 60s in loop mode.
+    awareness_cap = 60
+    maximum = min(configured_max, awareness_cap)
+    idle = min(maximum, max(minimum, int(args.idle_sleep_seconds)))
 
     run = dict(payload.get("run") or {})
     plan = dict(payload.get("plan") or {})
@@ -3510,7 +3513,7 @@ def decide_sleep_seconds(payload: dict[str, Any], args: argparse.Namespace) -> i
         next_due = parse_iso(str(body.get("nextOverallDueAt") or ""))
 
     if not next_due:
-        return min(maximum, idle)
+        return idle
 
     delta = int((next_due - now_utc()).total_seconds())
     if delta <= minimum:
@@ -3558,6 +3561,8 @@ def main() -> int:
         if not latency.get("nextWakeScheduledAt"):
             latency["nextWakeScheduledAt"] = to_iso(next_wake_local)
         latency["sleepSeconds"] = int(sleep_seconds)
+        latency["sleepCapSeconds"] = 60
+        latency["wakePolicy"] = "bounded_adaptive"
         payload["latency"] = latency
         print(json.dumps(payload, ensure_ascii=True), flush=True)
         if code >= 2:
