@@ -26,14 +26,14 @@ This is the checklist I will follow for your primary goal: tighter body↔awaren
 ## Remaining Ordered Checklist (what is left)
 
 ### B7 — Surface Starvation Mitigation
-- [ ] Add explicit per-surface starvation age/counter signal to sensing fusion.
-- [ ] Add bounded forced-attention path when a surface is stale for too long.
-- [ ] Keep changes telemetry-first; no unsafe mutation-path expansion.
+- [x] Add explicit per-surface starvation age/counter signal to sensing fusion.
+- [x] Add bounded forced-attention path when a surface is stale for too long.
+- [x] Keep changes telemetry-first; no unsafe mutation-path expansion.
 
 Acceptance:
-- [ ] `sensingFusion` exposes starvation telemetry.
-- [ ] Strong-signal/wake hint reacts to true starvation.
-- [ ] Validation pack PASS.
+- [x] `sensingFusion` exposes starvation telemetry.
+- [x] Strong-signal/wake hint reacts to true starvation.
+- [x] Validation pack PASS.
 
 ### B8 — Latency Budget Governor
 - [ ] Add rolling latency budget tracking from existing source telemetry (`wakeToPersistFinishMs` etc.).

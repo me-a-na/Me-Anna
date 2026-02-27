@@ -68,6 +68,12 @@ SURFACE_SIGNAL_MAP = {
     "soak": {"process_timeout", "process_nonzero_exit", "rate_limited", "soak_process_died", "soak_state_abnormal"},
     "integrity": {"integrity_check_failed"},
 }
+STARVATION_FORCE_AGE_MINUTES = {
+    "runtime": 90,
+    "soak": 120,
+    "integrity": 150,
+}
+STARVATION_FORCE_STREAK = 2
 
 MUTATION_PROTECTED_FIELDS = {
     "thresholds",
@@ -1788,6 +1794,8 @@ def default_sensing_fusion_state() -> dict[str, Any]:
         "lastHealthScore": 0,
         "lastUrgency": "",
         "lastUpdatedAt": "",
+        "starvationStreakBySurface": {"runtime": 0, "soak": 0, "integrity": 0},
+        "lastForcedAttentionAt": "",
     }
 
 
@@ -1797,6 +1805,14 @@ def normalize_sensing_fusion_state(raw: dict[str, Any]) -> dict[str, Any]:
     out["lastHealthScore"] = max(0, min(100, safe_int(out.get("lastHealthScore"), 0)))
     out["lastUrgency"] = str(out.get("lastUrgency") or "").strip().lower()
     out["lastUpdatedAt"] = str(out.get("lastUpdatedAt") or "") if parse_iso(str(out.get("lastUpdatedAt") or "")) else ""
+    streaks = dict(out.get("starvationStreakBySurface") or {})
+    out["starvationStreakBySurface"] = {
+        "runtime": max(0, safe_int(streaks.get("runtime"), 0)),
+        "soak": max(0, safe_int(streaks.get("soak"), 0)),
+        "integrity": max(0, safe_int(streaks.get("integrity"), 0)),
+    }
+    forced_at = str(out.get("lastForcedAttentionAt") or "").strip()
+    out["lastForcedAttentionAt"] = forced_at if parse_iso(forced_at) else ""
     return out
 
 
@@ -1832,6 +1848,40 @@ def build_sensing_fusion_snapshot(
         for surface in surfaces
         if coverage_window_total >= len(surfaces) and safe_float(coverage_share_by_surface.get(surface), 0.0) < 0.2
     ]
+
+    prev = normalize_sensing_fusion_state(previous_state or {})
+    prev_streaks = dict(prev.get("starvationStreakBySurface") or {})
+
+    starvation_age_by_surface: dict[str, float | None] = {}
+    starvation_threshold_by_surface: dict[str, int] = {}
+    starvation_streak_by_surface: dict[str, int] = {}
+    starvation_forced_attention_surfaces: list[str] = []
+    age_starvation_surfaces: list[str] = []
+
+    for surface in surfaces:
+        surface_freshness = dict(freshness_snapshot.get(surface) or {})
+        age_minutes_raw = surface_freshness.get("ageMinutes")
+        age_minutes = safe_float(age_minutes_raw, -1.0)
+        age_minutes_value = None if age_minutes < 0 else round(age_minutes, 3)
+        starvation_age_by_surface[surface] = age_minutes_value
+
+        threshold = max(30, safe_int(STARVATION_FORCE_AGE_MINUTES.get(surface), 120))
+        starvation_threshold_by_surface[surface] = threshold
+
+        stale = bool(surface_freshness.get("stale"))
+        age_starved = age_minutes_value is not None and age_minutes_value >= float(threshold)
+        if age_starved:
+            age_starvation_surfaces.append(surface)
+
+        coverage_starved = surface in starvation_surfaces
+        starved_now = bool(stale and (age_starved or coverage_starved))
+        streak = (max(0, safe_int(prev_streaks.get(surface), 0)) + 1) if starved_now else 0
+        starvation_streak_by_surface[surface] = streak
+
+        if age_starved and streak >= STARVATION_FORCE_STREAK:
+            starvation_forced_attention_surfaces.append(surface)
+
+    starvation_forced_attention = bool(starvation_forced_attention_surfaces)
     dominant_surface = max(coverage_window_by_surface.items(), key=lambda item: item[1])[0] if coverage_window_by_surface else ""
 
     health_score = 100
@@ -1845,9 +1895,8 @@ def build_sensing_fusion_snapshot(
     health_score = max(0, min(100, health_score))
 
     urgency = "high" if health_score <= 55 else "medium" if health_score <= 80 else "low"
-    wake_bias_required = bool(stale_surfaces or anomalous_surfaces)
+    wake_bias_required = bool(stale_surfaces or anomalous_surfaces or starvation_forced_attention)
 
-    prev = normalize_sensing_fusion_state(previous_state or {})
     health_delta = health_score - safe_int(prev.get("lastHealthScore"), health_score)
     urgency_rank = {"low": 0, "medium": 1, "high": 2}
     urgency_escalated = urgency_rank.get(urgency, 0) > urgency_rank.get(str(prev.get("lastUrgency") or ""), 0)
@@ -1863,6 +1912,12 @@ def build_sensing_fusion_snapshot(
         "coverageImbalance": coverage_imbalance,
         "coverageSkewed": coverage_skewed,
         "starvationSurfaces": starvation_surfaces,
+        "ageStarvationSurfaces": age_starvation_surfaces,
+        "starvationAgeMinutesBySurface": starvation_age_by_surface,
+        "starvationThresholdMinutesBySurface": starvation_threshold_by_surface,
+        "starvationStreakBySurface": starvation_streak_by_surface,
+        "starvationForcedAttention": starvation_forced_attention,
+        "starvationForcedAttentionSurfaces": starvation_forced_attention_surfaces,
         "dominantSurface": dominant_surface,
         "staleSurfaces": stale_surfaces,
         "anomalousSurfaces": anomalous_surfaces,
@@ -1875,11 +1930,13 @@ def build_sensing_fusion_snapshot(
 def derive_wake_priority_hint(sensing_fusion_snapshot: dict[str, Any], strong_signals: list[str] | None = None) -> str:
     fusion_urgency = str(sensing_fusion_snapshot.get("urgency") or "").strip().lower()
     coverage_skewed = bool(sensing_fusion_snapshot.get("coverageSkewed"))
+    starvation_forced_attention = bool(sensing_fusion_snapshot.get("starvationForcedAttention"))
     if (
         bool(sensing_fusion_snapshot.get("wakeBiasRequired"))
         or bool(strong_signals)
         or fusion_urgency == "high"
         or coverage_skewed
+        or starvation_forced_attention
     ):
         return "elevated"
     return "normal"
@@ -3726,10 +3783,24 @@ def run_tick_once(
             strong_signals=strong_signals,
             previous_state=sensing_fusion_state,
         )
+        starvation_forced_attention = bool(sensing_fusion_snapshot.get("starvationForcedAttention"))
+        forced_attention_surfaces = [
+            str(item or "").strip()
+            for item in list(sensing_fusion_snapshot.get("starvationForcedAttentionSurfaces") or [])
+            if str(item or "").strip()
+        ]
+        if starvation_forced_attention:
+            strong_signals = dedupe_strings(strong_signals + ["surface_starvation_forced_attention"])
+            surface_specific = [f"surface_starvation:{surface}" for surface in forced_attention_surfaces]
+            if surface_specific:
+                strong_signals = dedupe_strings(strong_signals + surface_specific)
+
         sensing_fusion_state = {
             "lastHealthScore": safe_int(sensing_fusion_snapshot.get("healthScore"), 0),
             "lastUrgency": str(sensing_fusion_snapshot.get("urgency") or "").strip().lower(),
             "lastUpdatedAt": finished_iso,
+            "starvationStreakBySurface": dict(sensing_fusion_snapshot.get("starvationStreakBySurface") or {}),
+            "lastForcedAttentionAt": finished_iso if starvation_forced_attention else str(sensing_fusion_state.get("lastForcedAttentionAt") or ""),
         }
         wake_priority_hint = derive_wake_priority_hint(sensing_fusion_snapshot, strong_signals)
 
