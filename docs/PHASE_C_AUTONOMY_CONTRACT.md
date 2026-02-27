@@ -36,6 +36,8 @@ Acceptance:
 - Baseline note committed.
 - Non-forced fallback alert rule active and PASS.
 
+Status (2026-02-27): C0 baseline captured in `brain/scratch/openclaw/autonomy/phase-c-c0-baseline-2026-02-27.md`.
+
 ### C1 — Awareness-first scheduler behavior
 
 - Keep scheduler in maintenance/watch mode with bounded periodic checks.
