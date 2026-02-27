@@ -162,6 +162,7 @@ Hard constraints:
 - bounded plans per hour/day
 - exponential backoff on repeated no-signal loops
 - explicit rate-limit backoff state (`rate_limited` signal, streak+retry timestamps, soak-window deferral)
+- API-budget autopause gate: recent quota/rate-limit signatures from `brain/_state/error-events.jsonl` defer non-monitor plans until `nextRetryAt`, then auto-resume when retry window expires
 - always-alive reseed path when queue empties (`heartbeat_check` + `internal_voice_tick`)
 - immutable safety floors
 

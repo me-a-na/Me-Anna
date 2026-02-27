@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import sqlite3
 import subprocess
 import time
@@ -63,7 +64,7 @@ FRESHNESS_STALE_MINUTES = {
     "integrity": 45,
 }
 SURFACE_SIGNAL_MAP = {
-    "runtime": {"json_fallback_non_forced", "gate_breach", "cadence_floor_drift"},
+    "runtime": {"json_fallback_non_forced", "gate_breach", "cadence_floor_drift", "api_budget_exhausted"},
     "soak": {"process_timeout", "process_nonzero_exit", "rate_limited", "soak_process_died", "soak_state_abnormal"},
     "integrity": {"integrity_check_failed"},
 }
@@ -221,6 +222,30 @@ RATE_LIMIT_SIGNATURES = (
 )
 RATE_LIMIT_BACKOFF_MINUTES = (2, 10, 30, 60, 120)
 MAX_RATE_LIMIT_JITTER_SECONDS = 45
+
+API_BUDGET_EVENT_LOOKBACK_MINUTES = 180
+API_BUDGET_EVENT_MAX_LINES = 1200
+API_BUDGET_MAX_MATCHES = 24
+API_BUDGET_PHRASE_SIGNATURES = (
+    "insufficient_quota",
+    "quota exceeded",
+    "rate limit",
+    "too many requests",
+    "resource exhausted",
+    "api limit",
+    "usage limit",
+)
+API_BUDGET_429_CONTEXT_HINTS = (
+    "api",
+    "provider",
+    "openai",
+    "anthropic",
+    "gemini",
+    "requests",
+    "quota",
+    "rate",
+)
+API_RATE_LIMIT_ALLOWLIST_PLAN_IDS = {"heartbeat_check", "integrity_check", "gate_snapshot"}
 
 DEFAULT_DISPLAY_TIMEZONE = "Europe/Bucharest"
 TIMESTAMP_FIELD_NAMES = {
@@ -596,6 +621,81 @@ def find_rate_limit_signatures(text: str) -> list[str]:
     return dedupe_strings(matches)
 
 
+def classify_api_budget_text(text: str) -> list[str]:
+    raw = str(text or "").strip().lower()
+    if not raw:
+        return []
+
+    markers: list[str] = [sig for sig in API_BUDGET_PHRASE_SIGNATURES if sig in raw]
+    has_context_hint = any(hint in raw for hint in API_BUDGET_429_CONTEXT_HINTS)
+    if has_context_hint and re.search(r"\b429\b", raw):
+        markers.append("429")
+    return dedupe_strings(markers)
+
+
+def collect_api_budget_snapshot(workspace: pathlib.Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    events_path = workspace / "brain" / "_state" / "error-events.jsonl"
+    rows = read_jsonl_tail(events_path, max_lines=API_BUDGET_EVENT_MAX_LINES)
+
+    now_dt = now_utc()
+    cutoff = now_dt - timedelta(minutes=max(1, API_BUDGET_EVENT_LOOKBACK_MINUTES))
+
+    recent_rows = 0
+    match_count = 0
+    markers: list[str] = []
+    signatures: list[str] = []
+    last_match_dt: datetime | None = None
+
+    for row in rows:
+        at_text = str(row.get("at") or "").strip()
+        at_dt = parse_iso(at_text)
+        if at_dt and at_dt < cutoff:
+            continue
+
+        recent_rows += 1
+        combined = " | ".join(
+            part
+            for part in (
+                str(row.get("signature") or ""),
+                str(row.get("title") or ""),
+                str(row.get("fixHint") or ""),
+                str(row.get("sample") or ""),
+                str(row.get("message") or ""),
+                str(row.get("details") or ""),
+            )
+            if part
+        )
+        row_markers = classify_api_budget_text(combined)
+        if not row_markers:
+            continue
+
+        match_count += 1
+        markers.extend(row_markers)
+
+        signature = str(row.get("signature") or "").strip()
+        if signature:
+            signatures.append(signature)
+
+        if at_dt and (last_match_dt is None or at_dt > last_match_dt):
+            last_match_dt = at_dt
+
+        if match_count >= API_BUDGET_MAX_MATCHES:
+            break
+
+    snapshot = {
+        "detected": match_count > 0,
+        "lookbackMinutes": API_BUDGET_EVENT_LOOKBACK_MINUTES,
+        "tailRows": len(rows),
+        "recentRows": recent_rows,
+        "matchCount": match_count,
+        "lastMatchAt": to_iso(last_match_dt) if last_match_dt else "",
+        "signatures": dedupe_strings(signatures),
+        "markers": dedupe_strings(markers),
+    }
+    evidence = [{"type": "file", "path": str(events_path)}]
+    return snapshot, evidence
+
+
 def classify_soak_turn_rate_limit(turn: dict[str, Any]) -> dict[str, Any]:
     signatures: list[str] = []
 
@@ -969,6 +1069,8 @@ def collect_runtime_snapshot(
 
     fallback_rate = (non_forced_fallback / sample) if sample else 0.0
     mismatch_rate = (mismatch_rows / sample) if sample else 0.0
+    api_budget_snapshot, api_budget_evidence = collect_api_budget_snapshot(workspace)
+
     snapshot = {
         "sampleSize": sample,
         "nonForcedFallbackCount": non_forced_fallback,
@@ -978,8 +1080,14 @@ def collect_runtime_snapshot(
         "continuityGateBreachCount": continuity_breach,
         "structuralGateBreachCount": structural_breach,
         "mismatchRate": round(mismatch_rate, 4),
+        "apiBudgetRateLimitDetected": safe_bool(api_budget_snapshot.get("detected"), False),
+        "apiBudgetRateLimitCount": safe_int(api_budget_snapshot.get("matchCount"), 0),
+        "apiBudgetRateLimitLastAt": str(api_budget_snapshot.get("lastMatchAt") or ""),
+        "apiBudgetRateLimitMarkers": dedupe_strings(list(api_budget_snapshot.get("markers") or [])),
+        "apiBudgetRateLimitSignatures": dedupe_strings(list(api_budget_snapshot.get("signatures") or [])),
     }
     evidence = [{"type": "directory", "path": str(workspace / "brain" / "_state" / "runs")}]
+    evidence.extend(api_budget_evidence)
     return snapshot, evidence
 
 
@@ -1326,6 +1434,9 @@ def build_strong_signals(
         signals.append("json_fallback_non_forced")
     if safe_int(runtime_snapshot.get("gateBreachRows"), 0) > 0:
         signals.append("gate_breach")
+    if safe_bool(runtime_snapshot.get("apiBudgetRateLimitDetected"), False):
+        signals.append("rate_limited")
+        signals.append("api_budget_exhausted")
     if safe_int(soak_snapshot.get("timeoutCount"), 0) > 0:
         signals.append("process_timeout")
     if safe_int(soak_snapshot.get("nonZeroExitCount"), 0) > 0:
@@ -1779,12 +1890,42 @@ def cool_rate_limit_state(raw_state: dict[str, Any], *, now_iso: str, has_rate_l
     return state
 
 
+def rate_limit_pause_window(raw_state: dict[str, Any], *, now_iso: str) -> tuple[bool, str]:
+    state = normalize_rate_limit_state(raw_state)
+    next_retry_at = str(state.get("nextRetryAt") or "").strip()
+    next_retry_dt = parse_iso(next_retry_at)
+    now_dt = parse_iso(now_iso) or now_utc()
+    if not next_retry_dt or next_retry_dt <= now_dt:
+        return False, ""
+    return True, next_retry_at
+
+
+def should_defer_plan_for_api_budget(
+    plan: dict[str, Any], *, now_iso: str, rate_limit_state: dict[str, Any]
+) -> tuple[bool, str]:
+    pause_active, retry_at = rate_limit_pause_window(rate_limit_state, now_iso=now_iso)
+    if not pause_active:
+        return False, ""
+
+    plan_id = str(plan.get("plan_id") or "").strip()
+    if plan_id in API_RATE_LIMIT_ALLOWLIST_PLAN_IDS:
+        return False, retry_at
+    return True, retry_at
+
+
 def rate_limit_event_at_from_result(result_payload: dict[str, Any], default_iso: str) -> str:
     soak_raw = result_payload.get("soak")
     soak = soak_raw if isinstance(soak_raw, dict) else {}
     event_at = str(soak.get("rateLimitLastAt") or "").strip()
     if parse_iso(event_at):
         return event_at
+
+    runtime_raw = result_payload.get("runtime")
+    runtime = runtime_raw if isinstance(runtime_raw, dict) else {}
+    runtime_event_at = str(runtime.get("apiBudgetRateLimitLastAt") or "").strip()
+    if parse_iso(runtime_event_at):
+        return runtime_event_at
+
     return default_iso
 
 
@@ -3144,6 +3285,7 @@ def run_tick_once(
             now_iso=started_iso,
             has_rate_limit=safe_bool(soak_snapshot.get("rateLimitDetected"), False),
         )
+        api_pause_active, api_pause_until = rate_limit_pause_window(rate_limit_state, now_iso=started_iso)
 
         if soak_state.get("digestRequired"):
             if schedule_plan(cur, "post_soak_digest", due_at=started_iso, now_iso=started_iso, status="active", priority=1000):
@@ -3183,6 +3325,8 @@ def run_tick_once(
                     "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
                     "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
                     "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+                    "apiBudgetPauseActive": bool(api_pause_active),
+                    "apiBudgetPauseUntil": str(api_pause_until or ""),
                     "sensingCoverageWindow": {
                         "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
                         "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
@@ -3215,6 +3359,81 @@ def run_tick_once(
             return finalize_output_payload(payload), 0
 
         plan_selected_at = now_utc()
+
+        defer_for_api_budget, retry_at = should_defer_plan_for_api_budget(
+            selected,
+            now_iso=started_iso,
+            rate_limit_state=rate_limit_state,
+        )
+        if defer_for_api_budget:
+            retry_dt = parse_iso(retry_at)
+            selected_due_dt = parse_iso(str(selected.get("due_at") or ""))
+            if retry_dt and (selected_due_dt is None or selected_due_dt < retry_dt):
+                if schedule_plan(
+                    cur,
+                    selected["plan_id"],
+                    due_at=retry_at,
+                    now_iso=started_iso,
+                    status="active",
+                ):
+                    plan_writes += 1
+
+            apply_plan_write_budget(budget_state, plan_writes)
+            if not dry_run:
+                save_body_state(cur, "body/budgets", budget_state, started_iso)
+                save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
+                save_body_state(cur, "body/soak_state", soak_state, started_iso)
+                save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
+                save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
+                save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
+                save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
+            next_due = next_due_time(cur)
+            payload = {
+                "status": "IDLE",
+                "workspace": str(workspace),
+                "dbPath": str(db_path),
+                "at": started_iso,
+                "nextDueAt": next_due,
+                "message": f"api budget pause active until {retry_at}; deferred plan={selected['plan_id']}",
+                "executionContext": BODY_CONTEXT,
+                "sessionKey": body_session_key,
+                "body": {
+                    "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
+                    "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
+                    "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+                    "apiBudgetPauseActive": True,
+                    "apiBudgetPauseUntil": retry_at,
+                    "sensingCoverageWindow": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
+                    },
+                    "sensingCoverageDay": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
+                    },
+                    "surfaceFreshness": freshness_snapshot,
+                    "wakePriorityHint": "elevated" if bool(freshness_snapshot.get("anyStale")) else "normal",
+                },
+                "constitution": {
+                    "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
+                    "clampReasons": list(constitution_state.get("clampReasons") or []),
+                },
+                "latency": {
+                    "wakeAt": started_iso,
+                    "planSelectAt": to_iso(plan_selected_at) if plan_selected_at else "",
+                    "toolFinishAt": "",
+                    "persistFinishAt": started_iso,
+                    "nextWakeScheduledAt": next_due,
+                    "wakeToPlanSelectMs": delta_ms(wake_at, plan_selected_at),
+                    "planSelectToToolFinishMs": 0,
+                    "toolFinishToPersistFinishMs": 0,
+                    "wakeToPersistFinishMs": delta_ms(wake_at, started),
+                },
+            }
+            return finalize_output_payload(payload), 0
+
         allowed, budget_reason, budget_cooldown = budget_gate(budget_state, selected, started)
         if not allowed:
             if schedule_plan(
@@ -3248,6 +3467,8 @@ def run_tick_once(
                     "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
                     "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
                     "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+                    "apiBudgetPauseActive": bool(api_pause_active),
+                    "apiBudgetPauseUntil": str(api_pause_until or ""),
                     "sensingCoverageWindow": {
                         "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
                         "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
@@ -3608,6 +3829,10 @@ def run_tick_once(
 
         persist_finished_at = now_utc()
         next_overall_due = next_due_time(cur)
+        api_pause_active_after, api_pause_until_after = rate_limit_pause_window(
+            rate_limit_state,
+            now_iso=finished_iso,
+        )
         payload = {
             "status": "PASS" if run_status in {"PASS", "WARN"} else "FAIL",
             "workspace": str(workspace),
@@ -3644,6 +3869,8 @@ def run_tick_once(
                 "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
                 "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
                 "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+                "apiBudgetPauseActive": bool(api_pause_active_after),
+                "apiBudgetPauseUntil": str(api_pause_until_after or ""),
                 "nextOverallDueAt": next_overall_due,
                 "cadenceFloorMinutes": cadence_floor_minutes,
                 "cadenceDriftMinutes": round(cadence_drift_minutes, 3),
