@@ -37,6 +37,7 @@ Acceptance:
 - Add guard to block non-allowlisted payload classes.
 - Add dry-run mode and audit log output.
 - Progress (2026-02-27): contract guard helper added: `brain/tools/council_transcript_contract_check.py`.
+- Progress (2026-02-27): dry-run transport/audit helper added: `brain/tools/council_transcript_bus.py` (accept path + denylist rejection path verified).
 
 Acceptance:
 - Dry-run roundtrip succeeds between lanes (no side effects).
