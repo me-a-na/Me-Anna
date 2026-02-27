@@ -270,3 +270,27 @@ Scheduled automation:
 - Cron job `26150716-09ee-4528-af29-c57512430b74` (`learning-a2z-gated-pipeline`, every 6h, isolated, delivery none)
 - Cron payload executes `learning_done_done_pipeline.py`.
 - Runlog: `brain/_state/body/learning-a2z-runlog.jsonl`
+
+## 16) FULL_BRAIN restore snapshots
+
+Snapshot (safe, secrets excluded):
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\full_brain_snapshot.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --state-dir "C:\Users\Ceausexu\.openclaw-fastlane" --out-root "C:\OpenClaw Brain FastLane\workspace\brain\restore_snapshots" --label "safe"
+```
+
+Restore dry-run:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\full_brain_restore.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --state-dir "C:\Users\Ceausexu\.openclaw-fastlane" --snapshot "C:\OpenClaw Brain FastLane\workspace\brain\restore_snapshots\<snapshot-id>"
+```
+
+Restore apply:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\full_brain_restore.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --state-dir "C:\Users\Ceausexu\.openclaw-fastlane" --snapshot "C:\OpenClaw Brain FastLane\workspace\brain\restore_snapshots\<snapshot-id>" --apply
+```
+
+Notes:
+- Use `--include-secrets` and `--restore-secrets` only for local offline replay; avoid committing secrets.
+- Out-root must be outside copied runtime paths (guarded in tool).

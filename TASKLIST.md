@@ -172,3 +172,7 @@
 - [x] Implement router mode control + done-done readiness report (`learning_route_mode_set.py`, `learning_done_done_report.py`).
 - [x] Implement extended done-done orchestrator (`learning_done_done_pipeline.py`) and validate PASS report output.
 - [x] Update scheduled learning cron payload to run done-done extended pipeline (no lifecycle actions).
+- [x] Add winner comparison report (`learning_compare_report.py`) for fastpath-online candidate vs baseline deliberation.
+- [x] Add FULL_BRAIN restore tooling (`full_brain_snapshot.py`, `full_brain_restore.py`) with safe secret-exclusion default.
+- [x] Add scheduled safe FULL_BRAIN snapshot cron (`full-brain-snapshot-safe`, `326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb`) with no-op-on-idle behavior.
+- [x] Update session rollup autosave to 5-minute check cadence with no-op-on-idle trigger (`session_rollup.py`, cron `023cc38b-a509-46eb-af24-81d521aa3913`).

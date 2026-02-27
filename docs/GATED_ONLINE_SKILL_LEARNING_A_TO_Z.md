@@ -82,6 +82,13 @@ All scripts live in `brain/tools/`.
     - Writes digest:
       - `brain/scratch/openclaw/learning/learning-done-done-pipeline-YYYY-MM-DD.md`
 
+13. `learning_compare_report.py`
+    - Compares fastpath-online candidate route vs baseline deliberation
+    - Uses router eval metrics (coverage, precision lift, risk drop)
+    - Emits winner report to:
+      - `brain/_state/learning/compare/`
+      - `brain/_state/reports/learning-compare-*.json`
+
 ## Manual Run (Full A->Z)
 
 ```powershell
@@ -92,6 +99,12 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_pipeline.py" -
 
 ```powershell
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_done_done_pipeline.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --max-runs 300 --min-traces 6 --min-samples 6 --promote-if-pass --activate-router-if-pass --reason "manual-done-done"
+```
+
+## Compare Winner (Fastpath vs Baseline)
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\learning_compare_report.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
 ```
 
 ## Promotion + Rollback Commands
