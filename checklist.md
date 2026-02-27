@@ -45,12 +45,12 @@ Acceptance:
 - [x] Validation pack PASS.
 
 ### B9 — Fusion Quality Hardening
-- [ ] Refine sensing-fusion health scoring for better priority ordering under mixed signals.
-- [ ] Preserve non-novel backoff behavior while improving sensitivity.
+- [x] Refine sensing-fusion health scoring for better priority ordering under mixed signals.
+- [x] Preserve non-novel backoff behavior while improving sensitivity.
 
 Acceptance:
-- [ ] No regression in hardening drills (especially non_novel_backoff).
-- [ ] Continuity/integrity PASS.
+- [x] No regression in hardening drills (especially non_novel_backoff).
+- [x] Continuity/integrity PASS.
 
 ### B10 — 72h Unattended Body-Only Stability Window
 - [ ] Run a bounded unattended body-only window.

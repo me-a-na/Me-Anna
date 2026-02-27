@@ -1991,6 +1991,18 @@ def build_sensing_fusion_snapshot(
         health_score -= min(10, coverage_imbalance)
     if starvation_surfaces:
         health_score -= min(6, len(starvation_surfaces) * 2)
+
+    mixed_signal_axes = 0
+    mixed_signal_axes += 1 if stale_surfaces else 0
+    mixed_signal_axes += 1 if anomalous_surfaces else 0
+    mixed_signal_axes += 1 if signal_count > 0 else 0
+    mixed_signal_axes += 1 if coverage_skewed else 0
+    mixed_signal_axes += 1 if starvation_surfaces or age_starvation_surfaces else 0
+    mixed_signal_penalty = min(12, max(0, mixed_signal_axes - 2) * 4)
+    health_score -= mixed_signal_penalty
+
+    starvation_forced_penalty = min(8, len(starvation_forced_attention_surfaces) * 4)
+    health_score -= starvation_forced_penalty
     health_score = max(0, min(100, health_score))
 
     urgency = "high" if health_score <= 55 else "medium" if health_score <= 80 else "low"
@@ -2021,6 +2033,9 @@ def build_sensing_fusion_snapshot(
         "staleSurfaces": stale_surfaces,
         "anomalousSurfaces": anomalous_surfaces,
         "signalCount": signal_count,
+        "mixedSignalAxes": mixed_signal_axes,
+        "mixedSignalPenalty": mixed_signal_penalty,
+        "starvationForcedPenalty": starvation_forced_penalty,
         "urgency": urgency,
         "wakeBiasRequired": wake_bias_required,
     }
