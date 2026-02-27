@@ -142,5 +142,5 @@ Expected behavior:
 - [x] Explicit payload denylist documented.
 - [x] At least two valid message examples included.
 - [x] Lane-isolation guardrails restated.
-- [ ] Implemented transport/gating hooks (C2).
+- [x] Implemented transport/gating hooks (C2).
 - [ ] Validation + rollback drill artifacts (C3).
