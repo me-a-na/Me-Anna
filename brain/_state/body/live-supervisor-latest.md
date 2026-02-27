@@ -1,15 +1,16 @@
 # Live Supervisor Latest
 
-- ts: 2026-02-27T21:44:27+02:00
+- ts: 2026-02-27T22:24:00+02:00
 - objective: BODY-only autonomous supervisor maintenance
 - status: ok-watch
 - checks:
   - loop lock pid 159448 alive
-  - latest body-loop .err files remain empty
+  - latest body-loop .err file empty
   - stability window active until 2026-02-28T01:06:17.4889703Z
-  - cadence steady (~10s bounded_adaptive idle ticks)
-  - api budget pause active; runtime stale (~28m); next retry at 2026-02-27T23:16:54+02:00
+  - cadence active (bounded_adaptive; 60s sleep in green periods)
+  - api budget pause active; next retry at 2026-02-28T00:17:03+02:00
+  - latest run class remains rate_limited WARN; no safety-floor lowering or verifier bypass detected
 - changes: none
 - validations: monitor-only (no code changes)
 - commit: none
-- nextAction: continue monitoring through API-budget retry window; apply one bounded rollback-first verifier-required fix only if stale/urgency persists after retry
+- nextAction: keep monitor-only mode; execute one bounded rollback-first/verifier-required fix only if a true regression appears
