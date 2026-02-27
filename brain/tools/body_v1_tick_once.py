@@ -57,6 +57,17 @@ MIN_VERIFIER_ENABLED = True
 MIN_FORCED_DRILL_ENABLED = True
 ROLLBACK_FIRST_MODE = "shadow"
 
+FRESHNESS_STALE_MINUTES = {
+    "runtime": 20,
+    "soak": 30,
+    "integrity": 45,
+}
+SURFACE_SIGNAL_MAP = {
+    "runtime": {"json_fallback_non_forced", "gate_breach", "cadence_floor_drift"},
+    "soak": {"process_timeout", "process_nonzero_exit", "rate_limited", "soak_process_died", "soak_state_abnormal"},
+    "integrity": {"integrity_check_failed"},
+}
+
 MUTATION_PROTECTED_FIELDS = {
     "thresholds",
     "guardrails",
@@ -1497,6 +1508,9 @@ def default_sensing_coverage_state(now: datetime) -> dict[str, Any]:
         "runtimeCountWindow": 0,
         "soakCountWindow": 0,
         "integrityCountWindow": 0,
+        "runtimeLastSeenAt": "",
+        "soakLastSeenAt": "",
+        "integrityLastSeenAt": "",
         "lastUpdatedAt": "",
     }
 
@@ -1529,6 +1543,11 @@ def normalize_sensing_coverage_state(raw: dict[str, Any], now: datetime) -> dict
         "integrityCountWindow",
     ):
         out[key] = max(0, safe_int(out.get(key), 0))
+
+    for key in ("runtimeLastSeenAt", "soakLastSeenAt", "integrityLastSeenAt"):
+        value = str(out.get(key) or "").strip()
+        out[key] = value if parse_iso(value) else ""
+
     out["windowMinutes"] = 60
     return out
 
@@ -1545,14 +1564,112 @@ def apply_sensing_coverage_counts(
     if runtime_seen:
         out["runtimeCountDay"] = safe_int(out.get("runtimeCountDay"), 0) + 1
         out["runtimeCountWindow"] = safe_int(out.get("runtimeCountWindow"), 0) + 1
+        out["runtimeLastSeenAt"] = at_iso
     if soak_seen:
         out["soakCountDay"] = safe_int(out.get("soakCountDay"), 0) + 1
         out["soakCountWindow"] = safe_int(out.get("soakCountWindow"), 0) + 1
+        out["soakLastSeenAt"] = at_iso
     if integrity_seen:
         out["integrityCountDay"] = safe_int(out.get("integrityCountDay"), 0) + 1
         out["integrityCountWindow"] = safe_int(out.get("integrityCountWindow"), 0) + 1
+        out["integrityLastSeenAt"] = at_iso
     out["lastUpdatedAt"] = at_iso
     return out
+
+
+def default_sensing_freshness_state() -> dict[str, Any]:
+    return {
+        "runtimeLastAt": "",
+        "soakLastAt": "",
+        "integrityLastAt": "",
+        "thresholdSeconds": 300,
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_sensing_freshness_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_sensing_freshness_state()
+    out.update(raw or {})
+    out["thresholdSeconds"] = max(60, min(3600, safe_int(out.get("thresholdSeconds"), 300)))
+    return out
+
+
+def apply_sensing_freshness(
+    state: dict[str, Any],
+    *,
+    runtime_seen: bool,
+    soak_seen: bool,
+    integrity_seen: bool,
+    at_iso: str,
+) -> dict[str, Any]:
+    out = dict(state)
+    if runtime_seen:
+        out["runtimeLastAt"] = at_iso
+    if soak_seen:
+        out["soakLastAt"] = at_iso
+    if integrity_seen:
+        out["integrityLastAt"] = at_iso
+    out["lastUpdatedAt"] = at_iso
+    return out
+
+
+def freshness_view(state: dict[str, Any], now_iso: str) -> dict[str, Any]:
+    now_dt = parse_iso(now_iso) or now_utc()
+    threshold = max(60, safe_int(state.get("thresholdSeconds"), 300))
+
+    def build(last_key: str) -> dict[str, Any]:
+        last_iso = str(state.get(last_key) or "")
+        last_dt = parse_iso(last_iso)
+        if not last_dt:
+            return {"ageSeconds": -1, "stale": True}
+        age = max(0, int((now_dt - last_dt).total_seconds()))
+        return {"ageSeconds": age, "stale": age > threshold}
+
+    runtime = build("runtimeLastAt")
+    soak = build("soakLastAt")
+    integrity = build("integrityLastAt")
+    any_stale = bool(runtime.get("stale") or soak.get("stale") or integrity.get("stale"))
+
+    return {
+        "thresholdSeconds": threshold,
+        "runtime": runtime,
+        "soak": soak,
+        "integrity": integrity,
+        "anyStale": any_stale,
+        "wakeBiasRequired": any_stale,
+    }
+
+
+def build_surface_freshness_metrics(
+    sensing_coverage_state: dict[str, Any],
+    *,
+    at_dt: datetime,
+    strong_signals: list[str] | None = None,
+) -> dict[str, Any]:
+    signals = {str(item or "").strip() for item in list(strong_signals or []) if str(item or "").strip()}
+    freshness: dict[str, Any] = {}
+
+    for surface in ("runtime", "soak", "integrity"):
+        last_seen_raw = str(sensing_coverage_state.get(f"{surface}LastSeenAt") or "").strip()
+        last_seen_dt = parse_iso(last_seen_raw)
+        age_seconds = None if last_seen_dt is None else max(0.0, (at_dt - last_seen_dt).total_seconds())
+        age_minutes = None if age_seconds is None else round(age_seconds / 60.0, 3)
+        stale_threshold_minutes = max(1, safe_int(FRESHNESS_STALE_MINUTES.get(surface), 30))
+        stale = bool(age_minutes is None or age_minutes >= float(stale_threshold_minutes))
+        anomalous = bool(signals.intersection(SURFACE_SIGNAL_MAP.get(surface, set())))
+        freshness[surface] = {
+            "lastSeenAt": last_seen_raw if last_seen_dt else "",
+            "ageMinutes": age_minutes,
+            "staleThresholdMinutes": stale_threshold_minutes,
+            "stale": stale,
+            "anomalous": anomalous,
+        }
+
+    freshness["wakeBiasRequired"] = any(
+        bool((freshness.get(surface) or {}).get("stale")) or bool((freshness.get(surface) or {}).get("anomalous"))
+        for surface in ("runtime", "soak", "integrity")
+    )
+    return freshness
 
 
 def normalize_rate_limit_state(raw: dict[str, Any]) -> dict[str, Any]:
@@ -2978,9 +3095,17 @@ def run_tick_once(
             load_body_state(cur, "body/sensing_coverage", default_sensing_coverage_state(started)),
             started,
         )
+        sensing_freshness_state = normalize_sensing_freshness_state(
+            load_body_state(cur, "body/sensing_freshness", default_sensing_freshness_state())
+        )
 
         soak_snapshot, _ = collect_soak_snapshot(workspace)
         soak_state, transition_signals = sync_soak_state(soak_state, soak_snapshot, started_iso)
+        freshness_snapshot = build_surface_freshness_metrics(
+            sensing_coverage_state,
+            at_dt=started,
+            strong_signals=transition_signals,
+        )
         rate_limit_state = cool_rate_limit_state(
             rate_limit_state,
             now_iso=started_iso,
@@ -3009,6 +3134,7 @@ def run_tick_once(
                 save_body_state(cur, "body/soak_state", soak_state, started_iso)
                 save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
                 save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
+                save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
             next_due = next_due_time(cur)
             payload = {
@@ -3034,6 +3160,8 @@ def run_tick_once(
                         "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                     },
+                    "surfaceFreshness": freshness_snapshot,
+                    "wakePriorityHint": "elevated" if bool(freshness_snapshot.get("anyStale")) else "normal",
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3071,6 +3199,7 @@ def run_tick_once(
                 save_body_state(cur, "body/soak_state", soak_state, started_iso)
                 save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
                 save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
+                save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
             next_due = next_due_time(cur)
             payload = {
@@ -3096,6 +3225,7 @@ def run_tick_once(
                         "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                     },
+                    "surfaceFreshness": freshness_snapshot,
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3228,6 +3358,16 @@ def run_tick_once(
             integrity_seen=integrity_seen,
             at_iso=finished_iso,
         )
+        sensing_freshness_state = apply_sensing_freshness(
+            sensing_freshness_state,
+            runtime_seen=runtime_seen,
+            soak_seen=soak_seen,
+            integrity_seen=integrity_seen,
+            at_iso=finished_iso,
+        )
+        freshness_snapshot = freshness_view(sensing_freshness_state, finished_iso)
+        wake_priority_hint = "elevated" if bool(freshness_snapshot.get("anyStale")) or bool(strong_signals) else "normal"
+
         result_payload["sensingCoverage"] = {
             "runtimeCountWindow": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
             "soakCountWindow": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
@@ -3236,6 +3376,12 @@ def run_tick_once(
             "soakCountDay": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
             "integrityCountDay": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
         }
+        freshness_snapshot = build_surface_freshness_metrics(
+            sensing_coverage_state,
+            at_dt=finished,
+            strong_signals=strong_signals,
+        )
+        result_payload["surfaceFreshness"] = freshness_snapshot
 
         signature_payload = dict(result_payload)
         signature_payload.pop("sessionKey", None)
@@ -3416,6 +3562,7 @@ def run_tick_once(
             save_body_state(cur, "body/plan_novelty", novelty_state, finished_iso)
             save_body_state(cur, "body/rate_limit", rate_limit_state, finished_iso)
             save_body_state(cur, "body/sensing_coverage", sensing_coverage_state, finished_iso)
+            save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, finished_iso)
             save_body_state(cur, "body/constitution_state", constitution_state, finished_iso)
 
         persist_finished_at = now_utc()
@@ -3471,6 +3618,7 @@ def run_tick_once(
                     "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
                     "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                 },
+                "surfaceFreshness": freshness_snapshot,
             },
             "constitution": {
                 "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3504,12 +3652,14 @@ def decide_sleep_seconds(payload: dict[str, Any], args: argparse.Namespace) -> i
     plan = dict(payload.get("plan") or {})
     status = str(payload.get("status") or "").upper()
     strong = list(run.get("strongSignals") or [])
-    if status == "FAIL" or strong:
+    body = dict(payload.get("body") or {})
+    freshness = dict(body.get("surfaceFreshness") or {})
+    wake_bias = bool(freshness.get("wakeBiasRequired"))
+    if status == "FAIL" or strong or wake_bias:
         return minimum
 
     next_due = parse_iso(str(plan.get("nextDueAt") or ""))
     if not next_due:
-        body = dict(payload.get("body") or {})
         next_due = parse_iso(str(body.get("nextOverallDueAt") or ""))
 
     if not next_due:
