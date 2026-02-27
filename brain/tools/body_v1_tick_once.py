@@ -1485,6 +1485,76 @@ def default_rate_limit_state() -> dict[str, Any]:
     }
 
 
+def default_sensing_coverage_state(now: datetime) -> dict[str, Any]:
+    hour = now.replace(minute=0, second=0, microsecond=0)
+    return {
+        "day": now.date().isoformat(),
+        "windowStart": to_iso(hour),
+        "windowMinutes": 60,
+        "runtimeCountDay": 0,
+        "soakCountDay": 0,
+        "integrityCountDay": 0,
+        "runtimeCountWindow": 0,
+        "soakCountWindow": 0,
+        "integrityCountWindow": 0,
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_sensing_coverage_state(raw: dict[str, Any], now: datetime) -> dict[str, Any]:
+    out = default_sensing_coverage_state(now)
+    out.update(raw or {})
+
+    day = now.date().isoformat()
+    if str(out.get("day") or "") != day:
+        out["day"] = day
+        out["runtimeCountDay"] = 0
+        out["soakCountDay"] = 0
+        out["integrityCountDay"] = 0
+
+    window_start = parse_iso(str(out.get("windowStart") or ""))
+    current_hour = now.replace(minute=0, second=0, microsecond=0)
+    if not window_start or window_start < current_hour:
+        out["windowStart"] = to_iso(current_hour)
+        out["runtimeCountWindow"] = 0
+        out["soakCountWindow"] = 0
+        out["integrityCountWindow"] = 0
+
+    for key in (
+        "runtimeCountDay",
+        "soakCountDay",
+        "integrityCountDay",
+        "runtimeCountWindow",
+        "soakCountWindow",
+        "integrityCountWindow",
+    ):
+        out[key] = max(0, safe_int(out.get(key), 0))
+    out["windowMinutes"] = 60
+    return out
+
+
+def apply_sensing_coverage_counts(
+    state: dict[str, Any],
+    *,
+    runtime_seen: bool,
+    soak_seen: bool,
+    integrity_seen: bool,
+    at_iso: str,
+) -> dict[str, Any]:
+    out = dict(state)
+    if runtime_seen:
+        out["runtimeCountDay"] = safe_int(out.get("runtimeCountDay"), 0) + 1
+        out["runtimeCountWindow"] = safe_int(out.get("runtimeCountWindow"), 0) + 1
+    if soak_seen:
+        out["soakCountDay"] = safe_int(out.get("soakCountDay"), 0) + 1
+        out["soakCountWindow"] = safe_int(out.get("soakCountWindow"), 0) + 1
+    if integrity_seen:
+        out["integrityCountDay"] = safe_int(out.get("integrityCountDay"), 0) + 1
+        out["integrityCountWindow"] = safe_int(out.get("integrityCountWindow"), 0) + 1
+    out["lastUpdatedAt"] = at_iso
+    return out
+
+
 def normalize_rate_limit_state(raw: dict[str, Any]) -> dict[str, Any]:
     out = default_rate_limit_state()
     out.update(raw or {})
@@ -2904,6 +2974,10 @@ def run_tick_once(
         soak_state = normalize_soak_state(load_body_state(cur, "body/soak_state", default_soak_state()))
         novelty_state = load_body_state(cur, "body/plan_novelty", {"perPlan": {}})
         rate_limit_state = normalize_rate_limit_state(load_body_state(cur, "body/rate_limit", default_rate_limit_state()))
+        sensing_coverage_state = normalize_sensing_coverage_state(
+            load_body_state(cur, "body/sensing_coverage", default_sensing_coverage_state(started)),
+            started,
+        )
 
         soak_snapshot, _ = collect_soak_snapshot(workspace)
         soak_state, transition_signals = sync_soak_state(soak_state, soak_snapshot, started_iso)
@@ -2950,6 +3024,16 @@ def run_tick_once(
                     "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
                     "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
                     "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+                    "sensingCoverageWindow": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
+                    },
+                    "sensingCoverageDay": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
+                    },
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3002,6 +3086,16 @@ def run_tick_once(
                     "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
                     "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
                     "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+                    "sensingCoverageWindow": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
+                    },
+                    "sensingCoverageDay": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
+                    },
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3120,6 +3214,27 @@ def run_tick_once(
             "driftMinutes": round(cadence_drift_minutes, 3),
             "dueLatenessMinutes": round(cadence_due_lateness_minutes, 3),
             "driftBreached": cadence_drift_breached,
+        }
+
+        runtime_seen = isinstance(result_payload.get("runtime"), dict)
+        soak_seen = isinstance(result_payload.get("soak"), dict)
+        integrity_seen = isinstance(result_payload.get("integrity"), dict) or (
+            "integrityCheck" in result_payload and "quickCheck" in result_payload
+        )
+        sensing_coverage_state = apply_sensing_coverage_counts(
+            sensing_coverage_state,
+            runtime_seen=runtime_seen,
+            soak_seen=soak_seen,
+            integrity_seen=integrity_seen,
+            at_iso=finished_iso,
+        )
+        result_payload["sensingCoverage"] = {
+            "runtimeCountWindow": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
+            "soakCountWindow": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
+            "integrityCountWindow": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
+            "runtimeCountDay": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
+            "soakCountDay": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
+            "integrityCountDay": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
         }
 
         signature_payload = dict(result_payload)
@@ -3300,6 +3415,7 @@ def run_tick_once(
             save_body_state(cur, "body/soak_state", soak_state, finished_iso)
             save_body_state(cur, "body/plan_novelty", novelty_state, finished_iso)
             save_body_state(cur, "body/rate_limit", rate_limit_state, finished_iso)
+            save_body_state(cur, "body/sensing_coverage", sensing_coverage_state, finished_iso)
             save_body_state(cur, "body/constitution_state", constitution_state, finished_iso)
 
         persist_finished_at = now_utc()
@@ -3345,6 +3461,16 @@ def run_tick_once(
                 "cadenceDriftMinutes": round(cadence_drift_minutes, 3),
                 "cadenceDueLatenessMinutes": round(cadence_due_lateness_minutes, 3),
                 "cadenceDriftBreached": cadence_drift_breached,
+                "sensingCoverageWindow": {
+                    "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
+                    "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
+                    "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
+                },
+                "sensingCoverageDay": {
+                    "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
+                    "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
+                    "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
+                },
             },
             "constitution": {
                 "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
