@@ -1872,6 +1872,13 @@ def build_sensing_fusion_snapshot(
     }
 
 
+def derive_wake_priority_hint(sensing_fusion_snapshot: dict[str, Any], strong_signals: list[str] | None = None) -> str:
+    fusion_urgency = str(sensing_fusion_snapshot.get("urgency") or "").strip().lower()
+    if bool(sensing_fusion_snapshot.get("wakeBiasRequired")) or bool(strong_signals) or fusion_urgency == "high":
+        return "elevated"
+    return "normal"
+
+
 def normalize_rate_limit_state(raw: dict[str, Any]) -> dict[str, Any]:
     out = default_rate_limit_state()
     out.update(raw or {})
@@ -3339,6 +3346,16 @@ def run_tick_once(
             at_dt=started,
             strong_signals=transition_signals,
         )
+        initial_sensing_fusion_snapshot = build_sensing_fusion_snapshot(
+            sensing_coverage_state,
+            freshness_snapshot,
+            strong_signals=transition_signals,
+            previous_state=sensing_fusion_state,
+        )
+        initial_wake_priority_hint = derive_wake_priority_hint(
+            initial_sensing_fusion_snapshot,
+            transition_signals,
+        )
         rate_limit_state = cool_rate_limit_state(
             rate_limit_state,
             now_iso=started_iso,
@@ -3397,7 +3414,8 @@ def run_tick_once(
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                     },
                     "surfaceFreshness": freshness_snapshot,
-                    "wakePriorityHint": "elevated" if bool(freshness_snapshot.get("anyStale")) else "normal",
+                    "sensingFusion": initial_sensing_fusion_snapshot,
+                    "wakePriorityHint": initial_wake_priority_hint,
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3473,7 +3491,8 @@ def run_tick_once(
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                     },
                     "surfaceFreshness": freshness_snapshot,
-                    "wakePriorityHint": "elevated" if bool(freshness_snapshot.get("anyStale")) else "normal",
+                    "sensingFusion": initial_sensing_fusion_snapshot,
+                    "wakePriorityHint": initial_wake_priority_hint,
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3539,7 +3558,8 @@ def run_tick_once(
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                     },
                     "surfaceFreshness": freshness_snapshot,
-                    "wakePriorityHint": "elevated" if bool(freshness_snapshot.get("anyStale")) else "normal",
+                    "sensingFusion": initial_sensing_fusion_snapshot,
+                    "wakePriorityHint": initial_wake_priority_hint,
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3705,12 +3725,7 @@ def run_tick_once(
             "lastUrgency": str(sensing_fusion_snapshot.get("urgency") or "").strip().lower(),
             "lastUpdatedAt": finished_iso,
         }
-        fusion_urgency = str(sensing_fusion_snapshot.get("urgency") or "").strip().lower()
-        wake_priority_hint = (
-            "elevated"
-            if bool(sensing_fusion_snapshot.get("wakeBiasRequired")) or bool(strong_signals) or fusion_urgency == "high"
-            else "normal"
-        )
+        wake_priority_hint = derive_wake_priority_hint(sensing_fusion_snapshot, strong_signals)
 
         result_payload["surfaceFreshness"] = freshness_snapshot
         result_payload["sensingFusion"] = sensing_fusion_snapshot
