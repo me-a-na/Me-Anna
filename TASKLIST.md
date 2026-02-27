@@ -129,5 +129,6 @@
 ## Post-v1 Expansion (Deferred)
 
 - [x] Controlled mutations (no direct risky promotions without evidence + rollback handle).
+- [x] Draft council-layer execution plan + acceptance gates documented (`docs/POST_V1_EXPANSION_PLAN.md`).
 - [ ] Optional council layer (`jarvis` <-> `me-anna`) over neutral transcript bus.
 - [ ] MCP enablement after v1 stability and safety verification.

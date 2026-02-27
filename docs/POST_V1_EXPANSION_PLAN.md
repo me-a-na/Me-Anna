@@ -1,0 +1,74 @@
+# Post-v1 Expansion Plan (Council Layer + MCP)
+
+Last updated: 2026-02-27 (Europe/Bucharest)
+
+## Objective
+
+Close the remaining Post-v1 expansion items in a strict, evidence-first sequence without violating fastlane safety constraints.
+
+## Remaining Items
+
+1. Optional council layer (`jarvis` <-> `me-anna`) over neutral transcript bus.
+2. MCP enablement after v1 stability and safety verification.
+
+## Execution Order (Locked)
+
+1. Council layer design + bounded implementation.
+2. Council layer validation and rollback drill.
+3. MCP enablement design review and allowlist scope.
+4. MCP staged enablement with validation pack.
+
+MCP work does **not** start before council layer reaches PASS or explicit BLOCKED state with recorded reason.
+
+## Council Layer - Slice Plan
+
+### Slice C1: Contract and transcript schema
+- Define neutral transcript bus schema (message envelope, correlation id, origin lane, timestamp, integrity hash).
+- Define explicit denylist for runtime-state payloads.
+- Add docs for lane-isolation guardrails.
+
+Acceptance:
+- Schema doc committed.
+- Sample transcript artifacts validated against schema.
+- No runtime-state paths permitted by contract.
+
+### Slice C2: Transport and gating hooks
+- Implement bounded transport in `brain/tools/` with explicit lane targeting.
+- Add guard to block non-allowlisted payload classes.
+- Add dry-run mode and audit log output.
+
+Acceptance:
+- Dry-run roundtrip succeeds between lanes (no side effects).
+- Non-allowlisted payload is rejected with explicit error.
+- Audit logs include correlation ids and lane ids.
+
+### Slice C3: Validation and rollback
+- Run controlled council exchange drills.
+- Verify no contamination in `brain/_state/*` across lanes.
+- Execute rollback drill to previous known-good behavior.
+
+Acceptance:
+- Validation report in `brain/_state/reports` with PASS.
+- Rollback drill report with PASS.
+- Tasklist checkbox updated only after both PASS artifacts exist.
+
+## MCP Enablement - Entry Gate
+
+MCP work starts only when all are true:
+- Council layer PASS (C1-C3).
+- No new continuity/security regressions in recent validation window.
+- Explicit allowed MCP scope documented (tools, permissions, rollout stage).
+
+## Validation Pack (for each implementation slice)
+
+- Targeted unit/contract checks for changed scripts.
+- `python brain/tools/sqlite_integrity_check.py --workspace "C:\OpenClaw Brain FastLane\workspace" --include-counts`
+- If scheduler/body code touched: relevant body hardening drills.
+- Evidence note in `brain/scratch/` with command outputs and next action.
+
+## Stop Conditions
+
+Stop and mark BLOCKED when:
+- Any change requires cross-lane runtime-state merge.
+- Any gate check fails twice without a safe minimal remediation path.
+- Required lane endpoints are unavailable for more than one cycle.
