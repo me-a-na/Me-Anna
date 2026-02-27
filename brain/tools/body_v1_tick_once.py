@@ -3226,6 +3226,7 @@ def run_tick_once(
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                     },
                     "surfaceFreshness": freshness_snapshot,
+                    "wakePriorityHint": "elevated" if bool(freshness_snapshot.get("anyStale")) else "normal",
                 },
                 "constitution": {
                     "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
@@ -3619,6 +3620,7 @@ def run_tick_once(
                     "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                 },
                 "surfaceFreshness": freshness_snapshot,
+                "wakePriorityHint": wake_priority_hint,
             },
             "constitution": {
                 "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
