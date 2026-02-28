@@ -25,6 +25,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--loops-file", default="cognitive-open-loops.json")
     parser.add_argument("--feedback-log", default="cognitive-feedback.jsonl")
     parser.add_argument("--stream-log", default="cognitive-stream.jsonl")
+    parser.add_argument("--advisory-file", default="cognitive-advisory.json")
     parser.add_argument("--latest-md", default="cognitive-latest.md")
     parser.add_argument("--source", default="cognitive-shadow")
     parser.add_argument("--stage", default="D1")
@@ -315,7 +316,100 @@ def pressure_signals(signals: dict[str, str], telemetry: dict[str, Any], open_lo
     }
 
 
-def render_latest_md(core: dict[str, Any], loops: dict[str, Any], stream_entry: dict[str, Any], paths: dict[str, str]) -> str:
+def advisory_ranked_actions(
+    stage: str,
+    signals: dict[str, str],
+    telemetry: dict[str, Any],
+    pressures: dict[str, int],
+    open_loops: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    stage_upper = str(stage or "D0").strip().upper()
+    done_done = str(signals.get("doneDone") or "UNKNOWN")
+    continuity = str(signals.get("continuity") or "UNKNOWN")
+    hardening = str(signals.get("hardening") or "UNKNOWN")
+    sqlite = str(signals.get("sqliteIntegrity") or "UNKNOWN")
+
+    nonforced = as_int(telemetry.get("nonForcedFallbackCount"), 0)
+    rollbacks = as_int(telemetry.get("rollbackCount"), 0)
+    negatives = as_int(telemetry.get("negativeEventRuns"), 0)
+    dominant_reason = str(telemetry.get("dominantFallbackReason") or "none")
+
+    loop_count = len(open_loops)
+    stable = all(v == "PASS" for v in (done_done, continuity, hardening, sqlite))
+
+    candidates: list[dict[str, Any]] = [
+        {
+            "id": "advisory-validate-continuity-window",
+            "title": "Run continuity active gate window check",
+            "reason": f"nonForcedFallbackCount={nonforced}, dominantFallbackReason={dominant_reason}",
+            "score": 40 + min(50, nonforced * 20),
+            "kind": "validation",
+        },
+        {
+            "id": "advisory-review-negative-event-motifs",
+            "title": "Review negative-event motif concentration",
+            "reason": f"negativeEventRuns={negatives}",
+            "score": 30 + min(35, negatives),
+            "kind": "analysis",
+        },
+        {
+            "id": "advisory-verify-hardening-and-integrity",
+            "title": "Run hardening + sqlite integrity report refresh",
+            "reason": f"hardening={hardening}, sqliteIntegrity={sqlite}",
+            "score": 28 + (25 if hardening != "PASS" or sqlite != "PASS" else 0),
+            "kind": "validation",
+        },
+        {
+            "id": "advisory-close-top-open-loop",
+            "title": "Progress highest-priority open loop",
+            "reason": f"openLoopCount={loop_count}, debtPressure={as_int(pressures.get('debtPressure'), 0)}",
+            "score": 25 + min(40, loop_count * 8),
+            "kind": "planning",
+        },
+        {
+            "id": "advisory-hold-shadow-no-mutation",
+            "title": "Keep mutationAllowance=none and log D2 advisory delta",
+            "reason": f"stage={stage_upper}, stability={'stable' if stable else 'watch'}",
+            "score": 22 + (20 if not stable else 8),
+            "kind": "safety",
+        },
+    ]
+
+    if done_done != "PASS":
+        candidates.append(
+            {
+                "id": "advisory-unblock-done-done",
+                "title": "Investigate done-done readiness blockers",
+                "reason": f"doneDone={done_done}",
+                "score": 72,
+                "kind": "blocker",
+            }
+        )
+
+    if rollbacks > 0:
+        candidates.append(
+            {
+                "id": "advisory-rollback-motif-analysis",
+                "title": "Analyze rollback-trigger motif and containment",
+                "reason": f"rollbackCount={rollbacks}",
+                "score": 55 + min(35, rollbacks * 8),
+                "kind": "analysis",
+            }
+        )
+
+    ranked = sorted(candidates, key=lambda item: (-as_int(item.get("score"), 0), str(item.get("id") or "")))
+    for idx, item in enumerate(ranked, start=1):
+        item["rank"] = idx
+    return ranked[:6]
+
+
+def render_latest_md(
+    core: dict[str, Any],
+    loops: dict[str, Any],
+    stream_entry: dict[str, Any],
+    paths: dict[str, str],
+    advisory_actions: list[dict[str, Any]],
+) -> str:
     pressures = core.get("pressures") if isinstance(core.get("pressures"), dict) else {}
     open_loops = loops.get("openLoops") if isinstance(loops.get("openLoops"), list) else []
 
@@ -359,6 +453,17 @@ def render_latest_md(core: dict[str, Any], loops: dict[str, Any], stream_entry: 
         if isinstance(item, dict):
             lines.append(f"- [{item.get('status', 'open')}] {item.get('id', 'loop')} — {item.get('title', '')}")
     if not open_loops:
+        lines.append("- none")
+    lines.append("")
+    lines.append("## Ranked advisory actions")
+    lines.append("")
+    if advisory_actions:
+        for action in advisory_actions:
+            lines.append(
+                f"- {action.get('rank', '?')}. [{action.get('kind', 'advisory')}] {action.get('title', '')} "
+                f"(score={action.get('score', 0)}) — {action.get('reason', '')}"
+            )
+    else:
         lines.append("- none")
     lines.append("")
     lines.append("## Latest stream entry")
@@ -405,7 +510,7 @@ def stream_summary(stage: str, signals: dict[str, str], telemetry: dict[str, Any
         )
 
     return (
-        f"D1 passive stream: done_done={done_done}, continuity={continuity}, hardening={hardening}, sqlite={sqlite}, "
+        f"{stage_upper} passive stream: done_done={done_done}, continuity={continuity}, hardening={hardening}, sqlite={sqlite}, "
         f"nonforced={as_int(telemetry.get('nonForcedFallbackCount'), 0)}, "
         f"benign={as_int(telemetry.get('benignMirrorFallbackCount'), 0)}, "
         f"rollbacks={as_int(telemetry.get('rollbackCount'), 0)}, "
@@ -425,6 +530,7 @@ def main() -> int:
     loops_path = resolve_path(state_dir, args.loops_file)
     feedback_path = resolve_path(state_dir, args.feedback_log)
     stream_path = resolve_path(state_dir, args.stream_log)
+    advisory_path = resolve_path(state_dir, args.advisory_file)
     latest_md_path = resolve_path(state_dir, args.latest_md)
 
     ts = now_iso()
@@ -463,6 +569,14 @@ def main() -> int:
 
     pressures = pressure_signals(signals=signals, telemetry=telemetry, open_loop_count=len(open_loops))
     stable = all(signals.get(key) == "PASS" for key in ("doneDone", "continuity", "hardening", "sqliteIntegrity"))
+
+    advisory_actions = advisory_ranked_actions(
+        stage=stage_upper,
+        signals=signals,
+        telemetry=telemetry,
+        pressures=pressures,
+        open_loops=[item for item in open_loops if isinstance(item, dict)],
+    )
 
     micro_intent = next_micro_intent(stage=stage_upper, signals=signals, telemetry=telemetry)
 
@@ -509,6 +623,7 @@ def main() -> int:
         "pressures": pressures,
         "telemetry": telemetry,
         "nextMicroIntent": micro_intent,
+        "advisoryTop": [item.get("id") for item in advisory_actions[:3]],
         "mutationAllowed": False,
     }
 
@@ -527,8 +642,22 @@ def main() -> int:
         },
     }
 
+    advisory_payload = {
+        "version": 1,
+        "updatedAt": ts,
+        "stage": stage_upper,
+        "mode": str(args.mode),
+        "mutationAllowance": "none",
+        "authority": "advisory_only",
+        "signals": signals,
+        "pressures": pressures,
+        "telemetry": telemetry,
+        "rankedActions": advisory_actions,
+    }
+
     write_json(core_path, core)
     write_json(loops_path, loops)
+    write_json(advisory_path, advisory_payload)
     ensure_jsonl(feedback_path)
     ensure_jsonl(stream_path)
     append_jsonl(stream_path, stream_entry)
@@ -538,9 +667,11 @@ def main() -> int:
         core=core,
         loops=loops,
         stream_entry=stream_entry,
+        advisory_actions=advisory_actions,
         paths={
             "core": str(core_path),
             "openLoops": str(loops_path),
+            "advisory": str(advisory_path),
             "feedback": str(feedback_path),
             "stream": str(stream_path),
             "latest": str(latest_md_path),
@@ -559,6 +690,7 @@ def main() -> int:
         "paths": {
             "core": str(core_path),
             "openLoops": str(loops_path),
+            "advisory": str(advisory_path),
             "feedback": str(feedback_path),
             "stream": str(stream_path),
             "latest": str(latest_md_path),
