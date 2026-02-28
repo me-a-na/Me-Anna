@@ -1699,6 +1699,22 @@ def main() -> int:
         "tickCount": metrics.get("tickCount", 0),
         "drillCount": len(drill_results),
         "failures": failures,
+        "nextIfPass": {
+            "goal": "mission-forward bounded evolution",
+            "steps": [
+                "Select one safe body increment improving sensing breadth or awareness latency.",
+                "Apply change with verifier/safety floors intact.",
+                "Rerun hardening + continuity gates and persist evidence before next slice.",
+            ],
+        },
+        "nextIfFail": {
+            "goal": "fail-closed remediation",
+            "steps": [
+                "Inspect failed drills in reportPath.",
+                "Fix smallest failing drill path.",
+                "Rerun hardening report, then continuity + strict gate pack.",
+            ],
+        },
     }
     if status != "PASS":
         summary = attach(

@@ -160,6 +160,22 @@ def main() -> int:
         "workspace": str(workspace),
         "modernContractRows": modern_rows,
         "checks": checks,
+        "nextIfPass": {
+            "goal": "advance mission after readiness pass",
+            "steps": [
+                "Execute one bounded mission increment (body/awareness latency or sensing breadth).",
+                "Run validation floor (py_compile + body_hardening_report + continuity gate).",
+                "Record evidence and commit before next increment.",
+            ],
+        },
+        "nextIfFail": {
+            "goal": "fail-closed remediation",
+            "steps": [
+                "Fix first failing sub-check from checks output.",
+                "Rerun phase9_promotion_readiness.py.",
+                "When PASS, rerun full strict gate pack.",
+            ],
+        },
     }
     if overall_status != "PASS":
         failing_checks = [name for name, result in checks.items() if str(result.get("status") or "") != "PASS"]

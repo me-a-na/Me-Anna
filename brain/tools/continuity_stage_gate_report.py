@@ -401,7 +401,26 @@ def main() -> int:
             failures.append("canary stage observed zero sqlite_canary reads")
 
     status_text = "PASS" if not failures else "FAIL"
-    payload = {"status": status_text, "metrics": metrics, "failures": failures}
+    payload = {
+        "status": status_text,
+        "metrics": metrics,
+        "failures": failures,
+        "nextIfPass": {
+            "goal": "advance main mission (better body + tighter awareness loop)",
+            "steps": [
+                "Run the next strict gate in pack (policy_tuner_eval_suite.py).",
+                "If full pack stays PASS, execute one bounded mission slice (latency/sensing improvement) and re-validate.",
+            ],
+        },
+        "nextIfFail": {
+            "goal": "fail-closed remediation",
+            "steps": [
+                "Fix smallest failing continuity slice first.",
+                "Rerun this continuity gate.",
+                "Rerun full strict gate pack after PASS.",
+            ],
+        },
+    }
     if failures:
         payload = attach(
             payload,
