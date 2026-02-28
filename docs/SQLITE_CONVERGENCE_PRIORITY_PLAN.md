@@ -54,7 +54,7 @@ Prioritize SQLite convergence work before new MCP rollout so core memory/body se
 - Restart/reload gateway via handoff (`docs/GATEWAY_SELF_RESTART_HANDOFF.md`) so runtime adopts authority mode.
 - Re-run validation pack + sovereignty drill after restart.
 - Status: completed with PASS evidence (`brain/scratch/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md`).
-- Keep JSON mirror writes enabled through burn-in window; disable only by explicit follow-up decision.
+- JSON mirror writes were kept through burn-in and then disabled by explicit operator decision on 2026-02-28 (`sqliteStateMirrorJsonWrites=false`, restart applied).
 
 ## Required Gate Pack (each rollout stage)
 

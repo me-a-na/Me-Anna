@@ -140,7 +140,7 @@
 - [x] Phase-B implementation landed in plugin (`sqliteStateAuthority` + mirror/fallback controls + schema/ui hints + drill session guard) (`brain/scratch/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md`).
 - [x] Phase-B activation on running fastlane gateway (restart handoff apply + post-restart validation pack) (`brain/scratch/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md`).
 - [x] Non-forced fallback alert rule enforced (`continuity_stage_gate_report.py`: tail window 120 eligible runs, max 2 non-forced fallbacks) (`brain/scratch/openclaw/sqlite/sqlite-nonforced-fallback-alert-rule-2026-02-27.md`).
-- [ ] Optional later: disable JSON mirror writes after burn-in window and explicit confirmation.
+- [x] JSON mirror writes disabled after burn-in and explicit operator confirmation (`sqliteStateMirrorJsonWrites=false` in `C:\Users\Ceausexu\.openclaw-fastlane\openclaw.json`, restart applied 2026-02-28; post-change checks PASS).
 
 ## Post-v1 Expansion (Deferred)
 
