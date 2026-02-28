@@ -108,6 +108,11 @@ If uncertain, downgrade to plan-only + report.
 - Add files/state model and no-op writer cycle.
 - No behavior influence, journaling only.
 
+Current status (2026-02-28):
+- Implemented `brain/tools/cognitive_d0_tick.py`.
+- Active files: `brain/_state/body/cognitive-core.json`, `cognitive-open-loops.json`, `cognitive-feedback.jsonl`, `cognitive-stream.jsonl`, `cognitive-latest.md`.
+- Scheduled shadow tick: cron `9e0cece1-bffe-420b-b209-dfd795e9750e` (every 5 min, delivery none).
+
 Acceptance:
 - Stream and latest snapshot files rotate correctly.
 - No impact on existing continuity/hardening gates.
