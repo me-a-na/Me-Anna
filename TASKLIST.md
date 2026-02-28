@@ -163,7 +163,7 @@
 
 - [x] Publish thorough architecture + rollout plan (`docs/PERSISTENT_COGNITIVE_LOOP_PLAN.md`).
 - [x] D0: implement cognitive state schema + shadow writer cycle (`cognitive-core`, `cognitive-stream`, `cognitive-latest`) with no behavior influence (`brain/tools/cognitive_d0_tick.py`, cron `9e0cece1-bffe-420b-b209-dfd795e9750e`).
-- [ ] D1: enable passive thought-stream entries from runtime telemetry (no action authority).
+- [x] D1: enable passive thought-stream entries from runtime telemetry (no action authority) via `brain/tools/cognitive_d0_tick.py --stage D1` + cron `9e0cece1-bffe-420b-b209-dfd795e9750e`.
 - [ ] D2: add advisory priority re-ranker and compare proposal quality vs baseline.
 - [ ] D3: allow one bounded low-risk micro-action per cycle under verifier/rollback envelope.
 - [ ] D4: enable adaptive cadence + long-horizon open-loop closure tracking.

@@ -203,6 +203,7 @@ def main() -> int:
     nonforced_benign_empty_overlap_count = 0
     nonforced_benign_near_parity_drift_count = 0
     nonforced_benign_mirror_disabled_parity_count = 0
+    nonforced_benign_cognitive_seeded_drift_count = 0
     canary_selected_count = 0
 
     for row in analysis_rows:
@@ -255,6 +256,19 @@ def main() -> int:
                     and json_line_count == sqlite_line_count
                 )
 
+                session_key = str(row.get("sessionKey") or "").lower()
+                prompt_preview = str(row.get("promptPreview") or "").lower()
+                benign_cognitive_seeded_drift = (
+                    reason_tokens == {"low_overlap", "high_run_count_drift"}
+                    and mirror_json_writes_enabled is False
+                    and json_line_count == 0
+                    and sqlite_line_count > 0
+                    and overlap_value == 0.0
+                    and missing_critical_count == 0
+                    and ":cron:" in session_key
+                    and "cognitive-" in prompt_preview
+                )
+
                 if benign_empty_low_overlap:
                     nonforced_benign_empty_overlap_count += 1
                     nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
@@ -263,6 +277,9 @@ def main() -> int:
                     nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
                 elif benign_mirror_disabled_parity_drift:
                     nonforced_benign_mirror_disabled_parity_count += 1
+                    nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
+                elif benign_cognitive_seeded_drift:
+                    nonforced_benign_cognitive_seeded_drift_count += 1
                     nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
                 else:
                     nonforced_fallback_count += 1
@@ -304,6 +321,7 @@ def main() -> int:
         "nonForcedFallbackBenignEmptyOverlapCount": nonforced_benign_empty_overlap_count,
         "nonForcedFallbackBenignNearParityDriftCount": nonforced_benign_near_parity_drift_count,
         "nonForcedFallbackBenignMirrorDisabledParityCount": nonforced_benign_mirror_disabled_parity_count,
+        "nonForcedFallbackBenignCognitiveSeededDriftCount": nonforced_benign_cognitive_seeded_drift_count,
         "nonForcedFallbackCount": nonforced_fallback_count,
         "nonForcedFallbackReasonCounts": nonforced_reason_counts,
         "nonForcedFallbackBenignReasonCounts": nonforced_benign_reason_counts,

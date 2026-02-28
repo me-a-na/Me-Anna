@@ -121,6 +121,11 @@ Acceptance:
 - Enable real thought entries from existing telemetry.
 - Still no planning influence.
 
+Current status (2026-02-28):
+- Enabled D1 mode in `brain/tools/cognitive_d0_tick.py` (`--stage D1`) with passive telemetry snapshot fields (`nonForcedFallbackCount`, `rollbackCount`, `negativeEventRuns`, dominant reason).
+- Scheduled runner updated: cron `9e0cece1-bffe-420b-b209-dfd795e9750e` (`cognitive-d1-passive-stream-tick`).
+- Safety unchanged: `mutationAllowance=none`.
+
 Acceptance:
 - Thought entries coherent and non-repetitive.
 - Noise budget respected.
