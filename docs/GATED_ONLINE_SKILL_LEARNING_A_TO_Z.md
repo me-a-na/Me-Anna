@@ -17,6 +17,7 @@ All scripts live in `brain/tools/`.
 1. `learning_trace_capture.py`
    - Reads run logs (`brain/_state/runs/*.jsonl`)
    - Emits structured traces to `brain/_state/learning/traces/`
+   - Treats mirror-parity continuity fallback signatures as benign telemetry (`benignMirrorParityFallback=true`) so they do not inflate `nonForcedFallback` learning risk labels
 
 2. `learning_candidate_synth.py`
    - Groups traces by taskClass/tool signature
@@ -34,6 +35,7 @@ All scripts live in `brain/tools/`.
      - `brain/_state/learning/gates/`
      - `brain/_state/reports/learning-gate-report-*.json`
    - Retains incumbent candidate if no new pass candidate exists (prevents brittle pipeline stops)
+   - When multiple candidates pass, prefers a router-ready candidate (`recommendedCandidateSource=router_gate_ready`) so promotion aligns with shadow-eval thresholds
 
 5. `learning_promote.py`
    - Activates gate-passed candidate in registry

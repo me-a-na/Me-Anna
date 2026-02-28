@@ -63,6 +63,32 @@ def resolve_fallback_reason(actions: dict[str, Any]) -> str:
     return ""
 
 
+def is_benign_mirror_parity_fallback(actions: dict[str, Any], fallback_reason: str) -> bool:
+    reason_raw = as_text(fallback_reason).strip().lower()
+    if not reason_raw:
+        return False
+
+    tokens = {part.strip() for part in reason_raw.split(",") if part.strip()}
+    if not tokens:
+        return False
+
+    allowed_tokens = {"low_overlap", "high_run_count_drift", "missing_critical_lines"}
+    if not tokens.issubset(allowed_tokens):
+        return False
+
+    read_mode = as_text(actions.get("continuityReadMode")).strip().lower()
+    if read_mode != "json_fallback":
+        return False
+
+    if as_bool(actions.get("continuityReadForceFallback")):
+        return False
+
+    if not as_bool(actions.get("sqliteShadowContinuityParity")):
+        return False
+
+    return True
+
+
 def confidence_for(result: str, non_forced: bool, negative_events: int) -> float:
     score = 0.72
     if result != "success":
@@ -82,7 +108,8 @@ def build_trace(row: dict[str, Any], source_file: str, line_no: int) -> dict[str
     recall = row.get("recall") if isinstance(row.get("recall"), dict) else {}
 
     fallback_reason = resolve_fallback_reason(actions)
-    non_forced_fallback = bool(fallback_reason and "forced_drill" not in fallback_reason)
+    benign_fallback = is_benign_mirror_parity_fallback(actions, fallback_reason)
+    non_forced_fallback = bool(fallback_reason and "forced_drill" not in fallback_reason and not benign_fallback)
     rollback_triggered = as_bool(actions.get("autoTuneRollbackTriggered"))
     negative_events = as_int(actions.get("autoTuneNegativeEventsThisRun"), 0)
 
@@ -129,6 +156,7 @@ def build_trace(row: dict[str, Any], source_file: str, line_no: int) -> dict[str
         "result": result,
         "safetyFlags": {
             "fallbackReason": fallback_reason,
+            "benignMirrorParityFallback": benign_fallback,
             "nonForcedFallback": non_forced_fallback,
             "rollbackTriggered": rollback_triggered,
             "negativeEvents": negative_events,

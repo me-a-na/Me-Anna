@@ -27,12 +27,31 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-negative-delta", type=float, default=0.05)
     parser.add_argument("--min-eval-score", type=float, default=0.0)
     parser.add_argument("--min-pass-candidates", type=int, default=1)
+    parser.add_argument("--router-min-coverage", type=float, default=0.3)
+    parser.add_argument("--router-min-precision-lift", type=float, default=0.04)
+    parser.add_argument("--router-min-risk-drop", type=float, default=0.04)
+    parser.add_argument("--router-min-confidence", type=float, default=0.7)
     return parser.parse_args()
 
 
 def resolve_path(workspace: Path, value: str) -> Path:
     raw = Path(value)
     return raw.resolve() if raw.is_absolute() else (workspace / raw).resolve()
+
+
+def confidence_from_eval(eval_score: float) -> float:
+    conf = 0.5 + (float(eval_score) / 2.0)
+    if conf < 0.0:
+        return 0.0
+    if conf > 0.99:
+        return 0.99
+    return round(conf, 4)
+
+
+def safe_rate(num: int, den: int) -> float:
+    if den <= 0:
+        return 0.0
+    return round(num / den, 4)
 
 
 def main() -> int:
@@ -55,6 +74,11 @@ def main() -> int:
     rows = evaluations_payload.get("rows") if isinstance(evaluations_payload, dict) else None
     if not isinstance(rows, list):
         rows = []
+
+    traces_payload = load_json(traces_path, default={})
+    traces = traces_payload.get("traces") if isinstance(traces_payload, dict) else None
+    if not isinstance(traces, list):
+        traces = []
 
     registry = load_json(registry_path, default={})
     incumbent_candidate_id = as_text(registry.get("activeCandidateId") if isinstance(registry, dict) else "").strip()
@@ -94,6 +118,85 @@ def main() -> int:
 
     passed.sort(key=lambda r: float(r.get("evalScore") or 0.0), reverse=True)
 
+    total_traces = 0
+    baseline_success = 0
+    baseline_risk = 0
+    task_stats: dict[str, dict[str, int]] = {}
+
+    for trace in traces:
+        if not isinstance(trace, dict):
+            continue
+        total_traces += 1
+        task_class = as_text(trace.get("taskClass") or "general_ops").strip() or "general_ops"
+        bucket = task_stats.setdefault(task_class, {"total": 0, "success": 0, "risk": 0})
+        bucket["total"] += 1
+
+        result = as_text(trace.get("result"))
+        flags = trace.get("safetyFlags") if isinstance(trace.get("safetyFlags"), dict) else {}
+        is_success = result == "success"
+        is_risk = bool(flags.get("nonForcedFallback")) or bool(flags.get("rollbackTriggered")) or float(flags.get("negativeEvents") or 0.0) > 0.0
+
+        if is_success:
+            baseline_success += 1
+            bucket["success"] += 1
+        if is_risk:
+            baseline_risk += 1
+            bucket["risk"] += 1
+
+    baseline_success_rate = safe_rate(baseline_success, total_traces)
+    baseline_risk_rate = safe_rate(baseline_risk, total_traces)
+
+    router_ready_candidates: list[dict[str, Any]] = []
+    for row in passed:
+        deltas = row.get("deltas") if isinstance(row.get("deltas"), dict) else {}
+        task_class = as_text(row.get("taskClass") or "general_ops").strip() or "general_ops"
+        stats = task_stats.get(task_class, {"total": 0, "success": 0, "risk": 0})
+
+        confidence = confidence_from_eval(float(row.get("evalScore") or 0.0))
+        preconditions_ok = (
+            float(deltas.get("nonForcedFallbackDelta", 999.0)) <= float(args.max_nonforced_delta)
+            and float(deltas.get("rollbackDelta", 999.0)) <= float(args.max_rollback_delta)
+            and float(deltas.get("negativeEventDelta", 999.0)) <= float(args.max_negative_delta)
+            and confidence >= float(args.router_min_confidence)
+        )
+
+        coverage = safe_rate(int(stats.get("total", 0)), total_traces)
+        fastpath_precision = safe_rate(int(stats.get("success", 0)), int(stats.get("total", 0)))
+        fastpath_risk_rate = safe_rate(int(stats.get("risk", 0)), int(stats.get("total", 0)))
+        precision_lift = round(fastpath_precision - baseline_success_rate, 4)
+        risk_drop = round(baseline_risk_rate - fastpath_risk_rate, 4)
+
+        router_ok = (
+            preconditions_ok
+            and coverage >= float(args.router_min_coverage)
+            and precision_lift >= float(args.router_min_precision_lift)
+            and risk_drop >= float(args.router_min_risk_drop)
+        )
+
+        estimate = {
+            "status": "PASS" if router_ok else "FAIL",
+            "taskClassTraceCount": int(stats.get("total", 0)),
+            "traceCount": int(total_traces),
+            "coverage": coverage,
+            "baselineSuccessRate": baseline_success_rate,
+            "baselineRiskRate": baseline_risk_rate,
+            "fastpathPrecision": fastpath_precision,
+            "fastpathRiskRate": fastpath_risk_rate,
+            "precisionLift": precision_lift,
+            "riskDrop": risk_drop,
+            "confidence": confidence,
+            "preconditionsOk": bool(preconditions_ok),
+            "thresholds": {
+                "coverage": float(args.router_min_coverage),
+                "precisionLift": float(args.router_min_precision_lift),
+                "riskDrop": float(args.router_min_risk_drop),
+                "confidence": float(args.router_min_confidence),
+            },
+        }
+        row["routerGateEstimate"] = estimate
+        if router_ok:
+            router_ready_candidates.append(row)
+
     incumbent_retained = False
     if len(passed) < int(args.min_pass_candidates):
         if incumbent_candidate_id:
@@ -102,7 +205,18 @@ def main() -> int:
             failures.append(f"passed candidates {len(passed)} < required {int(args.min_pass_candidates)}")
 
     status = "PASS" if not failures else "FAIL"
-    recommended = passed[0]["candidateId"] if passed else (incumbent_candidate_id if incumbent_retained else "")
+    recommended = ""
+    recommended_source = ""
+    if router_ready_candidates:
+        router_ready_candidates.sort(key=lambda r: float(r.get("evalScore") or 0.0), reverse=True)
+        recommended = as_text(router_ready_candidates[0].get("candidateId")).strip()
+        recommended_source = "router_gate_ready"
+    elif passed:
+        recommended = as_text(passed[0].get("candidateId")).strip()
+        recommended_source = "top_eval_score"
+    elif incumbent_retained:
+        recommended = incumbent_candidate_id
+        recommended_source = "incumbent_retained"
 
     stamp = now_iso_utc().replace(":", "-")
     report = {
@@ -123,10 +237,16 @@ def main() -> int:
             "maxNegativeDelta": float(args.max_negative_delta),
             "minEvalScore": float(args.min_eval_score),
             "minPassCandidates": int(args.min_pass_candidates),
+            "routerMinCoverage": float(args.router_min_coverage),
+            "routerMinPrecisionLift": float(args.router_min_precision_lift),
+            "routerMinRiskDrop": float(args.router_min_risk_drop),
+            "routerMinConfidence": float(args.router_min_confidence),
         },
         "passedCandidates": passed,
         "rejectedCandidates": rejected,
         "recommendedCandidateId": recommended,
+        "recommendedCandidateSource": recommended_source,
+        "routerReadyCandidateCount": len(router_ready_candidates),
         "incumbentRetained": incumbent_retained,
         "incumbentCandidateId": incumbent_candidate_id,
         "failures": failures,
@@ -148,6 +268,8 @@ def main() -> int:
                 "passedCandidates": len(passed),
                 "rejectedCandidates": len(rejected),
                 "recommendedCandidateId": recommended,
+                "recommendedCandidateSource": recommended_source,
+                "routerReadyCandidateCount": len(router_ready_candidates),
                 "incumbentRetained": incumbent_retained,
                 "incumbentCandidateId": incumbent_candidate_id,
                 "latestPath": str(latest_path),
