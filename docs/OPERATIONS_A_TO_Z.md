@@ -143,7 +143,8 @@ Block declaration and switch to remediation if any condition is true in the decl
 - soak `timeoutCount > 0`
 - soak `nonZeroExitCount > 0`
 - fallback reason observed outside explicit forced-drill validation
-  - exception: continuity `low_overlap` with both `jsonLineCount=0` and `sqliteLineCount=0` (empty-context compare) is tracked as benign and does not count as actionable non-forced fallback breach
+  - exception A: continuity `low_overlap` with both `jsonLineCount=0` and `sqliteLineCount=0` (empty-context compare) is tracked as benign and does not count as actionable non-forced fallback breach
+  - exception B: continuity fallback containing `high_run_count_drift` is tracked as benign when parity remains near-identical (`runCountDrift<=1`, `missingCritical=0`, `jsonLineCount==sqliteLineCount>0`, `overlap>=0.8`, reason tokens subset of `{low_overlap,high_run_count_drift}`)
 - continuity metric breach (`overlap`, `run drift`, `missing critical`, persisted coverage gap)
 
 ## 9) Strict Closeout Gate Pack

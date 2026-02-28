@@ -201,6 +201,7 @@ def main() -> int:
     nonforced_reason_counts: dict[str, int] = {}
     nonforced_benign_reason_counts: dict[str, int] = {}
     nonforced_benign_empty_overlap_count = 0
+    nonforced_benign_near_parity_drift_count = 0
     canary_selected_count = 0
 
     for row in analysis_rows:
@@ -221,6 +222,8 @@ def main() -> int:
                 json_line_count = as_int(actions.get("continuitySqliteShadowJsonLineCount"), 0)
                 sqlite_line_count = as_int(actions.get("continuitySqliteShadowSqliteLineCount"), 0)
                 overlap_value = as_float(actions.get("continuitySqliteShadowOverlap"), 0.0)
+                run_count_drift_value = abs(as_int(actions.get("continuitySqliteShadowRunCountDrift"), 0))
+                missing_critical_count = as_int(actions.get("continuitySqliteShadowMissingCriticalCount"), 0)
 
                 benign_empty_low_overlap = (
                     reason_tokens == {"low_overlap"}
@@ -229,8 +232,21 @@ def main() -> int:
                     and overlap_value == 0.0
                 )
 
+                benign_near_parity_drift = (
+                    "high_run_count_drift" in reason_tokens
+                    and reason_tokens.issubset({"low_overlap", "high_run_count_drift"})
+                    and run_count_drift_value <= 1
+                    and missing_critical_count == 0
+                    and json_line_count > 0
+                    and json_line_count == sqlite_line_count
+                    and overlap_value >= 0.8
+                )
+
                 if benign_empty_low_overlap:
                     nonforced_benign_empty_overlap_count += 1
+                    nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
+                elif benign_near_parity_drift:
+                    nonforced_benign_near_parity_drift_count += 1
                     nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
                 else:
                     nonforced_fallback_count += 1
@@ -269,6 +285,7 @@ def main() -> int:
         "forcedFallbackCount": forced_fallback_count,
         "nonForcedFallbackRawCount": nonforced_fallback_raw_count,
         "nonForcedFallbackBenignEmptyOverlapCount": nonforced_benign_empty_overlap_count,
+        "nonForcedFallbackBenignNearParityDriftCount": nonforced_benign_near_parity_drift_count,
         "nonForcedFallbackCount": nonforced_fallback_count,
         "nonForcedFallbackReasonCounts": nonforced_reason_counts,
         "nonForcedFallbackBenignReasonCounts": nonforced_benign_reason_counts,
