@@ -92,6 +92,17 @@ def parse_args() -> argparse.Namespace:
         default=30,
         help="Timeout for `openclaw status --json`",
     )
+    parser.add_argument(
+        "--autofix-missing-required",
+        action="store_true",
+        help="Attempt safe git-based restore for missing/empty required anchor files",
+    )
+    parser.add_argument(
+        "--autofix-max-files",
+        type=int,
+        default=8,
+        help="Max required files to attempt restore for in one run",
+    )
     return parser.parse_args()
 
 
@@ -194,6 +205,77 @@ def check_required_files(workspace: pathlib.Path, required_files: list[str]) -> 
     return missing, empty
 
 
+def run_git(workspace: pathlib.Path, args: list[str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", "-C", str(workspace), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def is_git_workspace(workspace: pathlib.Path) -> bool:
+    probe = run_git(workspace, ["rev-parse", "--is-inside-work-tree"])
+    return probe.returncode == 0 and (probe.stdout or "").strip().lower() == "true"
+
+
+def is_tracked_file(workspace: pathlib.Path, rel_path: str) -> bool:
+    probe = run_git(workspace, ["ls-files", "--error-unmatch", "--", rel_path])
+    return probe.returncode == 0
+
+
+def restore_required_files_from_git(
+    workspace: pathlib.Path,
+    file_paths: list[str],
+    max_files: int,
+) -> dict[str, Any]:
+    candidates = sorted({p for p in file_paths if p})
+    if max_files > 0:
+        candidates = candidates[:max_files]
+
+    payload: dict[str, Any] = {
+        "attempted": candidates,
+        "restored": [],
+        "skippedUntracked": [],
+        "failed": [],
+    }
+
+    if not candidates:
+        return payload
+
+    if not is_git_workspace(workspace):
+        payload["failed"].append("workspace_not_git_repo")
+        return payload
+
+    for rel in candidates:
+        if not is_tracked_file(workspace, rel):
+            payload["skippedUntracked"].append(rel)
+            continue
+
+        restore = run_git(workspace, ["restore", "--source=HEAD", "--", rel])
+        if restore.returncode != 0:
+            detail = (restore.stderr or restore.stdout or "git restore failed").strip()
+            payload["failed"].append(f"{rel}:{detail}")
+            continue
+
+        target = workspace / rel
+        if not target.exists():
+            payload["failed"].append(f"{rel}:restore_completed_but_file_missing")
+            continue
+
+        try:
+            if target.is_file() and target.stat().st_size <= 0:
+                payload["failed"].append(f"{rel}:restored_file_empty")
+                continue
+        except OSError:
+            payload["failed"].append(f"{rel}:stat_error_after_restore")
+            continue
+
+        payload["restored"].append(rel)
+
+    return payload
+
+
 def main() -> int:
     args = parse_args()
     now = utc_now_iso()
@@ -235,6 +317,23 @@ def main() -> int:
         return 0
 
     missing_files, empty_files = check_required_files(workspace, DEFAULT_REQUIRED_FILES)
+
+    autofix_info: dict[str, Any] | None = None
+    if args.autofix_missing_required and (missing_files or empty_files):
+        autofix_targets = [*missing_files, *empty_files]
+        autofix_info = restore_required_files_from_git(
+            workspace=workspace,
+            file_paths=autofix_targets,
+            max_files=max(0, int(args.autofix_max_files)),
+        )
+        if autofix_info.get("restored"):
+            result["actions"].append("autofix_required_files_restored")
+        if autofix_info.get("failed"):
+            result["actions"].append("autofix_required_files_partial_or_failed")
+
+        # Re-evaluate integrity after attempted restore.
+        missing_files, empty_files = check_required_files(workspace, DEFAULT_REQUIRED_FILES)
+
     if missing_files:
         result["hardIssues"].append("required_files_missing:" + ",".join(missing_files))
     if empty_files:
@@ -252,6 +351,7 @@ def main() -> int:
     if collect_error:
         result["metrics"] = {
             "collectErrorStreak": int(state.get("collectErrorStreak", 0) or 0),
+            "autofix": autofix_info,
         }
         if int(state.get("collectErrorStreak", 0) or 0) >= 2:
             result["status"] = "DRIFT"
@@ -344,6 +444,7 @@ def main() -> int:
         "totalTokens": total_tokens,
         "contextTokens": context_tokens,
         "collectErrorStreak": int(state.get("collectErrorStreak", 0) or 0),
+        "autofix": autofix_info,
     }
 
     if result["hardIssues"]:

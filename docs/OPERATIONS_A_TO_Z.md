@@ -301,10 +301,16 @@ Purpose:
 - detect hard context-integrity drift automatically
 - avoid soft false-positive spam during legitimate high-context tasks
 
-Checker command:
+Checker command (detect only):
 
 ```powershell
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\context_drift_check.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
+Checker command (safe deterministic auto-fix for missing/empty required anchors):
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\context_drift_check.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --autofix-missing-required
 ```
 
 Artifacts:
@@ -313,6 +319,7 @@ Artifacts:
 
 Behavior summary:
 - hard drift alert only (missing required anchors, sustained critical context pressure, repeated status unavailability)
+- optional `--autofix-missing-required` restores missing/empty required anchors from git HEAD when tracked (deterministic scope only)
 - pressure-mode latch auto-on/off based on deterministic thresholds (no semantic "heavy task" classifier)
 - critical pressure requires confirmation sample before alerting
 
