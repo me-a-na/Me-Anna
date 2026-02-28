@@ -76,6 +76,8 @@ def markdown(summary: dict[str, Any]) -> str:
     lines.append(f"# Learning Done-Done Pipeline ({summary['runAt']})")
     lines.append("")
     lines.append(f"- Status: **{summary['status']}**")
+    if summary.get("holdReason"):
+        lines.append(f"- Hold reason: `{summary.get('holdReason')}`")
     lines.append(f"- Workspace: `{summary['workspace']}`")
     lines.append("")
     lines.append("## Steps")
@@ -229,12 +231,61 @@ def main() -> int:
     )
 
     status = "PASS" if all(step.get("ok") for step in steps) else "FAIL"
+    hold_reason = ""
+
+    step_by_name = {
+        as_text(step.get("name")): step
+        for step in steps
+        if isinstance(step, dict)
+    }
+
+    a2z_ok = bool(step_by_name.get("a2z_pipeline", {}).get("ok"))
+    compare_ok = bool(step_by_name.get("learning_compare_report", {}).get("ok"))
+
+    router_step = next(
+        (
+            step
+            for step in reversed(steps)
+            if as_text(step.get("name")).startswith("router_shadow_eval")
+        ),
+        None,
+    )
+    router_parsed = router_step.get("parsed") if isinstance(router_step, dict) and isinstance(router_step.get("parsed"), dict) else {}
+    router_shadow_hold = bool(
+        router_step
+        and not router_step.get("ok")
+        and as_text(router_parsed.get("recommendation")) == "keep_shadow"
+    )
+
+    done_step = step_by_name.get("done_done_report", {})
+    done_parsed = done_step.get("parsed") if isinstance(done_step.get("parsed"), dict) else {}
+    done_failures = done_parsed.get("failures") if isinstance(done_parsed.get("failures"), list) else []
+    done_failure_set = {as_text(item) for item in done_failures if as_text(item)}
+    done_report_hold = bool(
+        done_step
+        and not done_step.get("ok")
+        and done_failure_set
+        and done_failure_set.issubset({"router_shadow_eval_pass", "router_mode_active"})
+    )
+
+    allowed_hold_fail_steps = {"router_shadow_eval", "router_shadow_eval_post_rollback", "done_done_report"}
+    hard_fail_steps = [
+        as_text(step.get("name"))
+        for step in steps
+        if (not step.get("ok")) and (as_text(step.get("name")) not in allowed_hold_fail_steps)
+    ]
+
+    if status == "FAIL" and a2z_ok and compare_ok and router_shadow_hold and done_report_hold and not hard_fail_steps:
+        status = "HOLD"
+        hold_reason = "router_shadow_not_ready_keep_shadow"
+
     run_at = now_iso_utc()
     stamp = run_at.replace(":", "-")
 
     summary = {
         "runAt": run_at,
         "status": status,
+        "holdReason": hold_reason,
         "workspace": str(workspace),
         "activeCandidateBefore": active_before,
         "activeCandidateAfter": read_active_candidate(registry_path),
@@ -260,6 +311,7 @@ def main() -> int:
         json.dumps(
             {
                 "status": status,
+                "holdReason": hold_reason,
                 "latestPath": str(latest_path),
                 "reportPath": str(report_path),
                 "digestPath": str(digest_path),
@@ -267,7 +319,7 @@ def main() -> int:
             ensure_ascii=True,
         )
     )
-    return 0 if status == "PASS" else 1
+    return 0 if status in {"PASS", "HOLD"} else 1
 
 
 if __name__ == "__main__":

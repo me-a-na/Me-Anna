@@ -80,6 +80,10 @@ All scripts live in `brain/tools/`.
       - router shadow eval
       - optional mode activation
       - done-done report
+    - Status semantics:
+      - `PASS`: ready-to-activate fastpath criteria satisfied
+      - `HOLD`: A->Z is healthy but router shadow is not yet ready (`keep_shadow` recommendation)
+      - `FAIL`: hard pipeline break (A->Z step failures, rollback failure, or other non-hold errors)
     - Writes digest:
       - `brain/scratch/openclaw/learning/learning-done-done-pipeline-YYYY-MM-DD.md`
 
@@ -132,6 +136,7 @@ Cron job:
 - target: isolated session
 - delivery: none
 - payload now runs `learning_done_done_pipeline.py` (extended mode)
+- scheduled `HOLD` means "keep shadow and continue collecting evidence" (non-critical, expected until router-shadow thresholds are met)
 
 Runlog path:
 
