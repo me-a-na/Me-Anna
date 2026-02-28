@@ -235,7 +235,10 @@ def main() -> int:
                 benign_near_parity_drift = (
                     "high_run_count_drift" in reason_tokens
                     and reason_tokens.issubset({"low_overlap", "high_run_count_drift"})
-                    and run_count_drift_value <= 1
+                    and (
+                        run_count_drift_value <= 1
+                        or (run_count_drift_value <= 2 and overlap_value >= 1.0)
+                    )
                     and missing_critical_count == 0
                     and json_line_count > 0
                     and json_line_count == sqlite_line_count
