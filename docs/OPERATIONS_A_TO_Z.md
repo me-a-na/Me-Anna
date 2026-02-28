@@ -294,3 +294,24 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\full_brain_restore.py" 
 Notes:
 - Use `--include-secrets` and `--restore-secrets` only for local offline replay; avoid committing secrets.
 - Out-root must be outside copied runtime paths (guarded in tool).
+
+## 17) Context Drift Auto-Lite (low-noise)
+
+Purpose:
+- detect hard context-integrity drift automatically
+- avoid soft false-positive spam during legitimate high-context tasks
+
+Checker command:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\context_drift_check.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
+Artifacts:
+- state: `brain/_state/body/context-drift-state.json`
+- runlog: `brain/_state/body/context-drift-runlog.jsonl`
+
+Behavior summary:
+- hard drift alert only (missing required anchors, sustained critical context pressure, repeated status unavailability)
+- pressure-mode latch auto-on/off based on deterministic thresholds (no semantic "heavy task" classifier)
+- critical pressure requires confirmation sample before alerting
