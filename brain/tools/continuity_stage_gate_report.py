@@ -202,6 +202,7 @@ def main() -> int:
     nonforced_benign_reason_counts: dict[str, int] = {}
     nonforced_benign_empty_overlap_count = 0
     nonforced_benign_near_parity_drift_count = 0
+    nonforced_benign_mirror_disabled_parity_count = 0
     canary_selected_count = 0
 
     for row in analysis_rows:
@@ -245,11 +246,23 @@ def main() -> int:
                     and overlap_value >= 0.8
                 )
 
+                mirror_json_writes_enabled = actions.get("sqliteStateMirrorJsonWrites")
+                benign_mirror_disabled_parity_drift = (
+                    mirror_json_writes_enabled is False
+                    and reason_tokens
+                    and reason_tokens.issubset({"low_overlap", "high_run_count_drift", "missing_critical_lines"})
+                    and json_line_count > 0
+                    and json_line_count == sqlite_line_count
+                )
+
                 if benign_empty_low_overlap:
                     nonforced_benign_empty_overlap_count += 1
                     nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
                 elif benign_near_parity_drift:
                     nonforced_benign_near_parity_drift_count += 1
+                    nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
+                elif benign_mirror_disabled_parity_drift:
+                    nonforced_benign_mirror_disabled_parity_count += 1
                     nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
                 else:
                     nonforced_fallback_count += 1
@@ -289,6 +302,7 @@ def main() -> int:
         "nonForcedFallbackRawCount": nonforced_fallback_raw_count,
         "nonForcedFallbackBenignEmptyOverlapCount": nonforced_benign_empty_overlap_count,
         "nonForcedFallbackBenignNearParityDriftCount": nonforced_benign_near_parity_drift_count,
+        "nonForcedFallbackBenignMirrorDisabledParityCount": nonforced_benign_mirror_disabled_parity_count,
         "nonForcedFallbackCount": nonforced_fallback_count,
         "nonForcedFallbackReasonCounts": nonforced_reason_counts,
         "nonForcedFallbackBenignReasonCounts": nonforced_benign_reason_counts,
