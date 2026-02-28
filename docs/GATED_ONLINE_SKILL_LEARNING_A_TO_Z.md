@@ -6,7 +6,8 @@ This is the executable fastlane pipeline for continuous, gated learning with ver
 
 - No gateway restart required for this pipeline.
 - No lifecycle mutation is performed by default.
-- Promotion only happens after gate PASS.
+- Promotion only happens after gate PASS **and** at least one newly gate-passed candidate exists.
+- If gate returns PASS with incumbent retained (`passedCandidates=0`), promotion is skipped as a valid no-op (prevents false FAIL).
 - Rollback has explicit one-command path.
 
 ## Script Chain

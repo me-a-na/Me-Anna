@@ -89,7 +89,11 @@ def digest_markdown(summary: dict[str, Any]) -> str:
         promotion = summary["promotion"]
         lines.append("## Promotion")
         lines.append("")
-        lines.append(f"- Result: {'PASS' if promotion.get('ok') else 'SKIPPED/FAIL'}")
+        if promotion.get("skipped"):
+            lines.append("- Result: SKIPPED")
+            lines.append(f"- reason: `{promotion.get('reason','')}`")
+        else:
+            lines.append(f"- Result: {'PASS' if promotion.get('ok') else 'FAIL'}")
         parsed = promotion.get("parsed") if isinstance(promotion.get("parsed"), dict) else {}
         if parsed:
             lines.append(f"- candidateId: `{parsed.get('candidateId','')}`")
@@ -157,9 +161,16 @@ def main() -> int:
         step_results.append(result)
 
     gate_ok = bool(step_results[-1]["ok"]) if step_results else False
+    gatekeeper_parsed = step_results[-1].get("parsed") if step_results and isinstance(step_results[-1].get("parsed"), dict) else {}
+    try:
+        passed_candidates = int(gatekeeper_parsed.get("passedCandidates", 0) or 0)
+    except Exception:
+        passed_candidates = 0
+    promotion_eligible = passed_candidates > 0
+
     promotion_result: dict[str, Any] | None = None
 
-    if args.promote_if_pass and gate_ok:
+    if args.promote_if_pass and gate_ok and promotion_eligible:
         promote_cmd = [
             args.python,
             str(tools_dir / "learning_promote.py"),
@@ -170,6 +181,14 @@ def main() -> int:
         ]
         promotion_result = run_step(promote_cmd, cwd=workspace)
         promotion_result["name"] = "promote"
+    elif args.promote_if_pass and gate_ok and not promotion_eligible:
+        promotion_result = {
+            "name": "promote",
+            "ok": True,
+            "skipped": True,
+            "reason": "no_gate_passed_candidate",
+            "passedCandidates": passed_candidates,
+        }
 
     status = "PASS"
     if any(not step.get("ok") for step in step_results):
@@ -212,7 +231,8 @@ def main() -> int:
                 "reportPath": str(report_path),
                 "digestPath": str(digest_path),
                 "gateOk": gate_ok,
-                "promotionRan": bool(promotion_result is not None),
+                "promotionRan": bool(promotion_result is not None and not promotion_result.get("skipped")),
+                "promotionSkipped": bool(promotion_result is not None and promotion_result.get("skipped")),
             },
             ensure_ascii=True,
         )
