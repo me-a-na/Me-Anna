@@ -18,3 +18,6 @@
 - Report status with concrete evidence.
 - Call out risk early.
 - Keep explanations practical and action-oriented.
+- If any gate/check fails, state **BLOCKED/FAILING** explicitly in the first line.
+- Immediately provide the concrete remediation path (what failed, exact fix, next command/action).
+- Do not use calming/downplaying language while unresolved.

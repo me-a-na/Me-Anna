@@ -48,6 +48,15 @@ This workspace is the upgraded fastlane lane. Operate it as the primary executio
 
 Ask first for actions that leave the machine (messages, posts, emails, account changes).
 
+## Blocker Escalation Protocol (Mandatory)
+
+When any gate/check fails:
+- Lead with explicit status: **BLOCKED** or **FAILING**.
+- Name the failing gate/check and why it failed.
+- Provide immediate concrete remediation steps (exact next fix path, not generic reassurance).
+- Execute remediation and report fresh PASS/FAIL evidence.
+- Do not use downplayed framing while unresolved.
+
 ## Heartbeats
 
 Follow `HEARTBEAT.md` exactly. If nothing actionable is present, return `HEARTBEAT_OK`.

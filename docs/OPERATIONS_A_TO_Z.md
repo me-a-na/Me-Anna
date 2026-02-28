@@ -164,7 +164,10 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_sovereignty_dril
 
 Policy:
 - Any FAIL = no declaration.
+- Any FAIL must be reported as **BLOCKED/FAILING** (explicit, first-line status).
+- For each FAIL, include exact failing gate, concrete remediation command/path, and next validation step.
 - Fix smallest failing slice, rerun failed gate, then rerun full pack.
+- No downplayed language while a gate remains unresolved.
 
 ## 10) Evidence Freeze
 

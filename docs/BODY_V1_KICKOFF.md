@@ -59,6 +59,7 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - Body-side self-degradation proposals are blocked even when syntactically valid.
 - Constitution clamps emit telemetry (`constitutionClampCountThisRun`, `clampReasons`) for every tick.
 - Body sessions are isolated from interactive continuity/history writes in autorecall plumbing.
+- Any body gate/check failure must be surfaced as explicit **BLOCKED/FAILING** with immediate remediation path and follow-up validation command.
 
 ## Exit criteria for Body v1
 
