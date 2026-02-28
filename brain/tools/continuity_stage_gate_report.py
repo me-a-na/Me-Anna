@@ -197,7 +197,10 @@ def main() -> int:
     fallback_count = 0
     forced_fallback_count = 0
     nonforced_fallback_count = 0
+    nonforced_fallback_raw_count = 0
     nonforced_reason_counts: dict[str, int] = {}
+    nonforced_benign_reason_counts: dict[str, int] = {}
+    nonforced_benign_empty_overlap_count = 0
     canary_selected_count = 0
 
     for row in analysis_rows:
@@ -212,9 +215,26 @@ def main() -> int:
             if "forced_drill" in reason_tokens:
                 forced_fallback_count += 1
             else:
-                nonforced_fallback_count += 1
+                nonforced_fallback_raw_count += 1
                 key = reason or "unknown"
-                nonforced_reason_counts[key] = nonforced_reason_counts.get(key, 0) + 1
+
+                json_line_count = as_int(actions.get("continuitySqliteShadowJsonLineCount"), 0)
+                sqlite_line_count = as_int(actions.get("continuitySqliteShadowSqliteLineCount"), 0)
+                overlap_value = as_float(actions.get("continuitySqliteShadowOverlap"), 0.0)
+
+                benign_empty_low_overlap = (
+                    reason_tokens == {"low_overlap"}
+                    and json_line_count == 0
+                    and sqlite_line_count == 0
+                    and overlap_value == 0.0
+                )
+
+                if benign_empty_low_overlap:
+                    nonforced_benign_empty_overlap_count += 1
+                    nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
+                else:
+                    nonforced_fallback_count += 1
+                    nonforced_reason_counts[key] = nonforced_reason_counts.get(key, 0) + 1
 
         if actions.get("continuityReadCanarySelected") is True:
             canary_selected_count += 1
@@ -247,8 +267,11 @@ def main() -> int:
         "modeCounts": mode_counts,
         "fallbackCount": fallback_count,
         "forcedFallbackCount": forced_fallback_count,
+        "nonForcedFallbackRawCount": nonforced_fallback_raw_count,
+        "nonForcedFallbackBenignEmptyOverlapCount": nonforced_benign_empty_overlap_count,
         "nonForcedFallbackCount": nonforced_fallback_count,
         "nonForcedFallbackReasonCounts": nonforced_reason_counts,
+        "nonForcedFallbackBenignReasonCounts": nonforced_benign_reason_counts,
         "canarySelectedCount": canary_selected_count,
         "overlapMin": round(overlap_min, 4),
         "overlapAvg": round(overlap_avg, 4),

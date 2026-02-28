@@ -82,7 +82,7 @@ Acceptance:
 - No unresolved non-forced fallback alert breaches.
 - Clear evidence note + checkpoint update.
 
-Status (2026-02-27): C3 window started (6h) with closeout automation scheduled; see `brain/scratch/openclaw/autonomy/phase-c-c3-window-start-2026-02-27.md`.
+Status (2026-02-28): C3 unattended window closeout completed after continuity edge-case remediation; see start note `brain/scratch/openclaw/autonomy/phase-c-c3-window-start-2026-02-27.md`, blocked digest `brain/scratch/openclaw/autonomy/phase-c-c3-window-digest-2026-02-28.md`, and PASS remediation note `brain/scratch/openclaw/autonomy/phase-c-c3-window-remediation-pass-2026-02-28.md`.
 
 ## Exit criteria (Phase-C ready)
 
