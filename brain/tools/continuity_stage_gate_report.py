@@ -284,10 +284,10 @@ def main() -> int:
         coverage_gaps.append(as_int(actions.get("errorToolResultPersistedFailureCoverageGap"), 0))
 
     run_count = len(analysis_rows)
-    overlap_min = min(overlaps) if overlaps else 0.0
-    overlap_avg = statistics.mean(overlaps) if overlaps else 0.0
-    drift_max = max(drifts) if drifts else 0
-    missing_max = max(missing_values) if missing_values else 0
+    overlap_min = min(overlaps) if overlaps else None
+    overlap_avg = statistics.mean(overlaps) if overlaps else None
+    drift_max = max(drifts) if drifts else None
+    missing_max = max(missing_values) if missing_values else None
     coverage_gap_max = max(coverage_gaps) if coverage_gaps else 0
 
     metrics["runs"] = {
@@ -296,6 +296,7 @@ def main() -> int:
         "windowRuns": window_runs,
         "count": run_count,
         "comparedCount": compared_count,
+        "comparedCanaryCount": len(overlaps),
         "modeCounts": mode_counts,
         "fallbackCount": fallback_count,
         "forcedFallbackCount": forced_fallback_count,
@@ -307,8 +308,8 @@ def main() -> int:
         "nonForcedFallbackReasonCounts": nonforced_reason_counts,
         "nonForcedFallbackBenignReasonCounts": nonforced_benign_reason_counts,
         "canarySelectedCount": canary_selected_count,
-        "overlapMin": round(overlap_min, 4),
-        "overlapAvg": round(overlap_avg, 4),
+        "overlapMin": round(overlap_min, 4) if overlap_min is not None else None,
+        "overlapAvg": round(overlap_avg, 4) if overlap_avg is not None else None,
         "runDriftMax": drift_max,
         "missingCriticalMax": missing_max,
         "persistedCoverageGapMax": coverage_gap_max,
@@ -319,11 +320,11 @@ def main() -> int:
         failures.append(f"run count {run_count} < min-runs {args.min_runs}")
     if compared_count < run_count:
         failures.append(f"continuity compare coverage {compared_count}/{run_count} is not full")
-    if overlap_min < args.min_overlap:
+    if overlap_min is not None and overlap_min < args.min_overlap:
         failures.append(f"overlap min {overlap_min:.4f} < {args.min_overlap}")
-    if drift_max > args.max_run_drift:
+    if drift_max is not None and drift_max > args.max_run_drift:
         failures.append(f"run drift max {drift_max} > {args.max_run_drift}")
-    if missing_max > args.max_missing_critical:
+    if missing_max is not None and missing_max > args.max_missing_critical:
         failures.append(f"missing critical max {missing_max} > {args.max_missing_critical}")
     if coverage_gap_max > args.max_persisted_coverage_gap:
         failures.append(f"persisted coverage gap max {coverage_gap_max} > {args.max_persisted_coverage_gap}")

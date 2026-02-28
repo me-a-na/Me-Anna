@@ -147,6 +147,7 @@ Block declaration and switch to remediation if any condition is true in the decl
   - exception B: continuity fallback containing `high_run_count_drift` is tracked as benign when parity remains near-identical (`missingCritical=0`, `jsonLineCount==sqliteLineCount>0`, reason tokens subset of `{low_overlap,high_run_count_drift}`, and either `runCountDrift<=1` with `overlap>=0.8` or `runCountDrift<=2` with perfect `overlap=1.0`)
   - exception C: when `sqliteStateMirrorJsonWrites=false` (post-burn-in mirror-off mode), parity-only fallback reasons (`low_overlap`, `high_run_count_drift`, `missing_critical_lines`) are tracked as benign if `jsonLineCount==sqliteLineCount>0`; these reflect expected JSON-vs-SQLite divergence under SQLite authority without JSON mirror writes.
 - continuity metric breach (`overlap`, `run drift`, `missing critical`, persisted coverage gap)
+  - note: overlap/drift/missing quality checks are evaluated on compared canary rows (`comparedCanaryCount>0`); when the window has only fallback rows, fallback classification/threshold drives PASS/FAIL and overlap metrics are reported as `null`.
 
 ## 9) Strict Closeout Gate Pack
 
