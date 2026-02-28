@@ -159,6 +159,16 @@
 - [x] C2: validate bounded autonomous change envelope + rollback drills (`brain/scratch/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md`).
 - [x] C3: run bounded unattended validation window with concise digest and remediation closeout (`brain/scratch/openclaw/autonomy/phase-c-c3-window-start-2026-02-27.md`, blocked digest `brain/scratch/openclaw/autonomy/phase-c-c3-window-digest-2026-02-28.md`, PASS remediation `brain/scratch/openclaw/autonomy/phase-c-c3-window-remediation-pass-2026-02-28.md`).
 
+## Persistent Cognitive Loop (Inner-Monologue Emulation) (Active)
+
+- [x] Publish thorough architecture + rollout plan (`docs/PERSISTENT_COGNITIVE_LOOP_PLAN.md`).
+- [ ] D0: implement cognitive state schema + shadow writer cycle (`cognitive-core`, `cognitive-stream`, `cognitive-latest`) with no behavior influence.
+- [ ] D1: enable passive thought-stream entries from runtime telemetry (no action authority).
+- [ ] D2: add advisory priority re-ranker and compare proposal quality vs baseline.
+- [ ] D3: allow one bounded low-risk micro-action per cycle under verifier/rollback envelope.
+- [ ] D4: enable adaptive cadence + long-horizon open-loop closure tracking.
+- [ ] Keep continuity/hardening/integrity pack PASS across rollout windows.
+
 ## Gated Online Skill Learning A->Z (Active)
 
 - [x] Implement trace capture layer (`brain/tools/learning_trace_capture.py`).

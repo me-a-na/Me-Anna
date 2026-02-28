@@ -1,15 +1,16 @@
-# Post-v1 Expansion Plan (Phase-C Autonomy + MCP)
+# Post-v1 Expansion Plan (Phase-C + Cognitive Loop + MCP)
 
-Last updated: 2026-02-27 (Europe/Bucharest)
+Last updated: 2026-02-28 (Europe/Bucharest)
 
 ## Objective
 
-Close the remaining Post-v1 expansion items in a strict, evidence-first sequence without violating fastlane safety constraints.
+Close the remaining Post-v1 expansion items in a strict, evidence-first sequence without violating fastlane safety constraints, including the persistent cognitive-loop (inner-monologue emulation) track requested as next main step.
 
 ## Remaining Items
 
 1. Phase-C autonomy contract execution (`docs/PHASE_C_AUTONOMY_CONTRACT.md`) with bounded safety envelope.
-2. MCP enablement after Phase-C baseline/validation checkpoints and v1 safety invariants remain green.
+2. Persistent cognitive loop rollout (`docs/PERSISTENT_COGNITIVE_LOOP_PLAN.md`) to emulate continuous inner-drive/reflection behavior safely.
+3. MCP enablement after autonomy + cognitive-loop checkpoints remain green.
 
 ## Execution Order (Locked)
 
@@ -17,10 +18,11 @@ Close the remaining Post-v1 expansion items in a strict, evidence-first sequence
 2. Council layer validation and rollback drill. *(completed)*
 3. SQLite-first convergence + Phase-B authority activation (`docs/SQLITE_CONVERGENCE_PRIORITY_PLAN.md`). *(completed)*
 4. Phase-C autonomy contract execution (`docs/PHASE_C_AUTONOMY_CONTRACT.md`). *(active)*
-5. MCP enablement design review and allowlist scope. *(already drafted; keep frozen until step 4 checkpoints PASS)*
-6. MCP staged enablement with validation pack.
+5. Persistent cognitive loop rollout (`docs/PERSISTENT_COGNITIVE_LOOP_PLAN.md`). *(active; requested as next main step)*
+6. MCP enablement design review and allowlist scope. *(already drafted; keep frozen until step 5 checkpoints PASS)*
+7. MCP staged enablement with validation pack.
 
-MCP work does **not** start before council layer reaches PASS, SQLite/Phase-B checkpoints stay green, and Phase-C checkpoint gates are satisfied (unless explicit operator override is recorded).
+MCP work does **not** start before council layer reaches PASS, SQLite/Phase-B checkpoints stay green, Phase-C checkpoints remain satisfied, and cognitive-loop stage gates are green (unless explicit operator override is recorded).
 
 ## Council Layer - Slice Plan
 

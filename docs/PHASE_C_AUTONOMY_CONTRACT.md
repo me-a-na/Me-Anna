@@ -1,6 +1,6 @@
 # Phase-C Autonomy Contract (Alive + Autonomous, Safety-Bounded)
 
-Last updated: 2026-02-27 (Europe/Bucharest)
+Last updated: 2026-02-28 (Europe/Bucharest)
 
 ## Why this exists
 
@@ -89,4 +89,4 @@ Status (2026-02-28): C3 unattended window closeout completed after continuity ed
 - Awareness and wake metrics stable.
 - Non-forced fallback alert windows remain green.
 - Autonomous updates stay inside allowlisted envelope.
-- Operator approves next expansion item (MCP staged enablement or deeper autonomy unlock).
+- Operator approves next expansion item (persistent cognitive-loop rollout, MCP staged enablement, or deeper autonomy unlock).
