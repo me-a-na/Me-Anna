@@ -315,3 +315,19 @@ Behavior summary:
 - hard drift alert only (missing required anchors, sustained critical context pressure, repeated status unavailability)
 - pressure-mode latch auto-on/off based on deterministic thresholds (no semantic "heavy task" classifier)
 - critical pressure requires confirmation sample before alerting
+
+Safe explicit trigger test (non-destructive):
+
+```powershell
+# 1) create isolated empty workspace for synthetic drift
+New-Item -ItemType Directory -Path "C:\OpenClaw Brain FastLane\workspace\_tmp\context-drift-test" -Force | Out-Null
+
+# 2) run checker against the empty workspace (expected DRIFT)
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\context_drift_check.py" --workspace "C:\OpenClaw Brain FastLane\workspace\_tmp\context-drift-test"
+
+# 3) run normal workspace check (expected OK)
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\context_drift_check.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
+Test-note convention:
+- write a scratch note under `brain/scratch/openclaw/ops/` titled with `context-drift-*-test-*` and include command + observed status.
