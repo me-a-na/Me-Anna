@@ -11,6 +11,8 @@ import sys
 from datetime import datetime, timezone
 from typing import Any
 
+from gate_failure_reporter import attach, emit_stderr
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run Phase-9 fastlane promotion-readiness checks")
@@ -96,7 +98,17 @@ def main() -> int:
     args = parse_args()
     workspace = pathlib.Path(args.workspace)
     if not workspace.exists():
-        print(json.dumps({"status": "ERROR", "error": f"workspace missing: {workspace}"}, ensure_ascii=True))
+        payload = attach(
+            {"status": "ERROR", "error": f"workspace missing: {workspace}"},
+            check="phase9_promotion_readiness",
+            failures=[f"workspace missing: {workspace}"],
+            remediation=[
+                "Use --workspace pointing to the fastlane workspace root.",
+                "Rerun phase9_promotion_readiness.py.",
+            ],
+        )
+        emit_stderr(payload["escalation"])
+        print(json.dumps(payload, ensure_ascii=True))
         return 2
 
     tools_dir = workspace / "brain" / "tools"
@@ -149,6 +161,20 @@ def main() -> int:
         "modernContractRows": modern_rows,
         "checks": checks,
     }
+    if overall_status != "PASS":
+        failing_checks = [name for name, result in checks.items() if str(result.get("status") or "") != "PASS"]
+        failures = [f"{name} returned {checks[name].get('status')}" for name in failing_checks]
+        payload = attach(
+            payload,
+            check="phase9_promotion_readiness",
+            failures=failures,
+            remediation=[
+                "Fix the first failing sub-check in checks output.",
+                "Rerun phase9_promotion_readiness.py after the targeted fix.",
+                "When PASS, rerun full strict gate pack.",
+            ],
+        )
+        emit_stderr(payload["escalation"])
     print(json.dumps(payload, ensure_ascii=True))
     return 0 if overall_status == "PASS" else 1
 

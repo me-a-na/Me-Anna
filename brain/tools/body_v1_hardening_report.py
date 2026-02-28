@@ -11,6 +11,8 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from gate_failure_reporter import attach, emit_stderr
+
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 BODY_SPEC = importlib.util.spec_from_file_location("body_v1_tick_once", SCRIPT_DIR / "body_v1_tick_once.py")
@@ -1573,7 +1575,17 @@ def main() -> int:
     args = parse_args()
     workspace = pathlib.Path(args.workspace)
     if not workspace.exists():
-        print(json.dumps({"status": "ERROR", "error": f"workspace missing: {workspace}"}, ensure_ascii=True))
+        payload = attach(
+            {"status": "ERROR", "error": f"workspace missing: {workspace}"},
+            check="body_v1_hardening_report",
+            failures=[f"workspace missing: {workspace}"],
+            remediation=[
+                "Use --workspace pointing to the fastlane workspace root.",
+                "Rerun body_v1_hardening_report.py --workspace <workspace>.",
+            ],
+        )
+        emit_stderr(payload["escalation"])
+        print(json.dumps(payload, ensure_ascii=True))
         return 2
 
     stamp = now_utc().strftime("%Y-%m-%d_%H%M%S")
@@ -1688,6 +1700,18 @@ def main() -> int:
         "drillCount": len(drill_results),
         "failures": failures,
     }
+    if status != "PASS":
+        summary = attach(
+            summary,
+            check="body_v1_hardening_report",
+            failures=failures,
+            remediation=[
+                "Inspect failed drills in reportPath.",
+                "Fix smallest failing drill path and rerun body_v1_hardening_report.py.",
+                "After PASS, rerun continuity and strict gate pack.",
+            ],
+        )
+        emit_stderr(summary["escalation"])
     print(json.dumps(summary, ensure_ascii=True))
     if args.print_full_report:
         print(json.dumps(report, ensure_ascii=True, indent=2))

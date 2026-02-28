@@ -10,6 +10,8 @@ import statistics
 from datetime import datetime, timezone
 from typing import Any
 
+from gate_failure_reporter import attach, emit_stderr
+
 
 def parse_iso(ts: str | None) -> datetime | None:
     if not ts:
@@ -103,7 +105,21 @@ def main() -> int:
     workspace = pathlib.Path(args.workspace)
     status_path = workspace / pathlib.Path(args.status_file)
     if not status_path.exists():
-        print(json.dumps({"status": "ERROR", "error": f"status file missing: {status_path}"}, ensure_ascii=True))
+        payload = {
+            "status": "ERROR",
+            "error": f"status file missing: {status_path}",
+        }
+        payload = attach(
+            payload,
+            check="continuity_stage_gate_report",
+            failures=[f"status file missing: {status_path}"],
+            remediation=[
+                "Ensure soak status file exists at brain/_state/soak/sqlite-soak-latest.json (or pass --status-file).",
+                "Then rerun continuity_stage_gate_report.py with the same arguments.",
+            ],
+        )
+        emit_stderr(payload["escalation"])
+        print(json.dumps(payload, ensure_ascii=True))
         return 2
 
     status = load_json(status_path)
@@ -142,7 +158,18 @@ def main() -> int:
 
     if not scoped_rows:
         metrics["runs"] = {"count": 0}
-        print(json.dumps({"status": "FAIL", "metrics": metrics, "failures": ["no run rows in scope"]}, ensure_ascii=True))
+        failures = ["no run rows in scope"]
+        payload = attach(
+            {"status": "FAIL", "metrics": metrics, "failures": failures},
+            check="continuity_stage_gate_report",
+            failures=failures,
+            remediation=[
+                "Run soak or generate continuity run logs under brain/_state/runs.",
+                "Rerun continuity_stage_gate_report.py --workspace <workspace> --stage <stage> --min-runs <n>.",
+            ],
+        )
+        emit_stderr(payload["escalation"])
+        print(json.dumps(payload, ensure_ascii=True))
         return 1
 
     eligible_rows: list[dict[str, Any]] = []
@@ -180,12 +207,18 @@ def main() -> int:
 
     if not analysis_rows:
         metrics["runs"] = {"count": 0, "eligibleCount": len(eligible_rows), "windowRuns": window_runs}
-        print(
-            json.dumps(
-                {"status": "FAIL", "metrics": metrics, "failures": ["no eligible continuity runs in analysis window"]},
-                ensure_ascii=True,
-            )
+        failures = ["no eligible continuity runs in analysis window"]
+        payload = attach(
+            {"status": "FAIL", "metrics": metrics, "failures": failures},
+            check="continuity_stage_gate_report",
+            failures=failures,
+            remediation=[
+                "Increase eligible continuity sample (or widen --nonforced-fallback-window-runs).",
+                "Then rerun continuity_stage_gate_report.py with the same stage gate args.",
+            ],
         )
+        emit_stderr(payload["escalation"])
+        print(json.dumps(payload, ensure_ascii=True))
         return 1
 
     overlaps: list[float] = []
@@ -368,7 +401,20 @@ def main() -> int:
             failures.append("canary stage observed zero sqlite_canary reads")
 
     status_text = "PASS" if not failures else "FAIL"
-    print(json.dumps({"status": status_text, "metrics": metrics, "failures": failures}, ensure_ascii=True))
+    payload = {"status": status_text, "metrics": metrics, "failures": failures}
+    if failures:
+        payload = attach(
+            payload,
+            check="continuity_stage_gate_report",
+            failures=failures,
+            remediation=[
+                "Fix the smallest failing continuity slice shown in failures.",
+                "Rerun continuity_stage_gate_report.py for the failed gate.",
+                "Rerun full strict gate pack after the targeted gate turns PASS.",
+            ],
+        )
+        emit_stderr(payload["escalation"])
+    print(json.dumps(payload, ensure_ascii=True))
     return 0 if not failures else 1
 
 

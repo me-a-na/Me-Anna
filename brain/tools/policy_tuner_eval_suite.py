@@ -7,8 +7,9 @@ import argparse
 import json
 import pathlib
 import statistics
-import sys
 from typing import Any
+
+from gate_failure_reporter import attach, emit_stderr
 
 
 def parse_args() -> argparse.Namespace:
@@ -153,17 +154,38 @@ def main() -> int:
     args = parse_args()
     workspace = pathlib.Path(args.workspace)
     if not workspace.exists():
-        print(f"Workspace does not exist: {workspace}", file=sys.stderr)
+        payload = attach(
+            {"status": "ERROR", "error": f"workspace missing: {workspace}"},
+            check="policy_tuner_eval_suite",
+            failures=[f"workspace missing: {workspace}"],
+            remediation=[
+                "Use --workspace pointing to the fastlane workspace root.",
+                "Rerun policy_tuner_eval_suite.py with the same thresholds.",
+            ],
+        )
+        emit_stderr(payload["escalation"])
+        print(json.dumps(payload, ensure_ascii=True))
         return 2
 
     rows = load_run_rows(workspace)
     failures, summary = validate(rows, args)
     status = "PASS" if not failures else "FAIL"
-    print(json.dumps({"status": status, "summary": summary}, ensure_ascii=True))
+    payload = {"status": status, "summary": summary}
     if failures:
-        print(json.dumps({"failures": failures}, ensure_ascii=True))
-        return 1
-    return 0
+        payload["failures"] = failures
+        payload = attach(
+            payload,
+            check="policy_tuner_eval_suite",
+            failures=failures,
+            remediation=[
+                "Inspect failing invariant rows from run logs under brain/_state/runs.",
+                "Fix contract/version/net-credit mismatch in the smallest failing slice.",
+                "Rerun policy_tuner_eval_suite.py and then rerun full strict gate pack.",
+            ],
+        )
+        emit_stderr(payload["escalation"])
+    print(json.dumps(payload, ensure_ascii=True))
+    return 0 if not failures else 1
 
 
 if __name__ == "__main__":
