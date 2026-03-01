@@ -27,6 +27,19 @@ const MISSION_LABELS = [
   "IF PASS:",
 ] as const;
 
+function isMainSessionAlias(sessionKey?: string): boolean {
+  const normalized = sessionKey?.trim().toLowerCase();
+  if (!normalized) {
+    return false;
+  }
+  return (
+    normalized === "main" ||
+    normalized === "agent:main" ||
+    normalized.startsWith("agent:main:") ||
+    normalized.includes(":main:")
+  );
+}
+
 export function classifyContract(ctx: OutboundCtx, payload: ReplyPayload): ContractClass {
   if ((ctx.runMode ?? "normal") === "heartbeat" || ctx.isHeartbeat === true) {
     return "heartbeat";
@@ -40,8 +53,7 @@ export function classifyContract(ctx: OutboundCtx, payload: ReplyPayload): Contr
     return "bypass";
   }
 
-  const normalizedSession = ctx.sessionKey?.trim().toLowerCase();
-  const isMain = ctx.sessionTarget === "main" || normalizedSession === "main";
+  const isMain = ctx.sessionTarget === "main" || isMainSessionAlias(ctx.sessionKey);
   return isMain ? "main_human" : "bypass";
 }
 

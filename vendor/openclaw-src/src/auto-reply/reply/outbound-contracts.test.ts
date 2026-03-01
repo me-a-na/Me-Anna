@@ -36,6 +36,22 @@ describe("outbound contracts", () => {
     expect(classifyContract({ runMode: "heartbeat" }, { text: "x" })).toBe("heartbeat");
   });
 
+  it("classifies agent:main session aliases as main_human", () => {
+    expect(classifyContract({ sessionKey: "agent:main" }, { text: "x" })).toBe("main_human");
+    expect(classifyContract({ sessionKey: "agent:main:chat" }, { text: "x" })).toBe(
+      "main_human",
+    );
+  });
+
+  it("keeps slash commands bypassed even in main aliases", () => {
+    expect(
+      classifyContract(
+        { sessionKey: "agent:main:chat", rawInboundText: "/status" },
+        { text: "x" },
+      ),
+    ).toBe("bypass");
+  });
+
   it("falls back to blocked template when mission labels missing", () => {
     const payload = validateAndNormalizeFinalText({
       payload: { text: "hello" },

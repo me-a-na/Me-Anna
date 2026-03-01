@@ -148,26 +148,63 @@ function looksLikeContinuationPrompt(prompt: string): boolean {
     "last time",
     "previous",
     "pick up",
+    "what were we talking about",
+    "what were we doing",
+    "what did you do",
+    "what did we decide",
+    "did you already",
+    "recap",
+    "summarize where we are",
   ].some((needle) => text.includes(needle));
+}
+
+function hasContextDriftSignal(contextFiles: Array<{ path: string; content: string }>): boolean {
+  return contextFiles.some((file) => {
+    const content = file.content.toLowerCase();
+    const path = file.path.toLowerCase();
+    return (
+      path.includes("context-drift") ||
+      content.includes("context-drift") ||
+      content.includes("critical_context_pressure_confirmed") ||
+      content.includes('"status": "drift"') ||
+      content.includes('"status":"drift"')
+    );
+  });
 }
 
 function buildContinuitySanityPrefix(params: {
   runMode: "normal" | "heartbeat" | "cron" | "subagent";
   hadHookPrepend: boolean;
   prompt: string;
+  hasDriftSignal: boolean;
 }): string | null {
   if (params.runMode !== "normal") {
     return null;
   }
-  if (params.hadHookPrepend) {
+
+  const continuationWithoutPrepend =
+    !params.hadHookPrepend && looksLikeContinuationPrompt(params.prompt);
+  const driftTriggered = params.hasDriftSignal;
+
+  if (!continuationWithoutPrepend && !driftTriggered) {
     return null;
   }
-  if (!looksLikeContinuationPrompt(params.prompt)) {
-    return null;
+
+  const reasons: string[] = [];
+  if (continuationWithoutPrepend) {
+    reasons.push(
+      "No auto continuity context was injected for this run, but the user prompt looks like thread continuation.",
+    );
   }
+  if (driftTriggered) {
+    reasons.push(
+      "Injected body status indicates recent context drift pressure, so thread continuity may be stale.",
+    );
+  }
+
   return [
     "[CONTINUITY_SANITY_GUARD]",
-    "No auto continuity context was injected for this run, but the user prompt looks like thread continuation.",
+    ...reasons,
     "Before asserting prior-thread facts, verify with memory_search + memory_get and state uncertainty explicitly if unresolved.",
   ].join("\n");
 }
@@ -818,19 +855,22 @@ export async function runEmbeddedAttempt(
           }
         }
 
+        const driftSignalPresent = hasContextDriftSignal(contextFiles);
         const continuitySanityPrefix = buildContinuitySanityPrefix({
           runMode,
           hadHookPrepend,
           prompt: params.prompt,
+          hasDriftSignal: driftSignalPresent,
         });
         if (continuitySanityPrefix) {
           effectivePrompt = `${continuitySanityPrefix}\n\n${effectivePrompt}`;
           log.warn(
-            `continuity guard injected (no prepend context on continuation-like prompt) runId=${params.runId} sessionId=${params.sessionId}`,
+            `continuity guard injected runId=${params.runId} sessionId=${params.sessionId} hadHookPrepend=${hadHookPrepend} driftSignal=${driftSignalPresent}`,
           );
           cacheTrace?.recordStage("prompt:continuity-guard", {
             runMode,
             hadHookPrepend,
+            driftSignalPresent,
             promptChars: params.prompt.length,
           });
         }
