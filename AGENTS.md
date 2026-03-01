@@ -48,6 +48,17 @@ This workspace is the upgraded fastlane lane. Operate it as the primary executio
 
 Ask first for actions that leave the machine (messages, posts, emails, account changes).
 
+## Gateway Restart Autonomy (Fastlane Default)
+
+When a restart is required for fastlane runtime continuity:
+
+1. Prefer watcher-backed restart + resume flow:
+   - `brain/tools/gateway-restart-autoresume.ps1`
+2. Ensure guardian watcher is active (`gateway-port-guardian.ps1`) before cutover.
+3. Cutover by terminating the old gateway tree and let watcher relaunch visible gateway window.
+4. After health recovery, emit a resume system event so the active session gets a continuation ping.
+5. Use dry-run first if process targeting is uncertain.
+
 ## Blocker Escalation Protocol (Mandatory)
 
 When any gate/check fails:
