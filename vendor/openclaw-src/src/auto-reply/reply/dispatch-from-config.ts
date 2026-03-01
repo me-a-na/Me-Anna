@@ -18,6 +18,7 @@ import { formatAbortReplyText, tryFastAbortFromMessage } from "./abort.js";
 import { shouldSkipDuplicateInbound } from "./inbound-dedupe.js";
 
 import { isRoutableChannel, routeReply } from "./route-reply.js";
+import { validateAndNormalizeFinalText } from "./outbound-contracts.js";
 
 const AUDIO_PLACEHOLDER_RE = /^<media:audio>(\s*\([^)]*\))?$/i;
 const AUDIO_HEADER_RE = /^\[Audio\b/i;
@@ -295,7 +296,9 @@ export async function dispatchReplyFromConfig(params: {
           );
         }
       } else {
-        queuedFinal = dispatcher.sendFinalReply(payload);
+        queuedFinal = dispatcher.sendFinalReply(
+          validateAndNormalizeFinalText({ payload, ctx: outboundCtx }),
+        );
       }
       await dispatcher.waitForIdle();
       const counts = dispatcher.getQueuedCounts();
@@ -403,7 +406,10 @@ export async function dispatchReplyFromConfig(params: {
           routedFinalCount += 1;
         }
       } else {
-        queuedFinal = dispatcher.sendFinalReply(ttsReply) || queuedFinal;
+        queuedFinal =
+          dispatcher.sendFinalReply(
+            validateAndNormalizeFinalText({ payload: ttsReply, ctx: outboundCtx }),
+          ) || queuedFinal;
       }
     }
 

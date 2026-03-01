@@ -52,6 +52,12 @@ describe("outbound contracts", () => {
     ).toBe("bypass");
   });
 
+  it("bypasses SILENT reply token payloads", () => {
+    expect(classifyContract({ sessionKey: "agent:main:chat" }, { text: "NO_REPLY" })).toBe(
+      "bypass",
+    );
+  });
+
   it("falls back to blocked template when mission labels missing", () => {
     const payload = validateAndNormalizeFinalText({
       payload: { text: "hello" },

@@ -1,4 +1,5 @@
 import type { ReplyPayload } from "../types.js";
+import { isSilentReplyText } from "../tokens.js";
 
 export type RunMode = "normal" | "heartbeat" | "audit_ro";
 export type ContractClass = "heartbeat" | "main_human" | "bypass";
@@ -46,6 +47,11 @@ export function classifyContract(ctx: OutboundCtx, payload: ReplyPayload): Contr
   }
 
   if (!payload.text?.trim()) {
+    return "bypass";
+  }
+
+  // Allow silent sentinel payloads to pass untouched (actual delivery happened via tool path).
+  if (isSilentReplyText(payload.text)) {
     return "bypass";
   }
 
