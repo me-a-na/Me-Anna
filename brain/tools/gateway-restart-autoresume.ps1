@@ -289,6 +289,22 @@ function Get-LatestAssistantMessageInfo {
   }
 }
 
+function Test-IsMeaningfulAssistantResumeText {
+  param([string]$Text)
+
+  if ([string]::IsNullOrWhiteSpace($Text)) {
+    return $false
+  }
+
+  $trimmed = $Text.Trim()
+  $thinkingLevelCardRx = '(?is)^Current\s+thinking\s+level:\s*(?:off|minimal|low|medium|high|xhigh)\.\s*Options:\s*off,\s*minimal,\s*low,\s*medium,\s*high,\s*xhigh\.?\s*$'
+  if ($trimmed -match $thinkingLevelCardRx) {
+    return $false
+  }
+
+  return $true
+}
+
 function Wait-ForAssistantResumeTurn {
   param(
     [Parameter(Mandatory = $true)][string]$SessionFilePath,
@@ -299,11 +315,19 @@ function Wait-ForAssistantResumeTurn {
 
   $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
   $latest = Get-LatestAssistantMessageInfo -SessionFilePath $SessionFilePath
+  $sawNewTurn = $false
+
   while ((Get-Date) -lt $deadline) {
     if ([int64]$latest.epochMs -gt $BaselineEpochMs) {
-      return [ordered]@{
-        observed = $true
-        latest = $latest
+      $sawNewTurn = $true
+      $isMeaningful = Test-IsMeaningfulAssistantResumeText -Text ([string]$latest.text)
+      if ($isMeaningful) {
+        return [ordered]@{
+          observed = $true
+          sawNewTurn = $true
+          latestIsMeaningful = $true
+          latest = $latest
+        }
       }
     }
 
@@ -311,8 +335,16 @@ function Wait-ForAssistantResumeTurn {
     $latest = Get-LatestAssistantMessageInfo -SessionFilePath $SessionFilePath
   }
 
+  $latestIsMeaningful = $false
+  if ([int64]$latest.epochMs -gt $BaselineEpochMs) {
+    $sawNewTurn = $true
+    $latestIsMeaningful = Test-IsMeaningfulAssistantResumeText -Text ([string]$latest.text)
+  }
+
   return [ordered]@{
-    observed = ([int64]$latest.epochMs -gt $BaselineEpochMs)
+    observed = ($sawNewTurn -and $latestIsMeaningful)
+    sawNewTurn = $sawNewTurn
+    latestIsMeaningful = $latestIsMeaningful
     latest = $latest
   }
 }
@@ -757,6 +789,7 @@ $resumeObservation = [ordered]@{
   baselineAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
   latestAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
   latestAssistantTimestamp = if ($baselineAssistant) { [string]$baselineAssistant.timestamp } else { "" }
+  latestAssistantMeaningful = if ($baselineAssistant) { Test-IsMeaningfulAssistantResumeText -Text ([string]$baselineAssistant.text) } else { $false }
   latestAssistantTextPreview = $baselinePreview
 }
 
@@ -773,6 +806,7 @@ $agentFallback = [ordered]@{
   invoke = $null
   latestAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
   latestAssistantTimestamp = if ($baselineAssistant) { [string]$baselineAssistant.timestamp } else { "" }
+  latestAssistantMeaningful = if ($baselineAssistant) { Test-IsMeaningfulAssistantResumeText -Text ([string]$baselineAssistant.text) } else { $false }
   latestAssistantTextPreview = $baselinePreview
 }
 
@@ -787,7 +821,16 @@ if (-not $SkipResumeObservation.IsPresent) {
 
     $latestInfo = $observed.latest
     $resumeObservation.observed = [bool]$observed.observed
-    $resumeObservation.reason = if ($observed.observed) { "assistant-turn-observed" } else { "assistant-turn-not-observed-before-timeout" }
+    $resumeObservation.latestAssistantMeaningful = [bool]$observed.latestIsMeaningful
+    $resumeObservation.reason = if ($observed.observed) {
+      "assistant-meaningful-turn-observed"
+    }
+    elseif ($observed.sawNewTurn -and -not $observed.latestIsMeaningful) {
+      "assistant-turn-non-meaningful-before-timeout"
+    }
+    else {
+      "assistant-turn-not-observed-before-timeout"
+    }
     $resumeObservation.latestAssistantEpochMs = [int64]$latestInfo.epochMs
     $resumeObservation.latestAssistantTimestamp = [string]$latestInfo.timestamp
     if (-not [string]::IsNullOrWhiteSpace([string]$latestInfo.text)) {
@@ -824,7 +867,16 @@ if (-not $SkipResumeObservation.IsPresent) {
 
         $fallbackLatest = $fallbackObserved.latest
         $agentFallback.observed = [bool]$fallbackObserved.observed
-        $agentFallback.reason = if ($fallbackObserved.observed) { "assistant-turn-observed-after-fallback" } else { "assistant-turn-not-observed-after-fallback" }
+        $agentFallback.latestAssistantMeaningful = [bool]$fallbackObserved.latestIsMeaningful
+        $agentFallback.reason = if ($fallbackObserved.observed) {
+          "assistant-meaningful-turn-observed-after-fallback"
+        }
+        elseif ($fallbackObserved.sawNewTurn -and -not $fallbackObserved.latestIsMeaningful) {
+          "assistant-turn-non-meaningful-after-fallback"
+        }
+        else {
+          "assistant-turn-not-observed-after-fallback"
+        }
         $agentFallback.latestAssistantEpochMs = [int64]$fallbackLatest.epochMs
         $agentFallback.latestAssistantTimestamp = [string]$fallbackLatest.timestamp
         if (-not [string]::IsNullOrWhiteSpace([string]$fallbackLatest.text)) {
@@ -834,11 +886,15 @@ if (-not $SkipResumeObservation.IsPresent) {
 
         $resumeObservation.latestAssistantEpochMs = $agentFallback.latestAssistantEpochMs
         $resumeObservation.latestAssistantTimestamp = $agentFallback.latestAssistantTimestamp
+        $resumeObservation.latestAssistantMeaningful = $agentFallback.latestAssistantMeaningful
         $resumeObservation.latestAssistantTextPreview = $agentFallback.latestAssistantTextPreview
 
         if ($fallbackObserved.observed) {
           $resumeObservation.observed = $true
-          $resumeObservation.reason = "assistant-turn-observed-after-fallback"
+          $resumeObservation.reason = "assistant-meaningful-turn-observed-after-fallback"
+        }
+        elseif ($fallbackObserved.sawNewTurn -and -not $fallbackObserved.latestIsMeaningful) {
+          $resumeObservation.reason = "assistant-turn-non-meaningful-after-fallback"
         }
         else {
           $resumeObservation.reason = "assistant-turn-not-observed-after-fallback"

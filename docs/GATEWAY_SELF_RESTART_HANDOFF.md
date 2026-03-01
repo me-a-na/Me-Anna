@@ -1,6 +1,6 @@
 # Gateway Self-Restart Handoff (Agent Intent + External Executor)
 
-Last updated: 2026-02-27 (Europe/Bucharest)
+Last updated: 2026-03-01 (Europe/Bucharest)
 
 ## Why this exists
 
@@ -88,6 +88,7 @@ Behavior:
 - kills current fastlane gateway process tree (watcher relaunches visible gateway window)
 - guardian dispatches resume to main session after health recovery via `openclaw agent --session-id <main-session-id> --message <resume>`
 - in-band script still attempts `openclaw system event --mode now` + local observation when it survives the cutover
+- local observation counts resume only when the new assistant text is meaningful; the control card (`Current thinking level ...`) is filtered and does not mark PASS
 - writes lifecycle artifacts:
   - `brain/_state/lifecycle/gateway-restart-autoresume-last.json`
   - `brain/_state/lifecycle/gateway-resume-dispatch-last.json`
