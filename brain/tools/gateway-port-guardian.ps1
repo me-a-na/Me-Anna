@@ -758,8 +758,8 @@ try {
 
       if ($profileMatches -and $portMatches) {
         $attemptCount = if ($resumeRequest.Contains("attemptCount")) { [int]$resumeRequest.attemptCount } else { 0 }
-        $maxAttempts = if ($resumeRequest.Contains("maxAttempts") -and [int]$resumeRequest.maxAttempts -gt 0) { [int]$resumeRequest.maxAttempts } else { 6 }
-        $retryDelaySeconds = if ($resumeRequest.Contains("retryDelaySeconds") -and [int]$resumeRequest.retryDelaySeconds -gt 0) { [int]$resumeRequest.retryDelaySeconds } else { 10 }
+        $maxAttempts = if ($resumeRequest.Contains("maxAttempts") -and [int]$resumeRequest.maxAttempts -gt 0) { [int]$resumeRequest.maxAttempts } else { 1 }
+        $retryDelaySeconds = if ($resumeRequest.Contains("retryDelaySeconds") -and [int]$resumeRequest.retryDelaySeconds -gt 0) { [int]$resumeRequest.retryDelaySeconds } else { 30 }
 
         $nextAttemptReady = $true
         if ($resumeRequest.Contains("nextAttemptAt") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.nextAttemptAt)) {
@@ -773,9 +773,13 @@ try {
         }
 
         if ($attemptCount -ge $maxAttempts) {
-          $state["resumeRequestPending"] = $true
-          $state["resumeRequestStatus"] = "max-attempts-reached"
-          $state["resumeRequestId"] = $requestId
+          Write-Log -Level "WARN" -Message "Resume request reached max attempts and is being cleared (requestId=$requestId attempts=$attemptCount/$maxAttempts)."
+          Remove-ResumeRequest
+
+          $state["resumeRequestPending"] = $false
+          $state["resumeRequestStatus"] = "max-attempts-reached-cleared"
+          $state["resumeRequestId"] = $null
+          $state["lastResumeRequestId"] = $requestId
         }
         else {
           $gatewayHealthy = $false
@@ -820,23 +824,42 @@ try {
               $state["lastResumeDispatchReason"] = [string]$invoke.reason
               $state["resumeRequestPending"] = $false
               $state["resumeRequestStatus"] = "dispatched"
+              $state["resumeRequestId"] = $null
             }
             else {
               $resumeRequest["attemptCount"] = $attemptCount
               $resumeRequest["lastAttemptAt"] = (Get-Date).ToString("o")
               $resumeRequest["lastError"] = [string]$invoke.reason
-              $resumeRequest["status"] = if ($attemptCount -ge $maxAttempts) { "failed" } else { "retrying" }
-              $resumeRequest["nextAttemptAt"] = (Get-Date).AddSeconds($retryDelaySeconds).ToString("o")
-              Write-ResumeRequest -Request $resumeRequest
-
-              Write-Log -Level "WARN" -Message "Resume request dispatch failed (requestId=$requestId attempt=$attemptCount/$maxAttempts reason=$($invoke.reason) lockPresent=$lockPresent); next retry in $retryDelaySeconds sec."
 
               $state["lastResumeDispatchAt"] = [string]$dispatch.at
               $state["lastResumeDispatchOk"] = $false
               $state["lastResumeRequestId"] = $requestId
+              $state["lastResumeSessionId"] = $sessionId
               $state["lastResumeDispatchReason"] = [string]$invoke.reason
-              $state["resumeRequestPending"] = $true
-              $state["resumeRequestStatus"] = [string]$resumeRequest.status
+
+              if ($attemptCount -ge $maxAttempts) {
+                $resumeRequest["status"] = "failed"
+                $resumeRequest["nextAttemptAt"] = $null
+                Write-ResumeRequest -Request $resumeRequest
+                Remove-ResumeRequest
+
+                Write-Log -Level "WARN" -Message "Resume request dispatch failed (requestId=$requestId attempt=$attemptCount/$maxAttempts reason=$($invoke.reason) lockPresent=$lockPresent); clearing pending request to avoid repeated reminder injection."
+
+                $state["resumeRequestPending"] = $false
+                $state["resumeRequestStatus"] = "failed-max-attempts-cleared"
+                $state["resumeRequestId"] = $null
+              }
+              else {
+                $resumeRequest["status"] = "retrying"
+                $resumeRequest["nextAttemptAt"] = (Get-Date).AddSeconds($retryDelaySeconds).ToString("o")
+                Write-ResumeRequest -Request $resumeRequest
+
+                Write-Log -Level "WARN" -Message "Resume request dispatch failed (requestId=$requestId attempt=$attemptCount/$maxAttempts reason=$($invoke.reason) lockPresent=$lockPresent); next retry in $retryDelaySeconds sec."
+
+                $state["resumeRequestPending"] = $true
+                $state["resumeRequestStatus"] = [string]$resumeRequest.status
+                $state["resumeRequestId"] = $requestId
+              }
             }
           }
           else {

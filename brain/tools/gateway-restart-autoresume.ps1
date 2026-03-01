@@ -700,8 +700,8 @@ $resumeRequest = [ordered]@{
   resumeText = $ResumeText
   status = "pending"
   attemptCount = 0
-  maxAttempts = 6
-  retryDelaySeconds = 10
+  maxAttempts = 1
+  retryDelaySeconds = 30
   agentTimeoutSeconds = $FallbackAgentTimeoutSeconds
   hardTimeoutSeconds = $FallbackHardTimeoutSeconds
 }

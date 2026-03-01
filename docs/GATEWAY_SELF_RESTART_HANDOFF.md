@@ -88,9 +88,10 @@ Behavior:
 - kills current fastlane gateway process tree (watcher relaunches visible gateway window)
 - guardian dispatches resume to main session after health recovery via `openclaw agent --session-id <main-session-id> --message <resume>`
   - dispatch is attempted even if session lock file exists (lock presence is logged, not used as a hard blocker)
-  - dispatch output is treated as failure when it contains lock/timeout/failover signatures (for retry instead of false PASS)
+  - dispatch output is treated as failure when it contains lock/timeout/failover signatures
   - dispatch JSON with `result.meta.aborted=true` is treated as failure (`completed-aborted-run`) even if process exit code is 0
   - default resume dispatch timeout budget is now 120s soft / 180s hard-kill to reduce false no-reply on large-context sessions
+  - default guardian dispatch policy is now **single-attempt** (`maxAttempts=1`) and pending request is auto-cleared on failure to prevent repeated reminder injection spam
 - in-band script still attempts `openclaw system event --mode now` + local observation when it survives the cutover
 - local observation counts resume only when the new assistant text is meaningful; the control card (`Current thinking level ...`) is filtered and does not mark PASS
 - writes lifecycle artifacts:
