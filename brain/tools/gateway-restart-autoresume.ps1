@@ -594,15 +594,28 @@ function Invoke-AgentResumeFallback {
     $result.parsedOk = $parsed.ok
   }
 
-  $rawLooksError = (-not [string]::IsNullOrWhiteSpace($result.raw) -and ($result.raw.TrimStart().ToLowerInvariant().StartsWith("error:")))
-  $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError))
+  $rawNormalized = if ([string]::IsNullOrWhiteSpace($result.raw)) { "" } else { $result.raw.Trim() }
+  $rawLooksError = $false
+  if (-not [string]::IsNullOrWhiteSpace($rawNormalized)) {
+    $rawLooksError = ($rawNormalized -match '(?is)(^error:|\bFailoverError\b|session file locked|gateway timeout|lane task error|\bETIMEDOUT\b)')
+  }
+
+  $parsedIndicatesFailure = $false
+  if ($result.parsedOk -and $null -ne $result.parsed) {
+    $parsedProps = $result.parsed.PSObject.Properties.Name
+    if ($parsedProps -contains 'ok') {
+      $parsedIndicatesFailure = (-not [bool]$result.parsed.ok)
+    }
+  }
+
+  $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError) -and (-not $parsedIndicatesFailure))
   if ($result.ok) {
     $result.reason = "completed"
   }
   elseif ($result.timedOut -or $result.killed) {
     $result.reason = "hard-timeout-killed"
   }
-  elseif ($rawLooksError) {
+  elseif ($rawLooksError -or $parsedIndicatesFailure) {
     $result.reason = "completed-error-output"
   }
   elseif ($result.completed) {

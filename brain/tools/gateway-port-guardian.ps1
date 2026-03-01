@@ -284,8 +284,21 @@ function Invoke-ResumeAgentCommand {
     $result.parsedOk = $parsed.ok
   }
 
-  $rawLooksError = (-not [string]::IsNullOrWhiteSpace($result.raw) -and ($result.raw.TrimStart().ToLowerInvariant().StartsWith("error:")))
-  $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError))
+  $rawNormalized = if ([string]::IsNullOrWhiteSpace($result.raw)) { "" } else { $result.raw.Trim() }
+  $rawLooksError = $false
+  if (-not [string]::IsNullOrWhiteSpace($rawNormalized)) {
+    $rawLooksError = ($rawNormalized -match '(?is)(^error:|\bFailoverError\b|session file locked|gateway timeout|lane task error|\bETIMEDOUT\b)')
+  }
+
+  $parsedIndicatesFailure = $false
+  if ($result.parsedOk -and $null -ne $result.parsed) {
+    $parsedProps = $result.parsed.PSObject.Properties.Name
+    if ($parsedProps -contains 'ok') {
+      $parsedIndicatesFailure = (-not [bool]$result.parsed.ok)
+    }
+  }
+
+  $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError) -and (-not $parsedIndicatesFailure))
 
   if ($result.ok) {
     $result.reason = "completed"
@@ -293,7 +306,7 @@ function Invoke-ResumeAgentCommand {
   elseif ($result.timedOut -or $result.killed) {
     $result.reason = "hard-timeout-killed"
   }
-  elseif ($rawLooksError) {
+  elseif ($rawLooksError -or $parsedIndicatesFailure) {
     $result.reason = "completed-error-output"
   }
   elseif ($result.completed) {
@@ -754,56 +767,51 @@ try {
             $sessionLockPath = if ($resumeRequest.Contains("mainSessionLockPath") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.mainSessionLockPath)) { [string]$resumeRequest.mainSessionLockPath } else { "" }
             $lockPresent = (-not [string]::IsNullOrWhiteSpace($sessionLockPath) -and (Test-Path $sessionLockPath))
 
-            if ($lockPresent) {
-              $state["resumeRequestPending"] = $true
-              $state["resumeRequestStatus"] = "waiting-main-session-lock-clear"
-              $state["resumeRequestId"] = $requestId
+            $invoke = Invoke-ResumeAgentCommand -ProfileName $Profile -SessionId $sessionId -Message $resumeText -AgentTimeoutSeconds $agentTimeoutSeconds -HardTimeoutSeconds $hardTimeoutSeconds
+            $attemptCount += 1
+
+            $dispatch = [ordered]@{
+              at = (Get-Date).ToString("o")
+              profile = $Profile
+              port = $Port
+              requestId = $requestId
+              requestPath = $resumeRequestPath
+              requestAttempt = $attemptCount
+              maxAttempts = $maxAttempts
+              sessionLockPath = $sessionLockPath
+              sessionLockPresent = $lockPresent
+              invoke = $invoke
+            }
+            Write-ResumeDispatchArtifact -Object $dispatch
+
+            if ($invoke.ok) {
+              Write-Log -Message "Resume request dispatched (requestId=$requestId sessionId=$sessionId attempt=$attemptCount lockPresent=$lockPresent)."
+              Remove-ResumeRequest
+
+              $state["lastResumeDispatchAt"] = [string]$dispatch.at
+              $state["lastResumeDispatchOk"] = $true
+              $state["lastResumeRequestId"] = $requestId
+              $state["lastResumeSessionId"] = $sessionId
+              $state["lastResumeDispatchReason"] = [string]$invoke.reason
+              $state["resumeRequestPending"] = $false
+              $state["resumeRequestStatus"] = "dispatched"
             }
             else {
-              $invoke = Invoke-ResumeAgentCommand -ProfileName $Profile -SessionId $sessionId -Message $resumeText -AgentTimeoutSeconds $agentTimeoutSeconds -HardTimeoutSeconds $hardTimeoutSeconds
-              $attemptCount += 1
+              $resumeRequest["attemptCount"] = $attemptCount
+              $resumeRequest["lastAttemptAt"] = (Get-Date).ToString("o")
+              $resumeRequest["lastError"] = [string]$invoke.reason
+              $resumeRequest["status"] = if ($attemptCount -ge $maxAttempts) { "failed" } else { "retrying" }
+              $resumeRequest["nextAttemptAt"] = (Get-Date).AddSeconds($retryDelaySeconds).ToString("o")
+              Write-ResumeRequest -Request $resumeRequest
 
-              $dispatch = [ordered]@{
-                at = (Get-Date).ToString("o")
-                profile = $Profile
-                port = $Port
-                requestId = $requestId
-                requestPath = $resumeRequestPath
-                requestAttempt = $attemptCount
-                maxAttempts = $maxAttempts
-                invoke = $invoke
-              }
-              Write-ResumeDispatchArtifact -Object $dispatch
+              Write-Log -Level "WARN" -Message "Resume request dispatch failed (requestId=$requestId attempt=$attemptCount/$maxAttempts reason=$($invoke.reason) lockPresent=$lockPresent); next retry in $retryDelaySeconds sec."
 
-              if ($invoke.ok) {
-                Write-Log -Message "Resume request dispatched (requestId=$requestId sessionId=$sessionId attempt=$attemptCount)."
-                Remove-ResumeRequest
-
-                $state["lastResumeDispatchAt"] = [string]$dispatch.at
-                $state["lastResumeDispatchOk"] = $true
-                $state["lastResumeRequestId"] = $requestId
-                $state["lastResumeSessionId"] = $sessionId
-                $state["lastResumeDispatchReason"] = [string]$invoke.reason
-                $state["resumeRequestPending"] = $false
-                $state["resumeRequestStatus"] = "dispatched"
-              }
-              else {
-                $resumeRequest["attemptCount"] = $attemptCount
-                $resumeRequest["lastAttemptAt"] = (Get-Date).ToString("o")
-                $resumeRequest["lastError"] = [string]$invoke.reason
-                $resumeRequest["status"] = if ($attemptCount -ge $maxAttempts) { "failed" } else { "retrying" }
-                $resumeRequest["nextAttemptAt"] = (Get-Date).AddSeconds($retryDelaySeconds).ToString("o")
-                Write-ResumeRequest -Request $resumeRequest
-
-                Write-Log -Level "WARN" -Message "Resume request dispatch failed (requestId=$requestId attempt=$attemptCount/$maxAttempts reason=$($invoke.reason)); next retry in $retryDelaySeconds sec."
-
-                $state["lastResumeDispatchAt"] = [string]$dispatch.at
-                $state["lastResumeDispatchOk"] = $false
-                $state["lastResumeRequestId"] = $requestId
-                $state["lastResumeDispatchReason"] = [string]$invoke.reason
-                $state["resumeRequestPending"] = $true
-                $state["resumeRequestStatus"] = [string]$resumeRequest.status
-              }
+              $state["lastResumeDispatchAt"] = [string]$dispatch.at
+              $state["lastResumeDispatchOk"] = $false
+              $state["lastResumeRequestId"] = $requestId
+              $state["lastResumeDispatchReason"] = [string]$invoke.reason
+              $state["resumeRequestPending"] = $true
+              $state["resumeRequestStatus"] = [string]$resumeRequest.status
             }
           }
           else {

@@ -87,6 +87,8 @@ Behavior:
 - writes pending resume request file (`brain/_state/lifecycle/gateway-resume-request.json`) before cutover
 - kills current fastlane gateway process tree (watcher relaunches visible gateway window)
 - guardian dispatches resume to main session after health recovery via `openclaw agent --session-id <main-session-id> --message <resume>`
+  - dispatch is attempted even if session lock file exists (lock presence is logged, not used as a hard blocker)
+  - dispatch output is treated as failure when it contains lock/timeout/failover signatures (for retry instead of false PASS)
 - in-band script still attempts `openclaw system event --mode now` + local observation when it survives the cutover
 - local observation counts resume only when the new assistant text is meaningful; the control card (`Current thinking level ...`) is filtered and does not mark PASS
 - writes lifecycle artifacts:
