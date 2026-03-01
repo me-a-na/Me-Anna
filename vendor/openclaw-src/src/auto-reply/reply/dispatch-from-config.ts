@@ -460,7 +460,9 @@ export async function dispatchReplyFromConfig(params: {
               );
             }
           } else {
-            const didQueue = dispatcher.sendFinalReply(ttsOnlyPayload);
+            const didQueue = dispatcher.sendFinalReply(
+              validateAndNormalizeFinalText({ payload: ttsOnlyPayload, ctx: outboundCtx }),
+            );
             queuedFinal = didQueue || queuedFinal;
           }
         }
