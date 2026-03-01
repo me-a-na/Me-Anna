@@ -1,8 +1,42 @@
 import type { ChannelOutboundAdapter } from "../types.js";
-import { shouldLogVerbose } from "../../../globals.js";
-import { missingTargetError } from "../../../infra/outbound/target-errors.js";
-import { sendPollWhatsApp } from "../../../web/outbound.js";
-import { isWhatsAppGroupJid, normalizeWhatsAppTarget } from "../../../whatsapp/normalize.js";
+
+type WhatsAppOutboundModule = typeof import("../../../web/outbound.js");
+
+let cachedWhatsAppOutboundModule: WhatsAppOutboundModule | null = null;
+
+async function loadWhatsAppOutboundModule(): Promise<WhatsAppOutboundModule> {
+  if (cachedWhatsAppOutboundModule) {
+    return cachedWhatsAppOutboundModule;
+  }
+  try {
+    cachedWhatsAppOutboundModule = await import("../../../web/outbound.js");
+    return cachedWhatsAppOutboundModule;
+  } catch (err) {
+    throw new Error(
+      `WhatsApp outbound not available in this workspace: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}
+
+function shouldLogVerbose(): boolean {
+  return false;
+}
+
+function normalizeWhatsAppTarget(value: string | undefined | null): string | undefined {
+  const trimmed = (value ?? "").trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  return trimmed.toLowerCase();
+}
+
+function isWhatsAppGroupJid(value: string): boolean {
+  return /@g\.us$/i.test(value);
+}
+
+function missingTargetError(channelName: string, hint: string): string {
+  return `Missing target for ${channelName}. Provide ${hint}.`;
+}
 
 export const whatsappOutbound: ChannelOutboundAdapter = {
   deliveryMode: "gateway",
@@ -52,12 +86,18 @@ export const whatsappOutbound: ChannelOutboundAdapter = {
     }
     return {
       ok: false,
-      error: missingTargetError("WhatsApp", "<E.164|group JID> or channels.whatsapp.allowFrom[0]"),
+      error: missingTargetError(
+        "WhatsApp",
+        "<E.164|group JID> or channels.whatsapp.allowFrom[0]",
+      ),
     };
   },
   sendText: async ({ to, text, accountId, deps, gifPlayback }) => {
-    const send =
-      deps?.sendWhatsApp ?? (await import("../../../web/outbound.js")).sendMessageWhatsApp;
+    let send = deps?.sendWhatsApp;
+    if (!send) {
+      const mod = await loadWhatsAppOutboundModule();
+      send = mod.sendMessageWhatsApp;
+    }
     const result = await send(to, text, {
       verbose: false,
       accountId: accountId ?? undefined,
@@ -66,8 +106,11 @@ export const whatsappOutbound: ChannelOutboundAdapter = {
     return { channel: "whatsapp", ...result };
   },
   sendMedia: async ({ to, text, mediaUrl, accountId, deps, gifPlayback }) => {
-    const send =
-      deps?.sendWhatsApp ?? (await import("../../../web/outbound.js")).sendMessageWhatsApp;
+    let send = deps?.sendWhatsApp;
+    if (!send) {
+      const mod = await loadWhatsAppOutboundModule();
+      send = mod.sendMessageWhatsApp;
+    }
     const result = await send(to, text, {
       verbose: false,
       mediaUrl,
@@ -76,9 +119,11 @@ export const whatsappOutbound: ChannelOutboundAdapter = {
     });
     return { channel: "whatsapp", ...result };
   },
-  sendPoll: async ({ to, poll, accountId }) =>
-    await sendPollWhatsApp(to, poll, {
+  sendPoll: async ({ to, poll, accountId }) => {
+    const mod = await loadWhatsAppOutboundModule();
+    return await mod.sendPollWhatsApp(to, poll, {
       verbose: shouldLogVerbose(),
       accountId: accountId ?? undefined,
-    }),
+    });
+  },
 };
