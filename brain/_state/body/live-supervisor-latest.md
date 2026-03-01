@@ -1,14 +1,14 @@
-# Live Supervisor Latest Snapshot
+# Live Supervisor Latest
 
-- Time (UTC): 2026-03-01T20:44:33.1163079Z
-- Objective: BODY-ONLY autonomous supervisor maintenance cycle
+- Time: 2026-03-02 00:44:41 +02:00
+- Objective: BODY-ONLY supervisor maintenance cycle
+- Status: OK (monitoring)
 - Checks:
-  - cadence running (pid 175788, context body_v1)
-  - stability marker present (body-v1-stability-window-active.json, status completed)
-  - recent failures: none (failure log absent)
-  - active regression: none detected in quick health scan
+  - loop lock PID alive: 175788 (python)
+  - stability marker present: ody-v1-stability-window-active.json (status: completed)
+  - body loop healthy/active; no crash signatures in .err
+  - current signals: api budget pause active, rate-limit streak 142, runtime surface stale ~26m
 - Changes: none
-- Validations: health-scan-only
+- Validations: passive health check only (no code changes)
 - Commit: none
-- Next action: continue monitoring; if real regression appears, perform one rollback-first bounded fix with verifier-required validation pack.
-- Status: OK
+- Next action: continue monitor-only; intervene only on real regression.
