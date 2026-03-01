@@ -152,7 +152,7 @@
 - [ ] MCP staged enablement after SQLite-priority convergence checklist PASS and v1 stability/safety verification.
 - [x] MCP M0 kickoff note created with precondition command pack (`brain/scratch/openclaw/mcp/mcp-stage-m0-kickoff-2026-03-01.md`).
 - [x] MCP M1 entry precondition strict pack revalidated PASS after continuity remediation (`continuity_stage_gate_report`, `policy_tuner_eval_suite`, `phase9_promotion_readiness`).
-- [ ] MCP M1 dry-run validation pack execution + evidence note.
+- [x] MCP M1 dry-run validation pack execution + evidence note (`brain/nodes/openclaw/mcp/m1-dry-run-validation-pack-rerun-2026-03-01.md`).
 
 ## Phase-C Autonomy Contract (Active)
 
