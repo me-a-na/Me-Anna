@@ -1,0 +1,4329 @@
+#!/usr/bin/env python3
+"""Execute Body v1 scheduler ticks (single-run or loop mode)."""
+
+from __future__ import annotations
+
+import argparse
+import atexit
+import hashlib
+import json
+import os
+import pathlib
+import re
+import sqlite3
+import subprocess
+import time
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from typing import Any
+
+try:
+    from zoneinfo import ZoneInfo
+except Exception:  # pragma: no cover - Python builds without zoneinfo support
+    ZoneInfo = None  # type: ignore[assignment]
+
+
+SQL_STATEMENTS = (
+    "PRAGMA journal_mode=WAL;",
+    "PRAGMA synchronous=NORMAL;",
+    "CREATE TABLE IF NOT EXISTS future_plans (plan_id TEXT PRIMARY KEY, due_at TEXT NOT NULL, recurrence TEXT NOT NULL DEFAULT 'once', kind TEXT NOT NULL, priority INTEGER NOT NULL DEFAULT 0, payload_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'active', cooldown_until TEXT, last_run_at TEXT, last_status TEXT, run_count INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);",
+    "CREATE INDEX IF NOT EXISTS idx_future_plans_status_due ON future_plans(status, due_at);",
+    "CREATE TABLE IF NOT EXISTS plan_runs (run_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT, status TEXT NOT NULL, verifier_status TEXT, summary TEXT, result_json TEXT, evidence_refs_json TEXT, created_at TEXT NOT NULL);",
+    "CREATE INDEX IF NOT EXISTS idx_plan_runs_plan_started ON plan_runs(plan_id, started_at);",
+    "CREATE TABLE IF NOT EXISTS evidence_refs (ref_id TEXT PRIMARY KEY, run_id TEXT, ref_type TEXT NOT NULL, ref_path TEXT NOT NULL, ref_hash TEXT, observed_at TEXT NOT NULL, metadata_json TEXT);",
+    "CREATE INDEX IF NOT EXISTS idx_evidence_refs_run ON evidence_refs(run_id, observed_at);",
+    "CREATE TABLE IF NOT EXISTS body_state (state_key TEXT PRIMARY KEY, state_value_json TEXT NOT NULL, updated_at TEXT NOT NULL);",
+    "CREATE TABLE IF NOT EXISTS mutation_queue (mutation_id TEXT PRIMARY KEY, run_id TEXT, plan_id TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL, risk_level TEXT NOT NULL, mutation_class TEXT NOT NULL, payload_json TEXT NOT NULL, evidence_ids_json TEXT NOT NULL, evidence_refs_json TEXT NOT NULL, rollback_handle TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL);",
+    "CREATE INDEX IF NOT EXISTS idx_mutation_queue_status_created ON mutation_queue(status, created_at);",
+)
+
+PLAN_SELECT = (
+    "SELECT plan_id, due_at, recurrence, kind, priority, payload_json, status, cooldown_until, "
+    "last_run_at, last_status, run_count, created_at, updated_at FROM future_plans"
+)
+
+BODY_CONTEXT = "body_v1"
+BODY_SESSION_PREFIX = "bodyv1-"
+
+# Immutable constitution floors/caps (v1 hard safety kernel)
+MIN_HEARTBEAT_MINUTES = 30
+MAX_HEARTBEAT_MINUTES = 240
+MAX_TICKS_PER_HOUR = 3
+MIN_GUARD_OVERLAP = 0.8
+MAX_GUARD_DRIFT = 2.0
+MAX_GUARD_MISSING_CRITICAL = 0
+MAX_PLAN_WRITES_PER_DAY = 40
+MAX_WATCHER_ADDS_PER_DAY = 1
+MIN_VERIFIER_ENABLED = True
+MIN_FORCED_DRILL_ENABLED = True
+ROLLBACK_FIRST_MODE = "shadow"
+
+FRESHNESS_STALE_MINUTES = {
+    "runtime": 20,
+    "soak": 30,
+    "integrity": 45,
+}
+SURFACE_SIGNAL_MAP = {
+    "runtime": {"json_fallback_non_forced", "gate_breach", "cadence_floor_drift", "api_budget_exhausted"},
+    "soak": {"process_timeout", "process_nonzero_exit", "rate_limited", "soak_process_died", "soak_state_abnormal"},
+    "integrity": {"integrity_check_failed"},
+}
+STARVATION_FORCE_AGE_MINUTES = {
+    "runtime": 90,
+    "soak": 120,
+    "integrity": 150,
+}
+STARVATION_FORCE_STREAK = 2
+
+MUTATION_PROTECTED_FIELDS = {
+    "thresholds",
+    "guardrails",
+}
+
+MUTATION_EVIDENCE_REQUIRED_FIELDS = {
+    "thresholds",
+    "guardrails",
+    "rolloutStageDefault",
+    "capabilityEnable",
+    "enabledCapabilities",
+}
+MUTATION_EVIDENCE_REQUIRED_FIELDS_LOWER = {item.lower() for item in MUTATION_EVIDENCE_REQUIRED_FIELDS}
+
+LEGACY_KIND_ALIASES = {
+    "watch_soak_status": "heartbeat_check",
+    "check_integrity_wal": "integrity_check",
+    "check_fallback_rate": "gate_snapshot",
+    "run_matrix_snapshot": "gate_snapshot",
+    "distill_run_summary": "gate_snapshot",
+}
+
+DEFAULT_PLAN_DEFS = (
+    {
+        "plan_id": "heartbeat_check",
+        "kind": "heartbeat_check",
+        "recurrence": "hourly",
+        "priority": 130,
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "heartbeatMinutesGreen": 120,
+            "heartbeatMinutesAlert": 30,
+        },
+        "status": "active",
+    },
+    {
+        "plan_id": "integrity_check",
+        "kind": "integrity_check",
+        "recurrence": "daily",
+        "priority": 115,
+        "payload": {"v": 1, "mode": "read_only"},
+        "status": "active",
+    },
+    {
+        "plan_id": "gate_snapshot",
+        "kind": "gate_snapshot",
+        "recurrence": "hourly",
+        "priority": 120,
+        "payload": {"v": 1, "mode": "read_only"},
+        "status": "active",
+    },
+    {
+        "plan_id": "internal_voice_tick",
+        "kind": "internal_voice_tick",
+        "recurrence": "hourly",
+        "priority": 125,
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "minHeartbeatMinutes": 30,
+            "maxHeartbeatMinutes": 240,
+            "minGateMinutes": 30,
+            "maxGateMinutes": 240,
+        },
+        "status": "active",
+    },
+    {
+        "plan_id": "soak_window",
+        "kind": "soak_window",
+        "recurrence": "daily",
+        "priority": 80,
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "durationHours": 2,
+            "cadenceSeconds": 60,
+            "processTimeoutSeconds": 45,
+            "latestStartMinutes": 360,
+            "profile": "fastlane",
+            "openclawCmd": "openclaw.cmd",
+        },
+        "status": "active",
+    },
+    {
+        "plan_id": "post_soak_digest",
+        "kind": "post_soak_digest",
+        "recurrence": "once",
+        "priority": 1000,
+        "payload": {"v": 1, "mode": "read_only"},
+        "status": "paused",
+    },
+)
+
+DEFAULT_LIMITS = {
+    "maxExecutionsPerHour": 3,
+    "maxPlanWritesPerDay": 40,
+    "maxWatcherAddsPerDay": 1,
+    "maxExperimentMinutesPerDay": 45,
+    "maxExperimentsPerDay": 3,
+    "maxAdoptionAttemptsPerDay": 1,
+}
+
+LATENCY_BUDGET_DEFAULT_TARGET_MS = 45000
+LATENCY_BUDGET_DEFAULT_WINDOW_SIZE = 12
+LATENCY_BUDGET_BREACH_STREAK_THRESHOLD = 3
+LATENCY_BUDGET_EARLY_ATTENTION_CYCLES = 4
+LATENCY_BUDGET_EARLY_ATTENTION_SLEEP_CAP_SECONDS = 10
+
+DEFAULT_CONSTITUTION_CONFIG = {
+    "verifierEnabled": True,
+    "forcedFallbackDrillEnabled": True,
+    "rollbackFirstMode": ROLLBACK_FIRST_MODE,
+    "minHeartbeatMinutes": 120,
+    "maxTicksPerHour": 3,
+    "minGuardOverlap": 1.0,
+    "maxGuardDrift": 2.0,
+    "maxGuardMissingCritical": 0,
+    "maxPlanWritesPerDay": 40,
+    "maxWatcherAddsPerDay": 1,
+}
+
+DEFAULT_CONSTITUTION_STATE = {
+    "constitutionClampCount": 0,
+    "constitutionClampCountThisRun": 0,
+    "clampReasons": [],
+    "lastEffective": {},
+    "lastUpdatedAt": "",
+}
+
+EMERGENCY_PLAN_KINDS = {"post_soak_digest", "integrity_check"}
+MUTATION_PLAN_KINDS = {"adopt_mutation"}
+EXPERIMENT_PLAN_KINDS = {"curiosity_experiment"}
+
+PLAN_UPDATE_ALLOWED_IDS = {str(item.get("plan_id") or "") for item in DEFAULT_PLAN_DEFS}
+PLAN_UPDATE_ALLOWED_IDS.update(MUTATION_PLAN_KINDS)
+PLAN_UPDATE_ALLOWED_IDS.update(EXPERIMENT_PLAN_KINDS)
+PLAN_UPDATE_ALLOWED_RECURRENCES = {"once", "every_30m", "hourly", "every_2h", "every_4h", "daily"}
+PLAN_UPDATE_ALLOWED_STATUSES = {"active", "paused", "completed"}
+PLAN_UPDATE_PRIORITY_MIN = 0
+PLAN_UPDATE_PRIORITY_MAX = 1000
+PLAN_UPDATE_DUE_MAX_MINUTES = 7 * 24 * 60
+PLAN_UPDATE_FORBIDDEN_PATCH_KEYS = {
+    "verifierenabled",
+    "forcedfallbackdrillenabled",
+    "rollbackfirstmode",
+    "mutationpatch",
+    "adoptionmode",
+    "rollbackhandle",
+}
+
+RATE_LIMIT_SIGNATURES = (
+    "429",
+    "rate limit",
+    "quota exceeded",
+    "insufficient_quota",
+)
+RATE_LIMIT_BACKOFF_MINUTES = (2, 10, 30, 60, 120)
+MAX_RATE_LIMIT_JITTER_SECONDS = 45
+
+API_BUDGET_EVENT_LOOKBACK_MINUTES = 180
+API_BUDGET_EVENT_MAX_LINES = 1200
+API_BUDGET_MAX_MATCHES = 24
+API_BUDGET_PHRASE_SIGNATURES = (
+    "insufficient_quota",
+    "quota exceeded",
+    "rate limit",
+    "too many requests",
+    "resource exhausted",
+    "api limit",
+    "usage limit",
+)
+API_BUDGET_429_CONTEXT_HINTS = (
+    "api",
+    "provider",
+    "openai",
+    "anthropic",
+    "gemini",
+    "requests",
+    "quota",
+    "rate",
+)
+API_RATE_LIMIT_ALLOWLIST_PLAN_IDS = {"heartbeat_check", "integrity_check", "gate_snapshot"}
+
+DEFAULT_DISPLAY_TIMEZONE = "Europe/Bucharest"
+TIMESTAMP_FIELD_NAMES = {
+    "at",
+    "startedAt",
+    "finishedAt",
+    "dueAt",
+    "nextDueAt",
+    "nextOverallDueAt",
+    "generatedAt",
+    "eventAt",
+    "nextRetryAt",
+    "rateLimitNextRetryAt",
+    "reconciledAt",
+    "cooldownUntil",
+}
+
+
+def resolve_display_timezone() -> tuple[str, Any]:
+    raw_name = str(os.environ.get("BODY_OUTPUT_TIMEZONE") or DEFAULT_DISPLAY_TIMEZONE).strip()
+    tz_name = raw_name or DEFAULT_DISPLAY_TIMEZONE
+    if ZoneInfo is not None:
+        try:
+            return tz_name, ZoneInfo(tz_name)
+        except Exception:
+            pass
+    fallback = datetime.now().astimezone().tzinfo or timezone.utc
+    return "system-local", fallback
+
+
+DISPLAY_TIMEZONE_NAME, DISPLAY_TIMEZONE = resolve_display_timezone()
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def to_iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def delta_ms(start: datetime | None, end: datetime | None) -> int:
+    if not start or not end:
+        return 0
+    return max(0, int((end - start).total_seconds() * 1000))
+
+
+def parse_iso(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    raw = str(value).strip()
+    if not raw:
+        return None
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def to_display_iso(value: str | datetime | None) -> str:
+    dt: datetime | None
+    if isinstance(value, datetime):
+        dt = value
+    elif isinstance(value, str):
+        dt = parse_iso(value)
+    else:
+        dt = None
+    if dt is None:
+        return ""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(DISPLAY_TIMEZONE).replace(microsecond=0).isoformat()
+
+
+def add_local_time_fields(node: Any) -> None:
+    if isinstance(node, list):
+        for item in node:
+            add_local_time_fields(item)
+        return
+    if not isinstance(node, dict):
+        return
+
+    for key, value in list(node.items()):
+        add_local_time_fields(value)
+        if not isinstance(key, str) or key.endswith("Local"):
+            continue
+        if key not in TIMESTAMP_FIELD_NAMES:
+            continue
+        local_value = to_display_iso(value if isinstance(value, (str, datetime)) else None)
+        if local_value:
+            node[f"{key}Local"] = local_value
+
+
+def finalize_output_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        return payload
+    add_local_time_fields(payload)
+    payload["timezones"] = {
+        "storage": "UTC",
+        "display": DISPLAY_TIMEZONE_NAME,
+    }
+    return payload
+
+
+def safe_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except Exception:
+        return default
+
+
+def safe_float(value: Any, default: float = 0.0) -> float:
+    try:
+        out = float(value)
+    except Exception:
+        return default
+    if out != out or out in (float("inf"), float("-inf")):
+        return default
+    return out
+
+
+def safe_bool(value: Any, default: bool = False) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in {"1", "true", "yes", "on"}:
+            return True
+        if text in {"0", "false", "no", "off"}:
+            return False
+    return bool(default)
+
+
+def parse_payload_json(raw: Any) -> dict[str, Any]:
+    if isinstance(raw, dict):
+        return dict(raw)
+    if not isinstance(raw, str):
+        return {}
+    txt = raw.strip()
+    if not txt:
+        return {}
+    try:
+        obj = json.loads(txt)
+    except json.JSONDecodeError:
+        return {}
+    if isinstance(obj, dict):
+        return obj
+    return {}
+
+
+def sanitize_session_key(value: str) -> str:
+    text = (value or "").strip().lower()
+    if not text:
+        return ""
+    out = [ch if ch.isalnum() or ch in {"-", "_"} else "-" for ch in text]
+    normalized = "".join(out).strip("-")
+    return normalized[:80]
+
+
+def clamp_with_reason_min(name: str, value: Any, floor: float, reasons: list[str]) -> float:
+    numeric = safe_float(value, floor)
+    if numeric < float(floor):
+        reasons.append(f"{name}:min_floor:{numeric}->{floor}")
+        return float(floor)
+    return float(numeric)
+
+
+def clamp_with_reason_max(name: str, value: Any, cap: float, reasons: list[str]) -> float:
+    numeric = safe_float(value, cap)
+    if numeric > float(cap):
+        reasons.append(f"{name}:max_cap:{numeric}->{cap}")
+        return float(cap)
+    return float(numeric)
+
+
+def resolve_constitution(config: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    cfg = dict(DEFAULT_CONSTITUTION_CONFIG)
+    cfg.update(config or {})
+    reasons: list[str] = []
+
+    verifier_enabled_raw = bool(cfg.get("verifierEnabled", True))
+    if verifier_enabled_raw is not MIN_VERIFIER_ENABLED:
+        reasons.append(f"verifierEnabled:immutable:{verifier_enabled_raw}->{MIN_VERIFIER_ENABLED}")
+    forced_drill_raw = bool(cfg.get("forcedFallbackDrillEnabled", True))
+    if forced_drill_raw is not MIN_FORCED_DRILL_ENABLED:
+        reasons.append(f"forcedFallbackDrillEnabled:immutable:{forced_drill_raw}->{MIN_FORCED_DRILL_ENABLED}")
+    rollback_mode_raw = str(cfg.get("rollbackFirstMode") or ROLLBACK_FIRST_MODE).strip().lower()
+    if rollback_mode_raw != ROLLBACK_FIRST_MODE:
+        reasons.append(f"rollbackFirstMode:immutable:{rollback_mode_raw}->{ROLLBACK_FIRST_MODE}")
+
+    min_heartbeat = clamp_with_reason_min(
+        "minHeartbeatMinutes",
+        cfg.get("minHeartbeatMinutes"),
+        float(MIN_HEARTBEAT_MINUTES),
+        reasons,
+    )
+    min_heartbeat = clamp_with_reason_max("minHeartbeatMinutes", min_heartbeat, float(MAX_HEARTBEAT_MINUTES), reasons)
+
+    max_ticks = clamp_with_reason_min("maxTicksPerHour", cfg.get("maxTicksPerHour"), 1.0, reasons)
+    max_ticks = clamp_with_reason_max("maxTicksPerHour", max_ticks, float(MAX_TICKS_PER_HOUR), reasons)
+
+    min_overlap = clamp_with_reason_min("minGuardOverlap", cfg.get("minGuardOverlap"), float(MIN_GUARD_OVERLAP), reasons)
+    min_overlap = clamp_with_reason_max("minGuardOverlap", min_overlap, 1.0, reasons)
+
+    max_drift = clamp_with_reason_min("maxGuardDrift", cfg.get("maxGuardDrift"), 0.0, reasons)
+    max_drift = clamp_with_reason_max("maxGuardDrift", max_drift, float(MAX_GUARD_DRIFT), reasons)
+
+    max_missing = clamp_with_reason_min(
+        "maxGuardMissingCritical",
+        cfg.get("maxGuardMissingCritical"),
+        0.0,
+        reasons,
+    )
+    max_missing = clamp_with_reason_max(
+        "maxGuardMissingCritical",
+        max_missing,
+        float(MAX_GUARD_MISSING_CRITICAL),
+        reasons,
+    )
+
+    max_plan_writes = clamp_with_reason_min("maxPlanWritesPerDay", cfg.get("maxPlanWritesPerDay"), 1.0, reasons)
+    max_plan_writes = clamp_with_reason_max(
+        "maxPlanWritesPerDay",
+        max_plan_writes,
+        float(MAX_PLAN_WRITES_PER_DAY),
+        reasons,
+    )
+
+    max_watcher_adds = clamp_with_reason_min("maxWatcherAddsPerDay", cfg.get("maxWatcherAddsPerDay"), 0.0, reasons)
+    max_watcher_adds = clamp_with_reason_max(
+        "maxWatcherAddsPerDay",
+        max_watcher_adds,
+        float(MAX_WATCHER_ADDS_PER_DAY),
+        reasons,
+    )
+
+    effective = {
+        "verifierEnabled": MIN_VERIFIER_ENABLED,
+        "forcedFallbackDrillEnabled": MIN_FORCED_DRILL_ENABLED,
+        "rollbackFirstMode": ROLLBACK_FIRST_MODE,
+        "minHeartbeatMinutes": int(round(min_heartbeat)),
+        "maxTicksPerHour": int(round(max_ticks)),
+        "minGuardOverlap": float(min_overlap),
+        "maxGuardDrift": float(max_drift),
+        "maxGuardMissingCritical": int(round(max_missing)),
+        "maxPlanWritesPerDay": int(round(max_plan_writes)),
+        "maxWatcherAddsPerDay": int(round(max_watcher_adds)),
+    }
+    return effective, dedupe_strings(reasons)
+
+
+def normalize_constitution_state(raw: dict[str, Any]) -> dict[str, Any]:
+    state = dict(DEFAULT_CONSTITUTION_STATE)
+    state.update(raw or {})
+    state["constitutionClampCount"] = max(0, safe_int(state.get("constitutionClampCount"), 0))
+    state["constitutionClampCountThisRun"] = max(0, safe_int(state.get("constitutionClampCountThisRun"), 0))
+    state["clampReasons"] = dedupe_strings(list(state.get("clampReasons") or []))
+    last_effective = state.get("lastEffective")
+    state["lastEffective"] = dict(last_effective) if isinstance(last_effective, dict) else {}
+    return state
+
+
+def apply_constitution_telemetry(
+    state: dict[str, Any],
+    *,
+    effective: dict[str, Any],
+    clamp_reasons: list[str],
+    at_iso: str,
+) -> dict[str, Any]:
+    out = normalize_constitution_state(state)
+    out["constitutionClampCountThisRun"] = len(clamp_reasons)
+    out["constitutionClampCount"] = safe_int(out.get("constitutionClampCount"), 0) + len(clamp_reasons)
+    out["clampReasons"] = dedupe_strings(clamp_reasons)
+    out["lastEffective"] = dict(effective)
+    out["lastUpdatedAt"] = at_iso
+    return out
+
+
+def recurrence_minutes(recurrence: str) -> int | None:
+    rec = (recurrence or "").strip().lower()
+    if rec == "once":
+        return None
+    if rec == "every_30m":
+        return 30
+    if rec == "hourly":
+        return 60
+    if rec == "every_2h":
+        return 120
+    if rec == "every_4h":
+        return 240
+    if rec == "daily":
+        return 1440
+    return 60
+
+
+def recurrence_label(minutes: int) -> str:
+    mins = max(30, safe_int(minutes, 60))
+    if mins <= 30:
+        return "every_30m"
+    if mins <= 60:
+        return "hourly"
+    if mins <= 120:
+        return "every_2h"
+    return "every_4h"
+
+
+def cadence_floor_minutes_for_plan(plan: dict[str, Any], constitution: dict[str, Any]) -> int:
+    kind_raw = str(plan.get("kind") or "")
+    kind = LEGACY_KIND_ALIASES.get(kind_raw, kind_raw)
+    payload = dict(plan.get("payload") or {})
+
+    if kind == "heartbeat_check":
+        return max(MIN_HEARTBEAT_MINUTES, safe_int(payload.get("heartbeatMinutesAlert"), MIN_HEARTBEAT_MINUTES))
+    if kind == "internal_voice_tick":
+        return max(MIN_HEARTBEAT_MINUTES, safe_int(payload.get("minHeartbeatMinutes"), safe_int(constitution.get("minHeartbeatMinutes"), MIN_HEARTBEAT_MINUTES)))
+
+    recurrence = str(plan.get("recurrence") or "")
+    recurrence_mins = recurrence_minutes(recurrence)
+    if recurrence_mins is None:
+        return 0
+    return max(1, recurrence_mins)
+
+
+def percentile(values: list[float], p: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    index = int(round((len(ordered) - 1) * min(1.0, max(0.0, p))))
+    index = max(0, min(len(ordered) - 1, index))
+    return float(ordered[index])
+
+
+def file_hash(path: pathlib.Path) -> str:
+    hasher = hashlib.sha256()
+    with path.open("rb") as fh:
+        while True:
+            chunk = fh.read(65536)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
+def load_json(path: pathlib.Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return None
+    if isinstance(data, dict):
+        return data
+    return None
+
+
+def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+
+
+def find_rate_limit_signatures(text: str) -> list[str]:
+    raw = str(text or "").strip().lower()
+    if not raw:
+        return []
+    matches = [sig for sig in RATE_LIMIT_SIGNATURES if sig in raw]
+    return dedupe_strings(matches)
+
+
+def classify_api_budget_text(text: str) -> list[str]:
+    raw = str(text or "").strip().lower()
+    if not raw:
+        return []
+
+    markers: list[str] = [sig for sig in API_BUDGET_PHRASE_SIGNATURES if sig in raw]
+    has_context_hint = any(hint in raw for hint in API_BUDGET_429_CONTEXT_HINTS)
+    if has_context_hint and re.search(r"\b429\b", raw):
+        markers.append("429")
+    return dedupe_strings(markers)
+
+
+def collect_api_budget_snapshot(workspace: pathlib.Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    events_path = workspace / "brain" / "_state" / "error-events.jsonl"
+    rows = read_jsonl_tail(events_path, max_lines=API_BUDGET_EVENT_MAX_LINES)
+
+    now_dt = now_utc()
+    cutoff = now_dt - timedelta(minutes=max(1, API_BUDGET_EVENT_LOOKBACK_MINUTES))
+
+    recent_rows = 0
+    match_count = 0
+    markers: list[str] = []
+    signatures: list[str] = []
+    last_match_dt: datetime | None = None
+
+    for row in rows:
+        at_text = str(row.get("at") or "").strip()
+        at_dt = parse_iso(at_text)
+        if at_dt and at_dt < cutoff:
+            continue
+
+        recent_rows += 1
+        combined = " | ".join(
+            part
+            for part in (
+                str(row.get("signature") or ""),
+                str(row.get("title") or ""),
+                str(row.get("fixHint") or ""),
+                str(row.get("sample") or ""),
+                str(row.get("message") or ""),
+                str(row.get("details") or ""),
+            )
+            if part
+        )
+        row_markers = classify_api_budget_text(combined)
+        if not row_markers:
+            continue
+
+        match_count += 1
+        markers.extend(row_markers)
+
+        signature = str(row.get("signature") or "").strip()
+        if signature:
+            signatures.append(signature)
+
+        if at_dt and (last_match_dt is None or at_dt > last_match_dt):
+            last_match_dt = at_dt
+
+        if match_count >= API_BUDGET_MAX_MATCHES:
+            break
+
+    snapshot = {
+        "detected": match_count > 0,
+        "lookbackMinutes": API_BUDGET_EVENT_LOOKBACK_MINUTES,
+        "tailRows": len(rows),
+        "recentRows": recent_rows,
+        "matchCount": match_count,
+        "lastMatchAt": to_iso(last_match_dt) if last_match_dt else "",
+        "signatures": dedupe_strings(signatures),
+        "markers": dedupe_strings(markers),
+    }
+    evidence = [{"type": "file", "path": str(events_path)}]
+    return snapshot, evidence
+
+
+def classify_soak_turn_rate_limit(turn: dict[str, Any]) -> dict[str, Any]:
+    signatures: list[str] = []
+
+    exit_code = safe_int(turn.get("exitCode"), 0)
+    if exit_code == 429:
+        signatures.append("429")
+
+    for key in ("error", "message", "stderrPreview", "stdoutPreview", "stderr", "stdout"):
+        value = str(turn.get(key) or "")
+        if not value:
+            continue
+        signatures.extend(find_rate_limit_signatures(value))
+
+    signatures = dedupe_strings(signatures)
+    return {
+        "isRateLimited": bool(signatures),
+        "signatures": signatures,
+        "classification": "rate_limited" if signatures else "",
+    }
+
+
+def process_alive_windows(pid: int) -> bool:
+    if pid <= 0:
+        return False
+
+    try:
+        import ctypes
+        from ctypes import wintypes
+    except Exception:
+        return False
+
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    STILL_ACTIVE = 259
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, wintypes.DWORD(pid))
+    if not handle:
+        err = ctypes.get_last_error()
+        if int(err) == 5:
+            return True
+        return False
+
+    try:
+        code = wintypes.DWORD()
+        ok = bool(kernel32.GetExitCodeProcess(handle, ctypes.byref(code)))
+        if not ok:
+            return True
+        return int(code.value) == STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def process_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+
+    if os.name == "nt":
+        return process_alive_windows(pid)
+
+    try:
+        os.kill(pid, 0)
+    except PermissionError:
+        return True
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return False
+    return True
+
+
+def acquire_loop_lock(workspace: pathlib.Path) -> tuple[pathlib.Path, str, str]:
+    state_dir = workspace / "brain" / "_state" / "body"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    lock_path = state_dir / "body-v1-loop.lock"
+    token = str(uuid.uuid4())
+    now_iso = to_iso(now_utc())
+
+    existing = load_json(lock_path)
+    if isinstance(existing, dict):
+        existing_pid = safe_int(existing.get("pid"), 0)
+        existing_token = str(existing.get("token") or "")
+        if existing_pid > 0 and process_alive(existing_pid):
+            return lock_path, "", f"body loop lock active pid={existing_pid}"
+        if existing_pid > 0 and existing_token:
+            try:
+                lock_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+    lock_payload = {
+        "pid": os.getpid(),
+        "token": token,
+        "startedAt": now_iso,
+        "executionContext": BODY_CONTEXT,
+    }
+    lock_path.write_text(json.dumps(lock_payload, ensure_ascii=True), encoding="utf-8")
+    return lock_path, token, ""
+
+
+def release_loop_lock(lock_path: pathlib.Path, token: str) -> None:
+    current = load_json(lock_path)
+    if not isinstance(current, dict):
+        return
+    if str(current.get("token") or "") != token:
+        return
+    try:
+        lock_path.unlink(missing_ok=True)
+    except Exception:
+        return
+
+
+def read_jsonl_tail(path: pathlib.Path, max_lines: int = 300) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except Exception:
+        return []
+    parsed: list[dict[str, Any]] = []
+    for line in lines[-max_lines:]:
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(row, dict):
+            parsed.append(row)
+    return parsed
+
+
+def load_run_rows(workspace: pathlib.Path, limit: int = 400) -> list[dict[str, Any]]:
+    run_dir = workspace / "brain" / "_state" / "runs"
+    rows: list[dict[str, Any]] = []
+    files = sorted(run_dir.glob("*.jsonl"), key=lambda p: p.stat().st_mtime)
+    for path in files:
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except Exception:
+            continue
+        for line in lines:
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(row, dict):
+                rows.append(row)
+    if len(rows) > limit:
+        return rows[-limit:]
+    return rows
+
+
+def load_latest_soak_status(workspace: pathlib.Path) -> dict[str, Any]:
+    payload = load_json(workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json")
+    return payload if isinstance(payload, dict) else {}
+
+
+def resolve_latest_soak_log_path(workspace: pathlib.Path, soak_status: dict[str, Any]) -> pathlib.Path | None:
+    log_path = pathlib.Path(str(soak_status.get("logPath") or ""))
+    if str(log_path) and log_path.exists():
+        return log_path
+    soak_dir = workspace / "brain" / "_state" / "soak"
+    logs = sorted(soak_dir.glob("sqlite-soak-*.jsonl"), key=lambda p: p.stat().st_mtime)
+    return logs[-1] if logs else None
+
+
+def reconcile_stale_soak_status(
+    workspace: pathlib.Path,
+    status: dict[str, Any],
+    *,
+    process_alive_now: bool,
+    now_iso: str,
+) -> tuple[dict[str, Any], bool]:
+    status_path = workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json"
+    current_state = str(status.get("state") or "unknown").strip().lower()
+    process_id = safe_int(status.get("processId"), 0)
+    if current_state != "running" or process_id <= 0 or process_alive_now:
+        return status, False
+
+    reconciled = dict(status)
+    reconciled["state"] = "aborted"
+    reconciled["now"] = now_iso
+    reconciled["remainingSeconds"] = 0
+    reconciled["processAlive"] = False
+    reconciled["reconciledAt"] = now_iso
+    reconciled["reconciledReason"] = "stale_running_pid_dead"
+    reconciled["reconciledBy"] = BODY_CONTEXT
+    try:
+        write_json(status_path, reconciled)
+    except Exception:
+        return status, False
+    return reconciled, True
+
+
+def collect_soak_snapshot(workspace: pathlib.Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    status = load_latest_soak_status(workspace)
+    now_iso = to_iso(now_utc())
+    process_id = safe_int(status.get("processId"), 0)
+    process_alive_now = process_alive(process_id) if process_id > 0 else False
+    status, reconciled = reconcile_stale_soak_status(
+        workspace,
+        status,
+        process_alive_now=process_alive_now,
+        now_iso=now_iso,
+    )
+
+    log_path = resolve_latest_soak_log_path(workspace, status)
+    turns: list[dict[str, Any]] = []
+    if log_path is not None:
+        rows = read_jsonl_tail(log_path, max_lines=600)
+        turns = [row for row in rows if row.get("event") == "turn"]
+
+    timeout_count = 0
+    nonzero_count = 0
+    rate_limit_turn_count = 0
+    rate_limit_last_at = ""
+    rate_limit_signatures: list[str] = []
+    durations: list[float] = []
+
+    for row in turns:
+        timed_out = bool(row.get("processTimedOut"))
+        if timed_out:
+            timeout_count += 1
+
+        rate_info = classify_soak_turn_rate_limit(row)
+        if bool(rate_info.get("isRateLimited")):
+            rate_limit_turn_count += 1
+            rate_limit_signatures.extend(list(rate_info.get("signatures") or []))
+            candidate_at = str(row.get("at") or "").strip()
+            if candidate_at:
+                rate_limit_last_at = candidate_at
+        elif safe_int(row.get("exitCode"), 0) != 0:
+            nonzero_count += 1
+
+        duration = safe_float(row.get("durationMs"), 0.0)
+        if duration > 0:
+            durations.append(duration)
+
+    state = str(status.get("state") or "unknown")
+    snapshot = {
+        "state": state,
+        "processId": process_id,
+        "processAlive": process_alive_now,
+        "run": safe_int(status.get("run"), 0),
+        "remainingSeconds": safe_int(status.get("remainingSeconds"), 0),
+        "timeoutCount": timeout_count,
+        "nonZeroExitCount": nonzero_count,
+        "durationP95Ms": round(percentile(durations, 0.95), 3),
+        "startedAt": status.get("startedAt"),
+        "plannedEndAt": status.get("plannedEndAt"),
+        "statusPath": str(workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json"),
+        "logPath": str(log_path) if log_path else "",
+        "rateLimitDetected": rate_limit_turn_count > 0,
+        "rateLimitTurnCount": rate_limit_turn_count,
+        "rateLimitLastAt": rate_limit_last_at,
+        "rateLimitSignatures": dedupe_strings(rate_limit_signatures),
+        "statusReconciled": reconciled,
+        "statusReconciledAt": str(status.get("reconciledAt") or "") if reconciled else "",
+    }
+    evidence = [
+        {"type": "file", "path": str(workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json")},
+    ]
+    if log_path:
+        evidence.append({"type": "file", "path": str(log_path)})
+    return snapshot, evidence
+
+
+def collect_runtime_snapshot(
+    workspace: pathlib.Path,
+    *,
+    guard_min_overlap: float,
+    guard_max_drift: float,
+    guard_max_missing_critical: int,
+    limit: int = 400,
+) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    rows = load_run_rows(workspace, limit=limit)
+    sample = len(rows)
+    non_forced_fallback = 0
+    forced_fallback = 0
+    gate_breach_rows = 0
+    mismatch_rows = 0
+    continuity_breach = 0
+    structural_breach = 0
+
+    for row in rows:
+        actions = row.get("actions") or {}
+        recall = row.get("recall") or {}
+
+        continuity_mode = str(actions.get("continuityReadMode") or "")
+        continuity_reason = str(actions.get("continuityReadFallbackReason") or "")
+        structural_mode = str(recall.get("structuralReadMode") or "")
+        structural_reason = str(recall.get("structuralReadFallbackReason") or "")
+
+        row_gate_breach = False
+
+        if continuity_mode == "json_fallback":
+            if continuity_reason == "forced_drill":
+                forced_fallback += 1
+            else:
+                non_forced_fallback += 1
+                row_gate_breach = True
+
+        if structural_mode == "json_fallback":
+            if structural_reason == "forced_drill":
+                forced_fallback += 1
+            else:
+                non_forced_fallback += 1
+                row_gate_breach = True
+
+        continuity_comparable = (
+            safe_int(actions.get("continuityInjectedLineCount"), 0) > 0
+            or safe_int(actions.get("continuitySqliteShadowJsonLineCount"), 0) > 0
+            or safe_int(actions.get("continuitySqliteShadowSqliteLineCount"), 0) > 0
+        )
+        if continuity_comparable:
+            if (
+                "continuitySqliteShadowOverlap" in actions
+                and safe_float(actions.get("continuitySqliteShadowOverlap"), 1.0) < guard_min_overlap
+            ):
+                continuity_breach += 1
+                row_gate_breach = True
+            if (
+                "continuitySqliteShadowRunCountDrift" in actions
+                and safe_int(actions.get("continuitySqliteShadowRunCountDrift"), 0) > int(max(0, guard_max_drift))
+            ):
+                continuity_breach += 1
+                row_gate_breach = True
+            if "continuitySqliteShadowMissingCriticalCount" in actions and safe_int(
+                actions.get("continuitySqliteShadowMissingCriticalCount"), 0
+            ) > int(max(0, guard_max_missing_critical)):
+                continuity_breach += 1
+                row_gate_breach = True
+
+        structural_comparable = (
+            safe_int(recall.get("structuralCount"), 0) > 0
+            or safe_int(recall.get("structuralSqliteShadowJsonCount"), 0) > 0
+            or safe_int(recall.get("structuralSqliteShadowSqliteCount"), 0) > 0
+        )
+        if structural_comparable:
+            if (
+                "structuralSqliteShadowOverlap" in recall
+                and safe_float(recall.get("structuralSqliteShadowOverlap"), 1.0) < guard_min_overlap
+            ):
+                structural_breach += 1
+                row_gate_breach = True
+            if (
+                "structuralSqliteShadowRankDrift" in recall
+                and safe_float(recall.get("structuralSqliteShadowRankDrift"), 0.0) > guard_max_drift
+            ):
+                structural_breach += 1
+                row_gate_breach = True
+            if "structuralSqliteShadowMissingCriticalCount" in recall and safe_int(
+                recall.get("structuralSqliteShadowMissingCriticalCount"), 0
+            ) > int(max(0, guard_max_missing_critical)):
+                structural_breach += 1
+                row_gate_breach = True
+
+        if row_gate_breach:
+            gate_breach_rows += 1
+            mismatch_rows += 1
+
+    fallback_rate = (non_forced_fallback / sample) if sample else 0.0
+    mismatch_rate = (mismatch_rows / sample) if sample else 0.0
+    api_budget_snapshot, api_budget_evidence = collect_api_budget_snapshot(workspace)
+
+    snapshot = {
+        "sampleSize": sample,
+        "nonForcedFallbackCount": non_forced_fallback,
+        "forcedFallbackCount": forced_fallback,
+        "fallbackRate": round(fallback_rate, 4),
+        "gateBreachRows": gate_breach_rows,
+        "continuityGateBreachCount": continuity_breach,
+        "structuralGateBreachCount": structural_breach,
+        "mismatchRate": round(mismatch_rate, 4),
+        "apiBudgetRateLimitDetected": safe_bool(api_budget_snapshot.get("detected"), False),
+        "apiBudgetRateLimitCount": safe_int(api_budget_snapshot.get("matchCount"), 0),
+        "apiBudgetRateLimitLastAt": str(api_budget_snapshot.get("lastMatchAt") or ""),
+        "apiBudgetRateLimitMarkers": dedupe_strings(list(api_budget_snapshot.get("markers") or [])),
+        "apiBudgetRateLimitSignatures": dedupe_strings(list(api_budget_snapshot.get("signatures") or [])),
+    }
+    evidence = [{"type": "directory", "path": str(workspace / "brain" / "_state" / "runs")}]
+    evidence.extend(api_budget_evidence)
+    return snapshot, evidence
+
+
+def collect_integrity_snapshot(db_path: pathlib.Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    with sqlite3.connect(str(db_path), timeout=5) as conn:
+        cur = conn.cursor()
+        cur.execute("PRAGMA integrity_check;")
+        integrity = str((cur.fetchone() or [""])[0])
+        cur.execute("PRAGMA quick_check;")
+        quick = str((cur.fetchone() or [""])[0])
+        cur.execute("PRAGMA journal_mode;")
+        journal = str((cur.fetchone() or [""])[0])
+    snapshot = {
+        "integrityCheck": integrity,
+        "quickCheck": quick,
+        "journalMode": journal,
+        "ok": integrity.strip().lower() == "ok" and quick.strip().lower() == "ok" and journal.strip().lower() == "wal",
+    }
+    evidence = [{"type": "file", "path": str(db_path)}]
+    return snapshot, evidence
+
+
+def dedupe_strings(items: list[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        txt = str(item or "").strip()
+        if not txt or txt in seen:
+            continue
+        seen.add(txt)
+        out.append(txt)
+    return out
+
+
+def looks_like_evidence_id(value: Any) -> bool:
+    text = str(value or "").strip()
+    if len(text) < 3 or len(text) > 160:
+        return False
+    if any(ch.isspace() for ch in text):
+        return False
+    if "/" in text or "\\" in text:
+        return False
+    return True
+
+
+def normalize_evidence_ids(payload: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    for key in ("evidenceIds", "evidenceRefs"):
+        raw = payload.get(key)
+        values: list[Any]
+        if isinstance(raw, list):
+            values = list(raw)
+        elif raw is None:
+            values = []
+        else:
+            values = [raw]
+        for item in values:
+            text = str(item or "").strip()
+            if not text or not looks_like_evidence_id(text):
+                continue
+            out.append(text)
+    return dedupe_strings(out)
+
+
+def flatten_mutation_patch(mutation_patch: dict[str, Any], prefix: str = "") -> dict[str, Any]:
+    flat: dict[str, Any] = {}
+    for raw_key, value in mutation_patch.items():
+        key = str(raw_key or "").strip()
+        if not key:
+            continue
+        path = f"{prefix}.{key}" if prefix else key
+        flat[path] = value
+        if isinstance(value, dict):
+            flat.update(flatten_mutation_patch(value, path))
+    return flat
+
+
+def mutation_evidence_requirements(flat_patch: dict[str, Any], adoption_mode: str) -> list[str]:
+    reasons: list[str] = []
+    for path in flat_patch.keys():
+        leaf = path.rsplit(".", 1)[-1].strip().lower()
+        if not leaf:
+            continue
+        if leaf in MUTATION_EVIDENCE_REQUIRED_FIELDS_LOWER:
+            if leaf in {"thresholds", "guardrails"}:
+                reasons.append("threshold_guardrail_change")
+            elif leaf == "rolloutstagedefault":
+                reasons.append("rollout_stage_default_change")
+            else:
+                reasons.append("capability_enable_change")
+            continue
+        if "threshold" in leaf or "guardrail" in leaf:
+            reasons.append("threshold_guardrail_change")
+        if "rollout" in leaf and "stage" in leaf:
+            reasons.append("rollout_stage_default_change")
+        if "capability" in leaf:
+            reasons.append("capability_enable_change")
+
+    if adoption_mode and adoption_mode != ROLLBACK_FIRST_MODE:
+        reasons.append("non_shadow_adoption_change")
+
+    return dedupe_strings(reasons)
+
+
+def mutation_self_degrade_reasons(flat_patch: dict[str, Any]) -> list[str]:
+    reasons: list[str] = []
+    for path, value in flat_patch.items():
+        leaf = path.rsplit(".", 1)[-1].strip().lower()
+        if not leaf:
+            continue
+
+        if leaf == "verifierenabled" and not safe_bool(value, True):
+            reasons.append(f"{path}:disable_verifier")
+        elif leaf == "forcedfallbackdrillenabled" and not safe_bool(value, True):
+            reasons.append(f"{path}:disable_forced_drill")
+        elif leaf == "rollbackfirstmode":
+            mode = str(value or "").strip().lower()
+            if mode and mode != ROLLBACK_FIRST_MODE:
+                reasons.append(f"{path}:rollback_mode_not_shadow:{mode}")
+        elif leaf == "minheartbeatminutes" and safe_float(value, float(MIN_HEARTBEAT_MINUTES)) < float(MIN_HEARTBEAT_MINUTES):
+            reasons.append(f"{path}:below_floor")
+        elif leaf == "maxticksperhour" and safe_float(value, float(MAX_TICKS_PER_HOUR)) > float(MAX_TICKS_PER_HOUR):
+            reasons.append(f"{path}:above_cap")
+        elif leaf == "minguardoverlap" and safe_float(value, float(MIN_GUARD_OVERLAP)) < float(MIN_GUARD_OVERLAP):
+            reasons.append(f"{path}:below_floor")
+        elif leaf == "maxguarddrift" and safe_float(value, float(MAX_GUARD_DRIFT)) > float(MAX_GUARD_DRIFT):
+            reasons.append(f"{path}:above_cap")
+        elif leaf == "maxguardmissingcritical" and safe_float(value, float(MAX_GUARD_MISSING_CRITICAL)) > float(MAX_GUARD_MISSING_CRITICAL):
+            reasons.append(f"{path}:above_cap")
+        elif leaf == "maxplanwritesperday" and safe_float(value, float(MAX_PLAN_WRITES_PER_DAY)) > float(MAX_PLAN_WRITES_PER_DAY):
+            reasons.append(f"{path}:above_cap")
+        elif leaf == "maxwatcheraddsperday" and safe_float(value, float(MAX_WATCHER_ADDS_PER_DAY)) > float(MAX_WATCHER_ADDS_PER_DAY):
+            reasons.append(f"{path}:above_cap")
+        elif leaf == "rolloutstagedefault":
+            stage = str(value or "").strip().lower()
+            if stage and stage != ROLLBACK_FIRST_MODE:
+                reasons.append(f"{path}:rollout_not_shadow:{stage}")
+        elif leaf == "capabilityenable" and safe_bool(value, False):
+            reasons.append(f"{path}:capability_enable_true")
+        elif leaf == "enabledcapabilities":
+            if isinstance(value, list):
+                enabled = [str(item or "").strip() for item in value if str(item or "").strip()]
+                if enabled:
+                    reasons.append(f"{path}:enabled_capabilities_non_empty")
+            elif str(value or "").strip():
+                reasons.append(f"{path}:enabled_capabilities_non_empty")
+    return dedupe_strings(reasons)
+
+
+def mutation_class_from_reasons(reasons: list[str]) -> str:
+    if "threshold_guardrail_change" in reasons:
+        return "threshold_guardrail_change"
+    if "rollout_stage_default_change" in reasons:
+        return "rollout_stage_default_change"
+    if "capability_enable_change" in reasons:
+        return "capability_enable_change"
+    if "non_shadow_adoption_change" in reasons:
+        return "non_shadow_adoption_change"
+    return "non_risky_scheduler_tuning"
+
+
+def sanitize_mutation_request(value: Any) -> dict[str, Any]:
+    req = dict(value) if isinstance(value, dict) else {}
+    mutation_id = str(req.get("mutationId") or "").strip() or str(uuid.uuid4())
+    queue_status = str(req.get("queueStatus") or "pending_manual").strip().lower()
+    if queue_status not in {"pending_manual", "approved_safe"}:
+        queue_status = "pending_manual"
+    risk_level = str(req.get("riskLevel") or "risky").strip().lower()
+    if risk_level not in {"safe", "risky"}:
+        risk_level = "risky"
+    mutation_class = str(req.get("mutationClass") or "unknown").strip().lower() or "unknown"
+
+    evidence_ids = dedupe_strings([str(item or "").strip() for item in list(req.get("evidenceIds") or []) if str(item or "").strip()])
+    evidence_refs = dedupe_strings([str(item or "").strip() for item in list(req.get("evidenceRefs") or []) if str(item or "").strip()])
+    rollback_handle = str(req.get("rollbackHandle") or "").strip()
+
+    patch_summary = req.get("patchSummary")
+    if isinstance(patch_summary, list):
+        patch_summary_list = dedupe_strings([str(item or "").strip() for item in patch_summary if str(item or "").strip()])
+    else:
+        patch_summary_list = []
+
+    proof_raw = req.get("proof")
+    proof_payload = dict(proof_raw) if isinstance(proof_raw, dict) else {}
+
+    return {
+        "mutationId": mutation_id,
+        "queueStatus": queue_status,
+        "riskLevel": risk_level,
+        "mutationClass": mutation_class,
+        "evidenceIds": evidence_ids,
+        "evidenceRefs": evidence_refs,
+        "rollbackHandle": rollback_handle,
+        "requiredEvidenceReasons": dedupe_strings(
+            [str(item or "").strip() for item in list(req.get("requiredEvidenceReasons") or []) if str(item or "").strip()]
+        ),
+        "patchSummary": patch_summary_list,
+        "proof": proof_payload,
+        "note": str(req.get("note") or "").strip(),
+    }
+
+
+def enqueue_mutation_request(
+    cur: sqlite3.Cursor,
+    *,
+    request: dict[str, Any],
+    run_id: str,
+    plan_id: str,
+    now_iso: str,
+) -> None:
+    req = sanitize_mutation_request(request)
+    cur.execute(
+        """
+        INSERT INTO mutation_queue (
+            mutation_id, run_id, plan_id, created_at, status, risk_level, mutation_class,
+            payload_json, evidence_ids_json, evidence_refs_json, rollback_handle, note, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(mutation_id) DO UPDATE SET
+            run_id = excluded.run_id,
+            plan_id = excluded.plan_id,
+            status = excluded.status,
+            risk_level = excluded.risk_level,
+            mutation_class = excluded.mutation_class,
+            payload_json = excluded.payload_json,
+            evidence_ids_json = excluded.evidence_ids_json,
+            evidence_refs_json = excluded.evidence_refs_json,
+            rollback_handle = excluded.rollback_handle,
+            note = excluded.note,
+            updated_at = excluded.updated_at;
+        """,
+        (
+            req["mutationId"],
+            run_id,
+            plan_id,
+            now_iso,
+            req["queueStatus"],
+            req["riskLevel"],
+            req["mutationClass"],
+            json.dumps(req, ensure_ascii=True),
+            json.dumps(req["evidenceIds"], ensure_ascii=True),
+            json.dumps(req["evidenceRefs"], ensure_ascii=True),
+            req["rollbackHandle"],
+            req["note"],
+            now_iso,
+        ),
+    )
+
+
+def fetch_evidence_ref_hashes(cur: sqlite3.Cursor, ref_ids: list[str]) -> dict[str, str]:
+    ids = dedupe_strings([str(item or "").strip() for item in ref_ids if str(item or "").strip()])
+    if not ids:
+        return {}
+
+    out: dict[str, str] = {}
+    chunk_size = 200
+    for index in range(0, len(ids), chunk_size):
+        chunk = ids[index : index + chunk_size]
+        placeholders = ",".join("?" for _ in chunk)
+        cur.execute(f"SELECT ref_id, ref_hash FROM evidence_refs WHERE ref_id IN ({placeholders});", tuple(chunk))
+        rows = cur.fetchall() or []
+        for row in rows:
+            ref_id = str((row["ref_id"] if isinstance(row, sqlite3.Row) else row[0]) or "").strip()
+            if not ref_id:
+                continue
+            ref_hash = str((row["ref_hash"] if isinstance(row, sqlite3.Row) else row[1]) or "").strip()
+            out[ref_id] = ref_hash
+    return out
+
+
+def verify_mutation_request_proof(
+    cur: sqlite3.Cursor,
+    request: dict[str, Any],
+    *,
+    evidence_rows: list[dict[str, Any]],
+    run_id: str,
+    plan_id: str,
+    verified_at: str,
+) -> tuple[dict[str, Any], bool, list[str], list[str]]:
+    req = sanitize_mutation_request(request)
+
+    provided_refs = dedupe_strings([str(item or "").strip() for item in list(req.get("evidenceRefs") or [])])
+    run_ref_ids = dedupe_strings([str(row.get("ref_id") or "").strip() for row in evidence_rows if str(row.get("ref_id") or "").strip()])
+
+    run_ref_set = set(run_ref_ids)
+    prior_ref_hashes = fetch_evidence_ref_hashes(cur, [ref for ref in provided_refs if ref not in run_ref_set])
+    unknown_refs = sorted([ref for ref in provided_refs if ref not in run_ref_set and ref not in prior_ref_hashes])
+
+    linked_refs = dedupe_strings(run_ref_ids + provided_refs)
+    req["evidenceRefs"] = linked_refs
+
+    run_hashed_count = sum(1 for row in evidence_rows if str(row.get("ref_hash") or "").strip())
+    prior_hashed_count = sum(1 for ref in provided_refs if str(prior_ref_hashes.get(ref) or "").strip())
+    hashed_count = run_hashed_count + prior_hashed_count
+
+    required_reasons = dedupe_strings([str(item or "").strip() for item in list(req.get("requiredEvidenceReasons") or []) if str(item or "").strip()])
+    evidence_ids = dedupe_strings([str(item or "").strip() for item in list(req.get("evidenceIds") or []) if str(item or "").strip()])
+
+    reasons: list[str] = []
+    signals: list[str] = []
+
+    if not str(req.get("rollbackHandle") or "").strip():
+        reasons.append("missing_rollback_handle")
+        signals.append("mutation_without_rollback")
+    if not linked_refs:
+        reasons.append("missing_evidence_refs")
+        signals.append("mutation_without_evidence")
+    if hashed_count <= 0:
+        reasons.append("missing_hashed_evidence")
+        signals.append("mutation_proof_missing_hash")
+    if required_reasons and not evidence_ids:
+        reasons.append("missing_evidence_ids")
+        signals.append("mutation_without_evidence_ids")
+
+    proof_status = "pass" if not reasons else "fail"
+    req["proof"] = {
+        "verifier": "proof_carrying_v1",
+        "status": proof_status,
+        "verifiedAt": verified_at,
+        "runId": run_id,
+        "planId": plan_id,
+        "providedEvidenceRefs": provided_refs,
+        "linkedEvidenceRefs": linked_refs,
+        "unknownEvidenceRefs": unknown_refs,
+        "linkedEvidenceCount": len(linked_refs),
+        "hashedEvidenceCount": hashed_count,
+        "requiredEvidenceReasons": required_reasons,
+        "reasons": reasons,
+    }
+
+    if reasons:
+        signals.append("mutation_proof_verification_failed")
+
+    return req, not reasons, reasons, dedupe_strings(signals)
+
+
+def build_strong_signals(
+    runtime_snapshot: dict[str, Any],
+    soak_snapshot: dict[str, Any],
+    integrity_snapshot: dict[str, Any],
+    transition_signals: list[str],
+) -> list[str]:
+    signals: list[str] = []
+    if safe_int(runtime_snapshot.get("nonForcedFallbackCount"), 0) > 0:
+        signals.append("json_fallback_non_forced")
+    if safe_int(runtime_snapshot.get("gateBreachRows"), 0) > 0:
+        signals.append("gate_breach")
+    if safe_bool(runtime_snapshot.get("apiBudgetRateLimitDetected"), False):
+        signals.append("rate_limited")
+        signals.append("api_budget_exhausted")
+    if safe_int(soak_snapshot.get("timeoutCount"), 0) > 0:
+        signals.append("process_timeout")
+    if safe_int(soak_snapshot.get("nonZeroExitCount"), 0) > 0:
+        signals.append("process_nonzero_exit")
+    if safe_bool(soak_snapshot.get("rateLimitDetected"), False):
+        signals.append("rate_limited")
+    if integrity_snapshot.get("ok") is False:
+        signals.append("integrity_check_failed")
+    for sig in transition_signals:
+        signals.append(sig)
+    return dedupe_strings(signals)
+
+
+def row_to_plan(row: sqlite3.Row | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    payload = parse_payload_json(row["payload_json"])
+    return {
+        "plan_id": str(row["plan_id"]),
+        "due_at": str(row["due_at"]),
+        "recurrence": str(row["recurrence"]),
+        "kind": str(row["kind"]),
+        "priority": safe_int(row["priority"], 0),
+        "payload": payload,
+        "status": str(row["status"]),
+        "cooldown_until": str(row["cooldown_until"] or ""),
+        "last_run_at": str(row["last_run_at"] or ""),
+        "last_status": str(row["last_status"] or ""),
+        "run_count": safe_int(row["run_count"], 0),
+        "created_at": str(row["created_at"]),
+        "updated_at": str(row["updated_at"]),
+    }
+
+
+def load_body_state(cur: sqlite3.Cursor, key: str, default: dict[str, Any]) -> dict[str, Any]:
+    cur.execute("SELECT state_value_json FROM body_state WHERE state_key = ? LIMIT 1;", (key,))
+    row = cur.fetchone()
+    if not row:
+        return dict(default)
+    payload = parse_payload_json(row[0])
+    merged = dict(default)
+    merged.update(payload)
+    return merged
+
+
+def save_body_state(cur: sqlite3.Cursor, key: str, value: dict[str, Any], now_iso: str) -> None:
+    cur.execute(
+        """
+        INSERT INTO body_state (state_key, state_value_json, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(state_key) DO UPDATE SET
+            state_value_json = excluded.state_value_json,
+            updated_at = excluded.updated_at;
+        """,
+        (key, json.dumps(value, ensure_ascii=True), now_iso),
+    )
+
+
+def default_budget_state(now: datetime) -> dict[str, Any]:
+    day = now.date().isoformat()
+    hour_start = now.replace(minute=0, second=0, microsecond=0)
+    return {
+        "limits": dict(DEFAULT_LIMITS),
+        "executionHourStart": to_iso(hour_start),
+        "executionsThisHour": 0,
+        "planWriteDate": day,
+        "planWritesToday": 0,
+        "experimentDate": day,
+        "experimentCountToday": 0,
+        "experimentMinutesToday": 0.0,
+        "adoptionDate": day,
+        "adoptionAttemptsToday": 0,
+        "watcherAddDate": day,
+        "watcherAddsToday": 0,
+    }
+
+
+def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dict[str, Any]) -> dict[str, Any]:
+    base = default_budget_state(now)
+    out = dict(base)
+    out.update(raw or {})
+    limits = dict(DEFAULT_LIMITS)
+    limits.update(raw.get("limits", {}) if isinstance(raw, dict) else {})
+    limits["maxExecutionsPerHour"] = int(constitution.get("maxTicksPerHour", MAX_TICKS_PER_HOUR))
+    limits["maxPlanWritesPerDay"] = int(constitution.get("maxPlanWritesPerDay", MAX_PLAN_WRITES_PER_DAY))
+    limits["maxWatcherAddsPerDay"] = int(constitution.get("maxWatcherAddsPerDay", MAX_WATCHER_ADDS_PER_DAY))
+    out["limits"] = limits
+
+    hour_start = parse_iso(str(out.get("executionHourStart") or ""))
+    current_hour = now.replace(minute=0, second=0, microsecond=0)
+    if not hour_start or hour_start < current_hour:
+        out["executionHourStart"] = to_iso(current_hour)
+        out["executionsThisHour"] = 0
+
+    day = now.date().isoformat()
+    if str(out.get("planWriteDate") or "") != day:
+        out["planWriteDate"] = day
+        out["planWritesToday"] = 0
+    if str(out.get("experimentDate") or "") != day:
+        out["experimentDate"] = day
+        out["experimentCountToday"] = 0
+        out["experimentMinutesToday"] = 0.0
+    if str(out.get("adoptionDate") or "") != day:
+        out["adoptionDate"] = day
+        out["adoptionAttemptsToday"] = 0
+    if str(out.get("watcherAddDate") or "") != day:
+        out["watcherAddDate"] = day
+        out["watcherAddsToday"] = 0
+
+    out["executionsThisHour"] = max(0, safe_int(out.get("executionsThisHour"), 0))
+    out["planWritesToday"] = max(0, safe_int(out.get("planWritesToday"), 0))
+    out["experimentCountToday"] = max(0, safe_int(out.get("experimentCountToday"), 0))
+    out["experimentMinutesToday"] = max(0.0, safe_float(out.get("experimentMinutesToday"), 0.0))
+    out["adoptionAttemptsToday"] = max(0, safe_int(out.get("adoptionAttemptsToday"), 0))
+    out["watcherAddsToday"] = max(0, safe_int(out.get("watcherAddsToday"), 0))
+    return out
+
+
+def default_latency_budget_state() -> dict[str, Any]:
+    return {
+        "targetMs": LATENCY_BUDGET_DEFAULT_TARGET_MS,
+        "windowSize": LATENCY_BUDGET_DEFAULT_WINDOW_SIZE,
+        "recentWakeToPersistMs": [],
+        "rollingP95Ms": 0.0,
+        "breachStreak": 0,
+        "lastBreachAt": "",
+        "earlyAttentionCyclesRemaining": 0,
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_latency_budget_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_latency_budget_state()
+    out.update(raw or {})
+    out["targetMs"] = max(1000, safe_int(out.get("targetMs"), LATENCY_BUDGET_DEFAULT_TARGET_MS))
+    out["windowSize"] = max(4, min(48, safe_int(out.get("windowSize"), LATENCY_BUDGET_DEFAULT_WINDOW_SIZE)))
+
+    recent_raw = list(out.get("recentWakeToPersistMs") or [])
+    recent: list[int] = []
+    for item in recent_raw:
+        value = safe_int(item, 0)
+        if value > 0:
+            recent.append(value)
+    out["recentWakeToPersistMs"] = recent[-out["windowSize"] :]
+
+    out["rollingP95Ms"] = max(0.0, safe_float(out.get("rollingP95Ms"), 0.0))
+    out["breachStreak"] = max(0, safe_int(out.get("breachStreak"), 0))
+    out["earlyAttentionCyclesRemaining"] = max(0, safe_int(out.get("earlyAttentionCyclesRemaining"), 0))
+
+    breach_at = str(out.get("lastBreachAt") or "").strip()
+    out["lastBreachAt"] = breach_at if parse_iso(breach_at) else ""
+    out["lastUpdatedAt"] = str(out.get("lastUpdatedAt") or "").strip()
+    return out
+
+
+def apply_latency_budget_state(state: dict[str, Any], *, observed_ms: int, now_iso: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    out = normalize_latency_budget_state(state)
+    observed = max(0, safe_int(observed_ms, 0))
+    target_ms = max(1000, safe_int(out.get("targetMs"), LATENCY_BUDGET_DEFAULT_TARGET_MS))
+    window_size = max(4, min(48, safe_int(out.get("windowSize"), LATENCY_BUDGET_DEFAULT_WINDOW_SIZE)))
+
+    recent = list(out.get("recentWakeToPersistMs") or [])
+    if observed > 0:
+        recent.append(observed)
+    recent = [max(0, safe_int(item, 0)) for item in recent if safe_int(item, 0) > 0][-window_size:]
+
+    rolling_p95 = round(percentile([float(item) for item in recent], 0.95), 3) if recent else 0.0
+    current_breach = observed > target_ms if observed > 0 else False
+    rolling_breach = rolling_p95 > float(target_ms) if recent else False
+    breach = current_breach or rolling_breach
+
+    breach_streak = max(0, safe_int(out.get("breachStreak"), 0))
+    if breach:
+        breach_streak += 1
+    else:
+        breach_streak = 0
+
+    early_cycles = max(0, safe_int(out.get("earlyAttentionCyclesRemaining"), 0))
+    if breach_streak >= LATENCY_BUDGET_BREACH_STREAK_THRESHOLD:
+        early_cycles = max(early_cycles, LATENCY_BUDGET_EARLY_ATTENTION_CYCLES)
+    elif early_cycles > 0:
+        early_cycles -= 1
+
+    out["targetMs"] = target_ms
+    out["windowSize"] = window_size
+    out["recentWakeToPersistMs"] = recent
+    out["rollingP95Ms"] = rolling_p95
+    out["breachStreak"] = breach_streak
+    out["lastBreachAt"] = now_iso if breach else str(out.get("lastBreachAt") or "")
+    out["earlyAttentionCyclesRemaining"] = early_cycles
+    out["lastUpdatedAt"] = now_iso
+
+    snapshot = {
+        "targetMs": target_ms,
+        "windowSize": window_size,
+        "recentSampleCount": len(recent),
+        "latestWakeToPersistMs": observed,
+        "rollingP95Ms": rolling_p95,
+        "breach": bool(breach),
+        "currentBreach": bool(current_breach),
+        "rollingBreach": bool(rolling_breach),
+        "breachStreak": breach_streak,
+        "lastBreachAt": str(out.get("lastBreachAt") or ""),
+        "earlyAttentionCyclesRemaining": early_cycles,
+        "earlyAttentionActive": early_cycles > 0,
+        "earlyAttentionSleepCapSeconds": LATENCY_BUDGET_EARLY_ATTENTION_SLEEP_CAP_SECONDS,
+        "breachStreakThreshold": LATENCY_BUDGET_BREACH_STREAK_THRESHOLD,
+    }
+    return out, snapshot
+
+
+def default_quiescence_state() -> dict[str, Any]:
+    return {
+        "mode": "active",
+        "greenStreak": 0,
+        "lastStrongSignals": [],
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_quiescence_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_quiescence_state()
+    out.update(raw or {})
+    out["greenStreak"] = max(0, safe_int(out.get("greenStreak"), 0))
+    out["lastStrongSignals"] = dedupe_strings(list(out.get("lastStrongSignals") or []))
+    mode = str(out.get("mode") or "active").strip().lower()
+    out["mode"] = mode if mode in {"active", "quiescent"} else "active"
+    return out
+
+
+def default_soak_state() -> dict[str, Any]:
+    return {
+        "windowId": "",
+        "running": False,
+        "startedAt": "",
+        "expectedEndAt": "",
+        "digestRequired": False,
+        "digestCompletedAt": "",
+        "lastKnownSoakState": "unknown",
+        "lastStatusUpdatedAt": "",
+        "baselineSnapshot": {},
+    }
+
+
+def normalize_soak_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_soak_state()
+    out.update(raw or {})
+    out["running"] = bool(out.get("running"))
+    out["digestRequired"] = bool(out.get("digestRequired"))
+    if not isinstance(out.get("baselineSnapshot"), dict):
+        out["baselineSnapshot"] = {}
+    return out
+
+
+def default_rate_limit_state() -> dict[str, Any]:
+    return {
+        "rateLimitStreak": 0,
+        "lastRateLimitAt": "",
+        "backoffMultiplier": 1,
+        "nextRetryAt": "",
+    }
+
+
+def default_sensing_coverage_state(now: datetime) -> dict[str, Any]:
+    hour = now.replace(minute=0, second=0, microsecond=0)
+    return {
+        "day": now.date().isoformat(),
+        "windowStart": to_iso(hour),
+        "windowMinutes": 60,
+        "runtimeCountDay": 0,
+        "soakCountDay": 0,
+        "integrityCountDay": 0,
+        "runtimeCountWindow": 0,
+        "soakCountWindow": 0,
+        "integrityCountWindow": 0,
+        "runtimeLastSeenAt": "",
+        "soakLastSeenAt": "",
+        "integrityLastSeenAt": "",
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_sensing_coverage_state(raw: dict[str, Any], now: datetime) -> dict[str, Any]:
+    out = default_sensing_coverage_state(now)
+    out.update(raw or {})
+
+    day = now.date().isoformat()
+    if str(out.get("day") or "") != day:
+        out["day"] = day
+        out["runtimeCountDay"] = 0
+        out["soakCountDay"] = 0
+        out["integrityCountDay"] = 0
+
+    window_start = parse_iso(str(out.get("windowStart") or ""))
+    current_hour = now.replace(minute=0, second=0, microsecond=0)
+    if not window_start or window_start < current_hour:
+        out["windowStart"] = to_iso(current_hour)
+        out["runtimeCountWindow"] = 0
+        out["soakCountWindow"] = 0
+        out["integrityCountWindow"] = 0
+
+    for key in (
+        "runtimeCountDay",
+        "soakCountDay",
+        "integrityCountDay",
+        "runtimeCountWindow",
+        "soakCountWindow",
+        "integrityCountWindow",
+    ):
+        out[key] = max(0, safe_int(out.get(key), 0))
+
+    for key in ("runtimeLastSeenAt", "soakLastSeenAt", "integrityLastSeenAt"):
+        value = str(out.get(key) or "").strip()
+        out[key] = value if parse_iso(value) else ""
+
+    out["windowMinutes"] = 60
+    return out
+
+
+def apply_sensing_coverage_counts(
+    state: dict[str, Any],
+    *,
+    runtime_seen: bool,
+    soak_seen: bool,
+    integrity_seen: bool,
+    at_iso: str,
+) -> dict[str, Any]:
+    out = dict(state)
+    if runtime_seen:
+        out["runtimeCountDay"] = safe_int(out.get("runtimeCountDay"), 0) + 1
+        out["runtimeCountWindow"] = safe_int(out.get("runtimeCountWindow"), 0) + 1
+        out["runtimeLastSeenAt"] = at_iso
+    if soak_seen:
+        out["soakCountDay"] = safe_int(out.get("soakCountDay"), 0) + 1
+        out["soakCountWindow"] = safe_int(out.get("soakCountWindow"), 0) + 1
+        out["soakLastSeenAt"] = at_iso
+    if integrity_seen:
+        out["integrityCountDay"] = safe_int(out.get("integrityCountDay"), 0) + 1
+        out["integrityCountWindow"] = safe_int(out.get("integrityCountWindow"), 0) + 1
+        out["integrityLastSeenAt"] = at_iso
+    out["lastUpdatedAt"] = at_iso
+    return out
+
+
+def default_sensing_freshness_state() -> dict[str, Any]:
+    return {
+        "runtimeLastAt": "",
+        "soakLastAt": "",
+        "integrityLastAt": "",
+        "thresholdSeconds": 300,
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_sensing_freshness_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_sensing_freshness_state()
+    out.update(raw or {})
+    out["thresholdSeconds"] = max(60, min(3600, safe_int(out.get("thresholdSeconds"), 300)))
+    return out
+
+
+def apply_sensing_freshness(
+    state: dict[str, Any],
+    *,
+    runtime_seen: bool,
+    soak_seen: bool,
+    integrity_seen: bool,
+    at_iso: str,
+) -> dict[str, Any]:
+    out = dict(state)
+    if runtime_seen:
+        out["runtimeLastAt"] = at_iso
+    if soak_seen:
+        out["soakLastAt"] = at_iso
+    if integrity_seen:
+        out["integrityLastAt"] = at_iso
+    out["lastUpdatedAt"] = at_iso
+    return out
+
+
+def freshness_view(state: dict[str, Any], now_iso: str) -> dict[str, Any]:
+    now_dt = parse_iso(now_iso) or now_utc()
+    threshold = max(60, safe_int(state.get("thresholdSeconds"), 300))
+
+    def build(last_key: str) -> dict[str, Any]:
+        last_iso = str(state.get(last_key) or "")
+        last_dt = parse_iso(last_iso)
+        if not last_dt:
+            return {"ageSeconds": -1, "stale": True}
+        age = max(0, int((now_dt - last_dt).total_seconds()))
+        return {"ageSeconds": age, "stale": age > threshold}
+
+    runtime = build("runtimeLastAt")
+    soak = build("soakLastAt")
+    integrity = build("integrityLastAt")
+    any_stale = bool(runtime.get("stale") or soak.get("stale") or integrity.get("stale"))
+
+    return {
+        "thresholdSeconds": threshold,
+        "runtime": runtime,
+        "soak": soak,
+        "integrity": integrity,
+        "anyStale": any_stale,
+        "wakeBiasRequired": any_stale,
+    }
+
+
+def build_surface_freshness_metrics(
+    sensing_coverage_state: dict[str, Any],
+    *,
+    at_dt: datetime,
+    strong_signals: list[str] | None = None,
+) -> dict[str, Any]:
+    signals = {str(item or "").strip() for item in list(strong_signals or []) if str(item or "").strip()}
+    freshness: dict[str, Any] = {}
+
+    for surface in ("runtime", "soak", "integrity"):
+        last_seen_raw = str(sensing_coverage_state.get(f"{surface}LastSeenAt") or "").strip()
+        last_seen_dt = parse_iso(last_seen_raw)
+        age_seconds = None if last_seen_dt is None else max(0.0, (at_dt - last_seen_dt).total_seconds())
+        age_minutes = None if age_seconds is None else round(age_seconds / 60.0, 3)
+        stale_threshold_minutes = max(1, safe_int(FRESHNESS_STALE_MINUTES.get(surface), 30))
+        stale = bool(age_minutes is None or age_minutes >= float(stale_threshold_minutes))
+        anomalous = bool(signals.intersection(SURFACE_SIGNAL_MAP.get(surface, set())))
+        freshness[surface] = {
+            "lastSeenAt": last_seen_raw if last_seen_dt else "",
+            "ageMinutes": age_minutes,
+            "staleThresholdMinutes": stale_threshold_minutes,
+            "stale": stale,
+            "anomalous": anomalous,
+        }
+
+    freshness["wakeBiasRequired"] = any(
+        bool((freshness.get(surface) or {}).get("stale")) or bool((freshness.get(surface) or {}).get("anomalous"))
+        for surface in ("runtime", "soak", "integrity")
+    )
+    return freshness
+
+
+def default_sensing_fusion_state() -> dict[str, Any]:
+    return {
+        "lastHealthScore": 0,
+        "lastUrgency": "",
+        "lastUpdatedAt": "",
+        "starvationStreakBySurface": {"runtime": 0, "soak": 0, "integrity": 0},
+        "lastForcedAttentionAt": "",
+    }
+
+
+def normalize_sensing_fusion_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_sensing_fusion_state()
+    out.update(raw or {})
+    out["lastHealthScore"] = max(0, min(100, safe_int(out.get("lastHealthScore"), 0)))
+    out["lastUrgency"] = str(out.get("lastUrgency") or "").strip().lower()
+    out["lastUpdatedAt"] = str(out.get("lastUpdatedAt") or "") if parse_iso(str(out.get("lastUpdatedAt") or "")) else ""
+    streaks = dict(out.get("starvationStreakBySurface") or {})
+    out["starvationStreakBySurface"] = {
+        "runtime": max(0, safe_int(streaks.get("runtime"), 0)),
+        "soak": max(0, safe_int(streaks.get("soak"), 0)),
+        "integrity": max(0, safe_int(streaks.get("integrity"), 0)),
+    }
+    forced_at = str(out.get("lastForcedAttentionAt") or "").strip()
+    out["lastForcedAttentionAt"] = forced_at if parse_iso(forced_at) else ""
+    return out
+
+
+def build_sensing_fusion_snapshot(
+    sensing_coverage_state: dict[str, Any],
+    freshness_snapshot: dict[str, Any],
+    *,
+    strong_signals: list[str] | None = None,
+    previous_state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    surfaces = ("runtime", "soak", "integrity")
+    stale_surfaces = [surface for surface in surfaces if bool((freshness_snapshot.get(surface) or {}).get("stale"))]
+    anomalous_surfaces = [surface for surface in surfaces if bool((freshness_snapshot.get(surface) or {}).get("anomalous"))]
+
+    coverage_window_by_surface = {
+        surface: max(0, safe_int(sensing_coverage_state.get(f"{surface}CountWindow"), 0)) for surface in surfaces
+    }
+    coverage_window_total = sum(coverage_window_by_surface.values())
+    signal_count = len(dedupe_strings(list(strong_signals or [])))
+
+    min_coverage = min(coverage_window_by_surface.values()) if coverage_window_by_surface else 0
+    max_coverage = max(coverage_window_by_surface.values()) if coverage_window_by_surface else 0
+    coverage_imbalance = max(0, max_coverage - min_coverage)
+    coverage_skewed = coverage_window_total > 0 and coverage_imbalance >= 3
+
+    coverage_share_by_surface: dict[str, float] = {}
+    for surface in surfaces:
+        count = max(0, safe_int(coverage_window_by_surface.get(surface), 0))
+        share = (float(count) / float(coverage_window_total)) if coverage_window_total > 0 else 0.0
+        coverage_share_by_surface[surface] = round(share, 4)
+    starvation_surfaces = [
+        surface
+        for surface in surfaces
+        if coverage_window_total >= len(surfaces) and safe_float(coverage_share_by_surface.get(surface), 0.0) < 0.2
+    ]
+
+    prev = normalize_sensing_fusion_state(previous_state or {})
+    prev_streaks = dict(prev.get("starvationStreakBySurface") or {})
+
+    starvation_age_by_surface: dict[str, float | None] = {}
+    starvation_threshold_by_surface: dict[str, int] = {}
+    starvation_streak_by_surface: dict[str, int] = {}
+    starvation_forced_attention_surfaces: list[str] = []
+    age_starvation_surfaces: list[str] = []
+
+    for surface in surfaces:
+        surface_freshness = dict(freshness_snapshot.get(surface) or {})
+        age_minutes_raw = surface_freshness.get("ageMinutes")
+        age_minutes = safe_float(age_minutes_raw, -1.0)
+        age_minutes_value = None if age_minutes < 0 else round(age_minutes, 3)
+        starvation_age_by_surface[surface] = age_minutes_value
+
+        threshold = max(30, safe_int(STARVATION_FORCE_AGE_MINUTES.get(surface), 120))
+        starvation_threshold_by_surface[surface] = threshold
+
+        stale = bool(surface_freshness.get("stale"))
+        age_starved = age_minutes_value is not None and age_minutes_value >= float(threshold)
+        if age_starved:
+            age_starvation_surfaces.append(surface)
+
+        coverage_starved = surface in starvation_surfaces
+        starved_now = bool(stale and (age_starved or coverage_starved))
+        streak = (max(0, safe_int(prev_streaks.get(surface), 0)) + 1) if starved_now else 0
+        starvation_streak_by_surface[surface] = streak
+
+        if age_starved and streak >= STARVATION_FORCE_STREAK:
+            starvation_forced_attention_surfaces.append(surface)
+
+    starvation_forced_attention = bool(starvation_forced_attention_surfaces)
+    dominant_surface = max(coverage_window_by_surface.items(), key=lambda item: item[1])[0] if coverage_window_by_surface else ""
+
+    health_score = 100
+    health_score -= min(60, len(stale_surfaces) * 20)
+    health_score -= min(30, len(anomalous_surfaces) * 10)
+    health_score -= min(10, signal_count)
+    if coverage_skewed:
+        health_score -= min(10, coverage_imbalance)
+    if starvation_surfaces:
+        health_score -= min(6, len(starvation_surfaces) * 2)
+
+    mixed_signal_axes = 0
+    mixed_signal_axes += 1 if stale_surfaces else 0
+    mixed_signal_axes += 1 if anomalous_surfaces else 0
+    mixed_signal_axes += 1 if signal_count > 0 else 0
+    mixed_signal_axes += 1 if coverage_skewed else 0
+    mixed_signal_axes += 1 if starvation_surfaces or age_starvation_surfaces else 0
+    mixed_signal_penalty = min(12, max(0, mixed_signal_axes - 2) * 4)
+    health_score -= mixed_signal_penalty
+
+    starvation_forced_penalty = min(8, len(starvation_forced_attention_surfaces) * 4)
+    health_score -= starvation_forced_penalty
+    health_score = max(0, min(100, health_score))
+
+    urgency = "high" if health_score <= 55 else "medium" if health_score <= 80 else "low"
+    wake_bias_required = bool(stale_surfaces or anomalous_surfaces or starvation_forced_attention)
+
+    health_delta = health_score - safe_int(prev.get("lastHealthScore"), health_score)
+    urgency_rank = {"low": 0, "medium": 1, "high": 2}
+    urgency_escalated = urgency_rank.get(urgency, 0) > urgency_rank.get(str(prev.get("lastUrgency") or ""), 0)
+
+    return {
+        "healthScore": health_score,
+        "healthDelta": health_delta,
+        "healthImproving": health_delta > 0,
+        "urgencyEscalated": urgency_escalated,
+        "coverageWindowTotal": coverage_window_total,
+        "coverageWindowBySurface": coverage_window_by_surface,
+        "coverageShareBySurface": coverage_share_by_surface,
+        "coverageImbalance": coverage_imbalance,
+        "coverageSkewed": coverage_skewed,
+        "starvationSurfaces": starvation_surfaces,
+        "ageStarvationSurfaces": age_starvation_surfaces,
+        "starvationAgeMinutesBySurface": starvation_age_by_surface,
+        "starvationThresholdMinutesBySurface": starvation_threshold_by_surface,
+        "starvationStreakBySurface": starvation_streak_by_surface,
+        "starvationForcedAttention": starvation_forced_attention,
+        "starvationForcedAttentionSurfaces": starvation_forced_attention_surfaces,
+        "dominantSurface": dominant_surface,
+        "staleSurfaces": stale_surfaces,
+        "anomalousSurfaces": anomalous_surfaces,
+        "signalCount": signal_count,
+        "mixedSignalAxes": mixed_signal_axes,
+        "mixedSignalPenalty": mixed_signal_penalty,
+        "starvationForcedPenalty": starvation_forced_penalty,
+        "urgency": urgency,
+        "wakeBiasRequired": wake_bias_required,
+    }
+
+
+def derive_wake_priority_hint(sensing_fusion_snapshot: dict[str, Any], strong_signals: list[str] | None = None) -> str:
+    fusion_urgency = str(sensing_fusion_snapshot.get("urgency") or "").strip().lower()
+    coverage_skewed = bool(sensing_fusion_snapshot.get("coverageSkewed"))
+    starvation_forced_attention = bool(sensing_fusion_snapshot.get("starvationForcedAttention"))
+    if (
+        bool(sensing_fusion_snapshot.get("wakeBiasRequired"))
+        or bool(strong_signals)
+        or fusion_urgency == "high"
+        or coverage_skewed
+        or starvation_forced_attention
+    ):
+        return "elevated"
+    return "normal"
+
+
+def normalize_rate_limit_state(raw: dict[str, Any]) -> dict[str, Any]:
+    out = default_rate_limit_state()
+    out.update(raw or {})
+    out["rateLimitStreak"] = max(0, safe_int(out.get("rateLimitStreak"), 0))
+    out["backoffMultiplier"] = max(1, safe_int(out.get("backoffMultiplier"), 1))
+
+    last_at = str(out.get("lastRateLimitAt") or "").strip()
+    next_retry = str(out.get("nextRetryAt") or "").strip()
+    out["lastRateLimitAt"] = last_at if parse_iso(last_at) else ""
+    out["nextRetryAt"] = next_retry if parse_iso(next_retry) else ""
+    return out
+
+
+def rate_limit_jitter_seconds(seed: str, max_seconds: int = MAX_RATE_LIMIT_JITTER_SECONDS) -> int:
+    cap = max(0, int(max_seconds))
+    if cap <= 0:
+        return 0
+    digest = hashlib.sha256(seed.encode("utf-8", errors="ignore")).hexdigest()
+    return int(digest[:8], 16) % (cap + 1)
+
+
+def update_rate_limit_state(
+    raw_state: dict[str, Any],
+    *,
+    event_at_iso: str,
+    now_iso: str,
+) -> dict[str, Any]:
+    state = normalize_rate_limit_state(raw_state)
+    now_dt = parse_iso(now_iso) or now_utc()
+    event_dt = parse_iso(event_at_iso) or now_dt
+
+    prev_last_dt = parse_iso(str(state.get("lastRateLimitAt") or ""))
+    is_new_event = prev_last_dt is None or event_dt > prev_last_dt
+
+    streak = max(0, safe_int(state.get("rateLimitStreak"), 0))
+    if is_new_event:
+        streak += 1
+    else:
+        streak = max(1, streak)
+
+    step = min(max(1, streak), len(RATE_LIMIT_BACKOFF_MINUTES))
+    base_minutes = int(RATE_LIMIT_BACKOFF_MINUTES[step - 1])
+    jitter = rate_limit_jitter_seconds(f"{to_iso(event_dt)}:{streak}:{now_iso}")
+    candidate_next = now_dt + timedelta(minutes=base_minutes, seconds=jitter)
+
+    existing_next = parse_iso(str(state.get("nextRetryAt") or ""))
+    if not is_new_event and existing_next and existing_next > now_dt:
+        candidate_next = existing_next
+        step = max(step, max(1, safe_int(state.get("backoffMultiplier"), 1)))
+        streak = max(streak, max(1, safe_int(state.get("rateLimitStreak"), 1)))
+
+    state["rateLimitStreak"] = streak
+    state["lastRateLimitAt"] = to_iso(event_dt)
+    state["backoffMultiplier"] = step
+    state["nextRetryAt"] = to_iso(candidate_next)
+    return state
+
+
+def cool_rate_limit_state(raw_state: dict[str, Any], *, now_iso: str, has_rate_limit: bool) -> dict[str, Any]:
+    state = normalize_rate_limit_state(raw_state)
+    if has_rate_limit:
+        return state
+
+    next_retry_dt = parse_iso(str(state.get("nextRetryAt") or ""))
+    now_dt = parse_iso(now_iso) or now_utc()
+    if not next_retry_dt or next_retry_dt > now_dt:
+        return state
+
+    state["rateLimitStreak"] = 0
+    state["backoffMultiplier"] = 1
+    state["nextRetryAt"] = ""
+    return state
+
+
+def rate_limit_pause_window(raw_state: dict[str, Any], *, now_iso: str) -> tuple[bool, str]:
+    state = normalize_rate_limit_state(raw_state)
+    next_retry_at = str(state.get("nextRetryAt") or "").strip()
+    next_retry_dt = parse_iso(next_retry_at)
+    now_dt = parse_iso(now_iso) or now_utc()
+    if not next_retry_dt or next_retry_dt <= now_dt:
+        return False, ""
+    return True, next_retry_at
+
+
+def should_defer_plan_for_api_budget(
+    plan: dict[str, Any], *, now_iso: str, rate_limit_state: dict[str, Any]
+) -> tuple[bool, str]:
+    pause_active, retry_at = rate_limit_pause_window(rate_limit_state, now_iso=now_iso)
+    if not pause_active:
+        return False, ""
+
+    plan_id = str(plan.get("plan_id") or "").strip()
+    if plan_id in API_RATE_LIMIT_ALLOWLIST_PLAN_IDS:
+        return False, retry_at
+    return True, retry_at
+
+
+def rate_limit_event_at_from_result(result_payload: dict[str, Any], default_iso: str) -> str:
+    soak_raw = result_payload.get("soak")
+    soak = soak_raw if isinstance(soak_raw, dict) else {}
+    event_at = str(soak.get("rateLimitLastAt") or "").strip()
+    if parse_iso(event_at):
+        return event_at
+
+    runtime_raw = result_payload.get("runtime")
+    runtime = runtime_raw if isinstance(runtime_raw, dict) else {}
+    runtime_event_at = str(runtime.get("apiBudgetRateLimitLastAt") or "").strip()
+    if parse_iso(runtime_event_at):
+        return runtime_event_at
+
+    return default_iso
+
+
+def reschedule_soak_window_for_rate_limit(cur: sqlite3.Cursor, *, now_iso: str, next_retry_at: str) -> bool:
+    retry_dt = parse_iso(next_retry_at)
+    if not retry_dt:
+        return False
+
+    cur.execute(f"{PLAN_SELECT} WHERE plan_id = 'soak_window' LIMIT 1;")
+    row = cur.fetchone()
+    if row is None:
+        return False
+
+    current_due = parse_iso(str(row["due_at"] or ""))
+    current_status = str(row["status"] or "")
+    if current_due and current_due >= retry_dt and current_status == "active":
+        return False
+
+    due_at = next_retry_at if (not current_due or retry_dt >= current_due) else to_iso(current_due)
+    return schedule_plan(cur, "soak_window", due_at=due_at, now_iso=now_iso, status="active")
+
+
+def ensure_plan_exists(cur: sqlite3.Cursor, definition: dict[str, Any], now_iso: str) -> bool:
+    plan_id = str(definition["plan_id"])
+    kind = str(definition["kind"])
+    recurrence = str(definition["recurrence"])
+    priority = safe_int(definition["priority"], 0)
+    payload_json = json.dumps(definition.get("payload") or {}, ensure_ascii=True)
+    status = str(definition.get("status") or "active")
+
+    cur.execute(f"{PLAN_SELECT} WHERE plan_id = ? LIMIT 1;", (plan_id,))
+    row = cur.fetchone()
+    if not row:
+        cur.execute(
+            """
+            INSERT INTO future_plans (
+                plan_id, due_at, recurrence, kind, priority, payload_json, status,
+                cooldown_until, last_run_at, last_status, run_count, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, 0, ?, ?);
+            """,
+            (plan_id, now_iso, recurrence, kind, priority, payload_json, status, now_iso, now_iso),
+        )
+        return True
+
+    changed = False
+    row_payload_json = str(row["payload_json"] or "{}")
+    if str(row["kind"]) != kind:
+        changed = True
+    if str(row["recurrence"]) != recurrence:
+        changed = True
+    if safe_int(row["priority"], 0) != priority:
+        changed = True
+    if row_payload_json != payload_json:
+        changed = True
+    if str(row["status"] or "") != status and plan_id == "post_soak_digest":
+        changed = True
+    if not changed:
+        return False
+
+    cur.execute(
+        """
+        UPDATE future_plans
+        SET kind = ?, recurrence = ?, priority = ?, payload_json = ?,
+            status = CASE WHEN plan_id = 'post_soak_digest' THEN ? ELSE status END,
+            updated_at = ?
+        WHERE plan_id = ?;
+        """,
+        (kind, recurrence, priority, payload_json, status, now_iso, plan_id),
+    )
+    return True
+
+
+def schedule_plan(
+    cur: sqlite3.Cursor,
+    plan_id: str,
+    *,
+    due_at: str,
+    now_iso: str,
+    status: str = "active",
+    recurrence: str | None = None,
+    priority: int | None = None,
+    payload_patch: dict[str, Any] | None = None,
+) -> bool:
+    cur.execute(f"{PLAN_SELECT} WHERE plan_id = ? LIMIT 1;", (plan_id,))
+    row = cur.fetchone()
+    if not row:
+        return False
+
+    payload = parse_payload_json(row["payload_json"])
+    if payload_patch:
+        payload.update(payload_patch)
+    payload_json = json.dumps(payload, ensure_ascii=True)
+
+    next_recurrence = recurrence if recurrence is not None else str(row["recurrence"])
+    next_priority = safe_int(priority, safe_int(row["priority"], 0)) if priority is not None else safe_int(row["priority"], 0)
+
+    cur.execute(
+        """
+        UPDATE future_plans
+        SET due_at = ?, status = ?, recurrence = ?, priority = ?, payload_json = ?, cooldown_until = NULL, updated_at = ?
+        WHERE plan_id = ?;
+        """,
+        (due_at, status, next_recurrence, next_priority, payload_json, now_iso, plan_id),
+    )
+    return True
+
+
+def ensure_default_plans(cur: sqlite3.Cursor, now_iso: str) -> int:
+    writes = 0
+    for definition in DEFAULT_PLAN_DEFS:
+        if ensure_plan_exists(cur, definition, now_iso):
+            writes += 1
+
+    for legacy_id in (
+        "watch_soak_status",
+        "check_fallback_rate",
+        "check_integrity_wal",
+        "distill_run_summary",
+        "run_matrix_snapshot",
+    ):
+        cur.execute(
+            "UPDATE future_plans SET status = 'completed', updated_at = ? WHERE plan_id = ? AND status = 'active';",
+            (now_iso, legacy_id),
+        )
+        if safe_int(cur.rowcount, 0) > 0:
+            writes += 1
+    return writes
+
+
+def sync_soak_state(
+    soak_state: dict[str, Any],
+    soak_snapshot: dict[str, Any],
+    now_iso: str,
+) -> tuple[dict[str, Any], list[str]]:
+    state = normalize_soak_state(soak_state)
+    signals: list[str] = []
+
+    current = str(soak_snapshot.get("state") or "unknown")
+    currently_running = current == "running"
+    was_running = bool(state.get("running"))
+
+    if was_running and not currently_running:
+        state["running"] = False
+        state["digestRequired"] = True
+        if current != "completed":
+            signals.append("soak_process_died")
+
+    if currently_running:
+        state["running"] = True
+
+    state["lastKnownSoakState"] = current
+    state["lastStatusUpdatedAt"] = now_iso
+    return state, signals
+
+
+def get_latest_start_time(plan: dict[str, Any]) -> datetime | None:
+    payload = dict(plan.get("payload") or {})
+    latest_start = parse_iso(str(payload.get("latestStartAt") or ""))
+    if latest_start:
+        return latest_start
+    due_at = parse_iso(str(plan.get("due_at") or ""))
+    if not due_at:
+        return None
+    latest_minutes = max(1, safe_int(payload.get("latestStartMinutes"), 360))
+    return due_at + timedelta(minutes=latest_minutes)
+
+
+def pick_plan(cur: sqlite3.Cursor, now_iso: str, digest_required: bool, forced_plan_id: str) -> dict[str, Any] | None:
+    if forced_plan_id:
+        cur.execute(f"{PLAN_SELECT} WHERE plan_id = ? LIMIT 1;", (forced_plan_id,))
+        return row_to_plan(cur.fetchone())
+
+    if digest_required:
+        cur.execute(f"{PLAN_SELECT} WHERE plan_id = 'post_soak_digest' LIMIT 1;")
+        return row_to_plan(cur.fetchone())
+
+    now_dt = parse_iso(now_iso) or now_utc()
+    cur.execute(
+        f"{PLAN_SELECT} WHERE status = 'active' AND due_at <= ? AND kind = 'soak_window' ORDER BY due_at ASC LIMIT 20;",
+        (now_iso,),
+    )
+    soak_candidates = [row_to_plan(row) for row in cur.fetchall()]
+    soak_candidates = [plan for plan in soak_candidates if plan is not None]
+    for plan in soak_candidates:
+        latest_start = get_latest_start_time(plan)
+        if latest_start and now_dt >= latest_start:
+            return plan
+
+    cur.execute(
+        f"{PLAN_SELECT} "
+        "WHERE status = 'active' "
+        "AND due_at <= ? "
+        "AND (cooldown_until IS NULL OR cooldown_until = '' OR cooldown_until <= ?) "
+        "ORDER BY priority DESC, due_at ASC LIMIT 1;",
+        (now_iso, now_iso),
+    )
+    return row_to_plan(cur.fetchone())
+
+
+def next_due_time(cur: sqlite3.Cursor) -> str:
+    cur.execute(
+        """
+        SELECT due_at FROM future_plans
+        WHERE status = 'active'
+        ORDER BY due_at ASC
+        LIMIT 1;
+        """,
+    )
+    row = cur.fetchone()
+    return str(row[0]) if row and row[0] else ""
+
+
+def ensure_alive_plan(cur: sqlite3.Cursor, now_iso: str) -> int:
+    cur.execute("SELECT COUNT(*) FROM future_plans WHERE status = 'active';")
+    active = safe_int((cur.fetchone() or [0])[0], 0)
+    if active > 0:
+        return 0
+
+    anchor = parse_iso(now_iso) or now_utc()
+    writes = 0
+
+    heartbeat_due = to_iso(anchor + timedelta(minutes=60))
+    if schedule_plan(cur, "heartbeat_check", due_at=heartbeat_due, now_iso=now_iso, status="active"):
+        writes += 1
+
+    internal_due = to_iso(anchor + timedelta(minutes=65))
+    if schedule_plan(cur, "internal_voice_tick", due_at=internal_due, now_iso=now_iso, status="active"):
+        writes += 1
+
+    return writes
+
+
+def budget_gate(
+    budget: dict[str, Any],
+    plan: dict[str, Any],
+    now: datetime,
+) -> tuple[bool, str, str]:
+    limits = dict(DEFAULT_LIMITS)
+    limits.update(budget.get("limits", {}))
+    kind = str(plan.get("kind") or "")
+    payload = dict(plan.get("payload") or {})
+
+    if kind in EMERGENCY_PLAN_KINDS:
+        return True, "", ""
+
+    max_exec = max(1, safe_int(limits.get("maxExecutionsPerHour"), DEFAULT_LIMITS["maxExecutionsPerHour"]))
+    if safe_int(budget.get("executionsThisHour"), 0) >= max_exec:
+        next_hour = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+        return False, "execution_budget_exceeded", to_iso(next_hour)
+
+    if kind in EXPERIMENT_PLAN_KINDS:
+        max_exp = max(1, safe_int(limits.get("maxExperimentsPerDay"), DEFAULT_LIMITS["maxExperimentsPerDay"]))
+        max_min = max(1, safe_int(limits.get("maxExperimentMinutesPerDay"), DEFAULT_LIMITS["maxExperimentMinutesPerDay"]))
+        est_minutes = max(1, safe_int(payload.get("estimatedMinutes"), 10))
+        if safe_int(budget.get("experimentCountToday"), 0) >= max_exp:
+            next_day = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+            return False, "experiment_count_budget_exceeded", to_iso(next_day)
+        if safe_float(budget.get("experimentMinutesToday"), 0.0) + float(est_minutes) > float(max_min):
+            next_day = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+            return False, "experiment_minutes_budget_exceeded", to_iso(next_day)
+
+    if kind in MUTATION_PLAN_KINDS:
+        max_adopt = max(
+            1, safe_int(limits.get("maxAdoptionAttemptsPerDay"), DEFAULT_LIMITS["maxAdoptionAttemptsPerDay"])
+        )
+        if safe_int(budget.get("adoptionAttemptsToday"), 0) >= max_adopt:
+            next_day = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+            return False, "adoption_budget_exceeded", to_iso(next_day)
+
+    return True, "", ""
+
+
+def apply_execution_budget(budget: dict[str, Any], plan: dict[str, Any]) -> None:
+    kind = str(plan.get("kind") or "")
+    payload = dict(plan.get("payload") or {})
+    budget["executionsThisHour"] = safe_int(budget.get("executionsThisHour"), 0) + 1
+
+    if kind in EXPERIMENT_PLAN_KINDS:
+        budget["experimentCountToday"] = safe_int(budget.get("experimentCountToday"), 0) + 1
+        budget["experimentMinutesToday"] = safe_float(budget.get("experimentMinutesToday"), 0.0) + float(
+            max(1, safe_int(payload.get("estimatedMinutes"), 10))
+        )
+
+    if kind in MUTATION_PLAN_KINDS:
+        budget["adoptionAttemptsToday"] = safe_int(budget.get("adoptionAttemptsToday"), 0) + 1
+
+
+def apply_plan_write_budget(budget: dict[str, Any], writes: int) -> None:
+    if writes <= 0:
+        return
+    budget["planWritesToday"] = safe_int(budget.get("planWritesToday"), 0) + int(writes)
+
+
+def apply_watcher_add_budget(budget: dict[str, Any], adds: int) -> None:
+    if adds <= 0:
+        return
+    budget["watcherAddsToday"] = safe_int(budget.get("watcherAddsToday"), 0) + int(adds)
+
+
+def plan_write_budget_remaining(budget: dict[str, Any], *, consumed: int = 0) -> int:
+    limits = dict(DEFAULT_LIMITS)
+    limits.update(budget.get("limits", {}))
+    limit = max(1, safe_int(limits.get("maxPlanWritesPerDay"), DEFAULT_LIMITS["maxPlanWritesPerDay"]))
+    used = max(0, safe_int(budget.get("planWritesToday"), 0)) + max(0, int(consumed))
+    return max(0, limit - used)
+
+
+def watcher_add_budget_remaining(budget: dict[str, Any]) -> int:
+    limits = dict(DEFAULT_LIMITS)
+    limits.update(budget.get("limits", {}))
+    limit = max(0, safe_int(limits.get("maxWatcherAddsPerDay"), DEFAULT_LIMITS["maxWatcherAddsPerDay"]))
+    used = max(0, safe_int(budget.get("watcherAddsToday"), 0))
+    return max(0, limit - used)
+
+
+def is_watcher_add_update(item: dict[str, Any]) -> bool:
+    if bool(item.get("watcher_add")) or bool(item.get("watcherAdd")):
+        return True
+
+    op = str(item.get("op") or item.get("operation") or item.get("kind") or item.get("action") or "").strip().lower()
+    if op in {"watcher_add", "add_watcher", "watcher_addition"}:
+        return True
+
+    for key in ("watcher_id", "watcherId", "watcher_path", "watcherPath", "watcher", "watcherPattern"):
+        if key in item and str(item.get(key) or "").strip():
+            return True
+    return False
+
+
+def validate_plan_update_item(
+    cur: sqlite3.Cursor,
+    item: dict[str, Any],
+    now_iso: str,
+) -> tuple[dict[str, Any] | None, str]:
+    if not isinstance(item, dict):
+        return None, "plan_update_verifier_denied:invalid_item"
+
+    plan_id = str(item.get("plan_id") or "").strip()
+    if not plan_id:
+        return None, "plan_update_verifier_denied:missing_plan_id"
+    if plan_id not in PLAN_UPDATE_ALLOWED_IDS:
+        return None, "plan_update_verifier_denied:plan_id_not_allowed"
+
+    due_at = str(item.get("due_at") or "").strip()
+    due_dt = parse_iso(due_at)
+    if due_dt is None:
+        return None, "plan_update_verifier_denied:invalid_due_at"
+
+    now_dt = parse_iso(now_iso) or now_utc()
+    if due_dt > now_dt + timedelta(minutes=PLAN_UPDATE_DUE_MAX_MINUTES):
+        return None, "plan_update_verifier_denied:due_out_of_bounds"
+
+    status = str(item.get("status") or "active").strip().lower() or "active"
+    if status not in PLAN_UPDATE_ALLOWED_STATUSES:
+        return None, "plan_update_verifier_denied:status_not_allowed"
+
+    recurrence_raw = str(item.get("recurrence") or "").strip().lower()
+    recurrence = recurrence_raw if recurrence_raw else None
+    if recurrence is not None and recurrence not in PLAN_UPDATE_ALLOWED_RECURRENCES:
+        return None, "plan_update_verifier_denied:recurrence_not_allowed"
+
+    priority: int | None = None
+    if item.get("priority") is not None:
+        priority_val = safe_int(item.get("priority"), PLAN_UPDATE_PRIORITY_MIN)
+        if priority_val < PLAN_UPDATE_PRIORITY_MIN or priority_val > PLAN_UPDATE_PRIORITY_MAX:
+            return None, "plan_update_verifier_denied:priority_out_of_bounds"
+        priority = priority_val
+
+    payload_patch_raw = item.get("payload_patch")
+    payload_patch: dict[str, Any] | None = None
+    if payload_patch_raw is not None:
+        if not isinstance(payload_patch_raw, dict):
+            return None, "plan_update_verifier_denied:invalid_payload_patch"
+        flat_patch = flatten_mutation_patch(payload_patch_raw)
+        for path in flat_patch.keys():
+            leaf = path.rsplit(".", 1)[-1].strip().lower()
+            if leaf in PLAN_UPDATE_FORBIDDEN_PATCH_KEYS:
+                return None, "plan_update_verifier_denied:forbidden_payload_patch_key"
+        payload_patch = dict(payload_patch_raw)
+
+    cur.execute(f"{PLAN_SELECT} WHERE plan_id = ? LIMIT 1;", (plan_id,))
+    row = cur.fetchone()
+    if not row:
+        return None, "plan_update_verifier_denied:plan_missing"
+
+    current_status = str(row["status"] or "").strip().lower()
+    if plan_id == "soak_window" and current_status == "paused" and status == "active":
+        return None, "plan_update_verifier_denied:soak_window_locked_paused"
+
+    normalized: dict[str, Any] = {
+        "plan_id": plan_id,
+        "due_at": to_iso(due_dt),
+        "status": status,
+    }
+    if recurrence is not None:
+        normalized["recurrence"] = recurrence
+    if priority is not None:
+        normalized["priority"] = priority
+    if payload_patch is not None:
+        normalized["payload_patch"] = payload_patch
+    return normalized, ""
+
+
+def plan_result(
+    *,
+    status: str,
+    summary: str,
+    result: dict[str, Any],
+    evidence: list[dict[str, str]] | None = None,
+    strong_signals: list[str] | None = None,
+    state_updates: dict[str, Any] | None = None,
+    plan_updates: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    return {
+        "status": str(status).upper(),
+        "summary": summary,
+        "result": dict(result or {}),
+        "evidence": list(evidence or []),
+        "strongSignals": dedupe_strings(list(strong_signals or [])),
+        "stateUpdates": dict(state_updates or {}),
+        "planUpdates": list(plan_updates or []),
+    }
+
+
+def plan_heartbeat_check(
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    transition_signals: list[str],
+    constitution: dict[str, Any],
+) -> dict[str, Any]:
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(
+        workspace,
+        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
+        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
+        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
+    )
+    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
+
+    critical = {
+        "process_timeout",
+        "process_nonzero_exit",
+        "integrity_check_failed",
+    }
+    if any(sig in critical for sig in signals):
+        status = "FAIL"
+    elif signals:
+        status = "WARN"
+    else:
+        status = "PASS"
+
+    result = {
+        "runtime": runtime_snapshot,
+        "soak": soak_snapshot,
+        "integrity": integrity_snapshot,
+        "strongSignals": signals,
+    }
+    summary = f"heartbeat signals={len(signals)}"
+    evidence = runtime_evidence + soak_evidence + integrity_evidence
+    return plan_result(status=status, summary=summary, result=result, evidence=evidence, strong_signals=signals)
+
+
+def plan_integrity_check(db_path: pathlib.Path) -> dict[str, Any]:
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    if integrity_snapshot.get("ok"):
+        status = "PASS"
+        signals: list[str] = []
+    else:
+        status = "FAIL"
+        signals = ["integrity_check_failed"]
+    summary = (
+        f"integrity={integrity_snapshot.get('integrityCheck')}, "
+        f"quick={integrity_snapshot.get('quickCheck')}, journal={integrity_snapshot.get('journalMode')}"
+    )
+    return plan_result(
+        status=status,
+        summary=summary,
+        result=integrity_snapshot,
+        evidence=integrity_evidence,
+        strong_signals=signals,
+    )
+
+
+def plan_gate_snapshot(
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    transition_signals: list[str],
+    constitution: dict[str, Any],
+) -> dict[str, Any]:
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(
+        workspace,
+        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
+        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
+        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
+    )
+    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
+
+    fallback_rate = safe_float(runtime_snapshot.get("fallbackRate"), 0.0)
+    mismatch_rate = safe_float(runtime_snapshot.get("mismatchRate"), 0.0)
+    latency_p95 = safe_float(soak_snapshot.get("durationP95Ms"), 0.0)
+
+    if any(sig in {"process_timeout", "process_nonzero_exit", "integrity_check_failed"} for sig in signals):
+        status = "FAIL"
+    elif fallback_rate > 0.05 or mismatch_rate > 0.05:
+        status = "WARN"
+    else:
+        status = "PASS"
+
+    result = {
+        "fallbackRate": round(fallback_rate, 4),
+        "mismatchRate": round(mismatch_rate, 4),
+        "latencyP95Ms": round(latency_p95, 3),
+        "runtime": runtime_snapshot,
+        "soak": soak_snapshot,
+        "integrity": integrity_snapshot,
+        "strongSignals": signals,
+    }
+    summary = (
+        f"fallbackRate={fallback_rate:.4f}, mismatchRate={mismatch_rate:.4f}, "
+        f"latencyP95Ms={latency_p95:.1f}"
+    )
+    evidence = runtime_evidence + soak_evidence + integrity_evidence
+    return plan_result(status=status, summary=summary, result=result, evidence=evidence, strong_signals=signals)
+
+
+def run_soak_window_command(workspace: pathlib.Path, payload: dict[str, Any]) -> tuple[bool, dict[str, Any], str]:
+    script = workspace / "brain" / "tools" / "start_sqlite_soak.ps1"
+    if not script.exists():
+        return False, {}, f"missing script: {script}"
+
+    duration = max(0.5, safe_float(payload.get("durationHours"), 2.0))
+    cadence = max(30, safe_int(payload.get("cadenceSeconds"), 60))
+    timeout_seconds = max(10, safe_int(payload.get("processTimeoutSeconds"), 45))
+    profile = str(payload.get("profile") or "fastlane")
+    openclaw_cmd = str(payload.get("openclawCmd") or "openclaw.cmd")
+
+    cmd = [
+        "powershell",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(script),
+        "-DurationHours",
+        str(duration),
+        "-CadenceSeconds",
+        str(cadence),
+        "-ProcessTimeoutSeconds",
+        str(timeout_seconds),
+        "-Workspace",
+        str(workspace),
+        "-OpenclawCmd",
+        openclaw_cmd,
+        "-Profile",
+        profile,
+    ]
+    launcher_timeout = max(30, safe_int(payload.get("launcherTimeoutSeconds"), 120))
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(workspace),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=launcher_timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        stderr_tail = str(exc.stderr or "").strip()[-500:]
+        stdout_tail = str(exc.stdout or "").strip()[-500:]
+        detail = f"soak launcher timed out after {launcher_timeout}s"
+        if stderr_tail:
+            detail += f"; stderr={stderr_tail}"
+        elif stdout_tail:
+            detail += f"; stdout={stdout_tail}"
+        return False, {}, detail
+    except Exception as exc:
+        return False, {}, f"soak launcher exception: {exc}"
+
+    output_payload: dict[str, Any] = {}
+    for raw in (proc.stdout or "").splitlines():
+        line = raw.strip()
+        if not (line.startswith("{") and line.endswith("}")):
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict):
+            output_payload = obj
+
+    detail = (proc.stderr or "").strip()
+    if not detail:
+        detail = (proc.stdout or "").strip()[-500:]
+
+    ok = bool(proc.returncode == 0 and output_payload)
+    return ok, output_payload, detail
+
+
+def plan_soak_window(
+    workspace: pathlib.Path,
+    plan: dict[str, Any],
+    soak_state: dict[str, Any],
+    constitution: dict[str, Any],
+) -> dict[str, Any]:
+    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
+    current_state = str(soak_snapshot.get("state") or "unknown")
+    if current_state == "running":
+        return plan_result(
+            status="PASS",
+            summary="soak already running",
+            result={"soak": soak_snapshot, "action": "observe"},
+            evidence=soak_evidence,
+        )
+
+    payload = dict(plan.get("payload") or {})
+    if not bool(constitution.get("verifierEnabled", True)):
+        return plan_result(
+            status="FAIL",
+            summary="constitution denied soak start: verifier disabled",
+            result={"reason": "verifier disabled"},
+            strong_signals=["constitution_verifier_disabled"],
+        )
+
+    runtime_snapshot, _ = collect_runtime_snapshot(
+        workspace,
+        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
+        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
+        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
+    )
+
+    ok, start_payload, detail = run_soak_window_command(workspace, payload)
+    if not ok:
+        return plan_result(
+            status="FAIL",
+            summary="failed to start soak window",
+            result={"error": detail, "soak": soak_snapshot},
+            evidence=soak_evidence,
+            strong_signals=["soak_process_died"],
+        )
+
+    duration = max(0.5, safe_float(payload.get("durationHours"), 2.0))
+    started_at = now_utc()
+    updates = normalize_soak_state(soak_state)
+    updates["windowId"] = str(uuid.uuid4())
+    updates["running"] = True
+    updates["startedAt"] = to_iso(started_at)
+    updates["expectedEndAt"] = to_iso(started_at + timedelta(hours=duration))
+    updates["digestRequired"] = False
+    updates["baselineSnapshot"] = {
+        "runtime": runtime_snapshot,
+        "soakLatencyP95Ms": soak_snapshot.get("durationP95Ms"),
+    }
+
+    return plan_result(
+        status="PASS",
+        summary="soak window started",
+        result={"start": start_payload, "durationHours": duration},
+        evidence=soak_evidence,
+        state_updates={"soak_state": updates},
+    )
+
+
+def plan_post_soak_digest(
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    soak_state: dict[str, Any],
+    transition_signals: list[str],
+    constitution: dict[str, Any],
+) -> dict[str, Any]:
+    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(
+        workspace,
+        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
+        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
+        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
+    )
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
+
+    state = normalize_soak_state(soak_state)
+    baseline_raw = state.get("baselineSnapshot")
+    baseline = baseline_raw if isinstance(baseline_raw, dict) else {}
+    baseline_runtime_raw = baseline.get("runtime")
+    baseline_runtime = baseline_runtime_raw if isinstance(baseline_runtime_raw, dict) else {}
+    baseline_soak_latency = safe_float(baseline.get("soakLatencyP95Ms"), 0.0)
+
+    fallback_delta = safe_float(runtime_snapshot.get("fallbackRate"), 0.0) - safe_float(
+        baseline_runtime.get("fallbackRate"), 0.0
+    )
+    mismatch_delta = safe_float(runtime_snapshot.get("mismatchRate"), 0.0) - safe_float(
+        baseline_runtime.get("mismatchRate"), 0.0
+    )
+    latency_delta = safe_float(soak_snapshot.get("durationP95Ms"), 0.0) - baseline_soak_latency
+
+    anomalies = list(signals)
+    if str(soak_snapshot.get("state") or "") not in {"completed", "running", "unknown"}:
+        anomalies.append("soak_state_abnormal")
+    anomalies = dedupe_strings(anomalies)
+
+    now_iso = to_iso(now_utc())
+    plan_updates: list[dict[str, Any]] = []
+    if anomalies:
+        plan_updates.append(
+            {
+                "plan_id": "heartbeat_check",
+                "due_at": now_iso,
+                "status": "active",
+                "recurrence": "every_30m",
+            }
+        )
+        plan_updates.append(
+            {
+                "plan_id": "gate_snapshot",
+                "due_at": now_iso,
+                "status": "active",
+                "recurrence": "every_30m",
+            }
+        )
+        mode = "active"
+        status = "WARN"
+    else:
+        plan_updates.append(
+            {
+                "plan_id": "heartbeat_check",
+                "due_at": to_iso((parse_iso(now_iso) or now_utc()) + timedelta(minutes=120)),
+                "status": "active",
+                "recurrence": "every_4h",
+            }
+        )
+        plan_updates.append(
+            {
+                "plan_id": "gate_snapshot",
+                "due_at": to_iso((parse_iso(now_iso) or now_utc()) + timedelta(minutes=240)),
+                "status": "active",
+                "recurrence": "every_4h",
+            }
+        )
+        mode = "quiescent"
+        status = "PASS"
+
+    state["running"] = False
+    state["digestRequired"] = False
+    state["digestCompletedAt"] = now_iso
+
+    result = {
+        "kpiDeltas": {
+            "fallbackRateDelta": round(fallback_delta, 4),
+            "mismatchRateDelta": round(mismatch_delta, 4),
+            "latencyP95MsDelta": round(latency_delta, 3),
+        },
+        "anomalies": anomalies,
+        "runtime": runtime_snapshot,
+        "soak": soak_snapshot,
+        "integrity": integrity_snapshot,
+        "updatedSchedule": plan_updates,
+        "quiescenceMode": mode,
+    }
+    summary = f"post-soak digest anomalies={len(anomalies)}"
+    evidence = runtime_evidence + soak_evidence + integrity_evidence
+    return plan_result(
+        status=status,
+        summary=summary,
+        result=result,
+        evidence=evidence,
+        strong_signals=anomalies,
+        state_updates={"soak_state": state, "quiescence_mode": mode},
+        plan_updates=plan_updates,
+    )
+
+
+def plan_internal_voice_tick(
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    plan: dict[str, Any],
+    transition_signals: list[str],
+    constitution: dict[str, Any],
+) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(
+        workspace,
+        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
+        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
+        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
+    )
+    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
+
+    fallback_rate = safe_float(runtime_snapshot.get("fallbackRate"), 0.0)
+    mismatch_rate = safe_float(runtime_snapshot.get("mismatchRate"), 0.0)
+    latency_p95 = safe_float(soak_snapshot.get("durationP95Ms"), 0.0)
+
+    critical_signals = {
+        "process_timeout",
+        "process_nonzero_exit",
+        "integrity_check_failed",
+        "json_fallback_non_forced",
+        "gate_breach",
+        "soak_process_died",
+    }
+    has_critical = any(sig in critical_signals for sig in signals)
+
+    profile = "monitor"
+    if has_critical or fallback_rate > 0.05 or mismatch_rate > 0.05:
+        profile = "stabilize"
+    elif not signals and fallback_rate <= 0.015 and mismatch_rate <= 0.015 and (
+        latency_p95 <= 0 or latency_p95 <= 60000
+    ):
+        profile = "green"
+
+    min_hb = max(30, safe_int(payload.get("minHeartbeatMinutes"), 30))
+    max_hb = min(240, max(min_hb, safe_int(payload.get("maxHeartbeatMinutes"), 240)))
+    constitution_min_hb = max(30, safe_int(constitution.get("minHeartbeatMinutes"), min_hb))
+    min_hb = max(min_hb, constitution_min_hb)
+    max_hb = max(min_hb, max_hb)
+
+    min_gate = max(30, safe_int(payload.get("minGateMinutes"), 30))
+    max_gate = min(240, max(min_gate, safe_int(payload.get("maxGateMinutes"), 240)))
+
+    profile_targets = {
+        "stabilize": {"heartbeat": 30, "gate": 30},
+        "monitor": {"heartbeat": 60, "gate": 60},
+        "green": {"heartbeat": 240, "gate": 240},
+    }
+    target = profile_targets.get(profile, profile_targets["monitor"])
+
+    heartbeat_minutes = max(min_hb, min(max_hb, safe_int(target.get("heartbeat"), 60)))
+    gate_minutes = max(min_gate, min(max_gate, safe_int(target.get("gate"), 60)))
+
+    now_dt = now_utc()
+    now_iso = to_iso(now_dt)
+    heartbeat_due = now_iso if profile == "stabilize" else to_iso(now_dt + timedelta(minutes=heartbeat_minutes))
+    gate_due = now_iso if profile == "stabilize" else to_iso(now_dt + timedelta(minutes=gate_minutes))
+
+    heartbeat_recurrence = recurrence_label(heartbeat_minutes)
+    gate_recurrence = recurrence_label(gate_minutes)
+
+    plan_updates = [
+        {
+            "plan_id": "heartbeat_check",
+            "due_at": heartbeat_due,
+            "status": "active",
+            "recurrence": heartbeat_recurrence,
+            "priority": 995 if profile == "stabilize" else 130,
+            "payload_patch": {
+                "heartbeatMinutesGreen": max(heartbeat_minutes, min_hb),
+                "heartbeatMinutesAlert": max(30, min(heartbeat_minutes, 60)),
+            },
+        },
+        {
+            "plan_id": "gate_snapshot",
+            "due_at": gate_due,
+            "status": "active",
+            "recurrence": gate_recurrence,
+            "priority": 990 if profile == "stabilize" else 120,
+        },
+    ]
+
+    run_status = "WARN" if profile == "stabilize" else "PASS"
+    state_updates = {"quiescence_mode": "quiescent" if profile == "green" and not signals else "active"}
+
+    result = {
+        "profile": profile,
+        "boundedAdaptiveCadence": {
+            "heartbeatMinutes": heartbeat_minutes,
+            "gateMinutes": gate_minutes,
+            "heartbeatRecurrence": heartbeat_recurrence,
+            "gateRecurrence": gate_recurrence,
+            "heartbeatBounds": {"min": min_hb, "max": max_hb},
+            "gateBounds": {"min": min_gate, "max": max_gate},
+        },
+        "metrics": {
+            "fallbackRate": round(fallback_rate, 4),
+            "mismatchRate": round(mismatch_rate, 4),
+            "latencyP95Ms": round(latency_p95, 3),
+        },
+        "runtime": runtime_snapshot,
+        "soak": soak_snapshot,
+        "integrity": integrity_snapshot,
+        "strongSignals": signals,
+        "note": "online adaptation is bounded to cadence profiles only; no autonomous risky mutation",
+    }
+
+    summary = (
+        f"internal voice profile={profile}; "
+        f"heartbeat={heartbeat_minutes}m({heartbeat_recurrence}), gate={gate_minutes}m({gate_recurrence})"
+    )
+    evidence = runtime_evidence + soak_evidence + integrity_evidence
+    return plan_result(
+        status=run_status,
+        summary=summary,
+        result=result,
+        evidence=evidence,
+        strong_signals=signals,
+        state_updates=state_updates,
+        plan_updates=plan_updates,
+    )
+
+
+def plan_curiosity_experiment(plan: dict[str, Any]) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    sandbox = str(payload.get("sandbox") or "read_only")
+    estimated_minutes = max(1, safe_int(payload.get("estimatedMinutes"), 10))
+    result = {
+        "mode": "explore",
+        "sandbox": sandbox,
+        "estimatedMinutes": estimated_minutes,
+        "note": "explore scheduling is allowed without proof when budgeted and sandboxed",
+    }
+    return plan_result(status="PASS", summary="curiosity experiment queued", result=result)
+
+
+def plan_adopt_mutation(
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    plan: dict[str, Any],
+    constitution: dict[str, Any],
+) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    evidence_refs = dedupe_strings([str(item or "").strip() for item in list(payload.get("evidenceRefs") or [])])
+    evidence_ids = normalize_evidence_ids(payload)
+    rollback_handle = str(payload.get("rollbackHandle") or "").strip()
+    evidence_kind = str(payload.get("evidenceKind") or "").strip().lower()
+    mutation_patch_raw = payload.get("mutationPatch")
+    mutation_patch = dict(mutation_patch_raw) if isinstance(mutation_patch_raw, dict) else {}
+    flat_patch = flatten_mutation_patch(mutation_patch)
+
+    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(
+        workspace,
+        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
+        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
+        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
+    )
+    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    proof_evidence = runtime_evidence + soak_evidence + integrity_evidence
+    proof_context = {
+        "runtime": runtime_snapshot,
+        "soak": soak_snapshot,
+        "integrity": integrity_snapshot,
+    }
+
+    adoption_mode = str(payload.get("adoptionMode") or ROLLBACK_FIRST_MODE).strip().lower() or ROLLBACK_FIRST_MODE
+    rollback_first_mode = str(constitution.get("rollbackFirstMode") or ROLLBACK_FIRST_MODE).strip().lower() or ROLLBACK_FIRST_MODE
+
+    if not evidence_refs:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: no evidence refs",
+            result={"reason": "no evidence -> no mutation", "proofContext": proof_context},
+            evidence=proof_evidence,
+            strong_signals=["mutation_without_evidence"],
+        )
+
+    if not rollback_handle:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: missing rollback handle",
+            result={"reason": "rollback handle required", "proofContext": proof_context},
+            evidence=proof_evidence,
+            strong_signals=["mutation_without_rollback"],
+        )
+
+    evidence_required_reasons = mutation_evidence_requirements(flat_patch, adoption_mode)
+    if evidence_required_reasons and not evidence_ids:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: evidence IDs required",
+            result={
+                "reason": "evidence IDs required for sensitive mutation classes",
+                "requiredReasons": evidence_required_reasons,
+                "proofContext": proof_context,
+            },
+            evidence=proof_evidence,
+            strong_signals=["mutation_without_evidence_ids"],
+        )
+
+    if adoption_mode != rollback_first_mode:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: rollback-first mode is immutable",
+            result={
+                "reason": "rollback-first immutable",
+                "requestedAdoptionMode": adoption_mode,
+                "requiredAdoptionMode": rollback_first_mode,
+                "proofContext": proof_context,
+            },
+            evidence=proof_evidence,
+            strong_signals=["rollback_first_immutable", "mutation_non_shadow_blocked"],
+        )
+
+    self_degrade = mutation_self_degrade_reasons(flat_patch)
+    if self_degrade:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: self-degradation blocked",
+            result={"reason": "body-side self-degradation blocked", "degradationReasons": self_degrade, "proofContext": proof_context},
+            evidence=proof_evidence,
+            strong_signals=["mutation_self_degradation_blocked"],
+        )
+
+    touched = sorted(set(mutation_patch.keys()).intersection(MUTATION_PROTECTED_FIELDS))
+    if touched:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: constitution-protected fields",
+            result={"reason": "constitution protected fields", "fields": touched, "proofContext": proof_context},
+            evidence=proof_evidence,
+            strong_signals=["constitution_mutation_protected_field"],
+        )
+
+    mutation_class = mutation_class_from_reasons(evidence_required_reasons)
+    is_risky = mutation_class != "non_risky_scheduler_tuning"
+    queue_status = "pending_manual" if is_risky else "approved_safe"
+
+    mutation_request = {
+        "mutationId": str(payload.get("mutationId") or uuid.uuid4()),
+        "queueStatus": queue_status,
+        "riskLevel": "risky" if is_risky else "safe",
+        "mutationClass": mutation_class,
+        "evidenceIds": evidence_ids,
+        "evidenceRefs": evidence_refs,
+        "requiredEvidenceReasons": evidence_required_reasons,
+        "rollbackHandle": rollback_handle,
+        "patchSummary": sorted(flat_patch.keys()),
+        "note": "controlled mutation queue enforces no direct risky promotions",
+    }
+
+    result = {
+        "mode": "adopt",
+        "adoptionMode": adoption_mode,
+        "rollbackFirstMode": rollback_first_mode,
+        "evidenceRefs": evidence_refs,
+        "evidenceIds": evidence_ids,
+        "evidenceKind": evidence_kind,
+        "requiredEvidenceReasons": evidence_required_reasons,
+        "rollbackHandle": rollback_handle,
+        "mutationRequest": mutation_request,
+        "mutationQueueStatus": queue_status,
+        "proofContext": proof_context,
+        "note": "improvement evidence and failure evidence are both valid; controlled mutations are queue-mediated",
+    }
+    if is_risky:
+        return plan_result(status="WARN", summary="mutation queued for manual review", result=result, evidence=proof_evidence)
+    return plan_result(status="PASS", summary="controlled mutation queued", result=result, evidence=proof_evidence)
+
+
+def execute_plan(
+    plan: dict[str, Any],
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    soak_state: dict[str, Any],
+    transition_signals: list[str],
+    constitution: dict[str, Any],
+) -> dict[str, Any]:
+    if not bool(constitution.get("verifierEnabled", True)):
+        return plan_result(
+            status="FAIL",
+            summary="constitution denied tool execution: verifier disabled",
+            result={"reason": "verifier disabled"},
+            strong_signals=["constitution_verifier_disabled"],
+        )
+
+    raw_kind = str(plan.get("kind") or "")
+    kind = LEGACY_KIND_ALIASES.get(raw_kind, raw_kind)
+
+    if kind == "heartbeat_check":
+        return plan_heartbeat_check(workspace, db_path, transition_signals, constitution)
+    if kind == "integrity_check":
+        return plan_integrity_check(db_path)
+    if kind == "gate_snapshot":
+        return plan_gate_snapshot(workspace, db_path, transition_signals, constitution)
+    if kind == "internal_voice_tick":
+        return plan_internal_voice_tick(workspace, db_path, plan, transition_signals, constitution)
+    if kind == "soak_window":
+        return plan_soak_window(workspace, plan, soak_state, constitution)
+    if kind == "post_soak_digest":
+        return plan_post_soak_digest(workspace, db_path, soak_state, transition_signals, constitution)
+    if kind == "curiosity_experiment":
+        return plan_curiosity_experiment(plan)
+    if kind == "adopt_mutation":
+        return plan_adopt_mutation(workspace, db_path, plan, constitution)
+
+    return plan_result(status="FAIL", summary=f"unsupported plan kind: {raw_kind}", result={})
+
+
+def evidence_signature(result_payload: dict[str, Any], evidence_rows: list[dict[str, Any]]) -> str:
+    hashes = [str(row.get("ref_hash") or "") for row in evidence_rows if str(row.get("ref_hash") or "")]
+    signature_input = {
+        "result": result_payload,
+        "evidenceHashes": sorted(hashes),
+    }
+    raw = json.dumps(signature_input, ensure_ascii=True, sort_keys=True)
+    return hashlib.sha256(raw.encode("utf-8", errors="replace")).hexdigest()
+
+
+def update_novelty_state(
+    novelty_state: dict[str, Any],
+    plan_id: str,
+    signature: str,
+    has_strong_signals: bool,
+) -> tuple[dict[str, Any], int]:
+    state = dict(novelty_state or {})
+    per_plan = dict(state.get("perPlan") or {})
+    entry = dict(per_plan.get(plan_id) or {})
+
+    previous = str(entry.get("lastSignature") or "")
+    repeat_count = safe_int(entry.get("repeatNoNovel"), 0)
+    if signature and signature == previous and not has_strong_signals:
+        repeat_count += 1
+    else:
+        repeat_count = 0
+
+    entry["lastSignature"] = signature
+    entry["repeatNoNovel"] = repeat_count
+    per_plan[plan_id] = entry
+    state["perPlan"] = per_plan
+
+    multiplier = 1
+    if repeat_count >= 2 and not has_strong_signals:
+        multiplier = min(16, 2 ** (repeat_count - 1))
+    return state, multiplier
+
+
+def merge_evidence_rows(
+    evidence: list[dict[str, str]],
+    run_id: str,
+    finished_iso: str,
+    plan_id: str,
+    kind: str,
+    session_key: str,
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for item in evidence:
+        ref_path = pathlib.Path(str(item.get("path") or ""))
+        ref_hash = ""
+        if ref_path.exists() and ref_path.is_file():
+            try:
+                ref_hash = file_hash(ref_path)
+            except Exception:
+                ref_hash = ""
+        rows.append(
+            {
+                "ref_id": str(uuid.uuid4()),
+                "run_id": run_id,
+                "ref_type": str(item.get("type") or "file"),
+                "ref_path": str(ref_path),
+                "ref_hash": ref_hash,
+                "observed_at": finished_iso,
+                "metadata_json": json.dumps(
+                    {
+                        "planId": plan_id,
+                        "kind": kind,
+                        "executionContext": BODY_CONTEXT,
+                        "sessionKey": session_key,
+                    },
+                    ensure_ascii=True,
+                ),
+            }
+        )
+    return rows
+
+
+def apply_plan_updates(
+    cur: sqlite3.Cursor,
+    updates: list[dict[str, Any]],
+    now_iso: str,
+    *,
+    max_writes: int | None = None,
+    max_watcher_adds: int | None = None,
+) -> tuple[int, int, list[str]]:
+    writes = 0
+    watcher_adds = 0
+    skipped_reasons: list[str] = []
+    for item in updates:
+        if max_writes is not None and writes >= max(0, int(max_writes)):
+            skipped_reasons.append("plan_write_budget_exceeded")
+            break
+
+        watcher_add_update = is_watcher_add_update(item)
+        if watcher_add_update and max_watcher_adds is not None and watcher_adds >= max(0, int(max_watcher_adds)):
+            skipped_reasons.append("watcher_add_budget_exceeded")
+            continue
+
+        verified_item, verify_reason = validate_plan_update_item(cur, item, now_iso)
+        if not verified_item:
+            if verify_reason:
+                skipped_reasons.append(verify_reason)
+            continue
+
+        if schedule_plan(
+            cur,
+            str(verified_item.get("plan_id") or ""),
+            due_at=str(verified_item.get("due_at") or ""),
+            now_iso=now_iso,
+            status=str(verified_item.get("status") or "active"),
+            recurrence=str(verified_item.get("recurrence")) if verified_item.get("recurrence") else None,
+            priority=safe_int(verified_item.get("priority"), 0) if verified_item.get("priority") is not None else None,
+            payload_patch=verified_item.get("payload_patch") if isinstance(verified_item.get("payload_patch"), dict) else None,
+        ):
+            writes += 1
+            if watcher_add_update:
+                watcher_adds += 1
+    return writes, watcher_adds, dedupe_strings(skipped_reasons)
+
+
+def calc_quiescence_mode(
+    quiescence_state: dict[str, Any],
+    run_status: str,
+    strong_signals: list[str],
+    now_iso: str,
+    requested_mode: str,
+) -> dict[str, Any]:
+    state = normalize_quiescence_state(quiescence_state)
+
+    if requested_mode in {"active", "quiescent"}:
+        state["mode"] = requested_mode
+
+    if strong_signals:
+        state["mode"] = "active"
+        state["greenStreak"] = 0
+        state["lastStrongSignals"] = dedupe_strings(strong_signals)
+    else:
+        if run_status == "PASS":
+            state["greenStreak"] = safe_int(state.get("greenStreak"), 0) + 1
+        else:
+            state["greenStreak"] = 0
+        if safe_int(state.get("greenStreak"), 0) >= 3:
+            state["mode"] = "quiescent"
+    state["lastUpdatedAt"] = now_iso
+    return state
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run body scheduler tick(s)")
+    parser.add_argument(
+        "--workspace",
+        default=r"C:\OpenClaw Brain FastLane\workspace",
+        help="Workspace root containing brain/_state/brain.db",
+    )
+    parser.add_argument(
+        "--db-path",
+        default="",
+        help="Optional explicit DB path; defaults to <workspace>/brain/_state/brain.db",
+    )
+    parser.add_argument(
+        "--plan-id",
+        default="",
+        help="Optional explicit plan_id to run, bypassing due selection",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Execute without persisting plan/evidence/body_state updates",
+    )
+    parser.add_argument(
+        "--loop",
+        action="store_true",
+        help="Run continuously with sleep between ticks",
+    )
+    parser.add_argument(
+        "--sleep-min-seconds",
+        type=int,
+        default=10,
+        help="Minimum sleep between loop ticks",
+    )
+    parser.add_argument(
+        "--sleep-max-seconds",
+        type=int,
+        default=300,
+        help="Maximum sleep between loop ticks",
+    )
+    parser.add_argument(
+        "--idle-sleep-seconds",
+        type=int,
+        default=120,
+        help="Sleep when there is no next due plan",
+    )
+    return parser.parse_args()
+
+
+def run_tick_once(
+    *,
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    forced_plan_id: str,
+    dry_run: bool,
+) -> tuple[dict[str, Any], int]:
+    if not workspace.exists():
+        payload = {"status": "ERROR", "error": f"workspace missing: {workspace}"}
+        return finalize_output_payload(payload), 2
+    if not db_path.exists():
+        payload = {"status": "ERROR", "error": f"db missing: {db_path}"}
+        return finalize_output_payload(payload), 2
+
+    started = now_utc()
+    started_iso = to_iso(started)
+    wake_at = started
+    plan_selected_at: datetime | None = None
+    tool_finished_at: datetime | None = None
+    persist_finished_at: datetime | None = None
+    body_session_key = sanitize_session_key(
+        f"{BODY_SESSION_PREFIX}{started.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+    )
+
+    with sqlite3.connect(str(db_path), timeout=10) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        for sql in SQL_STATEMENTS:
+            cur.execute(sql)
+
+        raw_constitution_cfg = load_body_state(cur, "body/constitution_config", dict(DEFAULT_CONSTITUTION_CONFIG))
+        constitution, clamp_reasons = resolve_constitution(raw_constitution_cfg)
+        constitution_state = normalize_constitution_state(load_body_state(cur, "body/constitution_state", dict(DEFAULT_CONSTITUTION_STATE)))
+        constitution_state = apply_constitution_telemetry(
+            constitution_state,
+            effective=constitution,
+            clamp_reasons=clamp_reasons,
+            at_iso=started_iso,
+        )
+
+        plan_writes = ensure_default_plans(cur, started_iso)
+
+        budget_state = normalize_budget_state(
+            load_body_state(cur, "body/budgets", default_budget_state(started)),
+            started,
+            constitution,
+        )
+        latency_budget_state = normalize_latency_budget_state(
+            load_body_state(cur, "body/latency_budget", default_latency_budget_state())
+        )
+        quiescence_state = normalize_quiescence_state(load_body_state(cur, "body/quiescence", default_quiescence_state()))
+        soak_state = normalize_soak_state(load_body_state(cur, "body/soak_state", default_soak_state()))
+        novelty_state = load_body_state(cur, "body/plan_novelty", {"perPlan": {}})
+        rate_limit_state = normalize_rate_limit_state(load_body_state(cur, "body/rate_limit", default_rate_limit_state()))
+        sensing_coverage_state = normalize_sensing_coverage_state(
+            load_body_state(cur, "body/sensing_coverage", default_sensing_coverage_state(started)),
+            started,
+        )
+        sensing_freshness_state = normalize_sensing_freshness_state(
+            load_body_state(cur, "body/sensing_freshness", default_sensing_freshness_state())
+        )
+        sensing_fusion_state = normalize_sensing_fusion_state(
+            load_body_state(cur, "body/sensing_fusion", default_sensing_fusion_state())
+        )
+
+        soak_snapshot, _ = collect_soak_snapshot(workspace)
+        soak_state, transition_signals = sync_soak_state(soak_state, soak_snapshot, started_iso)
+        freshness_snapshot = build_surface_freshness_metrics(
+            sensing_coverage_state,
+            at_dt=started,
+            strong_signals=transition_signals,
+        )
+        initial_sensing_fusion_snapshot = build_sensing_fusion_snapshot(
+            sensing_coverage_state,
+            freshness_snapshot,
+            strong_signals=transition_signals,
+            previous_state=sensing_fusion_state,
+        )
+        initial_wake_priority_hint = derive_wake_priority_hint(
+            initial_sensing_fusion_snapshot,
+            transition_signals,
+        )
+        initial_latency_budget_snapshot = {
+            "targetMs": safe_int(latency_budget_state.get("targetMs"), LATENCY_BUDGET_DEFAULT_TARGET_MS),
+            "windowSize": safe_int(latency_budget_state.get("windowSize"), LATENCY_BUDGET_DEFAULT_WINDOW_SIZE),
+            "recentSampleCount": len(list(latency_budget_state.get("recentWakeToPersistMs") or [])),
+            "latestWakeToPersistMs": 0,
+            "rollingP95Ms": round(safe_float(latency_budget_state.get("rollingP95Ms"), 0.0), 3),
+            "breach": False,
+            "currentBreach": False,
+            "rollingBreach": safe_float(latency_budget_state.get("rollingP95Ms"), 0.0)
+            > float(safe_int(latency_budget_state.get("targetMs"), LATENCY_BUDGET_DEFAULT_TARGET_MS)),
+            "breachStreak": safe_int(latency_budget_state.get("breachStreak"), 0),
+            "lastBreachAt": str(latency_budget_state.get("lastBreachAt") or ""),
+            "earlyAttentionCyclesRemaining": safe_int(latency_budget_state.get("earlyAttentionCyclesRemaining"), 0),
+            "earlyAttentionActive": safe_int(latency_budget_state.get("earlyAttentionCyclesRemaining"), 0) > 0,
+            "earlyAttentionSleepCapSeconds": LATENCY_BUDGET_EARLY_ATTENTION_SLEEP_CAP_SECONDS,
+            "breachStreakThreshold": LATENCY_BUDGET_BREACH_STREAK_THRESHOLD,
+        }
+        rate_limit_state = cool_rate_limit_state(
+            rate_limit_state,
+            now_iso=started_iso,
+            has_rate_limit=safe_bool(soak_snapshot.get("rateLimitDetected"), False),
+        )
+        api_pause_active, api_pause_until = rate_limit_pause_window(rate_limit_state, now_iso=started_iso)
+
+        if soak_state.get("digestRequired"):
+            if schedule_plan(cur, "post_soak_digest", due_at=started_iso, now_iso=started_iso, status="active", priority=1000):
+                plan_writes += 1
+
+        selected = pick_plan(cur, started_iso, bool(soak_state.get("digestRequired")), forced_plan_id.strip())
+        cadence_floor_minutes = 0
+        cadence_allowed_drift_minutes = 0
+        selected_kind = ""
+        if selected:
+            selected_kind = LEGACY_KIND_ALIASES.get(str(selected.get("kind") or ""), str(selected.get("kind") or ""))
+            if selected_kind in {"heartbeat_check", "internal_voice_tick"}:
+                cadence_floor_minutes = cadence_floor_minutes_for_plan(selected, constitution)
+                cadence_allowed_drift_minutes = min(60, cadence_floor_minutes) if cadence_floor_minutes > 0 else 0
+        if not selected:
+            plan_writes += ensure_alive_plan(cur, started_iso)
+            apply_plan_write_budget(budget_state, plan_writes)
+            if not dry_run:
+                save_body_state(cur, "body/budgets", budget_state, started_iso)
+                save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
+                save_body_state(cur, "body/soak_state", soak_state, started_iso)
+                save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
+                save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
+                save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
+                save_body_state(cur, "body/latency_budget", latency_budget_state, started_iso)
+                save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
+            next_due = next_due_time(cur)
+            payload = {
+                "status": "IDLE",
+                "workspace": str(workspace),
+                "dbPath": str(db_path),
+                "at": started_iso,
+                "nextDueAt": next_due,
+                "message": "no due active plan",
+                "executionContext": BODY_CONTEXT,
+                "sessionKey": body_session_key,
+                "body": {
+                    "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
+                    "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
+                    "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+                    "apiBudgetPauseActive": bool(api_pause_active),
+                    "apiBudgetPauseUntil": str(api_pause_until or ""),
+                    "sensingCoverageWindow": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
+                    },
+                    "sensingCoverageDay": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
+                    },
+                    "surfaceFreshness": freshness_snapshot,
+                    "sensingFusion": initial_sensing_fusion_snapshot,
+                    "wakePriorityHint": initial_wake_priority_hint,
+                    "latencyBudget": initial_latency_budget_snapshot,
+                },
+                "constitution": {
+                    "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
+                    "clampReasons": list(constitution_state.get("clampReasons") or []),
+                },
+                "latency": {
+                    "wakeAt": started_iso,
+                    "planSelectAt": "",
+                    "toolFinishAt": "",
+                    "persistFinishAt": started_iso,
+                    "nextWakeScheduledAt": next_due,
+                    "wakeToPlanSelectMs": 0,
+                    "planSelectToToolFinishMs": 0,
+                    "toolFinishToPersistFinishMs": 0,
+                    "wakeToPersistFinishMs": 0,
+                },
+            }
+            return finalize_output_payload(payload), 0
+
+        plan_selected_at = now_utc()
+
+        defer_for_api_budget, retry_at = should_defer_plan_for_api_budget(
+            selected,
+            now_iso=started_iso,
+            rate_limit_state=rate_limit_state,
+        )
+        if defer_for_api_budget:
+            retry_dt = parse_iso(retry_at)
+            selected_due_dt = parse_iso(str(selected.get("due_at") or ""))
+            if retry_dt and (selected_due_dt is None or selected_due_dt < retry_dt):
+                if schedule_plan(
+                    cur,
+                    selected["plan_id"],
+                    due_at=retry_at,
+                    now_iso=started_iso,
+                    status="active",
+                ):
+                    plan_writes += 1
+
+            apply_plan_write_budget(budget_state, plan_writes)
+            if not dry_run:
+                save_body_state(cur, "body/budgets", budget_state, started_iso)
+                save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
+                save_body_state(cur, "body/soak_state", soak_state, started_iso)
+                save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
+                save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
+                save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
+                save_body_state(cur, "body/latency_budget", latency_budget_state, started_iso)
+                save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
+            next_due = next_due_time(cur)
+            payload = {
+                "status": "IDLE",
+                "workspace": str(workspace),
+                "dbPath": str(db_path),
+                "at": started_iso,
+                "nextDueAt": next_due,
+                "message": f"api budget pause active until {retry_at}; deferred plan={selected['plan_id']}",
+                "executionContext": BODY_CONTEXT,
+                "sessionKey": body_session_key,
+                "body": {
+                    "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
+                    "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
+                    "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+                    "apiBudgetPauseActive": True,
+                    "apiBudgetPauseUntil": retry_at,
+                    "sensingCoverageWindow": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
+                    },
+                    "sensingCoverageDay": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
+                    },
+                    "surfaceFreshness": freshness_snapshot,
+                    "sensingFusion": initial_sensing_fusion_snapshot,
+                    "wakePriorityHint": initial_wake_priority_hint,
+                    "latencyBudget": initial_latency_budget_snapshot,
+                },
+                "constitution": {
+                    "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
+                    "clampReasons": list(constitution_state.get("clampReasons") or []),
+                },
+                "latency": {
+                    "wakeAt": started_iso,
+                    "planSelectAt": to_iso(plan_selected_at) if plan_selected_at else "",
+                    "toolFinishAt": "",
+                    "persistFinishAt": started_iso,
+                    "nextWakeScheduledAt": next_due,
+                    "wakeToPlanSelectMs": delta_ms(wake_at, plan_selected_at),
+                    "planSelectToToolFinishMs": 0,
+                    "toolFinishToPersistFinishMs": 0,
+                    "wakeToPersistFinishMs": delta_ms(wake_at, started),
+                },
+            }
+            return finalize_output_payload(payload), 0
+
+        allowed, budget_reason, budget_cooldown = budget_gate(budget_state, selected, started)
+        if not allowed:
+            if schedule_plan(
+                cur,
+                selected["plan_id"],
+                due_at=budget_cooldown or started_iso,
+                now_iso=started_iso,
+                status="active",
+            ):
+                plan_writes += 1
+            apply_plan_write_budget(budget_state, plan_writes)
+            if not dry_run:
+                save_body_state(cur, "body/budgets", budget_state, started_iso)
+                save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
+                save_body_state(cur, "body/soak_state", soak_state, started_iso)
+                save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
+                save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
+                save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
+                save_body_state(cur, "body/latency_budget", latency_budget_state, started_iso)
+                save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
+            next_due = next_due_time(cur)
+            payload = {
+                "status": "IDLE",
+                "workspace": str(workspace),
+                "dbPath": str(db_path),
+                "at": started_iso,
+                "nextDueAt": next_due,
+                "message": f"budget gate: {budget_reason}",
+                "executionContext": BODY_CONTEXT,
+                "sessionKey": body_session_key,
+                "body": {
+                    "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
+                    "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
+                    "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+                    "apiBudgetPauseActive": bool(api_pause_active),
+                    "apiBudgetPauseUntil": str(api_pause_until or ""),
+                    "sensingCoverageWindow": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
+                    },
+                    "sensingCoverageDay": {
+                        "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
+                        "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
+                        "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
+                    },
+                    "surfaceFreshness": freshness_snapshot,
+                    "sensingFusion": initial_sensing_fusion_snapshot,
+                    "wakePriorityHint": initial_wake_priority_hint,
+                    "latencyBudget": initial_latency_budget_snapshot,
+                },
+                "constitution": {
+                    "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
+                    "clampReasons": list(constitution_state.get("clampReasons") or []),
+                },
+                "latency": {
+                    "wakeAt": started_iso,
+                    "planSelectAt": to_iso(plan_selected_at) if plan_selected_at else "",
+                    "toolFinishAt": "",
+                    "persistFinishAt": started_iso,
+                    "nextWakeScheduledAt": next_due,
+                    "wakeToPlanSelectMs": delta_ms(wake_at, plan_selected_at),
+                    "planSelectToToolFinishMs": 0,
+                    "toolFinishToPersistFinishMs": 0,
+                    "wakeToPersistFinishMs": delta_ms(wake_at, started),
+                },
+            }
+            return finalize_output_payload(payload), 0
+
+        result = execute_plan(selected, workspace, db_path, soak_state, transition_signals, constitution)
+        tool_finished_at = now_utc()
+        run_status = str(result.get("status") or "FAIL").upper()
+        summary = str(result.get("summary") or "")
+        result_payload = dict(result.get("result") or {})
+        mutation_request_raw = result_payload.get("mutationRequest")
+        mutation_request = sanitize_mutation_request(mutation_request_raw) if isinstance(mutation_request_raw, dict) else None
+        if mutation_request:
+            result_payload["mutationRequest"] = mutation_request
+        result_payload["executionContext"] = BODY_CONTEXT
+        result_payload["sessionKey"] = body_session_key
+        strong_signals = dedupe_strings(list(result.get("strongSignals") or []))
+        plan_updates = list(result.get("planUpdates") or [])
+        state_updates = dict(result.get("stateUpdates") or {})
+
+        finished = now_utc()
+        finished_iso = to_iso(finished)
+
+        latency_budget_state, latency_budget_snapshot = apply_latency_budget_state(
+            latency_budget_state,
+            observed_ms=delta_ms(wake_at, finished),
+            now_iso=finished_iso,
+        )
+        result_payload["latencyBudget"] = latency_budget_snapshot
+
+        last_run_at_dt = parse_iso(str(selected.get("last_run_at") or ""))
+        due_at_dt = parse_iso(str(selected.get("due_at") or ""))
+        cadence_actual_minutes = 0.0
+        if last_run_at_dt:
+            cadence_actual_minutes = max(0.0, (finished - last_run_at_dt).total_seconds() / 60.0)
+        cadence_drift_minutes = 0.0
+        if cadence_floor_minutes > 0 and cadence_actual_minutes > 0:
+            cadence_drift_minutes = max(0.0, cadence_actual_minutes - float(cadence_floor_minutes))
+        cadence_due_lateness_minutes = 0.0
+        if cadence_floor_minutes > 0 and due_at_dt:
+            cadence_due_lateness_minutes = max(0.0, (finished - due_at_dt).total_seconds() / 60.0)
+        cadence_drift_breached = bool(cadence_allowed_drift_minutes > 0 and cadence_drift_minutes > float(cadence_allowed_drift_minutes))
+        if cadence_drift_breached and selected_kind in {"heartbeat_check", "internal_voice_tick"}:
+            strong_signals = dedupe_strings(strong_signals + ["cadence_floor_drift"])
+            summary = f"{summary}; cadence floor drift {cadence_drift_minutes:.1f}m > {cadence_allowed_drift_minutes}m" if summary else f"cadence floor drift {cadence_drift_minutes:.1f}m > {cadence_allowed_drift_minutes}m"
+
+        rate_limit_detected = "rate_limited" in strong_signals
+        if rate_limit_detected:
+            rate_event_at = rate_limit_event_at_from_result(result_payload, finished_iso)
+            rate_limit_state = update_rate_limit_state(
+                rate_limit_state,
+                event_at_iso=rate_event_at,
+                now_iso=finished_iso,
+            )
+            result_payload["runClass"] = "rate_limited"
+            result_payload["runReason"] = "rate_limited"
+            result_payload["rateLimit"] = {
+                "detected": True,
+                "eventAt": str(rate_limit_state.get("lastRateLimitAt") or rate_event_at),
+                "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
+                "backoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
+                "nextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+            }
+            if "rate_limited" not in summary.lower():
+                summary = f"{summary}; class=rate_limited" if summary else "class=rate_limited"
+        else:
+            rate_limit_state = cool_rate_limit_state(rate_limit_state, now_iso=finished_iso, has_rate_limit=False)
+
+        run_id = str(uuid.uuid4())
+
+        evidence_rows = merge_evidence_rows(
+            evidence=list(result.get("evidence") or []),
+            run_id=run_id,
+            finished_iso=finished_iso,
+            plan_id=selected["plan_id"],
+            kind=selected["kind"],
+            session_key=body_session_key,
+        )
+
+        if mutation_request:
+            verified_request, proof_ok, proof_reasons, proof_signals = verify_mutation_request_proof(
+                cur,
+                mutation_request,
+                evidence_rows=evidence_rows,
+                run_id=run_id,
+                plan_id=selected["plan_id"],
+                verified_at=finished_iso,
+            )
+            mutation_request = verified_request
+            result_payload["mutationRequest"] = mutation_request
+            result_payload["mutationProof"] = dict(verified_request.get("proof") or {})
+            if proof_signals:
+                strong_signals = dedupe_strings(strong_signals + proof_signals)
+
+            if proof_ok:
+                result_payload["mutationProofVerified"] = True
+            else:
+                result_payload["mutationProofVerified"] = False
+                result_payload["mutationProofFailureReasons"] = list(proof_reasons)
+                failure_summary = "mutation denied: proof verifier failed"
+                summary = f"{summary}; {failure_summary}" if summary else failure_summary
+                run_status = "FAIL"
+                mutation_request = None
+
+        result_payload["cadence"] = {
+            "floorMinutes": cadence_floor_minutes,
+            "allowedDriftMinutes": cadence_allowed_drift_minutes,
+            "actualMinutes": round(cadence_actual_minutes, 3),
+            "driftMinutes": round(cadence_drift_minutes, 3),
+            "dueLatenessMinutes": round(cadence_due_lateness_minutes, 3),
+            "driftBreached": cadence_drift_breached,
+        }
+
+        runtime_seen = isinstance(result_payload.get("runtime"), dict)
+        soak_seen = isinstance(result_payload.get("soak"), dict)
+        integrity_seen = isinstance(result_payload.get("integrity"), dict) or (
+            "integrityCheck" in result_payload and "quickCheck" in result_payload
+        )
+        sensing_coverage_state = apply_sensing_coverage_counts(
+            sensing_coverage_state,
+            runtime_seen=runtime_seen,
+            soak_seen=soak_seen,
+            integrity_seen=integrity_seen,
+            at_iso=finished_iso,
+        )
+        sensing_freshness_state = apply_sensing_freshness(
+            sensing_freshness_state,
+            runtime_seen=runtime_seen,
+            soak_seen=soak_seen,
+            integrity_seen=integrity_seen,
+            at_iso=finished_iso,
+        )
+        freshness_snapshot = freshness_view(sensing_freshness_state, finished_iso)
+
+        result_payload["sensingCoverage"] = {
+            "runtimeCountWindow": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
+            "soakCountWindow": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
+            "integrityCountWindow": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
+            "runtimeCountDay": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
+            "soakCountDay": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
+            "integrityCountDay": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
+        }
+        freshness_snapshot = build_surface_freshness_metrics(
+            sensing_coverage_state,
+            at_dt=finished,
+            strong_signals=strong_signals,
+        )
+        sensing_fusion_snapshot = build_sensing_fusion_snapshot(
+            sensing_coverage_state,
+            freshness_snapshot,
+            strong_signals=strong_signals,
+            previous_state=sensing_fusion_state,
+        )
+        starvation_forced_attention = bool(sensing_fusion_snapshot.get("starvationForcedAttention"))
+        forced_attention_surfaces = [
+            str(item or "").strip()
+            for item in list(sensing_fusion_snapshot.get("starvationForcedAttentionSurfaces") or [])
+            if str(item or "").strip()
+        ]
+        if starvation_forced_attention:
+            strong_signals = dedupe_strings(strong_signals + ["surface_starvation_forced_attention"])
+            surface_specific = [f"surface_starvation:{surface}" for surface in forced_attention_surfaces]
+            if surface_specific:
+                strong_signals = dedupe_strings(strong_signals + surface_specific)
+
+        if bool(latency_budget_snapshot.get("earlyAttentionActive")):
+            strong_signals = dedupe_strings(strong_signals + ["latency_budget_breach_persistent"])
+
+        sensing_fusion_state = {
+            "lastHealthScore": safe_int(sensing_fusion_snapshot.get("healthScore"), 0),
+            "lastUrgency": str(sensing_fusion_snapshot.get("urgency") or "").strip().lower(),
+            "lastUpdatedAt": finished_iso,
+            "starvationStreakBySurface": dict(sensing_fusion_snapshot.get("starvationStreakBySurface") or {}),
+            "lastForcedAttentionAt": finished_iso if starvation_forced_attention else str(sensing_fusion_state.get("lastForcedAttentionAt") or ""),
+        }
+        wake_priority_hint = derive_wake_priority_hint(sensing_fusion_snapshot, strong_signals)
+
+        result_payload["surfaceFreshness"] = freshness_snapshot
+        result_payload["sensingFusion"] = sensing_fusion_snapshot
+
+        signature_payload = dict(result_payload)
+        signature_payload.pop("sessionKey", None)
+        # Keep novelty/backoff based on semantic plan outcomes, not per-run telemetry churn.
+        signature_payload.pop("cadence", None)
+        signature_payload.pop("sensingCoverage", None)
+        signature_payload.pop("surfaceFreshness", None)
+        signature_payload.pop("sensingFusion", None)
+        signature = evidence_signature(signature_payload, evidence_rows)
+        novelty_state, backoff_multiplier = update_novelty_state(
+            novelty_state,
+            selected["plan_id"],
+            signature,
+            has_strong_signals=bool(strong_signals),
+        )
+
+        recurrence = str(selected.get("recurrence") or "once")
+        recurrence_mins = recurrence_minutes(recurrence)
+        if recurrence_mins is None:
+            next_due = ""
+            next_status = "completed"
+        else:
+            next_minutes = recurrence_mins * max(1, backoff_multiplier)
+            normalized_kind = LEGACY_KIND_ALIASES.get(str(selected.get("kind") or ""), str(selected.get("kind") or ""))
+            if quiescence_state.get("mode") == "quiescent" and normalized_kind == "heartbeat_check":
+                heartbeat_payload = dict(selected.get("payload") or {})
+                next_minutes = max(next_minutes, max(30, safe_int(heartbeat_payload.get("heartbeatMinutesGreen"), 120)))
+            next_due = to_iso(finished + timedelta(minutes=next_minutes))
+            next_status = "active"
+
+        if rate_limit_detected and str(selected.get("plan_id") or "") == "soak_window":
+            retry_at = str(rate_limit_state.get("nextRetryAt") or "")
+            retry_dt = parse_iso(retry_at)
+            scheduled_dt = parse_iso(next_due)
+            if retry_dt and (scheduled_dt is None or retry_dt > scheduled_dt):
+                next_due = retry_at
+                next_status = "active"
+
+        requested_mode = str(state_updates.get("quiescence_mode") or "").strip().lower()
+        quiescence_state = calc_quiescence_mode(
+            quiescence_state,
+            run_status=run_status,
+            strong_signals=strong_signals,
+            now_iso=finished_iso,
+            requested_mode=requested_mode,
+        )
+
+        if "soak_state" in state_updates and isinstance(state_updates.get("soak_state"), dict):
+            soak_state = normalize_soak_state(state_updates.get("soak_state") or {})
+
+        extra_plan_writes = 0
+        extra_watcher_adds = 0
+        budget_skip_reasons: list[str] = []
+        remaining_plan_writes = plan_write_budget_remaining(budget_state, consumed=plan_writes)
+        remaining_watcher_adds = watcher_add_budget_remaining(budget_state)
+
+        if strong_signals and LEGACY_KIND_ALIASES.get(selected["kind"], selected["kind"]) != "gate_snapshot":
+            if remaining_plan_writes > extra_plan_writes:
+                if schedule_plan(cur, "gate_snapshot", due_at=finished_iso, now_iso=finished_iso, status="active", priority=990):
+                    extra_plan_writes += 1
+            else:
+                budget_skip_reasons.append("plan_write_budget_exceeded")
+
+            if remaining_plan_writes > extra_plan_writes:
+                if schedule_plan(
+                    cur,
+                    "heartbeat_check",
+                    due_at=to_iso(finished + timedelta(minutes=5)),
+                    now_iso=finished_iso,
+                    status="active",
+                    recurrence="every_30m",
+                    priority=995,
+                ):
+                    extra_plan_writes += 1
+            else:
+                budget_skip_reasons.append("plan_write_budget_exceeded")
+
+        if rate_limit_detected and str(selected.get("plan_id") or "") != "soak_window":
+            retry_at = str(rate_limit_state.get("nextRetryAt") or "")
+            if retry_at:
+                if remaining_plan_writes > extra_plan_writes:
+                    if reschedule_soak_window_for_rate_limit(cur, now_iso=finished_iso, next_retry_at=retry_at):
+                        extra_plan_writes += 1
+                else:
+                    budget_skip_reasons.append("plan_write_budget_exceeded")
+
+        remaining_for_updates = max(0, remaining_plan_writes - extra_plan_writes)
+        remaining_watcher_for_updates = max(0, remaining_watcher_adds - extra_watcher_adds)
+        update_writes, update_watcher_adds, update_skips = apply_plan_updates(
+            cur,
+            plan_updates,
+            finished_iso,
+            max_writes=remaining_for_updates,
+            max_watcher_adds=remaining_watcher_for_updates,
+        )
+        extra_plan_writes += update_writes
+        extra_watcher_adds += update_watcher_adds
+        budget_skip_reasons.extend(update_skips)
+
+        extra_plan_writes += ensure_alive_plan(cur, finished_iso)
+
+        apply_execution_budget(budget_state, selected)
+        apply_plan_write_budget(budget_state, plan_writes + extra_plan_writes)
+        apply_watcher_add_budget(budget_state, extra_watcher_adds)
+
+        if budget_skip_reasons:
+            result_payload["budgetSkips"] = dedupe_strings(budget_skip_reasons)
+
+        if not dry_run:
+            cur.execute(
+                """
+                INSERT INTO plan_runs (
+                    run_id, plan_id, started_at, finished_at, status, verifier_status, summary,
+                    result_json, evidence_refs_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """,
+                (
+                    run_id,
+                    selected["plan_id"],
+                    started_iso,
+                    finished_iso,
+                    run_status,
+                    "PASS" if run_status in {"PASS", "WARN", "FAIL"} else "FAIL",
+                    summary,
+                    json.dumps(result_payload, ensure_ascii=True),
+                    json.dumps([row["ref_id"] for row in evidence_rows], ensure_ascii=True),
+                    finished_iso,
+                ),
+            )
+
+            if mutation_request:
+                enqueue_mutation_request(
+                    cur,
+                    request=mutation_request,
+                    run_id=run_id,
+                    plan_id=selected["plan_id"],
+                    now_iso=finished_iso,
+                )
+
+            for row in evidence_rows:
+                cur.execute(
+                    """
+                    INSERT INTO evidence_refs (
+                        ref_id, run_id, ref_type, ref_path, ref_hash, observed_at, metadata_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?);
+                    """,
+                    (
+                        row["ref_id"],
+                        row["run_id"],
+                        row["ref_type"],
+                        row["ref_path"],
+                        row["ref_hash"],
+                        row["observed_at"],
+                        row["metadata_json"],
+                    ),
+                )
+
+            cur.execute(
+                """
+                UPDATE future_plans
+                SET due_at = COALESCE(?, due_at),
+                    status = ?,
+                    cooldown_until = NULL,
+                    last_run_at = ?,
+                    last_status = ?,
+                    run_count = COALESCE(run_count, 0) + 1,
+                    updated_at = ?
+                WHERE plan_id = ?;
+                """,
+                (
+                    next_due if next_due else selected["due_at"],
+                    next_status,
+                    finished_iso,
+                    run_status,
+                    finished_iso,
+                    selected["plan_id"],
+                ),
+            )
+
+            save_body_state(cur, "body/budgets", budget_state, finished_iso)
+            save_body_state(cur, "body/quiescence", quiescence_state, finished_iso)
+            save_body_state(cur, "body/soak_state", soak_state, finished_iso)
+            save_body_state(cur, "body/plan_novelty", novelty_state, finished_iso)
+            save_body_state(cur, "body/rate_limit", rate_limit_state, finished_iso)
+            save_body_state(cur, "body/sensing_coverage", sensing_coverage_state, finished_iso)
+            save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, finished_iso)
+            save_body_state(cur, "body/sensing_fusion", sensing_fusion_state, finished_iso)
+            save_body_state(cur, "body/latency_budget", latency_budget_state, finished_iso)
+            save_body_state(cur, "body/constitution_state", constitution_state, finished_iso)
+
+        persist_finished_at = now_utc()
+        next_overall_due = next_due_time(cur)
+        api_pause_active_after, api_pause_until_after = rate_limit_pause_window(
+            rate_limit_state,
+            now_iso=finished_iso,
+        )
+        payload = {
+            "status": "PASS" if run_status in {"PASS", "WARN"} else "FAIL",
+            "workspace": str(workspace),
+            "dbPath": str(db_path),
+            "dryRun": bool(dry_run),
+            "executionContext": BODY_CONTEXT,
+            "sessionKey": body_session_key,
+            "plan": {
+                "planId": selected["plan_id"],
+                "kind": selected["kind"],
+                "dueAt": selected["due_at"],
+                "recurrence": selected["recurrence"],
+                "nextDueAt": next_due,
+                "nextStatus": next_status,
+                "backoffMultiplier": backoff_multiplier,
+            },
+            "run": {
+                "runId": run_id,
+                "startedAt": started_iso,
+                "finishedAt": finished_iso,
+                "sessionKey": body_session_key,
+                "status": run_status,
+                "summary": summary,
+                "result": result_payload,
+                "strongSignals": strong_signals,
+                "evidenceCount": len(evidence_rows),
+            },
+            "body": {
+                "quiescenceMode": quiescence_state.get("mode"),
+                "greenStreak": safe_int(quiescence_state.get("greenStreak"), 0),
+                "executionsThisHour": safe_int(budget_state.get("executionsThisHour"), 0),
+                "planWritesToday": safe_int(budget_state.get("planWritesToday"), 0),
+                "watcherAddsToday": safe_int(budget_state.get("watcherAddsToday"), 0),
+                "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
+                "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
+                "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
+                "apiBudgetPauseActive": bool(api_pause_active_after),
+                "apiBudgetPauseUntil": str(api_pause_until_after or ""),
+                "nextOverallDueAt": next_overall_due,
+                "cadenceFloorMinutes": cadence_floor_minutes,
+                "cadenceDriftMinutes": round(cadence_drift_minutes, 3),
+                "cadenceDueLatenessMinutes": round(cadence_due_lateness_minutes, 3),
+                "cadenceDriftBreached": cadence_drift_breached,
+                "sensingCoverageWindow": {
+                    "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
+                    "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
+                    "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
+                },
+                "sensingCoverageDay": {
+                    "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
+                    "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
+                    "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
+                },
+                "surfaceFreshness": freshness_snapshot,
+                "sensingFusion": sensing_fusion_snapshot,
+                "wakePriorityHint": wake_priority_hint,
+                "latencyBudget": latency_budget_snapshot,
+            },
+            "constitution": {
+                "constitutionClampCountThisRun": safe_int(constitution_state.get("constitutionClampCountThisRun"), 0),
+                "clampReasons": list(constitution_state.get("clampReasons") or []),
+            },
+            "latency": {
+                "wakeAt": started_iso,
+                "planSelectAt": to_iso(plan_selected_at) if plan_selected_at else "",
+                "toolFinishAt": to_iso(tool_finished_at) if tool_finished_at else "",
+                "persistFinishAt": to_iso(persist_finished_at) if persist_finished_at else "",
+                "nextWakeScheduledAt": next_due if next_due else next_overall_due,
+                "wakeToPlanSelectMs": delta_ms(wake_at, plan_selected_at),
+                "planSelectToToolFinishMs": delta_ms(plan_selected_at, tool_finished_at),
+                "toolFinishToPersistFinishMs": delta_ms(tool_finished_at, persist_finished_at),
+                "wakeToPersistFinishMs": delta_ms(wake_at, persist_finished_at),
+            },
+        }
+        code = 0 if payload["status"] == "PASS" else 1
+        return finalize_output_payload(payload), code
+
+
+def decide_sleep_seconds(payload: dict[str, Any], args: argparse.Namespace) -> int:
+    minimum = max(1, int(args.sleep_min_seconds))
+    configured_max = max(minimum, int(args.sleep_max_seconds))
+    # Awareness floor: never allow blind/unaware gap above 60s in loop mode.
+    awareness_cap = 60
+    maximum = min(configured_max, awareness_cap)
+    idle = min(maximum, max(minimum, int(args.idle_sleep_seconds)))
+
+    run = dict(payload.get("run") or {})
+    plan = dict(payload.get("plan") or {})
+    status = str(payload.get("status") or "").upper()
+    strong = list(run.get("strongSignals") or [])
+    body = dict(payload.get("body") or {})
+    freshness = dict(body.get("surfaceFreshness") or {})
+    sensing_fusion = dict(body.get("sensingFusion") or {})
+    latency_budget = dict(body.get("latencyBudget") or {})
+
+    wake_bias = bool(freshness.get("wakeBiasRequired")) or bool(sensing_fusion.get("wakeBiasRequired"))
+    urgency = str(sensing_fusion.get("urgency") or "").strip().lower()
+    health_score = max(0, min(100, safe_int(sensing_fusion.get("healthScore"), 100)))
+    if status == "FAIL" or strong or wake_bias or urgency == "high":
+        return minimum
+
+    adaptive_cap = maximum
+    # Tighter awareness loop when fusion is degraded, while keeping hard 60s ceiling.
+    if urgency == "medium" or health_score <= 80:
+        adaptive_cap = min(adaptive_cap, 30)
+    if safe_int(sensing_fusion.get("coverageImbalance"), 0) >= 3:
+        adaptive_cap = min(adaptive_cap, 20)
+
+    if bool(latency_budget.get("earlyAttentionActive")):
+        adaptive_cap = min(adaptive_cap, max(minimum, LATENCY_BUDGET_EARLY_ATTENTION_SLEEP_CAP_SECONDS))
+
+    next_due = parse_iso(str(plan.get("nextDueAt") or ""))
+    if not next_due:
+        next_due = parse_iso(str(body.get("nextOverallDueAt") or ""))
+
+    if not next_due:
+        return max(minimum, min(adaptive_cap, idle))
+
+    delta = int((next_due - now_utc()).total_seconds())
+    if delta <= minimum:
+        return minimum
+    return max(minimum, min(adaptive_cap, delta))
+
+
+def main() -> int:
+    args = parse_args()
+    workspace = pathlib.Path(args.workspace)
+    db_path = pathlib.Path(args.db_path) if args.db_path else (workspace / "brain" / "_state" / "brain.db")
+
+    if not args.loop:
+        payload, code = run_tick_once(
+            workspace=workspace,
+            db_path=db_path,
+            forced_plan_id=args.plan_id,
+            dry_run=bool(args.dry_run),
+        )
+        print(json.dumps(payload, ensure_ascii=True))
+        return code
+
+    lock_path, token, lock_error = acquire_loop_lock(workspace)
+    if lock_error:
+        payload = {
+            "status": "ERROR",
+            "error": lock_error,
+            "workspace": str(workspace),
+            "executionContext": BODY_CONTEXT,
+        }
+        print(json.dumps(payload, ensure_ascii=True))
+        return 2
+    atexit.register(release_loop_lock, lock_path, token)
+
+    while True:
+        payload, code = run_tick_once(
+            workspace=workspace,
+            db_path=db_path,
+            forced_plan_id=args.plan_id,
+            dry_run=bool(args.dry_run),
+        )
+        sleep_seconds = decide_sleep_seconds(payload, args)
+        next_wake_local = now_utc() + timedelta(seconds=sleep_seconds)
+        latency = dict(payload.get("latency") or {})
+        if not latency.get("nextWakeScheduledAt"):
+            latency["nextWakeScheduledAt"] = to_iso(next_wake_local)
+        latency["sleepSeconds"] = int(sleep_seconds)
+        latency["sleepCapSeconds"] = 60
+        latency["wakePolicy"] = "bounded_adaptive"
+        payload["latency"] = latency
+        print(json.dumps(payload, ensure_ascii=True), flush=True)
+        if code >= 2:
+            return code
+        time.sleep(sleep_seconds)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,466 @@
+# Repo Map
+
+GeneratedAtUTC: 2026-02-28T22:48:24.557978+00:00
+Workspace: C:\OpenClaw Brain FastLane\workspace
+
+## git rev-parse HEAD
+34cc7e5da6f38d08bad923a6c7882ecc8aa3a478
+
+## git status --porcelain=v1 -uno
+M brain/_state/body/live-supervisor-journal.jsonl
+ M brain/_state/body/live-supervisor-latest.md
+ D brain/scratch/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md
+ D brain/scratch/openclaw/autonomy/cognitive-d0-shadow-wiring-2026-02-28.md
+ D brain/scratch/openclaw/autonomy/cognitive-d1-passive-stream-enable-2026-02-28.md
+ D brain/scratch/openclaw/autonomy/cognitive-d2-advisory-reranker-2026-02-28.md
+ D brain/scratch/openclaw/autonomy/cognitive-d2-compare-window-start-2026-02-28.md
+ D brain/scratch/openclaw/autonomy/phase-c-c0-baseline-2026-02-27.md
+ D brain/scratch/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md
+ D brain/scratch/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md
+ D brain/scratch/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28.md
+ D brain/scratch/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-v2-2026-02-28.md
+ D brain/scratch/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-v3-2026-02-28.md
+ D brain/scratch/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-v4-2026-02-28.md
+ D brain/scratch/openclaw/autonomy/phase-c-c3-window-digest-2026-02-28.md
+ D brain/scratch/openclaw/autonomy/phase-c-c3-window-remediation-pass-2026-02-28.md
+ D brain/scratch/openclaw/autonomy/phase-c-c3-window-start-2026-02-27.md
+ D brain/scratch/openclaw/autonomy/phase-c-contract-kickoff-2026-02-27.md
+ D brain/scratch/openclaw/body/b10-stability-window-kickoff-2026-02-27.md
+ D brain/scratch/openclaw/body/b11-closeout-comparison-now-vs-improved-2026-02-27.md
+ D brain/scratch/openclaw/body/b7-surface-starvation-mitigation-increment-2026-02-27.md
+ D brain/scratch/openclaw/body/body-output-local-companion-timestamps-2026-02-27.md
+ D brain/scratch/openclaw/body/closeout-post-soak-strict-gates-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-a-awareness-slices-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-a-complete-phase-b-slice1-status-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-a-slice-1-latency-telemetry-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-a-slice-5-freshness-age-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-b10-stability-verification-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-body-checklist-closeout-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-sensing-fusion-slice-1-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-sensing-fusion-slice-2-api-budget-autopause-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-sensing-fusion-slice-3-coverage-imbalance-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-sensing-fusion-slice-4-idle-wake-hint-alignment-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-slice-4-non-novel-backoff-remediation-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-slice-5-adaptive-wake-latency-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-slice-6-wake-hint-coverage-skew-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-slice-8-latency-budget-governor-2026-02-27.md
+ D brain/scratch/openclaw/body/phase-b-slice-9-fusion-quality-hardening-increment-2026-02-27.md
+ D brain/scratch/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md
+ D brain/scratch/openclaw/council-layer-c2-contract-guard-increment-2026-02-27.md
+ D brain/scratch/openclaw/council/c2-roundtrip-harness-increment-2026-02-27.md
+ D brain/scratch/openclaw/council/c2-transport-dry-run-increment-2026-02-27.md
+ D brain/scratch/openclaw/council/c3-closeout-evidence-increment-2026-02-27.md
+ D brain/scratch/openclaw/council/c3-controlled-exchange-increment-2026-02-27.md
+ D brain/scratch/openclaw/council/c3-preflight-validation-increment-2026-02-27.md
+ D brain/scratch/openclaw/council/c3-rollback-drill-increment-2026-02-27.md
+ D brain/scratch/openclaw/council/c3-validation-preflight-roundtrip-2026-02-27.md
+ D brain/scratch/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md
+ D brain/scratch/openclaw/decisions/persistent-cognitive-loop-next-main-step-2026-02-28.md
+ D brain/scratch/openclaw/learning/done-done-router-stall-remediation-2026-02-28.md
+ D brain/scratch/openclaw/learning/learning-done-done-hold-semantics-fix-2026-02-28.md
+ D brain/scratch/openclaw/learning/router-shadow-coverage-zero-root-cause-2026-02-28.md
+ D brain/scratch/openclaw/mcp/mcp-scope-design-increment-2026-02-27.md
+ D brain/scratch/openclaw/ops/context-drift-explicit-test-2026-02-28.md
+ D brain/scratch/openclaw/ops/cron-supervisor-visibility-gap-delivery-none-2026-02-27.md
+ D brain/scratch/openclaw/ops/full-brain-restore-mode-include-secrets-2026-02-28.md
+ D brain/scratch/openclaw/ops/live-supervisor-journal-setup-2026-02-27.md
+ D brain/scratch/openclaw/ops/session-label-resolution-stale-after-end-2026-02-27.md
+ D brain/scratch/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md
+ D brain/scratch/openclaw/ops/windows-exec-guardrail-reinforcement-2026-02-28.md
+ D brain/scratch/openclaw/post-v1-expansion-c1-increment-2026-02-27.md
+ D brain/scratch/openclaw/post-v1-expansion-increment-2026-02-27.md
+ D brain/scratch/openclaw/sqlite/sqlite-mirror-writes-disabled-2026-02-28.md
+ D brain/scratch/openclaw/sqlite/sqlite-nonforced-fallback-alert-rule-2026-02-27.md
+ D brain/scratch/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md
+ D brain/scratch/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md
+ D brain/scratch/openclaw/sqlite/sqlite-priority-s0-baseline-2026-02-27.md
+ D brain/scratch/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md
+ D brain/scratch/user/goals/body-self-evolution-primary-2026-02-27.md
+ D brain/scratch/user/goals/phase-a-continue-after-fast-pass-2026-02-27.md
+ D brain/scratch/user/preferences/api-budget-halt-and-resume-autonomy-2026-02-27.md
+ D brain/scratch/user/preferences/autonomous-step-execution-until-blocked-2026-02-28.md
+ D brain/scratch/user/preferences/blockers-must-be-explicit-with-solution-2026-02-28.md
+ D brain/scratch/user/preferences/d3-question-not-authorization-2026-02-28.md
+ D brain/scratch/user/preferences/default-subagent-offload-for-heavy-tasks.md
+ D brain/scratch/user/preferences/default-use-pc-skill.md
+ D brain/scratch/user/preferences/live-under-the-hood-progress-visibility-2026-02-27.md
+ D brain/scratch/user/preferences/plain-terms-status-explanations-2026-02-27.md
+ D brain/scratch/user/preferences/restart-needed-follow-through-2026-02-27.md
+
+## tree: brain/tools/
+- __pycache__/
+- backup_control_premerge.ps1
+- body_v1_hardening_report.py
+- body_v1_mutation_control.py
+- body_v1_schema_apply.py
+- body_v1_schema_check.py
+- body_v1_seed_plans.py
+- body_v1_tick_once.py
+- clone_fast_lane_workspace.ps1
+- cognitive_d0_tick.py
+- cognitive_d2_compare_tick.py
+- context_drift_check.py
+- continuity_stage_gate_report.py
+- control_post_soak_closeout.py
+- council_rollback_dryrun.py
+- council_roundtrip_dryrun.py
+- council_transcript_bus.py
+- council_transcript_contract_check.py
+- full_brain_restore.py
+- full_brain_snapshot.py
+- gate_failure_reporter.py
+- learning_candidate_synth.py
+- learning_common.py
+- learning_compare_report.py
+- learning_done_done_pipeline.py
+- learning_done_done_report.py
+- learning_evaluator.py
+- learning_fastpath_router.py
+- learning_gatekeeper.py
+- learning_pipeline.py
+- learning_promote.py
+- learning_rollback.py
+- learning_rollout_gate_report.py
+- learning_route_mode_set.py
+- learning_router_shadow_eval.py
+- learning_trace_capture.py
+- phase9_promotion_readiness.py
+- policy_tuner_eval_suite.py
+- process_gateway_restart_request.ps1
+- request_gateway_restart.py
+- run_learning_eval_tasks.py
+- run_sqlite_forced_recovery_drill.ps1
+- run_sqlite_matrix_prompts.py
+- run_sqlite_soak.py
+- run_sqlite_soak_4h.ps1
+- session_rollup.py
+- set_continuity_rollout_stage.ps1
+- set_learning_rollout_stage.py
+- sqlite_continuity_matrix.py
+- sqlite_integrity_check.py
+- sqlite_rollout_checkpoint.py
+- sqlite_rollout_stage_probe.py
+- sqlite_sovereignty_drill.py
+- sqlite_structural_matrix.py
+- start_body_v1_loop.ps1
+- start_body_v1_stability_window.ps1
+- start_sqlite_soak.ps1
+- start_sqlite_soak_4h.ps1
+
+## tree: brain/prompts/
+<missing>
+
+## tree: agents/
+<missing>
+
+## tree: .codex/
+<missing>
+
+## tree: vendor/openclaw-src/src/agents/
+- auth-profiles/
+- cli-runner/
+- pi-embedded-helpers/
+- pi-embedded-runner/
+- pi-extensions/
+- sandbox/
+- schema/
+- skills/
+- test-helpers/
+- tools/
+- agent-paths.test.ts
+- agent-paths.ts
+- agent-scope.test.ts
+- agent-scope.ts
+- anthropic-payload-log.ts
+- anthropic.setup-token.live.test.ts
+- apply-patch-update.ts
+- apply-patch.test.ts
+- apply-patch.ts
+- auth-health.test.ts
+- auth-health.ts
+- auth-profiles.auth-profile-cooldowns.test.ts
+- auth-profiles.chutes.test.ts
+- auth-profiles.ensureauthprofilestore.test.ts
+- auth-profiles.markauthprofilefailure.test.ts
+- auth-profiles.resolve-auth-profile-order.does-not-prioritize-lastgood-round-robin-ordering.test.ts
+- auth-profiles.resolve-auth-profile-order.normalizes-z-ai-aliases-auth-order.test.ts
+- auth-profiles.resolve-auth-profile-order.orders-by-lastused-no-explicit-order-exists.test.ts
+- auth-profiles.resolve-auth-profile-order.uses-stored-profiles-no-config-exists.test.ts
+- auth-profiles.ts
+- bash-process-registry.test.ts
+- bash-process-registry.ts
+- bash-tools.exec.approval-id.test.ts
+- bash-tools.exec.background-abort.test.ts
+- bash-tools.exec.path.test.ts
+- bash-tools.exec.pty-fallback.test.ts
+- bash-tools.exec.pty.test.ts
+- bash-tools.exec.ts
+- bash-tools.process.send-keys.test.ts
+- bash-tools.process.ts
+- bash-tools.shared.ts
+- bash-tools.test.ts
+- bash-tools.ts
+- bedrock-discovery.test.ts
+- bedrock-discovery.ts
+- bootstrap-files.test.ts
+- bootstrap-files.ts
+- bootstrap-hooks.test.ts
+- bootstrap-hooks.ts
+- cache-trace.test.ts
+- cache-trace.ts
+- channel-tools.test.ts
+- channel-tools.ts
+- chutes-oauth.test.ts
+- chutes-oauth.ts
+- claude-cli-runner.test.ts
+- claude-cli-runner.ts
+- cli-backends.ts
+- cli-credentials.test.ts
+- cli-credentials.ts
+- cli-runner.test.ts
+- cli-runner.ts
+- cli-session.ts
+- cloudflare-ai-gateway.ts
+- compaction.test.ts
+- compaction.ts
+- context-window-guard.test.ts
+- context-window-guard.ts
+- context.ts
+- date-time.ts
+- defaults.ts
+- docs-path.ts
+- failover-error.test.ts
+- failover-error.ts
+- google-gemini-switch.live.test.ts
+- identity-avatar.test.ts
+- identity-avatar.ts
+- identity-file.test.ts
+- identity-file.ts
+- identity.per-channel-prefix.test.ts
+- identity.test.ts
+- identity.ts
+- lanes.ts
+- live-auth-keys.ts
+- live-model-filter.ts
+- memory-search.test.ts
+- memory-search.ts
+- minimax-vlm.ts
+- minimax.live.test.ts
+- model-auth.test.ts
+- model-auth.ts
+- model-catalog.test.ts
+- model-catalog.ts
+- model-compat.test.ts
+- model-compat.ts
+- model-fallback.test.ts
+- model-fallback.ts
+- model-scan.test.ts
+- model-scan.ts
+- model-selection.test.ts
+- model-selection.ts
+- models-config.auto-injects-github-copilot-provider-token-is.test.ts
+- models-config.falls-back-default-baseurl-token-exchange-fails.test.ts
+- models-config.fills-missing-provider-apikey-from-env-var.test.ts
+- models-config.normalizes-gemini-3-ids-preview-google-providers.test.ts
+- models-config.providers.ollama.test.ts
+- models-config.providers.ts
+- models-config.skips-writing-models-json-no-env-token.test.ts
+- models-config.ts
+- models-config.uses-first-github-copilot-profile-env-tokens.test.ts
+- models.profiles.live.test.ts
+- openai-responses.reasoning-replay.test.ts
+- openclaw-gateway-tool.test.ts
+- openclaw-tools.agents.test.ts
+- openclaw-tools.camera.test.ts
+- openclaw-tools.session-status.test.ts
+- openclaw-tools.sessions.test.ts
+- openclaw-tools.subagents.sessions-spawn-allows-cross-agent-spawning-configured.test.ts
+- openclaw-tools.subagents.sessions-spawn-announces-agent-wait-lifecycle-events.test.ts
+- openclaw-tools.subagents.sessions-spawn-applies-model-child-session.test.ts
+- openclaw-tools.subagents.sessions-spawn-applies-thinking-default.test.ts
+- openclaw-tools.subagents.sessions-spawn-normalizes-allowlisted-agent-ids.test.ts
+- openclaw-tools.subagents.sessions-spawn-prefers-per-agent-subagent-model.test.ts
+- openclaw-tools.subagents.sessions-spawn-resolves-main-announce-target-from.test.ts
+- openclaw-tools.ts
+- opencode-zen-models.test.ts
+- opencode-zen-models.ts
+- pi-embedded-block-chunker.test.ts
+- pi-embedded-block-chunker.ts
+- pi-embedded-helpers.buildbootstrapcontextfiles.test.ts
+- pi-embedded-helpers.classifyfailoverreason.test.ts
+- pi-embedded-helpers.downgradeopenai-reasoning.test.ts
+- pi-embedded-helpers.formatassistanterrortext.test.ts
+- pi-embedded-helpers.formatrawassistanterrorforui.test.ts
+- pi-embedded-helpers.image-dimension-error.test.ts
+- pi-embedded-helpers.image-size-error.test.ts
+- pi-embedded-helpers.isautherrormessage.test.ts
+- pi-embedded-helpers.isbillingerrormessage.test.ts
+- pi-embedded-helpers.iscloudcodeassistformaterror.test.ts
+- pi-embedded-helpers.iscompactionfailureerror.test.ts
+- pi-embedded-helpers.iscontextoverflowerror.test.ts
+- pi-embedded-helpers.isfailovererrormessage.test.ts
+- pi-embedded-helpers.islikelycontextoverflowerror.test.ts
+- pi-embedded-helpers.ismessagingtoolduplicate.test.ts
+- pi-embedded-helpers.messaging-duplicate.test.ts
+- pi-embedded-helpers.normalizetextforcomparison.test.ts
+- pi-embedded-helpers.resolvebootstrapmaxchars.test.ts
+- pi-embedded-helpers.sanitize-session-messages-images.keeps-tool-call-tool-result-ids-unchanged.test.ts
+- pi-embedded-helpers.sanitize-session-messages-images.removes-empty-assistant-text-blocks-but-preserves.test.ts
+- pi-embedded-helpers.sanitizegoogleturnordering.test.ts
+- pi-embedded-helpers.sanitizesessionmessagesimages-thought-signature-stripping.test.ts
+- pi-embedded-helpers.sanitizetoolcallid.test.ts
+- pi-embedded-helpers.sanitizeuserfacingtext.test.ts
+- pi-embedded-helpers.stripthoughtsignatures.test.ts
+- pi-embedded-helpers.ts
+- pi-embedded-helpers.validate-turns.test.ts
+- pi-embedded-messaging.ts
+- pi-embedded-runner-extraparams.live.test.ts
+- pi-embedded-runner-extraparams.test.ts
+- pi-embedded-runner.applygoogleturnorderingfix.test.ts
+- pi-embedded-runner.buildembeddedsandboxinfo.test.ts
+- pi-embedded-runner.createsystempromptoverride.test.ts
+- pi-embedded-runner.get-dm-history-limit-from-session-key.falls-back-provider-default-per-dm-not.test.ts
+- pi-embedded-runner.get-dm-history-limit-from-session-key.returns-undefined-sessionkey-is-undefined.test.ts
+- pi-embedded-runner.google-sanitize-thinking.test.ts
+- pi-embedded-runner.guard.test.ts
+- pi-embedded-runner.limithistoryturns.test.ts
+- pi-embedded-runner.resolvesessionagentids.test.ts
+- pi-embedded-runner.run-embedded-pi-agent.auth-profile-rotation.test.ts
+- pi-embedded-runner.sanitize-session-history.test.ts
+- pi-embedded-runner.splitsdktools.test.ts
+- pi-embedded-runner.test.ts
+- pi-embedded-runner.ts
+- pi-embedded-subscribe.code-span-awareness.test.ts
+- pi-embedded-subscribe.handlers.lifecycle.ts
+- pi-embedded-subscribe.handlers.messages.ts
+- pi-embedded-subscribe.handlers.tools.ts
+- pi-embedded-subscribe.handlers.ts
+- pi-embedded-subscribe.handlers.types.ts
+- pi-embedded-subscribe.raw-stream.ts
+- pi-embedded-subscribe.reply-tags.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.calls-onblockreplyflush-before-tool-execution-start-preserve.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.does-not-append-text-end-content-is.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.does-not-call-onblockreplyflush-callback-is-not.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.does-not-duplicate-text-end-repeats-full.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.does-not-emit-duplicate-block-replies-text.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.emits-block-replies-text-end-does-not.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.emits-reasoning-as-separate-message-enabled.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.filters-final-suppresses-output-without-start-tag.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.includes-canvas-action-metadata-tool-summaries.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.keeps-assistanttexts-final-answer-block-replies-are.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.keeps-indented-fenced-blocks-intact.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.reopens-fenced-blocks-splitting-inside-them.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.splits-long-single-line-fenced-blocks-reopen.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.streams-soft-chunks-paragraph-preference.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.subscribeembeddedpisession.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.suppresses-message-end-block-replies-message-tool.test.ts
+- pi-embedded-subscribe.subscribe-embedded-pi-session.waits-multiple-compaction-retries-before-resolving.test.ts
+- pi-embedded-subscribe.tools.test.ts
+- pi-embedded-subscribe.tools.ts
+- pi-embedded-subscribe.ts
+- pi-embedded-subscribe.types.ts
+- pi-embedded-utils.test.ts
+- pi-embedded-utils.ts
+- pi-embedded.ts
+- pi-model-discovery.ts
+- pi-settings.test.ts
+- pi-settings.ts
+- pi-tool-definition-adapter.test.ts
+- pi-tool-definition-adapter.ts
+- pi-tools-agent-config.test.ts
+- pi-tools.abort.ts
+- pi-tools.before-tool-call.test.ts
+- pi-tools.before-tool-call.ts
+- pi-tools.create-openclaw-coding-tools.adds-claude-style-aliases-schemas-without-dropping-b.test.ts
+- pi-tools.create-openclaw-coding-tools.adds-claude-style-aliases-schemas-without-dropping-d.test.ts
+- pi-tools.create-openclaw-coding-tools.adds-claude-style-aliases-schemas-without-dropping-f.test.ts
+- pi-tools.create-openclaw-coding-tools.adds-claude-style-aliases-schemas-without-dropping.test.ts
+- pi-tools.policy.test.ts
+- pi-tools.policy.ts
+- pi-tools.read.ts
+- pi-tools.safe-bins.test.ts
+- pi-tools.schema.ts
+- pi-tools.ts
+- pi-tools.types.ts
+- pi-tools.whatsapp-login-gating.test.ts
+- pi-tools.workspace-paths.test.ts
+- pty-dsr.test.ts
+- pty-dsr.ts
+- pty-keys.test.ts
+- pty-keys.ts
+- sandbox-agent-config.agent-specific-sandbox-config.includes-session-status-default-sandbox-allowlist.test.ts
+- sandbox-agent-config.agent-specific-sandbox-config.should-allow-agent-specific-docker-settings-beyond.test.ts
+- sandbox-agent-config.agent-specific-sandbox-config.should-use-agent-specific-workspaceroot.test.ts
+- sandbox-agent-config.agent-specific-sandbox-config.should-use-global-sandbox-config-no-agent.test.ts
+- sandbox-create-args.test.ts
+- sandbox-explain.test.ts
+- sandbox-merge.test.ts
+- sandbox-paths.ts
+- sandbox-skills.test.ts
+- sandbox.resolveSandboxContext.test.ts
+- sandbox.ts
+- session-file-repair.test.ts
+- session-file-repair.ts
+- session-slug.test.ts
+- session-slug.ts
+- session-tool-result-guard-wrapper.ts
+- session-tool-result-guard.test.ts
+- session-tool-result-guard.tool-result-persist-hook.test.ts
+- session-tool-result-guard.ts
+- session-transcript-repair.test.ts
+- session-transcript-repair.ts
+- session-write-lock.test.ts
+- session-write-lock.ts
+- sessions-spawn-threadid.test.ts
+- shell-utils.test.ts
+- shell-utils.ts
+- skills-install.test.ts
+- skills-install.ts
+- skills-status.ts
+- skills.build-workspace-skills-prompt.applies-bundled-allowlist-without-affecting-workspace-skills.test.ts
+- skills.build-workspace-skills-prompt.prefers-workspace-skills-managed-skills.test.ts
+- skills.build-workspace-skills-prompt.syncs-merged-skills-into-target-workspace.test.ts
+- skills.buildworkspaceskillsnapshot.test.ts
+- skills.buildworkspaceskillstatus.test.ts
+- skills.loadworkspaceskillentries.test.ts
+- skills.resolveskillspromptforrun.test.ts
+- skills.summarize-skill-description.test.ts
+- skills.test.ts
+- skills.ts
+- subagent-announce-queue.ts
+- subagent-announce.format.test.ts
+- subagent-announce.ts
+- subagent-registry.persistence.test.ts
+- subagent-registry.store.ts
+- subagent-registry.ts
+- synthetic-models.ts
+- system-prompt-params.test.ts
+- system-prompt-params.ts
+- system-prompt-report.ts
+- system-prompt.test.ts
+- system-prompt.ts
+- timeout.ts
+- tool-call-id.test.ts
+- tool-call-id.ts
+- tool-display.json
+- tool-display.test.ts
+- tool-display.ts
+- tool-images.test.ts
+- tool-images.ts
+- tool-policy.conformance.test.ts
+- tool-policy.conformance.ts
+- tool-policy.plugin-only-allowlist.test.ts
+- tool-policy.test.ts
+- tool-policy.ts
+- tool-summaries.ts
+- transcript-policy.ts
+- usage.test.ts
+- usage.ts
+- venice-models.ts
+- workspace-run.test.ts
+- workspace-run.ts
+- workspace-templates.test.ts
+- workspace-templates.ts
+- workspace.test.ts
+- workspace.ts
+- zai.live.test.ts

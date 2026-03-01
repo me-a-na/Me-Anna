@@ -1,0 +1,205 @@
+{
+  "generatedAt": "2026-02-25T12:27:27+02:00",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "declarationReady": true,
+  "soak": {
+    "state": "completed",
+    "now": "2026-02-25T09:03:22.095626+02:00",
+    "startedAt": "2026-02-24T09:01:52.214319+02:00",
+    "plannedEndAt": "2026-02-25T09:01:52.214319+02:00",
+    "remainingSeconds": 0,
+    "run": 862,
+    "lastSessionId": "",
+    "lastExitCode": 0,
+    "lastTimedOut": false,
+    "lastDurationMs": 0,
+    "lastPrompt": "",
+    "processId": 444304,
+    "logPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-2026-02-24_090152.jsonl"
+  },
+  "checks": {
+    "integrity": {
+      "ok": true,
+      "returnCode": 0,
+      "status": "PASS",
+      "payload": {
+        "status": "PASS",
+        "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+        "dbPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\brain.db",
+        "integrityCheck": "ok",
+        "quickCheck": "ok",
+        "journalMode": "wal",
+        "expectedJournalMode": "wal",
+        "counts": {
+          "structural_edges": 6
+        },
+        "failures": []
+      },
+      "stderrTail": ""
+    },
+    "continuity": {
+      "ok": true,
+      "returnCode": 0,
+      "status": "PASS",
+      "payload": {
+        "status": "PASS",
+        "metrics": {
+          "stage": "active",
+          "soak": {
+            "state": "completed",
+            "startedAt": "2026-02-24T09:01:52.214319+02:00",
+            "plannedEndAt": "2026-02-25T09:01:52.214319+02:00",
+            "remainingSeconds": 0,
+            "statusRun": 862,
+            "logPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-2026-02-24_090152.jsonl",
+            "turnCount": 862,
+            "timeoutCount": 0,
+            "nonZeroExitCount": 0
+          },
+          "runs": {
+            "scopedCount": 926,
+            "count": 869,
+            "comparedCount": 869,
+            "modeCounts": {
+              "sqlite_canary": 864,
+              "json_fallback": 5
+            },
+            "fallbackCount": 5,
+            "canarySelectedCount": 869,
+            "overlapMin": 1.0,
+            "overlapAvg": 1.0,
+            "runDriftMax": 0,
+            "missingCriticalMax": 0,
+            "persistedCoverageGapMax": 0
+          }
+        },
+        "failures": []
+      },
+      "stderrTail": ""
+    },
+    "policy": {
+      "ok": true,
+      "returnCode": 0,
+      "status": "PASS",
+      "payload": {
+        "status": "PASS",
+        "summary": {
+          "tailModern": 8,
+          "availableModernRuns": 1346,
+          "checkedRuns": 8,
+          "legacySkippedRuns": 307,
+          "rollbackRuns": 0,
+          "contractVersionCounts": {
+            "1": 8
+          },
+          "runNetDiffMax": 0.0,
+          "runNetDiffAvg": 0.0,
+          "shadowNetDiffMax": 0.0,
+          "shadowNetDiffAvg": 0.0
+        }
+      },
+      "stderrTail": ""
+    },
+    "readiness": {
+      "ok": true,
+      "returnCode": 0,
+      "status": "PASS",
+      "payload": {
+        "status": "PASS",
+        "generatedAt": "2026-02-25T10:27:27.316078+00:00",
+        "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+        "modernContractRows": 1346,
+        "checks": {
+          "policyTunerEval": {
+            "status": "PASS",
+            "returnCode": 0,
+            "stdoutLines": [
+              "{\"status\": \"PASS\", \"summary\": {\"tailModern\": 8, \"availableModernRuns\": 1346, \"checkedRuns\": 8, \"legacySkippedRuns\": 307, \"rollbackRuns\": 0, \"contractVersionCounts\": {\"1\": 8}, \"runNetDiffMax\": 0.0, \"runNetDiffAvg\": 0.0, \"shadowNetDiffMax\": 0.0, \"shadowNetDiffAvg\": 0.0}}"
+            ],
+            "stderrTail": ""
+          },
+          "structuralMatrix": {
+            "status": "PASS",
+            "returnCode": 0,
+            "stdoutLines": [
+              "{\"id\": \"leaf_runtime\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 49, \"count\": 3, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"leaf_imports\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 51, \"count\": 3, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"root_entrypoint\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 17, \"count\": 3, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"root_exports\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 87, \"count\": 3, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"mixed_topdown\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 16, \"count\": 3, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"mixed_bottomup\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 10, \"count\": 3, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"topology\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 35, \"count\": 3, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"noisy\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 60, \"count\": 3, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}",
+              "{\"status\": \"PASS\", \"summary\": {\"runs\": 8, \"modeCounts\": {\"sqlite_canary\": 8}, \"canarySelected\": 8, \"fallbacks\": 0, \"structuralCountMin\": 3, \"structuralCountAvg\": 3, \"overlapMin\": 1.0, \"overlapAvg\": 1.0, \"rankDriftMax\": 0.0, \"missingCriticalMax\": 0, \"jsonExpandMsP95\": 3.0, \"sqliteExpandMsP95\": 1.0}}"
+            ],
+            "stderrTail": ""
+          },
+          "continuityMatrixShadow": {
+            "status": "PASS",
+            "returnCode": 0,
+            "stdoutLines": [
+              "{\"id\": \"leaf_runtime\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 49, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"leaf_imports\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 51, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"root_entrypoint\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 17, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"root_exports\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 87, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"mixed_topdown\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 16, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"mixed_bottomup\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 10, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"topology\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 35, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}",
+              "{\"id\": \"noisy\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 60, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}",
+              "{\"status\": \"PASS\", \"summary\": {\"runs\": 8, \"modeCounts\": {\"sqlite_canary\": 8}, \"canarySelected\": 8, \"fallbacks\": 0, \"injectedLineMin\": 6, \"injectedLineAvg\": 6, \"overlapMin\": 1.0, \"overlapAvg\": 1.0, \"runCountDriftMax\": 0, \"missingCriticalMax\": 0}}"
+            ],
+            "stderrTail": ""
+          }
+        }
+      },
+      "stderrTail": ""
+    },
+    "sovereignty": {
+      "ok": true,
+      "returnCode": 0,
+      "status": "PASS",
+      "payload": {
+        "status": "PASS",
+        "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+        "surface": "both",
+        "promptToken": "postsoak-meanna-2026-02-25-final",
+        "latestForcedIndex": 1907,
+        "forcedIndex": 1907,
+        "recoveryIndex": 1908,
+        "forcedRow": {
+          "at": "2026-02-25T10:26:12.923Z",
+          "prompt": "sqlite sovereignty drill postsoak-meanna-2026-02-25-final: reply only ok and use no tools",
+          "continuity": {
+            "mode": "json_fallback",
+            "reason": "forced_drill",
+            "overlap": 1.0,
+            "drift": 0,
+            "missing": 0
+          },
+          "structural": {
+            "mode": "json_fallback",
+            "reason": "forced_drill"
+          }
+        },
+        "recoveryRow": {
+          "at": "2026-02-25T10:26:25.291Z",
+          "prompt": "sqlite sovereignty drill postsoak-meanna-2026-02-25-final: reply only ok and use no tools",
+          "continuity": {
+            "mode": "sqlite_canary",
+            "reason": "",
+            "overlap": 1.0,
+            "drift": 0,
+            "missing": 0
+          },
+          "structural": {
+            "mode": "sqlite_canary",
+            "reason": ""
+          }
+        },
+        "maxGapRows": 20,
+        "failures": []
+      },
+      "stderrTail": ""
+    }
+  }
+}

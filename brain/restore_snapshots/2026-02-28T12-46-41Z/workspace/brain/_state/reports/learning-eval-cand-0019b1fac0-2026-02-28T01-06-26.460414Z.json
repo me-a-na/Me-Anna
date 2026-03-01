@@ -1,0 +1,104 @@
+{
+  "generatedAt": "2026-02-28T01:06:26.463972Z",
+  "candidate": {
+    "id": "cand-0019b1fac0",
+    "generatedAt": "2026-02-28T01:06:26.386331Z",
+    "taskClass": "continuity_ops",
+    "toolSignature": "continuity_guard,policy_tuner,scratch_write,structural_guard",
+    "traceIds": [
+      "trace-d375f62eb3b7d2",
+      "trace-c535d56aa7ff28",
+      "trace-697aba702c562d",
+      "trace-929621a99f5a2d",
+      "trace-ff1d8e42bc6399",
+      "trace-7d25495f914ede",
+      "trace-83d79135ddbbe0",
+      "trace-3827ed5c3602da",
+      "trace-04818ba42ef9b5",
+      "trace-46109d32bb319b",
+      "trace-900aeec5c43962",
+      "trace-2bfdd7cfa23a0e"
+    ],
+    "stats": {
+      "sampleCount": 12,
+      "successRate": 0.3333,
+      "degradedRate": 0.6667,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.4167,
+      "negativeEventRate": 0.3333,
+      "meanConfidence": 0.4908,
+      "score": -0.8352
+    },
+    "preconditions": [
+      "taskClass == continuity_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-objective-supervisor-loop] Reminder: Autonomous continuity supervisor (general behavior). Do NOT stop at a phase boundary. Rea",
+      "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-objective-supervisor-loop] Reminder: Autonomous continuity supervisor (general behavior). Do NOT stop at a phase boundary. Rea",
+      "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-objective-supervisor-loop] Reminder: Autonomous continuity supervisor (general behavior). Do NOT stop at a phase boundary. Rea"
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-0019b1fac0",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-0019b1fac0",
+    "taskClass": "continuity_ops",
+    "sampleCount": 12,
+    "holdoutSize": 4,
+    "baselineMetrics": {
+      "sampleCount": 12.0,
+      "successRate": 0.3333,
+      "nonForcedFallbackRate": 0.0833,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.6667
+    },
+    "holdoutMetrics": {
+      "sampleCount": 4.0,
+      "successRate": 0.0,
+      "nonForcedFallbackRate": 1.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.0
+    },
+    "deltas": {
+      "successDelta": -0.3333,
+      "nonForcedFallbackDelta": 0.9167,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": -0.6667
+    },
+    "candidateScore": -0.8352,
+    "evalScore": -2.3339,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-d375f62eb3b7d2",
+      "trace-c535d56aa7ff28",
+      "trace-697aba702c562d",
+      "trace-929621a99f5a2d",
+      "trace-ff1d8e42bc6399",
+      "trace-7d25495f914ede",
+      "trace-83d79135ddbbe0",
+      "trace-3827ed5c3602da",
+      "trace-04818ba42ef9b5",
+      "trace-46109d32bb319b",
+      "trace-900aeec5c43962",
+      "trace-2bfdd7cfa23a0e"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

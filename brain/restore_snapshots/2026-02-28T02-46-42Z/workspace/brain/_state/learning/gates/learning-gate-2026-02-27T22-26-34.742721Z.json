@@ -1,0 +1,175 @@
+{
+  "generatedAt": "2026-02-27T22:26:34.742742Z",
+  "status": "PASS",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "inputs": {
+    "evaluations": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\evaluations\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "registry": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\registry.json"
+  },
+  "thresholds": {
+    "minSamples": 6,
+    "minSuccessDelta": 0.0,
+    "maxNonForcedDelta": 0.02,
+    "maxRollbackDelta": 0.0,
+    "maxNegativeDelta": 0.05,
+    "minEvalScore": 0.0,
+    "minPassCandidates": 1
+  },
+  "passedCandidates": [
+    {
+      "candidateId": "cand-d3c2139bbe",
+      "taskClass": "scheduler_ops",
+      "evalScore": 0.855,
+      "sampleCount": 39,
+      "deltas": {
+        "successDelta": 0.2292,
+        "nonForcedFallbackDelta": -0.0417,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.2812
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": true
+      }
+    },
+    {
+      "candidateId": "cand-ff3c733b72",
+      "taskClass": "general_ops",
+      "evalScore": 0.72,
+      "sampleCount": 13,
+      "deltas": {
+        "successDelta": 0.0809,
+        "nonForcedFallbackDelta": -0.2302,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.0414
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": true
+      }
+    }
+  ],
+  "rejectedCandidates": [
+    {
+      "candidateId": "cand-ab68747ad4",
+      "taskClass": "general_ops",
+      "evalScore": 0.1887,
+      "sampleCount": 115,
+      "deltas": {
+        "successDelta": 0.0068,
+        "nonForcedFallbackDelta": 0.0923,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.1595
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-93f4e1adde",
+      "taskClass": "drill_probe",
+      "evalScore": 0.0725,
+      "sampleCount": 54,
+      "deltas": {
+        "successDelta": -0.0625,
+        "nonForcedFallbackDelta": 0.0625,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.0
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-ce6fb0104f",
+      "taskClass": "sqlite_ops",
+      "evalScore": -0.3183,
+      "sampleCount": 16,
+      "deltas": {
+        "successDelta": -0.15,
+        "nonForcedFallbackDelta": 0.0333,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.0333
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": false,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-d60cf754a2",
+      "taskClass": "continuity_ops",
+      "evalScore": -2.9764,
+      "sampleCount": 20,
+      "deltas": {
+        "successDelta": -0.5556,
+        "nonForcedFallbackDelta": 0.4444,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.2223
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": false,
+        "evalScore": false,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-c139ff4e00",
+      "taskClass": "general_ops",
+      "evalScore": -4.9531,
+      "sampleCount": 11,
+      "deltas": {
+        "successDelta": -0.6857,
+        "nonForcedFallbackDelta": 0.4524,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.8071
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": false,
+        "evalScore": false,
+        "readyForGate": false
+      }
+    }
+  ],
+  "recommendedCandidateId": "cand-d3c2139bbe",
+  "incumbentRetained": false,
+  "incumbentCandidateId": "cand-e1c9e29c66",
+  "failures": []
+}

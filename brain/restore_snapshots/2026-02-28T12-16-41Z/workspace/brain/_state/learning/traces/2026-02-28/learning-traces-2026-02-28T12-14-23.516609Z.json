@@ -1,0 +1,2955 @@
+{
+  "capturedAt": "2026-02-28T12:14:23.516614Z",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "runDir": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs",
+  "traceCount": 60,
+  "traces": [
+    {
+      "traceId": "trace-2e892f0a66340e",
+      "capturedAt": "2026-02-28T12:14:23.507423Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 76
+      },
+      "timestamp": "2026-02-28T09:50:19.778Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-049d489d38af8b",
+      "capturedAt": "2026-02-28T12:14:23.507519Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 77
+      },
+      "timestamp": "2026-02-28T09:55:27.280Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-5d1289b7aad68c",
+      "capturedAt": "2026-02-28T12:14:23.507617Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 78
+      },
+      "timestamp": "2026-02-28T10:00:32.431Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-47d6a6dd5a63a7",
+      "capturedAt": "2026-02-28T12:14:23.507715Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 79
+      },
+      "timestamp": "2026-02-28T10:04:41.511Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-4c7c548660b05c",
+      "capturedAt": "2026-02-28T12:14:23.507832Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 80
+      },
+      "timestamp": "2026-02-28T10:06:17.679Z",
+      "sessionKey": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain ",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain "
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 5
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.2
+    },
+    {
+      "traceId": "trace-b216b89605fd2b",
+      "capturedAt": "2026-02-28T12:14:23.507931Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 81
+      },
+      "timestamp": "2026-02-28T10:06:32.486Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-6aa00f71278151",
+      "capturedAt": "2026-02-28T12:14:23.508028Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 82
+      },
+      "timestamp": "2026-02-28T10:10:08.129Z",
+      "sessionKey": "agent:main:cron:7ea853eb-9022-4974-b7f8-bf070679d222",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-8136988b73207d",
+      "capturedAt": "2026-02-28T12:14:23.508124Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 83
+      },
+      "timestamp": "2026-02-28T10:10:24.246Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-e5a2bbb2628c3e",
+      "capturedAt": "2026-02-28T12:14:23.508222Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 84
+      },
+      "timestamp": "2026-02-28T10:15:18.633Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-c1c631fabbf1f2",
+      "capturedAt": "2026-02-28T12:14:23.508319Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 85
+      },
+      "timestamp": "2026-02-28T10:17:04.118Z",
+      "sessionKey": "agent:main:cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb",
+      "executionContext": "interactive",
+      "taskClass": "continuity_ops",
+      "promptPreview": "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-364f61673cbaa4",
+      "capturedAt": "2026-02-28T12:14:23.508428Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 86
+      },
+      "timestamp": "2026-02-28T10:20:20.778Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-76aeb409dc975f",
+      "capturedAt": "2026-02-28T12:14:23.508532Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 87
+      },
+      "timestamp": "2026-02-28T10:24:56.136Z",
+      "sessionKey": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain ",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain "
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.31
+    },
+    {
+      "traceId": "trace-d18fa5aac55341",
+      "capturedAt": "2026-02-28T12:14:23.508629Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 88
+      },
+      "timestamp": "2026-02-28T10:25:20.632Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-ca299a477bf15e",
+      "capturedAt": "2026-02-28T12:14:23.508727Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 89
+      },
+      "timestamp": "2026-02-28T10:30:10.112Z",
+      "sessionKey": "agent:main:cron:7ea853eb-9022-4974-b7f8-bf070679d222",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-354a42f4af021d",
+      "capturedAt": "2026-02-28T12:14:23.508823Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 90
+      },
+      "timestamp": "2026-02-28T10:30:26.303Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-126e4eb5272c6b",
+      "capturedAt": "2026-02-28T12:14:23.508920Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 91
+      },
+      "timestamp": "2026-02-28T10:34:42.574Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-786f74013c5877",
+      "capturedAt": "2026-02-28T12:14:23.509018Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 92
+      },
+      "timestamp": "2026-02-28T10:35:22.519Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-7ff51cb7493d54",
+      "capturedAt": "2026-02-28T12:14:23.509116Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 93
+      },
+      "timestamp": "2026-02-28T10:40:36.588Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.31
+    },
+    {
+      "traceId": "trace-c60cd7b52aedce",
+      "capturedAt": "2026-02-28T12:14:23.509223Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 94
+      },
+      "timestamp": "2026-02-28T10:45:01.712Z",
+      "sessionKey": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain ",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain "
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 2
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.27
+    },
+    {
+      "traceId": "trace-07edf61cab8fa7",
+      "capturedAt": "2026-02-28T12:14:23.509320Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 95
+      },
+      "timestamp": "2026-02-28T10:45:19.643Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-076c2b1d1ba3e7",
+      "capturedAt": "2026-02-28T12:14:23.509422Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 96
+      },
+      "timestamp": "2026-02-28T10:47:04.616Z",
+      "sessionKey": "agent:main:cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb",
+      "executionContext": "interactive",
+      "taskClass": "continuity_ops",
+      "promptPreview": "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-2e80847d1fa0cb",
+      "capturedAt": "2026-02-28T12:14:23.509519Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 97
+      },
+      "timestamp": "2026-02-28T10:50:05.165Z",
+      "sessionKey": "agent:main:cron:7ea853eb-9022-4974-b7f8-bf070679d222",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-55a7f8cef9da54",
+      "capturedAt": "2026-02-28T12:14:23.509615Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 98
+      },
+      "timestamp": "2026-02-28T10:50:20.177Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-eb4241eca0878a",
+      "capturedAt": "2026-02-28T12:14:23.509711Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 99
+      },
+      "timestamp": "2026-02-28T10:55:18.495Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-2df3f8cb2b7153",
+      "capturedAt": "2026-02-28T12:14:23.509809Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 100
+      },
+      "timestamp": "2026-02-28T11:00:18.459Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-fa04171c4ee3fc",
+      "capturedAt": "2026-02-28T12:14:23.509905Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 101
+      },
+      "timestamp": "2026-02-28T11:04:40.183Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-84cabca2f6ef24",
+      "capturedAt": "2026-02-28T12:14:23.510004Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 102
+      },
+      "timestamp": "2026-02-28T11:04:55.577Z",
+      "sessionKey": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain ",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain "
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-ad90396ae80cf0",
+      "capturedAt": "2026-02-28T12:14:23.510102Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 103
+      },
+      "timestamp": "2026-02-28T11:05:17.616Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-d08cf415e9a7bd",
+      "capturedAt": "2026-02-28T12:14:23.510197Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 104
+      },
+      "timestamp": "2026-02-28T11:10:04.707Z",
+      "sessionKey": "agent:main:cron:7ea853eb-9022-4974-b7f8-bf070679d222",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-ad65e3154cd81b",
+      "capturedAt": "2026-02-28T12:14:23.510296Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 105
+      },
+      "timestamp": "2026-02-28T11:10:18.169Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-30ccd2d3901929",
+      "capturedAt": "2026-02-28T12:14:23.510441Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 106
+      },
+      "timestamp": "2026-02-28T11:15:19.934Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-2c18df2cc98a4c",
+      "capturedAt": "2026-02-28T12:14:23.510553Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 107
+      },
+      "timestamp": "2026-02-28T11:16:57.260Z",
+      "sessionKey": "agent:main:cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb",
+      "executionContext": "interactive",
+      "taskClass": "continuity_ops",
+      "promptPreview": "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-bfb29af6875d62",
+      "capturedAt": "2026-02-28T12:14:23.510661Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 108
+      },
+      "timestamp": "2026-02-28T11:20:20.219Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-9c2aa2a14fd227",
+      "capturedAt": "2026-02-28T12:14:23.510769Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 109
+      },
+      "timestamp": "2026-02-28T11:24:50.550Z",
+      "sessionKey": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain ",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain "
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-40bba938bba860",
+      "capturedAt": "2026-02-28T12:14:23.510887Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 110
+      },
+      "timestamp": "2026-02-28T11:25:00.903Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +9h 2026-02-28 13:20 GMT+2] It has passed 9 hours since your latest message. Check what was the system doing thus whole 9 hours [message_id: 406]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +9h 2026-02-28 13:20 GMT+2] It has passed 9 hours since your latest message. Check what was the system doing thus whole 9 hours [message_id: 406]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 4
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.2
+    },
+    {
+      "traceId": "trace-c04e5f50274c14",
+      "capturedAt": "2026-02-28T12:14:23.510993Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 111
+      },
+      "timestamp": "2026-02-28T11:25:17.190Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-cd1b1b8a698053",
+      "capturedAt": "2026-02-28T12:14:23.511092Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 112
+      },
+      "timestamp": "2026-02-28T11:30:06.372Z",
+      "sessionKey": "agent:main:cron:7ea853eb-9022-4974-b7f8-bf070679d222",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-61ba8788d3af37",
+      "capturedAt": "2026-02-28T12:14:23.511193Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 113
+      },
+      "timestamp": "2026-02-28T11:30:20.473Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-a3f5906c8fab2b",
+      "capturedAt": "2026-02-28T12:14:23.511305Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 114
+      },
+      "timestamp": "2026-02-28T11:34:01.540Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[Telegram therap id:685428367 +4m 2026-02-28 13:29 GMT+2] \"So overall: system stayed active and busy on cron maintenance loops; the only recurring red item in the 9h window was the",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +4m 2026-02-28 13:29 GMT+2] \"So overall: system stayed active and busy on cron maintenance loops; the only recurring red item in the 9h window was the"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.31
+    },
+    {
+      "traceId": "trace-22ee190ec3afa5",
+      "capturedAt": "2026-02-28T12:14:23.511424Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 115
+      },
+      "timestamp": "2026-02-28T11:34:40.581Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-56e27b6fd6e5c4",
+      "capturedAt": "2026-02-28T12:14:23.511590Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 116
+      },
+      "timestamp": "2026-02-28T11:35:26.574Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-9358a8414638fc",
+      "capturedAt": "2026-02-28T12:14:23.511690Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 117
+      },
+      "timestamp": "2026-02-28T11:40:17.657Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-b7ce0b33f3d4b2",
+      "capturedAt": "2026-02-28T12:14:23.511786Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 118
+      },
+      "timestamp": "2026-02-28T11:44:54.892Z",
+      "sessionKey": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain ",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain "
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-243290cd4e382a",
+      "capturedAt": "2026-02-28T12:14:23.511882Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 119
+      },
+      "timestamp": "2026-02-28T11:45:17.435Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-19dd7d63a6873c",
+      "capturedAt": "2026-02-28T12:14:23.511980Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 120
+      },
+      "timestamp": "2026-02-28T11:47:09.393Z",
+      "sessionKey": "agent:main:cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb",
+      "executionContext": "interactive",
+      "taskClass": "continuity_ops",
+      "promptPreview": "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-6646dd46d714f1",
+      "capturedAt": "2026-02-28T12:14:23.512077Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 121
+      },
+      "timestamp": "2026-02-28T11:50:05.697Z",
+      "sessionKey": "agent:main:cron:7ea853eb-9022-4974-b7f8-bf070679d222",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-5f7b329db898ca",
+      "capturedAt": "2026-02-28T12:14:23.512172Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 122
+      },
+      "timestamp": "2026-02-28T11:50:21.399Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-db0b27bb6d9b35",
+      "capturedAt": "2026-02-28T12:14:23.512274Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 123
+      },
+      "timestamp": "2026-02-28T11:53:44.022Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "gate_check",
+      "promptPreview": "[Telegram therap id:685428367 +13m 2026-02-28 13:47 GMT+2] \"router_shadow_eval coverage gate still fails (coverage 0.0), so done-done remains FAIL for that reason.\" So what about d",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +13m 2026-02-28 13:47 GMT+2] \"router_shadow_eval coverage gate still fails (coverage 0.0), so done-done remains FAIL for that reason.\" So what about d"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.31
+    },
+    {
+      "traceId": "trace-12501ba38a58d2",
+      "capturedAt": "2026-02-28T12:14:23.512377Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 124
+      },
+      "timestamp": "2026-02-28T11:55:28.755Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-e240604da87c99",
+      "capturedAt": "2026-02-28T12:14:23.512473Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 125
+      },
+      "timestamp": "2026-02-28T12:00:19.217Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-8d2c53c28b4cac",
+      "capturedAt": "2026-02-28T12:14:23.512582Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 126
+      },
+      "timestamp": "2026-02-28T12:04:09.738Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "memory_ops",
+      "promptPreview": "Review recent context and existing brain memory. If any durable memories should be stored, write/update scratch nodes under brain/scratch/ and set promote_hint: true on the ones th",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Review recent context and existing brain memory. If any durable memories should be stored, write/update scratch nodes under brain/scratch/ and set promote_hint: true on the ones th"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 3
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.23
+    },
+    {
+      "traceId": "trace-87e06b6443127a",
+      "capturedAt": "2026-02-28T12:14:23.512684Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 127
+      },
+      "timestamp": "2026-02-28T12:05:17.977Z",
+      "sessionKey": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain ",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain "
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.31
+    },
+    {
+      "traceId": "trace-8398f31d2f8bd4",
+      "capturedAt": "2026-02-28T12:14:23.512781Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 128
+      },
+      "timestamp": "2026-02-28T12:05:33.082Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-0c17802e1be9b8",
+      "capturedAt": "2026-02-28T12:14:23.512893Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 129
+      },
+      "timestamp": "2026-02-28T12:06:13.661Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +6m 2026-02-28 14:00 GMT+2] I dont fucking understand. I keep shadow mode and move one WHEN? [message_id: 493]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +6m 2026-02-28 14:00 GMT+2] I dont fucking understand. I keep shadow mode and move one WHEN? [message_id: 493]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 2
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.27
+    },
+    {
+      "traceId": "trace-d66bbdeb7b9a07",
+      "capturedAt": "2026-02-28T12:14:23.512993Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 130
+      },
+      "timestamp": "2026-02-28T12:06:17.461Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-6de9091f40468a",
+      "capturedAt": "2026-02-28T12:14:23.513090Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 131
+      },
+      "timestamp": "2026-02-28T12:10:06.640Z",
+      "sessionKey": "agent:main:cron:7ea853eb-9022-4974-b7f8-bf070679d222",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-ffdbee1a0b1f8f",
+      "capturedAt": "2026-02-28T12:14:23.513196Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 132
+      },
+      "timestamp": "2026-02-28T12:10:12.321Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +2m 2026-02-28 14:08 GMT+2] \"6:05 [ws] closed before connect conn=1529406e-e48f-46ff-9be1-ee9c6d376501 remote=127.0.0.1 fwd=100.69.73.75 origin=https:",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +2m 2026-02-28 14:08 GMT+2] \"6:05 [ws] closed before connect conn=1529406e-e48f-46ff-9be1-ee9c6d376501 remote=127.0.0.1 fwd=100.69.73.75 origin=https:"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 3
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.23
+    },
+    {
+      "traceId": "trace-b5fe9ca3bfda5b",
+      "capturedAt": "2026-02-28T12:14:23.513296Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 133
+      },
+      "timestamp": "2026-02-28T12:10:17.239Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-2d7c4df3cb2cbd",
+      "capturedAt": "2026-02-28T12:14:23.513398Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 134
+      },
+      "timestamp": "2026-02-28T12:10:22.043Z",
+      "sessionKey": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[cron:023cc38b-a509-46eb-af24-81d521aa3913 session-rollup-autosave-fastlane] Autosave conversation rollup for fastlane workspace with no-spam trigger. Steps: 1) Execute exactly: py"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-60ee1df331a2ed",
+      "capturedAt": "2026-02-28T12:14:23.513531Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 135
+      },
+      "timestamp": "2026-02-28T12:10:52.967Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "System: [2026-02-28 14:08:48 GMT+2] Exec failed (glow-cre, code 1) [Telegram therap id:685428367 +2s 2026-02-28 14:10 GMT+2] \"Not now. \u2022 Earliest possible: after a qualifying candi",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "System: [2026-02-28 14:08:48 GMT+2] Exec failed (glow-cre, code 1) [Telegram therap id:685428367 +2s 2026-02-28 14:10 GMT+2] \"Not now. \u2022 Earliest possible: after a qualifying candi"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    }
+  ]
+}

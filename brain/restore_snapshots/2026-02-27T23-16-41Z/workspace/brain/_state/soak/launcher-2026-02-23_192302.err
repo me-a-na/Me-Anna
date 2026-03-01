@@ -1,0 +1,45 @@
+Traceback (most recent call last):
+  File "C:\OpenClaw Brain FastLane\workspace\brain\tools\run_sqlite_soak.py", line 105, in run_agent_turn
+    out, err = proc.communicate(timeout=slice_timeout)
+               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python313\Lib\subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python313\Lib\subprocess.py", line 1642, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['openclaw.cmd', '--profile', 'fastlane', 'agent', '--local', '--session-id', 'soak4h-0001-3729', '--message', 'zalouser index entrypoint wiring. Reply only ok and use no tools.', '--json', '--timeout', '8']' timed out after 0.1 seconds
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\OpenClaw Brain FastLane\workspace\brain\tools\run_sqlite_soak.py", line 154, in run_agent_turn
+    out2, err2 = proc.communicate(timeout=2)
+                 ~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Python313\Lib\subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python313\Lib\subprocess.py", line 1642, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['openclaw.cmd', '--profile', 'fastlane', 'agent', '--local', '--session-id', 'soak4h-0001-3729', '--message', 'zalouser index entrypoint wiring. Reply only ok and use no tools.', '--json', '--timeout', '8']' timed out after 2 seconds
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\OpenClaw Brain FastLane\workspace\brain\tools\run_sqlite_soak.py", line 315, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "C:\OpenClaw Brain FastLane\workspace\brain\tools\run_sqlite_soak.py", line 269, in main
+    turn = run_agent_turn(
+        cmd=cmd,
+        cwd=workspace,
+        process_timeout_seconds=max(1, args.process_timeout_seconds),
+    )
+  File "C:\OpenClaw Brain FastLane\workspace\brain\tools\run_sqlite_soak.py", line 157, in run_agent_turn
+    out2, err2 = proc.communicate(timeout=2)
+                 ~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Python313\Lib\subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python313\Lib\subprocess.py", line 1642, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['openclaw.cmd', '--profile', 'fastlane', 'agent', '--local', '--session-id', 'soak4h-0001-3729', '--message', 'zalouser index entrypoint wiring. Reply only ok and use no tools.', '--json', '--timeout', '8']' timed out after 2 seconds

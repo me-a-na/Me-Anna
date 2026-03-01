@@ -1,0 +1,104 @@
+{
+  "snapshotId": "2026-02-28T01-16-43Z",
+  "createdAt": "2026-02-28T01:16:43.963939Z",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "stateDir": "C:\\Users\\Ceausexu\\.openclaw-fastlane",
+  "includeSecrets": true,
+  "mode": "assistant",
+  "assistantMessagesTotal": 112,
+  "assistantDelta": 9,
+  "copied": {
+    "workspace": [
+      {
+        "path": "MEMORY.md",
+        "files": 1,
+        "bytes": 670
+      },
+      {
+        "path": "memory",
+        "files": 19,
+        "bytes": 60751
+      },
+      {
+        "path": "brain/nodes",
+        "files": 160,
+        "bytes": 172539
+      },
+      {
+        "path": "brain/scratch",
+        "files": 77,
+        "bytes": 107474
+      },
+      {
+        "path": "brain/_state",
+        "files": 2171,
+        "bytes": 131574011
+      },
+      {
+        "path": "TASKLIST.md",
+        "files": 1,
+        "bytes": 13359
+      },
+      {
+        "path": "docs",
+        "files": 15,
+        "bytes": 68544
+      }
+    ],
+    "openclawState": [
+      {
+        "path": "agents",
+        "files": 508,
+        "bytes": 66759887
+      },
+      {
+        "path": "memory",
+        "files": 1,
+        "bytes": 23908352
+      },
+      {
+        "path": "cron",
+        "files": 12,
+        "bytes": 142627
+      },
+      {
+        "path": "telegram",
+        "files": 1,
+        "bytes": 47
+      },
+      {
+        "path": "completions",
+        "files": 4,
+        "bytes": 414897
+      },
+      {
+        "path": "devices",
+        "files": 2,
+        "bytes": 2619
+      },
+      {
+        "path": "identity",
+        "files": 2,
+        "bytes": 732
+      },
+      {
+        "path": "update-check.json",
+        "files": 1,
+        "bytes": 118
+      },
+      {
+        "path": "openclaw.json",
+        "files": 1,
+        "bytes": 4008
+      },
+      {
+        "path": "credentials",
+        "files": 2,
+        "bytes": 94
+      }
+    ],
+    "files": 2978,
+    "bytes": 223230729
+  },
+  "warnings": []
+}

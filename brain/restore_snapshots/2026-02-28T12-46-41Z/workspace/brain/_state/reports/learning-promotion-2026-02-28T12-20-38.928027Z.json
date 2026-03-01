@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-02-28T12:20:38.928027Z",
+  "status": "PASS",
+  "candidateId": "cand-dab99043b4",
+  "activeBefore": "cand-ff3c733b72",
+  "activeAfter": "cand-dab99043b4",
+  "registryPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\registry.json",
+  "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-promotion-2026-02-28T12-20-38.928027Z.json",
+  "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
+  "entry": {
+    "candidateId": "cand-dab99043b4",
+    "version": 18,
+    "status": "active",
+    "promotedAt": "2026-02-28T12:20:38.928027Z",
+    "reason": "manual-router-candidate-selection-fix",
+    "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
+    "rollbackTo": "cand-ff3c733b72"
+  }
+}

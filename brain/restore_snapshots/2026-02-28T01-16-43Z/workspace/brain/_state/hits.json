@@ -1,0 +1,1418 @@
+{
+  "version": 1,
+  "updatedAt": "2026-02-28T01:15:18.111Z",
+  "entries": {
+    "brain/scratch/demo/reinforce.md": {
+      "hits": 3,
+      "firstAccessedAt": "2026-02-05T17:26:51.229Z",
+      "lastAccessedAt": "2026-02-05T20:32:55.690Z",
+      "promotedAt": "2026-02-05T20:32:55.697Z",
+      "promotedTo": "brain/nodes/demo/reinforce.md",
+      "archivedAt": "2026-02-05T20:32:55.697Z",
+      "archivedTo": "brain/archive/scratch/demo/reinforce.md"
+    },
+    "brain/scratch/demo/auto-promote.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-05T20:32:55.690Z",
+      "lastAccessedAt": "2026-02-05T20:34:50.173Z",
+      "promotedAt": "2026-02-05T20:34:50.182Z",
+      "promotedTo": "brain/nodes/demo/auto-promote.md",
+      "archivedAt": "2026-02-05T20:34:50.182Z",
+      "archivedTo": "brain/archive/scratch/demo/auto-promote.md"
+    },
+    "brain/scratch/test.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-06T17:20:30.240Z",
+      "lastAccessedAt": "2026-02-06T17:20:52.031Z",
+      "promotedAt": "2026-02-06T17:20:52.039Z",
+      "promotedTo": "brain/nodes/test.md",
+      "archivedAt": "2026-02-06T17:20:52.039Z",
+      "archivedTo": "brain/archive/scratch/test.md"
+    },
+    "brain/scratch/capture/679201a2e4c5.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-06T19:32:43.774Z",
+      "lastAccessedAt": "2026-02-06T19:58:46.605Z",
+      "promotedAt": "2026-02-06T19:58:46.616Z",
+      "promotedTo": "brain/nodes/capture/679201a2e4c5.md",
+      "archivedAt": "2026-02-06T19:58:46.616Z",
+      "archivedTo": "brain/archive/scratch/capture/679201a2e4c5.md"
+    },
+    "brain/scratch/capture/2944343cf0c8.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-06T19:32:43.774Z",
+      "lastAccessedAt": "2026-02-06T19:32:43.774Z",
+      "promotedAt": "2026-02-06T19:32:43.787Z",
+      "promotedTo": "brain/nodes/capture/2944343cf0c8.md",
+      "archivedAt": "2026-02-06T19:32:43.787Z",
+      "archivedTo": "brain/archive/scratch/capture/2944343cf0c8.md"
+    },
+    "brain/scratch/capture/768eabf57877.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-06T21:32:33.134Z",
+      "lastAccessedAt": "2026-02-06T21:32:33.134Z",
+      "promotedAt": "2026-02-06T21:32:33.148Z",
+      "promotedTo": "brain/nodes/capture/768eabf57877.md",
+      "archivedAt": "2026-02-06T21:32:33.148Z",
+      "archivedTo": "brain/archive/scratch/capture/768eabf57877.md"
+    },
+    "brain/scratch/capture/2026-02-06-graph-expand-policy.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-06T21:43:47.967Z",
+      "lastAccessedAt": "2026-02-06T21:46:13.370Z",
+      "promotedAt": "2026-02-06T21:46:13.380Z",
+      "promotedTo": "brain/nodes/capture/2026-02-06-graph-expand-policy.md",
+      "archivedAt": "2026-02-06T21:46:13.380Z",
+      "archivedTo": "brain/archive/scratch/capture/2026-02-06-graph-expand-policy.md"
+    },
+    "brain/scratch/demo/reinforce-me.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-06T21:43:47.967Z",
+      "lastAccessedAt": "2026-02-06T21:46:13.370Z",
+      "promotedAt": "2026-02-06T21:46:13.392Z",
+      "promotedTo": "brain/nodes/demo/reinforce-me.md",
+      "archivedAt": "2026-02-06T21:46:13.392Z",
+      "archivedTo": "brain/archive/scratch/demo/reinforce-me.md"
+    },
+    "brain/scratch/capture/c4c166eb4c4f.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-06T21:43:47.967Z",
+      "lastAccessedAt": "2026-02-06T21:46:13.370Z",
+      "promotedAt": "2026-02-06T21:46:13.398Z",
+      "promotedTo": "brain/nodes/capture/c4c166eb4c4f.md",
+      "archivedAt": "2026-02-06T21:46:13.398Z",
+      "archivedTo": "brain/archive/scratch/capture/c4c166eb4c4f.md"
+    },
+    "brain/scratch/capture/2026-02-06-openclaw-exec-windows.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-06T21:43:47.967Z",
+      "lastAccessedAt": "2026-02-06T21:46:13.370Z",
+      "promotedAt": "2026-02-06T21:46:13.404Z",
+      "promotedTo": "brain/nodes/capture/2026-02-06-openclaw-exec-windows.md",
+      "archivedAt": "2026-02-06T21:46:13.404Z",
+      "archivedTo": "brain/archive/scratch/capture/2026-02-06-openclaw-exec-windows.md"
+    },
+    "brain/scratch/capture/f3ebc8b46b9c.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-07T00:49:03.502Z",
+      "lastAccessedAt": "2026-02-07T00:54:58.185Z",
+      "promotedAt": "2026-02-07T00:54:58.195Z",
+      "promotedTo": "brain/nodes/capture/f3ebc8b46b9c.md",
+      "archivedAt": "2026-02-07T00:54:58.195Z",
+      "archivedTo": "brain/archive/scratch/capture/f3ebc8b46b9c.md"
+    },
+    "brain/scratch/capture/98d0c2f239bb.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-10T14:55:08.728Z",
+      "lastAccessedAt": "2026-02-10T14:55:08.728Z",
+      "promotedAt": "2026-02-10T14:55:08.736Z",
+      "promotedTo": "brain/nodes/capture/98d0c2f239bb.md",
+      "archivedAt": "2026-02-10T14:55:08.736Z",
+      "archivedTo": "brain/archive/scratch/capture/98d0c2f239bb.md"
+    },
+    "brain/scratch/capture/36004ed3559a.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T14:56:02.652Z",
+      "lastAccessedAt": "2026-02-17T14:56:02.652Z",
+      "promotedAt": "2026-02-17T14:56:02.661Z",
+      "promotedTo": "brain/nodes/capture/36004ed3559a.md",
+      "archivedAt": "2026-02-17T14:56:02.661Z",
+      "archivedTo": "brain/archive/scratch/capture/36004ed3559a.md"
+    },
+    "brain/scratch/capture/6a533620685e.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T16:48:33.859Z",
+      "lastAccessedAt": "2026-02-17T16:48:43.162Z",
+      "promotedAt": "2026-02-17T16:48:43.172Z",
+      "promotedTo": "brain/nodes/capture/6a533620685e.md",
+      "archivedAt": "2026-02-17T16:48:43.172Z",
+      "archivedTo": "brain/archive/scratch/capture/6a533620685e.md"
+    },
+    "brain/scratch/capture/dca5b6e872ce.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T16:56:48.413Z",
+      "lastAccessedAt": "2026-02-17T17:00:46.464Z",
+      "promotedAt": "2026-02-17T17:00:46.545Z",
+      "promotedTo": "brain/nodes/capture/dca5b6e872ce.md",
+      "archivedAt": "2026-02-17T17:00:46.545Z",
+      "archivedTo": "brain/archive/scratch/capture/dca5b6e872ce.md"
+    },
+    "brain/scratch/capture/fddce0a89f23.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T18:22:05.360Z",
+      "lastAccessedAt": "2026-02-17T18:24:12.135Z",
+      "promotedAt": "2026-02-17T18:24:12.145Z",
+      "promotedTo": "brain/nodes/capture/fddce0a89f23.md",
+      "archivedAt": "2026-02-17T18:24:12.145Z",
+      "archivedTo": "brain/archive/scratch/capture/fddce0a89f23.md"
+    },
+    "brain/scratch/capture/da2f4c4b3890.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T18:27:22.557Z",
+      "lastAccessedAt": "2026-02-17T18:27:42.738Z",
+      "promotedAt": "2026-02-17T18:27:42.746Z",
+      "promotedTo": "brain/nodes/capture/da2f4c4b3890.md",
+      "archivedAt": "2026-02-17T18:27:42.746Z",
+      "archivedTo": "brain/archive/scratch/capture/da2f4c4b3890.md"
+    },
+    "brain/scratch/user/preferences/voice-profile.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T18:42:11.821Z",
+      "lastAccessedAt": "2026-02-17T18:43:24.054Z",
+      "promotedAt": "2026-02-17T18:43:24.069Z",
+      "promotedTo": "brain/nodes/user/preferences/voice-profile.md",
+      "archivedAt": "2026-02-17T18:43:24.069Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/voice-profile.md"
+    },
+    "brain/scratch/openclaw/android/talk-hotfix7.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T18:42:11.821Z",
+      "lastAccessedAt": "2026-02-17T18:43:24.054Z",
+      "promotedAt": "2026-02-17T18:43:24.078Z",
+      "promotedTo": "brain/nodes/openclaw/android/talk-hotfix7.md",
+      "archivedAt": "2026-02-17T18:43:24.078Z",
+      "archivedTo": "brain/archive/scratch/openclaw/android/talk-hotfix7.md"
+    },
+    "brain/scratch/openclaw/desktop/whatsapp-apk-send-workflow.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T18:42:11.821Z",
+      "lastAccessedAt": "2026-02-17T18:43:24.054Z",
+      "promotedAt": "2026-02-17T18:43:24.085Z",
+      "promotedTo": "brain/nodes/openclaw/desktop/whatsapp-apk-send-workflow.md",
+      "archivedAt": "2026-02-17T18:43:24.085Z",
+      "archivedTo": "brain/archive/scratch/openclaw/desktop/whatsapp-apk-send-workflow.md"
+    },
+    "brain/scratch/capture/5bff0520391f.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T18:43:24.054Z",
+      "lastAccessedAt": "2026-02-17T18:43:24.054Z",
+      "promotedAt": "2026-02-17T18:43:24.093Z",
+      "promotedTo": "brain/nodes/capture/5bff0520391f.md",
+      "archivedAt": "2026-02-17T18:43:24.093Z",
+      "archivedTo": "brain/archive/scratch/capture/5bff0520391f.md"
+    },
+    "brain/scratch/capture/3e8d2d8ef561.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T21:56:03.227Z",
+      "lastAccessedAt": "2026-02-18T17:49:15.895Z",
+      "promotedAt": "2026-02-18T17:49:15.936Z",
+      "promotedTo": "brain/nodes/capture/3e8d2d8ef561.md",
+      "archivedAt": "2026-02-18T17:49:15.936Z",
+      "archivedTo": "brain/archive/scratch/capture/3e8d2d8ef561.md"
+    },
+    "brain/scratch/user/preferences/desktop-second-monitor-gateway-check.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T21:56:03.227Z",
+      "lastAccessedAt": "2026-02-22T23:45:57.901Z",
+      "promotedAt": "2026-02-22T23:45:57.911Z",
+      "promotedTo": "brain/nodes/user/preferences/desktop-second-monitor-gateway-check.md",
+      "archivedAt": "2026-02-22T23:45:57.911Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/desktop-second-monitor-gateway-check.md"
+    },
+    "brain/scratch/user/preferences/desktop-whatsapp-flow.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T21:56:03.227Z",
+      "lastAccessedAt": "2026-02-18T17:49:15.895Z",
+      "promotedAt": "2026-02-18T17:49:15.931Z",
+      "promotedTo": "brain/nodes/user/preferences/desktop-whatsapp-flow.md",
+      "archivedAt": "2026-02-18T17:49:15.931Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/desktop-whatsapp-flow.md"
+    },
+    "brain/scratch/capture/1d40c8acce7d.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T21:56:03.227Z",
+      "lastAccessedAt": "2026-02-18T17:49:15.895Z",
+      "promotedAt": "2026-02-18T17:49:15.924Z",
+      "promotedTo": "brain/nodes/capture/1d40c8acce7d.md",
+      "archivedAt": "2026-02-18T17:49:15.924Z",
+      "archivedTo": "brain/archive/scratch/capture/1d40c8acce7d.md"
+    },
+    "brain/scratch/user/preferences/screenshot-minimal-resolution.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-17T21:56:03.227Z",
+      "lastAccessedAt": "2026-02-18T17:49:15.895Z",
+      "promotedAt": "2026-02-18T17:49:15.907Z",
+      "promotedTo": "brain/nodes/user/preferences/screenshot-minimal-resolution.md",
+      "archivedAt": "2026-02-18T17:49:15.907Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/screenshot-minimal-resolution.md"
+    },
+    "brain/scratch/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-18T17:49:15.895Z",
+      "lastAccessedAt": "2026-02-22T17:36:56.089Z",
+      "promotedAt": "2026-02-22T17:36:56.108Z",
+      "promotedTo": "brain/nodes/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md",
+      "archivedAt": "2026-02-22T17:36:56.108Z",
+      "archivedTo": "brain/archive/scratch/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md"
+    },
+    "brain/scratch/user/preferences/warn-before-gateway-restart.md": {
+      "hits": 3,
+      "firstAccessedAt": "2026-02-18T17:49:15.895Z",
+      "lastAccessedAt": "2026-02-26T23:03:25.259Z",
+      "promotedAt": "2026-02-26T22:50:26.285Z",
+      "promotedTo": "brain/nodes/user/preferences/warn-before-gateway-restart.md",
+      "archivedAt": "2026-02-26T22:50:26.285Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/warn-before-gateway-restart.md"
+    },
+    "brain/scratch/capture/67d937aa3ba1.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-18T17:49:15.895Z",
+      "lastAccessedAt": "2026-02-19T21:15:05.210Z",
+      "promotedAt": "2026-02-19T21:15:05.231Z",
+      "promotedTo": "brain/nodes/capture/67d937aa3ba1.md",
+      "archivedAt": "2026-02-19T21:15:05.231Z",
+      "archivedTo": "brain/archive/scratch/capture/67d937aa3ba1.md"
+    },
+    "brain/scratch/lessons/2026-02-18-config-restart-warning-and-approval.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-18T17:49:15.895Z",
+      "lastAccessedAt": "2026-02-26T20:14:07.300Z",
+      "promotedAt": "2026-02-26T20:14:07.307Z",
+      "promotedTo": "brain/nodes/lessons/2026-02-18-config-restart-warning-and-approval.md",
+      "archivedAt": "2026-02-26T20:14:07.307Z",
+      "archivedTo": "brain/archive/scratch/lessons/2026-02-18-config-restart-warning-and-approval.md"
+    },
+    "brain/scratch/openclaw/android/talk-hotfix12-transcription-and-cancel.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-18T17:49:15.895Z",
+      "lastAccessedAt": "2026-02-19T21:15:05.210Z",
+      "promotedAt": "2026-02-19T21:15:05.250Z",
+      "promotedTo": "brain/nodes/openclaw/android/talk-hotfix12-transcription-and-cancel.md",
+      "archivedAt": "2026-02-19T21:15:05.250Z",
+      "archivedTo": "brain/archive/scratch/openclaw/android/talk-hotfix12-transcription-and-cancel.md"
+    },
+    "brain/scratch/capture/c1edc04f3afd.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-18T17:49:15.895Z",
+      "lastAccessedAt": "2026-02-18T17:49:15.895Z",
+      "promotedAt": "2026-02-18T17:49:15.943Z",
+      "promotedTo": "brain/nodes/capture/c1edc04f3afd.md",
+      "archivedAt": "2026-02-18T17:49:15.943Z",
+      "archivedTo": "brain/archive/scratch/capture/c1edc04f3afd.md"
+    },
+    "brain/scratch/capture/78b1d116202c.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-19T18:07:45.262Z",
+      "lastAccessedAt": "2026-02-19T18:07:45.262Z",
+      "promotedAt": "2026-02-19T18:07:45.275Z",
+      "promotedTo": "brain/nodes/capture/78b1d116202c.md",
+      "archivedAt": "2026-02-19T18:07:45.276Z",
+      "archivedTo": "brain/archive/scratch/capture/78b1d116202c.md"
+    },
+    "brain/scratch/capture/3e682e1f8e4f.md": {
+      "hits": 5,
+      "firstAccessedAt": "2026-02-19T20:12:52.019Z",
+      "lastAccessedAt": "2026-02-20T11:59:43.132Z",
+      "promotedAt": "2026-02-20T11:59:40.994Z",
+      "promotedTo": "brain/nodes/capture/3e682e1f8e4f.md",
+      "archivedAt": "2026-02-20T11:59:40.994Z",
+      "archivedTo": "brain/archive/scratch/capture/3e682e1f8e4f.md"
+    },
+    "brain/scratch/capture/b446931d9456.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-19T20:12:52.019Z",
+      "lastAccessedAt": "2026-02-20T13:35:18.068Z",
+      "promotedAt": "2026-02-20T13:35:18.107Z",
+      "promotedTo": "brain/nodes/capture/b446931d9456.md",
+      "archivedAt": "2026-02-20T13:35:18.107Z",
+      "archivedTo": "brain/archive/scratch/capture/b446931d9456.md"
+    },
+    "brain/scratch/user/preferences/talk-mode-clean-output-and-live-pings.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-19T20:12:52.019Z",
+      "lastAccessedAt": "2026-02-20T13:35:18.068Z",
+      "promotedAt": "2026-02-20T13:35:18.149Z",
+      "promotedTo": "brain/nodes/user/preferences/talk-mode-clean-output-and-live-pings.md",
+      "archivedAt": "2026-02-20T13:35:18.149Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/talk-mode-clean-output-and-live-pings.md"
+    },
+    "brain/scratch/openclaw/brain/phase7-ingestion-verified-2026-02-19.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-21T23:16:16.194Z",
+      "lastAccessedAt": "2026-02-21T23:16:16.194Z",
+      "promotedAt": "2026-02-21T23:16:16.218Z",
+      "promotedTo": "brain/nodes/openclaw/brain/phase7-ingestion-verified-2026-02-19.md",
+      "archivedAt": "2026-02-21T23:16:16.218Z",
+      "archivedTo": "brain/archive/scratch/openclaw/brain/phase7-ingestion-verified-2026-02-19.md"
+    },
+    "brain/scratch/openclaw/brain/fts5-status-note-2026-02-19.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-21T23:16:16.194Z",
+      "lastAccessedAt": "2026-02-21T23:16:16.194Z",
+      "promotedAt": "2026-02-21T23:16:16.255Z",
+      "promotedTo": "brain/nodes/openclaw/brain/fts5-status-note-2026-02-19.md",
+      "archivedAt": "2026-02-21T23:16:16.255Z",
+      "archivedTo": "brain/archive/scratch/openclaw/brain/fts5-status-note-2026-02-19.md"
+    },
+    "brain/scratch/capture/aaa3d9c03f35.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-24T06:01:39.243Z",
+      "lastAccessedAt": "2026-02-24T06:31:43.814Z",
+      "promotedAt": "2026-02-24T06:31:43.824Z",
+      "promotedTo": "brain/nodes/capture/aaa3d9c03f35.md",
+      "archivedAt": "2026-02-24T06:31:43.824Z",
+      "archivedTo": "brain/archive/scratch/capture/aaa3d9c03f35.md"
+    },
+    "brain/scratch/capture/021bc5a88eec.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T01:01:40.372Z",
+      "lastAccessedAt": "2026-02-26T01:02:25.803Z",
+      "promotedAt": "2026-02-26T01:02:25.812Z",
+      "promotedTo": "brain/nodes/capture/021bc5a88eec.md",
+      "archivedAt": "2026-02-26T01:02:25.812Z",
+      "archivedTo": "brain/archive/scratch/capture/021bc5a88eec.md"
+    },
+    "brain/scratch/capture/73f0a223af9d.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T01:02:25.803Z",
+      "lastAccessedAt": "2026-02-26T20:04:37.606Z",
+      "promotedAt": "2026-02-26T20:04:37.628Z",
+      "promotedTo": "brain/nodes/capture/73f0a223af9d.md",
+      "archivedAt": "2026-02-26T20:04:37.628Z",
+      "archivedTo": "brain/archive/scratch/capture/73f0a223af9d.md"
+    },
+    "brain/scratch/capture/6917533cdaf1.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T01:02:25.803Z",
+      "lastAccessedAt": "2026-02-26T20:04:37.606Z",
+      "promotedAt": "2026-02-26T20:04:37.615Z",
+      "promotedTo": "brain/nodes/capture/6917533cdaf1.md",
+      "archivedAt": "2026-02-26T20:04:37.615Z",
+      "archivedTo": "brain/archive/scratch/capture/6917533cdaf1.md"
+    },
+    "brain/scratch/user/preferences/desktop-verify-each-step.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T20:04:37.606Z",
+      "lastAccessedAt": "2026-02-26T21:06:14.896Z",
+      "promotedAt": "2026-02-26T21:06:14.906Z",
+      "promotedTo": "brain/nodes/user/preferences/desktop-verify-each-step.md",
+      "archivedAt": "2026-02-26T21:06:14.906Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/desktop-verify-each-step.md"
+    },
+    "brain/scratch/openclaw/android/talk-hotfix9-toggle.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T20:47:04.689Z",
+      "lastAccessedAt": "2026-02-26T22:04:30.499Z",
+      "promotedAt": "2026-02-26T22:04:30.522Z",
+      "promotedTo": "brain/nodes/openclaw/android/talk-hotfix9-toggle.md",
+      "archivedAt": "2026-02-26T22:04:30.522Z",
+      "archivedTo": "brain/archive/scratch/openclaw/android/talk-hotfix9-toggle.md"
+    },
+    "brain/scratch/capture/24ac936579f5.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T20:49:00.778Z",
+      "lastAccessedAt": "2026-02-26T22:17:21.897Z",
+      "promotedAt": "2026-02-26T22:17:21.910Z",
+      "promotedTo": "brain/nodes/capture/24ac936579f5.md",
+      "archivedAt": "2026-02-26T22:17:21.910Z",
+      "archivedTo": "brain/archive/scratch/capture/24ac936579f5.md"
+    },
+    "brain/scratch/capture/9e258a625844.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T21:06:14.896Z",
+      "lastAccessedAt": "2026-02-27T00:25:43.506Z",
+      "promotedAt": "2026-02-27T00:25:43.516Z",
+      "promotedTo": "brain/nodes/capture/9e258a625844.md",
+      "archivedAt": "2026-02-27T00:25:43.516Z",
+      "archivedTo": "brain/archive/scratch/capture/9e258a625844.md"
+    },
+    "brain/scratch/capture/b158fc3b626f.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T21:42:57.880Z",
+      "lastAccessedAt": "2026-02-26T22:04:30.499Z",
+      "promotedAt": "2026-02-26T22:04:30.509Z",
+      "promotedTo": "brain/nodes/capture/b158fc3b626f.md",
+      "archivedAt": "2026-02-26T22:04:30.509Z",
+      "archivedTo": "brain/archive/scratch/capture/b158fc3b626f.md"
+    },
+    "brain/scratch/capture/60395d9420dc.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T21:42:57.880Z",
+      "lastAccessedAt": "2026-02-27T00:16:06.655Z",
+      "promotedAt": "2026-02-27T00:16:06.666Z",
+      "promotedTo": "brain/nodes/capture/60395d9420dc.md",
+      "archivedAt": "2026-02-27T00:16:06.666Z",
+      "archivedTo": "brain/archive/scratch/capture/60395d9420dc.md"
+    },
+    "brain/scratch/openclaw/gateway/agent-timeout-6h-after-zero-rejected.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T22:02:04.518Z",
+      "lastAccessedAt": "2026-02-26T22:50:26.273Z",
+      "promotedAt": "2026-02-26T22:50:26.293Z",
+      "promotedTo": "brain/nodes/openclaw/gateway/agent-timeout-6h-after-zero-rejected.md",
+      "archivedAt": "2026-02-26T22:50:26.293Z",
+      "archivedTo": "brain/archive/scratch/openclaw/gateway/agent-timeout-6h-after-zero-rejected.md"
+    },
+    "brain/scratch/openclaw/ops/soak-disabled-and-heartbeat-popup-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T22:30:49.707Z",
+      "lastAccessedAt": "2026-02-26T22:30:49.707Z",
+      "promotedAt": "2026-02-26T22:30:49.720Z",
+      "promotedTo": "brain/nodes/openclaw/ops/soak-disabled-and-heartbeat-popup-2026-02-27.md",
+      "archivedAt": "2026-02-26T22:30:49.720Z",
+      "archivedTo": "brain/archive/scratch/openclaw/ops/soak-disabled-and-heartbeat-popup-2026-02-27.md"
+    },
+    "brain/scratch/capture/dc7f3bf5c0e5.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T22:30:49.707Z",
+      "lastAccessedAt": "2026-02-26T22:30:49.707Z",
+      "promotedAt": "2026-02-26T22:30:49.732Z",
+      "promotedTo": "brain/nodes/capture/dc7f3bf5c0e5.md",
+      "archivedAt": "2026-02-26T22:30:49.732Z",
+      "archivedTo": "brain/archive/scratch/capture/dc7f3bf5c0e5.md"
+    },
+    "brain/scratch/openclaw/gateway/heartbeat-nonintrusive-config-persisted-restart-pending-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T23:03:25.259Z",
+      "lastAccessedAt": "2026-02-26T23:03:25.259Z",
+      "promotedAt": "2026-02-26T23:03:25.268Z",
+      "promotedTo": "brain/nodes/openclaw/gateway/heartbeat-nonintrusive-config-persisted-restart-pending-2026-02-27.md",
+      "archivedAt": "2026-02-26T23:03:25.268Z",
+      "archivedTo": "brain/archive/scratch/openclaw/gateway/heartbeat-nonintrusive-config-persisted-restart-pending-2026-02-27.md"
+    },
+    "brain/scratch/capture/3edc5f71d360.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T23:19:03.962Z",
+      "lastAccessedAt": "2026-02-26T23:19:03.962Z",
+      "promotedAt": "2026-02-26T23:19:03.976Z",
+      "promotedTo": "brain/nodes/capture/3edc5f71d360.md",
+      "archivedAt": "2026-02-26T23:19:03.976Z",
+      "archivedTo": "brain/archive/scratch/capture/3edc5f71d360.md"
+    },
+    "brain/scratch/capture/f59ea5b7fac5.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-26T23:23:39.585Z",
+      "lastAccessedAt": "2026-02-27T01:08:52.304Z",
+      "promotedAt": "2026-02-27T01:08:52.314Z",
+      "promotedTo": "brain/nodes/capture/f59ea5b7fac5.md",
+      "archivedAt": "2026-02-27T01:08:52.314Z",
+      "archivedTo": "brain/archive/scratch/capture/f59ea5b7fac5.md"
+    },
+    "brain/scratch/capture/035bc1bb8d21.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T00:16:06.655Z",
+      "lastAccessedAt": "2026-02-27T00:25:43.506Z",
+      "promotedAt": "2026-02-27T00:25:43.531Z",
+      "promotedTo": "brain/nodes/capture/035bc1bb8d21.md",
+      "archivedAt": "2026-02-27T00:25:43.531Z",
+      "archivedTo": "brain/archive/scratch/capture/035bc1bb8d21.md"
+    },
+    "brain/scratch/openclaw/body/internal-voice-tick-adaptive-cadence-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T00:16:06.655Z",
+      "lastAccessedAt": "2026-02-27T00:16:06.655Z",
+      "promotedAt": "2026-02-27T00:16:06.687Z",
+      "promotedTo": "brain/nodes/openclaw/body/internal-voice-tick-adaptive-cadence-2026-02-27.md",
+      "archivedAt": "2026-02-27T00:16:06.687Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/internal-voice-tick-adaptive-cadence-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/mutation-proof-verifier-gate-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T00:25:43.506Z",
+      "lastAccessedAt": "2026-02-27T00:25:43.506Z",
+      "promotedAt": "2026-02-27T00:25:43.539Z",
+      "promotedTo": "brain/nodes/openclaw/body/mutation-proof-verifier-gate-2026-02-27.md",
+      "archivedAt": "2026-02-27T00:25:43.539Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/mutation-proof-verifier-gate-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/lifecycle-pipeline-drill-coverage-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T00:32:55.511Z",
+      "lastAccessedAt": "2026-02-27T00:32:55.511Z",
+      "promotedAt": "2026-02-27T00:32:55.525Z",
+      "promotedTo": "brain/nodes/openclaw/body/lifecycle-pipeline-drill-coverage-2026-02-27.md",
+      "archivedAt": "2026-02-27T00:32:55.525Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/lifecycle-pipeline-drill-coverage-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/always-alive-reseed-internal-voice-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T00:32:55.511Z",
+      "lastAccessedAt": "2026-02-27T00:32:55.511Z",
+      "promotedAt": "2026-02-27T00:32:55.535Z",
+      "promotedTo": "brain/nodes/openclaw/body/always-alive-reseed-internal-voice-2026-02-27.md",
+      "archivedAt": "2026-02-27T00:32:55.535Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/always-alive-reseed-internal-voice-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/config/body-connect-profile-direct-edit-2026-02-27.md": {
+      "hits": 3,
+      "firstAccessedAt": "2026-02-27T00:56:01.146Z",
+      "lastAccessedAt": "2026-02-27T01:08:52.304Z",
+      "promotedAt": "2026-02-27T00:56:01.160Z",
+      "promotedTo": "brain/nodes/openclaw/config/body-connect-profile-direct-edit-2026-02-27.md",
+      "archivedAt": "2026-02-27T00:56:01.160Z",
+      "archivedTo": "brain/archive/scratch/openclaw/config/body-connect-profile-direct-edit-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/plan-update-verifier-guard-2026-02-27.md": {
+      "hits": 3,
+      "firstAccessedAt": "2026-02-27T00:56:01.146Z",
+      "lastAccessedAt": "2026-02-27T01:08:52.304Z",
+      "promotedAt": "2026-02-27T00:56:01.175Z",
+      "promotedTo": "brain/nodes/openclaw/body/plan-update-verifier-guard-2026-02-27.md",
+      "archivedAt": "2026-02-27T00:56:01.175Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/plan-update-verifier-guard-2026-02-27.md"
+    },
+    "brain/scratch/user/preferences/prefer-direct-config-file-edits-over-knobs.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T01:08:52.304Z",
+      "lastAccessedAt": "2026-02-27T01:08:52.304Z",
+      "promotedAt": "2026-02-27T01:08:52.331Z",
+      "promotedTo": "brain/nodes/user/preferences/prefer-direct-config-file-edits-over-knobs.md",
+      "archivedAt": "2026-02-27T01:08:52.331Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/prefer-direct-config-file-edits-over-knobs.md"
+    },
+    "brain/scratch/openclaw/body/animation-closeout-status-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T01:08:52.304Z",
+      "lastAccessedAt": "2026-02-27T01:08:52.304Z",
+      "promotedAt": "2026-02-27T01:08:52.354Z",
+      "promotedTo": "brain/nodes/openclaw/body/animation-closeout-status-2026-02-27.md",
+      "archivedAt": "2026-02-27T01:08:52.354Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/animation-closeout-status-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/always-alive-repeated-cycle-drill-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T01:19:06.549Z",
+      "lastAccessedAt": "2026-02-27T01:19:06.549Z",
+      "promotedAt": "2026-02-27T01:19:06.565Z",
+      "promotedTo": "brain/nodes/openclaw/body/always-alive-repeated-cycle-drill-2026-02-27.md",
+      "archivedAt": "2026-02-27T01:19:06.565Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/always-alive-repeated-cycle-drill-2026-02-27.md"
+    },
+    "brain/scratch/user/preferences/prefer-local-logs-no-internet-telemetry.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T01:19:06.549Z",
+      "lastAccessedAt": "2026-02-27T01:19:06.549Z",
+      "promotedAt": "2026-02-27T01:19:06.578Z",
+      "promotedTo": "brain/nodes/user/preferences/prefer-local-logs-no-internet-telemetry.md",
+      "archivedAt": "2026-02-27T01:19:06.578Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/prefer-local-logs-no-internet-telemetry.md"
+    },
+    "brain/scratch/openclaw/body/final-soak-balanced-window-started-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T01:35:03.988Z",
+      "lastAccessedAt": "2026-02-27T01:35:03.988Z",
+      "promotedAt": "2026-02-27T01:35:04.006Z",
+      "promotedTo": "brain/nodes/openclaw/body/final-soak-balanced-window-started-2026-02-27.md",
+      "archivedAt": "2026-02-27T01:35:04.006Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/final-soak-balanced-window-started-2026-02-27.md"
+    },
+    "brain/scratch/user/preferences/interpret-gateway-and-body-timestamps-as-utc-plus2-local.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T01:39:07.093Z",
+      "lastAccessedAt": "2026-02-27T01:39:07.093Z",
+      "promotedAt": "2026-02-27T01:39:07.106Z",
+      "promotedTo": "brain/nodes/user/preferences/interpret-gateway-and-body-timestamps-as-utc-plus2-local.md",
+      "archivedAt": "2026-02-27T01:39:07.106Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/interpret-gateway-and-body-timestamps-as-utc-plus2-local.md"
+    },
+    "brain/scratch/capture/11352790ee01.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T01:39:07.093Z",
+      "lastAccessedAt": "2026-02-27T01:39:07.093Z",
+      "promotedAt": "2026-02-27T01:39:07.119Z",
+      "promotedTo": "brain/nodes/capture/11352790ee01.md",
+      "archivedAt": "2026-02-27T01:39:07.119Z",
+      "archivedTo": "brain/archive/scratch/capture/11352790ee01.md"
+    },
+    "brain/scratch/openclaw/config/timezone-local-display-fix-2026-02-27.md": {
+      "hits": 3,
+      "firstAccessedAt": "2026-02-27T01:46:54.714Z",
+      "lastAccessedAt": "2026-02-27T01:51:39.262Z",
+      "promotedAt": "2026-02-27T01:46:54.730Z",
+      "promotedTo": "brain/nodes/openclaw/config/timezone-local-display-fix-2026-02-27.md",
+      "archivedAt": "2026-02-27T01:46:54.730Z",
+      "archivedTo": "brain/archive/scratch/openclaw/config/timezone-local-display-fix-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/config/timezone-fix-runtime-restart-status-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T01:51:39.262Z",
+      "lastAccessedAt": "2026-02-27T01:51:39.262Z",
+      "promotedAt": "2026-02-27T01:51:39.272Z",
+      "promotedTo": "brain/nodes/openclaw/config/timezone-fix-runtime-restart-status-2026-02-27.md",
+      "archivedAt": "2026-02-27T01:51:39.272Z",
+      "archivedTo": "brain/archive/scratch/openclaw/config/timezone-fix-runtime-restart-status-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/body-output-local-companion-timestamps-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T02:01:35.843Z",
+      "lastAccessedAt": "2026-02-27T02:01:35.843Z",
+      "promotedAt": "2026-02-27T02:01:35.855Z",
+      "promotedTo": "brain/nodes/openclaw/body/body-output-local-companion-timestamps-2026-02-27.md",
+      "archivedAt": "2026-02-27T02:01:35.855Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/body-output-local-companion-timestamps-2026-02-27.md"
+    },
+    "brain/scratch/capture/6759bb2c5a9a.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T02:41:15.818Z",
+      "lastAccessedAt": "2026-02-27T02:50:10.949Z",
+      "promotedAt": "2026-02-27T02:50:10.961Z",
+      "promotedTo": "brain/nodes/capture/6759bb2c5a9a.md",
+      "archivedAt": "2026-02-27T02:50:10.961Z",
+      "archivedTo": "brain/archive/scratch/capture/6759bb2c5a9a.md"
+    },
+    "brain/scratch/user/goals/body-self-evolution-primary-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T02:50:10.949Z",
+      "lastAccessedAt": "2026-02-27T02:50:10.949Z",
+      "promotedAt": "2026-02-27T02:50:10.967Z",
+      "promotedTo": "brain/nodes/user/goals/body-self-evolution-primary-2026-02-27.md",
+      "archivedAt": "2026-02-27T02:50:10.967Z",
+      "archivedTo": "brain/archive/scratch/user/goals/body-self-evolution-primary-2026-02-27.md"
+    },
+    "brain/scratch/capture/9afd2c3cd4ce.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T02:50:10.949Z",
+      "lastAccessedAt": "2026-02-27T02:50:10.949Z",
+      "promotedAt": "2026-02-27T02:50:10.975Z",
+      "promotedTo": "brain/nodes/capture/9afd2c3cd4ce.md",
+      "archivedAt": "2026-02-27T02:50:10.975Z",
+      "archivedTo": "brain/archive/scratch/capture/9afd2c3cd4ce.md"
+    },
+    "brain/scratch/capture/1daab9d89334.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T02:52:13.279Z",
+      "lastAccessedAt": "2026-02-27T02:52:13.279Z",
+      "promotedAt": "2026-02-27T02:52:13.291Z",
+      "promotedTo": "brain/nodes/capture/1daab9d89334.md",
+      "archivedAt": "2026-02-27T02:52:13.291Z",
+      "archivedTo": "brain/archive/scratch/capture/1daab9d89334.md"
+    },
+    "brain/scratch/user/goals/phase-a-continue-after-fast-pass-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T02:59:13.014Z",
+      "lastAccessedAt": "2026-02-27T02:59:13.014Z",
+      "promotedAt": "2026-02-27T02:59:13.024Z",
+      "promotedTo": "brain/nodes/user/goals/phase-a-continue-after-fast-pass-2026-02-27.md",
+      "archivedAt": "2026-02-27T02:59:13.024Z",
+      "archivedTo": "brain/archive/scratch/user/goals/phase-a-continue-after-fast-pass-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/closeout-supervisor-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T03:08:04.313Z",
+      "lastAccessedAt": "2026-02-27T03:11:27.967Z",
+      "promotedAt": "2026-02-27T03:11:27.983Z",
+      "promotedTo": "brain/nodes/openclaw/body/closeout-supervisor-2026-02-27.md",
+      "archivedAt": "2026-02-27T03:11:27.983Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/closeout-supervisor-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/phase-a-awareness-slices-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T03:24:18.246Z",
+      "lastAccessedAt": "2026-02-27T03:27:46.486Z",
+      "promotedAt": "2026-02-27T03:27:46.497Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-a-awareness-slices-2026-02-27.md",
+      "archivedAt": "2026-02-27T03:27:46.497Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-a-awareness-slices-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/closeout-post-soak-strict-gates-2026-02-27.md": {
+      "hits": 3,
+      "firstAccessedAt": "2026-02-27T03:24:18.246Z",
+      "lastAccessedAt": "2026-02-27T15:47:28.801Z",
+      "promotedAt": "2026-02-27T07:31:41.143Z",
+      "promotedTo": "brain/nodes/openclaw/body/closeout-post-soak-strict-gates-2026-02-27.md",
+      "archivedAt": "2026-02-27T07:31:41.143Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/closeout-post-soak-strict-gates-2026-02-27.md"
+    },
+    "brain/scratch/capture/f77b6d480070.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T03:24:18.246Z",
+      "lastAccessedAt": "2026-02-27T06:02:49.915Z",
+      "promotedAt": "2026-02-27T06:02:49.929Z",
+      "promotedTo": "brain/nodes/capture/f77b6d480070.md",
+      "archivedAt": "2026-02-27T06:02:49.929Z",
+      "archivedTo": "brain/archive/scratch/capture/f77b6d480070.md"
+    },
+    "brain/scratch/openclaw/body/phase-a-slice-1-latency-telemetry-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T03:24:18.246Z",
+      "lastAccessedAt": "2026-02-27T03:27:46.486Z",
+      "promotedAt": "2026-02-27T03:27:46.556Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-a-slice-1-latency-telemetry-2026-02-27.md",
+      "archivedAt": "2026-02-27T03:27:46.556Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-a-slice-1-latency-telemetry-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/phase-a-slice-3-rolling-sensing-coverage-counters-2026-02-27.md": {
+      "hits": 1,
+      "firstAccessedAt": "2026-02-27T03:27:46.486Z",
+      "lastAccessedAt": "2026-02-27T03:27:46.486Z"
+    },
+    "brain/scratch/openclaw/body/phase-a-slice-2-cadence-floor-guard-2026-02-27.md": {
+      "hits": 1,
+      "firstAccessedAt": "2026-02-27T03:27:46.486Z",
+      "lastAccessedAt": "2026-02-27T03:27:46.486Z"
+    },
+    "brain/scratch/openclaw/body/phase-a-complete-phase-b-slice1-status-2026-02-27.md": {
+      "hits": 3,
+      "firstAccessedAt": "2026-02-27T05:58:36.138Z",
+      "lastAccessedAt": "2026-02-27T06:27:14.122Z",
+      "promotedAt": "2026-02-27T05:58:36.146Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-a-complete-phase-b-slice1-status-2026-02-27.md",
+      "archivedAt": "2026-02-27T05:58:36.146Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-a-complete-phase-b-slice1-status-2026-02-27.md"
+    },
+    "brain/scratch/user/preferences/api-budget-halt-and-resume-autonomy-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T05:58:36.138Z",
+      "lastAccessedAt": "2026-02-27T05:58:36.138Z",
+      "promotedAt": "2026-02-27T05:58:36.169Z",
+      "promotedTo": "brain/nodes/user/preferences/api-budget-halt-and-resume-autonomy-2026-02-27.md",
+      "archivedAt": "2026-02-27T05:58:36.169Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/api-budget-halt-and-resume-autonomy-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/ops/session-label-resolution-stale-after-end-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T05:58:36.138Z",
+      "lastAccessedAt": "2026-02-27T05:58:36.138Z",
+      "promotedAt": "2026-02-27T05:58:36.199Z",
+      "promotedTo": "brain/nodes/openclaw/ops/session-label-resolution-stale-after-end-2026-02-27.md",
+      "archivedAt": "2026-02-27T05:58:36.199Z",
+      "archivedTo": "brain/archive/scratch/openclaw/ops/session-label-resolution-stale-after-end-2026-02-27.md"
+    },
+    "brain/scratch/capture/ddb3b1370f60.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T06:22:21.051Z",
+      "lastAccessedAt": "2026-02-27T14:31:51.537Z",
+      "promotedAt": "2026-02-27T14:31:51.579Z",
+      "promotedTo": "brain/nodes/capture/ddb3b1370f60.md",
+      "archivedAt": "2026-02-27T14:31:51.579Z",
+      "archivedTo": "brain/archive/scratch/capture/ddb3b1370f60.md"
+    },
+    "brain/scratch/openclaw/body/phase-b-sensing-fusion-slice-2-api-budget-autopause-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T06:22:21.051Z",
+      "lastAccessedAt": "2026-02-27T06:27:14.122Z",
+      "promotedAt": "2026-02-27T06:27:14.129Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-b-sensing-fusion-slice-2-api-budget-autopause-2026-02-27.md",
+      "archivedAt": "2026-02-27T06:27:14.129Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-b-sensing-fusion-slice-2-api-budget-autopause-2026-02-27.md"
+    },
+    "brain/scratch/capture/d5a448763ea5.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T06:22:21.051Z",
+      "lastAccessedAt": "2026-02-27T06:22:21.051Z",
+      "promotedAt": "2026-02-27T06:22:21.064Z",
+      "promotedTo": "brain/nodes/capture/d5a448763ea5.md",
+      "archivedAt": "2026-02-27T06:22:21.064Z",
+      "archivedTo": "brain/archive/scratch/capture/d5a448763ea5.md"
+    },
+    "brain/scratch/capture/42e9fdc712d7.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T06:26:49.493Z",
+      "lastAccessedAt": "2026-02-27T06:26:49.493Z",
+      "promotedAt": "2026-02-27T06:26:49.502Z",
+      "promotedTo": "brain/nodes/capture/42e9fdc712d7.md",
+      "archivedAt": "2026-02-27T06:26:49.502Z",
+      "archivedTo": "brain/archive/scratch/capture/42e9fdc712d7.md"
+    },
+    "brain/scratch/openclaw/body/phase-b-sensing-fusion-slice-1-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T06:27:14.122Z",
+      "lastAccessedAt": "2026-02-27T14:31:51.537Z",
+      "promotedAt": "2026-02-27T14:31:51.565Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-b-sensing-fusion-slice-1-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:31:51.565Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-b-sensing-fusion-slice-1-2026-02-27.md"
+    },
+    "brain/scratch/user/preferences/restart-needed-follow-through-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T06:32:19.089Z",
+      "lastAccessedAt": "2026-02-27T06:32:19.089Z",
+      "promotedAt": "2026-02-27T06:32:19.100Z",
+      "promotedTo": "brain/nodes/user/preferences/restart-needed-follow-through-2026-02-27.md",
+      "archivedAt": "2026-02-27T06:32:19.100Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/restart-needed-follow-through-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/phase-b-sensing-fusion-slice-3-coverage-imbalance-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T06:34:07.566Z",
+      "lastAccessedAt": "2026-02-27T06:57:42.662Z",
+      "promotedAt": "2026-02-27T06:57:42.683Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-b-sensing-fusion-slice-3-coverage-imbalance-2026-02-27.md",
+      "archivedAt": "2026-02-27T06:57:42.683Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-b-sensing-fusion-slice-3-coverage-imbalance-2026-02-27.md"
+    },
+    "brain/scratch/capture/066dc4f59cc9.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T06:34:52.507Z",
+      "lastAccessedAt": "2026-02-27T06:34:52.507Z",
+      "promotedAt": "2026-02-27T06:34:52.534Z",
+      "promotedTo": "brain/nodes/capture/066dc4f59cc9.md",
+      "archivedAt": "2026-02-27T06:34:52.534Z",
+      "archivedTo": "brain/archive/scratch/capture/066dc4f59cc9.md"
+    },
+    "brain/scratch/openclaw/body/phase-b-slice-4-non-novel-backoff-remediation-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T06:36:34.207Z",
+      "lastAccessedAt": "2026-02-27T06:36:34.207Z",
+      "promotedAt": "2026-02-27T06:36:34.220Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-b-slice-4-non-novel-backoff-remediation-2026-02-27.md",
+      "archivedAt": "2026-02-27T06:36:34.220Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-b-slice-4-non-novel-backoff-remediation-2026-02-27.md"
+    },
+    "brain/scratch/capture/0b408798cb42.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T06:36:38.498Z",
+      "lastAccessedAt": "2026-02-27T06:36:38.498Z",
+      "promotedAt": "2026-02-27T06:36:38.517Z",
+      "promotedTo": "brain/nodes/capture/0b408798cb42.md",
+      "archivedAt": "2026-02-27T06:36:38.517Z",
+      "archivedTo": "brain/archive/scratch/capture/0b408798cb42.md"
+    },
+    "brain/scratch/capture/c3a496369008.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T07:04:12.933Z",
+      "lastAccessedAt": "2026-02-27T08:28:02.924Z",
+      "promotedAt": "2026-02-27T08:28:02.949Z",
+      "promotedTo": "brain/nodes/capture/c3a496369008.md",
+      "archivedAt": "2026-02-27T08:28:02.949Z",
+      "archivedTo": "brain/archive/scratch/capture/c3a496369008.md"
+    },
+    "brain/scratch/openclaw/post-v1-expansion-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T07:28:03.664Z",
+      "lastAccessedAt": "2026-02-27T07:29:25.053Z",
+      "promotedAt": "2026-02-27T07:29:25.060Z",
+      "promotedTo": "brain/nodes/openclaw/post-v1-expansion-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T07:29:25.060Z",
+      "archivedTo": "brain/archive/scratch/openclaw/post-v1-expansion-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/phase-b-sensing-fusion-slice-4-idle-wake-hint-alignment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T07:50:37.873Z",
+      "lastAccessedAt": "2026-02-27T15:47:28.801Z",
+      "promotedAt": "2026-02-27T15:47:28.823Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-b-sensing-fusion-slice-4-idle-wake-hint-alignment-2026-02-27.md",
+      "archivedAt": "2026-02-27T15:47:28.823Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-b-sensing-fusion-slice-4-idle-wake-hint-alignment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/post-v1-expansion-c1-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T08:28:02.924Z",
+      "lastAccessedAt": "2026-02-27T11:45:49.966Z",
+      "promotedAt": "2026-02-27T11:45:49.971Z",
+      "promotedTo": "brain/nodes/openclaw/post-v1-expansion-c1-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T11:45:49.971Z",
+      "archivedTo": "brain/archive/scratch/openclaw/post-v1-expansion-c1-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/council/c2-transport-dry-run-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T08:28:02.924Z",
+      "lastAccessedAt": "2026-02-27T10:26:29.532Z",
+      "promotedAt": "2026-02-27T10:26:29.554Z",
+      "promotedTo": "brain/nodes/openclaw/council/c2-transport-dry-run-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T10:26:29.554Z",
+      "archivedTo": "brain/archive/scratch/openclaw/council/c2-transport-dry-run-increment-2026-02-27.md"
+    },
+    "brain/scratch/capture/bf7ea402875f.md": {
+      "hits": 4,
+      "firstAccessedAt": "2026-02-27T10:26:29.532Z",
+      "lastAccessedAt": "2026-02-27T11:26:12.521Z",
+      "promotedAt": "2026-02-27T10:45:49.883Z",
+      "promotedTo": "brain/nodes/capture/bf7ea402875f.md",
+      "archivedAt": "2026-02-27T10:45:49.883Z",
+      "archivedTo": "brain/archive/scratch/capture/bf7ea402875f.md"
+    },
+    "brain/scratch/capture/7efdcc09d98e.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T11:26:12.521Z",
+      "lastAccessedAt": "2026-02-27T12:05:29.556Z",
+      "promotedAt": "2026-02-27T12:05:29.563Z",
+      "promotedTo": "brain/nodes/capture/7efdcc09d98e.md",
+      "archivedAt": "2026-02-27T12:05:29.563Z",
+      "archivedTo": "brain/archive/scratch/capture/7efdcc09d98e.md"
+    },
+    "brain/scratch/council/transcripts/jarvis/c2-valid-001.json": {
+      "hits": 1,
+      "firstAccessedAt": "2026-02-27T11:26:12.521Z",
+      "lastAccessedAt": "2026-02-27T11:26:12.521Z"
+    },
+    "brain/scratch/openclaw/council/c2-roundtrip-harness-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T11:45:49.966Z",
+      "lastAccessedAt": "2026-02-27T15:24:07.285Z",
+      "promotedAt": "2026-02-27T15:24:07.291Z",
+      "promotedTo": "brain/nodes/openclaw/council/c2-roundtrip-harness-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T15:24:07.291Z",
+      "archivedTo": "brain/archive/scratch/openclaw/council/c2-roundtrip-harness-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/council/c3-controlled-exchange-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T11:45:49.966Z",
+      "lastAccessedAt": "2026-02-27T12:26:50.703Z",
+      "promotedAt": "2026-02-27T12:26:50.713Z",
+      "promotedTo": "brain/nodes/openclaw/council/c3-controlled-exchange-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T12:26:50.713Z",
+      "archivedTo": "brain/archive/scratch/openclaw/council/c3-controlled-exchange-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/council/c3-preflight-validation-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T11:45:49.966Z",
+      "lastAccessedAt": "2026-02-27T12:05:29.556Z",
+      "promotedAt": "2026-02-27T12:05:29.608Z",
+      "promotedTo": "brain/nodes/openclaw/council/c3-preflight-validation-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T12:05:29.609Z",
+      "archivedTo": "brain/archive/scratch/openclaw/council/c3-preflight-validation-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/council/c3-validation-preflight-roundtrip-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T11:45:49.966Z",
+      "lastAccessedAt": "2026-02-27T14:48:14.155Z",
+      "promotedAt": "2026-02-27T14:48:14.162Z",
+      "promotedTo": "brain/nodes/openclaw/council/c3-validation-preflight-roundtrip-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:48:14.162Z",
+      "archivedTo": "brain/archive/scratch/openclaw/council/c3-validation-preflight-roundtrip-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/council-layer-c2-contract-guard-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T11:45:49.966Z",
+      "lastAccessedAt": "2026-02-27T12:46:26.613Z",
+      "promotedAt": "2026-02-27T12:46:26.619Z",
+      "promotedTo": "brain/nodes/openclaw/council-layer-c2-contract-guard-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T12:46:26.619Z",
+      "archivedTo": "brain/archive/scratch/openclaw/council-layer-c2-contract-guard-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/council/c3-rollback-drill-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T12:05:29.556Z",
+      "lastAccessedAt": "2026-02-27T12:26:50.703Z",
+      "promotedAt": "2026-02-27T12:26:50.725Z",
+      "promotedTo": "brain/nodes/openclaw/council/c3-rollback-drill-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T12:26:50.725Z",
+      "archivedTo": "brain/archive/scratch/openclaw/council/c3-rollback-drill-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/council": {
+      "hits": 1,
+      "firstAccessedAt": "2026-02-27T12:05:29.556Z",
+      "lastAccessedAt": "2026-02-27T12:05:29.556Z"
+    },
+    "brain/scratch/openclaw/body/phase-b-slice-5-adaptive-wake-latency-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T12:56:41.990Z",
+      "lastAccessedAt": "2026-02-27T14:31:51.537Z",
+      "promotedAt": "2026-02-27T14:31:51.572Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-b-slice-5-adaptive-wake-latency-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:31:51.572Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-b-slice-5-adaptive-wake-latency-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/phase-b-slice-6-wake-hint-coverage-skew-2026-02-27.md": {
+      "hits": 1,
+      "firstAccessedAt": "2026-02-27T12:56:41.990Z",
+      "lastAccessedAt": "2026-02-27T12:56:41.990Z"
+    },
+    "brain/scratch/capture/e4431fb35e76.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T13:36:21.504Z",
+      "lastAccessedAt": "2026-02-27T13:36:21.504Z",
+      "promotedAt": "2026-02-27T13:36:21.515Z",
+      "promotedTo": "brain/nodes/capture/e4431fb35e76.md",
+      "archivedAt": "2026-02-27T13:36:21.515Z",
+      "archivedTo": "brain/archive/scratch/capture/e4431fb35e76.md"
+    },
+    "brain/scratch/openclaw/body/phase-b-slice-9-fusion-quality-hardening-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:12:51.332Z",
+      "lastAccessedAt": "2026-02-27T14:36:19.455Z",
+      "promotedAt": "2026-02-27T14:36:19.475Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-b-slice-9-fusion-quality-hardening-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:36:19.475Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-b-slice-9-fusion-quality-hardening-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/council/c3-closeout-evidence-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:13:26.500Z",
+      "lastAccessedAt": "2026-02-27T15:47:28.801Z",
+      "promotedAt": "2026-02-27T15:47:28.807Z",
+      "promotedTo": "brain/nodes/openclaw/council/c3-closeout-evidence-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T15:47:28.807Z",
+      "archivedTo": "brain/archive/scratch/openclaw/council/c3-closeout-evidence-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/b10-stability-window-kickoff-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:25:10.638Z",
+      "lastAccessedAt": "2026-02-27T14:31:51.537Z",
+      "promotedAt": "2026-02-27T14:31:51.544Z",
+      "promotedTo": "brain/nodes/openclaw/body/b10-stability-window-kickoff-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:31:51.544Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/b10-stability-window-kickoff-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/b7-surface-starvation-mitigation-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:25:10.638Z",
+      "lastAccessedAt": "2026-02-27T14:31:51.537Z",
+      "promotedAt": "2026-02-27T14:31:51.557Z",
+      "promotedTo": "brain/nodes/openclaw/body/b7-surface-starvation-mitigation-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:31:51.557Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/b7-surface-starvation-mitigation-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/phase-b-b10-stability-verification-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:31:51.537Z",
+      "lastAccessedAt": "2026-02-27T14:36:19.455Z",
+      "promotedAt": "2026-02-27T14:36:19.462Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-b-b10-stability-verification-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:36:19.462Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-b-b10-stability-verification-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/phase-b-slice-8-latency-budget-governor-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:31:51.537Z",
+      "lastAccessedAt": "2026-02-27T20:31:56.715Z",
+      "promotedAt": "2026-02-27T20:31:56.727Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-b-slice-8-latency-budget-governor-2026-02-27.md",
+      "archivedAt": "2026-02-27T20:31:56.727Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-b-slice-8-latency-budget-governor-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/mcp/mcp-scope-design-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:36:19.455Z",
+      "lastAccessedAt": "2026-02-27T15:55:15.350Z",
+      "promotedAt": "2026-02-27T15:55:15.356Z",
+      "promotedTo": "brain/nodes/openclaw/mcp/mcp-scope-design-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T15:55:15.356Z",
+      "archivedTo": "brain/archive/scratch/openclaw/mcp/mcp-scope-design-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/b11-closeout-comparison-now-vs-improved-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:48:14.155Z",
+      "lastAccessedAt": "2026-02-27T14:50:28.475Z",
+      "promotedAt": "2026-02-27T14:50:28.485Z",
+      "promotedTo": "brain/nodes/openclaw/body/b11-closeout-comparison-now-vs-improved-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:50:28.485Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/b11-closeout-comparison-now-vs-improved-2026-02-27.md"
+    },
+    "brain/scratch/user/preferences/plain-terms-status-explanations-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:48:14.155Z",
+      "lastAccessedAt": "2026-02-27T14:48:14.155Z",
+      "promotedAt": "2026-02-27T14:48:14.210Z",
+      "promotedTo": "brain/nodes/user/preferences/plain-terms-status-explanations-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:48:14.210Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/plain-terms-status-explanations-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:48:14.155Z",
+      "lastAccessedAt": "2026-02-27T14:48:14.155Z",
+      "promotedAt": "2026-02-27T14:48:14.253Z",
+      "promotedTo": "brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:48:14.253Z",
+      "archivedTo": "brain/archive/scratch/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/phase-b-body-checklist-closeout-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:48:14.155Z",
+      "lastAccessedAt": "2026-02-27T14:48:14.155Z",
+      "promotedAt": "2026-02-27T14:48:14.262Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-b-body-checklist-closeout-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:48:14.262Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-b-body-checklist-closeout-2026-02-27.md"
+    },
+    "brain/scratch/user/preferences/live-under-the-hood-progress-visibility-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:50:28.475Z",
+      "lastAccessedAt": "2026-02-27T14:50:28.475Z",
+      "promotedAt": "2026-02-27T14:50:28.522Z",
+      "promotedTo": "brain/nodes/user/preferences/live-under-the-hood-progress-visibility-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:50:28.522Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/live-under-the-hood-progress-visibility-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/ops/cron-supervisor-visibility-gap-delivery-none-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T14:50:28.475Z",
+      "lastAccessedAt": "2026-02-27T14:50:28.475Z",
+      "promotedAt": "2026-02-27T14:50:28.528Z",
+      "promotedTo": "brain/nodes/openclaw/ops/cron-supervisor-visibility-gap-delivery-none-2026-02-27.md",
+      "archivedAt": "2026-02-27T14:50:28.528Z",
+      "archivedTo": "brain/archive/scratch/openclaw/ops/cron-supervisor-visibility-gap-delivery-none-2026-02-27.md"
+    },
+    "brain/scratch/capture/48563bf00dfd.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T15:07:07.170Z",
+      "lastAccessedAt": "2026-02-27T21:53:05.842Z",
+      "promotedAt": "2026-02-27T21:53:05.853Z",
+      "promotedTo": "brain/nodes/capture/48563bf00dfd.md",
+      "archivedAt": "2026-02-27T21:53:05.853Z",
+      "archivedTo": "brain/archive/scratch/capture/48563bf00dfd.md"
+    },
+    "brain/scratch/openclaw/ops/live-supervisor-journal-setup-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T15:07:07.170Z",
+      "lastAccessedAt": "2026-02-27T15:07:07.170Z",
+      "promotedAt": "2026-02-27T15:07:07.181Z",
+      "promotedTo": "brain/nodes/openclaw/ops/live-supervisor-journal-setup-2026-02-27.md",
+      "archivedAt": "2026-02-27T15:07:07.181Z",
+      "archivedTo": "brain/archive/scratch/openclaw/ops/live-supervisor-journal-setup-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T15:24:07.285Z",
+      "lastAccessedAt": "2026-02-27T16:21:11.795Z",
+      "promotedAt": "2026-02-27T16:21:11.804Z",
+      "promotedTo": "brain/nodes/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md",
+      "archivedAt": "2026-02-27T16:21:11.804Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/body/phase-a-slice-5-freshness-age-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T15:51:22.668Z",
+      "lastAccessedAt": "2026-02-27T20:43:07.554Z",
+      "promotedAt": "2026-02-27T20:43:07.568Z",
+      "promotedTo": "brain/nodes/openclaw/body/phase-a-slice-5-freshness-age-2026-02-27.md",
+      "archivedAt": "2026-02-27T20:43:07.568Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-a-slice-5-freshness-age-2026-02-27.md"
+    },
+    "brain/scratch/capture/e905baadb615.md": {
+      "hits": 1,
+      "firstAccessedAt": "2026-02-27T16:06:25.026Z",
+      "lastAccessedAt": "2026-02-27T16:06:25.026Z"
+    },
+    "brain/scratch/openclaw/sqlite/sqlite-priority-s0-baseline-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T16:30:29.854Z",
+      "lastAccessedAt": "2026-02-27T17:44:45.249Z",
+      "promotedAt": "2026-02-27T17:44:45.256Z",
+      "promotedTo": "brain/nodes/openclaw/sqlite/sqlite-priority-s0-baseline-2026-02-27.md",
+      "archivedAt": "2026-02-27T17:44:45.256Z",
+      "archivedTo": "brain/archive/scratch/openclaw/sqlite/sqlite-priority-s0-baseline-2026-02-27.md"
+    },
+    "brain/scratch/capture/ed0c483e85a2.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T17:29:54.919Z",
+      "lastAccessedAt": "2026-02-27T21:51:53.910Z",
+      "promotedAt": "2026-02-27T21:51:53.938Z",
+      "promotedTo": "brain/nodes/capture/ed0c483e85a2.md",
+      "archivedAt": "2026-02-27T21:51:53.938Z",
+      "archivedTo": "brain/archive/scratch/capture/ed0c483e85a2.md"
+    },
+    "brain/scratch/capture/061aa24f7ad6.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T17:34:31.124Z",
+      "lastAccessedAt": "2026-02-27T17:34:31.124Z",
+      "promotedAt": "2026-02-27T17:34:31.137Z",
+      "promotedTo": "brain/nodes/capture/061aa24f7ad6.md",
+      "archivedAt": "2026-02-27T17:34:31.137Z",
+      "archivedTo": "brain/archive/scratch/capture/061aa24f7ad6.md"
+    },
+    "brain/scratch/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T18:38:01.052Z",
+      "lastAccessedAt": "2026-02-27T18:45:16.033Z",
+      "promotedAt": "2026-02-27T18:45:16.040Z",
+      "promotedTo": "brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md",
+      "archivedAt": "2026-02-27T18:45:16.040Z",
+      "archivedTo": "brain/archive/scratch/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/sqlite/sqlite-nonforced-fallback-alert-rule-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T18:58:34.040Z",
+      "lastAccessedAt": "2026-02-27T18:58:34.040Z",
+      "promotedAt": "2026-02-27T18:58:34.049Z",
+      "promotedTo": "brain/nodes/openclaw/sqlite/sqlite-nonforced-fallback-alert-rule-2026-02-27.md",
+      "archivedAt": "2026-02-27T18:58:34.049Z",
+      "archivedTo": "brain/archive/scratch/openclaw/sqlite/sqlite-nonforced-fallback-alert-rule-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/autonomy/phase-c-contract-kickoff-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T18:58:34.040Z",
+      "lastAccessedAt": "2026-02-27T18:58:34.040Z",
+      "promotedAt": "2026-02-27T18:58:34.109Z",
+      "promotedTo": "brain/nodes/openclaw/autonomy/phase-c-contract-kickoff-2026-02-27.md",
+      "archivedAt": "2026-02-27T18:58:34.109Z",
+      "archivedTo": "brain/archive/scratch/openclaw/autonomy/phase-c-contract-kickoff-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/autonomy/phase-c-c0-baseline-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T18:58:34.040Z",
+      "lastAccessedAt": "2026-02-27T18:58:34.040Z",
+      "promotedAt": "2026-02-27T18:58:34.177Z",
+      "promotedTo": "brain/nodes/openclaw/autonomy/phase-c-c0-baseline-2026-02-27.md",
+      "archivedAt": "2026-02-27T18:58:34.177Z",
+      "archivedTo": "brain/archive/scratch/openclaw/autonomy/phase-c-c0-baseline-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T18:58:34.040Z",
+      "lastAccessedAt": "2026-02-27T19:40:18.189Z",
+      "promotedAt": "2026-02-27T19:40:18.195Z",
+      "promotedTo": "brain/nodes/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md",
+      "archivedAt": "2026-02-27T19:40:18.195Z",
+      "archivedTo": "brain/archive/scratch/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T19:07:37.849Z",
+      "lastAccessedAt": "2026-02-27T19:07:37.849Z",
+      "promotedAt": "2026-02-27T19:07:37.861Z",
+      "promotedTo": "brain/nodes/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md",
+      "archivedAt": "2026-02-27T19:07:37.861Z",
+      "archivedTo": "brain/archive/scratch/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T19:07:37.849Z",
+      "lastAccessedAt": "2026-02-27T19:07:37.849Z",
+      "promotedAt": "2026-02-27T19:07:37.870Z",
+      "promotedTo": "brain/nodes/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md",
+      "archivedAt": "2026-02-27T19:07:37.870Z",
+      "archivedTo": "brain/archive/scratch/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/autonomy/phase-c-c3-window-start-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T19:07:37.849Z",
+      "lastAccessedAt": "2026-02-27T19:07:37.849Z",
+      "promotedAt": "2026-02-27T19:07:37.876Z",
+      "promotedTo": "brain/nodes/openclaw/autonomy/phase-c-c3-window-start-2026-02-27.md",
+      "archivedAt": "2026-02-27T19:07:37.876Z",
+      "archivedTo": "brain/archive/scratch/openclaw/autonomy/phase-c-c3-window-start-2026-02-27.md"
+    },
+    "brain/scratch/user/preferences/default-use-pc-skill.md": {
+      "hits": 1,
+      "firstAccessedAt": "2026-02-27T20:18:33.682Z",
+      "lastAccessedAt": "2026-02-27T20:18:33.682Z"
+    },
+    "brain/scratch/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T20:43:07.554Z",
+      "lastAccessedAt": "2026-02-27T20:54:35.587Z",
+      "promotedAt": "2026-02-27T20:54:35.593Z",
+      "promotedTo": "brain/nodes/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md",
+      "archivedAt": "2026-02-27T20:54:35.593Z",
+      "archivedTo": "brain/archive/scratch/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md"
+    },
+    "brain/scratch/capture/5cd92cd68c5a.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T20:43:07.554Z",
+      "lastAccessedAt": "2026-02-27T20:43:07.554Z",
+      "promotedAt": "2026-02-27T20:43:07.579Z",
+      "promotedTo": "brain/nodes/capture/5cd92cd68c5a.md",
+      "archivedAt": "2026-02-27T20:43:07.579Z",
+      "archivedTo": "brain/archive/scratch/capture/5cd92cd68c5a.md"
+    },
+    "brain/scratch/capture/6fdcfb89fdcd.md": {
+      "hits": 1,
+      "firstAccessedAt": "2026-02-27T21:11:01.168Z",
+      "lastAccessedAt": "2026-02-27T21:11:01.168Z"
+    },
+    "brain/scratch/openclaw/learning/learning-pipeline-run-2026-02-27.md": {
+      "hits": 4,
+      "firstAccessedAt": "2026-02-27T21:11:01.168Z",
+      "lastAccessedAt": "2026-02-27T22:48:45.472Z",
+      "promotedAt": "2026-02-27T21:21:58.927Z",
+      "promotedTo": "brain/nodes/openclaw/learning/learning-pipeline-run-2026-02-27.md",
+      "archivedAt": "2026-02-27T21:21:58.927Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/learning-pipeline-run-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/learning/a2z-implementation-complete-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T21:11:01.168Z",
+      "lastAccessedAt": "2026-02-27T21:11:01.168Z",
+      "promotedAt": "2026-02-27T21:11:01.179Z",
+      "promotedTo": "brain/nodes/openclaw/learning/a2z-implementation-complete-2026-02-27.md",
+      "archivedAt": "2026-02-27T21:11:01.179Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/a2z-implementation-complete-2026-02-27.md"
+    },
+    "brain/scratch/capture/15a396d37976.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T21:26:54.769Z",
+      "lastAccessedAt": "2026-02-27T22:32:45.277Z",
+      "promotedAt": "2026-02-27T22:32:45.285Z",
+      "promotedTo": "brain/nodes/capture/15a396d37976.md",
+      "archivedAt": "2026-02-27T22:32:45.285Z",
+      "archivedTo": "brain/archive/scratch/capture/15a396d37976.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-4e7de28e79.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T21:31:08.422Z",
+      "lastAccessedAt": "2026-02-27T21:53:05.842Z",
+      "promotedAt": "2026-02-27T21:53:05.867Z",
+      "promotedTo": "brain/nodes/openclaw/learning/candidates/cand-4e7de28e79.md",
+      "archivedAt": "2026-02-27T21:53:05.867Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-4e7de28e79.md"
+    },
+    "brain/scratch/openclaw/learning/learning-done-done-pipeline-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T21:47:07.686Z",
+      "lastAccessedAt": "2026-02-27T22:48:45.472Z",
+      "promotedAt": "2026-02-27T22:48:45.480Z",
+      "promotedTo": "brain/nodes/openclaw/learning/learning-done-done-pipeline-2026-02-27.md",
+      "archivedAt": "2026-02-27T22:48:45.480Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/learning-done-done-pipeline-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/learning/done-done-runtime-fastpath-increment-2026-02-27.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T21:47:07.686Z",
+      "lastAccessedAt": "2026-02-27T21:47:07.686Z",
+      "promotedAt": "2026-02-27T21:47:07.697Z",
+      "promotedTo": "brain/nodes/openclaw/learning/done-done-runtime-fastpath-increment-2026-02-27.md",
+      "archivedAt": "2026-02-27T21:47:07.697Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/done-done-runtime-fastpath-increment-2026-02-27.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-3703abc9e9.md": {
+      "hits": 1,
+      "firstAccessedAt": "2026-02-27T21:51:53.910Z",
+      "lastAccessedAt": "2026-02-27T21:51:53.910Z"
+    },
+    "brain/scratch/capture/a2deabb10a1b.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T21:51:53.910Z",
+      "lastAccessedAt": "2026-02-27T21:51:53.910Z",
+      "promotedAt": "2026-02-27T21:51:53.949Z",
+      "promotedTo": "brain/nodes/capture/a2deabb10a1b.md",
+      "archivedAt": "2026-02-27T21:51:53.949Z",
+      "archivedTo": "brain/archive/scratch/capture/a2deabb10a1b.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-430271b470.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T21:53:05.842Z",
+      "lastAccessedAt": "2026-02-27T23:03:08.613Z",
+      "promotedAt": "2026-02-27T23:03:08.640Z",
+      "promotedTo": "brain/nodes/openclaw/learning/candidates/cand-430271b470.md",
+      "archivedAt": "2026-02-27T23:03:08.640Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-430271b470.md"
+    },
+    "brain/scratch/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md": {
+      "hits": 3,
+      "firstAccessedAt": "2026-02-27T22:19:48.074Z",
+      "lastAccessedAt": "2026-02-27T22:45:17.853Z",
+      "promotedAt": "2026-02-27T22:19:48.085Z",
+      "promotedTo": "brain/nodes/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md",
+      "archivedAt": "2026-02-27T22:19:48.085Z",
+      "archivedTo": "brain/archive/scratch/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md"
+    },
+    "brain/scratch/capture/21d38094bddb.md": {
+      "hits": 1,
+      "firstAccessedAt": "2026-02-27T22:32:45.277Z",
+      "lastAccessedAt": "2026-02-27T22:32:45.277Z"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-c139ff4e00.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T22:45:17.853Z",
+      "lastAccessedAt": "2026-02-27T23:03:08.613Z",
+      "promotedAt": "2026-02-27T23:03:08.621Z",
+      "promotedTo": "brain/nodes/openclaw/learning/candidates/cand-c139ff4e00.md",
+      "archivedAt": "2026-02-27T23:03:08.621Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-c139ff4e00.md"
+    },
+    "brain/scratch/openclaw/ops/full-brain-restore-mode-include-secrets-2026-02-28.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-27T22:45:17.853Z",
+      "lastAccessedAt": "2026-02-27T22:45:17.853Z",
+      "promotedAt": "2026-02-27T22:45:17.860Z",
+      "promotedTo": "brain/nodes/openclaw/ops/full-brain-restore-mode-include-secrets-2026-02-28.md",
+      "archivedAt": "2026-02-27T22:45:17.860Z",
+      "archivedTo": "brain/archive/scratch/openclaw/ops/full-brain-restore-mode-include-secrets-2026-02-28.md"
+    },
+    "brain/scratch/openclaw/ops/context-drift-explicit-test-2026-02-28.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-02-28T01:00:36.024Z",
+      "lastAccessedAt": "2026-02-28T01:03:34.715Z",
+      "promotedAt": "2026-02-28T01:03:34.722Z",
+      "promotedTo": "brain/nodes/openclaw/ops/context-drift-explicit-test-2026-02-28.md",
+      "archivedAt": "2026-02-28T01:03:34.722Z",
+      "archivedTo": "brain/archive/scratch/openclaw/ops/context-drift-explicit-test-2026-02-28.md"
+    }
+  },
+  "gc": {
+    "lastRunAt": "2026-02-28T00:50:51.186Z"
+  }
+}

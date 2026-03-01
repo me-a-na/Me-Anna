@@ -1,0 +1,137 @@
+{
+  "runAt": "2026-02-28T03:07:30.092253Z",
+  "status": "FAIL",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "promoteIfPass": true,
+  "steps": [
+    {
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_trace_capture.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace",
+        "--max-runs",
+        "300"
+      ],
+      "exitCode": 0,
+      "stdout": "{\"status\": \"PASS\", \"traceCount\": 300, \"taskCounts\": {\"scheduler_ops\": 108, \"general_ops\": 100, \"gate_check\": 6, \"sqlite_ops\": 15, \"drill_probe\": 53, \"phase_execution\": 2, \"memory_ops\": 4, \"status_check\": 1, \"rollback_ops\": 2, \"continuity_ops\": 9}, \"resultCounts\": {\"degraded_success\": 149, \"success\": 151}, \"nonForcedFallbackCount\": 83, \"capturePath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\traces\\\\2026-02-28\\\\learning-traces-2026-02-28T03-07-29.779445Z.json\", \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\traces\\\\latest.json\"}",
+      "stderr": "",
+      "parsed": {
+        "status": "PASS",
+        "traceCount": 300,
+        "taskCounts": {
+          "scheduler_ops": 108,
+          "general_ops": 100,
+          "gate_check": 6,
+          "sqlite_ops": 15,
+          "drill_probe": 53,
+          "phase_execution": 2,
+          "memory_ops": 4,
+          "status_check": 1,
+          "rollback_ops": 2,
+          "continuity_ops": 9
+        },
+        "resultCounts": {
+          "degraded_success": 149,
+          "success": 151
+        },
+        "nonForcedFallbackCount": 83,
+        "capturePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\2026-02-28\\learning-traces-2026-02-28T03-07-29.779445Z.json",
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+      },
+      "ok": true,
+      "name": "capture"
+    },
+    {
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_candidate_synth.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace",
+        "--min-traces",
+        "6"
+      ],
+      "exitCode": 0,
+      "stdout": "{\"status\": \"PASS\", \"candidateCount\": 9, \"topCandidateId\": \"cand-71ae70b4fa\", \"batchPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\candidates\\\\2026-02-28\\\\learning-candidates-2026-02-28T03-07-29.863466Z.json\", \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\candidates\\\\latest.json\", \"scratchWritten\": 9}",
+      "stderr": "",
+      "parsed": {
+        "status": "PASS",
+        "candidateCount": 9,
+        "topCandidateId": "cand-71ae70b4fa",
+        "batchPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\2026-02-28\\learning-candidates-2026-02-28T03-07-29.863466Z.json",
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+        "scratchWritten": 9
+      },
+      "ok": true,
+      "name": "candidate_synth"
+    },
+    {
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_evaluator.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace",
+        "--min-samples",
+        "6"
+      ],
+      "exitCode": 0,
+      "stdout": "{\"status\": \"PASS\", \"evaluatedCount\": 9, \"readyForGate\": 1, \"bestCandidateId\": \"cand-71ae70b4fa\", \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\evaluations\\\\latest.json\", \"batchPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\evaluations\\\\learning-evaluations-2026-02-28T03-07-29.940244Z.json\"}",
+      "stderr": "",
+      "parsed": {
+        "status": "PASS",
+        "evaluatedCount": 9,
+        "readyForGate": 1,
+        "bestCandidateId": "cand-71ae70b4fa",
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\evaluations\\latest.json",
+        "batchPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\evaluations\\learning-evaluations-2026-02-28T03-07-29.940244Z.json"
+      },
+      "ok": true,
+      "name": "evaluator"
+    },
+    {
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_gatekeeper.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace",
+        "--min-samples",
+        "6"
+      ],
+      "exitCode": 0,
+      "stdout": "{\"status\": \"PASS\", \"passedCandidates\": 0, \"rejectedCandidates\": 9, \"recommendedCandidateId\": \"cand-ff3c733b72\", \"incumbentRetained\": true, \"incumbentCandidateId\": \"cand-ff3c733b72\", \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\gates\\\\latest.json\", \"reportPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\reports\\\\learning-gate-report-2026-02-28T03-07-30.015411Z.json\", \"failures\": []}",
+      "stderr": "",
+      "parsed": {
+        "status": "PASS",
+        "passedCandidates": 0,
+        "rejectedCandidates": 9,
+        "recommendedCandidateId": "cand-ff3c733b72",
+        "incumbentRetained": true,
+        "incumbentCandidateId": "cand-ff3c733b72",
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
+        "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-gate-report-2026-02-28T03-07-30.015411Z.json",
+        "failures": []
+      },
+      "ok": true,
+      "name": "gatekeeper"
+    }
+  ],
+  "promotion": {
+    "command": [
+      "C:\\Python313\\python.exe",
+      "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_promote.py",
+      "--workspace",
+      "C:\\OpenClaw Brain FastLane\\workspace",
+      "--reason",
+      "cron-done-done"
+    ],
+    "exitCode": 2,
+    "stdout": "{\"status\": \"ERROR\", \"error\": \"candidate not gate-passed: cand-ff3c733b72\"}",
+    "stderr": "",
+    "parsed": {
+      "status": "ERROR",
+      "error": "candidate not gate-passed: cand-ff3c733b72"
+    },
+    "ok": false,
+    "name": "promote"
+  }
+}

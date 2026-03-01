@@ -1,0 +1,11 @@
+{
+  "kind": "council_transport_audit",
+  "timestamp": "2026-02-27T10:25:43Z",
+  "dry_run": true,
+  "accepted": true,
+  "origin_lane": "jarvis",
+  "target_lane": "me-anna",
+  "message_id": "ack-c2-valid-001",
+  "correlation_id": "c2-thread-001",
+  "errors": []
+}

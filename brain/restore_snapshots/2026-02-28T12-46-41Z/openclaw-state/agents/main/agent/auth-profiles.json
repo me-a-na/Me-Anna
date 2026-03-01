@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "profiles": {
+    "openai-codex:default": {
+      "type": "oauth",
+      "provider": "openai-codex",
+      "access": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjE5MzQ0ZTY1LWJiYzktNDRkMS1hOWQwLWY5NTdiMDc5YmQwZSIsInR5cCI6IkpXVCJ9.eyJhdWQiOlsiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS92MSJdLCJjbGllbnRfaWQiOiJhcHBfRU1vYW1FRVo3M2YwQ2tYYVhwN2hyYW5uIiwiZXhwIjoxNzczMDYyOTc4LCJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiYjMyMDY4MzUtMTgxOC00ZDEzLWFlOTItZDE0MjI5YzFiZTBhIiwiY2hhdGdwdF9hY2NvdW50X3VzZXJfaWQiOiJ1c2VyLURZSVhHdjBWbUNWODd6YW5jTnVOaGFMU19fYjMyMDY4MzUtMTgxOC00ZDEzLWFlOTItZDE0MjI5YzFiZTBhIiwiY2hhdGdwdF9jb21wdXRlX3Jlc2lkZW5jeSI6Im5vX2NvbnN0cmFpbnQiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBsdXMiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLURZSVhHdjBWbUNWODd6YW5jTnVOaGFMUyIsInVzZXJfaWQiOiJ1c2VyLURZSVhHdjBWbUNWODd6YW5jTnVOaGFMUyJ9LCJodHRwczovL2FwaS5vcGVuYWkuY29tL3Byb2ZpbGUiOnsiZW1haWwiOiJyYWxjaXUucm9tZW9AZ21haWwuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWV9LCJpYXQiOjE3NzIxOTg5NzgsImlzcyI6Imh0dHBzOi8vYXV0aC5vcGVuYWkuY29tIiwianRpIjoiMGM4MDA0MzktNzNlNS00ZWI5LWFiZmUtYmRmODhkODc2ZjkyIiwibmJmIjoxNzcyMTk4OTc4LCJwd2RfYXV0aF90aW1lIjoxNzcyMTk4OTc2NjYyLCJzY3AiOlsib3BlbmlkIiwicHJvZmlsZSIsImVtYWlsIiwib2ZmbGluZV9hY2Nlc3MiXSwic2Vzc2lvbl9pZCI6ImF1dGhzZXNzX0FVU01ySFNDNGFwVmVkRUdGNVBNZXBFcCIsInN1YiI6Imdvb2dsZS1vYXV0aDJ8MTA4NDM0NjYwMTA5MjgxMTcyMTIzIn0.hW_sghwA639gGxVQ7GSZTydPPyWMYbVv40NdfQ6eI58d4ULMsU51pW_aoSbUEG_uDUEIq4s5Xxh1ygi1cMIbv2whc4iVXpkNFrNbux7v1vSk4Ml4exXXg5ZatmNHRotERVQwkjE0XbwMKcjwzsdgB8qUsYGLRfBag0TvThN-eyxlO8DATsCkusL004g5Fnfh2FqPpWfcTjkCuKIgIDTjSf0QnMQnNVspD7znZTBx2OcT9UwiCdBtOaaYW0IM7GKPlSKjKS1w5iJLMdfFoOXL2Lhd53HJOOwyupimwrcizXhSCWhLXF-MRIHwq4H4W1-peY39w6TMGT7KVfkNz5PhM_HDem3QbuWPIECVCgbYbkb_4vezOQNdiZrpVG_PVedigT5I3JvP1-VTqbnSF45Nf3ANJeMZRvgih7fsWzmnnwNgj1SQD9qYjpzoRvKUaqO5UIPVTt1mn2k07GCDfJ1d2XQt0XsxLsRGZnEPDnxCk0EeLNC0wGU5zSreBEGpJKfwQ6WcWQgr9T3c2xexuvj2m1vqrjLVaYllTi0s4S4-DAacGqPgJCq9DHzCXV2UnUzNTCfyYkhU1-xOi6UgB_LLWGinR0351ZJODW0dqa0QEw9cwM_XH-0ykUF-lwlSpI6FJmJssG4e46OvPib3BFa653OIdwZLNUvwNRKb-I---LQ",
+      "refresh": "rt_t7kIfYSxV-YTQRy83Qw5NiaogQPFAWajKzXuVFhQtu4.pWqRSw1nqMBAxnTgK2umefzBURWsI0NolIjk5kLYnOI",
+      "expires": 1773062977135,
+      "accountId": "b3206835-1818-4d13-ae92-d14229c1be0a"
+    }
+  },
+  "order": {
+    "openai-codex": [
+      "openai-codex:default"
+    ]
+  },
+  "lastGood": {
+    "openai-codex": "openai-codex:default"
+  },
+  "usageStats": {
+    "openai-codex:default": {
+      "lastUsed": 1772282729942,
+      "errorCount": 0,
+      "lastFailureAt": 1772198655991
+    }
+  }
+}

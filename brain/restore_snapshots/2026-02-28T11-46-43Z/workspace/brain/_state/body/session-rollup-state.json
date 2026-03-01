@@ -1,0 +1,11 @@
+{
+  "updatedAt": "2026-02-28T11:35:11.355801Z",
+  "assistantMessagesTotal": 131,
+  "userMessagesTotal": 126,
+  "textCharsTotal": 720492,
+  "lastAssistantTs": "2026-02-28T11:34:00.826Z",
+  "lastMessageTs": "2026-02-28T11:34:00.826Z",
+  "lastRollupPath": "C:\\OpenClaw Brain FastLane\\workspace\\memory\\session-rollups\\2026-02-28\\2026-02-28T11-35-11Z-session-rollup.md",
+  "triggerMode": "assistant",
+  "minNewChars": 100000
+}

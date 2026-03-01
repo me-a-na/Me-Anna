@@ -1,0 +1,19 @@
+{
+  "state": "aborted",
+  "now": "2026-02-27T00:31:22Z",
+  "startedAt": "2026-02-27T00:11:22Z",
+  "plannedEndAt": "2026-02-27T02:11:22Z",
+  "remainingSeconds": 0,
+  "run": 5,
+  "lastSessionId": "drill-stale-1",
+  "lastExitCode": 0,
+  "lastTimedOut": false,
+  "lastDurationMs": 1800,
+  "lastPrompt": "drill",
+  "processId": 999999,
+  "logPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-02-27_003121\\stale_soak_status_reconciliation\\brain\\_state\\soak\\drill-stale-soak.jsonl",
+  "processAlive": false,
+  "reconciledAt": "2026-02-27T00:31:22Z",
+  "reconciledReason": "stale_running_pid_dead",
+  "reconciledBy": "body_v1"
+}

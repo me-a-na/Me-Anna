@@ -1,0 +1,10 @@
+[90m2026-02-22T22:54:05.593Z[39m [35m[canvas][39m [36mhost mounted at http://127.0.0.1:18790/__openclaw__/canvas/ (root C:\Users\Ceausexu\.openclaw\canvas)[39m
+[90m2026-02-22T22:54:05.685Z[39m [36m[heartbeat][39m [36mstarted[39m
+[90m2026-02-22T22:54:05.693Z[39m [36m[gateway][39m [36magent model: openai-codex/gpt-5.3-codex[39m
+[90m2026-02-22T22:54:05.696Z[39m [36m[gateway][39m [36mlistening on ws://127.0.0.1:18790 (PID 164212)[39m
+[90m2026-02-22T22:54:05.700Z[39m [36m[gateway][39m [36mlistening on ws://[::1]:18790[39m
+[90m2026-02-22T22:54:05.703Z[39m [36m[gateway][39m [36mlog file: \tmp\openclaw\openclaw-2026-02-23.log[39m
+[90m2026-02-22T22:54:05.913Z[39m [33m[tailscale][39m [36mserve enabled: https://desktop-oeimpdi.tail54fbf4.ts.net/ (WS via wss://desktop-oeimpdi.tail54fbf4.ts.net)[39m
+[90m2026-02-22T22:54:05.939Z[39m [35m[browser/service][39m [36mBrowser control service ready (profiles=2)[39m
+[90m2026-02-22T22:54:05.954Z[39m [36m[gateway][39m [36mupdate available (latest): v2026.2.21-2 (current v2026.2.6-3). Run: openclaw --profile fastlane update[39m
+[90m2026-02-22T22:54:18.734Z[39m [36m[gateway][39m [36mdevice pairing auto-approved device=aeaed0b12c7087c79a6ce276f357a538c17d8dceb29e40ecde5a9d9947ab3c9e role=operator[39m

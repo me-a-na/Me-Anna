@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "stage": "D0",
+  "mode": "shadow",
+  "updatedAt": "2026-02-28T12:45:05Z",
+  "cycle": {
+    "count": 3,
+    "lastCycleAt": "2026-02-28T12:45:05Z",
+    "lastStatus": "WARN"
+  },
+  "pressures": {
+    "goalPressure": 25,
+    "stabilityPressure": 75,
+    "uncertaintyPressure": 45,
+    "debtPressure": 60,
+    "trustPressure": 65
+  },
+  "confidence": {
+    "overall": 0.58,
+    "trend": "watch"
+  },
+  "riskBudget": {
+    "mutationAllowance": "none",
+    "notes": "D0 journaling-only cycle; no behavior influence."
+  },
+  "signals": {
+    "doneDone": "PASS",
+    "continuity": "UNKNOWN",
+    "hardening": "PASS",
+    "sqliteIntegrity": "UNKNOWN"
+  },
+  "nextMicroIntent": "Maintain D0 shadow state freshness and prepare D1 passive telemetry stream wiring."
+}

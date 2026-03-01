@@ -1,0 +1,2 @@
+﻿{"at":"2026-02-20T16:10:08.3167643+02:00","event":"soak_start","processId":157824,"durationHours":0,"cadenceSeconds":2,"processTimeoutSeconds":5,"workspace":"C:\\OpenClaw Brain\\workspace","promptCount":8}
+{"at":"2026-02-20T16:10:08.5341457+02:00","event":"soak_complete","runCount":0}

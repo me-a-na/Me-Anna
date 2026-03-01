@@ -1,0 +1,104 @@
+{
+  "snapshotId": "2026-02-28T12-46-41Z",
+  "createdAt": "2026-02-28T12:46:41.062585Z",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "stateDir": "C:\\Users\\Ceausexu\\.openclaw-fastlane",
+  "includeSecrets": true,
+  "mode": "assistant",
+  "assistantMessagesTotal": 141,
+  "assistantDelta": 5,
+  "copied": {
+    "workspace": [
+      {
+        "path": "MEMORY.md",
+        "files": 1,
+        "bytes": 670
+      },
+      {
+        "path": "memory",
+        "files": 39,
+        "bytes": 143178
+      },
+      {
+        "path": "brain/nodes",
+        "files": 178,
+        "bytes": 197452
+      },
+      {
+        "path": "brain/scratch",
+        "files": 104,
+        "bytes": 155827
+      },
+      {
+        "path": "brain/_state",
+        "files": 2648,
+        "bytes": 160121472
+      },
+      {
+        "path": "TASKLIST.md",
+        "files": 1,
+        "bytes": 14456
+      },
+      {
+        "path": "docs",
+        "files": 16,
+        "bytes": 77832
+      }
+    ],
+    "openclawState": [
+      {
+        "path": "agents",
+        "files": 739,
+        "bytes": 87815007
+      },
+      {
+        "path": "memory",
+        "files": 1,
+        "bytes": 35614720
+      },
+      {
+        "path": "cron",
+        "files": 13,
+        "bytes": 303087
+      },
+      {
+        "path": "telegram",
+        "files": 1,
+        "bytes": 47
+      },
+      {
+        "path": "completions",
+        "files": 4,
+        "bytes": 414897
+      },
+      {
+        "path": "devices",
+        "files": 10,
+        "bytes": 16187
+      },
+      {
+        "path": "identity",
+        "files": 2,
+        "bytes": 732
+      },
+      {
+        "path": "update-check.json",
+        "files": 1,
+        "bytes": 118
+      },
+      {
+        "path": "openclaw.json",
+        "files": 1,
+        "bytes": 4031
+      },
+      {
+        "path": "credentials",
+        "files": 2,
+        "bytes": 94
+      }
+    ],
+    "files": 3761,
+    "bytes": 284879807
+  },
+  "warnings": []
+}

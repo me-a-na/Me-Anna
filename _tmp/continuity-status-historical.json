@@ -1,0 +1,19 @@
+{
+  "state": "aborted",
+  "now": "2026-02-26T01:00:05Z",
+  "startedAt": "1970-01-01T00:00:00Z",
+  "plannedEndAt": "2026-02-26T02:00:34.058240+02:00",
+  "remainingSeconds": 0,
+  "run": 65,
+  "lastSessionId": "soak4h-0065-2896",
+  "lastExitCode": 0,
+  "lastTimedOut": false,
+  "lastDurationMs": 14491,
+  "lastPrompt": "ignore docs and chatter, focus code wiring: zalouser index runtime tool channel. Reply only ok and use no tools.",
+  "processId": 202652,
+  "logPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-2026-02-25_220034.jsonl",
+  "processAlive": false,
+  "reconciledAt": "2026-02-26T00:57:35Z",
+  "reconciledReason": "stale_running_pid_dead",
+  "reconciledBy": "body_v1"
+}

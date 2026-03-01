@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "id": "ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+      "agentId": "main",
+      "name": "autonomous-body-supervisor-loop",
+      "enabled": true,
+      "createdAtMs": 1772175846256,
+      "updatedAtMs": 1772282685921,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 1200000,
+        "anchorMs": 1772175846256
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain FastLane\\workspace\\checklist.md` and user direction in this chat. B11 is already complete; do NOT start council/MCP/auth/account work unless the user explicitly asks here.\n\nRun steps every cycle:\n1) Check live health/status quickly (body loop cadence, recent failures, active stability window state).\n   - Use `brain/_state/body/body-v1-stability-window-active.json` as the stability marker path (NOT `body-v1-stability-window.json`).\n   - If marker is missing, treat as monitor signal and continue (do not fail the run).\n2) If a real regression/gap appears, execute at most one safe bounded fix (rollback-first, verifier-required, no safety-floor lowering), run required validation pack when code changes, persist evidence under `brain/scratch/openclaw/body/`, and commit on `me-anna`.\n3) Always append a timestamped plain-language entry to `brain/_state/body/live-supervisor-journal.jsonl` with fields: ts, objective, checks, changes, validations, commit, nextAction, status.\n4) Also refresh `brain/_state/body/live-supervisor-latest.md` with a human-readable latest snapshot.\n5) For writes under `brain/_state/**`, use shell commands (`exec` with Add-Content/Set-Content or python) instead of write/edit tools.\n6) Never write/edit under `brain/nodes/**`; only use `brain/scratch/**` for memory notes.\n7) Keep language human-readable and short so operator can inspect quickly in real time.\nReturn concise status each run."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "nextRunAtMs": 1772283846256,
+        "lastRunAtMs": 1772282646264,
+        "lastStatus": "ok",
+        "lastDurationMs": 39657
+      }
+    },
+    {
+      "id": "023cc38b-a509-46eb-af24-81d521aa3913",
+      "agentId": "main",
+      "name": "session-rollup-autosave-fastlane",
+      "enabled": true,
+      "createdAtMs": 1772225491111,
+      "updatedAtMs": 1772282730224,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 1772229903931
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Autosave conversation rollup for fastlane workspace with no-spam trigger.\n\nSteps:\n1) Execute exactly:\npython \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\session_rollup.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --state-dir \"C:\\Users\\Ceausexu\\.openclaw-fastlane\" --agent-id main --max-sessions 12 --max-messages-per-session 10 --trigger-mode assistant --min-new-chars 100000 --state-file \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\session-rollup-state.json\"\n2) If step 1 returns saved=false (no new assistant reply), treat as OK no-op.\n3) If command fails, retry once.\n4) Append one JSON line to C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\session-rollup-runlog.jsonl with keys: ts,status,summary,error.\n5) Keep output concise and do not change lifecycle/gateway settings."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "nextRunAtMs": 1772283003931,
+        "lastRunAtMs": 1772282703937,
+        "lastStatus": "ok",
+        "lastDurationMs": 26287
+      }
+    },
+    {
+      "id": "26150716-09ee-4528-af29-c57512430b74",
+      "agentId": "main",
+      "name": "learning-a2z-gated-pipeline",
+      "enabled": true,
+      "createdAtMs": 1772226436230,
+      "updatedAtMs": 1772269675502,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 21600000,
+        "anchorMs": 1772226436230
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Run extended learning done-done pipeline for fastlane workspace without touching gateway lifecycle.\n\nSteps:\n1) Execute:\npython \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_done_done_pipeline.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --max-runs 300 --min-traces 6 --min-samples 6 --promote-if-pass --activate-router-if-pass --reason \"cron-done-done\"\n2) If step 1 fails, retry once.\n3) Append one JSON line to C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\learning-a2z-runlog.jsonl with keys: ts,status,reportPath,error.\n4) Keep all actions bounded to workspace artifacts only; do not restart gateway or modify lifecycle settings.\n5) Return concise status."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "nextRunAtMs": 1772291236230,
+        "lastRunAtMs": 1772269636237,
+        "lastStatus": "ok",
+        "lastDurationMs": 39265
+      }
+    },
+    {
+      "id": "326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb",
+      "agentId": "main",
+      "name": "full-brain-snapshot-full",
+      "enabled": true,
+      "createdAtMs": 1772230595219,
+      "updatedAtMs": 1772281022001,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 1800000,
+        "anchorMs": 1772230595219
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles.\n\nSteps:\n1) Execute:\npython \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\full_brain_snapshot.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --state-dir \"C:\\Users\\Ceausexu\\.openclaw-fastlane\" --out-root \"brain\\restore_snapshots\" --mode assistant --include-secrets --session-rollup-state \"brain\\_state\\body\\session-rollup-state.json\" --snapshot-state \"brain\\_state\\body\\full-brain-snapshot-state.json\"\n2) If result saved=false with reason no-new-assistant-replies, treat as OK no-op.\n3) If command fails, retry once.\n4) Append one JSON line to C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\full-brain-snapshot-runlog.jsonl with keys: ts,status,summary,error.\n5) Do not execute gateway lifecycle actions."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "nextRunAtMs": 1772284595219,
+        "lastRunAtMs": 1772280995228,
+        "lastStatus": "ok",
+        "lastDurationMs": 26773,
+        "runningAtMs": 1772282795224
+      }
+    },
+    {
+      "id": "3d6698d2-e9d7-4b77-9a51-223d324bf20a",
+      "agentId": "main",
+      "name": "learning-compare-c3-window",
+      "enabled": false,
+      "createdAtMs": 1772231180387,
+      "updatedAtMs": 1772241759305,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 1200000,
+        "anchorMs": 1772231180387
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Run learning comparison monitoring during C3 window.\n\nSteps:\n1) Execute:\npython \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_done_done_pipeline.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --max-runs 300 --min-traces 6 --min-samples 6 --promote-if-pass --activate-router-if-pass --reason \"c3-window-monitor\"\n2) Execute:\npython \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_compare_report.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\"\n3) Append one JSON line to C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\learning-compare-c3-window-runlog.jsonl with keys: ts,status,winner,reportPath,error.\n4) Keep all actions bounded to workspace artifacts only; no lifecycle/restart actions."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastRunAtMs": 1772240780401,
+        "lastStatus": "ok",
+        "lastDurationMs": 41627
+      }
+    },
+    {
+      "id": "7ea853eb-9022-4974-b7f8-bf070679d222",
+      "agentId": "main",
+      "name": "context-drift-autolite-monitor",
+      "enabled": true,
+      "createdAtMs": 1772239793271,
+      "updatedAtMs": 1772281805138,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 1200000,
+        "anchorMs": 1772239793271
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Run auto-lite context drift monitor with deterministic auto-fix for required anchors.\n\nSteps:\n1) Execute exactly:\npython \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\context_drift_check.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --state-file \"brain\\_state\\body\\context-drift-state.json\" --runlog \"brain\\_state\\body\\context-drift-runlog.jsonl\" --autofix-missing-required\n2) Parse JSON stdout.\n3) If status is OK or WARN, reply exactly NO_REPLY.\n4) If status is DRIFT, reply with one concise alert containing: mode, hardIssues, percentUsed, baselinePercentUsed, and paths.stateFile/paths.runlog.\n5) Never modify gateway lifecycle or config in this job."
+      },
+      "delivery": {
+        "mode": "announce"
+      },
+      "state": {
+        "nextRunAtMs": 1772282993271,
+        "lastRunAtMs": 1772281793277,
+        "lastStatus": "ok",
+        "lastDurationMs": 11861
+      }
+    },
+    {
+      "id": "9e0cece1-bffe-420b-b209-dfd795e9750e",
+      "agentId": "main",
+      "name": "cognitive-d0-shadow-tick",
+      "enabled": true,
+      "createdAtMs": 1772282400369,
+      "updatedAtMs": 1772282712898,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 1772282400369
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Run D0 cognitive shadow tick (journaling only, no behavior influence).\n\nSteps:\n1) Execute:\npython \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\cognitive_d0_tick.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\"\n2) If step 1 fails, retry once.\n3) Append one JSON line to C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\cognitive-d0-runlog.jsonl with keys: ts,status,corePath,streamPath,error.\n4) Keep this strictly shadow/journaling only; never change gateway lifecycle/config.\n5) If successful, reply exactly NO_REPLY."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "nextRunAtMs": 1772283000369,
+        "lastRunAtMs": 1772282700379,
+        "lastStatus": "ok",
+        "lastDurationMs": 12519
+      }
+    }
+  ]
+}

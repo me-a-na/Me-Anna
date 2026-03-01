@@ -1,14 +1,20 @@
 # Live Supervisor Latest
 
-- ts: 2026-03-01T03:24:55.8227350+02:00
-- objective: BODY-ONLY autonomous supervisor maintenance + live-journal mode (B11 complete; monitor only)
-- status: OK-MONITOR
-- checks:
-  - body-v1-loop.lock present; pid 159448 alive=true
-  - stability marker rain/_state/body/body-v1-stability-window-active.json present; status=completed
-  - latest body loop output ody-loop-2026-03-01_024515.out mtime 2026-03-01T02:45:15.9162047+02:00 (cadence monitor signal: no newer write in ~40m)
-  - non-zero ody-loop-*.err files in rain/_state/body = 0
-- changes: none
-- validations: health-only cycle; no code changes; validation pack not required
-- commit: none
-- nextAction: continue scheduler-driven monitoring; apply at most one bounded rollback-first verifier-backed fix only if sustained regression is confirmed
+- Timestamp: 2026-03-01T05:24:55+02:00
+- Objective: BODY-ONLY autonomous supervisor maintenance + live-journal mode (B11 complete; monitor only)
+- Status: **OK-MONITOR**
+
+## Checks
+- body-v1-loop.lock pid 159448 is alive
+- stability marker body-v1-stability-window-active.json present (status=completed)
+- recent body-loop failure scan: no active error signal (latest .err artifacts are zero-byte)
+- cadence remains healthy; last recorded supervisor tick before this update: 2026-03-01T05:05:10+02:00
+
+## Changes
+- none
+
+## Validations
+- monitor-only cycle; no code changes; validation pack not required
+
+## Next Action
+- Continue scheduler-driven monitoring; only execute one bounded rollback-first verifier-backed fix if a persistent regression appears.

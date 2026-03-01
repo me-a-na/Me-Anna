@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "pressureMode": true,
+  "cleanStreak": 2,
+  "collectErrorStreak": 0,
+  "recentPercents": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    82.0,
+    89.0,
+    22.0,
+    46.0
+  ],
+  "updatedAt": "2026-02-28T12:29:57Z",
+  "lastResult": {
+    "ts": "2026-02-28T12:29:57Z",
+    "status": "OK",
+    "mode": "pressure",
+    "hardIssues": [],
+    "actions": [],
+    "metrics": {
+      "percentUsed": 46.0,
+      "baselinePercentUsed": 0.0,
+      "ratioToBaseline": null,
+      "totalTokens": 124824,
+      "contextTokens": 272000,
+      "collectErrorStreak": 0,
+      "autofix": null
+    },
+    "paths": {
+      "stateFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\context-drift-state.json",
+      "runlog": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\context-drift-runlog.jsonl"
+    }
+  }
+}

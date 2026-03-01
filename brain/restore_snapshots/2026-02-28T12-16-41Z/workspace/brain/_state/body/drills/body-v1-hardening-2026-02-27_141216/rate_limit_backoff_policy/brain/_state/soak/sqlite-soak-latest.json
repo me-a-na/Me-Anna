@@ -1,0 +1,15 @@
+{
+  "state": "aborted",
+  "now": "2026-02-27T14:12:16Z",
+  "startedAt": "2026-02-27T13:12:16Z",
+  "plannedEndAt": "2026-02-27T15:12:16Z",
+  "remainingSeconds": 120,
+  "run": 1,
+  "lastSessionId": "drill-rate-limit-1",
+  "lastExitCode": 429,
+  "lastTimedOut": false,
+  "lastDurationMs": 2300,
+  "lastPrompt": "drill",
+  "processId": 999999,
+  "logPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-02-27_141216\\rate_limit_backoff_policy\\brain\\_state\\soak\\drill-rate-limit.jsonl"
+}

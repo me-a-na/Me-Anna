@@ -1,0 +1,12 @@
+{
+  "kind": "council_transport_audit",
+  "timestamp": "2026-02-27T08:25:21Z",
+  "dry_run": true,
+  "accepted": true,
+  "origin_lane": "me-anna",
+  "target_lane": "jarvis",
+  "message_id": "c2-valid-001",
+  "correlation_id": "c2-thread-001",
+  "errors": [],
+  "input": "C:\\OpenClaw Brain FastLane\\workspace\\_tmp\\council_valid.json"
+}

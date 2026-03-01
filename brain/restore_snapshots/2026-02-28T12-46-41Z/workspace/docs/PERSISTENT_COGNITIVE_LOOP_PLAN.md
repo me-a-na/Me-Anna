@@ -1,0 +1,179 @@
+# Persistent Cognitive Loop Plan (Inner-Monologue Emulation, Safety-Bounded)
+
+Last updated: 2026-02-28 (Europe/Bucharest)
+
+## Why this is next
+
+Operator set this as the next main step: evolve toward one coherent entity with persistent drive, feedback, and push-to-better behavior.
+
+This plan does **not** claim human consciousness. It implements a durable, continuous cognitive process that *behaves* like an inner monologue loop while staying auditable and safe.
+
+## Objective
+
+Create a persistent cognitive loop that continuously:
+- tracks intent pressure and unfinished loops,
+- generates and refines hypotheses ("what if / maybe" style),
+- evaluates outcomes against predictions,
+- updates priorities,
+- proposes next bounded actions.
+
+## Non-goals
+
+- No claims of subjective consciousness.
+- No unrestricted autonomous self-modification.
+- No gateway lifecycle/config/external side effects without explicit operator approval.
+
+## Design Principles
+
+1. **Continuity over theatrics**: persistent state + recurring cognition cycles.
+2. **Evidence over vibes**: every update tied to concrete artifacts/metrics.
+3. **One-entity behavior**: unified drive model, not disconnected cron silos.
+4. **Safe autonomy envelope**: read/plan/journal default; bounded action only.
+5. **Live visibility**: operator can inspect stream and latest cognitive state at any time.
+
+## Architecture
+
+### 1) Cognitive State Core (durable machine state)
+
+Primary files (under `brain/_state/body/`):
+- `cognitive-core.json` — current drives, pressures, confidence, risk budget.
+- `cognitive-open-loops.json` — unresolved objectives/questions/blocked chains.
+- `cognitive-feedback.jsonl` — predicted-vs-observed deltas.
+- `cognitive-stream.jsonl` — timestamped thought-style entries.
+- `cognitive-latest.md` — human-readable latest snapshot.
+
+### 2) Cognitive Cycles (scheduler plans)
+
+- `inner_stream_tick` (every 3-5 min):
+  - ingest latest signals,
+  - emit one compact thought entry,
+  - update drive pressure and next micro-intent.
+
+- `reflection_tick` (every 30-60 min):
+  - cluster thought entries,
+  - detect recurring failure motifs,
+  - rebalance priorities.
+
+- `integration_tick` (every 6-12h):
+  - consolidate lessons,
+  - refresh durable plan ranking,
+  - trim noise.
+
+### 3) Drive Model (explicit scores)
+
+Each cycle updates bounded [0-100] scores:
+- `goalPressure` (distance from operator-stated objective)
+- `stabilityPressure` (continuity/fallback health)
+- `uncertaintyPressure` (unknown/high-variance regions)
+- `debtPressure` (unresolved blockers/technical debt)
+- `trustPressure` (operator-visible reliability gaps)
+
+Selection score for next candidate action:
+
+`priority = impact * pressure * confidence * safetyFactor`
+
+Where `safetyFactor` gates risky classes to zero unless explicitly allowed.
+
+### 4) Feedback Contract (the push-to-better loop)
+
+For each action/intended probe:
+- predicted outcome (before)
+- observed outcome (after)
+- delta category: improve / neutral / regress
+- confidence update
+- next decision: reinforce / hold / rollback
+
+No silent adaptation: all updates append to `cognitive-feedback.jsonl`.
+
+## Safety Envelope
+
+Always enforced:
+- rollback-first
+- verifier-required for mutation
+- no safety-floor lowering
+- no cross-lane runtime merge
+- no lifecycle/external effects without explicit operator go
+
+If uncertain, downgrade to plan-only + report.
+
+## Operator Visibility Contract
+
+- `brain/_state/body/cognitive-latest.md` always fresh (single-page status)
+- `brain/_state/body/cognitive-stream.jsonl` append-only thought trail
+- optional delta-only proactive pings (state-change only, no spam)
+
+## Rollout Stages
+
+### Stage D0 — Schema + Shadow Wiring
+- Add files/state model and no-op writer cycle.
+- No behavior influence, journaling only.
+
+Current status (2026-02-28):
+- Implemented `brain/tools/cognitive_d0_tick.py`.
+- Active files: `brain/_state/body/cognitive-core.json`, `cognitive-open-loops.json`, `cognitive-feedback.jsonl`, `cognitive-stream.jsonl`, `cognitive-latest.md`.
+- Scheduled shadow tick: cron `9e0cece1-bffe-420b-b209-dfd795e9750e` (every 5 min, delivery none).
+
+Acceptance:
+- Stream and latest snapshot files rotate correctly.
+- No impact on existing continuity/hardening gates.
+
+### Stage D1 — Passive Thought Stream
+- Enable real thought entries from existing telemetry.
+- Still no planning influence.
+
+Acceptance:
+- Thought entries coherent and non-repetitive.
+- Noise budget respected.
+
+### Stage D2 — Advisory Priority Re-ranker
+- Cognitive loop proposes ranked next actions.
+- Existing executor remains authoritative.
+
+Acceptance:
+- Proposal quality improves blocker-to-resolution latency.
+- No safety regressions.
+
+### Stage D3 — Bounded Micro-Action Autonomy
+- Allow one bounded low-risk action per cycle when confidence high.
+
+Acceptance:
+- measurable improvement in recurrence/latency metrics.
+- rollback path proven for each mutation class.
+
+### Stage D4 — Adaptive Cadence + Long-Horizon Closure
+- Cadence adapts to pressure and open-loop debt.
+- Multi-cycle objective closure tracking.
+
+Acceptance:
+- sustained gate stability + fewer repeated failures.
+
+## Metrics (must trend better)
+
+- fallback recurrence rate
+- blocker closure latency
+- unresolved open-loop age p95
+- repeated error signature frequency
+- operator-visible progress freshness
+
+## Validation Pack
+
+- `python -m py_compile` on touched tools
+- `python brain/tools/continuity_stage_gate_report.py --workspace "C:\OpenClaw Brain FastLane\workspace" --stage active --min-runs 40 --nonforced-fallback-window-runs 120 --max-nonforced-fallback 2`
+- `python brain/tools/body_v1_hardening_report.py --workspace "C:\OpenClaw Brain FastLane\workspace"`
+- `python brain/tools/sqlite_integrity_check.py --workspace "C:\OpenClaw Brain FastLane\workspace" --include-counts`
+
+## Stop Conditions
+
+Stop and mark BLOCKED if:
+- continuity gate fails twice with no deterministic fix,
+- any safety invariant breach appears,
+- cognitive stream causes noise loops without measurable value,
+- mutation attempts occur outside allowlist/proof envelope.
+
+## Immediate Execution Backlog (ordered)
+
+1. Implement D0 state schema + writer helper (`cognitive-core`, `cognitive-stream`, `cognitive-latest`).
+2. Add `inner_stream_tick` plan kind in body scheduler with strict budget cap.
+3. Add reflection aggregator for repeated motif detection.
+4. Publish first D0 evidence note + commit.
+5. Run full validation pack and keep stage at D0 until clean for a full window.

@@ -1,0 +1,152 @@
+{
+  "status": "FAIL",
+  "generatedAt": "2026-02-25T12:41:29Z",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "sequence": [
+    "shadow",
+    "canary10",
+    "canary50",
+    "active100"
+  ],
+  "gates": {
+    "shadow": {
+      "status": "FAIL",
+      "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+      "expectedStage": "shadow",
+      "metrics": {
+        "runCount": 30,
+        "stageCounts": {
+          "canary": 10,
+          "active": 20
+        },
+        "variantCounts": {
+          "canary": 3,
+          "control": 7,
+          "active": 20
+        },
+        "stageRatio": 0.0,
+        "canaryRatio": 0.0,
+        "contractVersionCounts": {
+          "1": 30
+        },
+        "uniquePromptCount": 20,
+        "uniqueSessionCount": 1,
+        "nonzeroEventRuns": 10,
+        "rollbackRuns": 0,
+        "unmatchedRunRate": 0.0333,
+        "flapRateAvg": 0.0,
+        "transitionRateAvg": 0.0333,
+        "runNetDiffMax": 0.0,
+        "shadowNetDiffMax": 0.0,
+        "canaryNetDiffMax": 0.0,
+        "controlNetDiffMax": 0.0,
+        "sampleStart": "2026-02-25T12:32:57.028000+00:00",
+        "sampleEnd": "2026-02-25T12:41:00.383000+00:00"
+      },
+      "state": {
+        "policyTunerStage": "active",
+        "policyTunerCanaryPercent": 100,
+        "policyCutoffApplied": "2026-02-25T12:18:45+00:00",
+        "policyLastDecision": "steady",
+        "policyLastDecisionAt": "2026-02-25T12:41:00.337Z"
+      },
+      "journal": {
+        "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\policy-tuner-journal.jsonl",
+        "windowRows": 16,
+        "kinds": {
+          "recommendation": 10,
+          "snapshot": 6
+        },
+        "creditMetricRows": 16
+      },
+      "hubDecay": {
+        "structuralGraphPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\structural-graph.json",
+        "decayBandEdges": 6,
+        "hubMetricRows": 30,
+        "decayFieldRows": 30
+      },
+      "failures": [
+        "stage ratio 0.000 < 0.900 for expected policy stage 'shadow'",
+        "unexpected variants for stage shadow: ['active', 'canary']",
+        "policy-tuner.json stage 'active' != expected 'shadow'"
+      ],
+      "returnCode": 1,
+      "since": "2026-02-25T12:18:45Z"
+    },
+    "canary10": {
+      "status": "FAIL",
+      "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+      "expectedStage": "canary10",
+      "metrics": {
+        "runCount": 30,
+        "stageCounts": {
+          "canary": 10,
+          "active": 20
+        },
+        "variantCounts": {
+          "canary": 3,
+          "control": 7,
+          "active": 20
+        },
+        "stageRatio": 0.3333,
+        "canaryRatio": 0.3,
+        "contractVersionCounts": {
+          "1": 30
+        },
+        "uniquePromptCount": 20,
+        "uniqueSessionCount": 1,
+        "nonzeroEventRuns": 10,
+        "rollbackRuns": 0,
+        "unmatchedRunRate": 0.0333,
+        "flapRateAvg": 0.0,
+        "transitionRateAvg": 0.0333,
+        "runNetDiffMax": 0.0,
+        "shadowNetDiffMax": 0.0,
+        "canaryNetDiffMax": 0.0,
+        "controlNetDiffMax": 0.0,
+        "sampleStart": "2026-02-25T12:32:57.028000+00:00",
+        "sampleEnd": "2026-02-25T12:41:00.383000+00:00"
+      },
+      "state": {
+        "policyTunerStage": "active",
+        "policyTunerCanaryPercent": 100,
+        "policyCutoffApplied": "2026-02-25T12:24:10+00:00",
+        "policyLastDecision": "steady",
+        "policyLastDecisionAt": "2026-02-25T12:41:00.337Z"
+      },
+      "journal": {
+        "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\policy-tuner-journal.jsonl",
+        "windowRows": 16,
+        "kinds": {
+          "recommendation": 10,
+          "snapshot": 6
+        },
+        "creditMetricRows": 16
+      },
+      "hubDecay": {
+        "structuralGraphPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\structural-graph.json",
+        "decayBandEdges": 6,
+        "hubMetricRows": 30,
+        "decayFieldRows": 30
+      },
+      "failures": [
+        "stage ratio 0.333 < 0.900 for expected policy stage 'canary'",
+        "unexpected variants for stage canary10: ['active']",
+        "canary ratio 0.300 outside expected [0.030, 0.250]",
+        "policy-tuner.json stage 'active' != expected 'canary'"
+      ],
+      "returnCode": 1,
+      "since": "2026-02-25T12:24:10Z"
+    }
+  },
+  "recentEvalLogs": [
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\evals\\learning-eval-2026-02-25_141924.jsonl",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\evals\\learning-eval-2026-02-25_142418.jsonl",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\evals\\learning-eval-2026-02-25_143004.jsonl",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\evals\\learning-eval-2026-02-25_143559.jsonl"
+  ],
+  "notes": [
+    "Corrected-order rollout executed before further Body progression.",
+    "Each stage used 10-30 real-task windows and required PASS gates."
+  ]
+}

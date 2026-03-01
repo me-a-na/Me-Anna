@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "updatedAt": "2026-02-27T22:25:18.403Z",
+  "dbRelPath": "brain/_state/brain.db",
+  "sqliteAvailable": true,
+  "structural": {
+    "attempted": true,
+    "synced": true,
+    "parity": true,
+    "jsonPrimaryCount": 19,
+    "sqlitePrimaryCount": 19,
+    "jsonSecondaryCount": 6,
+    "sqliteSecondaryCount": 6
+  },
+  "continuity": {
+    "attempted": true,
+    "synced": true,
+    "parity": true,
+    "jsonPrimaryCount": 15,
+    "sqlitePrimaryCount": 15,
+    "jsonSecondaryCount": 903,
+    "sqliteSecondaryCount": 903
+  }
+}

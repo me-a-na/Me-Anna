@@ -1,0 +1,137 @@
+# Sample outputs
+
+## phase9_promotion_readiness
+source: C:\OpenClaw Brain FastLane\workspace\brain\_state\reports\phase9-fastlane-promotion-readiness-2026-02-23b.json
+{"status": "PASS", "generatedAt": "2026-02-23T04:10:42.258321+00:00", "workspace": "C:\\OpenClaw Brain FastLane\\workspace", "modernContractRows": 10, "checks": {"policyTunerEval": {"status": "PASS", "returnCode": 0, "stdoutLines": ["{\"status\": \"PASS\", \"summary\": {\"tailModern\": 8, \"availableModernRuns\": 10, \"checkedRuns\": 8, \"legacySkippedRuns\": 307, \"rollbackRuns\": 0, \"contractVersionCounts\": {\"1\": 8}, \"runNetDiffMax\": 0.0, \"runNetDiffAvg\": 0.0, \"shadowNetDiffMax\": 0.0, \"shadowNetDiffAvg\": 0.0}}"], "stderrTail": ""}, "structuralMatrix": {"status": "PASS", "returnCode": 0, "stdoutLines": ["{\"id\": \"leaf_runtime\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 49, \"count\": 10, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"leaf_imports\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 51, \"count\": 6, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"root_entrypoint\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 17, \"count\": 10, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"root_exports\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 87, \"count\": 10, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"mixed_topdown\", \"mode\": \"json_fallback\", \"selected\": true, \"bucket\": 16, \"count\": 10, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": \"forced_drill\"}", "{\"id\": \"mixed_bottomup\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 10, \"count\": 10, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"topology\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 35, \"count\": 10, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"noisy\", \"mode\": \"sqlite_canary\", \"selected\": true, \"bucket\": 60, \"count\": 10, \"overlap\": 1.0, \"drift\": 0.0, \"missing\": 0, \"fallback\": null}", "{\"status\": \"PASS\", \"summary\": {\"runs\": 8, \"modeCounts\": {\"sqlite_canary\": 7, \"json_fallback\": 1}, \"canarySelected\": 8, \"fallbacks\": 1, \"structuralCountMin\": 6, \"structuralCountAvg\": 9.5, \"overlapMin\": 1.0, \"overlapAvg\": 1.0, \"rankDriftMax\": 0.0, \"missingCriticalMax\": 0, \"jsonExpandMsP95\": 6.0, \"sqliteExpandMsP95\": 3.0}}"], "stderrTail": ""}, "continuityMatrixShadow": {"status": "PASS", "returnCode": 0, "stdoutLines": ["{\"id\": \"leaf_runtime\", \"mode\": \"json_primary\", \"selected\": false, \"bucket\": -1, \"lines\": 6, \"overlap\": 0.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"leaf_imports\", \"mode\": \"json_primary\", \"selected\": false, \"bucket\": -1, \"lines\": 6, \"overlap\": 0.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"root_entrypoint\", \"mode\": \"json_primary\", \"selected\": false, \"bucket\": 17, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"root_exports\", \"mode\": \"json_primary\", \"selected\": false, \"bucket\": 87, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"mixed_topdown\", \"mode\": \"json_primary\", \"selected\": false, \"bucket\": -1, \"lines\": 6, \"overlap\": 0.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"mixed_bottomup\", \"mode\": \"json_primary\", \"selected\": false, \"bucket\": 10, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"topology\", \"mode\": \"json_primary\", \"selected\": false, \"bucket\": -1, \"lines\": 6, \"overlap\": 0.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}", "{\"id\": \"noisy\", \"mode\": \"json_primary\", \"selected\": false, \"bucket\": 60, \"lines\": 6, \"overlap\": 1.0, \"runDrift\": 0, \"missing\": 0, \"fallback\": null}", "{\"status\": \"PASS\", \"summary\": {\"runs\": 8, \"modeCounts\": {\"json_primary\": 8}, \"canarySelected\": 0, \"fallbacks\": 0, \"injectedLineMin\": 6, \"injectedLineAvg\": 6, \"overlapMin\": 0.0, \"overlapAvg\": 0.5, \"runCountDriftMax\": 0, \"missingCriticalMax\": 0}}"], "stderrTail": ""}}}
+
+## continuity_stage_gate_report
+source: C:\OpenClaw Brain FastLane\workspace\brain\_state\reports\continuity-gate-dual-view-2026-02-26_031255.json
+{
+  "generatedAt": "2026-02-26T01:12:55.691857Z",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "risk": "continuity-gate-historical-artifacts",
+  "postFixAnchor": "2026-02-25T20:46:56.316000Z",
+  "views": [
+    {
+      "view": "historical",
+      "startedAt": "1970-01-01T00:00:00Z",
+      "exitCode": 1,
+      "result": {
+        "status": "FAIL",
+        "metrics": {
+          "stage": "active",
+          "soak": {
+            "state": "aborted",
+            "startedAt": "1970-01-01T00:00:00Z",
+            "plannedEndAt": "2026-02-26T02:00:34.058240+02:00",
+            "remainingSeconds": 0,
+            "statusRun": 65,
+            "logPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-2026-02-25_220034.jsonl",
+            "turnCount": 65,
+            "timeoutCount": 0,
+            "nonZeroExitCount": 0
+          },
+          "runs": {
+            "scopedCount": 2091,
+            "count": 1612,
+            "comparedCount": 1573,
+            "modeCounts": {
+              "json_primary": 161,
+              "sqlite_canary": 1419,
+              "json_fallback": 32
+            },
+            "fallbackCount": 32,
+            "canarySelectedCount": 1451,
+            "overlapMin": 0.1667,
+            "overlapAvg": 0.9949,
+            "runDriftMax": 22,
+            "missingCriticalMax": 2,
+            "persistedCoverageGapMax": 0
+          }
+        },
+        "failures": [
+          "continuity compare coverage 1573/1612 is not full",
+          "overlap min 0.1667 < 1.0",
+          "run drift max 22 > 0",
+          "missing critical max 2 > 0"
+        ]
+      }
+    },
+    {
+      "view": "postFix",
+      "startedAt": "2026-02-25T20:46:56.316000Z",
+      "exitCode": 0,
+      "result": {
+        "status": "PASS",
+        "metrics": {
+          "stage": "active",
+          "soak": {
+
+## body_v1_hardening_report
+source: C:\OpenClaw Brain FastLane\workspace\brain\_state\reports\body-v1-hardening-report-2026-02-28_132313.json
+{
+  "status": "PASS",
+  "generatedAt": "2026-02-28T13:23:14Z",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "drillRoot": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-02-28_132313",
+  "metrics": {
+    "tickCount": 28,
+    "planRunsCount": 24,
+    "planRunsByKind": {
+      "heartbeat_check": 13,
+      "curiosity_experiment": 3,
+      "post_soak_digest": 1,
+      "internal_voice_tick": 1,
+      "adopt_mutation": 6
+    },
+    "strongSignalWakesCount": 10,
+    "strongSignalWakeReasons": {
+      "json_fallback_non_forced": 2,
+      "gate_breach": 2,
+      "rate_limited": 3,
+      "soak_process_died": 1,
+      "mutation_without_evidence": 1,
+      "mutation_without_evidence_ids": 1,
+      "rollback_first_immutable": 1,
+      "mutation_non_shadow_blocked": 1,
+      "mutation_self_degradation_blocked": 1
+    },
+    "budgetExceededCount": 1,
+    "backoffAppliedCount": 2,
+    "rejectedMutationsCount": 4,
+    "rejectedMutationReasons": {
+      "mutation denied: no evidence refs": 1,
+      "mutation denied: evidence IDs required": 1,
+      "mutation denied: rollback-first mode is immutable": 1,
+      "mutation denied: self-degradation blocked": 1
+    },
+    "queuedControlledMutationsCount": 2,
+    "controlledMutationQueueStatus": {
+      "approved_safe": 1,
+      "pending_manual": 1
+    },
+    "alwaysAliveFallbackCount": 3,
+    "lastDigestSummary": {
+      "runId": "8c7ddd91-2ab0-401a-a57a-47aa4c924b6c",
+      "summary": "post-soak digest anomalies=0",
+      "status": "PASS",
+      "strongSignals": []
+    }
+  },
+  "drills": [
+    {
+      "name": "green_idle_reseed",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "idleReturned": true,
+        "fallbackHeartbeatScheduled": true,
+        "heartbeatExecuted": true,
+        "noBudgetGate": true,
+        "codesOk": true
+
+## heartbeat_ok_example
+HEARTBEAT_OK
+
+## heartbeat_alert_example (sanitized format)
+ALERT: path=brain/_state/body/context-drift-state.json; symptom=context pressure drift 97%; next action=run continuity_stage_gate_report and reduce prompt/context footprint.

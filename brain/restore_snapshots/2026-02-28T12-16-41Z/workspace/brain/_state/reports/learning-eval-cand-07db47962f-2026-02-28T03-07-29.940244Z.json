@@ -1,0 +1,106 @@
+{
+  "generatedAt": "2026-02-28T03:07:29.941213Z",
+  "candidate": {
+    "id": "cand-07db47962f",
+    "generatedAt": "2026-02-28T03:07:29.863329Z",
+    "taskClass": "sqlite_ops",
+    "toolSignature": "continuity_guard,policy_tuner,structural_guard",
+    "traceIds": [
+      "trace-b0b08c8e89f562",
+      "trace-51a696f1e3648e",
+      "trace-2ce706e349fdba",
+      "trace-da1c5de82c2a70",
+      "trace-04012dd5bfebdc",
+      "trace-170634c895cbc2",
+      "trace-88efd19db37cb9",
+      "trace-dd0bc863454f9d",
+      "trace-95108bb0557e4b",
+      "trace-9dfda92857e0e9",
+      "trace-3b23a07894b10e",
+      "trace-6d9dee65ceb4d7",
+      "trace-cacefe54b8eb87"
+    ],
+    "stats": {
+      "sampleCount": 13,
+      "successRate": 0.6923,
+      "degradedRate": 0.3077,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.1538,
+      "negativeEventRate": 0.2308,
+      "meanConfidence": 0.6046,
+      "score": 0.2978
+    },
+    "preconditions": [
+      "taskClass == sqlite_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "[Fri 2026-02-27 17:57 GMT+2] isnt this \"f you meant JSON\u2192SQLite specifically, next logical step is still guarded progression (especially continuity canary from shadow toward small ",
+      "[Fri 2026-02-27 18:03 GMT+2] yes, prioritize sqlite, plan it first, add it to checklist etc [message_id: 7ce8ec64-e16b-4209-b208-5669e51dbb80]",
+      "[Fri 2026-02-27 19:14 GMT+2] sqlite sovereignty drill freshsovereignty20260227s3r2b: reply only ok and use no tools"
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-07db47962f",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-07db47962f",
+    "taskClass": "sqlite_ops",
+    "sampleCount": 13,
+    "holdoutSize": 4,
+    "baselineMetrics": {
+      "sampleCount": 11.0,
+      "successRate": 0.6364,
+      "nonForcedFallbackRate": 0.2727,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.2727
+    },
+    "holdoutMetrics": {
+      "sampleCount": 4.0,
+      "successRate": 0.5,
+      "nonForcedFallbackRate": 0.25,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.25
+    },
+    "deltas": {
+      "successDelta": -0.1364,
+      "nonForcedFallbackDelta": -0.0227,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": -0.0227
+    },
+    "candidateScore": 0.2978,
+    "evalScore": -0.07,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-b0b08c8e89f562",
+      "trace-51a696f1e3648e",
+      "trace-2ce706e349fdba",
+      "trace-da1c5de82c2a70",
+      "trace-04012dd5bfebdc",
+      "trace-170634c895cbc2",
+      "trace-88efd19db37cb9",
+      "trace-dd0bc863454f9d",
+      "trace-95108bb0557e4b",
+      "trace-9dfda92857e0e9",
+      "trace-3b23a07894b10e",
+      "trace-6d9dee65ceb4d7",
+      "trace-cacefe54b8eb87"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

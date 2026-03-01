@@ -1,0 +1,4 @@
+{"ts": "2026-02-27T20:51:48.106831+00:00", "status": "ok", "summary": "session_rollup.py completed; sessions_with_messages=1 total_messages=10", "error": ""}
+{"ts": "2026-02-28T00:05:33.379173+02:00", "status": "ok", "summary": "saved=false (no-new-final-reply-or-threshold); deltaAssistant=0; deltaChars=0", "error": ""}\n{"ts": "2026-02-28T00:10:13.963399+02:00", "status": "ok", "summary": "saved=false no-op (no-new-final-reply-or-threshold)", "error": ""}\n{"ts":"2026-02-28T00:15:15.0908737+02:00","status":"ok","summary":"session_rollup saved=false (no-new-final-reply-or-threshold)","error":""}
+{"ts":"2026-02-28T00:20:14.6858395+02:00","status":"ok","summary":"session_rollup saved=true deltaAssistant=1 deltaChars=1592","error":null}
+{"ts": "2026-02-28T00:25:14+02:00", "status": "ok", "summary": "saved=false no-op (no-new-final-reply-or-threshold; deltaChars=4693)", "error": ""}

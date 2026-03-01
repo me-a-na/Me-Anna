@@ -1,0 +1,4 @@
+# Cron/systemEvent/session lane references
+
+- Included source files for cron tool contract and agent/system prompt lane constraints.
+- No static cron job manifest found in workspace root; jobs are runtime-managed via gateway cron APIs.

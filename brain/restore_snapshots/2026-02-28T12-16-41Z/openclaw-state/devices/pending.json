@@ -1,0 +1,22 @@
+{
+  "f6515a7b-0951-443f-8c9f-05ef2b68a353": {
+    "requestId": "f6515a7b-0951-443f-8c9f-05ef2b68a353",
+    "deviceId": "39f3de3a3cfad6cbc8eaecfe38998083e9dd23cf7eb9a044eb58deb96cc92be6",
+    "publicKey": "W-rBq4Qq3c1XVEiaM-YKmpMKWMTtOkFTEHfbEerT7pw",
+    "displayName": "My Info's Z Fold3",
+    "platform": "android",
+    "clientId": "openclaw-control-ui",
+    "clientMode": "ui",
+    "role": "operator",
+    "roles": [
+      "operator"
+    ],
+    "scopes": [
+      "operator.admin"
+    ],
+    "remoteIp": "100.69.73.75",
+    "silent": false,
+    "isRepair": false,
+    "ts": 1772280988713
+  }
+}

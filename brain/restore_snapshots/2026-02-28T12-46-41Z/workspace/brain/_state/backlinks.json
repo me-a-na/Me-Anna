@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "updatedAt": "2026-02-28T12:46:35.752Z",
+  "inbound": {
+    "openclaw/brain-autorecall": [
+      {
+        "from": "user/preferences/gateway-restart-safety",
+        "type": "related",
+        "weight": 0.7,
+        "source": "frontmatter"
+      }
+    ]
+  }
+}

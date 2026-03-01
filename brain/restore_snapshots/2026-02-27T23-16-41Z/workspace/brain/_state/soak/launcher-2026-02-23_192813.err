@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "C:\OpenClaw Brain FastLane\workspace\brain\tools\run_sqlite_soak.py", line 415, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "C:\OpenClaw Brain FastLane\workspace\brain\tools\run_sqlite_soak.py", line 365, in main
+    turn = run_agent_turn(
+        cmd=cmd,
+    ...<3 lines>...
+        started_after_utc=turn_started_utc,
+    )
+  File "C:\OpenClaw Brain FastLane\workspace\brain\tools\run_sqlite_soak.py", line 235, in run_agent_turn
+    if has_run_log_evidence(cwd, prompt, started_after_utc):
+       ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\OpenClaw Brain FastLane\workspace\brain\tools\run_sqlite_soak.py", line 130, in has_run_log_evidence
+    lines = path.read_text(encoding="utf-8").splitlines()
+            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Python313\Lib\pathlib\_local.py", line 546, in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python313\Lib\pathlib\_abc.py", line 633, in read_text
+    return f.read()
+           ~~~~~~^^
+MemoryError

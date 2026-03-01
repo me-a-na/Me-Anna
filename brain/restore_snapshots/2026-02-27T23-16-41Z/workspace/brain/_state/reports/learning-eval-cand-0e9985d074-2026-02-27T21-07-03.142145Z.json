@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-02-27T21:07:03.145610Z",
+  "candidate": {
+    "id": "cand-0e9985d074",
+    "generatedAt": "2026-02-27T21:07:03.059648Z",
+    "taskClass": "continuity_ops",
+    "toolSignature": "continuity_guard,policy_tuner,scratch_write,structural_guard",
+    "traceIds": [
+      "trace-859158216875e2",
+      "trace-e387a525c49a11",
+      "trace-fe892efd6df230",
+      "trace-7b465f35797a69",
+      "trace-e17322e9daf359",
+      "trace-ca87149da91980",
+      "trace-f81078fa865fb0",
+      "trace-f91d0c3783dec1",
+      "trace-61ec20b4f1c9da",
+      "trace-df1aa2f53a5729",
+      "trace-d375f62eb3b7d2",
+      "trace-c535d56aa7ff28",
+      "trace-697aba702c562d",
+      "trace-929621a99f5a2d",
+      "trace-ff1d8e42bc6399",
+      "trace-7d25495f914ede",
+      "trace-83d79135ddbbe0"
+    ],
+    "stats": {
+      "sampleCount": 17,
+      "successRate": 0.5882,
+      "degradedRate": 0.4118,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.0588,
+      "negativeEventRate": 0.4118,
+      "meanConfidence": 0.5788,
+      "score": 0.0864
+    },
+    "preconditions": [
+      "taskClass == continuity_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-objective-supervisor-loop] Reminder: Autonomous continuity supervisor (general behavior). Do NOT stop at a phase boundary. Rea",
+      "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-objective-supervisor-loop] Reminder: Autonomous continuity supervisor (general behavior). Do NOT stop at a phase boundary. Rea",
+      "[cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-objective-supervisor-loop] Reminder: Autonomous continuity supervisor (general behavior). Do NOT stop at a phase boundary. Rea"
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-0e9985d074",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-0e9985d074",
+    "taskClass": "continuity_ops",
+    "sampleCount": 17,
+    "holdoutSize": 5,
+    "baselineMetrics": {
+      "sampleCount": 16.0,
+      "successRate": 0.5,
+      "nonForcedFallbackRate": 0.0625,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.5
+    },
+    "holdoutMetrics": {
+      "sampleCount": 5.0,
+      "successRate": 0.4,
+      "nonForcedFallbackRate": 0.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.6
+    },
+    "deltas": {
+      "successDelta": -0.1,
+      "nonForcedFallbackDelta": -0.0625,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": 0.1
+    },
+    "candidateScore": 0.0864,
+    "evalScore": -0.1866,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-859158216875e2",
+      "trace-e387a525c49a11",
+      "trace-fe892efd6df230",
+      "trace-7b465f35797a69",
+      "trace-e17322e9daf359",
+      "trace-ca87149da91980",
+      "trace-f81078fa865fb0",
+      "trace-f91d0c3783dec1",
+      "trace-61ec20b4f1c9da",
+      "trace-df1aa2f53a5729",
+      "trace-d375f62eb3b7d2",
+      "trace-c535d56aa7ff28",
+      "trace-697aba702c562d",
+      "trace-929621a99f5a2d",
+      "trace-ff1d8e42bc6399",
+      "trace-7d25495f914ede",
+      "trace-83d79135ddbbe0"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "message_id": "c2-invalid-001",
+  "correlation_id": "c2-thread-002",
+  "origin": {
+    "lane_id": "me-anna",
+    "agent": "main",
+    "session": "fastlane-c2"
+  },
+  "kind": "evidence",
+  "topic": "council/c2-denylist-check",
+  "created_at": "2026-02-27T08:32:00Z",
+  "integrity": {
+    "algo": "sha256",
+    "body_hash": "def456"
+  },
+  "body": {
+    "summary": "Intentional denylist probe.",
+    "refs": [
+      {"type": "path", "value": "brain/_state/soak/sqlite-soak-latest.json"}
+    ],
+    "actions": ["should reject"],
+    "constraints": ["denylist enforcement"]
+  }
+}

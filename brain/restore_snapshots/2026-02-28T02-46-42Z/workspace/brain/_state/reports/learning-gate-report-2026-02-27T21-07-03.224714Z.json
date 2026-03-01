@@ -1,0 +1,214 @@
+{
+  "generatedAt": "2026-02-27T21:07:03.224731Z",
+  "status": "PASS",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "inputs": {
+    "evaluations": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\evaluations\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json"
+  },
+  "thresholds": {
+    "minSamples": 6,
+    "minSuccessDelta": 0.0,
+    "maxNonForcedDelta": 0.02,
+    "maxRollbackDelta": 0.0,
+    "maxNegativeDelta": 0.02,
+    "minEvalScore": 0.0,
+    "minPassCandidates": 1
+  },
+  "passedCandidates": [
+    {
+      "candidateId": "cand-9bf227eedf",
+      "taskClass": "general_ops",
+      "evalScore": 0.7473,
+      "sampleCount": 117,
+      "deltas": {
+        "successDelta": 0.104,
+        "nonForcedFallbackDelta": 0.0064,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.2114
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": true
+      }
+    }
+  ],
+  "rejectedCandidates": [
+    {
+      "candidateId": "cand-4a197dc021",
+      "taskClass": "general_ops",
+      "evalScore": 0.3206,
+      "sampleCount": 11,
+      "deltas": {
+        "successDelta": 0.0024,
+        "nonForcedFallbackDelta": -0.2286,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.119
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": false,
+        "evalScore": true,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-4e7de28e79",
+      "taskClass": "sqlite_ops",
+      "evalScore": 0.0911,
+      "sampleCount": 17,
+      "deltas": {
+        "successDelta": -0.0429,
+        "nonForcedFallbackDelta": -0.0143,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.0143
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-93f4e1adde",
+      "taskClass": "drill_probe",
+      "evalScore": 0.0725,
+      "sampleCount": 54,
+      "deltas": {
+        "successDelta": -0.0625,
+        "nonForcedFallbackDelta": 0.0625,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.0
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-0e9985d074",
+      "taskClass": "continuity_ops",
+      "evalScore": -0.1866,
+      "sampleCount": 17,
+      "deltas": {
+        "successDelta": -0.1,
+        "nonForcedFallbackDelta": -0.0625,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.1
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": false,
+        "evalScore": false,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-07478037e4",
+      "taskClass": "scheduler_ops",
+      "evalScore": -0.3147,
+      "sampleCount": 30,
+      "deltas": {
+        "successDelta": -0.0741,
+        "nonForcedFallbackDelta": -0.0741,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.0
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": false,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-3703abc9e9",
+      "taskClass": "memory_ops",
+      "evalScore": -1.0371,
+      "sampleCount": 6,
+      "deltas": {
+        "successDelta": -0.1111,
+        "nonForcedFallbackDelta": 0.5556,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.7778
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": false,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-0ff4a422c1",
+      "taskClass": "general_ops",
+      "evalScore": -1.2403,
+      "sampleCount": 7,
+      "deltas": {
+        "successDelta": -0.1667,
+        "nonForcedFallbackDelta": 0.2801,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.2199
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": false,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-430271b470",
+      "taskClass": "general_ops",
+      "evalScore": -2.3491,
+      "sampleCount": 8,
+      "deltas": {
+        "successDelta": -0.1667,
+        "nonForcedFallbackDelta": 0.2801,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.2872
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": false,
+        "evalScore": false,
+        "readyForGate": false
+      }
+    }
+  ],
+  "recommendedCandidateId": "cand-9bf227eedf",
+  "failures": []
+}

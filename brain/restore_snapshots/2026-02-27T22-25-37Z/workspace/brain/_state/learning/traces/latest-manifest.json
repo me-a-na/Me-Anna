@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-02-27T21:45:02.863313Z",
+  "traceCount": 300,
+  "taskCounts": {
+    "phase_execution": 8,
+    "memory_ops": 8,
+    "general_ops": 145,
+    "scheduler_ops": 37,
+    "gate_check": 6,
+    "status_check": 2,
+    "continuity_ops": 21,
+    "sqlite_ops": 17,
+    "drill_probe": 54,
+    "rollback_ops": 2
+  },
+  "resultCounts": {
+    "degraded_success": 117,
+    "success": 183
+  },
+  "nonForcedFallbackCount": 57,
+  "capturePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\2026-02-27\\learning-traces-2026-02-27T21-45-02.863297Z.json"
+}

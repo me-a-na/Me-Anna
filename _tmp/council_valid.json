@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "message_id": "c2-valid-001",
+  "correlation_id": "c2-thread-001",
+  "origin": {
+    "lane_id": "me-anna",
+    "agent": "main",
+    "session": "fastlane-c2"
+  },
+  "kind": "proposal",
+  "topic": "council/c2-dry-run",
+  "created_at": "2026-02-27T08:30:00Z",
+  "integrity": {
+    "algo": "sha256",
+    "body_hash": "abc123"
+  },
+  "body": {
+    "summary": "Dry-run transport contract validation.",
+    "refs": [
+      {"type": "path", "value": "docs/POST_V1_EXPANSION_PLAN.md"}
+    ],
+    "actions": ["run dry-run"],
+    "constraints": ["no runtime state transfer"]
+  }
+}

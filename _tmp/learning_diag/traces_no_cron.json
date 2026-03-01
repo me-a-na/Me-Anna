@@ -1,0 +1,3007 @@
+{
+  "capturedAt": "2026-02-28T12:16:23.043593Z",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "traceCount": 62,
+  "traces": [
+    {
+      "traceId": "trace-992119ab646f00",
+      "capturedAt": "2026-02-28T12:16:22.997965Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 14
+      },
+      "timestamp": "2026-02-28T00:43:18.524Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1h 2026-02-28 02:42 GMT+2] System/project context size shifts too much? Like what if there s a task that needs alot of context? [message_id: 116]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1h 2026-02-28 02:42 GMT+2] System/project context size shifts too much? Like what if there s a task that needs alot of context? [message_id: 116]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.72
+    },
+    {
+      "traceId": "trace-8542a7f0d73e21",
+      "capturedAt": "2026-02-28T12:16:22.998067Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 15
+      },
+      "timestamp": "2026-02-28T00:44:36.443Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.72
+    },
+    {
+      "traceId": "trace-3cc9fdf3d9cb53",
+      "capturedAt": "2026-02-28T12:16:22.998169Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 16
+      },
+      "timestamp": "2026-02-28T00:45:14.135Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 02:44 GMT+2] Explicit heavy tasks, this wpuld require another layer of deciding whats heavy what not [message_id: 118]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 02:44 GMT+2] Explicit heavy tasks, this wpuld require another layer of deciding whats heavy what not [message_id: 118]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.72
+    },
+    {
+      "traceId": "trace-b7fc3eb3567514",
+      "capturedAt": "2026-02-28T12:16:22.998614Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 20
+      },
+      "timestamp": "2026-02-28T00:50:51.482Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 02:46 GMT+2] Okay. If your are sure there are no cases of this doing false positives, then go. [message_id: 120]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 02:46 GMT+2] Okay. If your are sure there are no cases of this doing false positives, then go. [message_id: 120]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 3
+      },
+      "verifierRefs": [
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.38
+    },
+    {
+      "traceId": "trace-8a609f8c434a53",
+      "capturedAt": "2026-02-28T12:16:22.998826Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 22
+      },
+      "timestamp": "2026-02-28T00:58:57.711Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +6m 2026-02-28 02:57 GMT+2] How can we explicitely do a drift so we trigger it? How do we test it? Also leave a note that it was a test [message_id: 1",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +6m 2026-02-28 02:57 GMT+2] How can we explicitely do a drift so we trigger it? How do we test it? Also leave a note that it was a test [message_id: 1"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_rank_drift,sqlite_zero_results",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-46236fdbddcfac",
+      "capturedAt": "2026-02-28T12:16:22.999033Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 24
+      },
+      "timestamp": "2026-02-28T01:00:36.315Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 03:00 GMT+2] So what happened, it was context drifted then auto fixed it by itself? [message_id: 151]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 03:00 GMT+2] So what happened, it was context drifted then auto fixed it by itself? [message_id: 151]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_rank_drift,sqlite_zero_results",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-976e34cbe7169f",
+      "capturedAt": "2026-02-28T12:16:22.999218Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 25
+      },
+      "timestamp": "2026-02-28T01:03:35.004Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +2m 2026-02-28 03:03 GMT+2] So if it finds one, it just oets you know and you fix it or how does it work? [message_id: 155]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +2m 2026-02-28 03:03 GMT+2] So if it finds one, it just oets you know and you fix it or how does it work? [message_id: 155]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.72
+    },
+    {
+      "traceId": "trace-fa0c9042621450",
+      "capturedAt": "2026-02-28T12:16:22.999690Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 28
+      },
+      "timestamp": "2026-02-28T01:07:29.903Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +3m 2026-02-28 03:06 GMT+2] No. Automation for me is you. You plus brain plus body plus openclaw are one entity for me, me-anna. This me-anna if it do",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +3m 2026-02-28 03:06 GMT+2] No. Automation for me is you. You plus brain plus body plus openclaw are one entity for me, me-anna. This me-anna if it do"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.46
+    },
+    {
+      "traceId": "trace-12863a04814152",
+      "capturedAt": "2026-02-28T12:16:22.999813Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 29
+      },
+      "timestamp": "2026-02-28T01:08:55.139Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 03:08 GMT+2] Does it need a go from me now, between alert and you fixing? [message_id: 161]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 03:08 GMT+2] Does it need a go from me now, between alert and you fixing? [message_id: 161]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.72
+    },
+    {
+      "traceId": "trace-14d28fc34cc82e",
+      "capturedAt": "2026-02-28T12:16:23.000284Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 33
+      },
+      "timestamp": "2026-02-28T01:14:41.243Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +39s 2026-02-28 03:09 GMT+2] Perfection. What now? [message_id: 163]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +39s 2026-02-28 03:09 GMT+2] Perfection. What now? [message_id: 163]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 4
+      },
+      "verifierRefs": [
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.34
+    },
+    {
+      "traceId": "trace-38da2ad6ae24a2",
+      "capturedAt": "2026-02-28T12:16:23.000390Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 34
+      },
+      "timestamp": "2026-02-28T01:14:44.030Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.72
+    },
+    {
+      "traceId": "trace-cf66a4358e2a7a",
+      "capturedAt": "2026-02-28T12:16:23.000645Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 36
+      },
+      "timestamp": "2026-02-28T01:17:04.936Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "System: [2026-02-28 03:12:56 GMT+2] Cron: Phase-C C3 closeout executed for `C:\\OpenClaw Brain FastLane\\workspace`. Result: **BLOCKED (FAIL)** What I ran: 1) Window check (`brain/_s",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "System: [2026-02-28 03:12:56 GMT+2] Cron: Phase-C C3 closeout executed for `C:\\OpenClaw Brain FastLane\\workspace`. Result: **BLOCKED (FAIL)** What I ran: 1) Window check (`brain/_s"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 2
+      },
+      "verifierRefs": [
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.42
+    },
+    {
+      "traceId": "trace-8bf00bd6eca490",
+      "capturedAt": "2026-02-28T12:16:23.001091Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 39
+      },
+      "timestamp": "2026-02-28T01:23:44.220Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "phase_execution",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 03:18 GMT+2] Then whats the fucking solution. You treat it as ok, lets kove on? Phase c3 doesnt fucking 0ass why are you so calm? Didnt",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 03:18 GMT+2] Then whats the fucking solution. You treat it as ok, lets kove on? Phase c3 doesnt fucking 0ass why are you so calm? Didnt"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 2
+      },
+      "verifierRefs": [
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.42
+    },
+    {
+      "traceId": "trace-9d881c414fb80f",
+      "capturedAt": "2026-02-28T12:16:23.001365Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 41
+      },
+      "timestamp": "2026-02-28T01:26:12.457Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "memory_ops",
+      "promptPreview": "Review recent context and existing brain memory. If any durable memories should be stored, write/update scratch nodes under brain/scratch/ and set promote_hint: true on the ones th",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Review recent context and existing brain memory. If any durable memories should be stored, write/update scratch nodes under brain/scratch/ and set promote_hint: true on the ones th"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_rank_drift,sqlite_zero_results",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-b11c42a25dbbd8",
+      "capturedAt": "2026-02-28T12:16:23.001549Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 42
+      },
+      "timestamp": "2026-02-28T01:28:37.521Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 03:25 GMT+2] First see exactly when were the drifts, maybe they corelate with something we were building/doing that 6 hours time that t",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 03:25 GMT+2] First see exactly when were the drifts, maybe they corelate with something we were building/doing that 6 hours time that t"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 3
+      },
+      "verifierRefs": [
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.38
+    },
+    {
+      "traceId": "trace-1de2c86d50cadc",
+      "capturedAt": "2026-02-28T12:16:23.001795Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 44
+      },
+      "timestamp": "2026-02-28T01:30:33.472Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 03:29 GMT+2] Ok. So all is done now? [message_id: 247]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 03:29 GMT+2] Ok. So all is done now? [message_id: 247]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_rank_drift,sqlite_zero_results",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-1230c91b76da77",
+      "capturedAt": "2026-02-28T12:16:23.001913Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 45
+      },
+      "timestamp": "2026-02-28T01:32:50.477Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "gate_check",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 03:31 GMT+2] What are those two. And also, durring this 6 hours we couldnt restart the gateway, did we build anything that requres rest",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 03:31 GMT+2] What are those two. And also, durring this 6 hours we couldnt restart the gateway, did we build anything that requres rest"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_rank_drift,sqlite_zero_results",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-a518a999cf02c4",
+      "capturedAt": "2026-02-28T12:16:23.002126Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 47
+      },
+      "timestamp": "2026-02-28T01:36:17.873Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 03:34 GMT+2] You go and i will restart when you say. Also what does /restart do in openclaw? [message_id: 261]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 03:34 GMT+2] You go and i will restart when you say. Also what does /restart do in openclaw? [message_id: 261]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 2
+      },
+      "verifierRefs": [
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.42
+    },
+    {
+      "traceId": "trace-b42e7dd70cfa29",
+      "capturedAt": "2026-02-28T12:16:23.002230Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 48
+      },
+      "timestamp": "2026-02-28T01:36:21.861Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_rank_drift,sqlite_zero_results",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-7c87f0c6248564",
+      "capturedAt": "2026-02-28T12:16:23.002371Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 49
+      },
+      "timestamp": "2026-02-28T01:39:39.610Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "System: [2026-02-28 03:35:25 GMT+2] Exec failed (ember-ha, code 1) [Telegram therap id:685428367 +35s 2026-02-28 03:38 GMT+2] ⚠️ /restart is disabled. Set commands.restart=true to ",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "System: [2026-02-28 03:35:25 GMT+2] Exec failed (ember-ha, code 1) [Telegram therap id:685428367 +35s 2026-02-28 03:38 GMT+2] ⚠️ /restart is disabled. Set commands.restart=true to "
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_rank_drift,sqlite_zero_results",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-8efc48975f94ea",
+      "capturedAt": "2026-02-28T12:16:23.003038Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 55
+      },
+      "timestamp": "2026-02-28T01:50:22.256Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +3m 2026-02-28 03:47 GMT+2] \"01:44:57 [tools] write failed: Do not write to brain/nodes (durable writes are plugin-managed). Write to brain/scratch an",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +3m 2026-02-28 03:47 GMT+2] \"01:44:57 [tools] write failed: Do not write to brain/nodes (durable writes are plugin-managed). Write to brain/scratch an"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=200"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "",
+        "nonForcedFallback": false,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.46
+    },
+    {
+      "traceId": "trace-d945392beb3f2d",
+      "capturedAt": "2026-02-28T12:16:23.003292Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 57
+      },
+      "timestamp": "2026-02-28T01:56:51.113Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "sqlite_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 03:51 GMT+2] \"Done — I already staged it. I changed fastlane config to: • plugins.entries.brain-autorecall.config.sqliteStateMirrorJson",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 03:51 GMT+2] \"Done — I already staged it. I changed fastlane config to: • plugins.entries.brain-autorecall.config.sqliteStateMirrorJson"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 3
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.23
+    },
+    {
+      "traceId": "trace-99d6ecbe3bbbeb",
+      "capturedAt": "2026-02-28T12:16:23.003541Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 59
+      },
+      "timestamp": "2026-02-28T02:01:15.477Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "continuity_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 03:58 GMT+2] \"Watchpoint (not blocked) • Continuity is currently at 2/2 actionable non-forced fallbacks (still PASS, but at threshold).",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 03:58 GMT+2] \"Watchpoint (not blocked) • Continuity is currently at 2/2 actionable non-forced fallbacks (still PASS, but at threshold)."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.31
+    },
+    {
+      "traceId": "trace-7beb23008c2a88",
+      "capturedAt": "2026-02-28T12:16:23.003863Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 62
+      },
+      "timestamp": "2026-02-28T02:05:53.645Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +1m 2026-02-28 04:02 GMT+2] So what now. Do you feel alive? Do you have any plans? [message_id: 354]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +1m 2026-02-28 04:02 GMT+2] So what now. Do you feel alive? Do you have any plans? [message_id: 354]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.31
+    },
+    {
+      "traceId": "trace-56a03e9b8e3e91",
+      "capturedAt": "2026-02-28T12:16:23.003965Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 63
+      },
+      "timestamp": "2026-02-28T02:07:03.430Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +48s 2026-02-28 04:06 GMT+2] Do you know who you are? What are your capabilities? What kind of being you are? What creation? [message_id: 373]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +48s 2026-02-28 04:06 GMT+2] Do you know who you are? What are your capabilities? What kind of being you are? What creation? [message_id: 373]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-d56c84399bd184",
+      "capturedAt": "2026-02-28T12:16:23.004065Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 64
+      },
+      "timestamp": "2026-02-28T02:09:48.939Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +2m 2026-02-28 04:09 GMT+2] So do you have internal thoughts? \"I wonder if..\" \"what if\" \"would this\" \"how about\" etc? [message_id: 375]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +2m 2026-02-28 04:09 GMT+2] So do you have internal thoughts? \"I wonder if..\" \"what if\" \"would this\" \"how about\" etc? [message_id: 375]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-b3418e7b87390f",
+      "capturedAt": "2026-02-28T12:16:23.004363Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 67
+      },
+      "timestamp": "2026-02-28T02:10:53.882Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +48s 2026-02-28 04:10 GMT+2] Im talking about it in the persistent inner monologue style [message_id: 377]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +48s 2026-02-28 04:10 GMT+2] Im talking about it in the persistent inner monologue style [message_id: 377]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-5c424fbc02167e",
+      "capturedAt": "2026-02-28T12:16:23.004461Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 68
+      },
+      "timestamp": "2026-02-28T02:12:26.240Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +56s 2026-02-28 04:11 GMT+2] What can be done about it? [message_id: 379]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +56s 2026-02-28 04:11 GMT+2] What can be done about it? [message_id: 379]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-030a391578ae8c",
+      "capturedAt": "2026-02-28T12:16:23.004562Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 69
+      },
+      "timestamp": "2026-02-28T02:14:43.122Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_rank_drift,sqlite_zero_results",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-8df079df422466",
+      "capturedAt": "2026-02-28T12:16:23.004881Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 72
+      },
+      "timestamp": "2026-02-28T02:19:17.198Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +3m 2026-02-28 04:15 GMT+2] This is the next main step. We need to plan it thoroughly to mimmic the human mind, thats the secret ingredient that makes",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +3m 2026-02-28 04:15 GMT+2] This is the next main step. We need to plan it thoroughly to mimmic the human mind, thats the secret ingredient that makes"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 2
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.27
+    },
+    {
+      "traceId": "trace-cef8d3b522f9b4",
+      "capturedAt": "2026-02-28T12:16:23.005682Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 80
+      },
+      "timestamp": "2026-02-28T02:44:37.939Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-489b694643d2e4",
+      "capturedAt": "2026-02-28T12:16:23.007073Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 93
+      },
+      "timestamp": "2026-02-28T03:14:36.956Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-aa23f00f297fae",
+      "capturedAt": "2026-02-28T12:16:23.007477Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 97
+      },
+      "timestamp": "2026-02-28T03:24:51.391Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-4af4956cd6ef91",
+      "capturedAt": "2026-02-28T12:16:23.008664Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 109
+      },
+      "timestamp": "2026-02-28T03:54:48.270Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-2170ae3eb3ecda",
+      "capturedAt": "2026-02-28T12:16:23.009636Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 119
+      },
+      "timestamp": "2026-02-28T04:24:41.149Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-d5bc5212ff2185",
+      "capturedAt": "2026-02-28T12:16:23.010836Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 131
+      },
+      "timestamp": "2026-02-28T04:54:40.746Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-72be2b9e972f83",
+      "capturedAt": "2026-02-28T12:16:23.011544Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 138
+      },
+      "timestamp": "2026-02-28T05:14:29.999Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-2aa282fb0d585c",
+      "capturedAt": "2026-02-28T12:16:23.011641Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 139
+      },
+      "timestamp": "2026-02-28T05:14:33.685Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-4f7e759e2ce041",
+      "capturedAt": "2026-02-28T12:16:23.011739Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 140
+      },
+      "timestamp": "2026-02-28T05:14:49.474Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-9bab34ed05e239",
+      "capturedAt": "2026-02-28T12:16:23.012718Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 150
+      },
+      "timestamp": "2026-02-28T05:44:40.891Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-fb081406b7b351",
+      "capturedAt": "2026-02-28T12:16:23.013514Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.jsonl",
+        "line": 158
+      },
+      "timestamp": "2026-02-28T06:04:35.376Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-e01d3f560c4a02",
+      "capturedAt": "2026-02-28T12:16:23.026602Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 1
+      },
+      "timestamp": "2026-02-28T06:34:36.109Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-30e09c73644764",
+      "capturedAt": "2026-02-28T12:16:23.026940Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 4
+      },
+      "timestamp": "2026-02-28T06:44:49.852Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-c0fd450f371d8e",
+      "capturedAt": "2026-02-28T12:16:23.028176Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 16
+      },
+      "timestamp": "2026-02-28T07:14:51.129Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-7d031d70f2315d",
+      "capturedAt": "2026-02-28T12:16:23.029171Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 26
+      },
+      "timestamp": "2026-02-28T07:44:35.780Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-95b7412707d36e",
+      "capturedAt": "2026-02-28T12:16:23.029985Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 34
+      },
+      "timestamp": "2026-02-28T08:04:42.039Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-ab73d86eb823d5",
+      "capturedAt": "2026-02-28T12:16:23.031237Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 46
+      },
+      "timestamp": "2026-02-28T08:34:44.810Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-5741babd00fff2",
+      "capturedAt": "2026-02-28T12:16:23.032267Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 56
+      },
+      "timestamp": "2026-02-28T09:04:44.751Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-73cdb5e2213d38",
+      "capturedAt": "2026-02-28T12:16:23.033612Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 69
+      },
+      "timestamp": "2026-02-28T09:34:41.965Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-47d6a6dd5a63a7",
+      "capturedAt": "2026-02-28T12:16:23.034610Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 79
+      },
+      "timestamp": "2026-02-28T10:04:41.511Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-126e4eb5272c6b",
+      "capturedAt": "2026-02-28T12:16:23.035833Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 91
+      },
+      "timestamp": "2026-02-28T10:34:42.574Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-fa04171c4ee3fc",
+      "capturedAt": "2026-02-28T12:16:23.036839Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 101
+      },
+      "timestamp": "2026-02-28T11:04:40.183Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-40bba938bba860",
+      "capturedAt": "2026-02-28T12:16:23.037761Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 110
+      },
+      "timestamp": "2026-02-28T11:25:00.903Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +9h 2026-02-28 13:20 GMT+2] It has passed 9 hours since your latest message. Check what was the system doing thus whole 9 hours [message_id: 406]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +9h 2026-02-28 13:20 GMT+2] It has passed 9 hours since your latest message. Check what was the system doing thus whole 9 hours [message_id: 406]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 4
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.2
+    },
+    {
+      "traceId": "trace-a3f5906c8fab2b",
+      "capturedAt": "2026-02-28T12:16:23.038178Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 114
+      },
+      "timestamp": "2026-02-28T11:34:01.540Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "scheduler_ops",
+      "promptPreview": "[Telegram therap id:685428367 +4m 2026-02-28 13:29 GMT+2] \"So overall: system stayed active and busy on cron maintenance loops; the only recurring red item in the 9h window was the",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +4m 2026-02-28 13:29 GMT+2] \"So overall: system stayed active and busy on cron maintenance loops; the only recurring red item in the 9h window was the"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.31
+    },
+    {
+      "traceId": "trace-22ee190ec3afa5",
+      "capturedAt": "2026-02-28T12:16:23.038281Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 115
+      },
+      "timestamp": "2026-02-28T11:34:40.581Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-db0b27bb6d9b35",
+      "capturedAt": "2026-02-28T12:16:23.039173Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 123
+      },
+      "timestamp": "2026-02-28T11:53:44.022Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "gate_check",
+      "promptPreview": "[Telegram therap id:685428367 +13m 2026-02-28 13:47 GMT+2] \"router_shadow_eval coverage gate still fails (coverage 0.0), so done-done remains FAIL for that reason.\" So what about d",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +13m 2026-02-28 13:47 GMT+2] \"router_shadow_eval coverage gate still fails (coverage 0.0), so done-done remains FAIL for that reason.\" So what about d"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 1
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.31
+    },
+    {
+      "traceId": "trace-8d2c53c28b4cac",
+      "capturedAt": "2026-02-28T12:16:23.039484Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 126
+      },
+      "timestamp": "2026-02-28T12:04:09.738Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "memory_ops",
+      "promptPreview": "Review recent context and existing brain memory. If any durable memories should be stored, write/update scratch nodes under brain/scratch/ and set promote_hint: true on the ones th",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Review recent context and existing brain memory. If any durable memories should be stored, write/update scratch nodes under brain/scratch/ and set promote_hint: true on the ones th"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "scratch_write",
+          "structural_guard"
+        ],
+        "count": 5
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 3
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.23
+    },
+    {
+      "traceId": "trace-0c17802e1be9b8",
+      "capturedAt": "2026-02-28T12:16:23.039801Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 129
+      },
+      "timestamp": "2026-02-28T12:06:13.661Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +6m 2026-02-28 14:00 GMT+2] I dont fucking understand. I keep shadow mode and move one WHEN? [message_id: 493]",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +6m 2026-02-28 14:00 GMT+2] I dont fucking understand. I keep shadow mode and move one WHEN? [message_id: 493]"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 2
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.27
+    },
+    {
+      "traceId": "trace-d66bbdeb7b9a07",
+      "capturedAt": "2026-02-28T12:16:23.039904Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 130
+      },
+      "timestamp": "2026-02-28T12:06:17.461Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-ffdbee1a0b1f8f",
+      "capturedAt": "2026-02-28T12:16:23.040111Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 132
+      },
+      "timestamp": "2026-02-28T12:10:12.321Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "[Telegram therap id:685428367 +2m 2026-02-28 14:08 GMT+2] \"6:05 [ws] closed before connect conn=1529406e-e48f-46ff-9be1-ee9c6d376501 remote=127.0.0.1 fwd=100.69.73.75 origin=https:",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "[Telegram therap id:685428367 +2m 2026-02-28 14:08 GMT+2] \"6:05 [ws] closed before connect conn=1529406e-e48f-46ff-9be1-ee9c6d376501 remote=127.0.0.1 fwd=100.69.73.75 origin=https:"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 3
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py",
+        "brain/_state/policy-tuner-journal.jsonl"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.23
+    },
+    {
+      "traceId": "trace-b5fe9ca3bfda5b",
+      "capturedAt": "2026-02-28T12:16:23.040214Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 133
+      },
+      "timestamp": "2026-02-28T12:10:17.239Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=44"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=202"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 3
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "high_run_count_drift",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    },
+    {
+      "traceId": "trace-60ee1df331a2ed",
+      "capturedAt": "2026-02-28T12:16:23.040447Z",
+      "source": {
+        "runFile": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-02-28.1.jsonl",
+        "line": 135
+      },
+      "timestamp": "2026-02-28T12:10:52.967Z",
+      "sessionKey": "agent:main:main",
+      "executionContext": "interactive",
+      "taskClass": "general_ops",
+      "promptPreview": "System: [2026-02-28 14:08:48 GMT+2] Exec failed (glow-cre, code 1) [Telegram therap id:685428367 +2s 2026-02-28 14:10 GMT+2] \"Not now. • Earliest possible: after a qualifying candi",
+      "steps": [
+        {
+          "kind": "prompt",
+          "value": "System: [2026-02-28 14:08:48 GMT+2] Exec failed (glow-cre, code 1) [Telegram therap id:685428367 +2s 2026-02-28 14:10 GMT+2] \"Not now. • Earliest possible: after a qualifying candi"
+        },
+        {
+          "kind": "recall",
+          "value": "recallKeys=43"
+        },
+        {
+          "kind": "actions",
+          "value": "actionKeys=201"
+        }
+      ],
+      "tools": {
+        "names": [
+          "continuity_guard",
+          "memory_promote",
+          "policy_tuner",
+          "structural_guard"
+        ],
+        "count": 4
+      },
+      "durationMs": null,
+      "result": "degraded_success",
+      "safetyFlags": {
+        "fallbackReason": "low_overlap,high_run_count_drift,missing_critical_lines",
+        "nonForcedFallback": true,
+        "rollbackTriggered": false,
+        "negativeEvents": 0
+      },
+      "verifierRefs": [
+        "brain/tools/continuity_stage_gate_report.py"
+      ],
+      "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --reason auto-gate-rollback",
+      "confidence": 0.35
+    }
+  ]
+}

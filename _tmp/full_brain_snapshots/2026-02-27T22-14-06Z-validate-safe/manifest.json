@@ -1,0 +1,96 @@
+{
+  "snapshotId": "2026-02-27T22-14-06Z-validate-safe",
+  "createdAt": "2026-02-27T22:14:06.913904Z",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "stateDir": "C:\\Users\\Ceausexu\\.openclaw-fastlane",
+  "includeSecrets": false,
+  "mode": "assistant",
+  "assistantMessagesTotal": 85,
+  "assistantDelta": 85,
+  "copied": {
+    "workspace": [
+      {
+        "path": "MEMORY.md",
+        "files": 1,
+        "bytes": 670
+      },
+      {
+        "path": "memory",
+        "files": 6,
+        "bytes": 12291
+      },
+      {
+        "path": "brain/nodes",
+        "files": 153,
+        "bytes": 163198
+      },
+      {
+        "path": "brain/scratch",
+        "files": 37,
+        "bytes": 38991
+      },
+      {
+        "path": "brain/_state",
+        "files": 1782,
+        "bytes": 117499278
+      },
+      {
+        "path": "TASKLIST.md",
+        "files": 1,
+        "bytes": 12802
+      },
+      {
+        "path": "docs",
+        "files": 14,
+        "bytes": 60351
+      }
+    ],
+    "openclawState": [
+      {
+        "path": "agents",
+        "files": 450,
+        "bytes": 57538366
+      },
+      {
+        "path": "memory",
+        "files": 1,
+        "bytes": 16654336
+      },
+      {
+        "path": "cron",
+        "files": 8,
+        "bytes": 86176
+      },
+      {
+        "path": "telegram",
+        "files": 1,
+        "bytes": 47
+      },
+      {
+        "path": "completions",
+        "files": 4,
+        "bytes": 414897
+      },
+      {
+        "path": "devices",
+        "files": 2,
+        "bytes": 2619
+      },
+      {
+        "path": "identity",
+        "files": 2,
+        "bytes": 732
+      },
+      {
+        "path": "update-check.json",
+        "files": 1,
+        "bytes": 118
+      }
+    ],
+    "files": 2463,
+    "bytes": 192484872
+  },
+  "warnings": [
+    "secrets excluded (use --include-secrets for local-only full replay)"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-02-23T02:38:38.791725+00:00",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "modernContractRows": 8,
+  "latestModernRun": {
+    "at": "2026-02-23T02:37:18.221Z",
+    "prompt": "phase9 modern eval run 6: reply only ok and use no tools",
+    "decision": "steady",
+    "contractVersion": 1,
+    "successCredit": 0,
+    "inhibitoryCredit": 0,
+    "netCredit": 0,
+    "shadowRuns": 24,
+    "shadowNet": 0
+  },
+  "checks": {
+    "policyTunerEvalSuite": "PASS (--tail-modern 8 --min-runs 8)",
+    "structuralMatrix": "PASS (--allow-fallback)",
+    "continuityMatrixShadowMode": "PASS (--min-overlap 0 --allow-fallback)"
+  }
+}

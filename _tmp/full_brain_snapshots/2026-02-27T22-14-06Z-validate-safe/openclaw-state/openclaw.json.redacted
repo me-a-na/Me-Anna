@@ -1,0 +1,143 @@
+{
+  "meta": {
+    "lastTouchedVersion": "2026.2.6-3",
+    "lastTouchedAt": "2026-02-27T16:59:48.195Z"
+  },
+  "wizard": {
+    "lastRunAt": "2026-02-27T13:30:50.748Z",
+    "lastRunVersion": "2026.2.6-3",
+    "lastRunCommand": "onboard",
+    "lastRunMode": "local"
+  },
+  "auth": {
+    "profiles": {
+      "openai-codex:profile-romeogmail": {
+        "provider": "openai-codex",
+        "mode": "oauth"
+      },
+      "openai-codex:default": {
+        "provider": "openai-codex",
+        "mode": "oauth"
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "openai-codex/gpt-5.3-codex"
+      },
+      "models": {
+        "openai-codex/gpt-5.2": {},
+        "openai-codex/gpt-5.2-codex": {},
+        "openai-codex/gpt-5.3-codex": {}
+      },
+      "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+      "userTimezone": "Europe/Bucharest",
+      "timeFormat": "24",
+      "envelopeTimezone": "Europe/Bucharest",
+      "envelopeTimestamp": "on",
+      "envelopeElapsed": "on",
+      "memorySearch": {
+        "extraPaths": [
+          "brain/nodes",
+          "brain/scratch"
+        ],
+        "provider": "local",
+        "fallback": "none"
+      },
+      "compaction": {
+        "mode": "safeguard",
+        "memoryFlush": {
+          "enabled": true,
+          "softThresholdTokens": "__REDACTED__",
+          "prompt": "Review recent context and existing brain memory. If any durable memories should be stored, write/update scratch nodes under brain/scratch/ and set promote_hint: true on the ones that should become durable nodes. If nothing to store, reply with NO_REPLY.",
+          "systemPrompt": "Session nearing compaction. Consolidate durable memory now. Do not reply to the user."
+        }
+      },
+      "timeoutSeconds": 21600,
+      "heartbeat": {
+        "every": "30m",
+        "session": "heartbeat-monitor",
+        "target": "none"
+      },
+      "maxConcurrent": 4,
+      "subagents": {
+        "maxConcurrent": 8
+      }
+    }
+  },
+  "messages": {
+    "ackReactionScope": "group-mentions"
+  },
+  "commands": {
+    "native": "auto",
+    "nativeSkills": "auto"
+  },
+  "hooks": {
+    "internal": {
+      "enabled": true,
+      "entries": {
+        "session-memory": {
+          "enabled": true
+        }
+      }
+    }
+  },
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "dmPolicy": "pairing",
+      "botToken": "__REDACTED__",
+      "groupPolicy": "allowlist",
+      "streamMode": "partial"
+    }
+  },
+  "gateway": {
+    "port": 18790,
+    "mode": "local",
+    "bind": "loopback",
+    "auth": {
+      "mode": "token",
+      "token": "__REDACTED__"
+    },
+    "trustedProxies": [
+      "127.0.0.1",
+      "::1"
+    ],
+    "tailscale": {
+      "mode": "serve",
+      "resetOnExit": false
+    }
+  },
+  "plugins": {
+    "entries": {
+      "telegram": {
+        "enabled": true
+      },
+      "brain-autorecall": {
+        "enabled": true,
+        "config": {
+          "continuitySqliteReadCanaryEnabled": true,
+          "continuitySqliteReadCanaryPercent": 100,
+          "continuitySqliteReadFallbackOnZero": true,
+          "continuitySqliteReadFallbackMinOverlap": 1,
+          "continuitySqliteReadFallbackMaxRunCountDrift": 0,
+          "continuitySqliteReadFallbackMaxMissingCritical": 0,
+          "runLogEnabled": true,
+          "autoTuneEnabled": true,
+          "autoTuneCanaryPercent": 100,
+          "autoTuneShadowToCanaryRuns": 300,
+          "autoTuneCanaryToActiveRuns": 300,
+          "graphEnabled": true,
+          "graphHops": 2,
+          "graphMaxNodes": 24,
+          "blockGatewayLifecycleUnlessExplicit": true,
+          "sqliteStateAuthority": "sqlite",
+          "sqliteStateMirrorJsonWrites": true,
+          "sqliteStateReadFallbackToJson": true,
+          "sqliteStateWriteFallbackToJsonOnError": true
+        }
+      }
+    }
+  }
+}

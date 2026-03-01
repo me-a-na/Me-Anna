@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "pressureMode": true,
+  "cleanStreak": 0,
+  "collectErrorStreak": 0,
+  "recentPercents": [
+    74.0,
+    78.0
+  ],
+  "updatedAt": "2026-02-28T01:13:54Z",
+  "lastResult": {
+    "ts": "2026-02-28T01:13:54Z",
+    "status": "DRIFT",
+    "mode": "pressure",
+    "hardIssues": [
+      "required_files_missing:AGENTS.md,SOUL.md,IDENTITY.md,USER.md,TASKLIST.md,docs/OPERATIONS_A_TO_Z.md"
+    ],
+    "actions": [
+      "enter_pressure_mode"
+    ],
+    "metrics": {
+      "percentUsed": 78.0,
+      "baselinePercentUsed": 76.0,
+      "ratioToBaseline": 1.026,
+      "totalTokens": 210822,
+      "contextTokens": 272000,
+      "collectErrorStreak": 0,
+      "autofix": {
+        "attempted": [
+          "AGENTS.md",
+          "IDENTITY.md",
+          "SOUL.md",
+          "TASKLIST.md",
+          "USER.md",
+          "docs/OPERATIONS_A_TO_Z.md"
+        ],
+        "restored": [],
+        "skippedUntracked": [
+          "AGENTS.md",
+          "IDENTITY.md",
+          "SOUL.md",
+          "TASKLIST.md",
+          "USER.md",
+          "docs/OPERATIONS_A_TO_Z.md"
+        ],
+        "failed": []
+      }
+    },
+    "paths": {
+      "stateFile": "C:\\OpenClaw Brain FastLane\\workspace\\_tmp\\context-drift-test\\brain\\_state\\body\\context-drift-state.json",
+      "runlog": "C:\\OpenClaw Brain FastLane\\workspace\\_tmp\\context-drift-test\\brain\\_state\\body\\context-drift-runlog.jsonl"
+    }
+  }
+}
