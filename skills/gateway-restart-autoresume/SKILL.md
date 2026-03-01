@@ -1,6 +1,6 @@
 ---
 name: gateway-restart-autoresume
-description: Watcher-backed OpenClaw gateway restart and auto-resume flow on Windows fastlane. Use when a task requires restarting the gateway while keeping recovery deterministic: verify guardian watcher, cut over old gateway safely, wait for health, then emit a resume system event so work continues.
+description: "Watcher-backed OpenClaw gateway restart and auto-resume flow on Windows fastlane. Use when a task requires restarting the gateway while keeping recovery deterministic: verify guardian watcher, cut over old gateway safely, wait for health, then emit a resume system event so work continues."
 ---
 
 # Gateway Restart Autoresume (Fastlane)
