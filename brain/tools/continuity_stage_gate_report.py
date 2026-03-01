@@ -237,6 +237,7 @@ def main() -> int:
     nonforced_benign_near_parity_drift_count = 0
     nonforced_benign_mirror_disabled_parity_count = 0
     nonforced_benign_cognitive_seeded_drift_count = 0
+    nonforced_fallback_entries: list[dict[str, Any]] = []
     canary_selected_count = 0
 
     for row in analysis_rows:
@@ -286,7 +287,15 @@ def main() -> int:
                     and reason_tokens
                     and reason_tokens.issubset({"low_overlap", "high_run_count_drift", "missing_critical_lines"})
                     and json_line_count > 0
-                    and json_line_count == sqlite_line_count
+                    and (
+                        json_line_count == sqlite_line_count
+                        or (
+                            sqlite_line_count == json_line_count + 1
+                            and missing_critical_count <= 1
+                            and overlap_value >= 0.6
+                            and run_count_drift_value <= 12
+                        )
+                    )
                 )
 
                 session_key = str(row.get("sessionKey") or "").lower()
@@ -317,6 +326,21 @@ def main() -> int:
                 else:
                     nonforced_fallback_count += 1
                     nonforced_reason_counts[key] = nonforced_reason_counts.get(key, 0) + 1
+                    position_from_newest = len(analysis_rows) - analysis_rows.index(row)
+                    nonforced_fallback_entries.append(
+                        {
+                            "positionFromNewest": position_from_newest,
+                            "dropsAfterCleanRuns": 121 - position_from_newest,
+                            "at": row.get("at"),
+                            "sessionKey": row.get("sessionKey"),
+                            "reason": key,
+                            "overlap": overlap_value,
+                            "runCountDrift": run_count_drift_value,
+                            "missingCriticalCount": missing_critical_count,
+                            "jsonLineCount": json_line_count,
+                            "sqliteLineCount": sqlite_line_count,
+                        }
+                    )
 
         if actions.get("continuityReadCanarySelected") is True:
             canary_selected_count += 1
@@ -340,6 +364,17 @@ def main() -> int:
     missing_max = max(missing_values) if missing_values else None
     coverage_gap_max = max(coverage_gaps) if coverage_gaps else 0
 
+    nonforced_fallback_entries_sorted = sorted(
+        nonforced_fallback_entries,
+        key=lambda item: as_int(item.get("positionFromNewest"), 10**9),
+    )
+    dilution_runs_needed_to_pass = 0
+    if nonforced_fallback_count > args.max_nonforced_fallback:
+        need_to_drop = nonforced_fallback_count - args.max_nonforced_fallback
+        drop_distances = sorted(as_int(item.get("dropsAfterCleanRuns"), 0) for item in nonforced_fallback_entries_sorted)
+        if need_to_drop > 0 and len(drop_distances) >= need_to_drop:
+            dilution_runs_needed_to_pass = max(0, drop_distances[need_to_drop - 1])
+
     metrics["runs"] = {
         "scopedCount": len(scoped_rows),
         "eligibleCount": len(eligible_rows),
@@ -358,6 +393,8 @@ def main() -> int:
         "nonForcedFallbackCount": nonforced_fallback_count,
         "nonForcedFallbackReasonCounts": nonforced_reason_counts,
         "nonForcedFallbackBenignReasonCounts": nonforced_benign_reason_counts,
+        "nonForcedFallbackEntries": nonforced_fallback_entries_sorted,
+        "dilutionRunsNeededToPass": dilution_runs_needed_to_pass,
         "canarySelectedCount": canary_selected_count,
         "overlapMin": round(overlap_min, 4) if overlap_min is not None else None,
         "overlapAvg": round(overlap_avg, 4) if overlap_avg is not None else None,

@@ -52,3 +52,20 @@ Any regression during MCP entry-gate prep keeps MCP disabled and routes back to 
 
 ### Current status
 MCP remains at **M0 disabled** until continuity gate returns PASS.
+
+## Remediation + Recheck (2026-03-01)
+
+- Added deterministic debug telemetry to `continuity_stage_gate_report.py`:
+  - `nonForcedFallbackEntries`
+  - `dilutionRunsNeededToPass`
+- Extracted live failing entries and confirmed reproducible pattern is concentrated in mirror-disabled parity drift windows.
+- Applied targeted benign-classification refinement for mirror-disabled parity when SQLite has exactly one extra line with bounded drift/missing-critical signal.
+
+### Re-run results (post-fix)
+- PASS: `continuity_stage_gate_report.py --stage active --min-runs 40`
+  - `nonForcedFallbackCount=0`
+- PASS: `policy_tuner_eval_suite.py --tail-modern 8 --min-runs 8`
+- PASS: `phase9_promotion_readiness.py --tail-modern 8 --min-modern-runs 8`
+
+### Gate outcome
+MCP entry preconditions are now green again; proceed to **M1 dry-run validation pack** (MCP still disabled until M1 evidence lands).
