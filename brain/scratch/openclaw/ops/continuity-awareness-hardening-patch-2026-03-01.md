@@ -1,3 +1,18 @@
+---
+id: openclaw/ops/continuity-awareness-hardening-patch-2026-03-01
+title: Continuity + awareness hardening patch applied after research review
+kind: Scratch
+status: active
+scope: project
+tags: [openclaw, continuity, awareness, mission, hardening]
+created_at: 2026-03-01T11:05:16.6487433Z
+updated_at: 2026-03-01T11:05:16.6487433Z
+ttl_days: 30
+promote_hint: true
+confidence: 0.9
+sources: [user, research_txt, tool_output, git]
+---
+
 # Continuity + awareness hardening patch (2026-03-01)
 
 ## Trigger
@@ -38,8 +53,12 @@ User approved implementation of the research-backed patch list to reduce:
 - `npx vitest run src/agents/pi-embedded-runner/run/attempt.test.ts src/agents/pi-embedded-helpers.buildbootstrapcontextfiles.test.ts`
   - blocked by missing package/module dependencies in snapshot (`@mariozechner/pi-ai`, `../../config/config.js` import chain)
 
+## Commits
+- `580afd2` — `hardening: add continuity sanity guard + body status context pull`
+- `d2f5c5a` — `fix(vendor): restore minimal outbound runtime harness for route-reply test`
+
 ## Notes
-- This patch is fail-closed and bounded:
+- Patch stays fail-closed and bounded:
   - no unsolicited chat injection
   - no safety-floor relaxation
   - no gateway lifecycle mutation
