@@ -19,6 +19,8 @@ $ErrorActionPreference = "Stop"
 $stateDir = Join-Path $WorkspaceRoot "brain\_state\lifecycle"
 $statePath = Join-Path $stateDir "gateway-port-guardian-state.json"
 $logPath = Join-Path $stateDir "gateway-port-guardian.log"
+$resumeRequestPath = Join-Path $stateDir "gateway-resume-request.json"
+$resumeDispatchPath = Join-Path $stateDir "gateway-resume-dispatch-last.json"
 
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 
@@ -76,6 +78,232 @@ function Write-State {
 
   $json = $State | ConvertTo-Json -Depth 12
   Set-Content -Path $statePath -Value $json -Encoding UTF8
+}
+
+function Read-JsonFile {
+  param([Parameter(Mandatory = $true)][string]$Path)
+
+  if (-not (Test-Path $Path)) {
+    return $null
+  }
+
+  try {
+    $raw = Get-Content -Path $Path -Raw -Encoding UTF8 -ErrorAction Stop
+    if ([string]::IsNullOrWhiteSpace($raw)) {
+      return $null
+    }
+
+    return Convert-ObjectToHashtable -InputObject ($raw | ConvertFrom-Json)
+  }
+  catch {
+    Write-Log -Level "WARN" -Message "Failed to read JSON file $Path : $($_.Exception.Message)"
+    return $null
+  }
+}
+
+function Write-JsonFile {
+  param(
+    [Parameter(Mandatory = $true)][string]$Path,
+    [Parameter(Mandatory = $true)]$Object
+  )
+
+  $json = $Object | ConvertTo-Json -Depth 12
+  Set-Content -Path $Path -Value $json -Encoding UTF8
+}
+
+function Read-ResumeRequest {
+  return Read-JsonFile -Path $resumeRequestPath
+}
+
+function Write-ResumeRequest {
+  param([Parameter(Mandatory = $true)]$Request)
+  Write-JsonFile -Path $resumeRequestPath -Object $Request
+}
+
+function Remove-ResumeRequest {
+  if (Test-Path $resumeRequestPath) {
+    Remove-Item -Path $resumeRequestPath -Force
+  }
+}
+
+function Write-ResumeDispatchArtifact {
+  param([Parameter(Mandatory = $true)]$Object)
+  Write-JsonFile -Path $resumeDispatchPath -Object $Object
+}
+
+function Test-GatewayHealthy {
+  param([Parameter(Mandatory = $true)][string]$ProfileName)
+
+  try {
+    $raw = & openclaw.cmd --profile $ProfileName status --json 2>$null
+    if (-not $raw) {
+      return $false
+    }
+
+    $obj = $raw | ConvertFrom-Json
+    if ($null -eq $obj.gateway) {
+      return $false
+    }
+
+    return [bool]$obj.gateway.reachable
+  }
+  catch {
+    return $false
+  }
+}
+
+function Try-ParseJsonAny {
+  param([Parameter(Mandatory = $true)][string]$RawText)
+
+  try {
+    return [ordered]@{ ok = $true; value = ($RawText | ConvertFrom-Json) }
+  }
+  catch {
+    $trim = $RawText.Trim()
+    $start = $trim.IndexOf("{")
+    $end = $trim.LastIndexOf("}")
+    if ($start -ge 0 -and $end -gt $start) {
+      $slice = $trim.Substring($start, $end - $start + 1)
+      try {
+        return [ordered]@{ ok = $true; value = ($slice | ConvertFrom-Json) }
+      }
+      catch {
+        return [ordered]@{ ok = $false; value = $null }
+      }
+    }
+
+    return [ordered]@{ ok = $false; value = $null }
+  }
+}
+
+function Invoke-ResumeAgentCommand {
+  param(
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][string]$SessionId,
+    [Parameter(Mandatory = $true)][string]$Message,
+    [int]$AgentTimeoutSeconds = 45,
+    [int]$HardTimeoutSeconds = 120
+  )
+
+  $result = [ordered]@{
+    ok = $false
+    started = $false
+    sessionId = $SessionId
+    processId = 0
+    completed = $false
+    timedOut = $false
+    killed = $false
+    exitCode = $null
+    agentTimeoutSeconds = $AgentTimeoutSeconds
+    hardTimeoutSeconds = $HardTimeoutSeconds
+    stdoutPath = ""
+    stderrPath = ""
+    raw = ""
+    parsed = $null
+    parsedOk = $false
+    reason = "not-run"
+  }
+
+  $suffix = (Get-Date).ToString("yyyyMMdd-HHmmss-fff")
+  $stdoutPath = Join-Path $stateDir ("gateway-resume-dispatch-{0}.out.log" -f $suffix)
+  $stderrPath = Join-Path $stateDir ("gateway-resume-dispatch-{0}.err.log" -f $suffix)
+  $result.stdoutPath = $stdoutPath
+  $result.stderrPath = $stderrPath
+
+  $escapedProfile = $ProfileName.Replace('"', '""')
+  $escapedSession = $SessionId.Replace('"', '""')
+  $escapedMessage = $Message.Replace('"', '""')
+  $argLine = "--profile `"$escapedProfile`" agent --session-id `"$escapedSession`" --message `"$escapedMessage`" --timeout $AgentTimeoutSeconds --json"
+
+  $proc = $null
+  try {
+    $proc = Start-Process -FilePath "openclaw.cmd" -ArgumentList $argLine -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+  }
+  catch {
+    $result.reason = "start-failed"
+    $result.raw = [string]$_.Exception.Message
+    return $result
+  }
+
+  $result.started = $true
+  $result.processId = [int]$proc.Id
+
+  $deadline = (Get-Date).AddSeconds($HardTimeoutSeconds)
+  while ((Get-Date) -lt $deadline) {
+    Start-Sleep -Milliseconds 300
+    try { $proc.Refresh() } catch {}
+    if ($proc.HasExited) {
+      $result.completed = $true
+      break
+    }
+  }
+
+  if (-not $result.completed) {
+    $result.timedOut = $true
+    try {
+      & taskkill /PID $proc.Id /T /F | Out-Null
+      $result.killed = $true
+    }
+    catch {
+      # ignore kill failures
+    }
+
+    Start-Sleep -Milliseconds 200
+    try { $proc.Refresh() } catch {}
+    if ($proc.HasExited) {
+      $result.completed = $true
+    }
+  }
+
+  if ($proc.HasExited) {
+    $result.exitCode = [int]$proc.ExitCode
+  }
+
+  $stdoutText = ""
+  $stderrText = ""
+  if (Test-Path $stdoutPath) {
+    try { $stdoutText = Get-Content -Path $stdoutPath -Raw -Encoding UTF8 } catch {}
+  }
+  if (Test-Path $stderrPath) {
+    try { $stderrText = Get-Content -Path $stderrPath -Raw -Encoding UTF8 } catch {}
+  }
+
+  $chunks = @()
+  if (-not [string]::IsNullOrWhiteSpace($stdoutText)) { $chunks += $stdoutText.Trim() }
+  if (-not [string]::IsNullOrWhiteSpace($stderrText)) { $chunks += $stderrText.Trim() }
+
+  $combined = ($chunks -join "`n")
+  if ($combined.Length -gt 8000) {
+    $combined = $combined.Substring(0, 8000)
+  }
+  $result.raw = $combined
+
+  if (-not [string]::IsNullOrWhiteSpace($combined)) {
+    $parsed = Try-ParseJsonAny -RawText $combined
+    $result.parsed = $parsed.value
+    $result.parsedOk = $parsed.ok
+  }
+
+  $rawLooksError = (-not [string]::IsNullOrWhiteSpace($result.raw) -and ($result.raw.TrimStart().ToLowerInvariant().StartsWith("error:")))
+  $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError))
+
+  if ($result.ok) {
+    $result.reason = "completed"
+  }
+  elseif ($result.timedOut -or $result.killed) {
+    $result.reason = "hard-timeout-killed"
+  }
+  elseif ($rawLooksError) {
+    $result.reason = "completed-error-output"
+  }
+  elseif ($result.completed) {
+    $result.reason = "completed-nonzero-exit"
+  }
+  else {
+    $result.reason = "unknown"
+  }
+
+  return $result
 }
 
 function Escape-SingleQuoted {
@@ -385,6 +613,12 @@ function Show-Status {
       gatewayProcessCount = $gatewayProcs.Count
       portListening = $portListening
       launcherAlive = $launcherAlive
+      resumeRequestPending = [bool](Test-Path $resumeRequestPath)
+      resumeRequestPath = $resumeRequestPath
+      resumeDispatchPath = $resumeDispatchPath
+      lastResumeRequestId = if ($state.Contains("lastResumeRequestId")) { $state.lastResumeRequestId } else { $null }
+      lastResumeDispatchAt = if ($state.Contains("lastResumeDispatchAt")) { $state.lastResumeDispatchAt } else { $null }
+      lastResumeDispatchOk = if ($state.Contains("lastResumeDispatchOk")) { $state.lastResumeDispatchOk } else { $null }
       statePath = $statePath
       logPath = $logPath
     }
@@ -473,6 +707,122 @@ try {
       catch {
         Write-Log -Level "ERROR" -Message "Launch failed: $($_.Exception.Message)"
       }
+    }
+
+    $resumeRequest = Read-ResumeRequest
+    if ($null -ne $resumeRequest) {
+      $requestProfile = if ($resumeRequest.Contains("profile")) { [string]$resumeRequest.profile } else { "" }
+      $requestPort = if ($resumeRequest.Contains("port")) { [int]$resumeRequest.port } else { 0 }
+      $profileMatches = ([string]::IsNullOrWhiteSpace($requestProfile) -or ($requestProfile -eq $Profile))
+      $portMatches = ($requestPort -eq 0 -or $requestPort -eq $Port)
+
+      $requestId = if ($resumeRequest.Contains("requestId") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.requestId)) { [string]$resumeRequest.requestId } else { "" }
+
+      if ($profileMatches -and $portMatches) {
+        $attemptCount = if ($resumeRequest.Contains("attemptCount")) { [int]$resumeRequest.attemptCount } else { 0 }
+        $maxAttempts = if ($resumeRequest.Contains("maxAttempts") -and [int]$resumeRequest.maxAttempts -gt 0) { [int]$resumeRequest.maxAttempts } else { 6 }
+        $retryDelaySeconds = if ($resumeRequest.Contains("retryDelaySeconds") -and [int]$resumeRequest.retryDelaySeconds -gt 0) { [int]$resumeRequest.retryDelaySeconds } else { 10 }
+
+        $nextAttemptReady = $true
+        if ($resumeRequest.Contains("nextAttemptAt") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.nextAttemptAt)) {
+          try {
+            $nextAttemptUtc = [DateTimeOffset]::Parse([string]$resumeRequest.nextAttemptAt).UtcDateTime
+            $nextAttemptReady = ((Get-Date).ToUniversalTime() -ge $nextAttemptUtc)
+          }
+          catch {
+            $nextAttemptReady = $true
+          }
+        }
+
+        if ($attemptCount -ge $maxAttempts) {
+          $state["resumeRequestPending"] = $true
+          $state["resumeRequestStatus"] = "max-attempts-reached"
+          $state["resumeRequestId"] = $requestId
+        }
+        else {
+          $gatewayHealthy = $false
+          if ($portListening -and $gatewayProcs.Count -gt 0) {
+            $gatewayHealthy = Test-GatewayHealthy -ProfileName $Profile
+          }
+
+          if ($gatewayHealthy -and $nextAttemptReady) {
+            $sessionId = if ($resumeRequest.Contains("sessionId") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.sessionId)) { [string]$resumeRequest.sessionId } else { "agent:main:main" }
+            $resumeText = if ($resumeRequest.Contains("resumeText") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.resumeText)) { [string]$resumeRequest.resumeText } else { "Gateway restart complete. Resume pending task." }
+            $agentTimeoutSeconds = if ($resumeRequest.Contains("agentTimeoutSeconds") -and [int]$resumeRequest.agentTimeoutSeconds -gt 0) { [int]$resumeRequest.agentTimeoutSeconds } else { 45 }
+            $hardTimeoutSeconds = if ($resumeRequest.Contains("hardTimeoutSeconds") -and [int]$resumeRequest.hardTimeoutSeconds -gt 0) { [int]$resumeRequest.hardTimeoutSeconds } else { 120 }
+
+            $sessionLockPath = if ($resumeRequest.Contains("mainSessionLockPath") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.mainSessionLockPath)) { [string]$resumeRequest.mainSessionLockPath } else { "" }
+            $lockPresent = (-not [string]::IsNullOrWhiteSpace($sessionLockPath) -and (Test-Path $sessionLockPath))
+
+            if ($lockPresent) {
+              $state["resumeRequestPending"] = $true
+              $state["resumeRequestStatus"] = "waiting-main-session-lock-clear"
+              $state["resumeRequestId"] = $requestId
+            }
+            else {
+              $invoke = Invoke-ResumeAgentCommand -ProfileName $Profile -SessionId $sessionId -Message $resumeText -AgentTimeoutSeconds $agentTimeoutSeconds -HardTimeoutSeconds $hardTimeoutSeconds
+              $attemptCount += 1
+
+              $dispatch = [ordered]@{
+                at = (Get-Date).ToString("o")
+                profile = $Profile
+                port = $Port
+                requestId = $requestId
+                requestPath = $resumeRequestPath
+                requestAttempt = $attemptCount
+                maxAttempts = $maxAttempts
+                invoke = $invoke
+              }
+              Write-ResumeDispatchArtifact -Object $dispatch
+
+              if ($invoke.ok) {
+                Write-Log -Message "Resume request dispatched (requestId=$requestId sessionId=$sessionId attempt=$attemptCount)."
+                Remove-ResumeRequest
+
+                $state["lastResumeDispatchAt"] = [string]$dispatch.at
+                $state["lastResumeDispatchOk"] = $true
+                $state["lastResumeRequestId"] = $requestId
+                $state["lastResumeSessionId"] = $sessionId
+                $state["lastResumeDispatchReason"] = [string]$invoke.reason
+                $state["resumeRequestPending"] = $false
+                $state["resumeRequestStatus"] = "dispatched"
+              }
+              else {
+                $resumeRequest["attemptCount"] = $attemptCount
+                $resumeRequest["lastAttemptAt"] = (Get-Date).ToString("o")
+                $resumeRequest["lastError"] = [string]$invoke.reason
+                $resumeRequest["status"] = if ($attemptCount -ge $maxAttempts) { "failed" } else { "retrying" }
+                $resumeRequest["nextAttemptAt"] = (Get-Date).AddSeconds($retryDelaySeconds).ToString("o")
+                Write-ResumeRequest -Request $resumeRequest
+
+                Write-Log -Level "WARN" -Message "Resume request dispatch failed (requestId=$requestId attempt=$attemptCount/$maxAttempts reason=$($invoke.reason)); next retry in $retryDelaySeconds sec."
+
+                $state["lastResumeDispatchAt"] = [string]$dispatch.at
+                $state["lastResumeDispatchOk"] = $false
+                $state["lastResumeRequestId"] = $requestId
+                $state["lastResumeDispatchReason"] = [string]$invoke.reason
+                $state["resumeRequestPending"] = $true
+                $state["resumeRequestStatus"] = [string]$resumeRequest.status
+              }
+            }
+          }
+          else {
+            $state["resumeRequestPending"] = $true
+            $state["resumeRequestStatus"] = if (-not $gatewayHealthy) { "waiting-gateway-healthy" } else { "waiting-next-attempt-window" }
+            $state["resumeRequestId"] = $requestId
+          }
+        }
+      }
+      else {
+        $state["resumeRequestPending"] = $true
+        $state["resumeRequestStatus"] = "profile-port-mismatch"
+        $state["resumeRequestId"] = $requestId
+      }
+    }
+    else {
+      $state["resumeRequestPending"] = $false
+      $state["resumeRequestStatus"] = "none"
+      $state["resumeRequestId"] = $null
     }
 
     $state["lastCheckAt"] = (Get-Date).ToString("o")

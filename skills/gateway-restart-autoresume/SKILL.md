@@ -1,6 +1,6 @@
 ---
 name: gateway-restart-autoresume
-description: "Watcher-backed OpenClaw gateway restart and auto-resume flow on Windows fastlane. Use when a task requires restarting the gateway while keeping recovery deterministic: verify guardian watcher, cut over old gateway safely, wait for health, then emit a resume system event so work continues."
+description: "Watcher-backed OpenClaw gateway restart and auto-resume flow on Windows fastlane. Use when a task requires restarting the gateway while keeping recovery deterministic: verify guardian watcher, cut over old gateway safely, wait for health, then trigger deterministic main-session resume."
 ---
 
 # Gateway Restart Autoresume (Fastlane)
@@ -27,11 +27,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "preview" -DryRun
 ```
 
-4. Execute restart + resume ping + resume-turn observation:
+4. Execute restart + deterministic resume request + resume-turn observation:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "apply runtime change" -ResumeText "Reminder: gateway restart complete; resume the pending task."
 ```
+
+   v3 behavior:
+   - writes `brain/_state/lifecycle/gateway-resume-request.json` **before** cutover.
+   - guardian dispatches the request after gateway health is back via `openclaw agent --session-id <main-session-id> --message <ResumeText>`.
+   - if the in-band script survives, it still attempts system-event + local fallback observation and clears pending request when already observed.
 
 5. Verify post-restart health + resume observation artifact:
 
@@ -46,7 +51,7 @@ Get-Content "C:\OpenClaw Brain FastLane\workspace\brain\_state\lifecycle\gateway
 - Never kill arbitrary `node.exe`; target only the matching fastlane gateway tree.
 - Keep visible launcher ownership with guardian watcher (avoid multi-window spam).
 - If health does not recover before timeout, report BLOCKED with exact failure and next action.
-- If restart passes but no new assistant text turn is observed within observation timeout, treat as DEGRADED and surface explicit remediation.
+- If restart passes but no new assistant text turn is observed (including fallback path), treat as DEGRADED and surface explicit remediation.
 
 ## Manual fallback
 

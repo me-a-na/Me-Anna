@@ -84,10 +84,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\
 
 Behavior:
 - ensures guardian watcher is running (`gateway-port-guardian.ps1`)
+- writes pending resume request file (`brain/_state/lifecycle/gateway-resume-request.json`) before cutover
 - kills current fastlane gateway process tree (watcher relaunches visible gateway window)
-- waits until gateway health is reachable
-- emits `openclaw system event --mode now` with the resume message
-- writes lifecycle artifact: `brain/_state/lifecycle/gateway-restart-autoresume-last.json`
+- guardian dispatches resume to main session after health recovery via `openclaw agent --session-id <main-session-id> --message <resume>`
+- in-band script still attempts `openclaw system event --mode now` + local observation when it survives the cutover
+- writes lifecycle artifacts:
+  - `brain/_state/lifecycle/gateway-restart-autoresume-last.json`
+  - `brain/_state/lifecycle/gateway-resume-dispatch-last.json`
 
 Dry-run:
 
