@@ -36,3 +36,19 @@ Using `docs/MCP_ENABLEMENT_SCOPE.md` as the active allowlist baseline.
 
 ## Rollback standard
 Any regression during MCP entry-gate prep keeps MCP disabled and routes back to M0 with evidence.
+
+## Evidence (2026-03-01)
+
+- PASS: `sqlite_integrity_check.py --include-counts`
+  - `status=PASS`, `integrityCheck=ok`, `journalMode=wal`
+- FAIL: `continuity_stage_gate_report.py --stage active --min-runs 40`
+  - failure: `non-forced fallback count 6 > max-nonforced-fallback 2`
+  - reason cluster: `low_overlap,high_run_count_drift,missing_critical_lines` (5)
+
+### Targeted remediation attempt executed
+- Ran `sqlite_continuity_matrix.py` (8/8 canary probes PASS, overlap 1.0, no fallbacks).
+- Re-ran `continuity_stage_gate_report.py`.
+- Result remains FAIL (`non-forced fallback count 6 > max 2`) because the active 120-run window still includes historical non-forced fallback events.
+
+### Current status
+MCP remains at **M0 disabled** until continuity gate returns PASS.
