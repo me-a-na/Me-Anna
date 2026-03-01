@@ -1,20 +1,14 @@
 # Live Supervisor Latest
 
-- Timestamp: 2026-03-01T05:24:55+02:00
+- Timestamp: 2026-03-01T05:44:49+02:00
 - Objective: BODY-ONLY autonomous supervisor maintenance + live-journal mode (B11 complete; monitor only)
-- Status: **OK-MONITOR**
-
-## Checks
-- body-v1-loop.lock pid 159448 is alive
-- stability marker body-v1-stability-window-active.json present (status=completed)
-- recent body-loop failure scan: no active error signal (latest .err artifacts are zero-byte)
-- cadence remains healthy; last recorded supervisor tick before this update: 2026-03-01T05:05:10+02:00
-
-## Changes
-- none
-
-## Validations
-- monitor-only cycle; no code changes; validation pack not required
-
-## Next Action
-- Continue scheduler-driven monitoring; only execute one bounded rollback-first verifier-backed fix if a persistent regression appears.
+- Checks:
+  - body-v1-loop.lock pid 159448 alive=True
+  - stability marker body-v1-stability-window-active.json exists=True status=completed
+  - latest body-loop out: body-loop-2026-02-27_091338.out updated 2026-03-01 05:04:51 +02:00
+  - body-loop-*.err non-zero files=0
+- Changes: none
+- Validations: health-only cycle; no code changes; validation pack not required
+- Commit: none
+- Next action: Continue scheduler-driven monitoring; apply at most one bounded rollback-first verifier-backed fix only on real persistent regression.
+- Status: OK-MONITOR
