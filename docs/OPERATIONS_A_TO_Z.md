@@ -97,6 +97,34 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_rollout_checkpoi
 
 Detailed notes: `docs/GATEWAY_SELF_RESTART_HANDOFF.md`.
 
+### Gateway port guardian (auto relaunch + startup)
+
+Use when you want fastlane gateway to auto-recover if port `18790` becomes free.
+
+Install at startup and start now:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-port-guardian.ps1" -InstallStartup -StartTaskNow
+```
+
+Status:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-port-guardian.ps1" -Status
+```
+
+Remove startup registration:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-port-guardian.ps1" -RemoveStartup
+```
+
+Behavior guards:
+- launches **one visible** gateway window only when no matching process exists and port is free
+- retry loop runs in that same visible window (no multi-window spam)
+- launch cooldown gate prevents rapid respawn storms
+- startup registration prefers Scheduled Task and falls back to Startup folder `.cmd` when task creation is denied
+
 ## 7) Soak Operations
 
 Fastlane soak:

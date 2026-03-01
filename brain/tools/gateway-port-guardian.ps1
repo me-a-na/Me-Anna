@@ -1,0 +1,511 @@
+param(
+  [string]$WorkspaceRoot = "C:\OpenClaw Brain FastLane\workspace",
+  [string]$Profile = "fastlane",
+  [int]$Port = 18790,
+  [string]$Bind = "loopback",
+  [int]$PollMilliseconds = 1000,
+  [int]$RetryDelayMs = 250,
+  [int]$LaunchCooldownSeconds = 20,
+  [string]$TaskName = "OpenClaw Gateway Port Guardian (fastlane)",
+  [switch]$InstallStartup,
+  [switch]$RemoveStartup,
+  [switch]$StartTaskNow,
+  [switch]$Status,
+  [switch]$Once
+)
+
+$ErrorActionPreference = "Stop"
+
+$stateDir = Join-Path $WorkspaceRoot "brain\_state\lifecycle"
+$statePath = Join-Path $stateDir "gateway-port-guardian-state.json"
+$logPath = Join-Path $stateDir "gateway-port-guardian.log"
+
+New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+
+function Write-Log {
+  param(
+    [Parameter(Mandatory = $true)][string]$Message,
+    [string]$Level = "INFO"
+  )
+
+  $line = "{0} [{1}] {2}" -f (Get-Date).ToString("o"), $Level, $Message
+  Add-Content -Path $logPath -Value $line -Encoding UTF8
+}
+
+function Convert-ObjectToHashtable {
+  param($InputObject)
+
+  $map = [ordered]@{}
+  if ($null -eq $InputObject) {
+    return $map
+  }
+
+  if ($InputObject -is [System.Collections.IDictionary]) {
+    foreach ($key in $InputObject.Keys) {
+      $map[$key] = $InputObject[$key]
+    }
+    return $map
+  }
+
+  foreach ($prop in $InputObject.PSObject.Properties) {
+    $map[$prop.Name] = $prop.Value
+  }
+  return $map
+}
+
+function Read-State {
+  if (-not (Test-Path $statePath)) {
+    return [ordered]@{}
+  }
+
+  try {
+    $raw = Get-Content -Path $statePath -Raw -ErrorAction Stop
+    if ([string]::IsNullOrWhiteSpace($raw)) {
+      return [ordered]@{}
+    }
+    return Convert-ObjectToHashtable -InputObject ($raw | ConvertFrom-Json)
+  }
+  catch {
+    Write-Log -Level "WARN" -Message "Failed to read state file: $($_.Exception.Message)"
+    return [ordered]@{}
+  }
+}
+
+function Write-State {
+  param([Parameter(Mandatory = $true)]$State)
+
+  $json = $State | ConvertTo-Json -Depth 12
+  Set-Content -Path $statePath -Value $json -Encoding UTF8
+}
+
+function Escape-SingleQuoted {
+  param([Parameter(Mandatory = $true)][string]$Value)
+  return ($Value -replace "'", "''")
+}
+
+function Get-GatewayProcessSnapshot {
+  param(
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][int]$PortNumber,
+    [Parameter(Mandatory = $true)][string]$BindMode
+  )
+
+  $profileRx = "--profile\s+$([regex]::Escape($ProfileName))"
+  $portRx = "--port\s+$PortNumber"
+  $bindRx = "--bind\s+$([regex]::Escape($BindMode))"
+  $gatewayRx = "gateway\s+run"
+
+  Get-CimInstance Win32_Process |
+    Where-Object {
+      $cmd = $_.CommandLine
+      $cmd -and
+      $cmd -match $gatewayRx -and
+      $cmd -match $profileRx -and
+      $cmd -match $portRx -and
+      $cmd -match $bindRx -and
+      $cmd -match "openclaw(\\.cmd)?|openclaw\\.mjs"
+    } |
+    Select-Object ProcessId, ParentProcessId, Name, CreationDate, CommandLine
+}
+
+function Test-PortListening {
+  param([Parameter(Mandatory = $true)][int]$PortNumber)
+
+  try {
+    $listeners = Get-NetTCPConnection -State Listen -LocalPort $PortNumber -ErrorAction Stop
+    foreach ($entry in $listeners) {
+      if ($entry.LocalAddress -in @("127.0.0.1", "::1", "0.0.0.0", "::")) {
+        return $true
+      }
+    }
+    return ($listeners.Count -gt 0)
+  }
+  catch {
+    # Fallback for systems where Get-NetTCPConnection can transiently fail.
+    try {
+      $netstat = netstat -ano | Select-String -Pattern (":$PortNumber\s+.*LISTENING")
+      return ($netstat.Count -gt 0)
+    }
+    catch {
+      Write-Log -Level "WARN" -Message "Port check fallback failed: $($_.Exception.Message)"
+      return $false
+    }
+  }
+}
+
+function Resolve-LauncherAlive {
+  param([hashtable]$State)
+
+  if (-not $State.Contains("launcherWindowPid")) {
+    return $false
+  }
+
+  $launcherPid = 0
+  try {
+    $launcherPid = [int]$State.launcherWindowPid
+  }
+  catch {
+    return $false
+  }
+
+  if ($launcherPid -le 0) {
+    return $false
+  }
+
+  return [bool](Get-Process -Id $launcherPid -ErrorAction SilentlyContinue)
+}
+
+function Start-VisibleGatewayWindow {
+  param(
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][int]$PortNumber,
+    [Parameter(Mandatory = $true)][string]$BindMode,
+    [Parameter(Mandatory = $true)][int]$RetryMilliseconds
+  )
+
+  $openclawCmd = (Get-Command openclaw.cmd -ErrorAction Stop).Source
+  $openclawEsc = Escape-SingleQuoted -Value $openclawCmd
+  $profileEsc = Escape-SingleQuoted -Value $ProfileName
+  $bindEsc = Escape-SingleQuoted -Value $BindMode
+
+  $launcherScript = @"
+`$ErrorActionPreference = 'Continue'
+try {
+  `$Host.UI.RawUI.WindowTitle = 'OpenClaw Fastlane Gateway (auto-retry)'
+} catch {}
+Write-Host '[port-guardian] visible gateway launcher started.'
+Write-Host '[port-guardian] command: openclaw.cmd --profile $ProfileName gateway run --port $PortNumber --bind $BindMode'
+while (`$true) {
+  & '$openclawEsc' --profile '$profileEsc' gateway run --port $PortNumber --bind '$bindEsc'
+  `$code = `$LASTEXITCODE
+  Write-Host "[port-guardian] gateway exited code `$code; retrying in $RetryMilliseconds ms..."
+  Start-Sleep -Milliseconds $RetryMilliseconds
+}
+"@
+
+  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($launcherScript))
+  $proc = Start-Process -FilePath "powershell.exe" -ArgumentList @(
+      "-NoExit",
+      "-NoProfile",
+      "-ExecutionPolicy", "Bypass",
+      "-EncodedCommand", $encoded
+    ) -PassThru
+
+  Start-Sleep -Milliseconds 250
+  if (-not (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue)) {
+    throw "Failed to spawn visible gateway launcher window."
+  }
+
+  return $proc.Id
+}
+
+function Get-GuardianRunnerArgLine {
+  param(
+    [Parameter(Mandatory = $true)][string]$ScriptPath,
+    [Parameter(Mandatory = $true)][string]$TaskLabel
+  )
+
+  $escapedScriptPath = '"' + $ScriptPath + '"'
+  $escapedWorkspace = '"' + $WorkspaceRoot + '"'
+  $escapedProfile = '"' + $Profile + '"'
+  $escapedBind = '"' + $Bind + '"'
+  $escapedTaskName = '"' + $TaskLabel + '"'
+
+  return (@(
+      "-NoProfile",
+      "-ExecutionPolicy Bypass",
+      "-WindowStyle Hidden",
+      "-File $escapedScriptPath",
+      "-WorkspaceRoot $escapedWorkspace",
+      "-Profile $escapedProfile",
+      "-Port $Port",
+      "-Bind $escapedBind",
+      "-PollMilliseconds $PollMilliseconds",
+      "-RetryDelayMs $RetryDelayMs",
+      "-LaunchCooldownSeconds $LaunchCooldownSeconds",
+      "-TaskName $escapedTaskName"
+    ) -join " ")
+}
+
+function Get-StartupCmdPath {
+  param(
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][int]$PortNumber
+  )
+
+  $safeProfile = ($ProfileName -replace "[^A-Za-z0-9_-]", "_")
+  $startupDir = [Environment]::GetFolderPath([Environment+SpecialFolder]::Startup)
+  return (Join-Path $startupDir "openclaw-gateway-port-guardian-$safeProfile-$PortNumber.cmd")
+}
+
+function Install-StartupTask {
+  param(
+    [Parameter(Mandatory = $true)][string]$ScriptPath,
+    [Parameter(Mandatory = $true)][string]$TaskLabel,
+    [Parameter(Mandatory = $true)][switch]$StartNow
+  )
+
+  $argLine = Get-GuardianRunnerArgLine -ScriptPath $ScriptPath -TaskLabel $TaskLabel
+  $startupCmdPath = Get-StartupCmdPath -ProfileName $Profile -PortNumber $Port
+
+  $scheduledTaskInstalled = $false
+  $scheduledTaskError = $null
+
+  try {
+    Import-Module ScheduledTasks -ErrorAction Stop
+
+    $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $argLine
+    $trigger = New-ScheduledTaskTrigger -AtLogOn
+    $settings = New-ScheduledTaskSettingsSet `
+      -AllowStartIfOnBatteries `
+      -DontStopIfGoingOnBatteries `
+      -MultipleInstances IgnoreNew
+
+    $userId = "$env:USERDOMAIN\$env:USERNAME"
+    $principal = New-ScheduledTaskPrincipal -UserId $userId -LogonType Interactive -RunLevel Limited
+
+    Register-ScheduledTask `
+      -TaskName $TaskLabel `
+      -Description "Keeps OpenClaw fastlane gateway window alive by launching visible gateway run when port is free" `
+      -Action $action `
+      -Trigger $trigger `
+      -Settings $settings `
+      -Principal $principal `
+      -Force | Out-Null
+
+    if ($StartNow.IsPresent) {
+      Start-ScheduledTask -TaskName $TaskLabel
+    }
+
+    $scheduledTaskInstalled = $true
+    Write-Log -Message "Startup scheduled task installed: $TaskLabel (startNow=$($StartNow.IsPresent))"
+  }
+  catch {
+    $scheduledTaskError = $_.Exception.Message
+    Write-Log -Level "WARN" -Message "Scheduled task install failed, falling back to Startup folder: $scheduledTaskError"
+  }
+
+  if (-not $scheduledTaskInstalled) {
+    $cmdContent = @"
+@echo off
+powershell.exe $argLine
+"@
+    Set-Content -Path $startupCmdPath -Value $cmdContent -Encoding ASCII
+
+    if ($StartNow.IsPresent) {
+      Start-Process -FilePath "powershell.exe" -ArgumentList $argLine -WindowStyle Hidden | Out-Null
+    }
+
+    Write-Log -Message "Startup folder fallback installed: $startupCmdPath (startNow=$($StartNow.IsPresent))"
+
+    return ([ordered]@{
+      status = "INSTALLED_STARTUP_FOLDER"
+      taskName = $TaskLabel
+      startupCmdPath = $startupCmdPath
+      startNow = [bool]$StartNow.IsPresent
+      scheduledTaskError = $scheduledTaskError
+      at = (Get-Date).ToString("o")
+    } | ConvertTo-Json -Depth 10)
+  }
+
+  return ([ordered]@{
+    status = "INSTALLED_SCHEDULED_TASK"
+    taskName = $TaskLabel
+    startNow = [bool]$StartNow.IsPresent
+    startupCmdPath = $startupCmdPath
+    at = (Get-Date).ToString("o")
+  } | ConvertTo-Json -Depth 10)
+}
+
+function Remove-StartupTask {
+  param([Parameter(Mandatory = $true)][string]$TaskLabel)
+
+  $removedScheduledTask = $false
+  $removedStartupFile = $false
+  $startupCmdPath = Get-StartupCmdPath -ProfileName $Profile -PortNumber $Port
+
+  try {
+    Import-Module ScheduledTasks -ErrorAction Stop
+    $task = Get-ScheduledTask -TaskName $TaskLabel -ErrorAction SilentlyContinue
+    if ($null -ne $task) {
+      Unregister-ScheduledTask -TaskName $TaskLabel -Confirm:$false
+      $removedScheduledTask = $true
+      Write-Log -Message "Startup scheduled task removed: $TaskLabel"
+    }
+  }
+  catch {
+    Write-Log -Level "WARN" -Message "Could not remove scheduled task (continuing): $($_.Exception.Message)"
+  }
+
+  if (Test-Path $startupCmdPath) {
+    Remove-Item -Path $startupCmdPath -Force
+    $removedStartupFile = $true
+    Write-Log -Message "Startup folder file removed: $startupCmdPath"
+  }
+
+  [ordered]@{
+    status = if ($removedScheduledTask -or $removedStartupFile) { "REMOVED" } else { "NOT_FOUND" }
+    taskName = $TaskLabel
+    removedScheduledTask = $removedScheduledTask
+    removedStartupFile = $removedStartupFile
+    startupCmdPath = $startupCmdPath
+    at = (Get-Date).ToString("o")
+  } | ConvertTo-Json -Depth 10
+}
+
+function Show-Status {
+  param([Parameter(Mandatory = $true)][string]$TaskLabel)
+
+  Import-Module ScheduledTasks -ErrorAction SilentlyContinue | Out-Null
+
+  $state = Read-State
+  $task = Get-ScheduledTask -TaskName $TaskLabel -ErrorAction SilentlyContinue
+  $taskInfo = if ($task) { Get-ScheduledTaskInfo -TaskName $TaskLabel -ErrorAction SilentlyContinue } else { $null }
+  $startupCmdPath = Get-StartupCmdPath -ProfileName $Profile -PortNumber $Port
+
+  $gatewayProcs = @(Get-GatewayProcessSnapshot -ProfileName $Profile -PortNumber $Port -BindMode $Bind)
+  $portListening = Test-PortListening -PortNumber $Port
+  $launcherAlive = Resolve-LauncherAlive -State $state
+
+  [ordered]@{
+    status = "OK"
+    profile = $Profile
+    port = $Port
+    bind = $Bind
+    startup = [ordered]@{
+      mode = if ($task) { "scheduled_task" } elseif (Test-Path $startupCmdPath) { "startup_folder" } else { "none" }
+      scheduledTaskExists = [bool]($task -ne $null)
+      scheduledTaskState = if ($taskInfo) { $taskInfo.State.ToString() } else { $null }
+      lastRunTime = if ($taskInfo) { $taskInfo.LastRunTime } else { $null }
+      nextRunTime = if ($taskInfo) { $taskInfo.NextRunTime } else { $null }
+      startupCmdPath = $startupCmdPath
+      startupCmdExists = (Test-Path $startupCmdPath)
+    }
+    runtime = [ordered]@{
+      gatewayProcessCount = $gatewayProcs.Count
+      portListening = $portListening
+      launcherAlive = $launcherAlive
+      statePath = $statePath
+      logPath = $logPath
+    }
+    at = (Get-Date).ToString("o")
+  } | ConvertTo-Json -Depth 12
+}
+
+if ($InstallStartup.IsPresent) {
+  Install-StartupTask -ScriptPath $MyInvocation.MyCommand.Path -TaskLabel $TaskName -StartNow:$StartTaskNow
+  return
+}
+
+if ($RemoveStartup.IsPresent) {
+  Remove-StartupTask -TaskLabel $TaskName
+  return
+}
+
+if ($Status.IsPresent) {
+  Show-Status -TaskLabel $TaskName
+  return
+}
+
+$mutexName = "Local\OpenClawGatewayPortGuardian-$Profile-$Port"
+$createdNew = $false
+$mutex = New-Object System.Threading.Mutex($false, $mutexName, [ref]$createdNew)
+$lockTaken = $false
+
+try {
+  $lockTaken = $mutex.WaitOne(0)
+  if (-not $lockTaken) {
+    Write-Log -Level "INFO" -Message "Another guardian instance is already active for profile=$Profile port=$Port"
+    [ordered]@{
+      status = "ALREADY_RUNNING"
+      profile = $Profile
+      port = $Port
+      bind = $Bind
+      at = (Get-Date).ToString("o")
+    } | ConvertTo-Json -Depth 10
+    return
+  }
+
+  Write-Log -Message "Guardian loop started (profile=$Profile, port=$Port, bind=$Bind, pollMs=$PollMilliseconds, cooldownSec=$LaunchCooldownSeconds)"
+
+  while ($true) {
+    $state = Read-State
+    $gatewayProcs = @(Get-GatewayProcessSnapshot -ProfileName $Profile -PortNumber $Port -BindMode $Bind)
+    $portListening = Test-PortListening -PortNumber $Port
+    $launcherAlive = Resolve-LauncherAlive -State $state
+
+    if (-not $launcherAlive -and $state.Contains("launcherWindowPid")) {
+      $state["launcherWindowPid"] = $null
+    }
+
+    $lastLaunchAt = $null
+    if ($state.Contains("lastLaunchAt") -and -not [string]::IsNullOrWhiteSpace([string]$state.lastLaunchAt)) {
+      try {
+        $lastLaunchAt = [DateTimeOffset]::Parse([string]$state.lastLaunchAt).UtcDateTime
+      }
+      catch {
+        $lastLaunchAt = $null
+      }
+    }
+
+    $cooldownReady = $true
+    if ($null -ne $lastLaunchAt) {
+      $elapsedSec = ((Get-Date).ToUniversalTime() - $lastLaunchAt).TotalSeconds
+      $cooldownReady = ($elapsedSec -ge $LaunchCooldownSeconds)
+    }
+
+    $shouldLaunch = (-not $portListening) -and ($gatewayProcs.Count -eq 0) -and (-not $launcherAlive) -and $cooldownReady
+
+    if ($shouldLaunch) {
+      try {
+        $newWindowPid = Start-VisibleGatewayWindow -ProfileName $Profile -PortNumber $Port -BindMode $Bind -RetryMilliseconds $RetryDelayMs
+        $launchCount = 0
+        if ($state.Contains("launchCount") -and $null -ne $state.launchCount) {
+          $launchCount = [int]$state.launchCount
+        }
+
+        $state["launcherWindowPid"] = $newWindowPid
+        $state["lastLaunchAt"] = (Get-Date).ToString("o")
+        $state["launchCount"] = ($launchCount + 1)
+
+        Write-Log -Message "Launched visible gateway window pid=$newWindowPid (profile=$Profile port=$Port bind=$Bind)"
+      }
+      catch {
+        Write-Log -Level "ERROR" -Message "Launch failed: $($_.Exception.Message)"
+      }
+    }
+
+    $state["lastCheckAt"] = (Get-Date).ToString("o")
+    $state["gatewayProcessCount"] = $gatewayProcs.Count
+    $state["portListening"] = $portListening
+    $state["launcherAlive"] = Resolve-LauncherAlive -State $state
+    $state["profile"] = $Profile
+    $state["port"] = $Port
+    $state["bind"] = $Bind
+
+    Write-State -State $state
+
+    if ($Once.IsPresent) {
+      [ordered]@{
+        status = "ONCE_COMPLETE"
+        profile = $Profile
+        port = $Port
+        bind = $Bind
+        gatewayProcessCount = $gatewayProcs.Count
+        portListening = $portListening
+        launcherAlive = [bool]$state.launcherAlive
+        launcherWindowPid = $state.launcherWindowPid
+        at = (Get-Date).ToString("o")
+      } | ConvertTo-Json -Depth 10
+      return
+    }
+
+    Start-Sleep -Milliseconds $PollMilliseconds
+  }
+}
+finally {
+  if ($lockTaken) {
+    $mutex.ReleaseMutex() | Out-Null
+  }
+  $mutex.Dispose()
+}
