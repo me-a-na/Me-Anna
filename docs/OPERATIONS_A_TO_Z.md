@@ -125,6 +125,27 @@ Behavior guards:
 - launch cooldown gate prevents rapid respawn storms
 - startup registration prefers Scheduled Task and falls back to Startup folder `.cmd` when task creation is denied
 
+### Autonomous restart + resume ping (ME-ANNA default)
+
+Use this when a task requires restart and you want automatic post-restart continuation nudge.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "apply runtime change" -ResumeText "Reminder: gateway is back; resume the task that required restart."
+```
+
+What it does:
+- verifies/starts guardian watcher first
+- kills existing fastlane gateway process tree (`--profile fastlane --port 18790 --bind loopback`)
+- waits for gateway health recovery
+- sends `openclaw system event --mode now` with resume text so session gets a continuation ping
+- writes artifact: `brain/_state/lifecycle/gateway-restart-autoresume-last.json`
+
+Dry-run preview:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "preview" -DryRun
+```
+
 ## 7) Soak Operations
 
 Fastlane soak:

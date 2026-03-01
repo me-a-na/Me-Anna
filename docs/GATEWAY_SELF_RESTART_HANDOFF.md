@@ -74,6 +74,27 @@ Then run the external executor command above and continue with post-restart vali
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\process_gateway_restart_request.ps1" -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -Profile fastlane -Watch -WatchIntervalSeconds 5
 ```
 
+## Autonomous watchdog cutover + resume ping (preferred for fastlane)
+
+If guardian watcher is enabled, use this restart path for minimal operator friction:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "apply runtime change" -ResumeText "Reminder: gateway restart complete. Resume pending task."
+```
+
+Behavior:
+- ensures guardian watcher is running (`gateway-port-guardian.ps1`)
+- kills current fastlane gateway process tree (watcher relaunches visible gateway window)
+- waits until gateway health is reachable
+- emits `openclaw system event --mode now` with the resume message
+- writes lifecycle artifact: `brain/_state/lifecycle/gateway-restart-autoresume-last.json`
+
+Dry-run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "preview" -DryRun
+```
+
 ## Safety notes
 
 - This design avoids in-band self-termination.
