@@ -256,6 +256,7 @@ $oldRootPids = @()
 if ($beforeSnapshot.Count -gt 0) {
   $oldRootPids = @(Get-RootPidsFromSnapshot -Snapshot $beforeSnapshot)
 }
+$killTargetPids = @($beforeSnapshot | ForEach-Object { [int]$_.ProcessId } | Sort-Object -Unique)
 
 if ($DryRun.IsPresent) {
   $dry = [ordered]@{
@@ -267,6 +268,7 @@ if ($DryRun.IsPresent) {
     guardian = $guardian
     oldMatchCount = $beforeSnapshot.Count
     oldRootPids = $oldRootPids
+    killTargetPids = $killTargetPids
     wakeMode = $WakeMode
     resumeText = $ResumeText
     at = (Get-Date).ToString("o")
@@ -292,11 +294,11 @@ if (-not $guardian.ok) {
   exit 2
 }
 
-$killedRootPids = @()
-foreach ($rootPid in $oldRootPids) {
-  if (Get-Process -Id $rootPid -ErrorAction SilentlyContinue) {
-    & taskkill /PID $rootPid /T /F | Out-Null
-    $killedRootPids += $rootPid
+$killedTargetPids = @()
+foreach ($targetPid in $killTargetPids) {
+  if (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) {
+    & taskkill /PID $targetPid /F | Out-Null
+    $killedTargetPids += $targetPid
   }
 }
 
@@ -316,7 +318,7 @@ if (-not $healthy) {
     bind = $Bind
     guardian = $guardian
     oldMatchCount = $beforeSnapshot.Count
-    killedRootPids = $killedRootPids
+    killedTargetPids = $killedTargetPids
     healthTimeoutSeconds = $HealthTimeoutSeconds
     at = (Get-Date).ToString("o")
   }
@@ -335,7 +337,7 @@ $result = [ordered]@{
   bind = $Bind
   guardian = $guardian
   oldMatchCount = $beforeSnapshot.Count
-  killedRootPids = $killedRootPids
+  killedTargetPids = $killedTargetPids
   gatewayHealthy = $healthy
   wakeMode = $WakeMode
   resumeText = $ResumeText
