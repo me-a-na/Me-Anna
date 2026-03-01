@@ -1,0 +1,56 @@
+---
+name: gateway-restart-autoresume
+description: Watcher-backed OpenClaw gateway restart and auto-resume flow on Windows fastlane. Use when a task requires restarting the gateway while keeping recovery deterministic: verify guardian watcher, cut over old gateway safely, wait for health, then emit a resume system event so work continues.
+---
+
+# Gateway Restart Autoresume (Fastlane)
+
+Use this skill to perform restart cutovers without losing continuity.
+
+## Core procedure
+
+1. Verify guardian status:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-port-guardian.ps1" -Status
+```
+
+2. If guardian is missing, install/start it:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-port-guardian.ps1" -InstallStartup -StartTaskNow
+```
+
+3. Preview process targeting first when uncertain:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "preview" -DryRun
+```
+
+4. Execute restart + resume ping:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "apply runtime change" -ResumeText "Reminder: gateway restart complete; resume the pending task."
+```
+
+5. Verify post-restart health and artifact:
+
+```powershell
+openclaw status
+Get-Content "C:\OpenClaw Brain FastLane\workspace\brain\_state\lifecycle\gateway-restart-autoresume-last.json" -Raw
+```
+
+## Safety rules
+
+- Get explicit user go-ahead before restart timing.
+- Never kill arbitrary `node.exe`; target only the matching fastlane gateway tree.
+- Keep visible launcher ownership with guardian watcher (avoid multi-window spam).
+- If health does not recover before timeout, report BLOCKED with exact failure and next action.
+
+## Manual fallback
+
+If needed, run visible handoff helper:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-handoff-visible.ps1"
+```
