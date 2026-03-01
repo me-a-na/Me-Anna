@@ -79,7 +79,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\
 If guardian watcher is enabled, use this restart path for minimal operator friction:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "apply runtime change" -ResumeText "Reminder: gateway restart complete. Resume pending task."
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "apply runtime change" -ResumeText "Gateway restart complete. Continue the interrupted task."
 ```
 
 Behavior:
@@ -89,9 +89,9 @@ Behavior:
 - guardian dispatches resume to main session after health recovery via `openclaw agent --session-id <main-session-id> --message <resume>`
   - dispatch is attempted even if session lock file exists (lock presence is logged, not used as a hard blocker)
   - dispatch output is treated as failure when it contains lock/timeout/failover signatures
-  - dispatch JSON with `result.meta.aborted=true` is treated as failure (`completed-aborted-run`) even if process exit code is 0
-  - default resume dispatch timeout budget is now 120s soft / 180s hard-kill to reduce false no-reply on large-context sessions
-  - default guardian dispatch policy is now **single-attempt** (`maxAttempts=1`) and pending request is auto-cleared on failure to prevent repeated reminder injection spam
+  - dispatch JSON with `result.meta.aborted=true` is treated as a failed invoke signal, but guardian now checks session output before retrying and clears the request when a meaningful assistant turn already landed
+  - default resume dispatch timeout budget is 120s soft / 180s hard-kill to reduce false no-reply on large-context sessions
+  - default dispatch policy is bounded retry (default `maxAttempts=3`, clamped to `<=3`, `retryDelaySeconds` clamped to `5..60`) to avoid reminder spam while still recovering from transient lock timeouts
 - in-band script still attempts `openclaw system event --mode now` + local observation when it survives the cutover
 - local observation counts resume only when the new assistant text is meaningful; the control card (`Current thinking level ...`) is filtered and does not mark PASS
 - writes lifecycle artifacts:

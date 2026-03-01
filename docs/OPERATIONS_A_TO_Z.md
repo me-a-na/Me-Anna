@@ -130,7 +130,7 @@ Behavior guards:
 Use this when a task requires restart and you want automatic post-restart continuation nudge.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "apply runtime change" -ResumeText "Reminder: gateway is back; resume the task that required restart."
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "apply runtime change" -ResumeText "Gateway restart complete. Continue the interrupted task."
 ```
 
 What it does:
@@ -138,6 +138,7 @@ What it does:
 - writes pending deterministic resume request file: `brain/_state/lifecycle/gateway-resume-request.json`
 - kills existing fastlane gateway process tree (`--profile fastlane --port 18790 --bind loopback`)
 - guardian waits for healthy gateway and dispatches resume to main session via `openclaw agent --session-id <main-session-id> --message <resume>`
+- guardian retry policy is bounded (default max 3 attempts, delay 10s, clamped) and auto-clears pending requests if a meaningful assistant turn is already observed (anti-spam)
 - in-band script still attempts `openclaw system event --mode now` + observation when it survives cutover
 - writes artifacts: `brain/_state/lifecycle/gateway-restart-autoresume-last.json` and `brain/_state/lifecycle/gateway-resume-dispatch-last.json`
 

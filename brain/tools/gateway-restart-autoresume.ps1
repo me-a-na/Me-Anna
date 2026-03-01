@@ -15,6 +15,8 @@ param(
   [int]$FallbackHardTimeoutSeconds = 180,
   [int]$FallbackObserveTimeoutSeconds = 180,
   [int]$FallbackObservePollMilliseconds = 3000,
+  [int]$ResumeMaxAttempts = 3,
+  [int]$ResumeRetryDelaySeconds = 10,
   [switch]$DisableAgentFallback,
   [switch]$SkipResumeObservation,
   [switch]$DryRun
@@ -657,6 +659,9 @@ if ([string]::IsNullOrWhiteSpace($ResumeText)) {
   $ResumeText = "Gateway restart finished. Resume pending task now. Reason: $Reason"
 }
 
+$effectiveResumeMaxAttempts = [Math]::Min([Math]::Max($ResumeMaxAttempts, 1), 3)
+$effectiveResumeRetryDelaySeconds = [Math]::Min([Math]::Max($ResumeRetryDelaySeconds, 5), 60)
+
 $guardian = Ensure-GuardianRunning `
   -ScriptPath $guardianScriptPath `
   -ProfileName $Profile `
@@ -700,8 +705,8 @@ $resumeRequest = [ordered]@{
   resumeText = $ResumeText
   status = "pending"
   attemptCount = 0
-  maxAttempts = 1
-  retryDelaySeconds = 30
+  maxAttempts = $effectiveResumeMaxAttempts
+  retryDelaySeconds = $effectiveResumeRetryDelaySeconds
   agentTimeoutSeconds = $FallbackAgentTimeoutSeconds
   hardTimeoutSeconds = $FallbackHardTimeoutSeconds
 }
@@ -723,6 +728,10 @@ if ($DryRun.IsPresent) {
     baselineAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
     wakeMode = $WakeMode
     resumeText = $ResumeText
+    resumeDispatchPolicy = [ordered]@{
+      maxAttempts = $effectiveResumeMaxAttempts
+      retryDelaySeconds = $effectiveResumeRetryDelaySeconds
+    }
     fallbackAgent = [ordered]@{
       enabled = (-not $DisableAgentFallback.IsPresent)
       cliTimeoutSeconds = $FallbackAgentTimeoutSeconds
@@ -985,6 +994,10 @@ $result = [ordered]@{
   gatewayHealthy = $healthy
   wakeMode = $WakeMode
   resumeText = $ResumeText
+  resumeDispatchPolicy = [ordered]@{
+    maxAttempts = $effectiveResumeMaxAttempts
+    retryDelaySeconds = $effectiveResumeRetryDelaySeconds
+  }
   mainSession = $mainSession
   fallbackSessionId = $fallbackSessionId
   resumeRequestPath = $resumeRequestPath
