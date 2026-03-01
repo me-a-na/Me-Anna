@@ -181,8 +181,8 @@ function Invoke-ResumeAgentCommand {
     [Parameter(Mandatory = $true)][string]$ProfileName,
     [Parameter(Mandatory = $true)][string]$SessionId,
     [Parameter(Mandatory = $true)][string]$Message,
-    [int]$AgentTimeoutSeconds = 45,
-    [int]$HardTimeoutSeconds = 120
+    [int]$AgentTimeoutSeconds = 120,
+    [int]$HardTimeoutSeconds = 180
   )
 
   $result = [ordered]@{
@@ -287,24 +287,49 @@ function Invoke-ResumeAgentCommand {
   $rawNormalized = if ([string]::IsNullOrWhiteSpace($result.raw)) { "" } else { $result.raw.Trim() }
   $rawLooksError = $false
   if (-not [string]::IsNullOrWhiteSpace($rawNormalized)) {
-    $rawLooksError = ($rawNormalized -match '(?is)(^error:|\bFailoverError\b|session file locked|gateway timeout|lane task error|\bETIMEDOUT\b)')
+    $rawLooksError = ($rawNormalized -match '(?is)(^error:|\bFailoverError\b|session file locked|gateway timeout|lane task error|\bETIMEDOUT\b|embedded run timeout|No reply from agent)')
   }
 
   $parsedIndicatesFailure = $false
+  $parsedAborted = $false
   if ($result.parsedOk -and $null -ne $result.parsed) {
     $parsedProps = $result.parsed.PSObject.Properties.Name
     if ($parsedProps -contains 'ok') {
       $parsedIndicatesFailure = (-not [bool]$result.parsed.ok)
     }
+    if ($parsedProps -contains 'status') {
+      $statusValue = [string]$result.parsed.status
+      if ((-not [string]::IsNullOrWhiteSpace($statusValue)) -and ($statusValue -ne 'ok')) {
+        $parsedIndicatesFailure = $true
+      }
+    }
+
+    if ($parsedProps -contains 'result' -and $null -ne $result.parsed.result) {
+      $parsedResultProps = $result.parsed.result.PSObject.Properties.Name
+      if ($parsedResultProps -contains 'meta' -and $null -ne $result.parsed.result.meta) {
+        $metaProps = $result.parsed.result.meta.PSObject.Properties.Name
+        if ($metaProps -contains 'aborted') {
+          try {
+            $parsedAborted = [bool]$result.parsed.result.meta.aborted
+          }
+          catch {
+            $parsedAborted = $false
+          }
+        }
+      }
+    }
   }
 
-  $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError) -and (-not $parsedIndicatesFailure))
+  $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError) -and (-not $parsedIndicatesFailure) -and (-not $parsedAborted))
 
   if ($result.ok) {
     $result.reason = "completed"
   }
   elseif ($result.timedOut -or $result.killed) {
     $result.reason = "hard-timeout-killed"
+  }
+  elseif ($parsedAborted) {
+    $result.reason = "completed-aborted-run"
   }
   elseif ($rawLooksError -or $parsedIndicatesFailure) {
     $result.reason = "completed-error-output"
@@ -761,8 +786,8 @@ try {
           if ($gatewayHealthy -and $nextAttemptReady) {
             $sessionId = if ($resumeRequest.Contains("sessionId") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.sessionId)) { [string]$resumeRequest.sessionId } else { "agent:main:main" }
             $resumeText = if ($resumeRequest.Contains("resumeText") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.resumeText)) { [string]$resumeRequest.resumeText } else { "Gateway restart complete. Resume pending task." }
-            $agentTimeoutSeconds = if ($resumeRequest.Contains("agentTimeoutSeconds") -and [int]$resumeRequest.agentTimeoutSeconds -gt 0) { [int]$resumeRequest.agentTimeoutSeconds } else { 45 }
-            $hardTimeoutSeconds = if ($resumeRequest.Contains("hardTimeoutSeconds") -and [int]$resumeRequest.hardTimeoutSeconds -gt 0) { [int]$resumeRequest.hardTimeoutSeconds } else { 120 }
+            $agentTimeoutSeconds = if ($resumeRequest.Contains("agentTimeoutSeconds") -and [int]$resumeRequest.agentTimeoutSeconds -gt 0) { [int]$resumeRequest.agentTimeoutSeconds } else { 120 }
+            $hardTimeoutSeconds = if ($resumeRequest.Contains("hardTimeoutSeconds") -and [int]$resumeRequest.hardTimeoutSeconds -gt 0) { [int]$resumeRequest.hardTimeoutSeconds } else { 180 }
 
             $sessionLockPath = if ($resumeRequest.Contains("mainSessionLockPath") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.mainSessionLockPath)) { [string]$resumeRequest.mainSessionLockPath } else { "" }
             $lockPresent = (-not [string]::IsNullOrWhiteSpace($sessionLockPath) -and (Test-Path $sessionLockPath))

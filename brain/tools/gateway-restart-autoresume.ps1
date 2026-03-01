@@ -11,9 +11,9 @@ param(
   [int]$EventTimeoutMs = 30000,
   [int]$ResumeObserveTimeoutSeconds = 180,
   [int]$ResumeObservePollMilliseconds = 3000,
-  [int]$FallbackAgentTimeoutSeconds = 45,
-  [int]$FallbackHardTimeoutSeconds = 120,
-  [int]$FallbackObserveTimeoutSeconds = 120,
+  [int]$FallbackAgentTimeoutSeconds = 120,
+  [int]$FallbackHardTimeoutSeconds = 180,
+  [int]$FallbackObserveTimeoutSeconds = 180,
   [int]$FallbackObservePollMilliseconds = 3000,
   [switch]$DisableAgentFallback,
   [switch]$SkipResumeObservation,
@@ -597,23 +597,48 @@ function Invoke-AgentResumeFallback {
   $rawNormalized = if ([string]::IsNullOrWhiteSpace($result.raw)) { "" } else { $result.raw.Trim() }
   $rawLooksError = $false
   if (-not [string]::IsNullOrWhiteSpace($rawNormalized)) {
-    $rawLooksError = ($rawNormalized -match '(?is)(^error:|\bFailoverError\b|session file locked|gateway timeout|lane task error|\bETIMEDOUT\b)')
+    $rawLooksError = ($rawNormalized -match '(?is)(^error:|\bFailoverError\b|session file locked|gateway timeout|lane task error|\bETIMEDOUT\b|embedded run timeout|No reply from agent)')
   }
 
   $parsedIndicatesFailure = $false
+  $parsedAborted = $false
   if ($result.parsedOk -and $null -ne $result.parsed) {
     $parsedProps = $result.parsed.PSObject.Properties.Name
     if ($parsedProps -contains 'ok') {
       $parsedIndicatesFailure = (-not [bool]$result.parsed.ok)
     }
+    if ($parsedProps -contains 'status') {
+      $statusValue = [string]$result.parsed.status
+      if ((-not [string]::IsNullOrWhiteSpace($statusValue)) -and ($statusValue -ne 'ok')) {
+        $parsedIndicatesFailure = $true
+      }
+    }
+
+    if ($parsedProps -contains 'result' -and $null -ne $result.parsed.result) {
+      $parsedResultProps = $result.parsed.result.PSObject.Properties.Name
+      if ($parsedResultProps -contains 'meta' -and $null -ne $result.parsed.result.meta) {
+        $metaProps = $result.parsed.result.meta.PSObject.Properties.Name
+        if ($metaProps -contains 'aborted') {
+          try {
+            $parsedAborted = [bool]$result.parsed.result.meta.aborted
+          }
+          catch {
+            $parsedAborted = $false
+          }
+        }
+      }
+    }
   }
 
-  $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError) -and (-not $parsedIndicatesFailure))
+  $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError) -and (-not $parsedIndicatesFailure) -and (-not $parsedAborted))
   if ($result.ok) {
     $result.reason = "completed"
   }
   elseif ($result.timedOut -or $result.killed) {
     $result.reason = "hard-timeout-killed"
+  }
+  elseif ($parsedAborted) {
+    $result.reason = "completed-aborted-run"
   }
   elseif ($rawLooksError -or $parsedIndicatesFailure) {
     $result.reason = "completed-error-output"
