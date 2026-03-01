@@ -16,10 +16,7 @@ import { maybeApplyTtsToPayload, normalizeTtsAutoMode, resolveTtsConfig } from "
 import { getReplyFromConfig } from "../reply.js";
 import { formatAbortReplyText, tryFastAbortFromMessage } from "./abort.js";
 import { shouldSkipDuplicateInbound } from "./inbound-dedupe.js";
-import {
-  type RunMode,
-  validateAndNormalizeFinalText,
-} from "./outbound-contracts.js";
+
 import { isRoutableChannel, routeReply } from "./route-reply.js";
 
 const AUDIO_PLACEHOLDER_RE = /^<media:audio>(\s*\([^)]*\))?$/i;
@@ -214,10 +211,8 @@ export async function dispatchReplyFromConfig(params: {
   const shouldRouteToOriginating =
     isRoutableChannel(originatingChannel) && originatingTo && originatingChannel !== currentSurface;
   const ttsChannel = shouldRouteToOriginating ? originatingChannel : currentSurface;
-  const runMode: RunMode = params.replyOptions?.isHeartbeat ? "heartbeat" : "normal";
-
   const outboundCtx = {
-    runMode,
+    runMode: params.replyOptions?.isHeartbeat ? "heartbeat" : "normal",
     isHeartbeat: params.replyOptions?.isHeartbeat,
     sessionKey: ctx.SessionKey,
     sessionTarget: ctx.SessionKey?.trim().toLowerCase() === "main" ? "main" : undefined,
@@ -232,9 +227,6 @@ export async function dispatchReplyFromConfig(params: {
               ? ctx.Body
               : undefined,
   } as const;
-
-  const normalizeFinalPayload = (payload: ReplyPayload): ReplyPayload =>
-    validateAndNormalizeFinalText({ payload, ctx: outboundCtx });
 
   /**
    * Helper to send a payload via route-reply (async).
@@ -277,9 +269,9 @@ export async function dispatchReplyFromConfig(params: {
   try {
     const fastAbort = await tryFastAbortFromMessage({ ctx, cfg });
     if (fastAbort.handled) {
-      const payload = normalizeFinalPayload({
+      const payload = {
         text: formatAbortReplyText(fastAbort.stoppedSubagents),
-      } satisfies ReplyPayload);
+      } satisfies ReplyPayload;
       let queuedFinal = false;
       let routedFinalCount = 0;
       if (shouldRouteToOriginating && originatingChannel && originatingTo) {
@@ -388,7 +380,7 @@ export async function dispatchReplyFromConfig(params: {
         inboundAudio,
         ttsAuto: sessionTtsAuto,
       });
-      const ttsReply = normalizeFinalPayload(ttsReplyRaw);
+      const ttsReply = ttsReplyRaw;
       if (shouldRouteToOriginating && originatingChannel && originatingTo) {
         // Route final reply to originating channel.
         const result = await routeReply({
@@ -486,3 +478,4 @@ export async function dispatchReplyFromConfig(params: {
     throw err;
   }
 }
+
