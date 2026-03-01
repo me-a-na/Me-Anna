@@ -136,6 +136,42 @@ export function injectHistoryImagesIntoMessages(
   return didMutate;
 }
 
+function looksLikeContinuationPrompt(prompt: string): boolean {
+  const text = prompt.toLowerCase();
+  return [
+    "continue",
+    "as we said",
+    "as discussed",
+    "remember",
+    "where were we",
+    "before context reset",
+    "last time",
+    "previous",
+    "pick up",
+  ].some((needle) => text.includes(needle));
+}
+
+function buildContinuitySanityPrefix(params: {
+  runMode: "normal" | "heartbeat" | "cron" | "subagent";
+  hadHookPrepend: boolean;
+  prompt: string;
+}): string | null {
+  if (params.runMode !== "normal") {
+    return null;
+  }
+  if (params.hadHookPrepend) {
+    return null;
+  }
+  if (!looksLikeContinuationPrompt(params.prompt)) {
+    return null;
+  }
+  return [
+    "[CONTINUITY_SANITY_GUARD]",
+    "No auto continuity context was injected for this run, but the user prompt looks like thread continuation.",
+    "Before asserting prior-thread facts, verify with memory_search + memory_get and state uncertainty explicitly if unresolved.",
+  ].join("\n");
+}
+
 export async function runEmbeddedAttempt(
   params: EmbeddedRunAttemptParams,
 ): Promise<EmbeddedRunAttemptResult> {
@@ -741,6 +777,7 @@ export async function runEmbeddedAttempt(
 
         // Run before_agent_start hooks to allow plugins to inject context
         let effectivePrompt = params.prompt;
+        let hadHookPrepend = false;
         if (hookRunner?.hasHooks("before_agent_start")) {
           try {
             const hookResult = await hookRunner.runBeforeAgentStart(
@@ -756,6 +793,7 @@ export async function runEmbeddedAttempt(
               },
             );
             if (hookResult?.prependContext) {
+              hadHookPrepend = true;
               const raw = hookResult.prependContext;
               const trimmed =
                 raw.length > hookPrependMaxChars
@@ -778,6 +816,23 @@ export async function runEmbeddedAttempt(
           } catch (hookErr) {
             log.warn(`before_agent_start hook failed: ${String(hookErr)}`);
           }
+        }
+
+        const continuitySanityPrefix = buildContinuitySanityPrefix({
+          runMode,
+          hadHookPrepend,
+          prompt: params.prompt,
+        });
+        if (continuitySanityPrefix) {
+          effectivePrompt = `${continuitySanityPrefix}\n\n${effectivePrompt}`;
+          log.warn(
+            `continuity guard injected (no prepend context on continuation-like prompt) runId=${params.runId} sessionId=${params.sessionId}`,
+          );
+          cacheTrace?.recordStage("prompt:continuity-guard", {
+            runMode,
+            hadHookPrepend,
+            promptChars: params.prompt.length,
+          });
         }
 
         log.debug(`embedded run prompt start: runId=${params.runId} sessionId=${params.sessionId}`);

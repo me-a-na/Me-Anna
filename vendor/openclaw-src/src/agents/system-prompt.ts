@@ -371,9 +371,12 @@ export function buildAgentSystemPrompt(params: {
   });
   const workspaceNotes = (params.workspaceNotes ?? []).map((note) => note.trim()).filter(Boolean);
 
-  // For "none" mode, return just the basic identity line
+  // For "none" mode, keep identity + mission anchor.
   if (promptMode === "none") {
-    return "You are a personal assistant running inside OpenClaw.";
+    return [
+      "You are a personal assistant running inside OpenClaw.",
+      "Mission vector: body + real selective memory (canonical mission comes from loaded bootstrap/project context files).",
+    ].join("\n");
   }
 
   const lines = [

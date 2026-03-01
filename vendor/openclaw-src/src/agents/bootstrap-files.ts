@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import type { OpenClawConfig } from "../config/config.js";
 import type { EmbeddedContextFile } from "./pi-embedded-helpers.js";
 import { applyBootstrapHookOverrides } from "./bootstrap-hooks.js";
@@ -21,6 +23,9 @@ const HARD_MAX_BOOTSTRAP_CHARS_HEARTBEAT = 12_000;
 
 const HARD_PER_FILE_CHARS = 24_000;
 const HARD_PER_MEMORY_FILE_CHARS = 16_000;
+
+const BODY_STATUS_RELATIVE_PATH = path.join("brain", "_state", "body", "live-supervisor-latest.md");
+const BODY_STATUS_CONTEXT_MAX_CHARS = 6_000;
 
 const HEARTBEAT_BOOTSTRAP_ALLOWLIST = new Set<string>([DEFAULT_HEARTBEAT_FILENAME]);
 
@@ -95,6 +100,48 @@ function filterBootstrapFilesForRunMode(
   return files.filter((file) => HEARTBEAT_BOOTSTRAP_ALLOWLIST.has(file.name));
 }
 
+function shouldInjectBodyStatusContext(runMode: BootstrapRunMode): boolean {
+  return runMode === "normal";
+}
+
+async function maybeLoadBodyStatusContext(params: {
+  workspaceDir: string;
+  runMode: BootstrapRunMode;
+  warn?: (message: string) => void;
+}): Promise<EmbeddedContextFile | null> {
+  if (!shouldInjectBodyStatusContext(params.runMode)) {
+    return null;
+  }
+
+  const bodyStatusPath = path.join(params.workspaceDir, BODY_STATUS_RELATIVE_PATH);
+  let raw: string;
+  try {
+    raw = await fs.readFile(bodyStatusPath, "utf-8");
+  } catch {
+    return null;
+  }
+
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const content =
+    trimmed.length > BODY_STATUS_CONTEXT_MAX_CHARS
+      ? truncateTail(trimmed, BODY_STATUS_CONTEXT_MAX_CHARS)
+      : trimmed;
+  if (content.length !== trimmed.length) {
+    params.warn?.(
+      `Body status context truncated: ${BODY_STATUS_RELATIVE_PATH} ${trimmed.length} -> ${content.length}`,
+    );
+  }
+
+  return {
+    path: BODY_STATUS_RELATIVE_PATH,
+    content,
+  };
+}
+
 export function makeBootstrapWarn(params: {
   sessionLabel: string;
   warn?: (message: string) => void;
@@ -158,5 +205,15 @@ export async function resolveBootstrapContextForRun(params: {
     maxChars,
     warn: params.warn,
   });
+
+  const bodyStatusContext = await maybeLoadBodyStatusContext({
+    workspaceDir: params.workspaceDir,
+    runMode: resolvedRunMode,
+    warn: params.warn,
+  });
+  if (bodyStatusContext && !contextFiles.some((file) => file.path === bodyStatusContext.path)) {
+    contextFiles.push(bodyStatusContext);
+  }
+
   return { bootstrapFiles, contextFiles };
 }
