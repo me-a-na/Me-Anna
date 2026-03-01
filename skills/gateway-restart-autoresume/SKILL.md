@@ -27,13 +27,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "preview" -DryRun
 ```
 
-4. Execute restart + resume ping:
+4. Execute restart + resume ping + resume-turn observation:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "apply runtime change" -ResumeText "Reminder: gateway restart complete; resume the pending task."
 ```
 
-5. Verify post-restart health and artifact:
+5. Verify post-restart health + resume observation artifact:
 
 ```powershell
 openclaw status
@@ -46,6 +46,7 @@ Get-Content "C:\OpenClaw Brain FastLane\workspace\brain\_state\lifecycle\gateway
 - Never kill arbitrary `node.exe`; target only the matching fastlane gateway tree.
 - Keep visible launcher ownership with guardian watcher (avoid multi-window spam).
 - If health does not recover before timeout, report BLOCKED with exact failure and next action.
+- If restart passes but no new assistant text turn is observed within observation timeout, treat as DEGRADED and surface explicit remediation.
 
 ## Manual fallback
 

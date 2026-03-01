@@ -9,6 +9,9 @@ param(
   [int]$HealthTimeoutSeconds = 75,
   [int]$HealthPollMilliseconds = 750,
   [int]$EventTimeoutMs = 30000,
+  [int]$ResumeObserveTimeoutSeconds = 180,
+  [int]$ResumeObservePollMilliseconds = 3000,
+  [switch]$SkipResumeObservation,
   [switch]$DryRun
 )
 
@@ -143,6 +146,142 @@ function Try-ParseJsonAny {
   }
 }
 
+function Get-MainSessionFilePath {
+  param([Parameter(Mandatory = $true)][string]$ProfileName)
+
+  $stateRoot = Join-Path $env:USERPROFILE ".openclaw-$ProfileName"
+  $sessionsDir = Join-Path $stateRoot "agents\main\sessions"
+  $indexPath = Join-Path $sessionsDir "sessions.json"
+  if (-not (Test-Path $indexPath)) {
+    return $null
+  }
+
+  try {
+    $index = Get-Content -Path $indexPath -Raw -Encoding UTF8 | ConvertFrom-Json
+  }
+  catch {
+    return $null
+  }
+
+  $entry = $null
+  if ($index.PSObject.Properties.Name -contains "agent:main:main") {
+    $entry = $index."agent:main:main"
+  }
+  if ($null -eq $entry) {
+    return $null
+  }
+
+  $sessionId = $entry.sessionId
+  if ([string]::IsNullOrWhiteSpace($sessionId)) {
+    return $null
+  }
+
+  $path = Join-Path $sessionsDir ("{0}.jsonl" -f $sessionId)
+  if (-not (Test-Path $path)) {
+    return $null
+  }
+
+  return $path
+}
+
+function Get-LatestAssistantMessageInfo {
+  param([Parameter(Mandatory = $true)][string]$SessionFilePath)
+
+  $latestEpochMs = 0
+  $latestTs = ""
+  $latestText = ""
+
+  try {
+    Get-Content -Path $SessionFilePath -Encoding UTF8 | ForEach-Object {
+      $line = $_
+      if ([string]::IsNullOrWhiteSpace($line)) {
+        return
+      }
+
+      $obj = $null
+      try {
+        $obj = $line | ConvertFrom-Json
+      }
+      catch {
+        return
+      }
+
+      if ($obj.type -ne "message") {
+        return
+      }
+      if ($null -eq $obj.message -or $obj.message.role -ne "assistant") {
+        return
+      }
+
+      $hasUserText = $false
+      $textValue = ""
+      if ($obj.message.content -is [System.Collections.IEnumerable]) {
+        foreach ($part in $obj.message.content) {
+          if ($part.type -eq "text" -and -not [string]::IsNullOrWhiteSpace([string]$part.text)) {
+            $hasUserText = $true
+            $textValue = [string]$part.text
+            break
+          }
+        }
+      }
+
+      if (-not $hasUserText) {
+        return
+      }
+
+      try {
+        $epoch = [int64]([DateTimeOffset]::Parse([string]$obj.timestamp).ToUnixTimeMilliseconds())
+      }
+      catch {
+        return
+      }
+
+      if ($epoch -gt $latestEpochMs) {
+        $latestEpochMs = $epoch
+        $latestTs = [string]$obj.timestamp
+        $latestText = $textValue
+      }
+    }
+  }
+  catch {
+    # ignore read errors and return zero baseline
+  }
+
+  return [ordered]@{
+    epochMs = $latestEpochMs
+    timestamp = $latestTs
+    text = $latestText
+  }
+}
+
+function Wait-ForAssistantResumeTurn {
+  param(
+    [Parameter(Mandatory = $true)][string]$SessionFilePath,
+    [Parameter(Mandatory = $true)][int64]$BaselineEpochMs,
+    [Parameter(Mandatory = $true)][int]$TimeoutSeconds,
+    [Parameter(Mandatory = $true)][int]$PollMilliseconds
+  )
+
+  $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+  $latest = Get-LatestAssistantMessageInfo -SessionFilePath $SessionFilePath
+  while ((Get-Date) -lt $deadline) {
+    if ([int64]$latest.epochMs -gt $BaselineEpochMs) {
+      return [ordered]@{
+        observed = $true
+        latest = $latest
+      }
+    }
+
+    Start-Sleep -Milliseconds $PollMilliseconds
+    $latest = Get-LatestAssistantMessageInfo -SessionFilePath $SessionFilePath
+  }
+
+  return [ordered]@{
+    observed = ([int64]$latest.epochMs -gt $BaselineEpochMs)
+    latest = $latest
+  }
+}
+
 function Ensure-GuardianRunning {
   param(
     [Parameter(Mandatory = $true)][string]$ScriptPath,
@@ -213,7 +352,8 @@ function Send-ResumeSystemEvent {
     [Parameter(Mandatory = $true)][string]$ProfileName,
     [Parameter(Mandatory = $true)][string]$Mode,
     [Parameter(Mandatory = $true)][string]$Text,
-    [Parameter(Mandatory = $true)][int]$TimeoutMs
+    [Parameter(Mandatory = $true)][int]$TimeoutMs,
+    [switch]$ExpectFinal
   )
 
   $args = @(
@@ -224,6 +364,10 @@ function Send-ResumeSystemEvent {
     "--timeout", "$TimeoutMs",
     "--json"
   )
+
+  if ($ExpectFinal.IsPresent) {
+    $args += "--expect-final"
+  }
 
   $raw = & openclaw.cmd @args 2>&1
   $exitCode = $LASTEXITCODE
@@ -258,6 +402,12 @@ if ($beforeSnapshot.Count -gt 0) {
 }
 $killTargetPids = @($beforeSnapshot | ForEach-Object { [int]$_.ProcessId } | Sort-Object -Unique)
 
+$mainSessionFilePath = Get-MainSessionFilePath -ProfileName $Profile
+$baselineAssistant = $null
+if ($mainSessionFilePath) {
+  $baselineAssistant = Get-LatestAssistantMessageInfo -SessionFilePath $mainSessionFilePath
+}
+
 if ($DryRun.IsPresent) {
   $dry = [ordered]@{
     status = if ($guardian.ok) { "DRY_RUN" } else { "DRY_RUN_BLOCKED" }
@@ -269,6 +419,8 @@ if ($DryRun.IsPresent) {
     oldMatchCount = $beforeSnapshot.Count
     oldRootPids = $oldRootPids
     killTargetPids = $killTargetPids
+    mainSessionFilePath = $mainSessionFilePath
+    baselineAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
     wakeMode = $WakeMode
     resumeText = $ResumeText
     at = (Get-Date).ToString("o")
@@ -327,10 +479,54 @@ if (-not $healthy) {
   exit 1
 }
 
-$event = Send-ResumeSystemEvent -ProfileName $Profile -Mode $WakeMode -Text $ResumeText -TimeoutMs $EventTimeoutMs
+$event = Send-ResumeSystemEvent -ProfileName $Profile -Mode $WakeMode -Text $ResumeText -TimeoutMs $EventTimeoutMs -ExpectFinal
+
+$resumeObservation = [ordered]@{
+  attempted = $false
+  observed = $false
+  reason = "not-run"
+  mainSessionFilePath = $mainSessionFilePath
+  baselineAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
+  latestAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
+  latestAssistantTimestamp = if ($baselineAssistant) { [string]$baselineAssistant.timestamp } else { "" }
+  latestAssistantTextPreview = if ($baselineAssistant) { ([string]$baselineAssistant.text).Substring(0, [Math]::Min(120, ([string]$baselineAssistant.text).Length)) } else { "" }
+}
+
+if (-not $SkipResumeObservation.IsPresent) {
+  if ($mainSessionFilePath -and $baselineAssistant) {
+    $resumeObservation.attempted = $true
+    $observed = Wait-ForAssistantResumeTurn `
+      -SessionFilePath $mainSessionFilePath `
+      -BaselineEpochMs ([int64]$baselineAssistant.epochMs) `
+      -TimeoutSeconds $ResumeObserveTimeoutSeconds `
+      -PollMilliseconds $ResumeObservePollMilliseconds
+
+    $latestInfo = $observed.latest
+    $resumeObservation.observed = [bool]$observed.observed
+    $resumeObservation.reason = if ($observed.observed) { "assistant-turn-observed" } else { "assistant-turn-not-observed-before-timeout" }
+    $resumeObservation.latestAssistantEpochMs = [int64]$latestInfo.epochMs
+    $resumeObservation.latestAssistantTimestamp = [string]$latestInfo.timestamp
+    if (-not [string]::IsNullOrWhiteSpace([string]$latestInfo.text)) {
+      $preview = [string]$latestInfo.text
+      $resumeObservation.latestAssistantTextPreview = $preview.Substring(0, [Math]::Min(120, $preview.Length))
+    }
+  }
+  else {
+    $resumeObservation.attempted = $true
+    $resumeObservation.reason = "main-session-file-unavailable"
+  }
+}
+
+$overallStatus = "PASS"
+if (-not $event.ok) {
+  $overallStatus = "DEGRADED"
+}
+elseif ($resumeObservation.attempted -and -not $resumeObservation.observed) {
+  $overallStatus = "DEGRADED"
+}
 
 $result = [ordered]@{
-  status = if ($event.ok) { "PASS" } else { "DEGRADED" }
+  status = $overallStatus
   reason = $Reason
   profile = $Profile
   port = $Port
@@ -342,6 +538,7 @@ $result = [ordered]@{
   wakeMode = $WakeMode
   resumeText = $ResumeText
   event = $event
+  resumeObservation = $resumeObservation
   artifactPath = $artifactPath
   at = (Get-Date).ToString("o")
 }
@@ -351,4 +548,8 @@ $result | ConvertTo-Json -Depth 12
 
 if (-not $event.ok) {
   exit 3
+}
+
+if ($resumeObservation.attempted -and -not $resumeObservation.observed) {
+  exit 4
 }
