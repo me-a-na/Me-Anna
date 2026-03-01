@@ -150,6 +150,8 @@
 - [x] Optional council layer (`jarvis` <-> `me-anna`) over neutral transcript bus.
 - [x] MCP design review + initial allowlist scope documented (`docs/MCP_ENABLEMENT_SCOPE.md`).
 - [ ] MCP staged enablement after SQLite-priority convergence checklist PASS and v1 stability/safety verification.
+- [x] MCP M0 kickoff note created with precondition command pack (`brain/scratch/openclaw/mcp/mcp-stage-m0-kickoff-2026-03-01.md`).
+- [ ] MCP M1 dry-run validation pack execution + evidence note.
 
 ## Phase-C Autonomy Contract (Active)
 
