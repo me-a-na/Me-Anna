@@ -49,10 +49,10 @@ function Get-RootPidsFromSnapshot {
 
   $roots = New-Object System.Collections.Generic.List[int]
   foreach ($proc in $Snapshot) {
-    $pid = [int]$proc.ProcessId
+    $procId = [int]$proc.ProcessId
     $parent = [int]$proc.ParentProcessId
     if (-not $pidSet.ContainsKey($parent)) {
-      $roots.Add($pid)
+      $roots.Add($procId)
     }
   }
 
@@ -83,6 +83,22 @@ else {
 $openclawEsc = Escape-SingleQuoted -Value $openclawCmd
 $profileEsc = Escape-SingleQuoted -Value $Profile
 $bindEsc = Escape-SingleQuoted -Value $Bind
+
+if ($DryRun.IsPresent) {
+  [ordered]@{
+    status = "DRY_RUN"
+    oldMatchCount = @($oldSnapshot).Count
+    oldRootPids = $oldRootPids
+    profile = $Profile
+    port = $Port
+    bind = $Bind
+    cutoverDelayMs = $CutoverDelayMs
+    retryDelayMs = $RetryDelayMs
+    wouldLaunchCommand = "`"$openclawCmd`" --profile $Profile gateway run --port $Port --bind $Bind"
+    at = (Get-Date).ToString("o")
+  } | ConvertTo-Json -Depth 10
+  return
+}
 
 $launcherScript = @"
 `$ErrorActionPreference = 'Continue'
@@ -116,33 +132,17 @@ if (-not $windowCheck) {
 
 Write-Host "[gateway-handoff] new visible launcher pid: $($newWindow.Id)"
 
-if ($DryRun.IsPresent) {
-  [ordered]@{
-    status = "DRY_RUN"
-    launchedWindowPid = $newWindow.Id
-    oldMatchCount = @($oldSnapshot).Count
-    oldRootPids = $oldRootPids
-    profile = $Profile
-    port = $Port
-    bind = $Bind
-    cutoverDelayMs = $CutoverDelayMs
-    retryDelayMs = $RetryDelayMs
-    at = (Get-Date).ToString("o")
-  } | ConvertTo-Json -Depth 10
-  return
-}
-
 Start-Sleep -Milliseconds $CutoverDelayMs
 
 $killedRoots = @()
-foreach ($pid in $oldRootPids) {
-  if ($pid -eq $newWindow.Id) {
+foreach ($rootPid in $oldRootPids) {
+  if ($rootPid -eq $newWindow.Id) {
     continue
   }
 
-  if (Get-Process -Id $pid -ErrorAction SilentlyContinue) {
-    & taskkill /PID $pid /T /F | Out-Null
-    $killedRoots += $pid
+  if (Get-Process -Id $rootPid -ErrorAction SilentlyContinue) {
+    & taskkill /PID $rootPid /T /F | Out-Null
+    $killedRoots += $rootPid
   }
 }
 
