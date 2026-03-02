@@ -5,8 +5,8 @@ kind: Scratch
 status: active
 scope: project
 tags: [openclaw, learning, candidate]
-created_at: 2026-03-01T03:07:23.743840Z
-updated_at: 2026-03-01T03:07:23.743840Z
+created_at: 2026-03-01T09:07:25.560266Z
+updated_at: 2026-03-01T09:07:25.560266Z
 ttl_days: 30
 promote_hint: false
 confidence: 0.7
