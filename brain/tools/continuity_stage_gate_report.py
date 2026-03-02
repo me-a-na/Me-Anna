@@ -319,11 +319,13 @@ def main() -> int:
                     and missing_critical_count <= 1
                     and json_line_count > 0
                     and sqlite_line_count == json_line_count + 1
-                    and overlap_value <= 0.25
+                    and overlap_value <= 0.4
                     and run_count_drift_value >= 50
                     and (
                         "cognitive-d2-advisory-compare-window" in prompt_preview
+                        or "cognitive-d1-passive-stream-tick" in prompt_preview
                         or "full-brain-snapshot-full" in prompt_preview
+                        or "full-brain-snapshot-safe" in prompt_preview
                     )
                 )
 

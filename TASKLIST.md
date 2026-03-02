@@ -153,6 +153,7 @@
 - [x] MCP M0 kickoff note created with precondition command pack (`brain/scratch/openclaw/mcp/mcp-stage-m0-kickoff-2026-03-01.md`).
 - [x] MCP M1 entry precondition strict pack revalidated PASS after continuity remediation (`continuity_stage_gate_report`, `policy_tuner_eval_suite`, `phase9_promotion_readiness`).
 - [x] MCP M1 dry-run validation pack execution + evidence note (`brain/nodes/openclaw/mcp/m1-dry-run-validation-pack-rerun-2026-03-01.md`).
+- [x] MCP M2 narrow-active prep baseline defined + strict pack PASS after fail-closed continuity remediation (`brain/scratch/openclaw/mcp/m2-narrow-active-prep-and-continuity-remediation-2026-03-02.md`).
 
 ## Phase-C Autonomy Contract (Active)
 
