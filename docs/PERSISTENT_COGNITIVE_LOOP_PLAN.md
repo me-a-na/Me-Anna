@@ -146,8 +146,10 @@ Acceptance:
 Current status (2026-03-02):
 - Implemented `brain/tools/headvoice_mailbox_tick.py`.
 - Integrated into `internal_voice_tick` in `brain/tools/body_v1_tick_once.py`.
-- Added state artifacts under `brain/_state/body/headvoice/*` and last-user activity tracking (`brain/_state/body/last_user_activity.json`).
+- Added state artifacts under `brain/_state/body/headvoice/*`, including `main_contract_latest.{json,md}`, plus last-user activity tracking (`brain/_state/body/last_user_activity.json`).
+- Added query helper: `brain/tools/headvoice_query_append.py`.
 - Added protocol doc: `docs/HEADVOICE_DFN_PROTOCOL.md`.
+- Added deterministic selftest harness: `brain/tools/headvoice_mailbox_selftest.py` (idle/cooldown/query/token paths).
 - API-budget pause allowlist now keeps `internal_voice_tick` active during pause windows.
 
 Acceptance:
@@ -194,8 +196,8 @@ Stop and mark BLOCKED if:
 
 ## Immediate Execution Backlog (ordered)
 
-1. Wire main prompt contract to consume headvoice outbox and optionally write bounded `headvoice_query_v1` follow-ups.
-2. Add deterministic tests for idle trigger, cooldown suppression, inbox reply, and token-budget enforcement.
+1. Validate live operator workflow around file-based main contract (`main_contract_latest.{json,md}` + `headvoice_query_append.py`) and tune message shape if needed.
+2. Extend deterministic tests to cover contract snapshot generation + query helper path beyond existing mailbox selftest (`headvoice_mailbox_selftest.py`).
 3. Run bounded comparison window: headvoice-assisted advisory quality vs baseline D2 advisory-only stream.
 4. Decide promotion path (merge/cherry-pick) from experiment branch into `me-anna` after evidence review.
 5. Keep continuity/hardening/integrity validation pack green through the rollout window.

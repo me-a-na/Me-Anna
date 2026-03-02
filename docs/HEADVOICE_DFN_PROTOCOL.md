@@ -24,6 +24,7 @@ This gives persistent inner-monologue style exploration without granting autonom
 - Headvoice tick reads telemetry context from `context-latest.json`.
 - It emits unsolicited packets only when user-idle threshold is met and cooldown allows.
 - It replies immediately to pending `headvoice_query_v1` inbox entries.
+- It suppresses noisy auto-memory/system preview lines from packet user-context anchoring.
 - Failures degrade parent plan status to WARN (adds `headvoice_tick_failed` signal).
 
 Rate-limit autopause behavior:
@@ -40,6 +41,8 @@ Under `brain/_state/body/headvoice/`:
 - `debate_token.json` — optional extension token for deeper roundtrips
 - `runlog.jsonl` — execution ledger for each tick
 - `context-latest.json` — telemetry context written by scheduler
+- `main_contract_latest.json` — machine-readable handoff contract for main
+- `main_contract_latest.md` — concise human handoff contract for main
 
 Additional shared file:
 - `brain/_state/body/last_user_activity.json`
@@ -85,6 +88,12 @@ Additional shared file:
 }
 ```
 
+Helper command (recommended):
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --question "Challenge proposal #1 from latest packet" --max-roundtrip-remaining 2
+```
+
 ### 3) Reply (`headvoice_reply_v1`)
 
 ```json
@@ -109,11 +118,19 @@ Plan payload knobs (`internal_voice_tick`):
 - `headvoiceRoundtripBudget` (default `2`)
 - `headvoiceTokenBudgetMax` (default `6`)
 - `headvoiceTimeoutSeconds` (default `25`)
+- `headvoiceStateRoot` (optional; test override for synthetic session-state roots)
 - `profile` (default `fastlane`)
 
 Tokenized extension:
 - If query asks for more than default roundtrip budget, a valid `debate_token.json` (`enabled`, not expired, `budget_remaining>0`) is required.
 - Otherwise headvoice returns bounded-closure guidance.
+
+## Main Contract Workflow
+
+1. Main reads `brain/_state/body/headvoice/main_contract_latest.md` (or `.json`) each cycle.
+2. Main decides: `accept` / `reject` / `defer`.
+3. If further debate is needed, main appends one bounded query via `headvoice_query_append.py`.
+4. Next `internal_voice_tick` answers in outbox/latest, while authority remains with main.
 
 ## Verification Commands
 
@@ -121,6 +138,8 @@ Compile:
 
 ```powershell
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_tick.py"
+python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.py"
+python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py"
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_tick_once.py"
 ```
 
@@ -130,10 +149,22 @@ Manual tick:
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_tick.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --profile fastlane
 ```
 
+Deterministic/local test tick (override state root):
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_tick.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --profile fastlane --state-root "C:\temp\synthetic-openclaw-state"
+```
+
 Body dry-run with forced plan:
 
 ```powershell
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_tick_once.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --plan-id internal_voice_tick --dry-run
+```
+
+Deterministic selftest suite:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
 ```
 
 Expected evidence:

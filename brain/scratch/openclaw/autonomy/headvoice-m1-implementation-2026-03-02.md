@@ -12,6 +12,11 @@ Implemented advisory-only headvoice mailbox flow on fastlane body scheduler.
   - emits unsolicited `headvoice_packet_v1` on idle + cooldown
   - consumes pending `headvoice_query_v1` and emits `headvoice_reply_v1`
   - enforces bounded roundtrip + optional tokenized extension path
+  - supports `--state-root` override for deterministic synthetic tests
+  - suppresses noisy auto-memory/system user preview lines from unsolicited packet anchor text
+
+- Added deterministic validation harness: `brain/tools/headvoice_mailbox_selftest.py`
+  - validates idle trigger, cooldown suppression, pending-query reply, token-required path, and token decrement behavior
 
 - Integrated in scheduler: `brain/tools/body_v1_tick_once.py`
   - `internal_voice_tick` invokes headvoice mailbox tick
@@ -76,6 +81,22 @@ Observed:
 - plan executed despite API pause (allowlist behavior)
 - `run.result.headvoice` present
 - summary includes `headvoice=<mode>(<reason>)`
+
+### 6) Deterministic selftest suite
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
+Observed: PASS (`5/5` tests).
+
+### 7) Query helper append command
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.py" --workspace "<target-workspace>" --question "test question" --max-roundtrip-remaining 2
+```
+
+Observed: PASS in synthetic temp workspace (query row appended with generated `hq_*` id).
 
 ## Safety Notes
 

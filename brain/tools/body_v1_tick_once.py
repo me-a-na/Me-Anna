@@ -2817,6 +2817,7 @@ def run_headvoice_mailbox_tick(
     token_budget_max = max(roundtrip_budget, safe_int(payload.get("headvoiceTokenBudgetMax"), 6))
     timeout_seconds = max(5, safe_int(payload.get("headvoiceTimeoutSeconds"), 25))
     profile_name = str(payload.get("profile") or "fastlane")
+    state_root_override = str(payload.get("headvoiceStateRoot") or "").strip()
 
     headvoice_state_dir = workspace / "brain" / "_state" / "body" / "headvoice"
     context_path = headvoice_state_dir / "context-latest.json"
@@ -2842,6 +2843,10 @@ def run_headvoice_mailbox_tick(
         str(workspace),
         "--profile",
         profile_name,
+    ]
+    if state_root_override:
+        cmd.extend(["--state-root", state_root_override])
+    cmd.extend([
         "--idle-minutes",
         str(idle_minutes),
         "--cooldown-minutes",
@@ -2854,7 +2859,7 @@ def run_headvoice_mailbox_tick(
         str(context_path),
         "--source",
         "body_v1.internal_voice_tick",
-    ]
+    ])
 
     try:
         proc = subprocess.run(
@@ -2926,6 +2931,8 @@ def run_headvoice_mailbox_tick(
             str(parsed.get("metaPath") or ""),
             str(parsed.get("runlogPath") or ""),
             str(parsed.get("lastUserActivityPath") or ""),
+            str(parsed.get("mainContractJsonPath") or ""),
+            str(parsed.get("mainContractMdPath") or ""),
         ]
     )
 

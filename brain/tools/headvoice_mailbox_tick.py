@@ -12,6 +12,19 @@ from pathlib import Path
 from typing import Any
 
 
+IGNORED_USER_PREVIEW_PREFIXES = (
+    "accessed memory (auto):",
+    "session continuity (auto):",
+    "operational policies (auto):",
+    "recent prompts:",
+    "recent touched paths:",
+    "frequent recall paths:",
+    "recent error signatures:",
+    "recent policy transitions:",
+    "recent operational episodes:",
+)
+
+
 def now_utc() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
 
@@ -115,6 +128,110 @@ def ensure_file(path: Path) -> None:
     path.write_text("", encoding="utf-8")
 
 
+def write_main_contract_snapshot(
+    headvoice_dir: Path,
+    *,
+    latest_payload: dict[str, Any],
+    run_mode: str,
+    run_reason: str,
+    default_roundtrip_budget: int,
+    workspace: Path,
+) -> tuple[Path, Path]:
+    contract_json_path = headvoice_dir / "main_contract_latest.json"
+    contract_md_path = headvoice_dir / "main_contract_latest.md"
+
+    latest_kind = str(latest_payload.get("kind") or "")
+    latest_id = str(latest_payload.get("id") or "")
+    latest_created = str(latest_payload.get("created_at") or "")
+    latest_topic = str(latest_payload.get("topic") or "")
+    latest_question = str(latest_payload.get("question_for_main") or "")
+    latest_recommendation = str(latest_payload.get("recommendation") or "")
+
+    proposals_raw = latest_payload.get("proposals")
+    proposals = proposals_raw if isinstance(proposals_raw, list) else []
+    proposal_titles = [
+        str(item.get("title") or "")
+        for item in proposals
+        if isinstance(item, dict) and str(item.get("title") or "").strip()
+    ]
+
+    latest_budget = safe_int(latest_payload.get("max_roundtrip_budget"), default_roundtrip_budget)
+    effective_budget = max(1, min(max(1, default_roundtrip_budget), max(1, latest_budget)))
+
+    contract_json = {
+        "kind": "headvoice_main_contract_v1",
+        "generated_at": to_iso(now_utc()),
+        "run": {
+            "mode": run_mode,
+            "reason": run_reason,
+        },
+        "latest": {
+            "kind": latest_kind,
+            "id": latest_id,
+            "created_at": latest_created,
+            "topic": latest_topic,
+            "question_for_main": latest_question,
+            "recommendation": latest_recommendation,
+            "max_roundtrip_budget": latest_budget,
+            "proposal_titles": proposal_titles,
+        },
+        "main_actions": [
+            "Main remains authoritative: accept / reject / defer.",
+            "If deeper debate is needed, append one headvoice_query_v1 row to inbox.jsonl.",
+            "Keep max_roundtrip_remaining bounded by default unless a valid debate token exists.",
+        ],
+        "query_template": {
+            "kind": "headvoice_query_v1",
+            "id": "hq_<uuid>",
+            "created_at": "<ISO-8601-Z>",
+            "question": "<challenge or clarify>",
+            "max_roundtrip_remaining": effective_budget,
+        },
+    }
+    write_json(contract_json_path, contract_json)
+
+    lines = [
+        "# Headvoice Main Contract Snapshot",
+        "",
+        f"Generated: {contract_json['generated_at']}",
+        f"Run mode: {run_mode}",
+        f"Run reason: {run_reason}",
+        "",
+        "## Latest headvoice artifact",
+        f"- kind: `{latest_kind}`",
+        f"- id: `{latest_id}`",
+        f"- created_at: `{latest_created}`",
+    ]
+
+    if latest_topic:
+        lines.append(f"- topic: `{latest_topic}`")
+
+    if proposal_titles:
+        lines.append("- proposals:")
+        for title in proposal_titles[:8]:
+            lines.append(f"  - {title}")
+
+    if latest_question:
+        lines.extend(["", "## Question for main", latest_question])
+
+    if latest_recommendation:
+        lines.extend(["", "## Recommendation", latest_recommendation])
+
+    helper = workspace / "brain" / "tools" / "headvoice_query_append.py"
+    lines.extend(
+        [
+            "",
+            "## Main decision contract",
+            "- Main is final arbiter: accept / reject / defer.",
+            "- For follow-up debate, append one bounded query:",
+            f"  `python \"{helper}\" --workspace \"{workspace}\" --question \"<question>\" --max-roundtrip-remaining {effective_budget}`",
+        ]
+    )
+
+    contract_md_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+    return contract_json_path, contract_md_path
+
+
 def extract_message_text(message: dict[str, Any]) -> str:
     content = message.get("content")
     if not isinstance(content, list):
@@ -177,8 +294,15 @@ def latest_role_message(session_file: Path, role: str) -> dict[str, Any]:
     return latest
 
 
-def resolve_main_session_file(profile: str, session_key: str) -> tuple[str, Path | None]:
-    state_root = Path.home() / f".openclaw-{profile}"
+def resolve_main_session_file(
+    profile: str,
+    session_key: str,
+    state_root_override: str = "",
+) -> tuple[str, Path | None]:
+    if str(state_root_override or "").strip():
+        state_root = Path(state_root_override).expanduser()
+    else:
+        state_root = Path.home() / f".openclaw-{profile}"
     sessions_dir = state_root / "agents" / "main" / "sessions"
     sessions_index = sessions_dir / "sessions.json"
     index = load_json(sessions_index)
@@ -197,6 +321,22 @@ def normalize_preview(text: str, max_chars: int = 180) -> str:
     if len(normalized) <= max_chars:
         return normalized
     return normalized[: max(0, max_chars - 3)] + "..."
+
+
+def should_ignore_user_preview(text: str) -> bool:
+    normalized = normalize_preview(text, max_chars=800)
+    if not normalized:
+        return True
+    lowered = normalized.lower()
+    if lowered.startswith("system:"):
+        return True
+    return any(lowered.startswith(prefix) for prefix in IGNORED_USER_PREVIEW_PREFIXES)
+
+
+def sanitized_user_preview(text: str, max_chars: int = 180) -> str:
+    if should_ignore_user_preview(text):
+        return ""
+    return normalize_preview(text, max_chars=max_chars)
 
 
 def build_packet_id(prefix: str) -> str:
@@ -433,6 +573,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Headvoice mailbox tick")
     parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
     parser.add_argument("--profile", default="fastlane")
+    parser.add_argument("--state-root", default="")
     parser.add_argument("--main-session-key", default="agent:main:main")
     parser.add_argument("--idle-minutes", type=int, default=60)
     parser.add_argument("--cooldown-minutes", type=int, default=60)
@@ -466,7 +607,11 @@ def main() -> int:
 
     context = load_context(args)
 
-    session_id, session_file = resolve_main_session_file(args.profile, args.main_session_key)
+    session_id, session_file = resolve_main_session_file(
+        args.profile,
+        args.main_session_key,
+        state_root_override=str(args.state_root or ""),
+    )
     latest_user = latest_role_message(session_file, "user") if session_file else {
         "timestamp": "",
         "epochMs": 0,
@@ -556,7 +701,7 @@ def main() -> int:
         else:
             emitted = build_unsolicited_packet(
                 idle_minutes=idle_minutes,
-                user_preview=normalize_preview(str(latest_user.get("text") or ""), max_chars=180),
+                user_preview=sanitized_user_preview(str(latest_user.get("text") or ""), max_chars=180),
                 context=context,
                 default_roundtrip_budget=default_roundtrip_budget,
             )
@@ -587,6 +732,16 @@ def main() -> int:
     meta["tokenBudgetMax"] = token_budget_max
     write_json(meta_path, meta)
 
+    latest_for_contract = emitted if isinstance(emitted, dict) else load_json(latest_path)
+    contract_json_path, contract_md_path = write_main_contract_snapshot(
+        headvoice_dir,
+        latest_payload=latest_for_contract,
+        run_mode=mode,
+        run_reason=reason,
+        default_roundtrip_budget=default_roundtrip_budget,
+        workspace=workspace,
+    )
+
     if not consumed_path.exists():
         write_json(consumed_path, {"kind": "headvoice_consumed_v1", "last_consumed_id": ""})
 
@@ -600,6 +755,8 @@ def main() -> int:
         "pendingQueryId": str((pending_query or {}).get("id") or ""),
         "emittedId": str((emitted or {}).get("id") or ""),
         "sessionId": session_id,
+        "mainContractJsonPath": str(contract_json_path),
+        "mainContractMdPath": str(contract_md_path),
     }
     append_jsonl(runlog_path, runlog_row)
 
@@ -608,6 +765,7 @@ def main() -> int:
         "mode": mode,
         "reason": reason,
         "idleMinutes": idle_minutes,
+        "stateRoot": str(args.state_root or ""),
         "lastUserActivityUpdated": last_user_updated,
         "pendingQueryId": str((pending_query or {}).get("id") or ""),
         "emittedId": str((emitted or {}).get("id") or ""),
@@ -616,6 +774,8 @@ def main() -> int:
         "metaPath": str(meta_path),
         "runlogPath": str(runlog_path),
         "lastUserActivityPath": str(last_user_activity_path),
+        "mainContractJsonPath": str(contract_json_path),
+        "mainContractMdPath": str(contract_md_path),
     }
 
     print(json.dumps(result, ensure_ascii=True))

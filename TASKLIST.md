@@ -169,7 +169,9 @@
 - [x] D1: enable passive thought-stream entries from runtime telemetry (no action authority) via `brain/tools/cognitive_d0_tick.py --stage D1` + cron `9e0cece1-bffe-420b-b209-dfd795e9750e`.
 - [x] D2: add deterministic advisory-only priority re-ranker output (`cognitive-advisory.json` + ranked section in `cognitive-latest.md`) with `mutationAllowance=none`.
 - [x] M1: implement advisory-only headvoice mailbox tick + scheduler integration (`brain/tools/headvoice_mailbox_tick.py`, `internal_voice_tick`, `docs/HEADVOICE_DFN_PROTOCOL.md`).
-- [ ] M1 follow-up: wire main prompt contract + bounded query/reply loop verification (idle trigger, cooldown, token-budget path).
+- [x] M1 follow-up: wire file-based main prompt contract (`main_contract_latest.{json,md}` + `headvoice_query_append.py`) for bounded `headvoice_query_v1` follow-ups.
+- [x] M1 verification harness: deterministic query/reply loop coverage (idle trigger, cooldown suppression, token-budget path) via `brain/tools/headvoice_mailbox_selftest.py`.
+- [ ] M1 polish: integrate automatic main-consumption hook if/when interactive prompt loader path is explicitly selected.
 - [ ] D2 follow-up: compare advisory proposal quality vs baseline over bounded window (started; cron `eb17d2bf-290d-4ddb-8e31-a5a39726e419`, target 24 samples).
 - [ ] D3: allow one bounded low-risk micro-action per cycle under verifier/rollback envelope.
 - [ ] D4: enable adaptive cadence + long-horizon open-loop closure tracking.
