@@ -168,7 +168,9 @@ Current status (2026-03-02 implementation pass):
   - computes confidence from fallback/mismatch/critical/headvoice signals,
   - checks integrity-check staleness,
   - schedules one bounded `integrity_check` refresh (`recurrence=once`) when eligible.
+- Normalized runtime snapshot fallback classification so benign mirror-parity fallbacks do not inflate non-forced/gate-breach counters.
 - Guardrails keep action disabled on `WARN`/critical/low-confidence profiles.
+- Remaining closeout for D3 is applied-action evidence under non-saturated budget windows plus rollback proof trace.
 
 Acceptance:
 - measurable improvement in recurrence/latency metrics.
