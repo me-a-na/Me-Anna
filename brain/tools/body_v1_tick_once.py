@@ -139,6 +139,13 @@ DEFAULT_PLAN_DEFS = (
             "maxHeartbeatMinutes": 240,
             "minGateMinutes": 30,
             "maxGateMinutes": 240,
+            "headvoiceEnabled": True,
+            "headvoiceIdleMinutes": 60,
+            "headvoiceCooldownMinutes": 60,
+            "headvoiceRoundtripBudget": 2,
+            "headvoiceTokenBudgetMax": 6,
+            "headvoiceTimeoutSeconds": 25,
+            "profile": "fastlane",
         },
         "status": "active",
     },
@@ -257,7 +264,7 @@ API_BUDGET_429_CONTEXT_HINTS = (
     "quota",
     "rate",
 )
-API_RATE_LIMIT_ALLOWLIST_PLAN_IDS = {"heartbeat_check", "integrity_check", "gate_snapshot"}
+API_RATE_LIMIT_ALLOWLIST_PLAN_IDS = {"heartbeat_check", "integrity_check", "gate_snapshot", "internal_voice_tick"}
 
 DEFAULT_DISPLAY_TIMEZONE = "Europe/Bucharest"
 TIMESTAMP_FIELD_NAMES = {
@@ -2770,6 +2777,165 @@ def run_soak_window_command(workspace: pathlib.Path, payload: dict[str, Any]) ->
     return ok, output_payload, detail
 
 
+def run_headvoice_mailbox_tick(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    profile: str,
+    signals: list[str],
+    fallback_rate: float,
+    mismatch_rate: float,
+    latency_p95: float,
+) -> dict[str, Any]:
+    script = workspace / "brain" / "tools" / "headvoice_mailbox_tick.py"
+    if not script.exists():
+        return {
+            "status": "SKIP",
+            "mode": "noop",
+            "reason": f"headvoice-script-missing:{script}",
+            "evidencePaths": [],
+        }
+
+    enabled_raw = payload.get("headvoiceEnabled", True)
+    enabled = True
+    if isinstance(enabled_raw, bool):
+        enabled = enabled_raw
+    else:
+        enabled = str(enabled_raw or "").strip().lower() not in {"0", "false", "no", "off"}
+
+    if not enabled:
+        return {
+            "status": "SKIP",
+            "mode": "noop",
+            "reason": "headvoice-disabled",
+            "evidencePaths": [],
+        }
+
+    idle_minutes = max(5, safe_int(payload.get("headvoiceIdleMinutes"), 60))
+    cooldown_minutes = max(1, safe_int(payload.get("headvoiceCooldownMinutes"), 60))
+    roundtrip_budget = max(1, safe_int(payload.get("headvoiceRoundtripBudget"), 2))
+    token_budget_max = max(roundtrip_budget, safe_int(payload.get("headvoiceTokenBudgetMax"), 6))
+    timeout_seconds = max(5, safe_int(payload.get("headvoiceTimeoutSeconds"), 25))
+    profile_name = str(payload.get("profile") or "fastlane")
+
+    headvoice_state_dir = workspace / "brain" / "_state" / "body" / "headvoice"
+    context_path = headvoice_state_dir / "context-latest.json"
+    context_payload = {
+        "profile": profile,
+        "signals": dedupe_strings(list(signals or [])),
+        "metrics": {
+            "fallbackRate": round(safe_float(fallback_rate, 0.0), 6),
+            "mismatchRate": round(safe_float(mismatch_rate, 0.0), 6),
+            "latencyP95Ms": round(safe_float(latency_p95, 0.0), 3),
+        },
+        "source": "body_v1.internal_voice_tick",
+        "generatedAt": to_iso(now_utc()),
+    }
+    write_json(context_path, context_payload)
+
+    cmd = [
+        "python",
+        "-X",
+        "utf8",
+        str(script),
+        "--workspace",
+        str(workspace),
+        "--profile",
+        profile_name,
+        "--idle-minutes",
+        str(idle_minutes),
+        "--cooldown-minutes",
+        str(cooldown_minutes),
+        "--default-roundtrip-budget",
+        str(roundtrip_budget),
+        "--token-budget-max",
+        str(token_budget_max),
+        "--context-path",
+        str(context_path),
+        "--source",
+        "body_v1.internal_voice_tick",
+    ]
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(workspace),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {
+            "status": "FAIL",
+            "mode": "noop",
+            "reason": f"headvoice-timeout:{timeout_seconds}s",
+            "evidencePaths": [str(context_path)],
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL",
+            "mode": "noop",
+            "reason": f"headvoice-exception:{exc}",
+            "evidencePaths": [str(context_path)],
+        }
+
+    parsed: dict[str, Any] = {}
+    for raw in (proc.stdout or "").splitlines():
+        line = raw.strip()
+        if not (line.startswith("{") and line.endswith("}")):
+            continue
+        try:
+            candidate = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(candidate, dict):
+            parsed = candidate
+
+    stderr_tail = (proc.stderr or "").strip()[-800:]
+    stdout_tail = (proc.stdout or "").strip()[-800:]
+
+    if proc.returncode != 0:
+        reason = "headvoice-nonzero-exit"
+        if stderr_tail:
+            reason = f"{reason}:{stderr_tail}"
+        elif stdout_tail:
+            reason = f"{reason}:{stdout_tail}"
+        return {
+            "status": "FAIL",
+            "mode": str(parsed.get("mode") or "noop"),
+            "reason": reason,
+            "evidencePaths": [str(context_path)],
+        }
+
+    if not parsed:
+        return {
+            "status": "FAIL",
+            "mode": "noop",
+            "reason": "headvoice-invalid-output",
+            "evidencePaths": [str(context_path)],
+        }
+
+    evidence_paths = dedupe_strings(
+        [
+            str(context_path),
+            str(parsed.get("outboxPath") or ""),
+            str(parsed.get("latestPath") or ""),
+            str(parsed.get("metaPath") or ""),
+            str(parsed.get("runlogPath") or ""),
+            str(parsed.get("lastUserActivityPath") or ""),
+        ]
+    )
+
+    parsed["status"] = str(parsed.get("status") or "PASS").upper()
+    parsed["mode"] = str(parsed.get("mode") or "noop")
+    parsed["reason"] = str(parsed.get("reason") or "")
+    parsed["evidencePaths"] = evidence_paths
+    return parsed
+
+
 def plan_soak_window(
     workspace: pathlib.Path,
     plan: dict[str, Any],
@@ -3034,6 +3200,26 @@ def plan_internal_voice_tick(
     run_status = "WARN" if profile == "stabilize" else "PASS"
     state_updates = {"quiescence_mode": "quiescent" if profile == "green" and not signals else "active"}
 
+    headvoice_tick = run_headvoice_mailbox_tick(
+        workspace,
+        payload,
+        profile=profile,
+        signals=signals,
+        fallback_rate=fallback_rate,
+        mismatch_rate=mismatch_rate,
+        latency_p95=latency_p95,
+    )
+    headvoice_mode = str(headvoice_tick.get("mode") or "noop")
+    headvoice_reason = str(headvoice_tick.get("reason") or "")
+    headvoice_status = str(headvoice_tick.get("status") or "SKIP").upper()
+
+    if headvoice_status == "FAIL" and run_status == "PASS":
+        run_status = "WARN"
+
+    state_updates["headvoice_mode"] = headvoice_mode
+    if headvoice_reason:
+        state_updates["headvoice_reason"] = headvoice_reason
+
     result = {
         "profile": profile,
         "boundedAdaptiveCadence": {
@@ -3053,20 +3239,35 @@ def plan_internal_voice_tick(
         "soak": soak_snapshot,
         "integrity": integrity_snapshot,
         "strongSignals": signals,
+        "headvoice": headvoice_tick,
         "note": "online adaptation is bounded to cadence profiles only; no autonomous risky mutation",
     }
 
     summary = (
         f"internal voice profile={profile}; "
-        f"heartbeat={heartbeat_minutes}m({heartbeat_recurrence}), gate={gate_minutes}m({gate_recurrence})"
+        f"heartbeat={heartbeat_minutes}m({heartbeat_recurrence}), gate={gate_minutes}m({gate_recurrence}); "
+        f"headvoice={headvoice_mode}"
     )
+    if headvoice_reason:
+        summary += f"({headvoice_reason})"
+
     evidence = runtime_evidence + soak_evidence + integrity_evidence
+    for ref_path in list(headvoice_tick.get("evidencePaths") or []):
+        path = str(ref_path or "").strip()
+        if not path:
+            continue
+        evidence.append({"type": "file", "path": path})
+
+    merged_signals = list(signals)
+    if headvoice_status == "FAIL":
+        merged_signals.append("headvoice_tick_failed")
+
     return plan_result(
         status=run_status,
         summary=summary,
         result=result,
         evidence=evidence,
-        strong_signals=signals,
+        strong_signals=merged_signals,
         state_updates=state_updates,
         plan_updates=plan_updates,
     )
