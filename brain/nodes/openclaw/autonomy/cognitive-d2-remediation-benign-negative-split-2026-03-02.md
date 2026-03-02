@@ -1,14 +1,12 @@
 ---
-id: scratch/openclaw/autonomy/cognitive-d2-remediation-benign-negative-split-2026-03-02
+id: openclaw/autonomy/cognitive-d2-remediation-benign-negative-split-2026-03-02
 title: Cognitive D2 remediation - benign negative-event split
 kind: Scratch
 status: active
 scope: openclaw
 tags: [openclaw, autonomy, cognitive, d2, remediation]
 created_at: 2026-03-02T10:55:00Z
-updated_at: 2026-03-02T10:55:00Z
-ttl_days: 21
-promote_hint: true
+updated_at: 2026-03-02T11:12:32.219Z
 confidence: 0.89
 sources: [assistant, repo]
 ---

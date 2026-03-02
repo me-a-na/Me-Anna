@@ -1,32 +1,32 @@
 ---
-id: openclaw/learning/candidates/cand-ec507b2bbe
-title: Learning Candidate cand-ec507b2bbe
+id: openclaw/learning/candidates/cand-59eebb79be
+title: Learning Candidate cand-59eebb79be
 kind: Scratch
 status: active
 scope: project
 tags: [openclaw, learning, candidate]
-created_at: 2026-03-01T09:07:25.561646Z
-updated_at: 2026-03-01T09:07:25.561646Z
+created_at: 2026-03-02T15:07:33.512255Z
+updated_at: 2026-03-02T15:07:33.512255Z
 ttl_days: 30
 promote_hint: false
 confidence: 0.7
 sources: [tooling]
 ---
 
-# Learning Candidate cand-ec507b2bbe
+# Learning Candidate cand-59eebb79be
 
 - Task class: `general_ops`
 - Tool signature: `continuity_guard,policy_tuner,structural_guard`
-- Sample count: `70`
-- Score: `0.867`
+- Sample count: `63`
+- Score: `0.8165`
 
 ## Stats
 
-- successRate: `0.8286`
-- degradedRate: `0.1714`
+- successRate: `0.8095`
+- degradedRate: `0.1905`
 - rollbackRate: `0.0`
 - nonForcedFallbackRate: `0.0`
-- negativeEventRate: `0.1714`
+- negativeEventRate: `0.1905`
 
 ## Preconditions
 
@@ -51,8 +51,8 @@ sources: [tooling]
 
 - Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.
 - Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK.
-- [Telegram therap id:685428367 +22s 2026-03-01 00:10 GMT+2] where are "Where you build the prompt (system + project directives) for each lane Where tool availability is decided (per
+- [Mon 2026-03-02 02:23 GMT+2] the fuck did the conversation delete tho, after that restart, and your /t lever here in openclaw got reset to low instead of xhigh. what the fuck is go
 
 ## Rollback Handle
 
-`python brain/tools/learning_rollback.py --workspace "C:\OpenClaw Brain FastLane\workspace" --candidate-id cand-ec507b2bbe`
+`python brain/tools/learning_rollback.py --workspace "C:\OpenClaw Brain FastLane\workspace" --candidate-id cand-59eebb79be`

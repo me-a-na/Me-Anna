@@ -1,14 +1,12 @@
 ---
-id: scratch/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02
+id: openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02
 title: Inner-monologue DFN D2-D4 closeout
 kind: Scratch
 status: active
 scope: openclaw
 tags: [openclaw, autonomy, cognitive, d2, d3, d4, closeout]
 created_at: 2026-03-02T11:18:00Z
-updated_at: 2026-03-02T11:18:00Z
-ttl_days: 30
-promote_hint: true
+updated_at: 2026-03-02T11:18:52.789Z
 confidence: 0.9
 sources: [assistant, repo]
 ---

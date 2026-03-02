@@ -6,7 +6,7 @@ status: active
 scope: general
 tags: [capture, preference]
 created_at: 2026-02-28T13:22:29.955Z
-updated_at: 2026-03-02T01:23:05.198Z
+updated_at: 2026-03-02T09:52:49.969Z
 ttl_days: 14
 promote_hint: false
 confidence: 0.7

@@ -1,14 +1,12 @@
 ---
-id: scratch/openclaw/autonomy/cognitive-runtime-benign-fallback-normalization-2026-03-02
+id: openclaw/autonomy/cognitive-runtime-benign-fallback-normalization-2026-03-02
 title: Runtime snapshot normalization for benign fallback parity
 kind: Scratch
 status: active
 scope: openclaw
 tags: [openclaw, autonomy, runtime, fallback, d3]
 created_at: 2026-03-02T11:10:00Z
-updated_at: 2026-03-02T11:10:00Z
-ttl_days: 21
-promote_hint: true
+updated_at: 2026-03-02T11:12:32.311Z
 confidence: 0.83
 sources: [assistant, repo]
 ---

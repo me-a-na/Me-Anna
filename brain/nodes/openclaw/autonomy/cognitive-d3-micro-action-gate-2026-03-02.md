@@ -1,14 +1,12 @@
 ---
-id: scratch/openclaw/autonomy/cognitive-d3-micro-action-gate-2026-03-02
+id: openclaw/autonomy/cognitive-d3-micro-action-gate-2026-03-02
 title: Cognitive D3 micro-action gate implementation
 kind: Scratch
 status: active
 scope: openclaw
 tags: [openclaw, autonomy, cognitive, d3, micro-action]
 created_at: 2026-03-02T11:05:00Z
-updated_at: 2026-03-02T11:05:00Z
-ttl_days: 21
-promote_hint: true
+updated_at: 2026-03-02T11:12:32.289Z
 confidence: 0.78
 sources: [assistant, repo]
 ---

@@ -1,5 +1,7 @@
 ---
-promote_hint: true
+id: openclaw/autonomy/cognitive-d2-compare-window-closeout-2026-03-02
+status: active
+updated_at: 2026-03-02T10:10:22.499Z
 ---
 
 # Cognitive D2 Advisory Comparison Window Closeout (2026-03-02)

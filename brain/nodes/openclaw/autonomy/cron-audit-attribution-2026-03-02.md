@@ -6,9 +6,7 @@ status: active
 scope: project
 tags: [openclaw, cron, audit, attribution, powershell, d2, snapshots]
 created_at: 2026-03-02T10:35:00Z
-updated_at: 2026-03-02T10:35:00Z
-ttl_days: 30
-promote_hint: true
+updated_at: 2026-03-02T10:33:50.071Z
 confidence: 0.93
 sources: [tool-output, session-history]
 ---
