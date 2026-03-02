@@ -24,6 +24,7 @@ This gives persistent inner-monologue style exploration without granting autonom
 - Headvoice tick reads telemetry context from `context-latest.json`.
 - It emits unsolicited packets only when user-idle threshold is met and cooldown allows.
 - It replies immediately to pending `headvoice_query_v1` inbox entries.
+- Inbox/outbox rows are schema-validated; invalid rows trigger a bounded `headvoice_diagnostic_v1` outbox event and tick status `FAIL`.
 - Failures degrade parent plan status to WARN (adds `headvoice_tick_failed` signal).
 
 Rate-limit autopause behavior:
@@ -36,10 +37,12 @@ Under `brain/_state/body/headvoice/`:
 - `inbox.jsonl` — main -> headvoice queries (`headvoice_query_v1`)
 - `outbox.jsonl` — headvoice -> main packets/replies
 - `latest.json` — latest emitted packet/reply
-- `meta.json` — cooldown, dedupe hash, answered query ids
+- `meta.json` — cooldown, dedupe hash, answered query ids, schema diagnostic dedupe fingerprint
 - `debate_token.json` — optional extension token for deeper roundtrips
 - `runlog.jsonl` — execution ledger for each tick
 - `context-latest.json` — telemetry context written by scheduler
+- `main_contract_latest.json` / `main_contract_latest.md` — latest bounded decision contract snapshot for main
+- `consumed.json` — auto-main-consumption cursor (`last_consumed_id`)
 
 Additional shared file:
 - `brain/_state/body/last_user_activity.json`
@@ -99,6 +102,24 @@ Additional shared file:
 }
 ```
 
+### 4) Diagnostic (`headvoice_diagnostic_v1`)
+
+```json
+{
+  "kind": "headvoice_diagnostic_v1",
+  "id": "hd_...",
+  "created_at": "2026-03-02T02:01:00Z",
+  "source": "headvoice_mailbox_tick",
+  "error_code": "schema_invalid_inbox_object",
+  "detail": "schema_missing_question",
+  "related_direction": "inbox",
+  "related_kind": "headvoice_query_v1",
+  "status": "fail"
+}
+```
+
+Diagnostics are deduped by fingerprint so malformed recurring rows do not flood outbox.
+
 ## Budgeting
 
 Plan payload knobs (`internal_voice_tick`):
@@ -109,6 +130,7 @@ Plan payload knobs (`internal_voice_tick`):
 - `headvoiceRoundtripBudget` (default `2`)
 - `headvoiceTokenBudgetMax` (default `6`)
 - `headvoiceTimeoutSeconds` (default `25`)
+- `headvoiceMainPromptLoaderPath` (default empty; when set, writes bounded loader snapshot and advances `consumed.json`)
 - `profile` (default `fastlane`)
 
 Tokenized extension:
@@ -121,7 +143,22 @@ Compile:
 
 ```powershell
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_tick.py"
+python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py"
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_tick_once.py"
+```
+
+Deterministic selftest harness:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
+CI runner executes the same checks in `.github/workflows/headvoice-mailbox-ci.yml`.
+
+Manual query append helper:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --question "Challenge proposal #1" --max-roundtrip-remaining 2
 ```
 
 Manual tick:
@@ -140,3 +177,4 @@ Expected evidence:
 - `headvoice.context-latest.json` updated
 - `run.summary` includes `headvoice=<mode>`
 - `run.result.headvoice` block present with paths and reason
+- schema failures produce `headvoice_diagnostic_v1` with bounded dedupe

@@ -73,6 +73,7 @@ DEFAULT_PLANS = (
             "headvoiceRoundtripBudget": 2,
             "headvoiceTokenBudgetMax": 6,
             "headvoiceTimeoutSeconds": 25,
+            "headvoiceMainPromptLoaderPath": "",
             "profile": "fastlane",
             "d3MicroActionEnabled": True,
             "d3MicroActionMinConfidence": 0.92,

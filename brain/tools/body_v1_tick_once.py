@@ -145,6 +145,7 @@ DEFAULT_PLAN_DEFS = (
             "headvoiceRoundtripBudget": 2,
             "headvoiceTokenBudgetMax": 6,
             "headvoiceTimeoutSeconds": 25,
+            "headvoiceMainPromptLoaderPath": "",
             "profile": "fastlane",
             "d3MicroActionEnabled": True,
             "d3MicroActionMinConfidence": 0.92,
@@ -2907,6 +2908,7 @@ def run_headvoice_mailbox_tick(
     token_budget_max = max(roundtrip_budget, safe_int(payload.get("headvoiceTokenBudgetMax"), 6))
     timeout_seconds = max(5, safe_int(payload.get("headvoiceTimeoutSeconds"), 25))
     profile_name = str(payload.get("profile") or "fastlane")
+    main_prompt_loader_path = str(payload.get("headvoiceMainPromptLoaderPath") or "").strip()
 
     headvoice_state_dir = workspace / "brain" / "_state" / "body" / "headvoice"
     context_path = headvoice_state_dir / "context-latest.json"
@@ -2945,6 +2947,8 @@ def run_headvoice_mailbox_tick(
         "--source",
         "body_v1.internal_voice_tick",
     ]
+    if main_prompt_loader_path:
+        cmd.extend(["--main-prompt-loader-path", main_prompt_loader_path])
 
     try:
         proc = subprocess.run(
@@ -3014,8 +3018,11 @@ def run_headvoice_mailbox_tick(
             str(parsed.get("outboxPath") or ""),
             str(parsed.get("latestPath") or ""),
             str(parsed.get("metaPath") or ""),
+            str(parsed.get("consumedPath") or ""),
             str(parsed.get("runlogPath") or ""),
             str(parsed.get("lastUserActivityPath") or ""),
+            str(parsed.get("mainContractJsonPath") or ""),
+            str(parsed.get("mainContractMdPath") or ""),
         ]
     )
 

@@ -1,0 +1,45 @@
+name: headvoice-mailbox-ci
+
+on:
+  push:
+    branches:
+      - me-anna
+    paths:
+      - "brain/tools/headvoice_mailbox_tick.py"
+      - "brain/tools/headvoice_mailbox_selftest.py"
+      - "brain/tools/headvoice_query_append.py"
+      - "brain/tools/body_v1_tick_once.py"
+      - "docs/HEADVOICE_DFN_PROTOCOL.md"
+      - ".github/workflows/headvoice-mailbox-ci.yml"
+  pull_request:
+    paths:
+      - "brain/tools/headvoice_mailbox_tick.py"
+      - "brain/tools/headvoice_mailbox_selftest.py"
+      - "brain/tools/headvoice_query_append.py"
+      - "brain/tools/body_v1_tick_once.py"
+      - "docs/HEADVOICE_DFN_PROTOCOL.md"
+      - ".github/workflows/headvoice-mailbox-ci.yml"
+
+jobs:
+  headvoice-mailbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile scripts
+        run: |
+          python -m py_compile brain/tools/headvoice_mailbox_tick.py
+          python -m py_compile brain/tools/headvoice_mailbox_selftest.py
+          python -m py_compile brain/tools/headvoice_query_append.py
+          python -m py_compile brain/tools/body_v1_tick_once.py
+
+      - name: Run deterministic selftest
+        run: |
+          python brain/tools/headvoice_mailbox_selftest.py --workspace "${{ github.workspace }}"
