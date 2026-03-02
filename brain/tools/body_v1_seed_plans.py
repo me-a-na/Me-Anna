@@ -68,6 +68,7 @@ DEFAULT_PLANS = (
             "minGateMinutes": 30,
             "maxGateMinutes": 240,
             "headvoiceEnabled": True,
+            "headvoiceDistinctDreamerEnabled": False,
             "headvoiceIdleMinutes": 60,
             "headvoiceCooldownMinutes": 60,
             "headvoiceRoundtripBudget": 2,

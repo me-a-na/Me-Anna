@@ -140,6 +140,7 @@ DEFAULT_PLAN_DEFS = (
             "minGateMinutes": 30,
             "maxGateMinutes": 240,
             "headvoiceEnabled": True,
+            "headvoiceDistinctDreamerEnabled": False,
             "headvoiceIdleMinutes": 60,
             "headvoiceCooldownMinutes": 60,
             "headvoiceRoundtripBudget": 2,
@@ -2982,6 +2983,27 @@ def run_headvoice_mailbox_tick(
             "evidencePaths": [],
         }
 
+    headvoice_state_dir = workspace / "brain" / "_state" / "body" / "headvoice"
+    distinct_mode_flag_path = headvoice_state_dir / "distinct_mode.json"
+    distinct_mode_flag = load_json(distinct_mode_flag_path) or {}
+
+    flag_enabled = bool(distinct_mode_flag.get("enabled"))
+    distinct_raw = payload.get("headvoiceDistinctDreamerEnabled", False)
+    payload_distinct_enabled = False
+    if isinstance(distinct_raw, bool):
+        payload_distinct_enabled = distinct_raw
+    else:
+        payload_distinct_enabled = str(distinct_raw or "").strip().lower() in {"1", "true", "yes", "on"}
+    distinct_enabled = bool(flag_enabled or payload_distinct_enabled)
+
+    if distinct_enabled:
+        return {
+            "status": "SKIP",
+            "mode": "noop",
+            "reason": "headvoice-distinct-dreamer-enabled",
+            "evidencePaths": [str(distinct_mode_flag_path)],
+        }
+
     enabled_raw = payload.get("headvoiceEnabled", True)
     enabled = True
     if isinstance(enabled_raw, bool):
@@ -2994,7 +3016,7 @@ def run_headvoice_mailbox_tick(
             "status": "SKIP",
             "mode": "noop",
             "reason": "headvoice-disabled",
-            "evidencePaths": [],
+            "evidencePaths": [str(distinct_mode_flag_path)],
         }
 
     idle_minutes = max(5, safe_int(payload.get("headvoiceIdleMinutes"), 60))
@@ -3006,7 +3028,6 @@ def run_headvoice_mailbox_tick(
     state_root_override = str(payload.get("headvoiceStateRoot") or "").strip()
     main_prompt_loader_path = str(payload.get("headvoiceMainPromptLoaderPath") or "").strip()
 
-    headvoice_state_dir = workspace / "brain" / "_state" / "body" / "headvoice"
     context_path = headvoice_state_dir / "context-latest.json"
     context_payload = {
         "profile": profile,

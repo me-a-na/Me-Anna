@@ -1,35 +1,50 @@
-# Headvoice DFN Protocol (M1, Advisory-Only)
+# Headvoice DFN Protocol (M1-M3, Advisory-Only Authority)
 
-Last updated: 2026-03-02 (Europe/Bucharest)
+Last updated: 2026-03-03 (Europe/Bucharest)
 
 ## Purpose
 
 Define a bounded mailbox protocol between:
 - **Main executor** (authoritative; can act)
-- **Headvoice advisor** (read-only; can only suggest)
+- **Headvoice advisor lane** (advisory; no autonomous external side effects)
 
-This gives persistent inner-monologue style exploration without granting autonomous side effects.
+This gives persistent inner-monologue style exploration while preserving single-authority execution.
+
+M1/M2 path: built-in file-based advisory generator.
+
+M3 path (distinct-context mode): a persistent isolated **DREAMER** session generates advisory content, while main remains the only authority.
 
 ## Safety Contract
 
-1. Headvoice is **advisory only**.
-2. Headvoice cannot execute tools, run plans, or mutate policy/config directly.
-3. Main remains final arbiter (`accept` / `reject` / `defer`).
-4. Default debate budget is short and bounded; deeper debate requires explicit token.
+1. Headvoice/DREAMER is **advisory only**.
+2. Main remains final arbiter (`accept` / `reject` / `defer`).
+3. Distinct DREAMER writes are constrained to headvoice mailbox/state files only.
+4. No gateway lifecycle, policy-floor, or destructive actions are allowed in dreamer flow.
+5. Default debate budget is short and bounded; deeper debate requires explicit token.
 
 ## Runtime Integration
 
-`internal_voice_tick` now runs `brain/tools/headvoice_mailbox_tick.py` every cycle.
+### Built-in advisory mode (M1/M2)
 
-- Headvoice tick reads telemetry context from `context-latest.json`.
-- It emits unsolicited packets only when user-idle threshold is met and cooldown allows.
-- It replies immediately to pending `headvoice_query_v1` inbox entries.
-- It suppresses noisy auto-memory/system preview lines from packet user-context anchoring.
-- Optional auto-consumption hook: when `headvoiceMainPromptLoaderPath` is explicitly configured, tick writes a prompt-loader snapshot and updates `consumed.json` with the last consumed artifact id.
+`internal_voice_tick` runs `brain/tools/headvoice_mailbox_tick.py` every cycle.
+
+- Reads telemetry context from `context-latest.json`.
+- Emits unsolicited packets only when user-idle threshold is met and cooldown allows.
+- Replies to pending `headvoice_query_v1` inbox entries.
+- Suppresses noisy auto-memory/system preview lines from packet user-context anchoring.
+- Optional auto-consumption hook: when `headvoiceMainPromptLoaderPath` is explicitly configured, writes a prompt-loader snapshot and updates `consumed.json`.
 - Failures degrade parent plan status to WARN (adds `headvoice_tick_failed` signal).
 
+### Distinct-context dreamer mode (M3)
+
+- Built-in headvoice generation is disabled when distinct mode is on (`brain/_state/body/headvoice/distinct_mode.json` => `{"enabled": true}`), or via scheduler payload (`headvoiceDistinctDreamerEnabled=true`).
+- Controller tick script (`brain/tools/headvoice_dreamer_tick.py`) decides if a dreamer dispatch is needed (`query` or `unsolicited`).
+- A cron controller run sends dispatch work to persistent isolated session label `dreamer-headvoice`.
+- DREAMER writes plain text guidance and finalizes mailbox artifacts via `brain/tools/headvoice_dreamer_finalize.py`.
+- Main continues consuming `outbox.jsonl` / `latest.json` using the same protocol.
+
 Rate-limit autopause behavior:
-- `internal_voice_tick` is now allowlisted for API-budget pause (it still runs during pause windows).
+- `internal_voice_tick` is allowlisted for API-budget pause (it still runs during pause windows).
 
 ## State Files
 
@@ -45,6 +60,12 @@ Under `brain/_state/body/headvoice/`:
 - `context-latest.json` — telemetry context written by scheduler
 - `main_contract_latest.json` — machine-readable handoff contract for main
 - `main_contract_latest.md` — concise human handoff contract for main
+- `distinct_mode.json` — explicit distinct-context switch (`{"enabled": true}` disables built-in headvoice generation)
+- `dreamer_bridge_meta.json` — distinct-context bridge bookkeeping (`processedQueryIds`, last unsolicited ts, dreamer write metadata)
+- `dreamer_dispatch_latest.json` — latest dispatch for DREAMER (`query` or `unsolicited`)
+- `dreamer_dispatch_log.jsonl` — dispatch ledger
+- `dreamer_runlog.jsonl` — finalized dreamer artifact ledger
+- `dreamer_text_latest.txt` — latest raw dreamer text (ephemeral handoff)
 
 Additional shared file:
 - `brain/_state/body/last_user_activity.json`
@@ -134,7 +155,15 @@ Tokenized extension:
 2. Optional: if `headvoiceMainPromptLoaderPath` is configured, consume the auto-written loader snapshot once per new headvoice artifact (`consumed.json` dedupe guard).
 3. Main decides: `accept` / `reject` / `defer`.
 4. If further debate is needed, main appends one bounded query via `headvoice_query_append.py`.
-5. Next `internal_voice_tick` answers in outbox/latest, while authority remains with main.
+5. Next headvoice cycle answers in outbox/latest, while authority remains with main.
+
+## Distinct DREAMER Workflow (M3)
+
+1. `headvoice_dreamer_tick.py` computes whether dispatch is needed (`query`/`unsolicited`/`noop`).
+2. If dispatch exists, controller sends work to persistent isolated session label `dreamer-headvoice`.
+3. DREAMER writes text handoff (`dreamer_text_latest.txt`) and runs `headvoice_dreamer_finalize.py`.
+4. Finalizer appends `headvoice_reply_v1` or `headvoice_packet_v1` to `outbox.jsonl`, updates `latest.json`, and updates `dreamer_bridge_meta.json`.
+5. Main consumes mailbox artifacts with unchanged authority model (`accept/reject/defer`).
 
 ## Verification Commands
 
@@ -144,6 +173,8 @@ Compile:
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_tick.py"
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.py"
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py"
+python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_dreamer_tick.py"
+python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_dreamer_finalize.py"
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_tick_once.py"
 ```
 
@@ -171,8 +202,21 @@ Deterministic selftest suite:
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
 ```
 
+Distinct dreamer controller tick (manual):
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_dreamer_tick.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --profile fastlane --idle-minutes 60 --cooldown-minutes 60
+```
+
+Distinct dreamer finalize (manual, after writing text file):
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_dreamer_finalize.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --dispatch-path "C:\OpenClaw Brain FastLane\workspace\brain\_state\body\headvoice\dreamer_dispatch_latest.json" --text-file "C:\OpenClaw Brain FastLane\workspace\brain\_state\body\headvoice\dreamer_text_latest.txt"
+```
+
 Expected evidence:
-- `headvoice.context-latest.json` updated
-- `run.summary` includes `headvoice=<mode>`
-- `run.result.headvoice` block present with paths and reason
+- `headvoice.context-latest.json` updated (built-in mode)
+- `run.summary` includes `headvoice=<mode>` in built-in path
+- `run.result.headvoice` block present with paths and reason in built-in path
 - when `headvoiceMainPromptLoaderPath` is configured: `run.result.headvoice.autoMainConsumption` populated and `consumed.json` updated
+- distinct mode emits to `outbox.jsonl`/`latest.json` and updates `dreamer_bridge_meta.json`/`dreamer_runlog.jsonl`

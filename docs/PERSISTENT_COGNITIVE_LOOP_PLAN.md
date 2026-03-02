@@ -164,6 +164,24 @@ Acceptance:
 - Pending inbox query receives deterministic bounded reply.
 - Headvoice remains read-only (no side-effect execution path).
 
+### Stage M3 — Distinct DREAMER Context Bridge (Advisory)
+- Upgrade from single built-in advisory generator to two distinct reasoning contexts (main + persistent isolated dreamer lane).
+- Keep shared space/time via the same headvoice mailbox state files.
+- Preserve single-authority execution contract.
+
+Current status (2026-03-03):
+- Added dispatch detector: `brain/tools/headvoice_dreamer_tick.py`.
+- Added finalizer bridge writer: `brain/tools/headvoice_dreamer_finalize.py`.
+- Added persistent isolated session label: `dreamer-headvoice`.
+- Added controller cron for dispatch -> dreamer -> mailbox finalize loop.
+- Enabled `brain/_state/body/headvoice/distinct_mode.json` (`{"enabled": true}`) to avoid double-generation with built-in path.
+- Updated protocol doc: `docs/HEADVOICE_DFN_PROTOCOL.md`.
+
+Acceptance:
+- Dispatches produce artifacts only through persistent isolated dreamer lane.
+- Artifacts still land in standard mailbox (`outbox.jsonl`, `latest.json`) for unchanged main consumption.
+- Main remains authoritative (`accept/reject/defer`).
+
 ### Stage D3 — Bounded Micro-Action Autonomy
 - Allow one bounded low-risk action per cycle when confidence high.
 

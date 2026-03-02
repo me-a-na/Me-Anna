@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+"""Detect when the distinct DREAMER lane should emit a headvoice artifact."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+IGNORED_USER_PREVIEW_PREFIXES = (
+    "accessed memory (auto):",
+    "session continuity (auto):",
+    "operational policies (auto):",
+    "recent prompts:",
+    "recent touched paths:",
+    "frequent recall paths:",
+    "recent error signatures:",
+    "recent policy transitions:",
+    "recent operational episodes:",
+)
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def to_iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def parse_iso(value: Any) -> datetime | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def safe_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except Exception:
+        return default
+
+
+def dedupe_strings(values: list[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in values:
+        item = str(raw or "").strip()
+        if not item or item in seen:
+            continue
+        seen.add(item)
+        out.append(item)
+    return out
+
+
+def load_json(path: Path, default: dict[str, Any] | None = None) -> dict[str, Any]:
+    if not path.exists():
+        return dict(default or {})
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return dict(default or {})
+    return dict(data) if isinstance(data, dict) else dict(default or {})
+
+
+def write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+
+
+def ensure_file(path: Path) -> None:
+    if path.exists():
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("", encoding="utf-8")
+
+
+def append_jsonl(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+
+
+def read_jsonl(path: Path, max_lines: int = 0) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    try:
+        lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    except Exception:
+        return []
+    if max_lines > 0:
+        lines = lines[-max_lines:]
+    rows: list[dict[str, Any]] = []
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(row, dict):
+            rows.append(row)
+    return rows
+
+
+def resolve_main_session_file(profile: str, session_key: str, state_root_override: str = "") -> tuple[str, Path | None]:
+    if str(state_root_override or "").strip():
+        state_root = Path(state_root_override).expanduser()
+    else:
+        state_root = Path.home() / f".openclaw-{profile}"
+    sessions_dir = state_root / "agents" / "main" / "sessions"
+    sessions_index = sessions_dir / "sessions.json"
+    index = load_json(sessions_index)
+    entry = index.get(session_key)
+    if isinstance(entry, dict):
+        session_id = str(entry.get("sessionId") or "").strip()
+        if session_id:
+            path = sessions_dir / f"{session_id}.jsonl"
+            if path.exists():
+                return session_id, path
+    return "", None
+
+
+def extract_message_text(message: dict[str, Any]) -> str:
+    content = message.get("content")
+    if not isinstance(content, list):
+        return ""
+    for part in content:
+        if not isinstance(part, dict):
+            continue
+        if str(part.get("type") or "") != "text":
+            continue
+        text = str(part.get("text") or "").strip()
+        if text:
+            return text
+    return ""
+
+
+def latest_role_message(session_file: Path, role: str) -> dict[str, Any]:
+    latest = {
+        "timestamp": "",
+        "epochMs": 0,
+        "messageId": "",
+        "text": "",
+    }
+    if not session_file.exists():
+        return latest
+
+    try:
+        lines = session_file.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    except Exception:
+        return latest
+
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("type") or "") != "message":
+            continue
+        message = row.get("message")
+        if not isinstance(message, dict):
+            continue
+        if str(message.get("role") or "") != role:
+            continue
+        text = extract_message_text(message)
+        ts = parse_iso(row.get("timestamp"))
+        if ts is None:
+            continue
+        epoch_ms = int(ts.timestamp() * 1000)
+        if epoch_ms <= safe_int(latest.get("epochMs"), 0):
+            continue
+        latest = {
+            "timestamp": to_iso(ts),
+            "epochMs": epoch_ms,
+            "messageId": str(row.get("id") or ""),
+            "text": text,
+        }
+    return latest
+
+
+def normalize_preview(text: str, max_chars: int = 180) -> str:
+    normalized = " ".join(str(text or "").split()).strip()
+    if len(normalized) <= max_chars:
+        return normalized
+    return normalized[: max(0, max_chars - 3)] + "..."
+
+
+def should_ignore_user_preview(text: str) -> bool:
+    normalized = normalize_preview(text, max_chars=800)
+    if not normalized:
+        return True
+    lowered = normalized.lower()
+    if lowered.startswith("system:"):
+        return True
+    return any(lowered.startswith(prefix) for prefix in IGNORED_USER_PREVIEW_PREFIXES)
+
+
+def sanitized_user_preview(text: str, max_chars: int = 180) -> str:
+    if should_ignore_user_preview(text):
+        return ""
+    return normalize_preview(text, max_chars=max_chars)
+
+
+def normalize_bridge_meta(raw: dict[str, Any] | None = None) -> dict[str, Any]:
+    meta = dict(raw or {})
+    processed = [str(item).strip() for item in list(meta.get("processedQueryIds") or [])]
+    meta["kind"] = "headvoice_dreamer_bridge_meta_v1"
+    meta["processedQueryIds"] = [item for item in processed if item][-400:]
+    meta["last_unsolicited_ts"] = str(meta.get("last_unsolicited_ts") or "")
+    meta["last_dispatch_id"] = str(meta.get("last_dispatch_id") or "")
+    return meta
+
+
+def latest_pending_query(inbox_path: Path, processed_ids: set[str]) -> dict[str, Any] | None:
+    rows = read_jsonl(inbox_path, max_lines=500)
+    for row in reversed(rows):
+        if str(row.get("kind") or "") != "headvoice_query_v1":
+            continue
+        query_id = str(row.get("id") or "").strip()
+        if not query_id or query_id in processed_ids:
+            continue
+        return row
+    return None
+
+
+def build_dispatch_id() -> str:
+    return f"hd_{now_utc().strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:6]}"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Headvoice distinct dreamer dispatch tick")
+    parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
+    parser.add_argument("--profile", default="fastlane")
+    parser.add_argument("--state-root", default="")
+    parser.add_argument("--main-session-key", default="agent:main:main")
+    parser.add_argument("--idle-minutes", type=int, default=60)
+    parser.add_argument("--cooldown-minutes", type=int, default=60)
+    parser.add_argument("--default-roundtrip-budget", type=int, default=2)
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    workspace = Path(args.workspace)
+    now_dt = now_utc()
+    now_iso = to_iso(now_dt)
+
+    headvoice_dir = workspace / "brain" / "_state" / "body" / "headvoice"
+    inbox_path = headvoice_dir / "inbox.jsonl"
+    dispatch_latest_path = headvoice_dir / "dreamer_dispatch_latest.json"
+    dispatch_log_path = headvoice_dir / "dreamer_dispatch_log.jsonl"
+    bridge_meta_path = headvoice_dir / "dreamer_bridge_meta.json"
+    last_user_activity_path = workspace / "brain" / "_state" / "body" / "last_user_activity.json"
+
+    ensure_file(inbox_path)
+    ensure_file(dispatch_log_path)
+
+    session_id, session_file = resolve_main_session_file(
+        args.profile,
+        args.main_session_key,
+        state_root_override=str(args.state_root or ""),
+    )
+
+    latest_user = latest_role_message(session_file, "user") if session_file else {
+        "timestamp": "",
+        "epochMs": 0,
+        "messageId": "",
+        "text": "",
+    }
+
+    last_user_activity = load_json(last_user_activity_path)
+    previous_epoch = safe_int(last_user_activity.get("epochMs"), 0)
+    latest_epoch = safe_int(latest_user.get("epochMs"), 0)
+    last_user_updated = latest_epoch > previous_epoch and latest_epoch > 0
+
+    if latest_epoch > 0:
+        last_user_activity = {
+            "kind": "headvoice_last_user_activity_v1",
+            "ts": str(latest_user.get("timestamp") or ""),
+            "epochMs": latest_epoch,
+            "sessionKey": args.main_session_key,
+            "sessionId": session_id,
+            "messageId": str(latest_user.get("messageId") or ""),
+            "source": "session-transcript-scan",
+            "updatedAt": now_iso,
+        }
+        write_json(last_user_activity_path, last_user_activity)
+
+    idle_minutes = 0
+    last_user_ts = parse_iso(last_user_activity.get("ts"))
+    if last_user_ts is not None:
+        idle_minutes = max(0, int((now_dt - last_user_ts).total_seconds() // 60))
+
+    bridge_meta = normalize_bridge_meta(load_json(bridge_meta_path, default={}))
+    processed_ids = {str(item) for item in list(bridge_meta.get("processedQueryIds") or []) if str(item).strip()}
+    pending_query = latest_pending_query(inbox_path, processed_ids)
+
+    mode = "noop"
+    reason = "not_triggered"
+    dispatch: dict[str, Any] | None = None
+
+    default_roundtrip_budget = max(1, safe_int(args.default_roundtrip_budget, 2))
+    min_idle = max(5, safe_int(args.idle_minutes, 60))
+    cooldown_minutes = max(1, safe_int(args.cooldown_minutes, 60))
+
+    if pending_query is not None:
+        mode = "query"
+        reason = "pending_query"
+        dispatch = {
+            "kind": "headvoice_dreamer_dispatch_v1",
+            "dispatch_id": build_dispatch_id(),
+            "created_at": now_iso,
+            "mode": "query",
+            "reason": reason,
+            "query": {
+                "id": str(pending_query.get("id") or ""),
+                "created_at": str(pending_query.get("created_at") or ""),
+                "question": str(pending_query.get("question") or "").strip(),
+                "max_roundtrip_remaining": safe_int(
+                    pending_query.get("max_roundtrip_remaining"),
+                    default_roundtrip_budget,
+                ),
+            },
+            "idleMinutes": idle_minutes,
+            "userPreview": sanitized_user_preview(str(latest_user.get("text") or ""), max_chars=240),
+            "defaultRoundtripBudget": default_roundtrip_budget,
+            "paths": {
+                "headvoiceDir": str(headvoice_dir),
+                "bridgeMetaPath": str(bridge_meta_path),
+                "dispatchLogPath": str(dispatch_log_path),
+            },
+        }
+    else:
+        last_unsolicited_ts = parse_iso(bridge_meta.get("last_unsolicited_ts"))
+        cooldown_active = False
+        if last_unsolicited_ts is not None:
+            elapsed = int((now_dt - last_unsolicited_ts).total_seconds() // 60)
+            cooldown_active = elapsed < cooldown_minutes
+
+        if latest_epoch <= 0:
+            mode = "noop"
+            reason = "no_user_activity"
+        elif idle_minutes < min_idle:
+            mode = "noop"
+            reason = f"not_idle({idle_minutes}<{min_idle})"
+        elif cooldown_active:
+            mode = "noop"
+            reason = "cooldown_active"
+        else:
+            mode = "unsolicited"
+            reason = "idle_triggered"
+            dispatch = {
+                "kind": "headvoice_dreamer_dispatch_v1",
+                "dispatch_id": build_dispatch_id(),
+                "created_at": now_iso,
+                "mode": "unsolicited",
+                "reason": reason,
+                "idleMinutes": idle_minutes,
+                "userPreview": sanitized_user_preview(str(latest_user.get("text") or ""), max_chars=240),
+                "defaultRoundtripBudget": default_roundtrip_budget,
+                "paths": {
+                    "headvoiceDir": str(headvoice_dir),
+                    "bridgeMetaPath": str(bridge_meta_path),
+                    "dispatchLogPath": str(dispatch_log_path),
+                },
+            }
+
+    if dispatch is not None:
+        write_json(dispatch_latest_path, dispatch)
+        append_jsonl(
+            dispatch_log_path,
+            {
+                "at": now_iso,
+                "mode": mode,
+                "reason": reason,
+                "dispatchId": str(dispatch.get("dispatch_id") or ""),
+                "queryId": str(((dispatch.get("query") or {}) if isinstance(dispatch.get("query"), dict) else {}).get("id") or ""),
+            },
+        )
+        bridge_meta["last_dispatch_id"] = str(dispatch.get("dispatch_id") or "")
+
+    bridge_meta["lastRunAt"] = now_iso
+    bridge_meta["lastRunMode"] = mode
+    bridge_meta["lastRunReason"] = reason
+    bridge_meta["idleMinutes"] = idle_minutes
+    bridge_meta["lastUserActivityTs"] = str(last_user_activity.get("ts") or "")
+    bridge_meta["cooldownMinutes"] = cooldown_minutes
+    bridge_meta["minIdleMinutes"] = min_idle
+    bridge_meta["defaultRoundtripBudget"] = default_roundtrip_budget
+    write_json(bridge_meta_path, bridge_meta)
+
+    result = {
+        "status": "PASS",
+        "mode": mode,
+        "reason": reason,
+        "idleMinutes": idle_minutes,
+        "lastUserActivityUpdated": last_user_updated,
+        "pendingQueryId": str((pending_query or {}).get("id") or ""),
+        "dispatchId": str((dispatch or {}).get("dispatch_id") or ""),
+        "dispatchPath": str(dispatch_latest_path),
+        "dispatchLogPath": str(dispatch_log_path),
+        "bridgeMetaPath": str(bridge_meta_path),
+        "lastUserActivityPath": str(last_user_activity_path),
+    }
+    print(json.dumps(result, ensure_ascii=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
