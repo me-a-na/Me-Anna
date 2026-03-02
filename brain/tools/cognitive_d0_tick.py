@@ -172,6 +172,8 @@ def telemetry_snapshot(rows: list[dict[str, Any]]) -> dict[str, Any]:
     benign_fallback_count = 0
     rollback_count = 0
     negative_event_count = 0
+    benign_negative_event_count = 0
+    nonbenign_negative_event_count = 0
     cron_count = 0
 
     for row in rows:
@@ -183,26 +185,24 @@ def telemetry_snapshot(rows: list[dict[str, Any]]) -> dict[str, Any]:
         if as_bool(actions.get("autoTuneRollbackTriggered")):
             rollback_count += 1
 
+        reason = str(actions.get("continuityReadFallbackReason") or "").strip()
+        mode = str(actions.get("continuityReadMode") or "").strip().lower()
+        benign_fallback = False
+
+        if mode == "json_fallback" and reason and "forced_drill" not in reason:
+            if is_benign_mirror_parity_fallback(actions, reason):
+                benign_fallback = True
+                benign_fallback_count += 1
+            else:
+                nonforced_fallback_count += 1
+                fallback_reasons[reason] = fallback_reasons.get(reason, 0) + 1
+
         if as_int(actions.get("autoTuneNegativeEventsThisRun"), 0) > 0:
             negative_event_count += 1
-
-        mode = str(actions.get("continuityReadMode") or "").strip().lower()
-        if mode != "json_fallback":
-            continue
-
-        reason = str(actions.get("continuityReadFallbackReason") or "").strip()
-        if not reason:
-            continue
-
-        if "forced_drill" in reason:
-            continue
-
-        if is_benign_mirror_parity_fallback(actions, reason):
-            benign_fallback_count += 1
-            continue
-
-        nonforced_fallback_count += 1
-        fallback_reasons[reason] = fallback_reasons.get(reason, 0) + 1
+            if benign_fallback:
+                benign_negative_event_count += 1
+            else:
+                nonbenign_negative_event_count += 1
 
     dominant_reason = ""
     if fallback_reasons:
@@ -216,6 +216,8 @@ def telemetry_snapshot(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "benignMirrorFallbackCount": benign_fallback_count,
         "rollbackCount": rollback_count,
         "negativeEventRuns": negative_event_count,
+        "benignNegativeEventRuns": benign_negative_event_count,
+        "nonBenignNegativeEventRuns": nonbenign_negative_event_count,
         "dominantFallbackReason": dominant_reason,
         "fallbackReasonCounts": fallback_reasons,
     }
@@ -293,11 +295,16 @@ def pressure_signals(signals: dict[str, str], telemetry: dict[str, Any], open_lo
 
     nonforced = as_int(telemetry.get("nonForcedFallbackCount"), 0)
     rollbacks = as_int(telemetry.get("rollbackCount"), 0)
-    negatives = as_int(telemetry.get("negativeEventRuns"), 0)
+    nonbenign_negatives = as_int(
+        telemetry.get("nonBenignNegativeEventRuns"),
+        as_int(telemetry.get("negativeEventRuns"), 0),
+    )
+    benign_negatives = as_int(telemetry.get("benignNegativeEventRuns"), 0)
 
     goal_pressure = 25 if done_done_ok else 70
     stability_pressure = 20 if stable else 75
-    stability_pressure = min(100, stability_pressure + min(35, nonforced * 2 + rollbacks * 6 + negatives * 2))
+    negative_pressure = nonbenign_negatives * 2 + min(6, benign_negatives // 20)
+    stability_pressure = min(100, stability_pressure + min(35, nonforced * 2 + rollbacks * 6 + negative_pressure))
 
     uncertainty_pressure = 20 if "UNKNOWN" not in signals.values() else 45
     uncertainty_pressure = min(100, uncertainty_pressure + min(20, nonforced + max(0, rollbacks - 1) * 3))
@@ -331,7 +338,11 @@ def advisory_ranked_actions(
 
     nonforced = as_int(telemetry.get("nonForcedFallbackCount"), 0)
     rollbacks = as_int(telemetry.get("rollbackCount"), 0)
-    negatives = as_int(telemetry.get("negativeEventRuns"), 0)
+    negatives = as_int(
+        telemetry.get("nonBenignNegativeEventRuns"),
+        as_int(telemetry.get("negativeEventRuns"), 0),
+    )
+    benign_negatives = as_int(telemetry.get("benignNegativeEventRuns"), 0)
     dominant_reason = str(telemetry.get("dominantFallbackReason") or "none")
 
     loop_count = len(open_loops)
@@ -348,8 +359,8 @@ def advisory_ranked_actions(
         {
             "id": "advisory-review-negative-event-motifs",
             "title": "Review negative-event motif concentration",
-            "reason": f"negativeEventRuns={negatives}",
-            "score": 30 + min(35, negatives),
+            "reason": f"nonBenignNegativeEventRuns={negatives}, benignNegativeEventRuns={benign_negatives}",
+            "score": 18 + min(42, negatives * 6) + min(6, benign_negatives // 30),
             "kind": "analysis",
         },
         {
@@ -443,6 +454,8 @@ def render_latest_md(
         "benignMirrorFallbackCount",
         "rollbackCount",
         "negativeEventRuns",
+        "benignNegativeEventRuns",
+        "nonBenignNegativeEventRuns",
     ):
         lines.append(f"- {key}: `{telemetry.get(key, 0)}`")
     lines.append(f"- dominantFallbackReason: `{telemetry.get('dominantFallbackReason', '') or 'none'}`")
@@ -512,9 +525,11 @@ def stream_summary(stage: str, signals: dict[str, str], telemetry: dict[str, Any
     return (
         f"{stage_upper} passive stream: done_done={done_done}, continuity={continuity}, hardening={hardening}, sqlite={sqlite}, "
         f"nonforced={as_int(telemetry.get('nonForcedFallbackCount'), 0)}, "
-        f"benign={as_int(telemetry.get('benignMirrorFallbackCount'), 0)}, "
+        f"benignFallback={as_int(telemetry.get('benignMirrorFallbackCount'), 0)}, "
         f"rollbacks={as_int(telemetry.get('rollbackCount'), 0)}, "
         f"negative={as_int(telemetry.get('negativeEventRuns'), 0)}, "
+        f"negativeNonBenign={as_int(telemetry.get('nonBenignNegativeEventRuns'), 0)}, "
+        f"negativeBenign={as_int(telemetry.get('benignNegativeEventRuns'), 0)}, "
         f"topReason={telemetry.get('dominantFallbackReason') or 'none'}"
     )
 
@@ -639,6 +654,8 @@ def main() -> int:
             "nonForcedFallbackCount": as_int(telemetry.get("nonForcedFallbackCount"), 0),
             "rollbackCount": as_int(telemetry.get("rollbackCount"), 0),
             "negativeEventRuns": as_int(telemetry.get("negativeEventRuns"), 0),
+            "benignNegativeEventRuns": as_int(telemetry.get("benignNegativeEventRuns"), 0),
+            "nonBenignNegativeEventRuns": as_int(telemetry.get("nonBenignNegativeEventRuns"), 0),
         },
     }
 

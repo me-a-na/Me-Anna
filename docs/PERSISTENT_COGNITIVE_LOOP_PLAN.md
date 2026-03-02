@@ -134,6 +134,11 @@ Acceptance:
 - Cognitive loop proposes ranked next actions.
 - Existing executor remains authoritative.
 
+Current status (2026-03-02 remediation pass):
+- Landed benign-vs-non-benign negative-event split in `cognitive_d0_tick.py` telemetry.
+- Reweighted D2 quality scoring in `cognitive_d2_compare_tick.py` to prioritize non-forced fallback, rollback, and non-benign negatives.
+- Fresh bounded compare window restarted (sample reset; 24-sample target re-running).
+
 Acceptance:
 - Proposal quality improves blocker-to-resolution latency.
 - No safety regressions.
