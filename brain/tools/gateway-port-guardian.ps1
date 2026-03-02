@@ -262,9 +262,16 @@ function Test-IsMeaningfulAssistantResumeText {
   }
 
   $trimmed = $Text.Trim()
-  $thinkingLevelCardRx = '(?is)^Current\s+thinking\s+level:\s*(?:off|minimal|low|medium|high|xhigh)\.\s*Options:\s*off,\s*minimal,\s*low,\s*medium,\s*high,\s*xhigh\.?\s*$'
-  if ($trimmed -match $thinkingLevelCardRx) {
-    return $false
+  $nonMeaningfulPatterns = @(
+    '(?is)^Current\s+thinking\s+level:\s*(?:off|minimal|low|medium|high|xhigh)\.\s*Options:\s*off,\s*minimal,\s*low,\s*medium,\s*high,\s*xhigh\.?\s*$',
+    '(?is)^(?:\[\[reply_to_current\]\]\s*)?(?:done|ok(?:ay)?|ack(?:nowledged)?|confirmed|understood)?\s*[—:\-]?\s*thinking\s+is\s+on\s*\*{0,2}(?:off|minimal|low|medium|high|xhigh)\*{0,2}\.?\s*$',
+    '(?is)^(?:\[\[reply_to_current\]\]\s*)?(?:done|ok(?:ay)?|ack(?:nowledged)?|confirmed|understood)?\s*[—:\-]?\s*(?:thinking\s+level\s+)?set\s+to\s*\*{0,2}(?:off|minimal|low|medium|high|xhigh)\*{0,2}\.?\s*$'
+  )
+
+  foreach ($rx in $nonMeaningfulPatterns) {
+    if ($trimmed -match $rx) {
+      return $false
+    }
   }
 
   return $true
@@ -273,11 +280,13 @@ function Test-IsMeaningfulAssistantResumeText {
 function Test-ResumeObservedAfterBaseline {
   param(
     [string]$SessionFilePath,
-    [int64]$BaselineEpochMs
+    [int64]$BaselineEpochMs,
+    [int64]$NotBeforeEpochMs = 0
   )
 
+  $effectiveFloorEpochMs = [Math]::Max([int64]$BaselineEpochMs, [int64]$NotBeforeEpochMs)
   $latest = Get-LatestAssistantMessageInfo -SessionFilePath $SessionFilePath
-  $isNewTurn = ([int64]$latest.epochMs -gt $BaselineEpochMs)
+  $isNewTurn = ([int64]$latest.epochMs -gt $effectiveFloorEpochMs)
   $latestIsMeaningful = $false
   if ($isNewTurn) {
     $latestIsMeaningful = Test-IsMeaningfulAssistantResumeText -Text ([string]$latest.text)
@@ -287,6 +296,7 @@ function Test-ResumeObservedAfterBaseline {
     observed = ($isNewTurn -and $latestIsMeaningful)
     isNewTurn = $isNewTurn
     latestIsMeaningful = $latestIsMeaningful
+    effectiveFloorEpochMs = $effectiveFloorEpochMs
     latest = $latest
   }
 }
@@ -880,7 +890,8 @@ try {
 
         $resumeSessionFilePath = if ($resumeRequest.Contains("mainSessionFilePath") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.mainSessionFilePath)) { [string]$resumeRequest.mainSessionFilePath } else { "" }
         $baselineAssistantEpochMs = if ($resumeRequest.Contains("baselineAssistantEpochMs")) { [int64]$resumeRequest.baselineAssistantEpochMs } else { 0 }
-        $resumeObservedPreDispatch = Test-ResumeObservedAfterBaseline -SessionFilePath $resumeSessionFilePath -BaselineEpochMs $baselineAssistantEpochMs
+        $observeNotBeforeEpochMs = if ($resumeRequest.Contains("observeNotBeforeEpochMs")) { [int64]$resumeRequest.observeNotBeforeEpochMs } else { 0 }
+        $resumeObservedPreDispatch = Test-ResumeObservedAfterBaseline -SessionFilePath $resumeSessionFilePath -BaselineEpochMs $baselineAssistantEpochMs -NotBeforeEpochMs $observeNotBeforeEpochMs
 
         $nextAttemptReady = $true
         if ($resumeRequest.Contains("nextAttemptAt") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.nextAttemptAt)) {
@@ -948,6 +959,7 @@ try {
               }
             }
 
+            $dispatchAttemptEpochMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
             $invoke = Invoke-ResumeAgentCommand -ProfileName $Profile -SessionId $sessionId -Message $resumeText -AgentTimeoutSeconds $agentTimeoutSeconds -HardTimeoutSeconds $hardTimeoutSeconds
             $attemptCount += 1
 
@@ -962,6 +974,7 @@ try {
               requestedMaxAttempts = $requestedMaxAttempts
               retryDelaySeconds = $retryDelaySeconds
               baselineAssistantEpochMs = $baselineAssistantEpochMs
+              dispatchAttemptEpochMs = $dispatchAttemptEpochMs
               sessionLockPath = $sessionLockPath
               sessionLockPresent = $lockPresent
               forceThinkingLevel = $forceThinkingLevel
@@ -996,11 +1009,37 @@ try {
               $state["lastResumeSessionId"] = $sessionId
               $state["lastResumeDispatchReason"] = [string]$invoke.reason
 
-              $resumeObservedAfterFailure = Test-ResumeObservedAfterBaseline -SessionFilePath $resumeSessionFilePath -BaselineEpochMs $baselineAssistantEpochMs
-              if ($resumeObservedAfterFailure.observed) {
+              $invokeLikelyDelivered = $false
+              if ($invoke.parsedOk -and $null -ne $invoke.parsed -and ($invoke.parsed.PSObject.Properties.Name -contains "result") -and $null -ne $invoke.parsed.result) {
+                try {
+                  if ($invoke.parsed.result.PSObject.Properties.Name -contains "payloads") {
+                    $payloads = @($invoke.parsed.result.payloads)
+                    if ($payloads.Count -gt 0) {
+                      $invokeLikelyDelivered = $true
+                    }
+                  }
+                }
+                catch {
+                  $invokeLikelyDelivered = $false
+                }
+              }
+              if (-not $invokeLikelyDelivered -and -not [string]::IsNullOrWhiteSpace([string]$invoke.raw) -and ([string]$invoke.raw -match '(?is)"payloads"\s*:')) {
+                $invokeLikelyDelivered = $true
+              }
+
+              $resumeObservedAfterFailure = [ordered]@{
+                observed = $false
+                latest = [ordered]@{ epochMs = 0 }
+                effectiveFloorEpochMs = [Math]::Max([int64]$baselineAssistantEpochMs, [int64]$dispatchAttemptEpochMs)
+              }
+              if ($invokeLikelyDelivered) {
+                $resumeObservedAfterFailure = Test-ResumeObservedAfterBaseline -SessionFilePath $resumeSessionFilePath -BaselineEpochMs $baselineAssistantEpochMs -NotBeforeEpochMs $dispatchAttemptEpochMs
+              }
+
+              if ($invokeLikelyDelivered -and $resumeObservedAfterFailure.observed) {
                 Remove-ResumeRequest
 
-                Write-Log -Level "WARN" -Message "Resume invoke reported $($invoke.reason) but meaningful assistant turn is already present; clearing request (requestId=$requestId attempt=$attemptCount/$maxAttempts baselineEpochMs=$baselineAssistantEpochMs latestEpochMs=$($resumeObservedAfterFailure.latest.epochMs))."
+                Write-Log -Level "WARN" -Message "Resume invoke reported $($invoke.reason) but meaningful assistant turn is present after dispatch floor; clearing request (requestId=$requestId attempt=$attemptCount/$maxAttempts baselineEpochMs=$baselineAssistantEpochMs floorEpochMs=$($resumeObservedAfterFailure.effectiveFloorEpochMs) latestEpochMs=$($resumeObservedAfterFailure.latest.epochMs))."
 
                 $state["lastResumeDispatchOk"] = $true
                 $state["lastResumeDispatchReason"] = "observed-after-failed-invoke"
@@ -1014,7 +1053,7 @@ try {
                 Write-ResumeRequest -Request $resumeRequest
                 Remove-ResumeRequest
 
-                Write-Log -Level "WARN" -Message "Resume request dispatch failed (requestId=$requestId attempt=$attemptCount/$maxAttempts reason=$($invoke.reason) lockPresent=$lockPresent); clearing pending request."
+                Write-Log -Level "WARN" -Message "Resume request dispatch failed (requestId=$requestId attempt=$attemptCount/$maxAttempts reason=$($invoke.reason) lockPresent=$lockPresent deliveryEvidence=$invokeLikelyDelivered); clearing pending request."
 
                 $state["resumeRequestPending"] = $false
                 $state["resumeRequestStatus"] = "failed-max-attempts-cleared"
@@ -1025,7 +1064,7 @@ try {
                 $resumeRequest["nextAttemptAt"] = (Get-Date).AddSeconds($retryDelaySeconds).ToString("o")
                 Write-ResumeRequest -Request $resumeRequest
 
-                Write-Log -Level "WARN" -Message "Resume request dispatch failed (requestId=$requestId attempt=$attemptCount/$maxAttempts reason=$($invoke.reason) lockPresent=$lockPresent); retry in $retryDelaySeconds sec."
+                Write-Log -Level "WARN" -Message "Resume request dispatch failed (requestId=$requestId attempt=$attemptCount/$maxAttempts reason=$($invoke.reason) lockPresent=$lockPresent deliveryEvidence=$invokeLikelyDelivered); retry in $retryDelaySeconds sec."
 
                 $state["resumeRequestPending"] = $true
                 $state["resumeRequestStatus"] = [string]$resumeRequest.status

@@ -372,9 +372,16 @@ function Test-IsMeaningfulAssistantResumeText {
   }
 
   $trimmed = $Text.Trim()
-  $thinkingLevelCardRx = '(?is)^Current\s+thinking\s+level:\s*(?:off|minimal|low|medium|high|xhigh)\.\s*Options:\s*off,\s*minimal,\s*low,\s*medium,\s*high,\s*xhigh\.?\s*$'
-  if ($trimmed -match $thinkingLevelCardRx) {
-    return $false
+  $nonMeaningfulPatterns = @(
+    '(?is)^Current\s+thinking\s+level:\s*(?:off|minimal|low|medium|high|xhigh)\.\s*Options:\s*off,\s*minimal,\s*low,\s*medium,\s*high,\s*xhigh\.?\s*$',
+    '(?is)^(?:\[\[reply_to_current\]\]\s*)?(?:done|ok(?:ay)?|ack(?:nowledged)?|confirmed|understood)?\s*[—:\-]?\s*thinking\s+is\s+on\s*\*{0,2}(?:off|minimal|low|medium|high|xhigh)\*{0,2}\.?\s*$',
+    '(?is)^(?:\[\[reply_to_current\]\]\s*)?(?:done|ok(?:ay)?|ack(?:nowledged)?|confirmed|understood)?\s*[—:\-]?\s*(?:thinking\s+level\s+)?set\s+to\s*\*{0,2}(?:off|minimal|low|medium|high|xhigh)\*{0,2}\.?\s*$'
+  )
+
+  foreach ($rx in $nonMeaningfulPatterns) {
+    if ($trimmed -match $rx) {
+      return $false
+    }
   }
 
   return $true
@@ -384,16 +391,18 @@ function Wait-ForAssistantResumeTurn {
   param(
     [Parameter(Mandatory = $true)][string]$SessionFilePath,
     [Parameter(Mandatory = $true)][int64]$BaselineEpochMs,
+    [int64]$NotBeforeEpochMs = 0,
     [Parameter(Mandatory = $true)][int]$TimeoutSeconds,
     [Parameter(Mandatory = $true)][int]$PollMilliseconds
   )
 
+  $effectiveFloorEpochMs = [Math]::Max([int64]$BaselineEpochMs, [int64]$NotBeforeEpochMs)
   $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
   $latest = Get-LatestAssistantMessageInfo -SessionFilePath $SessionFilePath
   $sawNewTurn = $false
 
   while ((Get-Date) -lt $deadline) {
-    if ([int64]$latest.epochMs -gt $BaselineEpochMs) {
+    if ([int64]$latest.epochMs -gt $effectiveFloorEpochMs) {
       $sawNewTurn = $true
       $isMeaningful = Test-IsMeaningfulAssistantResumeText -Text ([string]$latest.text)
       if ($isMeaningful) {
@@ -401,6 +410,7 @@ function Wait-ForAssistantResumeTurn {
           observed = $true
           sawNewTurn = $true
           latestIsMeaningful = $true
+          effectiveFloorEpochMs = $effectiveFloorEpochMs
           latest = $latest
         }
       }
@@ -411,7 +421,7 @@ function Wait-ForAssistantResumeTurn {
   }
 
   $latestIsMeaningful = $false
-  if ([int64]$latest.epochMs -gt $BaselineEpochMs) {
+  if ([int64]$latest.epochMs -gt $effectiveFloorEpochMs) {
     $sawNewTurn = $true
     $latestIsMeaningful = Test-IsMeaningfulAssistantResumeText -Text ([string]$latest.text)
   }
@@ -420,6 +430,7 @@ function Wait-ForAssistantResumeTurn {
     observed = ($sawNewTurn -and $latestIsMeaningful)
     sawNewTurn = $sawNewTurn
     latestIsMeaningful = $latestIsMeaningful
+    effectiveFloorEpochMs = $effectiveFloorEpochMs
     latest = $latest
   }
 }
@@ -542,6 +553,8 @@ function Invoke-AgentResumeFallback {
     ok = $false
     reason = "not-run"
     sessionId = $SessionId
+    startEpochMs = 0
+    startedAt = ""
     softTimeoutSeconds = $SoftTimeoutSeconds
     hardKillTimeoutSeconds = $HardKillTimeoutSeconds
     processId = 0
@@ -562,6 +575,8 @@ function Invoke-AgentResumeFallback {
   }
 
   $result.attempted = $true
+  $result.startEpochMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+  $result.startedAt = (Get-Date).ToString("o")
   New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
 
   $suffix = (Get-Date).ToString("yyyyMMdd-HHmmss-fff")
@@ -793,6 +808,7 @@ $resumeRequest = [ordered]@{
   mainSessionFilePath = $mainSessionFilePath
   mainSessionLockPath = $mainSessionLockPath
   baselineAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
+  observeNotBeforeEpochMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   resumeText = $effectiveResumeText
   forceThinkingLevel = if ($DisablePostRestartThinkingLevel.IsPresent) { "" } else { $PostRestartThinkingLevel }
   status = "pending"
@@ -954,6 +970,7 @@ if (-not $DisablePostRestartThinkingLevel.IsPresent) {
   }
 }
 
+$resumeObserveNotBeforeEpochMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 $event = Send-ResumeSystemEvent -ProfileName $Profile -Mode $WakeMode -Text $effectiveResumeText -TimeoutMs $EventTimeoutMs -ExpectFinal
 
 $baselinePreview = ""
@@ -969,6 +986,7 @@ $resumeObservation = [ordered]@{
   mainSession = $mainSession
   mainSessionFilePath = $mainSessionFilePath
   baselineAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
+  notBeforeEpochMs = [int64]$resumeObserveNotBeforeEpochMs
   latestAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
   latestAssistantTimestamp = if ($baselineAssistant) { [string]$baselineAssistant.timestamp } else { "" }
   latestAssistantMeaningful = if ($baselineAssistant) { Test-IsMeaningfulAssistantResumeText -Text ([string]$baselineAssistant.text) } else { $false }
@@ -985,6 +1003,7 @@ $agentFallback = [ordered]@{
   hardKillTimeoutSeconds = $FallbackHardTimeoutSeconds
   observeTimeoutSeconds = $FallbackObserveTimeoutSeconds
   observePollMilliseconds = $FallbackObservePollMilliseconds
+  notBeforeEpochMs = [int64]$resumeObserveNotBeforeEpochMs
   invoke = $null
   latestAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
   latestAssistantTimestamp = if ($baselineAssistant) { [string]$baselineAssistant.timestamp } else { "" }
@@ -998,6 +1017,7 @@ if (-not $SkipResumeObservation.IsPresent) {
     $observed = Wait-ForAssistantResumeTurn `
       -SessionFilePath $mainSessionFilePath `
       -BaselineEpochMs ([int64]$baselineAssistant.epochMs) `
+      -NotBeforeEpochMs ([int64]$resumeObserveNotBeforeEpochMs) `
       -TimeoutSeconds $ResumeObserveTimeoutSeconds `
       -PollMilliseconds $ResumeObservePollMilliseconds
 
@@ -1041,9 +1061,24 @@ if (-not $SkipResumeObservation.IsPresent) {
       $agentFallback.invoke = $invoke
 
       if ($invoke.attempted -and -not [string]::IsNullOrWhiteSpace($mainSessionFilePath)) {
+        $fallbackNotBeforeEpochMs = [int64]$resumeObserveNotBeforeEpochMs
+        if ($invoke.PSObject.Properties.Name -contains 'startEpochMs') {
+          try {
+            $invokeStartEpoch = [int64]$invoke.startEpochMs
+            if ($invokeStartEpoch -gt 0) {
+              $fallbackNotBeforeEpochMs = $invokeStartEpoch
+            }
+          }
+          catch {
+            $fallbackNotBeforeEpochMs = [int64]$resumeObserveNotBeforeEpochMs
+          }
+        }
+        $agentFallback.notBeforeEpochMs = $fallbackNotBeforeEpochMs
+
         $fallbackObserved = Wait-ForAssistantResumeTurn `
           -SessionFilePath $mainSessionFilePath `
           -BaselineEpochMs ([int64]$baselineAssistant.epochMs) `
+          -NotBeforeEpochMs $fallbackNotBeforeEpochMs `
           -TimeoutSeconds $FallbackObserveTimeoutSeconds `
           -PollMilliseconds $FallbackObservePollMilliseconds
 
@@ -1066,6 +1101,7 @@ if (-not $SkipResumeObservation.IsPresent) {
           $agentFallback.latestAssistantTextPreview = $fallbackPreview.Substring(0, [Math]::Min(120, $fallbackPreview.Length))
         }
 
+        $resumeObservation.notBeforeEpochMs = $fallbackNotBeforeEpochMs
         $resumeObservation.latestAssistantEpochMs = $agentFallback.latestAssistantEpochMs
         $resumeObservation.latestAssistantTimestamp = $agentFallback.latestAssistantTimestamp
         $resumeObservation.latestAssistantMeaningful = $agentFallback.latestAssistantMeaningful
