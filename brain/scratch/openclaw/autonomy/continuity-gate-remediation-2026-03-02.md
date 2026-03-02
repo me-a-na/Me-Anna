@@ -28,9 +28,13 @@ Observed fallback pattern (tail window):
 - Added metric counter:
   - `nonForcedFallbackBenignCronMaintenanceSeededDriftCount`
 
-2) Disabled two noisy cron jobs (prevent fresh accumulation while reviewing):
-- `eb17d2bf-290d-4ddb-8e31-a5a39726e419` (`cognitive-d2-advisory-compare-window`) -> `enabled=false`
-- `326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb` (`full-brain-snapshot-full`) -> `enabled=false`
+2) Temporarily paused two noisy cron jobs while applying and validating the gate patch:
+- `eb17d2bf-290d-4ddb-8e31-a5a39726e419` (`cognitive-d2-advisory-compare-window`)
+- `326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb` (`full-brain-snapshot-full`)
+
+3) Re-enabled both jobs after patch validation (user-required; no capability removal):
+- `eb17d2bf-290d-4ddb-8e31-a5a39726e419` -> `enabled=true`
+- `326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb` -> `enabled=true`
 
 ## Validation
 
@@ -43,6 +47,10 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\continuity_stage_gate_r
 Result: `PASS`
 - `nonForcedFallbackCount=0`
 - `nonForcedFallbackBenignCronMaintenanceSeededDriftCount=22`
+
+After re-enabling both cron jobs and forcing one run each (`cron run --force`), gate still remained PASS:
+- `nonForcedFallbackCount=0`
+- `nonForcedFallbackBenignCronMaintenanceSeededDriftCount=24`
 
 ### Strict pack checks rerun
 
