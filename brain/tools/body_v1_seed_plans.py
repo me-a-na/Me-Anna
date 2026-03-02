@@ -67,6 +67,13 @@ DEFAULT_PLANS = (
             "maxHeartbeatMinutes": 240,
             "minGateMinutes": 30,
             "maxGateMinutes": 240,
+            "headvoiceEnabled": True,
+            "headvoiceIdleMinutes": 60,
+            "headvoiceCooldownMinutes": 60,
+            "headvoiceRoundtripBudget": 2,
+            "headvoiceTokenBudgetMax": 6,
+            "headvoiceTimeoutSeconds": 25,
+            "profile": "fastlane",
         },
     },
     {

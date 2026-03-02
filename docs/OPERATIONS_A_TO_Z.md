@@ -255,8 +255,9 @@ Hard constraints:
 - bounded plans per hour/day
 - exponential backoff on repeated no-signal loops
 - explicit rate-limit backoff state (`rate_limited` signal, streak+retry timestamps, soak-window deferral)
-- API-budget autopause gate: recent quota/rate-limit signatures from `brain/_state/error-events.jsonl` defer non-monitor plans until `nextRetryAt`, then auto-resume when retry window expires
+- API-budget autopause gate: recent quota/rate-limit signatures from `brain/_state/error-events.jsonl` defer non-allowlisted plans until `nextRetryAt`, then auto-resume when retry window expires (allowlisted continuity plans continue, including `internal_voice_tick`)
 - always-alive reseed path when queue empties (`heartbeat_check` + `internal_voice_tick`)
+- headvoice mailbox advisory lane (M1) runs inside `internal_voice_tick` and writes to `brain/_state/body/headvoice/*` (protocol: `docs/HEADVOICE_DFN_PROTOCOL.md`)
 - immutable safety floors
 
 Context separation:

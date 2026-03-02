@@ -1,6 +1,6 @@
 # Persistent Cognitive Loop Plan (Inner-Monologue Emulation, Safety-Bounded)
 
-Last updated: 2026-02-28 (Europe/Bucharest)
+Last updated: 2026-03-02 (Europe/Bucharest)
 
 ## Why this is next
 
@@ -138,6 +138,23 @@ Acceptance:
 - Proposal quality improves blocker-to-resolution latency.
 - No safety regressions.
 
+### Stage M1 — Headvoice Mailbox (Advisory-Only Inner Debate)
+- Add a mailbox protocol between main executor and a read-only headvoice lane.
+- Unsolicited packets trigger only on idle + cooldown rules.
+- Solicited reply path supports bounded roundtrip debate with optional tokenized extension.
+
+Current status (2026-03-02):
+- Implemented `brain/tools/headvoice_mailbox_tick.py`.
+- Integrated into `internal_voice_tick` in `brain/tools/body_v1_tick_once.py`.
+- Added state artifacts under `brain/_state/body/headvoice/*` and last-user activity tracking (`brain/_state/body/last_user_activity.json`).
+- Added protocol doc: `docs/HEADVOICE_DFN_PROTOCOL.md`.
+- API-budget pause allowlist now keeps `internal_voice_tick` active during pause windows.
+
+Acceptance:
+- Unsolicited packets appear only when idle threshold and cooldown both pass.
+- Pending inbox query receives deterministic bounded reply.
+- Headvoice remains read-only (no side-effect execution path).
+
 ### Stage D3 — Bounded Micro-Action Autonomy
 - Allow one bounded low-risk action per cycle when confidence high.
 
@@ -177,8 +194,8 @@ Stop and mark BLOCKED if:
 
 ## Immediate Execution Backlog (ordered)
 
-1. Implement D0 state schema + writer helper (`cognitive-core`, `cognitive-stream`, `cognitive-latest`).
-2. Add `inner_stream_tick` plan kind in body scheduler with strict budget cap.
-3. Add reflection aggregator for repeated motif detection.
-4. Publish first D0 evidence note + commit.
-5. Run full validation pack and keep stage at D0 until clean for a full window.
+1. Wire main prompt contract to consume headvoice outbox and optionally write bounded `headvoice_query_v1` follow-ups.
+2. Add deterministic tests for idle trigger, cooldown suppression, inbox reply, and token-budget enforcement.
+3. Run bounded comparison window: headvoice-assisted advisory quality vs baseline D2 advisory-only stream.
+4. Decide promotion path (merge/cherry-pick) from experiment branch into `me-anna` after evidence review.
+5. Keep continuity/hardening/integrity validation pack green through the rollout window.
