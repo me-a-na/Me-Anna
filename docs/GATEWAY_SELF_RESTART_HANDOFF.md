@@ -85,8 +85,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\
 Behavior:
 - ensures guardian watcher is running (`gateway-port-guardian.ps1`)
 - writes pending resume request file (`brain/_state/lifecycle/gateway-resume-request.json`) before cutover
+- appends a short resume-context recap (latest user/assistant preview) to the resume message by default (`-DisableResumeContextRecap` to opt out)
+- sets post-restart thinking to `xhigh` by default (`/t xhigh`) before resume event dispatch (`-PostRestartThinkingLevel <level>` or `-DisablePostRestartThinkingLevel` to override)
 - kills current fastlane gateway process tree (watcher relaunches visible gateway window)
 - guardian dispatches resume to main session after health recovery via `openclaw agent --session-id <main-session-id> --message <resume>`
+  - if request includes `forceThinkingLevel`, guardian sends `/t <level>` first (best effort) before resume message dispatch
   - dispatch is attempted even if session lock file exists (lock presence is logged, not used as a hard blocker)
   - dispatch output is treated as failure when it contains lock/timeout/failover signatures
   - dispatch JSON with `result.meta.aborted=true` is treated as a failed invoke signal, but guardian now checks session output before retrying and clears the request when a meaningful assistant turn already landed
@@ -103,6 +106,14 @@ Dry-run:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-restart-autoresume.ps1" -Reason "preview" -DryRun
 ```
+
+Set `xhigh` as global default for new sessions:
+
+```powershell
+openclaw --profile fastlane gateway config.patch --json '{"agents":{"defaults":{"thinkingDefault":"xhigh"}}}'
+```
+
+(`config.patch` restarts the gateway.)
 
 ## Safety notes
 

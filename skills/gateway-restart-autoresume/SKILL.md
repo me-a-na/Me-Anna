@@ -35,7 +35,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\
 
    v3 behavior:
    - writes `brain/_state/lifecycle/gateway-resume-request.json` **before** cutover.
-   - guardian dispatches the request after gateway health is back via `openclaw agent --session-id <main-session-id> --message <ResumeText>`.
+   - appends a short resume-context recap (latest user/assistant preview) to `ResumeText` by default; disable with `-DisableResumeContextRecap`.
+   - sets post-restart thinking level to `xhigh` by default via `/t xhigh`; override with `-PostRestartThinkingLevel <level>` or disable with `-DisablePostRestartThinkingLevel`.
+   - guardian dispatches the request after gateway health is back via `openclaw agent --session-id <main-session-id> --message <ResumeText>` and also honors `forceThinkingLevel` in the pending request.
    - if the in-band script survives, it still attempts system-event + local fallback observation and clears pending request when already observed.
 
 5. Verify post-restart health + resume observation artifact:
@@ -44,6 +46,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\
 openclaw status
 Get-Content "C:\OpenClaw Brain FastLane\workspace\brain\_state\lifecycle\gateway-restart-autoresume-last.json" -Raw
 ```
+
+## Optional: set global default thinking level (`xhigh`)
+
+For new sessions, set config default:
+
+```powershell
+openclaw --profile fastlane gateway config.patch --json '{"agents":{"defaults":{"thinkingDefault":"xhigh"}}}'
+```
+
+Notes:
+- `config.patch` triggers a gateway restart.
+- Existing sessions may still require explicit `/t xhigh` after restart (handled automatically by this restart flow unless disabled).
 
 ## Safety rules
 

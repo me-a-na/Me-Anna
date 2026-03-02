@@ -5,6 +5,10 @@ param(
   [string]$Bind = "loopback",
   [string]$Reason = "runtime restart requested",
   [string]$ResumeText = "",
+  [ValidateSet("off", "minimal", "low", "medium", "high", "xhigh")][string]$PostRestartThinkingLevel = "xhigh",
+  [switch]$DisablePostRestartThinkingLevel,
+  [switch]$DisableResumeContextRecap,
+  [int]$ResumeContextPreviewChars = 120,
   [ValidateSet("now", "next-heartbeat")][string]$WakeMode = "now",
   [int]$HealthTimeoutSeconds = 75,
   [int]$HealthPollMilliseconds = 750,
@@ -221,12 +225,23 @@ function Get-MainSessionInfo {
   return $result
 }
 
-function Get-LatestAssistantMessageInfo {
-  param([Parameter(Mandatory = $true)][string]$SessionFilePath)
+function Get-LatestMessageInfoByRole {
+  param(
+    [Parameter(Mandatory = $true)][string]$SessionFilePath,
+    [Parameter(Mandatory = $true)][string]$Role
+  )
 
   $latestEpochMs = 0
   $latestTs = ""
   $latestText = ""
+
+  if ([string]::IsNullOrWhiteSpace($SessionFilePath) -or -not (Test-Path $SessionFilePath)) {
+    return [ordered]@{
+      epochMs = $latestEpochMs
+      timestamp = $latestTs
+      text = $latestText
+    }
+  }
 
   try {
     Get-Content -Path $SessionFilePath -Encoding UTF8 | ForEach-Object {
@@ -246,23 +261,23 @@ function Get-LatestAssistantMessageInfo {
       if ($obj.type -ne "message") {
         return
       }
-      if ($null -eq $obj.message -or $obj.message.role -ne "assistant") {
+      if ($null -eq $obj.message -or $obj.message.role -ne $Role) {
         return
       }
 
-      $hasUserText = $false
+      $hasText = $false
       $textValue = ""
       if ($obj.message.content -is [System.Collections.IEnumerable]) {
         foreach ($part in $obj.message.content) {
           if ($part.type -eq "text" -and -not [string]::IsNullOrWhiteSpace([string]$part.text)) {
-            $hasUserText = $true
+            $hasText = $true
             $textValue = [string]$part.text
             break
           }
         }
       }
 
-      if (-not $hasUserText) {
+      if (-not $hasText) {
         return
       }
 
@@ -289,6 +304,64 @@ function Get-LatestAssistantMessageInfo {
     timestamp = $latestTs
     text = $latestText
   }
+}
+
+function Get-LatestAssistantMessageInfo {
+  param([Parameter(Mandatory = $true)][string]$SessionFilePath)
+  return Get-LatestMessageInfoByRole -SessionFilePath $SessionFilePath -Role "assistant"
+}
+
+function Get-LatestUserMessageInfo {
+  param([Parameter(Mandatory = $true)][string]$SessionFilePath)
+  return Get-LatestMessageInfoByRole -SessionFilePath $SessionFilePath -Role "user"
+}
+
+function Get-TextPreview {
+  param(
+    [string]$Text,
+    [int]$MaxChars = 120
+  )
+
+  if ([string]::IsNullOrWhiteSpace($Text)) {
+    return ""
+  }
+
+  $normalized = ($Text -replace "\s+", " ").Trim()
+  if ($normalized.Length -le $MaxChars) {
+    return $normalized
+  }
+
+  return ($normalized.Substring(0, [Math]::Max(0, $MaxChars - 3)) + "...")
+}
+
+function Build-ResumeContextRecap {
+  param(
+    $LatestUser,
+    $LatestAssistant,
+    [int]$PreviewChars = 120
+  )
+
+  $parts = @()
+
+  if ($null -ne $LatestUser) {
+    $userPreview = Get-TextPreview -Text ([string]$LatestUser.text) -MaxChars $PreviewChars
+    if (-not [string]::IsNullOrWhiteSpace($userPreview) -and ($userPreview -notmatch '^(?i)Accessed\s+Memory\s*\(auto\):')) {
+      $parts += "Last user: $userPreview"
+    }
+  }
+
+  if ($null -ne $LatestAssistant) {
+    $assistantPreview = Get-TextPreview -Text ([string]$LatestAssistant.text) -MaxChars $PreviewChars
+    if (-not [string]::IsNullOrWhiteSpace($assistantPreview)) {
+      $parts += "Last assistant: $assistantPreview"
+    }
+  }
+
+  if ($parts.Count -eq 0) {
+    return ""
+  }
+
+  return ("Resume recap before restart - " + ($parts -join " | "))
 }
 
 function Test-IsMeaningfulAssistantResumeText {
@@ -656,9 +729,10 @@ function Invoke-AgentResumeFallback {
 }
 
 if ([string]::IsNullOrWhiteSpace($ResumeText)) {
-  $ResumeText = "Gateway restart finished. Resume pending task now. Reason: $Reason"
+  $ResumeText = "Gateway restart complete. Continue the interrupted task."
 }
 
+$effectiveResumeContextPreviewChars = [Math]::Min([Math]::Max($ResumeContextPreviewChars, 60), 240)
 $effectiveResumeMaxAttempts = [Math]::Min([Math]::Max($ResumeMaxAttempts, 1), 3)
 $effectiveResumeRetryDelaySeconds = [Math]::Min([Math]::Max($ResumeRetryDelaySeconds, 5), 60)
 
@@ -680,8 +754,25 @@ $mainSession = Get-MainSessionInfo -ProfileName $Profile
 $mainSessionFilePath = [string]$mainSession.filePath
 $fallbackSessionId = if (-not [string]::IsNullOrWhiteSpace([string]$mainSession.sessionId)) { [string]$mainSession.sessionId } else { [string]$mainSession.sessionKey }
 $baselineAssistant = $null
+$baselineUser = $null
 if (-not [string]::IsNullOrWhiteSpace($mainSessionFilePath)) {
   $baselineAssistant = Get-LatestAssistantMessageInfo -SessionFilePath $mainSessionFilePath
+  $baselineUser = Get-LatestUserMessageInfo -SessionFilePath $mainSessionFilePath
+}
+
+$resumeContextRecap = ""
+if (-not $DisableResumeContextRecap.IsPresent) {
+  $resumeContextRecap = Build-ResumeContextRecap -LatestUser $baselineUser -LatestAssistant $baselineAssistant -PreviewChars $effectiveResumeContextPreviewChars
+}
+
+$effectiveResumeText = $ResumeText
+if (-not [string]::IsNullOrWhiteSpace($resumeContextRecap)) {
+  $effectiveResumeText = ("{0}`n{1}" -f $ResumeText.Trim(), $resumeContextRecap).Trim()
+}
+
+$postRestartThinkingCommand = ""
+if (-not $DisablePostRestartThinkingLevel.IsPresent) {
+  $postRestartThinkingCommand = "/t $PostRestartThinkingLevel"
 }
 
 $mainSessionLockPath = ""
@@ -702,7 +793,8 @@ $resumeRequest = [ordered]@{
   mainSessionFilePath = $mainSessionFilePath
   mainSessionLockPath = $mainSessionLockPath
   baselineAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
-  resumeText = $ResumeText
+  resumeText = $effectiveResumeText
+  forceThinkingLevel = if ($DisablePostRestartThinkingLevel.IsPresent) { "" } else { $PostRestartThinkingLevel }
   status = "pending"
   attemptCount = 0
   maxAttempts = $effectiveResumeMaxAttempts
@@ -726,8 +818,15 @@ if ($DryRun.IsPresent) {
     mainSessionFilePath = $mainSessionFilePath
     fallbackSessionId = $fallbackSessionId
     baselineAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
+    baselineUserEpochMs = if ($baselineUser) { [int64]$baselineUser.epochMs } else { 0 }
     wakeMode = $WakeMode
-    resumeText = $ResumeText
+    resumeContextRecap = $resumeContextRecap
+    resumeText = $effectiveResumeText
+    postRestartThinking = [ordered]@{
+      enabled = (-not $DisablePostRestartThinkingLevel.IsPresent)
+      level = if ($DisablePostRestartThinkingLevel.IsPresent) { "" } else { $PostRestartThinkingLevel }
+      command = $postRestartThinkingCommand
+    }
     resumeDispatchPolicy = [ordered]@{
       maxAttempts = $effectiveResumeMaxAttempts
       retryDelaySeconds = $effectiveResumeRetryDelaySeconds
@@ -819,7 +918,43 @@ if (-not $healthy) {
   exit 1
 }
 
-$event = Send-ResumeSystemEvent -ProfileName $Profile -Mode $WakeMode -Text $ResumeText -TimeoutMs $EventTimeoutMs -ExpectFinal
+$postRestartThinking = [ordered]@{
+  enabled = (-not $DisablePostRestartThinkingLevel.IsPresent)
+  attempted = $false
+  level = if ($DisablePostRestartThinkingLevel.IsPresent) { "" } else { $PostRestartThinkingLevel }
+  command = $postRestartThinkingCommand
+  ok = $false
+  reason = if ($DisablePostRestartThinkingLevel.IsPresent) { "disabled" } else { "not-run" }
+  invoke = $null
+}
+
+if (-not $DisablePostRestartThinkingLevel.IsPresent) {
+  if (-not [string]::IsNullOrWhiteSpace($fallbackSessionId) -and -not [string]::IsNullOrWhiteSpace($postRestartThinkingCommand)) {
+    $postRestartThinking.attempted = $true
+    $thinkingInvoke = Invoke-AgentResumeFallback `
+      -ProfileName $Profile `
+      -SessionId $fallbackSessionId `
+      -Text $postRestartThinkingCommand `
+      -SoftTimeoutSeconds $FallbackAgentTimeoutSeconds `
+      -HardKillTimeoutSeconds $FallbackHardTimeoutSeconds `
+      -Workdir $WorkspaceRoot `
+      -LogDir $lifecycleDir
+
+    $postRestartThinking.invoke = $thinkingInvoke
+    $postRestartThinking.ok = [bool]$thinkingInvoke.ok
+    $postRestartThinking.reason = if ($thinkingInvoke.ok) {
+      "thinking-level-set"
+    }
+    else {
+      "thinking-level-set-failed-{0}" -f [string]$thinkingInvoke.reason
+    }
+  }
+  else {
+    $postRestartThinking.reason = "session-id-unavailable"
+  }
+}
+
+$event = Send-ResumeSystemEvent -ProfileName $Profile -Mode $WakeMode -Text $effectiveResumeText -TimeoutMs $EventTimeoutMs -ExpectFinal
 
 $baselinePreview = ""
 if ($baselineAssistant -and -not [string]::IsNullOrWhiteSpace([string]$baselineAssistant.text)) {
@@ -897,7 +1032,7 @@ if (-not $SkipResumeObservation.IsPresent) {
       $invoke = Invoke-AgentResumeFallback `
         -ProfileName $Profile `
         -SessionId $fallbackSessionId `
-        -Text $ResumeText `
+        -Text $effectiveResumeText `
         -SoftTimeoutSeconds $FallbackAgentTimeoutSeconds `
         -HardKillTimeoutSeconds $FallbackHardTimeoutSeconds `
         -Workdir $WorkspaceRoot `
@@ -967,6 +1102,9 @@ $overallStatus = "PASS"
 if (-not $event.ok) {
   $overallStatus = "DEGRADED"
 }
+elseif ($postRestartThinking.enabled -and $postRestartThinking.attempted -and (-not $postRestartThinking.ok)) {
+  $overallStatus = "DEGRADED"
+}
 elseif ($resumeObservation.attempted -and -not $resumeObservation.observed) {
   $overallStatus = "DEGRADED"
 }
@@ -993,7 +1131,9 @@ $result = [ordered]@{
   killedTargetPids = $killedTargetPids
   gatewayHealthy = $healthy
   wakeMode = $WakeMode
-  resumeText = $ResumeText
+  resumeContextRecap = $resumeContextRecap
+  resumeText = $effectiveResumeText
+  postRestartThinking = $postRestartThinking
   resumeDispatchPolicy = [ordered]@{
     maxAttempts = $effectiveResumeMaxAttempts
     retryDelaySeconds = $effectiveResumeRetryDelaySeconds

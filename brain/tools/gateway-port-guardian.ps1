@@ -925,8 +925,28 @@ try {
             $agentTimeoutSeconds = if ($resumeRequest.Contains("agentTimeoutSeconds") -and [int]$resumeRequest.agentTimeoutSeconds -gt 0) { [int]$resumeRequest.agentTimeoutSeconds } else { 120 }
             $hardTimeoutSeconds = if ($resumeRequest.Contains("hardTimeoutSeconds") -and [int]$resumeRequest.hardTimeoutSeconds -gt 0) { [int]$resumeRequest.hardTimeoutSeconds } else { 180 }
 
+            $forceThinkingLevel = ""
+            if ($resumeRequest.Contains("forceThinkingLevel") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.forceThinkingLevel)) {
+              $candidateThinking = ([string]$resumeRequest.forceThinkingLevel).Trim().ToLowerInvariant()
+              if ($candidateThinking -in @("off", "minimal", "low", "medium", "high", "xhigh")) {
+                $forceThinkingLevel = $candidateThinking
+              }
+            }
+
             $sessionLockPath = if ($resumeRequest.Contains("mainSessionLockPath") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.mainSessionLockPath)) { [string]$resumeRequest.mainSessionLockPath } else { "" }
             $lockPresent = (-not [string]::IsNullOrWhiteSpace($sessionLockPath) -and (Test-Path $sessionLockPath))
+
+            $thinkingInvoke = $null
+            if (-not [string]::IsNullOrWhiteSpace($forceThinkingLevel)) {
+              $thinkingCommand = "/t $forceThinkingLevel"
+              $thinkingInvoke = Invoke-ResumeAgentCommand -ProfileName $Profile -SessionId $sessionId -Message $thinkingCommand -AgentTimeoutSeconds $agentTimeoutSeconds -HardTimeoutSeconds $hardTimeoutSeconds
+              if ($thinkingInvoke.ok) {
+                Write-Log -Message "Resume pre-dispatch thinking level command succeeded (requestId=$requestId sessionId=$sessionId level=$forceThinkingLevel)."
+              }
+              else {
+                Write-Log -Level "WARN" -Message "Resume pre-dispatch thinking level command failed (requestId=$requestId sessionId=$sessionId level=$forceThinkingLevel reason=$($thinkingInvoke.reason))."
+              }
+            }
 
             $invoke = Invoke-ResumeAgentCommand -ProfileName $Profile -SessionId $sessionId -Message $resumeText -AgentTimeoutSeconds $agentTimeoutSeconds -HardTimeoutSeconds $hardTimeoutSeconds
             $attemptCount += 1
@@ -944,6 +964,8 @@ try {
               baselineAssistantEpochMs = $baselineAssistantEpochMs
               sessionLockPath = $sessionLockPath
               sessionLockPresent = $lockPresent
+              forceThinkingLevel = $forceThinkingLevel
+              thinkingInvoke = $thinkingInvoke
               invoke = $invoke
             }
             Write-ResumeDispatchArtifact -Object $dispatch
