@@ -1,25 +1,23 @@
 # Live Supervisor Latest
-- ts: 2026-03-02T03:26:42.597076+02:00
-- objective: BODY-ONLY autonomous supervisor maintenance + live-journal
-- status: ok-monitoring
+
+- **ts:** 2026-03-02T03:47:16.607957+02:00
+- **objective:** BODY-ONLY autonomous supervisor maintenance + live-journal mode
+- **status:** ok-fixed-bounded
+- **commit:** none (runtime-state only)
 
 ## Checks
-- loop lock present pid=175788 alive=True
-- secondary body loop process detected pid=159448 (monitor signal; no action yet)
-- stability marker body-v1-stability-window-active.json present status=completed durationHours=6
-- cadence active status=IDLE sleepSeconds=60 atLocal=2026-03-02T03:25:27+02:00 nextDue=2026-03-02T04:17:17+02:00
-- freshness runtime/soak/integrity stale=False ageMin~8.17
-- recent signal: heartbeat WARN cadence drift near 03:17 local recovered on subsequent IDLE cycles
-- latest stderr bytes=0
+- stability marker present at brain/_state/body/body-v1-stability-window-active.json (status=completed)
+- body loop lock present; lock pid 175788 alive (python)
+- detected parallel non-lock body loop pid 159448 running body_v1_tick_once.py --loop
+- latest body-loop output remains IDLE cadence (~10s) with nextDueAtLocal=2026-03-02T04:17:17+02:00
+- latest stderr bytes=0; runtime freshness stale=true (monitor signal)
 
 ## Changes
-- none (monitor-only cycle; no bounded fix required)
+- terminated stale non-lock duplicate body loop pid 159448 (bounded rollback-first fix)
 
 ## Validations
-- health-only cycle; validation pack not required (no code changes)
+- post-fix process check: only body loop pid 175788 remains
+- post-fix cadence continues with fresh IDLE entries through local 03:46
 
-## Commit
-- none
-
-## Next action
-- Continue monitoring. If dual-loop interference or fresh WARN/FAIL repeats, apply one rollback-first verifier-required bounded fix.
+## Next Action
+Continue monitor mode; if stale runtime freshness persists with concrete missed objectives/errors, apply one bounded verifier-required fix.
