@@ -1,23 +1,22 @@
 # Live Supervisor Latest
 
-- **ts:** 2026-03-02T03:47:16.607957+02:00
+- **ts:** 2026-03-02T04:06:28+02:00
 - **objective:** BODY-ONLY autonomous supervisor maintenance + live-journal mode
-- **status:** ok-fixed-bounded
-- **commit:** none (runtime-state only)
+- **status:** ok-monitoring
+- **commit:** none
 
 ## Checks
+- loop lock present pid=175788 alive=True
+- body loop process scan (body_v1_tick_once.py --loop): only pid 175788 detected
 - stability marker present at brain/_state/body/body-v1-stability-window-active.json (status=completed)
-- body loop lock present; lock pid 175788 alive (python)
-- detected parallel non-lock body loop pid 159448 running body_v1_tick_once.py --loop
-- latest body-loop output remains IDLE cadence (~10s) with nextDueAtLocal=2026-03-02T04:17:17+02:00
-- latest stderr bytes=0; runtime freshness stale=true (monitor signal)
+- cadence active: latest IDLE atLocal=2026-03-02T04:04:59+02:00 sleepSeconds=60 nextDueAtLocal=2026-03-02T05:00:39+02:00
+- recent signal: heartbeat/gate snapshot WARN class=rate_limited persists; no fresh stderr errors (latest err bytes=0)
 
 ## Changes
-- terminated stale non-lock duplicate body loop pid 159448 (bounded rollback-first fix)
+- none (monitor-only cycle; no bounded fix required)
 
 ## Validations
-- post-fix process check: only body loop pid 175788 remains
-- post-fix cadence continues with fresh IDLE entries through local 03:46
+- health-only cycle; validation pack not required (no code changes)
 
 ## Next Action
-Continue monitor mode; if stale runtime freshness persists with concrete missed objectives/errors, apply one bounded verifier-required fix.
+- Continue monitor mode; if non-IDLE stall, duplicate loop, or fresh FAIL appears, apply one rollback-first verifier-required bounded fix.
