@@ -173,10 +173,10 @@
 - [x] M1 verification harness: deterministic query/reply loop coverage (idle trigger, cooldown suppression, token-budget path) via `brain/tools/headvoice_mailbox_selftest.py`.
 - [x] M1 polish: integrate automatic main-consumption hook when interactive prompt loader path is explicitly selected (`headvoiceMainPromptLoaderPath`, `brain/tools/headvoice_mailbox_tick.py`, `brain/scratch/openclaw/autonomy/headvoice-m1-polish-and-gateway-remediation-2026-03-02.md`).
 - [x] D2 follow-up: compare advisory proposal quality vs baseline over bounded window (closed at 92 samples; cron `eb17d2bf-290d-4ddb-8e31-a5a39726e419` paused; evidence `brain/scratch/openclaw/autonomy/cognitive-d2-compare-window-closeout-2026-03-02.md`).
-- [ ] D2 remediation: reduce advisory quality regression trend before any D3 promotion attempt (benign-vs-non-benign negative-event split + scoring retune landed 2026-03-02; fresh bounded compare window restarted, target 24 samples).
-- [ ] D3: allow one bounded low-risk micro-action per cycle under verifier/rollback envelope (integrity-refresh micro-action gate + benign-fallback runtime normalization implemented in `internal_voice_tick`; awaiting live applied-action evidence under non-saturated budgets + rollback proof).
-- [ ] D4: enable adaptive cadence + long-horizon open-loop closure tracking (bounded adaptive cadence + drift telemetry active; remaining closeout is long-horizon stability/closure evidence).
-- [ ] Keep continuity/hardening/integrity pack PASS across rollout windows.
+- [x] D2 remediation: reduce advisory quality regression trend before any D3 promotion attempt (benign-vs-non-benign negative-event split + scoring retune landed; fresh bounded compare window reached `24/24` with neutral delta; cron compare window paused; evidence `brain/scratch/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md`).
+- [x] D3: allow one bounded low-risk micro-action per cycle under verifier/rollback envelope (integrity-refresh micro-action gate + benign-fallback runtime normalization landed; live applied action evidence + rollback drill captured; evidence `brain/scratch/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md`).
+- [x] D4: enable adaptive cadence + long-horizon open-loop closure tracking (bounded adaptive cadence active, cadence drift telemetry persisted, stabilized runtime metrics captured; evidence `brain/scratch/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md`).
+- [x] Keep continuity/hardening/integrity pack PASS across rollout windows (PASS refresh captured 2026-03-02; evidence `brain/scratch/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md`).
 
 ## Gated Online Skill Learning A->Z (Active)
 
