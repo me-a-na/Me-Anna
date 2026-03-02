@@ -59,11 +59,18 @@ def as_int(value: Any, default: int = 0) -> int:
         return default
 
 
-def advisory_quality_score(nonforced: int, rollbacks: int, negatives: int, pass_count: int) -> int:
+def advisory_quality_score(
+    nonforced: int,
+    rollbacks: int,
+    nonbenign_negatives: int,
+    pass_count: int,
+    benign_negatives: int = 0,
+) -> int:
     score = 80
     score -= nonforced * 8
     score -= rollbacks * 12
-    score -= negatives * 1
+    score -= nonbenign_negatives * 2
+    score -= min(6, benign_negatives // 15)
     score += pass_count * 3
     if score < 0:
         return 0
@@ -80,7 +87,11 @@ def collect_current(advisory: dict[str, Any], core: dict[str, Any], ts: str) -> 
 
     nonforced = as_int(telemetry.get("nonForcedFallbackCount"), 0)
     rollbacks = as_int(telemetry.get("rollbackCount"), 0)
-    negatives = as_int(telemetry.get("negativeEventRuns"), 0)
+    benign_negatives = as_int(telemetry.get("benignNegativeEventRuns"), 0)
+    nonbenign_negatives = as_int(
+        telemetry.get("nonBenignNegativeEventRuns"),
+        as_int(telemetry.get("negativeEventRuns"), 0),
+    )
     pass_count = sum(1 for key in ("doneDone", "continuity", "hardening", "sqliteIntegrity") if str(signals.get(key) or "").upper() == "PASS")
 
     return {
@@ -103,9 +114,17 @@ def collect_current(advisory: dict[str, Any], core: dict[str, Any], ts: str) -> 
         "telemetry": {
             "nonForcedFallbackCount": nonforced,
             "rollbackCount": rollbacks,
-            "negativeEventRuns": negatives,
+            "negativeEventRuns": nonbenign_negatives,
+            "benignNegativeEventRuns": benign_negatives,
+            "nonBenignNegativeEventRuns": nonbenign_negatives,
         },
-        "qualityScore": advisory_quality_score(nonforced, rollbacks, negatives, pass_count),
+        "qualityScore": advisory_quality_score(
+            nonforced,
+            rollbacks,
+            nonbenign_negatives,
+            pass_count,
+            benign_negatives,
+        ),
     }
 
 
@@ -143,6 +162,8 @@ def render_latest(state: dict[str, Any], current: dict[str, Any], entry: dict[st
     lines.append(f"- nonForcedFallbackCount: `{t.get('nonForcedFallbackCount', 0)}`")
     lines.append(f"- rollbackCount: `{t.get('rollbackCount', 0)}`")
     lines.append(f"- negativeEventRuns: `{t.get('negativeEventRuns', 0)}`")
+    lines.append(f"- nonBenignNegativeEventRuns: `{t.get('nonBenignNegativeEventRuns', t.get('negativeEventRuns', 0))}`")
+    lines.append(f"- benignNegativeEventRuns: `{t.get('benignNegativeEventRuns', 0)}`")
     lines.append("")
     lines.append("## Safety")
     lines.append("")
