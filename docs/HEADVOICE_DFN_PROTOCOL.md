@@ -136,6 +136,7 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.
 Plan payload knobs (`internal_voice_tick`):
 
 - `headvoiceEnabled` (bool, default `true`)
+- `headvoiceDistinctDreamerEnabled` (bool, default `false`; when true, built-in generation is skipped)
 - `headvoiceIdleMinutes` (default `60`)
 - `headvoiceCooldownMinutes` (default `60`)
 - `headvoiceRoundtripBudget` (default `2`)
