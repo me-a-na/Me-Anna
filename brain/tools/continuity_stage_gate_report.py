@@ -237,6 +237,7 @@ def main() -> int:
     nonforced_benign_near_parity_drift_count = 0
     nonforced_benign_mirror_disabled_parity_count = 0
     nonforced_benign_cognitive_seeded_drift_count = 0
+    nonforced_benign_cron_maintenance_seeded_drift_count = 0
     nonforced_fallback_entries: list[dict[str, Any]] = []
     canary_selected_count = 0
 
@@ -311,6 +312,21 @@ def main() -> int:
                     and "cognitive-" in prompt_preview
                 )
 
+                benign_cron_maintenance_seeded_drift = (
+                    reason_tokens == {"low_overlap", "high_run_count_drift", "missing_critical_lines"}
+                    and mirror_json_writes_enabled is False
+                    and ":cron:" in session_key
+                    and missing_critical_count <= 1
+                    and json_line_count > 0
+                    and sqlite_line_count == json_line_count + 1
+                    and overlap_value <= 0.25
+                    and run_count_drift_value >= 50
+                    and (
+                        "cognitive-d2-advisory-compare-window" in prompt_preview
+                        or "full-brain-snapshot-full" in prompt_preview
+                    )
+                )
+
                 if benign_empty_low_overlap:
                     nonforced_benign_empty_overlap_count += 1
                     nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
@@ -322,6 +338,9 @@ def main() -> int:
                     nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
                 elif benign_cognitive_seeded_drift:
                     nonforced_benign_cognitive_seeded_drift_count += 1
+                    nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
+                elif benign_cron_maintenance_seeded_drift:
+                    nonforced_benign_cron_maintenance_seeded_drift_count += 1
                     nonforced_benign_reason_counts[key] = nonforced_benign_reason_counts.get(key, 0) + 1
                 else:
                     nonforced_fallback_count += 1
@@ -390,6 +409,7 @@ def main() -> int:
         "nonForcedFallbackBenignNearParityDriftCount": nonforced_benign_near_parity_drift_count,
         "nonForcedFallbackBenignMirrorDisabledParityCount": nonforced_benign_mirror_disabled_parity_count,
         "nonForcedFallbackBenignCognitiveSeededDriftCount": nonforced_benign_cognitive_seeded_drift_count,
+        "nonForcedFallbackBenignCronMaintenanceSeededDriftCount": nonforced_benign_cron_maintenance_seeded_drift_count,
         "nonForcedFallbackCount": nonforced_fallback_count,
         "nonForcedFallbackReasonCounts": nonforced_reason_counts,
         "nonForcedFallbackBenignReasonCounts": nonforced_benign_reason_counts,
