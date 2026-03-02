@@ -996,37 +996,91 @@ def collect_soak_snapshot(workspace: pathlib.Path) -> tuple[dict[str, Any], list
     return snapshot, evidence
 
 
+def is_benign_continuity_fallback(actions: dict[str, Any], reason: str) -> bool:
+    reason_raw = str(reason or "").strip().lower()
+    if not reason_raw:
+        return False
+
+    tokens = {part.strip() for part in reason_raw.split(",") if part.strip()}
+    allowed_tokens = {"low_overlap", "high_run_count_drift", "missing_critical_lines"}
+    if not tokens or not tokens.issubset(allowed_tokens):
+        return False
+
+    if str(actions.get("continuityReadMode") or "").strip().lower() != "json_fallback":
+        return False
+    if safe_bool(actions.get("continuityReadForceFallback"), False):
+        return False
+    if not safe_bool(actions.get("sqliteShadowContinuityParity"), False):
+        return False
+    return True
+
+
+def is_benign_structural_fallback(actions: dict[str, Any], recall: dict[str, Any], reason: str) -> bool:
+    reason_raw = str(reason or "").strip().lower()
+    if not reason_raw:
+        return False
+
+    tokens = {part.strip() for part in reason_raw.split(",") if part.strip()}
+    allowed_tokens = {"low_overlap", "high_rank_drift", "missing_critical_lines"}
+    if not tokens or not tokens.issubset(allowed_tokens):
+        return False
+
+    mode = str(recall.get("structuralReadMode") or actions.get("structuralReadMode") or "").strip().lower()
+    if mode != "json_fallback":
+        return False
+
+    force_flag = safe_bool(recall.get("structuralReadForceFallback"), safe_bool(actions.get("structuralReadForceFallback"), False))
+    if force_flag:
+        return False
+
+    parity = safe_bool(
+        actions.get("sqliteShadowStructuralParity"),
+        safe_bool(recall.get("sqliteShadowStructuralParity"), False),
+    )
+    if not parity:
+        return False
+
+    return True
+
+
 def collect_runtime_snapshot(
     workspace: pathlib.Path,
     *,
     guard_min_overlap: float,
     guard_max_drift: float,
     guard_max_missing_critical: int,
-    limit: int = 400,
+    limit: int = 120,
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
     rows = load_run_rows(workspace, limit=limit)
     sample = len(rows)
     non_forced_fallback = 0
     forced_fallback = 0
+    benign_continuity_fallback = 0
+    benign_structural_fallback = 0
     gate_breach_rows = 0
     mismatch_rows = 0
     continuity_breach = 0
     structural_breach = 0
 
     for row in rows:
-        actions = row.get("actions") or {}
-        recall = row.get("recall") or {}
+        actions = row.get("actions") if isinstance(row.get("actions"), dict) else {}
+        recall = row.get("recall") if isinstance(row.get("recall"), dict) else {}
 
-        continuity_mode = str(actions.get("continuityReadMode") or "")
-        continuity_reason = str(actions.get("continuityReadFallbackReason") or "")
-        structural_mode = str(recall.get("structuralReadMode") or "")
-        structural_reason = str(recall.get("structuralReadFallbackReason") or "")
+        continuity_mode = str(actions.get("continuityReadMode") or "").strip().lower()
+        continuity_reason = str(actions.get("continuityReadFallbackReason") or "").strip()
+        structural_mode = str(recall.get("structuralReadMode") or actions.get("structuralReadMode") or "").strip().lower()
+        structural_reason = str(recall.get("structuralReadFallbackReason") or actions.get("structuralReadFallbackReason") or "").strip()
 
         row_gate_breach = False
+        continuity_benign_fallback = False
+        structural_benign_fallback = False
 
         if continuity_mode == "json_fallback":
             if continuity_reason == "forced_drill":
                 forced_fallback += 1
+            elif is_benign_continuity_fallback(actions, continuity_reason):
+                continuity_benign_fallback = True
+                benign_continuity_fallback += 1
             else:
                 non_forced_fallback += 1
                 row_gate_breach = True
@@ -1034,6 +1088,9 @@ def collect_runtime_snapshot(
         if structural_mode == "json_fallback":
             if structural_reason == "forced_drill":
                 forced_fallback += 1
+            elif is_benign_structural_fallback(actions, recall, structural_reason):
+                structural_benign_fallback = True
+                benign_structural_fallback += 1
             else:
                 non_forced_fallback += 1
                 row_gate_breach = True
@@ -1043,7 +1100,7 @@ def collect_runtime_snapshot(
             or safe_int(actions.get("continuitySqliteShadowJsonLineCount"), 0) > 0
             or safe_int(actions.get("continuitySqliteShadowSqliteLineCount"), 0) > 0
         )
-        if continuity_comparable:
+        if continuity_comparable and not continuity_benign_fallback:
             if (
                 "continuitySqliteShadowOverlap" in actions
                 and safe_float(actions.get("continuitySqliteShadowOverlap"), 1.0) < guard_min_overlap
@@ -1067,7 +1124,7 @@ def collect_runtime_snapshot(
             or safe_int(recall.get("structuralSqliteShadowJsonCount"), 0) > 0
             or safe_int(recall.get("structuralSqliteShadowSqliteCount"), 0) > 0
         )
-        if structural_comparable:
+        if structural_comparable and not structural_benign_fallback:
             if (
                 "structuralSqliteShadowOverlap" in recall
                 and safe_float(recall.get("structuralSqliteShadowOverlap"), 1.0) < guard_min_overlap
@@ -1098,6 +1155,9 @@ def collect_runtime_snapshot(
         "sampleSize": sample,
         "nonForcedFallbackCount": non_forced_fallback,
         "forcedFallbackCount": forced_fallback,
+        "benignFallbackCount": benign_continuity_fallback + benign_structural_fallback,
+        "benignContinuityFallbackCount": benign_continuity_fallback,
+        "benignStructuralFallbackCount": benign_structural_fallback,
         "fallbackRate": round(fallback_rate, 4),
         "gateBreachRows": gate_breach_rows,
         "continuityGateBreachCount": continuity_breach,
@@ -3312,7 +3372,9 @@ def plan_internal_voice_tick(
 
     d3_micro_action = {
         "enabled": d3_enabled,
+        "requested": d3_executed,
         "executed": d3_executed,
+        "applied": None,
         "actionId": d3_action_id if d3_executed else "",
         "reason": d3_reason,
         "confidence": round(confidence, 3),
@@ -3353,7 +3415,7 @@ def plan_internal_voice_tick(
     if headvoice_reason:
         summary += f"({headvoice_reason})"
     if d3_executed:
-        summary += "; d3=integrity_refresh_once"
+        summary += "; d3=request_integrity_refresh_once"
 
     evidence = runtime_evidence + soak_evidence + integrity_evidence
     for ref_path in list(headvoice_tick.get("evidencePaths") or []):
@@ -4359,6 +4421,29 @@ def run_tick_once(
         extra_plan_writes += update_writes
         extra_watcher_adds += update_watcher_adds
         budget_skip_reasons.extend(update_skips)
+
+        d3_state_raw = result_payload.get("d3MicroAction")
+        if isinstance(d3_state_raw, dict) and safe_bool(d3_state_raw.get("requested"), False):
+            d3_state = dict(d3_state_raw)
+            skipped_budget = "plan_write_budget_exceeded" in update_skips
+            verify_skip = next(
+                (
+                    str(item)
+                    for item in update_skips
+                    if str(item).startswith("plan_update_verifier_denied")
+                ),
+                "",
+            )
+            if skipped_budget or verify_skip:
+                d3_state["executed"] = False
+                d3_state["applied"] = False
+                d3_state["reason"] = "plan_write_budget_exceeded" if skipped_budget else verify_skip
+            elif update_writes >= len(plan_updates):
+                d3_state["applied"] = True
+            else:
+                d3_state["applied"] = False
+                d3_state["reason"] = "plan_update_partial_apply"
+            result_payload["d3MicroAction"] = d3_state
 
         extra_plan_writes += ensure_alive_plan(cur, finished_iso)
 
