@@ -52,6 +52,7 @@ Current sequencing rule: final-frontier rollout is complete, so body hardening i
 - Evidence-carrying updates only (no evidence, no mutation).
 - Mutation queue writes pass a proof verifier gate (rollback handle required, linked evidence refs, hashed evidence present, proof payload persisted with request).
 - Plan-update self-mod writes pass a verifier envelope (allowlisted plan IDs + bounded recurrence/status/priority + soak lock protection while paused).
+- **Always-checkpoint contract (hard)**: for any brain-body access, future-plan create/update, or scheduler mutation, run preflight checkpoint -> single bounded action -> explicit PASS/FAIL/BLOCKED verdict before continuation.
 - Always-alive invariant is drill-verified across repeated empty-queue cycles (scheduler rehydrates `heartbeat_check` + `internal_voice_tick`).
 - Sensitive mutation classes require evidence IDs (threshold/guardrail changes, rollout-stage defaults, capability enable or non-shadow adoption intent).
 - Immutable constitution floors remain enforced.
