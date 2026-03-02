@@ -51,3 +51,108 @@ Validation pack recorded PASS in closeout evidence:
 ## Operator Note
 
 Promotion is complete on `me-anna` and ready for normal downstream merge/release workflow.
+
+## Ops Addendum (2026-03-02)
+
+### A) Integrity verification checklist (executed)
+
+Executed in clean me-anna worktree:
+
+```powershell
+git fetch origin --prune
+git switch me-anna
+git reset --hard origin/me-anna
+git rev-parse --short HEAD
+git log --oneline -n 10
+git show --name-only --oneline 84595ca
+```
+
+Observed:
+- `HEAD=84595ca`
+- release note file exists: `docs/INNER_MONOLOGUE_DFN_PROMOTION_2026-03-02.md`
+- promoted DFN commits present in order: `5bab829`, `2cf4c30`, `d4fcdff`, `9afe8b7`
+
+### B) Convergence decision gate (executed)
+
+Comparison commands run:
+
+```powershell
+git log --left-right --cherry-pick --oneline origin/me-anna...origin/inner-monologue-DFN
+git range-diff origin/me-anna...origin/inner-monologue-DFN
+```
+
+Result snapshot:
+- `origin/me-anna` is ahead with promoted/closeout history.
+- `origin/inner-monologue-DFN` currently exposes one remaining unique commit (`c2c98b8` experiment snapshot).
+
+Operator rule:
+- treat strict full convergence as optional and evidence-driven.
+- port only runtime/safety/observability deltas that are still unsuperseded.
+
+### C) Toggle / control matrix
+
+| Control | Default | Emergency action | Notes |
+|---|---:|---|---|
+| D2 compare cron (`eb17d2bf-...`) | disabled | enable only for bounded window | paused after `24/24` completion |
+| D2 mutation authority | advisory_only | n/a | must remain non-mutating |
+| D3 micro-action gate | enabled (guarded) | disable via plan payload if needed | execution still budget/verifier bounded |
+| D3 action class | integrity refresh once | n/a | no risky mutation class enabled |
+| D4 adaptive cadence | enabled | force monitor/stabilize only if needed | bounded by existing safety floors |
+
+### D) Rollback recipe
+
+If DFN promotion needs rollback:
+
+1. Identify rollback target commit on `me-anna` (usually pre-`9afe8b7`).
+2. Revert promoted commit stack in reverse order:
+   - `84595ca`, `5bab829`, `2cf4c30`, `d4fcdff`, `9afe8b7`
+3. Re-seed scheduler defaults if needed:
+   - `python brain/tools/body_v1_seed_plans.py --workspace "C:\OpenClaw Brain FastLane\workspace"`
+4. Re-run validation floor:
+   - continuity gate, sqlite integrity, hardening report.
+5. Record rollback evidence note in `brain/scratch/openclaw/autonomy/`.
+
+### E) Monitoring signals + sharp edges
+
+Primary watch signals:
+- `nonForcedFallbackCount` (tail 120 window; target low / zero)
+- `rollbackCount` (should remain zero in DFN advisory path)
+- `d3MicroAction.requested/executed/applied` coherence
+- cadence drift breach frequency
+
+Known sharp edges:
+- budget saturation can suppress requested D3 actions (`plan_write_budget_exceeded`) without code defects.
+- benign parity fallback bursts can look noisy unless normalized counters are used.
+
+Operational abort rule:
+- if fresh non-forced fallback appears during dilution windows, stop dilution and switch to remediation mode (fail-closed).
+
+### F) Boundary contract (Brain -> Body)
+
+Enforced architecture posture:
+- Brain proposes (`intent`, ranked actions, scores).
+- DFN gate adjudicates (`allow/deny/confirm`, reason codes, evidence linkage).
+- Body executes only approved action set.
+- Reconciliation writes applied/non-applied status back to evidence/state.
+
+This prevents proposal logic from bypassing execution safety controls.
+
+### G) Minimal validation matrix
+
+For each release-cycle verification, run at least:
+
+1. benign negative-event scenario (no spurious escalation)
+2. blocked micro-action scenario (no execute without guard pass)
+3. allowed low-risk micro-action scenario (single apply + coherent state)
+4. fallback normalization scenario (stable counter shape)
+5. apply reconciliation scenario (`requested/executed/applied` consistent)
+
+Baseline command floor:
+
+```powershell
+python brain/tools/continuity_stage_gate_report.py --workspace "C:\OpenClaw Brain FastLane\workspace" --stage active --min-runs 40 --nonforced-fallback-window-runs 120 --max-nonforced-fallback 2
+python brain/tools/sqlite_integrity_check.py --workspace "C:\OpenClaw Brain FastLane\workspace" --include-counts
+python brain/tools/body_v1_hardening_report.py --workspace "C:\OpenClaw Brain FastLane\workspace"
+python brain/tools/policy_tuner_eval_suite.py --workspace "C:\OpenClaw Brain FastLane\workspace" --tail-modern 8 --min-runs 8
+python brain/tools/phase9_promotion_readiness.py --workspace "C:\OpenClaw Brain FastLane\workspace" --tail-modern 8 --min-modern-runs 8
+```
