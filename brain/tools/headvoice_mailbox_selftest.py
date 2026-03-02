@@ -66,6 +66,7 @@ def run_tick(
     cooldown_minutes: int,
     default_roundtrip_budget: int = 2,
     token_budget_max: int = 6,
+    main_prompt_loader_path: str = "",
 ) -> dict[str, Any]:
     context = {
         "profile": "monitor",
@@ -98,6 +99,8 @@ def run_tick(
         "--context-json",
         json.dumps(context, ensure_ascii=True),
     ]
+    if str(main_prompt_loader_path or "").strip():
+        cmd.extend(["--main-prompt-loader-path", str(main_prompt_loader_path)])
 
     proc = subprocess.run(
         cmd,
@@ -286,6 +289,37 @@ def main() -> int:
         ok = ok and "valid debate token" not in recommendation.lower()
         detail += f"; remaining={remaining}; recommendation={recommendation}"
         results.append(TestResult("token_allows_and_decrements", ok, detail))
+
+        # 6) optional automatic main-consumption hook writes loader snapshot once and dedupes
+        loader_path = workspace / "brain" / "_state" / "body" / "headvoice" / "main_prompt_loader_test.md"
+        consumed_path = workspace / "brain" / "_state" / "body" / "headvoice" / "consumed.json"
+        payload = run_tick(
+            script,
+            workspace,
+            state_root,
+            idle_minutes=0,
+            cooldown_minutes=0,
+            main_prompt_loader_path=str(loader_path),
+        )
+        auto = payload.get("autoMainConsumption") if isinstance(payload.get("autoMainConsumption"), dict) else {}
+        consumed_state = read_json(consumed_path)
+        consumed_id = str(consumed_state.get("last_consumed_id") or "")
+        ok = str(auto.get("status") or "") == "consumed" and loader_path.exists() and bool(consumed_id)
+        detail = f"status={auto.get('status')} consumedId={auto.get('consumedId')} path={loader_path}"
+        results.append(TestResult("auto_main_consumption_first_write", ok, detail))
+
+        payload = run_tick(
+            script,
+            workspace,
+            state_root,
+            idle_minutes=0,
+            cooldown_minutes=0,
+            main_prompt_loader_path=str(loader_path),
+        )
+        auto = payload.get("autoMainConsumption") if isinstance(payload.get("autoMainConsumption"), dict) else {}
+        ok = str(auto.get("status") or "") == "noop" and str(auto.get("reason") or "") == "already_consumed"
+        detail = f"status={auto.get('status')} reason={auto.get('reason')} consumedId={auto.get('consumedId')}"
+        results.append(TestResult("auto_main_consumption_dedupe", ok, detail))
 
     passed = sum(1 for item in results if item.ok)
     total = len(results)

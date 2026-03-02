@@ -25,6 +25,7 @@ This gives persistent inner-monologue style exploration without granting autonom
 - It emits unsolicited packets only when user-idle threshold is met and cooldown allows.
 - It replies immediately to pending `headvoice_query_v1` inbox entries.
 - It suppresses noisy auto-memory/system preview lines from packet user-context anchoring.
+- Optional auto-consumption hook: when `headvoiceMainPromptLoaderPath` is explicitly configured, tick writes a prompt-loader snapshot and updates `consumed.json` with the last consumed artifact id.
 - Failures degrade parent plan status to WARN (adds `headvoice_tick_failed` signal).
 
 Rate-limit autopause behavior:
@@ -38,6 +39,7 @@ Under `brain/_state/body/headvoice/`:
 - `outbox.jsonl` — headvoice -> main packets/replies
 - `latest.json` — latest emitted packet/reply
 - `meta.json` — cooldown, dedupe hash, answered query ids
+- `consumed.json` — last artifact id consumed by optional prompt-loader hook
 - `debate_token.json` — optional extension token for deeper roundtrips
 - `runlog.jsonl` — execution ledger for each tick
 - `context-latest.json` — telemetry context written by scheduler
@@ -119,6 +121,7 @@ Plan payload knobs (`internal_voice_tick`):
 - `headvoiceTokenBudgetMax` (default `6`)
 - `headvoiceTimeoutSeconds` (default `25`)
 - `headvoiceStateRoot` (optional; test override for synthetic session-state roots)
+- `headvoiceMainPromptLoaderPath` (optional; explicit file path for automatic main-consumption snapshot writeback)
 - `profile` (default `fastlane`)
 
 Tokenized extension:
@@ -128,9 +131,10 @@ Tokenized extension:
 ## Main Contract Workflow
 
 1. Main reads `brain/_state/body/headvoice/main_contract_latest.md` (or `.json`) each cycle.
-2. Main decides: `accept` / `reject` / `defer`.
-3. If further debate is needed, main appends one bounded query via `headvoice_query_append.py`.
-4. Next `internal_voice_tick` answers in outbox/latest, while authority remains with main.
+2. Optional: if `headvoiceMainPromptLoaderPath` is configured, consume the auto-written loader snapshot once per new headvoice artifact (`consumed.json` dedupe guard).
+3. Main decides: `accept` / `reject` / `defer`.
+4. If further debate is needed, main appends one bounded query via `headvoice_query_append.py`.
+5. Next `internal_voice_tick` answers in outbox/latest, while authority remains with main.
 
 ## Verification Commands
 
@@ -171,3 +175,4 @@ Expected evidence:
 - `headvoice.context-latest.json` updated
 - `run.summary` includes `headvoice=<mode>`
 - `run.result.headvoice` block present with paths and reason
+- when `headvoiceMainPromptLoaderPath` is configured: `run.result.headvoice.autoMainConsumption` populated and `consumed.json` updated

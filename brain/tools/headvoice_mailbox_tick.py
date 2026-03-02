@@ -128,6 +128,120 @@ def ensure_file(path: Path) -> None:
     path.write_text("", encoding="utf-8")
 
 
+def resolve_optional_path(workspace: Path, raw_path: str) -> Path | None:
+    cleaned = str(raw_path or "").strip()
+    if not cleaned:
+        return None
+    path = Path(cleaned).expanduser()
+    if not path.is_absolute():
+        path = workspace / path
+    try:
+        return path.resolve()
+    except Exception:
+        return path
+
+
+def normalize_consumed_state(raw: dict[str, Any] | None = None) -> dict[str, Any]:
+    state = dict(raw or {})
+    state["kind"] = "headvoice_consumed_v1"
+    state["last_consumed_id"] = str(state.get("last_consumed_id") or "")
+    return state
+
+
+def write_main_prompt_loader_snapshot(
+    loader_path: Path,
+    *,
+    latest_payload: dict[str, Any],
+    run_mode: str,
+    run_reason: str,
+    contract_json_path: Path,
+    contract_md_path: Path,
+) -> None:
+    generated_at = to_iso(now_utc())
+    latest_kind = str(latest_payload.get("kind") or "")
+    latest_id = str(latest_payload.get("id") or "")
+    latest_topic = str(latest_payload.get("topic") or "")
+    latest_question = str(latest_payload.get("question_for_main") or "")
+    latest_recommendation = str(latest_payload.get("recommendation") or "")
+    latest_created = str(latest_payload.get("created_at") or "")
+
+    proposals_raw = latest_payload.get("proposals")
+    proposals = proposals_raw if isinstance(proposals_raw, list) else []
+    proposal_titles = [
+        str(item.get("title") or "")
+        for item in proposals
+        if isinstance(item, dict) and str(item.get("title") or "").strip()
+    ]
+
+    payload = {
+        "kind": "headvoice_main_prompt_loader_payload_v1",
+        "generated_at": generated_at,
+        "run": {
+            "mode": run_mode,
+            "reason": run_reason,
+        },
+        "latest": {
+            "kind": latest_kind,
+            "id": latest_id,
+            "created_at": latest_created,
+            "topic": latest_topic,
+            "question_for_main": latest_question,
+            "recommendation": latest_recommendation,
+            "proposal_titles": proposal_titles,
+        },
+        "contract": {
+            "json_path": str(contract_json_path),
+            "md_path": str(contract_md_path),
+        },
+        "decision_contract": [
+            "Main remains authoritative: accept / reject / defer.",
+            "Use one bounded headvoice_query_v1 append only when deeper challenge is needed.",
+        ],
+    }
+
+    loader_path.parent.mkdir(parents=True, exist_ok=True)
+    if loader_path.suffix.lower() == ".json":
+        write_json(loader_path, payload)
+        return
+
+    lines = [
+        "# Headvoice Auto-Main Consumption Snapshot",
+        "",
+        f"Generated: {generated_at}",
+        f"Run mode: {run_mode}",
+        f"Run reason: {run_reason}",
+        "",
+        "## Latest headvoice artifact",
+        f"- kind: `{latest_kind}`",
+        f"- id: `{latest_id}`",
+    ]
+    if latest_created:
+        lines.append(f"- created_at: `{latest_created}`")
+    if latest_topic:
+        lines.append(f"- topic: `{latest_topic}`")
+    if proposal_titles:
+        lines.append("- proposals:")
+        for title in proposal_titles[:8]:
+            lines.append(f"  - {title}")
+    if latest_question:
+        lines.extend(["", "## Question for main", latest_question])
+    if latest_recommendation:
+        lines.extend(["", "## Recommendation", latest_recommendation])
+
+    lines.extend(
+        [
+            "",
+            "## Contract handoff",
+            f"- JSON: `{contract_json_path}`",
+            f"- Markdown: `{contract_md_path}`",
+            "- Main remains final arbiter: accept / reject / defer.",
+            "- For deeper challenge, append one bounded `headvoice_query_v1`.",
+        ]
+    )
+
+    loader_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+
+
 def write_main_contract_snapshot(
     headvoice_dir: Path,
     *,
@@ -581,6 +695,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--token-budget-max", type=int, default=6)
     parser.add_argument("--context-path", default="")
     parser.add_argument("--context-json", default="")
+    parser.add_argument("--main-prompt-loader-path", default="")
     parser.add_argument("--source", default="body_v1.internal_voice_tick")
     return parser.parse_args()
 
@@ -742,8 +857,54 @@ def main() -> int:
         workspace=workspace,
     )
 
-    if not consumed_path.exists():
-        write_json(consumed_path, {"kind": "headvoice_consumed_v1", "last_consumed_id": ""})
+    consumed_state = normalize_consumed_state(load_json(consumed_path, default={}))
+    auto_main_consumption: dict[str, Any] = {
+        "enabled": False,
+        "path": "",
+        "status": "disabled",
+        "reason": "not_configured",
+        "consumedId": "",
+    }
+
+    loader_path = resolve_optional_path(workspace, str(args.main_prompt_loader_path or ""))
+    if loader_path is not None:
+        auto_main_consumption["enabled"] = True
+        auto_main_consumption["path"] = str(loader_path)
+        latest_id = str((latest_for_contract or {}).get("id") or "")
+        already_consumed = latest_id and latest_id == str(consumed_state.get("last_consumed_id") or "")
+        if not latest_id:
+            auto_main_consumption["status"] = "noop"
+            auto_main_consumption["reason"] = "no_latest_id"
+        elif already_consumed:
+            auto_main_consumption["status"] = "noop"
+            auto_main_consumption["reason"] = "already_consumed"
+            auto_main_consumption["consumedId"] = latest_id
+        else:
+            try:
+                write_main_prompt_loader_snapshot(
+                    loader_path,
+                    latest_payload=latest_for_contract,
+                    run_mode=mode,
+                    run_reason=reason,
+                    contract_json_path=contract_json_path,
+                    contract_md_path=contract_md_path,
+                )
+                consumed_state["last_consumed_id"] = latest_id
+                consumed_state["last_consumed_at"] = now_iso
+                consumed_state["last_loader_path"] = str(loader_path)
+                consumed_state["last_loader_status"] = "consumed"
+                auto_main_consumption["status"] = "consumed"
+                auto_main_consumption["reason"] = "new_packet_consumed"
+                auto_main_consumption["consumedId"] = latest_id
+            except Exception as exc:
+                consumed_state["last_loader_path"] = str(loader_path)
+                consumed_state["last_loader_status"] = "failed"
+                auto_main_consumption["status"] = "fail"
+                auto_main_consumption["reason"] = f"loader_write_failed:{exc}"
+                auto_main_consumption["consumedId"] = latest_id
+
+    write_json(consumed_path, consumed_state)
+    result_status = "FAIL" if str(auto_main_consumption.get("status") or "").lower() == "fail" else "PASS"
 
     runlog_row = {
         "at": now_iso,
@@ -757,11 +918,14 @@ def main() -> int:
         "sessionId": session_id,
         "mainContractJsonPath": str(contract_json_path),
         "mainContractMdPath": str(contract_md_path),
+        "mainPromptLoaderPath": str(auto_main_consumption.get("path") or ""),
+        "autoMainConsumption": auto_main_consumption,
+        "status": result_status,
     }
     append_jsonl(runlog_path, runlog_row)
 
     result = {
-        "status": "PASS",
+        "status": result_status,
         "mode": mode,
         "reason": reason,
         "idleMinutes": idle_minutes,
@@ -772,10 +936,12 @@ def main() -> int:
         "outboxPath": str(outbox_path),
         "latestPath": str(latest_path),
         "metaPath": str(meta_path),
+        "consumedPath": str(consumed_path),
         "runlogPath": str(runlog_path),
         "lastUserActivityPath": str(last_user_activity_path),
         "mainContractJsonPath": str(contract_json_path),
         "mainContractMdPath": str(contract_md_path),
+        "autoMainConsumption": auto_main_consumption,
     }
 
     print(json.dumps(result, ensure_ascii=True))

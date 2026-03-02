@@ -145,6 +145,7 @@ DEFAULT_PLAN_DEFS = (
             "headvoiceRoundtripBudget": 2,
             "headvoiceTokenBudgetMax": 6,
             "headvoiceTimeoutSeconds": 25,
+            "headvoiceMainPromptLoaderPath": "",
             "profile": "fastlane",
         },
         "status": "active",
@@ -2818,6 +2819,7 @@ def run_headvoice_mailbox_tick(
     timeout_seconds = max(5, safe_int(payload.get("headvoiceTimeoutSeconds"), 25))
     profile_name = str(payload.get("profile") or "fastlane")
     state_root_override = str(payload.get("headvoiceStateRoot") or "").strip()
+    main_prompt_loader_path = str(payload.get("headvoiceMainPromptLoaderPath") or "").strip()
 
     headvoice_state_dir = workspace / "brain" / "_state" / "body" / "headvoice"
     context_path = headvoice_state_dir / "context-latest.json"
@@ -2857,6 +2859,10 @@ def run_headvoice_mailbox_tick(
         str(token_budget_max),
         "--context-path",
         str(context_path),
+    ])
+    if main_prompt_loader_path:
+        cmd.extend(["--main-prompt-loader-path", main_prompt_loader_path])
+    cmd.extend([
         "--source",
         "body_v1.internal_voice_tick",
     ])
@@ -2923,16 +2929,20 @@ def run_headvoice_mailbox_tick(
             "evidencePaths": [str(context_path)],
         }
 
+    auto_main_consumption = parsed.get("autoMainConsumption") if isinstance(parsed.get("autoMainConsumption"), dict) else {}
+
     evidence_paths = dedupe_strings(
         [
             str(context_path),
             str(parsed.get("outboxPath") or ""),
             str(parsed.get("latestPath") or ""),
             str(parsed.get("metaPath") or ""),
+            str(parsed.get("consumedPath") or ""),
             str(parsed.get("runlogPath") or ""),
             str(parsed.get("lastUserActivityPath") or ""),
             str(parsed.get("mainContractJsonPath") or ""),
             str(parsed.get("mainContractMdPath") or ""),
+            str(auto_main_consumption.get("path") or ""),
         ]
     )
 
