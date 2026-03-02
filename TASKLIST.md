@@ -174,8 +174,8 @@
 - [x] M1 polish: integrate automatic main-consumption hook when interactive prompt loader path is explicitly selected (`headvoiceMainPromptLoaderPath`, `brain/tools/headvoice_mailbox_tick.py`, `brain/scratch/openclaw/autonomy/headvoice-m1-polish-and-gateway-remediation-2026-03-02.md`).
 - [x] D2 follow-up: compare advisory proposal quality vs baseline over bounded window (closed at 92 samples; cron `eb17d2bf-290d-4ddb-8e31-a5a39726e419` paused; evidence `brain/scratch/openclaw/autonomy/cognitive-d2-compare-window-closeout-2026-03-02.md`).
 - [ ] D2 remediation: reduce advisory quality regression trend before any D3 promotion attempt (benign-vs-non-benign negative-event split + scoring retune landed 2026-03-02; fresh bounded compare window restarted, target 24 samples).
-- [ ] D3: allow one bounded low-risk micro-action per cycle under verifier/rollback envelope.
-- [ ] D4: enable adaptive cadence + long-horizon open-loop closure tracking.
+- [ ] D3: allow one bounded low-risk micro-action per cycle under verifier/rollback envelope (integrity-refresh micro-action gate implemented in `internal_voice_tick`; awaiting live high-confidence execution evidence + rollback proof).
+- [ ] D4: enable adaptive cadence + long-horizon open-loop closure tracking (bounded adaptive cadence + drift telemetry active; remaining closeout is long-horizon stability/closure evidence).
 - [ ] Keep continuity/hardening/integrity pack PASS across rollout windows.
 
 ## Gated Online Skill Learning A->Z (Active)

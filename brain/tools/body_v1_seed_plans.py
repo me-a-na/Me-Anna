@@ -74,6 +74,9 @@ DEFAULT_PLANS = (
             "headvoiceTokenBudgetMax": 6,
             "headvoiceTimeoutSeconds": 25,
             "profile": "fastlane",
+            "d3MicroActionEnabled": True,
+            "d3MicroActionMinConfidence": 0.92,
+            "d3MicroActionIntegrityStaleMinutes": 360,
         },
     },
     {
