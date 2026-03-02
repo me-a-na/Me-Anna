@@ -6,7 +6,7 @@ status: active
 scope: project
 tags: [openclaw, autonomy, headvoice, dreamer, distinct-context]
 created_at: 2026-03-03T00:45:00Z
-updated_at: 2026-03-03T00:45:00Z
+updated_at: 2026-03-02T23:20:45Z
 confidence: 0.84
 sources: [code, cron, runtime]
 ---
@@ -68,3 +68,24 @@ Cron wiring check:
 
 - Authority remains with main (`accept/reject/defer`).
 - Dreamer writes are constrained to `brain/_state/body/headvoice/**` and `brain/_state/body/last_user_activity.json`.
+
+## Post-restart controller verification (2026-03-03)
+
+Gateway restart recovery was followed by explicit dreamer-controller verification.
+
+Verification evidence:
+
+- `cron status` now responds (`enabled=true`, `jobs=9`).
+- `cron list` includes job `8240c226-f8da-4160-a189-9614fd22e786` enabled with persisted state (`lastRunAtMs=1772493595748`, `lastStatus=ok`, `nextRunAtMs=1772493838612`).
+- `cron run --jobId 8240c226-f8da-4160-a189-9614fd22e786 --force` returned `{ok:true, ran:true}` and `cron runs` shows successive finished records (`status=ok`) including:
+  - `agent:main:cron:8240c226-f8da-4160-a189-9614fd22e786:run:2853ab34-9664-4cc9-aeed-526e279006a0`
+  - `agent:main:cron:8240c226-f8da-4160-a189-9614fd22e786:run:0041d4a1-9bb5-46ed-902b-d26d2ee7581b`
+- Latest forced/scheduled run (`...:run:0041d4a1-9bb5-46ed-902b-d26d2ee7581b`) executed `headvoice_dreamer_tick.py` and returned `NO_REPLY` on `mode=noop` as designed.
+- Run ledger file present: `C:\Users\Ceausexu\.openclaw-fastlane\cron\runs\8240c226-f8da-4160-a189-9614fd22e786.jsonl`.
+- Dreamer path executed end-to-end and emitted `DREAMER_FINALIZED`; `dreamer_runlog.jsonl` and `outbox.jsonl` appended reply artifacts for query `hq_500973dd3d`.
+
+Observed nuance:
+
+- If manual verification sends are issued while scheduled controller sends are active, duplicate finalization for the same pending query can occur (idempotency hardening candidate). During normal operation, avoid parallel manual sends.
+
+Conclusion: post-restart dreamer distinct-context controller path is live and scheduler-driven dispatch is functioning.
