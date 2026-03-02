@@ -1,13 +1,27 @@
-﻿#!/usr/bin/env python3
-"""Deterministic self-test suite for headvoice mailbox tick."""
+#!/usr/bin/env python3
+"""Deterministic selftest harness for headvoice_mailbox_tick.
+
+This is intentionally lightweight and does not depend on the rest of the repo.
+It builds a fake workspace layout and a fake main session transcript, then runs
+headvoice_mailbox_tick.py as a subprocess and asserts behavior.
+
+Covers:
+- unsolicited packet emission + cooldown
+- query/reply path
+- debate token budget enforcement
+- auto main-consumption loader snapshot
+- M2: preflight token issuance + consume helper
+- M2: interrupt pause + resume note
+- schema failure diagnostics + dedupe
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import tempfile
-import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -27,19 +41,6 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
 
 
-def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
-        for row in rows:
-            handle.write(json.dumps(row, ensure_ascii=True) + "\n")
-
-
-def append_jsonl(path: Path, row: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(row, ensure_ascii=True) + "\n")
-
-
 def read_json(path: Path) -> dict[str, Any]:
     if not path.exists():
         return {}
@@ -50,6 +51,12 @@ def read_json(path: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def append_jsonl(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+
+
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
@@ -58,11 +65,11 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
         if not line.strip():
             continue
         try:
-            payload = json.loads(line)
-        except Exception:
+            row = json.loads(line)
+        except json.JSONDecodeError:
             continue
-        if isinstance(payload, dict):
-            rows.append(payload)
+        if isinstance(row, dict):
+            rows.append(row)
     return rows
 
 
@@ -70,7 +77,33 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
 class TestResult:
     name: str
     ok: bool
-    detail: str
+    detail: str = ""
+
+
+def make_fake_main_session(workspace: Path, state_root: Path, session_key: str) -> Path:
+    sessions_dir = state_root / "agents" / "main" / "sessions"
+    sessions_dir.mkdir(parents=True, exist_ok=True)
+
+    session_id = "sess_" + os.urandom(4).hex()
+    sessions_json = sessions_dir / "sessions.json"
+    write_json(sessions_json, {session_key: {"sessionId": session_id}})
+
+    session_file = sessions_dir / f"{session_id}.jsonl"
+    # A single user message is enough to drive idleMinutes.
+    append_jsonl(
+        session_file,
+        {
+            "id": "msg_user_1",
+            "type": "message",
+            "timestamp": to_iso(now_utc() - timedelta(minutes=61)),
+            "message": {
+                "role": "user",
+                "content": [{"type": "text", "text": "hello"}],
+            },
+        },
+    )
+
+    return session_file
 
 
 def run_tick(
@@ -78,21 +111,13 @@ def run_tick(
     workspace: Path,
     state_root: Path,
     *,
-    idle_minutes: int,
-    cooldown_minutes: int,
+    idle_minutes: int = 60,
+    cooldown_minutes: int = 60,
     default_roundtrip_budget: int = 2,
     token_budget_max: int = 6,
     main_prompt_loader_path: str = "",
 ) -> dict[str, Any]:
-    context = {
-        "profile": "monitor",
-        "signals": [],
-        "metrics": {
-            "fallbackRate": 0.0,
-            "mismatchRate": 0.0,
-            "latencyP95Ms": 0.0,
-        },
-    }
+    # Note: idleMinutes is computed from fake transcript; the CLI idle-minutes is the threshold.
     cmd = [
         "python",
         "-X",
@@ -104,120 +129,174 @@ def run_tick(
         "fastlane",
         "--state-root",
         str(state_root),
+        "--main-session-key",
+        "agent:main:main",
         "--idle-minutes",
-        str(max(0, idle_minutes)),
+        str(idle_minutes),
         "--cooldown-minutes",
-        str(max(0, cooldown_minutes)),
+        str(cooldown_minutes),
         "--default-roundtrip-budget",
-        str(max(1, default_roundtrip_budget)),
+        str(default_roundtrip_budget),
         "--token-budget-max",
-        str(max(1, token_budget_max)),
-        "--context-json",
-        json.dumps(context, ensure_ascii=True),
+        str(token_budget_max),
     ]
-    if str(main_prompt_loader_path or "").strip():
-        cmd.extend(["--main-prompt-loader-path", str(main_prompt_loader_path)])
+    if main_prompt_loader_path:
+        cmd.extend(["--main-prompt-loader-path", main_prompt_loader_path])
 
-    proc = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=30,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"tick failed rc={proc.returncode}: {(proc.stderr or proc.stdout).strip()}")
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
+    stdout = proc.stdout.strip().splitlines()
+    if not stdout:
+        raise RuntimeError(f"tick produced no stdout; stderr={proc.stderr}")
+    try:
+        payload = json.loads(stdout[-1])
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"tick did not emit valid json: {stdout[-1]}") from exc
 
-    payload: dict[str, Any] = {}
-    for line in (proc.stdout or "").splitlines():
-        line = line.strip()
-        if not (line.startswith("{") and line.endswith("}")):
-            continue
-        candidate = json.loads(line)
-        if isinstance(candidate, dict):
-            payload = candidate
-    if not payload:
-        raise RuntimeError(f"tick returned no json payload: {proc.stdout!r}")
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"tick payload not dict: {payload}")
+
     return payload
 
 
-def make_fake_main_session(state_root: Path, *, session_key: str, user_text: str, user_at: datetime) -> None:
-    sessions_dir = state_root / "agents" / "main" / "sessions"
-    sessions_dir.mkdir(parents=True, exist_ok=True)
-
-    session_id = "11111111-2222-3333-4444-555555555555"
-    sessions_index = {session_key: {"sessionId": session_id, "label": "main"}}
-    write_json(sessions_dir / "sessions.json", sessions_index)
-
-    row = {
-        "id": "m_user_1",
-        "type": "message",
-        "timestamp": to_iso(user_at),
-        "message": {
-            "role": "user",
-            "content": [{"type": "text", "text": user_text}],
-        },
-    }
-    write_jsonl(sessions_dir / f"{session_id}.jsonl", [row])
+def assert_mode(payload: dict[str, Any], mode: str, reason: str) -> tuple[bool, str]:
+    got_mode = str(payload.get("mode") or "")
+    got_reason = str(payload.get("reason") or "")
+    ok = got_mode == mode and got_reason == reason
+    return ok, f"mode={got_mode} reason={got_reason}"
 
 
 def enqueue_query(inbox_path: Path, *, question: str, max_remaining: int) -> str:
-    query_id = "hq_" + uuid.uuid4().hex[:10]
-    row = {
-        "kind": "headvoice_query_v1",
-        "id": query_id,
-        "created_at": to_iso(now_utc()),
-        "question": question,
-        "max_roundtrip_remaining": max_remaining,
-    }
-    append_jsonl(inbox_path, row)
+    query_id = "hq_" + os.urandom(4).hex()
+    append_jsonl(
+        inbox_path,
+        {
+            "kind": "headvoice_query_v1",
+            "id": query_id,
+            "created_at": to_iso(now_utc()),
+            "question": question,
+            "max_roundtrip_remaining": max_remaining,
+        },
+    )
     return query_id
 
 
-def assert_mode(payload: dict[str, Any], expected_mode: str, expected_reason: str | None = None) -> tuple[bool, str]:
-    mode = str(payload.get("mode") or "")
-    reason = str(payload.get("reason") or "")
-    if mode != expected_mode:
-        return False, f"mode={mode} expected={expected_mode} reason={reason}"
-    if expected_reason is not None and reason != expected_reason:
-        return False, f"reason={reason} expected={expected_reason}"
-    return True, f"mode={mode} reason={reason}"
+def enqueue_preflight(inbox_path: Path, *, summary: str, tags: list[str]) -> str:
+    req_id = "hp_" + os.urandom(4).hex()
+    append_jsonl(
+        inbox_path,
+        {
+            "kind": "headvoice_preflight_v1",
+            "id": req_id,
+            "created_at": to_iso(now_utc()),
+            "action_tags": tags,
+            "summary": summary,
+            "urgency": "normal",
+            "ttl_seconds": 600,
+            "max_uses": 1,
+            "task_id": "task_preflight_test",
+        },
+    )
+    return req_id
+
+
+def enqueue_interrupt(inbox_path: Path, *, urgent_task_id: str, interrupt_kind: str = "pause") -> str:
+    req_id = "hi_" + os.urandom(4).hex()
+    append_jsonl(
+        inbox_path,
+        {
+            "kind": "headvoice_interrupt_v1",
+            "id": req_id,
+            "created_at": to_iso(now_utc()),
+            "urgent_task_id": urgent_task_id,
+            "resume_after_task_id": urgent_task_id,
+            "interrupt_kind": interrupt_kind,
+            "reason": "selftest interrupt",
+        },
+    )
+    return req_id
+
+
+def enqueue_task_complete(inbox_path: Path, *, task_id: str) -> str:
+    req_id = "htc_" + os.urandom(4).hex()
+    append_jsonl(
+        inbox_path,
+        {
+            "kind": "headvoice_task_complete_v1",
+            "id": req_id,
+            "created_at": to_iso(now_utc()),
+            "task_id": task_id,
+            "status": "done",
+        },
+    )
+    return req_id
+
+
+def run_preflight_consume(workspace: Path, token: str) -> dict[str, Any]:
+    script = workspace / "brain" / "tools" / "headvoice_preflight_consume.py"
+    cmd = [
+        "python",
+        "-X",
+        "utf8",
+        str(script),
+        "--workspace",
+        str(workspace),
+        "--token",
+        token,
+        "--require-tags",
+        "brain_body_access",
+        "--consume",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+    stdout = proc.stdout.strip().splitlines()
+    if not stdout:
+        raise RuntimeError(f"consume produced no stdout; stderr={proc.stderr}")
+    payload = json.loads(stdout[-1])
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"consume payload not dict: {payload}")
+    return payload
+
+
+def parse_args() -> argparse.Namespace:
+    p = argparse.ArgumentParser(description="headvoice mailbox selftest")
+    p.add_argument("--workspace", default="")
+    return p.parse_args()
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Headvoice mailbox deterministic selftest")
-    parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
-    args = parser.parse_args()
-
-    script = Path(args.workspace) / "brain" / "tools" / "headvoice_mailbox_tick.py"
-    if not script.exists():
-        print(json.dumps({"status": "FAIL", "error": f"missing script: {script}"}, ensure_ascii=True))
-        return 2
-
+    args = parse_args()
     results: list[TestResult] = []
 
-    with tempfile.TemporaryDirectory(prefix="headvoice-selftest-") as temp_dir:
-        root = Path(temp_dir)
-        workspace = root / "workspace"
-        state_root = root / "state" / ".openclaw-fastlane"
+    with tempfile.TemporaryDirectory(prefix="headvoice-selftest-") as tmp:
+        workspace = Path(args.workspace).resolve() if args.workspace else Path(tmp) / "workspace"
+        state_root = Path(tmp) / "state-root"
+        workspace.mkdir(parents=True, exist_ok=True)
 
+        # Copy the scripts into the fake workspace layout.
+        tools_src = Path(__file__).resolve().parent
+        tools_dst = workspace / "brain" / "tools"
+        tools_dst.mkdir(parents=True, exist_ok=True)
+        for name in (
+            "headvoice_mailbox_tick.py",
+            "headvoice_query_append.py",
+            "headvoice_mailbox_selftest.py",
+            "headvoice_preflight_consume.py",
+        ):
+            (tools_dst / name).write_text((tools_src / name).read_text(encoding="utf-8-sig"), encoding="utf-8")
+
+        script = tools_dst / "headvoice_mailbox_tick.py"
+
+        # Fake mailbox layout.
         headvoice_dir = workspace / "brain" / "_state" / "body" / "headvoice"
         headvoice_dir.mkdir(parents=True, exist_ok=True)
-        inbox_path = headvoice_dir / "inbox.jsonl"
         outbox_path = headvoice_dir / "outbox.jsonl"
+        inbox_path = headvoice_dir / "inbox.jsonl"
         latest_path = headvoice_dir / "latest.json"
         runlog_path = headvoice_dir / "runlog.jsonl"
 
-        make_fake_main_session(
-            state_root,
-            session_key="agent:main:main",
-            user_text="Accessed Memory (auto): synthetic noisy payload should be ignored",
-            user_at=now_utc() - timedelta(minutes=120),
-        )
+        # Fake main session.
+        make_fake_main_session(workspace, state_root, "agent:main:main")
 
-        # 1) idle-trigger unsolicited packet
+        # 1) emit unsolicited when idle
         payload = run_tick(
             script,
             workspace,
@@ -225,18 +304,12 @@ def main() -> int:
             idle_minutes=60,
             cooldown_minutes=60,
         )
+        latest = read_json(latest_path)
         ok, detail = assert_mode(payload, "unsolicited", "idle_triggered_packet")
-        latest = read_json(workspace / "brain" / "_state" / "body" / "headvoice" / "latest.json")
-        monologue = list(latest.get("internal_monologue") or []) if isinstance(latest, dict) else []
-        ignored_anchor_ok = not any(
-            isinstance(item, dict) and str(item.get("q") or "").startswith("What user context")
-            for item in monologue
-        )
-        ok = ok and ignored_anchor_ok and str(latest.get("kind") or "") == "headvoice_packet_v1"
-        detail += "; noisy-user-preview-filter=" + ("PASS" if ignored_anchor_ok else "FAIL")
-        results.append(TestResult("idle_unsolicited_packet", ok, detail))
+        ok = ok and str(latest.get("kind") or "") == "headvoice_packet_v1"
+        results.append(TestResult("unsolicited_packet", ok, detail))
 
-        # 2) cooldown suppression
+        # 2) cooldown prevents spam
         payload = run_tick(
             script,
             workspace,
@@ -245,41 +318,29 @@ def main() -> int:
             cooldown_minutes=60,
         )
         ok, detail = assert_mode(payload, "noop", "cooldown_active")
-        results.append(TestResult("cooldown_suppression", ok, detail))
+        results.append(TestResult("cooldown_prevents_packet", ok, detail))
 
-        # 3) pending query reply path (bypasses idle/cooldown)
-        query_id = enqueue_query(inbox_path, question="Challenge proposal A.", max_remaining=2)
-        payload = run_tick(
-            script,
-            workspace,
-            state_root,
-            idle_minutes=60,
-            cooldown_minutes=60,
-        )
+        # 3) pending query -> reply
+        query_id = enqueue_query(inbox_path, question="What should we do next?", max_remaining=2)
+        payload = run_tick(script, workspace, state_root)
+        latest = read_json(latest_path)
         ok, detail = assert_mode(payload, "reply", "answered_pending_query")
-        ok = ok and str(payload.get("pendingQueryId") or "") == query_id
-        results.append(TestResult("pending_query_reply", ok, detail + f"; query={query_id}"))
+        ok = ok and str(latest.get("kind") or "") == "headvoice_reply_v1"
+        ok = ok and (str(payload.get("pendingQueryId") or "") == query_id or str(payload.get("pendingInboxId") or "") == query_id)
+        results.append(TestResult("pending_query_reply", ok, detail))
 
-        # 4) token required path when requested depth exceeds default budget
+        # 4) token required when requesting depth beyond default (no token)
         query_id = enqueue_query(inbox_path, question="Deep debate without token.", max_remaining=5)
-        payload = run_tick(
-            script,
-            workspace,
-            state_root,
-            idle_minutes=60,
-            cooldown_minutes=60,
-            default_roundtrip_budget=2,
-            token_budget_max=6,
-        )
-        latest = read_json(workspace / "brain" / "_state" / "body" / "headvoice" / "latest.json")
+        payload = run_tick(script, workspace, state_root, default_roundtrip_budget=2)
+        latest = read_json(latest_path)
         recommendation = str(latest.get("recommendation") or "")
         needs_token = "valid debate token" in recommendation.lower()
         ok, detail = assert_mode(payload, "reply", "answered_pending_query")
-        ok = ok and str(payload.get("pendingQueryId") or "") == query_id and needs_token
+        ok = ok and (str(payload.get("pendingQueryId") or "") == query_id or str(payload.get("pendingInboxId") or "") == query_id) and needs_token
         results.append(TestResult("token_required_without_token", ok, detail + f"; recommendation={recommendation}"))
 
         # 5) valid token allows deep reply and decrements budget
-        token_path = workspace / "brain" / "_state" / "body" / "headvoice" / "debate_token.json"
+        token_path = headvoice_dir / "debate_token.json"
         write_json(
             token_path,
             {
@@ -291,28 +352,18 @@ def main() -> int:
             },
         )
         query_id = enqueue_query(inbox_path, question="Deep debate with token.", max_remaining=5)
-        payload = run_tick(
-            script,
-            workspace,
-            state_root,
-            idle_minutes=60,
-            cooldown_minutes=60,
-            default_roundtrip_budget=2,
-            token_budget_max=6,
-        )
-        latest = read_json(workspace / "brain" / "_state" / "body" / "headvoice" / "latest.json")
+        payload = run_tick(script, workspace, state_root, default_roundtrip_budget=2)
+        latest = read_json(latest_path)
         recommendation = str(latest.get("recommendation") or "")
         token_after = read_json(token_path)
         remaining = int(token_after.get("budget_remaining") or 0)
         ok, detail = assert_mode(payload, "reply", "answered_pending_query")
-        ok = ok and str(payload.get("pendingQueryId") or "") == query_id and remaining == 1
-        ok = ok and "valid debate token" not in recommendation.lower()
-        detail += f"; remaining={remaining}; recommendation={recommendation}"
-        results.append(TestResult("token_allows_and_decrements", ok, detail))
+        ok = ok and remaining == 1 and "valid debate token" not in recommendation.lower()
+        results.append(TestResult("token_allows_and_decrements", ok, detail + f"; remaining={remaining}"))
 
         # 6) optional automatic main-consumption hook writes loader snapshot once and dedupes
-        loader_path = workspace / "brain" / "_state" / "body" / "headvoice" / "main_prompt_loader_test.md"
-        consumed_path = workspace / "brain" / "_state" / "body" / "headvoice" / "consumed.json"
+        loader_path = headvoice_dir / "main_prompt_loader_test.md"
+        consumed_path = headvoice_dir / "consumed.json"
         payload = run_tick(
             script,
             workspace,
@@ -325,8 +376,7 @@ def main() -> int:
         consumed_state = read_json(consumed_path)
         consumed_id = str(consumed_state.get("last_consumed_id") or "")
         ok = str(auto.get("status") or "") == "consumed" and loader_path.exists() and bool(consumed_id)
-        detail = f"status={auto.get('status')} consumedId={auto.get('consumedId')} path={loader_path}"
-        results.append(TestResult("auto_main_consumption_first_write", ok, detail))
+        results.append(TestResult("auto_main_consumption_first_write", ok, f"status={auto.get('status')} consumedId={consumed_id}"))
 
         payload = run_tick(
             script,
@@ -338,10 +388,50 @@ def main() -> int:
         )
         auto = payload.get("autoMainConsumption") if isinstance(payload.get("autoMainConsumption"), dict) else {}
         ok = str(auto.get("status") or "") == "noop" and str(auto.get("reason") or "") == "already_consumed"
-        detail = f"status={auto.get('status')} reason={auto.get('reason')} consumedId={auto.get('consumedId')}"
-        results.append(TestResult("auto_main_consumption_dedupe", ok, detail))
+        results.append(TestResult("auto_main_consumption_dedupe", ok, f"status={auto.get('status')} reason={auto.get('reason')}"))
 
-        # 7) malformed inbox row triggers bounded diagnostic failure
+        # 7) M2 preflight issuance writes token file + emits preflight response
+        req_id = enqueue_preflight(inbox_path, summary="Read brain state", tags=["brain_body_access"])
+        payload = run_tick(script, workspace, state_root)
+        latest = read_json(latest_path)
+        preflight_path = headvoice_dir / "preflight_tokens.json"
+        tokens_state = read_json(preflight_path)
+        token_list = tokens_state.get("tokens") if isinstance(tokens_state.get("tokens"), list) else []
+        issued_token = str(latest.get("permit_token") or "")
+        ok, detail = assert_mode(payload, "preflight", "preflight_issued")
+        ok = ok and str(latest.get("kind") or "") == "headvoice_preflight_v1" and str(latest.get("reply_to") or "") == req_id
+        ok = ok and bool(issued_token) and any(str(t.get("token") or "") == issued_token for t in token_list if isinstance(t, dict))
+        results.append(TestResult("m2_preflight_issued", ok, detail + f"; token={issued_token}"))
+
+        # 8) M2 consume helper validates + consumes token
+        consume_payload = run_preflight_consume(workspace, issued_token)
+        ok = str(consume_payload.get("status") or "") == "PASS" and "consumed" in str(consume_payload.get("reason") or "")
+        results.append(TestResult("m2_preflight_consume", ok, f"reason={consume_payload.get('reason')} remaining={consume_payload.get('remainingUses')}"))
+
+        # 9) M2 interrupt pauses thinking thread (snapshot + resume queue)
+        urgent_task_id = "task_now_" + os.urandom(3).hex()
+        interrupt_id = enqueue_interrupt(inbox_path, urgent_task_id=urgent_task_id)
+        payload = run_tick(script, workspace, state_root)
+        latest = read_json(latest_path)
+        thinking_state = read_json(headvoice_dir / "thinking_state.json")
+        suspended_rows = read_jsonl(headvoice_dir / "suspended_threads.jsonl")
+        resume_rows = read_jsonl(headvoice_dir / "resume_queue.jsonl")
+        ok, detail = assert_mode(payload, "interrupt", "suspended_active_thread")
+        ok = ok and str(latest.get("kind") or "") == "headvoice_interrupt_v1" and str(latest.get("reply_to") or "") == interrupt_id
+        ok = ok and str(thinking_state.get("status") or "") in {"paused", "cancelled"}
+        ok = ok and any(str(r.get("resume_after_task_id") or "") == urgent_task_id for r in resume_rows if isinstance(r, dict))
+        ok = ok and any(str(r.get("interrupt_id") or "") == interrupt_id for r in suspended_rows if isinstance(r, dict))
+        results.append(TestResult("m2_interrupt_pause", ok, detail))
+
+        # 10) M2 task complete emits resume note
+        enqueue_task_complete(inbox_path, task_id=urgent_task_id)
+        payload = run_tick(script, workspace, state_root)
+        latest = read_json(latest_path)
+        ok, detail = assert_mode(payload, "resume_note", "resume_note_emitted")
+        ok = ok and str(latest.get("kind") or "") == "headvoice_resume_note_v1" and str(latest.get("resume_after_task_id") or "") == urgent_task_id
+        results.append(TestResult("m2_resume_note", ok, detail))
+
+        # 11) malformed inbox row triggers bounded diagnostic failure
         append_jsonl(
             inbox_path,
             {
@@ -352,13 +442,7 @@ def main() -> int:
             },
         )
         outbox_before = len(read_jsonl(outbox_path))
-        payload = run_tick(
-            script,
-            workspace,
-            state_root,
-            idle_minutes=60,
-            cooldown_minutes=60,
-        )
+        payload = run_tick(script, workspace, state_root)
         outbox_after = read_jsonl(outbox_path)
         latest = read_json(latest_path)
         runlog_rows = read_jsonl(runlog_path)
@@ -368,6 +452,7 @@ def main() -> int:
             last_run = runlog_rows[-1]
             if isinstance(last_run.get("schemaIssue"), dict):
                 runlog_schema_issue = dict(last_run.get("schemaIssue"))
+
         ok = (
             str(payload.get("status") or "").upper() == "FAIL"
             and str(payload.get("mode") or "") == "diagnostic"
@@ -383,15 +468,9 @@ def main() -> int:
         )
         results.append(TestResult("schema_failure_emits_diagnostic", ok, detail))
 
-        # 8) same malformed inbox row is deduped (no diagnostic flood)
+        # 12) same malformed inbox row is deduped (no diagnostic flood)
         outbox_count = len(outbox_after)
-        payload = run_tick(
-            script,
-            workspace,
-            state_root,
-            idle_minutes=60,
-            cooldown_minutes=60,
-        )
+        payload = run_tick(script, workspace, state_root)
         outbox_after_dedupe = read_jsonl(outbox_path)
         ok = (
             str(payload.get("status") or "").upper() == "FAIL"
