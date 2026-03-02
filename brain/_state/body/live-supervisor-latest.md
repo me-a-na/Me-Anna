@@ -1,17 +1,16 @@
-# Live Supervisor Latest
+# Live Supervisor Latest Snapshot
 
-- ts: 2026-03-02T06:27:40.277099+02:00
-- objective: BODY-ONLY autonomous supervisor maintenance + live-journal mode
-- status: ok-monitoring
-- checks:
-  - stability marker present (status=completed) at C:/OpenClaw Brain FastLane/workspace/brain/_state/body/body-v1-stability-window-active.json
-  - loop lock present pid=175788 alive=True
-  - loop duplication check: no duplicate lock pids observed (single lock owner)
-  - cadence active: latest IDLE atLocal=2026-03-02T06:27:37+02:00 sleepSeconds=10 nextDueAtLocal=2026-03-02T07:00:46+02:00 (deltaSec(min/avg/max)=10/20.20/60)
-  - monitor signal: staleSurfaces=['runtime']; wakePriorityHint=elevated
-  - recent output tail800: error-signature hits=0
-  - latest stderr file body-loop-2026-03-01_104600.err bytes=0
-- changes: none (monitor-only cycle; no bounded fix required)
-- validations: health-only cycle; validation pack not required (no code changes)
-- commit: none
-- next action: Continue monitor mode; apply at most one rollback-first verifier-required bounded fix only if a concrete regression appears (fresh FAIL, duplicate loop, or persistent cadence stall/drift).
+- Timestamp: 2026-03-02T07:08:26.245385+02:00
+- Objective: BODY-ONLY autonomous supervisor maintenance + live-journal mode
+- Loop lock: pid=175788 alive=True
+- Loop duplication: single process (pids: 175788)
+- Stability marker: present (status=completed)
+- Cadence: status=IDLE atLocal=2026-03-02T07:08:10+02:00 sleepSeconds=60 nextDueAtLocal=2026-03-02T08:00:50+02:00
+- Cadence deltas (sec): min=10 avg=14.893 max=81
+- API budget pause: active=True nextRetryAtLocal=2026-03-02T09:01:34+02:00
+- Wake priority hint: normal
+- Output tail800: WARN=0 FAIL=0 errorTokens=0
+- Stderr: body-loop-2026-03-01_104600.err bytes=0
+- Changes: none (monitor-only cycle)
+- Commit: none
+- Next action: continue monitor mode; only perform one bounded rollback-first fix if concrete regression appears.
