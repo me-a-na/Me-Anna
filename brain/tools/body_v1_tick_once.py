@@ -220,6 +220,27 @@ EMERGENCY_PLAN_KINDS = {"post_soak_digest", "integrity_check"}
 MUTATION_PLAN_KINDS = {"adopt_mutation"}
 EXPERIMENT_PLAN_KINDS = {"curiosity_experiment"}
 
+BRAIN_BODY_PLAN_KINDS = {
+    "heartbeat_check",
+    "integrity_check",
+    "gate_snapshot",
+    "internal_voice_tick",
+    "soak_window",
+    "post_soak_digest",
+    "curiosity_experiment",
+}
+
+CHECKPOINT_OBJECTIVE_BY_KIND = {
+    "heartbeat_check": "Assess runtime, soak, and integrity health without side effects.",
+    "integrity_check": "Verify SQLite integrity and journal mode before progression.",
+    "gate_snapshot": "Measure fallback, mismatch, and latency gate posture.",
+    "internal_voice_tick": "Recompute bounded cadence and schedule only verifier-safe follow-ups.",
+    "soak_window": "Start or attach a bounded soak window with strict runtime limits.",
+    "post_soak_digest": "Digest soak outcomes and safely re-arm scheduler cadence.",
+    "curiosity_experiment": "Queue only sandboxed exploration within enforced budgets.",
+    "adopt_mutation": "Process controlled mutation requests under proof + rollback guarantees.",
+}
+
 PLAN_UPDATE_ALLOWED_IDS = {str(item.get("plan_id") or "") for item in DEFAULT_PLAN_DEFS}
 PLAN_UPDATE_ALLOWED_IDS.update(MUTATION_PLAN_KINDS)
 PLAN_UPDATE_ALLOWED_IDS.update(EXPERIMENT_PLAN_KINDS)
@@ -2688,6 +2709,80 @@ def plan_result(
     }
 
 
+def checkpoint_verdict_from_status(status: str) -> str:
+    status_upper = str(status or "").strip().upper()
+    if status_upper == "PASS":
+        return "PASS"
+    if status_upper == "FAIL":
+        return "FAIL"
+    return "BLOCKED"
+
+
+def checkpoint_pass_criteria_for_kind(kind: str) -> str:
+    if kind == "adopt_mutation":
+        return "Proof verifier remains active and all evidence/rollback requirements are satisfied."
+    if kind == "internal_voice_tick":
+        return "Cadence and any scheduler updates remain bounded and verifier-approved."
+    if kind == "post_soak_digest":
+        return "Digest is written and follow-up cadence updates stay inside verifier envelope."
+    if kind == "soak_window":
+        return "Soak run starts/attaches cleanly under bounded duration and timeout controls."
+    return "Plan step completes with status PASS and no verifier-floor violation."
+
+
+def apply_checkpoint_contract(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
+    result = dict(payload or {})
+    result_payload = dict(result.get("result") or {})
+    plan_updates = list(result.get("planUpdates") or [])
+
+    tags: list[str] = []
+    if kind in BRAIN_BODY_PLAN_KINDS:
+        tags.append("brain-body access")
+    if plan_updates:
+        tags.append("future-plan creation/update")
+    if kind in {"internal_voice_tick", "adopt_mutation"}:
+        tags.append("scheduler mutation")
+
+    if not tags:
+        return result
+
+    verdict = checkpoint_verdict_from_status(str(result.get("status") or ""))
+    objective = CHECKPOINT_OBJECTIVE_BY_KIND.get(kind) or "Execute one bounded body plan step under verifier guard."
+
+    bounded_action = f"Run exactly one '{kind}' plan step."
+    if plan_updates:
+        bounded_action += f" Apply at most {len(plan_updates)} verifier-approved plan update(s)."
+
+    checkpoint = {
+        "alwaysCheckpoint": True,
+        "tags": dedupe_strings(tags),
+        "preflight": {
+            "objective": objective,
+            "boundedAction": bounded_action,
+            "passCriteria": checkpoint_pass_criteria_for_kind(kind),
+        },
+        "verdict": verdict,
+        "evidenceCount": len(list(result.get("evidence") or [])),
+        "planUpdateCount": len(plan_updates),
+        "continuation": "continue_main_mission" if verdict == "PASS" else "remediate_and_recheck",
+    }
+
+    result_payload["checkpointContract"] = checkpoint
+    result["result"] = result_payload
+
+    summary = str(result.get("summary") or "").strip()
+    checkpoint_note = f"checkpoint={verdict.lower()}"
+    if checkpoint_note not in summary.lower():
+        result["summary"] = f"{summary}; {checkpoint_note}".strip("; ").strip()
+
+    if verdict in {"FAIL", "BLOCKED"}:
+        strong = list(result.get("strongSignals") or [])
+        strong.append("checkpoint_recheck_required")
+        result["strongSignals"] = dedupe_strings(strong)
+
+    return result
+
+
 def plan_heartbeat_check(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
@@ -3585,35 +3680,38 @@ def execute_plan(
     transition_signals: list[str],
     constitution: dict[str, Any],
 ) -> dict[str, Any]:
+    raw_kind = str(plan.get("kind") or "")
+    kind = LEGACY_KIND_ALIASES.get(raw_kind, raw_kind)
+
     if not bool(constitution.get("verifierEnabled", True)):
-        return plan_result(
+        result = plan_result(
             status="FAIL",
             summary="constitution denied tool execution: verifier disabled",
             result={"reason": "verifier disabled"},
             strong_signals=["constitution_verifier_disabled"],
         )
-
-    raw_kind = str(plan.get("kind") or "")
-    kind = LEGACY_KIND_ALIASES.get(raw_kind, raw_kind)
+        return apply_checkpoint_contract(kind, result)
 
     if kind == "heartbeat_check":
-        return plan_heartbeat_check(workspace, db_path, transition_signals, constitution)
-    if kind == "integrity_check":
-        return plan_integrity_check(db_path)
-    if kind == "gate_snapshot":
-        return plan_gate_snapshot(workspace, db_path, transition_signals, constitution)
-    if kind == "internal_voice_tick":
-        return plan_internal_voice_tick(workspace, db_path, plan, transition_signals, constitution)
-    if kind == "soak_window":
-        return plan_soak_window(workspace, plan, soak_state, constitution)
-    if kind == "post_soak_digest":
-        return plan_post_soak_digest(workspace, db_path, soak_state, transition_signals, constitution)
-    if kind == "curiosity_experiment":
-        return plan_curiosity_experiment(plan)
-    if kind == "adopt_mutation":
-        return plan_adopt_mutation(workspace, db_path, plan, constitution)
+        result = plan_heartbeat_check(workspace, db_path, transition_signals, constitution)
+    elif kind == "integrity_check":
+        result = plan_integrity_check(db_path)
+    elif kind == "gate_snapshot":
+        result = plan_gate_snapshot(workspace, db_path, transition_signals, constitution)
+    elif kind == "internal_voice_tick":
+        result = plan_internal_voice_tick(workspace, db_path, plan, transition_signals, constitution)
+    elif kind == "soak_window":
+        result = plan_soak_window(workspace, plan, soak_state, constitution)
+    elif kind == "post_soak_digest":
+        result = plan_post_soak_digest(workspace, db_path, soak_state, transition_signals, constitution)
+    elif kind == "curiosity_experiment":
+        result = plan_curiosity_experiment(plan)
+    elif kind == "adopt_mutation":
+        result = plan_adopt_mutation(workspace, db_path, plan, constitution)
+    else:
+        result = plan_result(status="FAIL", summary=f"unsupported plan kind: {raw_kind}", result={})
 
-    return plan_result(status="FAIL", summary=f"unsupported plan kind: {raw_kind}", result={})
+    return apply_checkpoint_contract(kind, result)
 
 
 def evidence_signature(result_payload: dict[str, Any], evidence_rows: list[dict[str, Any]]) -> str:
