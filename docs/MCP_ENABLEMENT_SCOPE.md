@@ -53,6 +53,21 @@ Denied classes in initial stage:
 - **M2 (narrow active)**: small allowlist active with strict budgets and rollback.
 - **M3 (expanded active)**: only after repeated PASS windows and no regression drift.
 
+## M2 narrow-active prep baseline (2026-03-02)
+
+Candidate allowlist (inspection/deterministic only):
+- `council_transcript_contract_check.py`
+- `council_roundtrip_dryrun.py`
+- `sqlite_integrity_check.py --include-counts`
+- `continuity_stage_gate_report.py --stage active --min-runs 40`
+- `policy_tuner_eval_suite.py --tail-modern 8 --min-runs 8`
+- `phase9_promotion_readiness.py --tail-modern 8 --min-modern-runs 8`
+
+Still denied at this stage:
+- gateway lifecycle/config mutation
+- broad capability expansion beyond the explicit allowlist
+- non-dry-run side effects
+
 ## Required Validation Pack per Stage
 
 - Contract/allowlist check PASS.
