@@ -147,6 +147,9 @@ DEFAULT_PLAN_DEFS = (
             "headvoiceTimeoutSeconds": 25,
             "headvoiceMainPromptLoaderPath": "",
             "profile": "fastlane",
+            "d3MicroActionEnabled": True,
+            "d3MicroActionMinConfidence": 0.92,
+            "d3MicroActionIntegrityStaleMinutes": 360,
         },
         "status": "active",
     },
@@ -1128,6 +1131,33 @@ def collect_integrity_snapshot(db_path: pathlib.Path) -> tuple[dict[str, Any], l
     }
     evidence = [{"type": "file", "path": str(db_path)}]
     return snapshot, evidence
+
+
+def latest_plan_run_age_minutes(db_path: pathlib.Path, plan_id: str) -> float | None:
+    plan_key = str(plan_id or "").strip()
+    if not plan_key or not db_path.exists():
+        return None
+
+    try:
+        with sqlite3.connect(str(db_path), timeout=5) as conn:
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT finished_at FROM plan_runs WHERE plan_id = ? AND finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1;",
+                (plan_key,),
+            )
+            row = cur.fetchone()
+    except Exception:
+        return None
+
+    if not row:
+        return None
+
+    finished_at = parse_iso(str(row["finished_at"] or "")) if isinstance(row, sqlite3.Row) else parse_iso(str(row[0] or ""))
+    if finished_at is None:
+        return None
+
+    return max(0.0, (now_utc() - finished_at).total_seconds() / 60.0)
 
 
 def dedupe_strings(items: list[str]) -> list[str]:
@@ -3237,6 +3267,60 @@ def plan_internal_voice_tick(
     if headvoice_reason:
         state_updates["headvoice_reason"] = headvoice_reason
 
+    confidence = 1.0
+    confidence -= min(0.45, max(0.0, fallback_rate) * 8.0)
+    confidence -= min(0.35, max(0.0, mismatch_rate) * 8.0)
+    if has_critical:
+        confidence -= 0.25
+    if headvoice_status == "FAIL":
+        confidence -= 0.15
+    confidence = max(0.0, min(1.0, confidence))
+
+    d3_enabled = safe_bool(payload.get("d3MicroActionEnabled"), True)
+    d3_min_confidence = max(0.0, min(1.0, safe_float(payload.get("d3MicroActionMinConfidence"), 0.92)))
+    d3_stale_minutes = max(60, safe_int(payload.get("d3MicroActionIntegrityStaleMinutes"), 360))
+    integrity_age_minutes = latest_plan_run_age_minutes(db_path, "integrity_check")
+
+    d3_executed = False
+    d3_reason = "disabled"
+    d3_action_id = "integrity_refresh_once"
+
+    if not d3_enabled:
+        d3_reason = "disabled"
+    elif run_status != "PASS":
+        d3_reason = f"run_status_not_pass:{run_status.lower()}"
+    elif has_critical:
+        d3_reason = "critical_signals_present"
+    elif profile not in {"monitor", "green"}:
+        d3_reason = f"profile_not_eligible:{profile}"
+    elif confidence < d3_min_confidence:
+        d3_reason = f"confidence_below_floor:{confidence:.3f}<{d3_min_confidence:.3f}"
+    elif integrity_age_minutes is not None and integrity_age_minutes < float(d3_stale_minutes):
+        d3_reason = f"integrity_recent:{integrity_age_minutes:.1f}m<{d3_stale_minutes}m"
+    else:
+        d3_executed = True
+        d3_reason = "scheduled_integrity_refresh_once"
+        plan_updates.append(
+            {
+                "plan_id": "integrity_check",
+                "due_at": now_iso,
+                "status": "active",
+                "recurrence": "once",
+                "priority": 140,
+            }
+        )
+
+    d3_micro_action = {
+        "enabled": d3_enabled,
+        "executed": d3_executed,
+        "actionId": d3_action_id if d3_executed else "",
+        "reason": d3_reason,
+        "confidence": round(confidence, 3),
+        "minConfidence": round(d3_min_confidence, 3),
+        "integrityAgeMinutes": round(integrity_age_minutes, 3) if isinstance(integrity_age_minutes, float) else None,
+        "integrityStaleThresholdMinutes": d3_stale_minutes,
+    }
+
     result = {
         "profile": profile,
         "boundedAdaptiveCadence": {
@@ -3257,6 +3341,7 @@ def plan_internal_voice_tick(
         "integrity": integrity_snapshot,
         "strongSignals": signals,
         "headvoice": headvoice_tick,
+        "d3MicroAction": d3_micro_action,
         "note": "online adaptation is bounded to cadence profiles only; no autonomous risky mutation",
     }
 
@@ -3267,6 +3352,8 @@ def plan_internal_voice_tick(
     )
     if headvoice_reason:
         summary += f"({headvoice_reason})"
+    if d3_executed:
+        summary += "; d3=integrity_refresh_once"
 
     evidence = runtime_evidence + soak_evidence + integrity_evidence
     for ref_path in list(headvoice_tick.get("evidencePaths") or []):

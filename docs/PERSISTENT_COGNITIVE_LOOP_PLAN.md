@@ -166,6 +166,13 @@ Acceptance:
 ### Stage D3 — Bounded Micro-Action Autonomy
 - Allow one bounded low-risk action per cycle when confidence high.
 
+Current status (2026-03-02 implementation pass):
+- Added D3 micro-action gate in `internal_voice_tick`:
+  - computes confidence from fallback/mismatch/critical/headvoice signals,
+  - checks integrity-check staleness,
+  - schedules one bounded `integrity_check` refresh (`recurrence=once`) when eligible.
+- Guardrails keep action disabled on `WARN`/critical/low-confidence profiles.
+
 Acceptance:
 - measurable improvement in recurrence/latency metrics.
 - rollback path proven for each mutation class.
@@ -173,6 +180,11 @@ Acceptance:
 ### Stage D4 — Adaptive Cadence + Long-Horizon Closure
 - Cadence adapts to pressure and open-loop debt.
 - Multi-cycle objective closure tracking.
+
+Current status (2026-03-02):
+- Bounded adaptive cadence is active in `internal_voice_tick` (stabilize/monitor/green profiles with guardrails).
+- Cadence drift telemetry is persisted per run (`cadenceFloor/actual/drift/dueLateness` + breach signal).
+- Remaining closeout is long-horizon evidence (sustained stability + repeated-failure suppression across rollout window).
 
 Acceptance:
 - sustained gate stability + fewer repeated failures.

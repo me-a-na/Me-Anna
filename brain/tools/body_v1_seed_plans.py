@@ -75,6 +75,9 @@ DEFAULT_PLANS = (
             "headvoiceTimeoutSeconds": 25,
             "headvoiceMainPromptLoaderPath": "",
             "profile": "fastlane",
+            "d3MicroActionEnabled": True,
+            "d3MicroActionMinConfidence": 0.92,
+            "d3MicroActionIntegrityStaleMinutes": 360,
         },
     },
     {
