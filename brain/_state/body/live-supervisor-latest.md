@@ -1,12 +1,17 @@
-# Live Supervisor Latest Snapshot
+# Live Supervisor Latest
 
-- Timestamp: 2026-03-02 05:05:16 +02:00
-- Objective: BODY-ONLY autonomous supervisor maintenance + live-journal mode
-- Loop lock: pid 175788 alive=True
-- Loop processes: 175788
-- Stability marker: present status=completed durationHours=6
-- Cadence: IDLE at 2026-03-02T05:05:03+02:00 | sleep=60s | next due 2026-03-02T05:18:02+02:00 | wakePolicy=bounded_adaptive
-- Recent signals: WARN tail200=2 (rate-limit monitor), FAIL tail200=0, stderrBytes=0
-- Changes this cycle: none (monitor only)
-- Validation: not required (no code changes)
-- Next action: monitor; apply one bounded rollback-first fix only on concrete regression.
+- ts: 2026-03-02T06:27:40.277099+02:00
+- objective: BODY-ONLY autonomous supervisor maintenance + live-journal mode
+- status: ok-monitoring
+- checks:
+  - stability marker present (status=completed) at C:/OpenClaw Brain FastLane/workspace/brain/_state/body/body-v1-stability-window-active.json
+  - loop lock present pid=175788 alive=True
+  - loop duplication check: no duplicate lock pids observed (single lock owner)
+  - cadence active: latest IDLE atLocal=2026-03-02T06:27:37+02:00 sleepSeconds=10 nextDueAtLocal=2026-03-02T07:00:46+02:00 (deltaSec(min/avg/max)=10/20.20/60)
+  - monitor signal: staleSurfaces=['runtime']; wakePriorityHint=elevated
+  - recent output tail800: error-signature hits=0
+  - latest stderr file body-loop-2026-03-01_104600.err bytes=0
+- changes: none (monitor-only cycle; no bounded fix required)
+- validations: health-only cycle; validation pack not required (no code changes)
+- commit: none
+- next action: Continue monitor mode; apply at most one rollback-first verifier-required bounded fix only if a concrete regression appears (fresh FAIL, duplicate loop, or persistent cadence stall/drift).
