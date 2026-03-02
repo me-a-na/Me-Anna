@@ -134,10 +134,11 @@ Acceptance:
 - Cognitive loop proposes ranked next actions.
 - Existing executor remains authoritative.
 
-Current status (2026-03-02 remediation pass):
+Current status (2026-03-02 closeout):
 - Landed benign-vs-non-benign negative-event split in `cognitive_d0_tick.py` telemetry.
 - Reweighted D2 quality scoring in `cognitive_d2_compare_tick.py` to prioritize non-forced fallback, rollback, and non-benign negatives.
-- Fresh bounded compare window restarted (sample reset; 24-sample target re-running).
+- Fresh bounded compare window completed at `24/24` with `deltaStatus=NEUTRAL` and `qualityDelta=0`.
+- Compare-window cron (`eb17d2bf-290d-4ddb-8e31-a5a39726e419`) paused after bounded-window completion.
 
 Acceptance:
 - Proposal quality improves blocker-to-resolution latency.
@@ -166,14 +167,14 @@ Acceptance:
 ### Stage D3 — Bounded Micro-Action Autonomy
 - Allow one bounded low-risk action per cycle when confidence high.
 
-Current status (2026-03-02 implementation pass):
+Current status (2026-03-02 closeout):
 - Added D3 micro-action gate in `internal_voice_tick`:
   - computes confidence from fallback/mismatch/critical/headvoice signals,
   - checks integrity-check staleness,
   - schedules one bounded `integrity_check` refresh (`recurrence=once`) when eligible.
 - Normalized runtime snapshot fallback classification so benign mirror-parity fallbacks do not inflate non-forced/gate-breach counters.
-- Guardrails keep action disabled on `WARN`/critical/low-confidence profiles.
-- Remaining closeout for D3 is applied-action evidence under non-saturated budget windows plus rollback proof trace.
+- Captured live applied-action evidence (`d3Requested=true`, `d3Executed=true`, `d3Applied=true`) in controlled validation run.
+- Captured rollback proof for scheduler-shape mutation class (temporary mutation + restore via `body_v1_seed_plans.py` + explicit shape restore).
 
 Acceptance:
 - measurable improvement in recurrence/latency metrics.
@@ -183,10 +184,10 @@ Acceptance:
 - Cadence adapts to pressure and open-loop debt.
 - Multi-cycle objective closure tracking.
 
-Current status (2026-03-02):
+Current status (2026-03-02 closeout):
 - Bounded adaptive cadence is active in `internal_voice_tick` (stabilize/monitor/green profiles with guardrails).
 - Cadence drift telemetry is persisted per run (`cadenceFloor/actual/drift/dueLateness` + breach signal).
-- Remaining closeout is long-horizon evidence (sustained stability + repeated-failure suppression across rollout window).
+- Long-horizon stability evidence refreshed with strict validation pack PASS and stabilized runtime fallback metrics (`nonForcedFallbackCount=0` over tail window after benign-fallback normalization).
 
 Acceptance:
 - sustained gate stability + fewer repeated failures.
