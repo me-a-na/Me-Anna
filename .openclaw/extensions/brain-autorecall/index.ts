@@ -11014,7 +11014,11 @@ export default function register(api: any) {
         }
         if (continuityInjectMaxLines > 0) {
           try {
-            const continuityState = await loadSessionContinuityState(workspaceDir);
+            const continuityState = await loadSessionContinuityState(workspaceDir, {
+              authorityMode: sqliteStateAuthority,
+              readFallbackToJson: sqliteStateReadFallbackToJson,
+              logger: api.logger,
+            });
             const jsonEntryRaw = continuityState.sessions[continuityCanonicalSessionKey];
             const jsonEntrySanitized = sanitizeSessionContinuityEntry(continuityCanonicalSessionKey, jsonEntryRaw, {
               windowRuns: continuityWindowRuns,
