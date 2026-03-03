@@ -259,6 +259,7 @@ Hard constraints:
 - always-alive reseed path when queue empties (`heartbeat_check` + `internal_voice_tick`)
 - headvoice mailbox advisory lane (M1) runs inside `internal_voice_tick` and writes to `brain/_state/body/headvoice/*` (protocol: `docs/HEADVOICE_DFN_PROTOCOL.md`; follow-up query helper: `brain/tools/headvoice_query_append.py`); internal voice is PLAN-only with execute-request clamp/audit (`internal_voice_thread.jsonl`, `policy_audit.jsonl`)
 - deterministic headvoice mailbox selftest is available via `python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py" --workspace "C:\OpenClaw Brain FastLane\workspace"`
+- deterministic body execute-authority selftest is available via `python "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_execute_authority_selftest.py" --workspace "C:\OpenClaw Brain FastLane\workspace"`
 - immutable safety floors
 
 Context separation:
@@ -270,6 +271,7 @@ Plan verifier requirements:
 - allowlisted plan kinds (`heartbeat_check`, `integrity_check`, `gate_snapshot`, `internal_voice_tick`, `soak_window`, `post_soak_digest`, `curiosity_experiment`, `adopt_mutation`)
 - frequency caps
 - required evidence IDs for adoption-level changes
+- `adopt_mutation` hard execute-authority gate (`surface=main`, `mode=execute`, `operatorAuthorized=true`) with deny audit log at `brain/_state/body/mutation-authority-audit.jsonl`
 - mutation queue persist only after proof verifier gate (rollback handle + linked evidence refs + hashed evidence)
 - plan-update self-mod writes pass verifier envelope (allowlisted plan IDs + bounded recurrence/status/priority + soak pause lock)
 - forbidden actions list enforced

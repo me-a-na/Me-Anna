@@ -312,6 +312,11 @@ TIMESTAMP_FIELD_NAMES = {
     "cooldownUntil",
 }
 
+MUTATION_EXEC_SURFACE_MAIN = "main"
+MUTATION_EXEC_MODE_EXECUTE = "execute"
+MUTATION_EXEC_MODE_PLAN = "plan"
+MUTATION_EXEC_AUDIT_REL_PATH = pathlib.Path("brain") / "_state" / "body" / "mutation-authority-audit.jsonl"
+
 
 def resolve_display_timezone() -> tuple[str, Any]:
     raw_name = str(os.environ.get("BODY_OUTPUT_TIMEZONE") or DEFAULT_DISPLAY_TIMEZONE).strip()
@@ -450,6 +455,95 @@ def parse_payload_json(raw: Any) -> dict[str, Any]:
     if isinstance(obj, dict):
         return obj
     return {}
+
+
+def normalize_slug_token(value: Any, fallback: str = "") -> str:
+    text = str(value or "").strip().lower()
+    if not text:
+        return str(fallback or "").strip().lower()
+    out = [ch if ch.isalnum() or ch in {"_", "-"} else "_" for ch in text]
+    normalized = "".join(out).strip("_")
+    return normalized or str(fallback or "").strip().lower()
+
+
+def normalize_exec_surface(value: Any) -> str:
+    return normalize_slug_token(value, "")
+
+
+def normalize_exec_mode(value: Any) -> str:
+    raw = normalize_slug_token(value, "")
+    if raw in {"execute", "exec", "execution"}:
+        return MUTATION_EXEC_MODE_EXECUTE
+    if raw in {"plan", "planning", "advisory", "read_only"}:
+        return MUTATION_EXEC_MODE_PLAN
+    return raw
+
+
+def parse_mutation_authority_envelope(payload: dict[str, Any]) -> dict[str, Any]:
+    envelope_raw = payload.get("authorityEnvelope")
+    envelope = dict(envelope_raw) if isinstance(envelope_raw, dict) else {}
+
+    def pull(*keys: str) -> Any:
+        for key in keys:
+            if key in envelope:
+                return envelope.get(key)
+        for key in keys:
+            if key in payload:
+                return payload.get(key)
+        return ""
+
+    surface_raw = pull("surface", "requestSurface", "requestedSurface")
+    mode_raw = pull("mode", "requestMode", "requestedMode", "interactionMode")
+    actor_raw = pull("actor", "requestActor", "requestedBy", "initiatedBy")
+
+    operator_authorized_raw = pull(
+        "operatorAuthorized",
+        "operator_authorized",
+        "authorizedByOperator",
+        "isOperatorAuthorized",
+    )
+
+    authority = {
+        "surface": normalize_exec_surface(surface_raw),
+        "mode": normalize_exec_mode(mode_raw),
+        "actor": normalize_slug_token(actor_raw, ""),
+        "operatorAuthorized": safe_bool(operator_authorized_raw, False),
+        "raw": {
+            "surface": str(surface_raw or "").strip(),
+            "mode": str(mode_raw or "").strip(),
+            "actor": str(actor_raw or "").strip(),
+            "operatorAuthorized": bool(safe_bool(operator_authorized_raw, False)),
+        },
+    }
+    return authority
+
+
+def evaluate_mutation_execution_authority(payload: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    authority = parse_mutation_authority_envelope(payload)
+    denial_reasons: list[str] = []
+
+    surface = str(authority.get("surface") or "")
+    mode = str(authority.get("mode") or "")
+    operator_authorized = bool(authority.get("operatorAuthorized"))
+
+    if surface != MUTATION_EXEC_SURFACE_MAIN:
+        denial_reasons.append(f"surface_not_main:{surface or 'missing'}")
+    if mode != MUTATION_EXEC_MODE_EXECUTE:
+        denial_reasons.append(f"mode_not_execute:{mode or 'missing'}")
+    if not operator_authorized:
+        denial_reasons.append("operator_not_authorized")
+
+    authority["allowed"] = len(denial_reasons) == 0
+    authority["effectiveMode"] = MUTATION_EXEC_MODE_EXECUTE if len(denial_reasons) == 0 else MUTATION_EXEC_MODE_PLAN
+    authority["expectedSurface"] = MUTATION_EXEC_SURFACE_MAIN
+    authority["expectedMode"] = MUTATION_EXEC_MODE_EXECUTE
+    return authority, dedupe_strings(denial_reasons)
+
+
+def append_mutation_authority_audit(workspace: pathlib.Path, payload: dict[str, Any]) -> pathlib.Path:
+    path = workspace / MUTATION_EXEC_AUDIT_REL_PATH
+    append_jsonl(path, payload)
+    return path
 
 
 def sanitize_session_key(value: str) -> str:
@@ -1415,6 +1509,9 @@ def sanitize_mutation_request(value: Any) -> dict[str, Any]:
     proof_raw = req.get("proof")
     proof_payload = dict(proof_raw) if isinstance(proof_raw, dict) else {}
 
+    authority_raw = req.get("authority")
+    authority = dict(authority_raw) if isinstance(authority_raw, dict) else {}
+
     return {
         "mutationId": mutation_id,
         "queueStatus": queue_status,
@@ -1428,6 +1525,11 @@ def sanitize_mutation_request(value: Any) -> dict[str, Any]:
         ),
         "patchSummary": patch_summary_list,
         "proof": proof_payload,
+        "authority": authority,
+        "authorityDeniedReasons": dedupe_strings(
+            [str(item or "").strip() for item in list(req.get("authorityDeniedReasons") or []) if str(item or "").strip()]
+        ),
+        "authorityAuditPath": str(req.get("authorityAuditPath") or "").strip(),
         "note": str(req.get("note") or "").strip(),
     }
 
@@ -3745,6 +3847,48 @@ def plan_adopt_mutation(
         "integrity": integrity_snapshot,
     }
 
+    authority_snapshot, authority_denials = evaluate_mutation_execution_authority(payload)
+    authority_audit_event = {
+        "at": to_iso(now_utc()),
+        "kind": "mutation_authority_guard_v1",
+        "planId": str(plan.get("plan_id") or "adopt_mutation"),
+        "surface": str(authority_snapshot.get("surface") or ""),
+        "mode": str(authority_snapshot.get("mode") or ""),
+        "effectiveMode": str(authority_snapshot.get("effectiveMode") or MUTATION_EXEC_MODE_PLAN),
+        "actor": str(authority_snapshot.get("actor") or ""),
+        "operatorAuthorized": bool(authority_snapshot.get("operatorAuthorized")),
+        "allowed": len(authority_denials) == 0,
+        "denialReasons": list(authority_denials),
+        "expectedSurface": MUTATION_EXEC_SURFACE_MAIN,
+        "expectedMode": MUTATION_EXEC_MODE_EXECUTE,
+    }
+
+    authority_audit_path = ""
+    try:
+        authority_audit_path = str(append_mutation_authority_audit(workspace, authority_audit_event))
+    except Exception as exc:
+        authority_audit_event["auditWriteError"] = str(exc)
+
+    if authority_audit_path:
+        proof_evidence.append({"type": "file", "path": authority_audit_path})
+    authority_snapshot["auditPath"] = authority_audit_path
+
+    if authority_denials:
+        return plan_result(
+            status="FAIL",
+            summary="mutation denied: execute authority gate",
+            result={
+                "reason": "mutation requires surface=main, mode=execute, operatorAuthorized=true",
+                "effectiveMode": MUTATION_EXEC_MODE_PLAN,
+                "authority": authority_snapshot,
+                "authorityDeniedReasons": authority_denials,
+                "authorityAudit": authority_audit_event,
+                "proofContext": proof_context,
+            },
+            evidence=proof_evidence,
+            strong_signals=["mutation_execute_gate_denied"],
+        )
+
     adoption_mode = str(payload.get("adoptionMode") or ROLLBACK_FIRST_MODE).strip().lower() or ROLLBACK_FIRST_MODE
     rollback_first_mode = str(constitution.get("rollbackFirstMode") or ROLLBACK_FIRST_MODE).strip().lower() or ROLLBACK_FIRST_MODE
 
@@ -3828,6 +3972,9 @@ def plan_adopt_mutation(
         "requiredEvidenceReasons": evidence_required_reasons,
         "rollbackHandle": rollback_handle,
         "patchSummary": sorted(flat_patch.keys()),
+        "authority": authority_snapshot,
+        "authorityDeniedReasons": authority_denials,
+        "authorityAuditPath": authority_audit_path,
         "note": "controlled mutation queue enforces no direct risky promotions",
     }
 
@@ -3840,6 +3987,9 @@ def plan_adopt_mutation(
         "evidenceKind": evidence_kind,
         "requiredEvidenceReasons": evidence_required_reasons,
         "rollbackHandle": rollback_handle,
+        "authority": authority_snapshot,
+        "authorityAudit": authority_audit_event,
+        "effectiveMode": str(authority_snapshot.get("effectiveMode") or MUTATION_EXEC_MODE_EXECUTE),
         "mutationRequest": mutation_request,
         "mutationQueueStatus": queue_status,
         "proofContext": proof_context,

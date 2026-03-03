@@ -21,7 +21,8 @@ M3 path (distinct-context mode): a persistent isolated **DREAMER** session gener
 3. Internal voice surface is **PLAN-only**; execute-mode requests are clamped to PLAN and audited.
 4. Distinct DREAMER writes are constrained to headvoice mailbox/state files only.
 5. No gateway lifecycle, policy-floor, or destructive actions are allowed in dreamer flow.
-6. Default debate budget is short and bounded; deeper debate requires explicit token.
+6. Body mutation ingress (`adopt_mutation`) requires explicit execute authority (`surface=main`, `mode=execute`, `operatorAuthorized=true`); otherwise denied and forced to PLAN fallback with audit.
+7. Default debate budget is short and bounded; deeper debate requires explicit token.
 
 ## Runtime Integration
 
@@ -71,8 +72,9 @@ Under `brain/_state/body/headvoice/`:
 - `dreamer_text_latest.txt` — latest raw dreamer text (ephemeral handoff)
 - `handoff_note_latest.json` — latest mirrored bounded-task handoff note (`handoff_note_v1`)
 
-Additional shared file:
+Additional shared files:
 - `brain/_state/body/last_user_activity.json`
+- `brain/_state/body/mutation-authority-audit.jsonl`
 
 ## Message Shapes
 
@@ -250,10 +252,11 @@ Body dry-run with forced plan:
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_tick_once.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --plan-id internal_voice_tick --dry-run
 ```
 
-Deterministic selftest suite:
+Deterministic selftest suites:
 
 ```powershell
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_execute_authority_selftest.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
 ```
 
 Distinct dreamer controller tick (manual):
@@ -274,5 +277,6 @@ Expected evidence:
 - `run.result.headvoice` block present with paths and reason in built-in path
 - `internal_voice_thread.jsonl` receives normalized inbound/outbound thread events
 - `policy_audit.jsonl` records `execute_request_clamped` when EXECUTE-mode is requested in internal voice lane
+- `brain/_state/body/mutation-authority-audit.jsonl` records allow/deny events for `adopt_mutation` execute authority checks
 - when `headvoiceMainPromptLoaderPath` is configured: `run.result.headvoice.autoMainConsumption` populated and `consumed.json` updated
 - distinct mode emits to `outbox.jsonl`/`latest.json` and updates `dreamer_bridge_meta.json`/`dreamer_runlog.jsonl`
