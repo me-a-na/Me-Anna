@@ -51,7 +51,7 @@ Rate-limit autopause behavior:
 Under `brain/_state/body/headvoice/`:
 
 - `inbox.jsonl` — main -> headvoice queries (`headvoice_query_v1`)
-- `outbox.jsonl` — headvoice -> main packets/replies
+- `outbox.jsonl` — headvoice -> main packets/replies (and mirrored `handoff_note_v1` notes)
 - `latest.json` — latest emitted packet/reply
 - `meta.json` — cooldown, dedupe hash, answered query ids
 - `consumed.json` — last artifact id consumed by optional prompt-loader hook
@@ -66,6 +66,7 @@ Under `brain/_state/body/headvoice/`:
 - `dreamer_dispatch_log.jsonl` — dispatch ledger
 - `dreamer_runlog.jsonl` — finalized dreamer artifact ledger
 - `dreamer_text_latest.txt` — latest raw dreamer text (ephemeral handoff)
+- `handoff_note_latest.json` — latest mirrored bounded-task handoff note (`handoff_note_v1`)
 
 Additional shared file:
 - `brain/_state/body/last_user_activity.json`
@@ -128,6 +129,35 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.
   "answer": ["...", "..."],
   "recommendation": "Proceed with one bounded next question or close with accept/reject/defer.",
   "confidence": 0.69
+}
+```
+
+### 4) Bounded task handoff note mirror (`handoff_note_v1`)
+
+Produced by `body_v1_tick_once.py` after each completed bounded task (`PASS`/`WARN`/`FAIL`), written to:
+- `brain/_state/body/handoff_notes.jsonl`
+- `brain/_state/body/handoff_note_latest.json`
+- mirrored to headvoice mailbox paths (`outbox.jsonl`, `handoff_note_latest.json`)
+
+```json
+{
+  "kind": "handoff_note_v1",
+  "id": "hn_...",
+  "created_at": "2026-03-03T00:20:00Z",
+  "checkpoint": {
+    "objective": "...",
+    "boundedAction": "...",
+    "passCriteria": "...",
+    "verdict": "PASS"
+  },
+  "plan": {
+    "planId": "heartbeat_check",
+    "runId": "...",
+    "runStatus": "PASS",
+    "summary": "..."
+  },
+  "signals": ["..."],
+  "evidence": [{"refId": "...", "path": "..."}]
 }
 ```
 

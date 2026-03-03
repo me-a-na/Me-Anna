@@ -658,6 +658,12 @@ def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
 
 
+def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+
+
 def find_rate_limit_signatures(text: str) -> list[str]:
     raw = str(text or "").strip().lower()
     if not raw:
@@ -2784,6 +2790,125 @@ def apply_checkpoint_contract(kind: str, payload: dict[str, Any]) -> dict[str, A
     return result
 
 
+def build_handoff_note(
+    *,
+    plan: dict[str, Any],
+    run_id: str,
+    run_status: str,
+    summary: str,
+    result_payload: dict[str, Any],
+    strong_signals: list[str],
+    evidence_rows: list[dict[str, Any]],
+    started_at: str,
+    finished_at: str,
+    next_due_at: str,
+    next_status: str,
+    next_overall_due_at: str,
+) -> dict[str, Any]:
+    raw_kind = str(plan.get("kind") or "")
+    kind = LEGACY_KIND_ALIASES.get(raw_kind, raw_kind)
+
+    checkpoint_contract = dict(result_payload.get("checkpointContract") or {})
+    checkpoint_preflight = dict(checkpoint_contract.get("preflight") or {})
+    checkpoint_verdict = str(
+        checkpoint_contract.get("verdict")
+        or checkpoint_verdict_from_status(run_status)
+    ).strip().upper()
+    if checkpoint_verdict not in {"PASS", "FAIL", "BLOCKED"}:
+        checkpoint_verdict = checkpoint_verdict_from_status(run_status)
+
+    objective = str(
+        checkpoint_preflight.get("objective")
+        or CHECKPOINT_OBJECTIVE_BY_KIND.get(kind)
+        or "Execute one bounded body plan step under verifier guard."
+    )
+    bounded_action = str(
+        checkpoint_preflight.get("boundedAction")
+        or f"Run exactly one '{kind}' plan step."
+    )
+    pass_criteria = str(
+        checkpoint_preflight.get("passCriteria")
+        or checkpoint_pass_criteria_for_kind(kind)
+    )
+
+    evidence_refs: list[dict[str, str]] = []
+    for row in evidence_rows:
+        evidence_refs.append(
+            {
+                "refId": str(row.get("ref_id") or ""),
+                "type": str(row.get("ref_type") or ""),
+                "path": str(row.get("ref_path") or ""),
+                "hash": str(row.get("ref_hash") or ""),
+            }
+        )
+
+    handoff_id = f"hn_{now_utc().strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:6]}"
+    return {
+        "kind": "handoff_note_v1",
+        "id": handoff_id,
+        "created_at": finished_at,
+        "source": "body_v1_tick_once",
+        "checkpoint": {
+            "objective": objective,
+            "boundedAction": bounded_action,
+            "passCriteria": pass_criteria,
+            "verdict": checkpoint_verdict,
+        },
+        "plan": {
+            "planId": str(plan.get("plan_id") or ""),
+            "kind": kind,
+            "runId": run_id,
+            "runStatus": str(run_status or "").upper(),
+            "summary": str(summary or ""),
+            "startedAt": started_at,
+            "finishedAt": finished_at,
+            "nextDueAt": str(next_due_at or ""),
+            "nextStatus": str(next_status or ""),
+            "nextOverallDueAt": str(next_overall_due_at or ""),
+        },
+        "signals": dedupe_strings([str(item) for item in list(strong_signals or [])]),
+        "evidence": evidence_refs,
+    }
+
+
+def emit_handoff_note(workspace: pathlib.Path, handoff_note: dict[str, Any]) -> dict[str, Any]:
+    note_id = str(handoff_note.get("id") or "")
+    notes_path = workspace / "brain" / "_state" / "body" / "handoff_notes.jsonl"
+    latest_path = workspace / "brain" / "_state" / "body" / "handoff_note_latest.json"
+    mirror_outbox_path = workspace / "brain" / "_state" / "body" / "headvoice" / "outbox.jsonl"
+    mirror_latest_path = workspace / "brain" / "_state" / "body" / "headvoice" / "handoff_note_latest.json"
+
+    try:
+        append_jsonl(notes_path, handoff_note)
+        write_json(latest_path, handoff_note)
+        append_jsonl(mirror_outbox_path, handoff_note)
+        write_json(mirror_latest_path, handoff_note)
+    except Exception as exc:
+        return {
+            "status": "FAIL",
+            "noteId": note_id,
+            "reason": f"handoff-note-write-failed:{exc}",
+            "paths": {
+                "log": str(notes_path),
+                "latest": str(latest_path),
+                "headvoiceOutbox": str(mirror_outbox_path),
+                "headvoiceLatest": str(mirror_latest_path),
+            },
+        }
+
+    return {
+        "status": "PASS",
+        "noteId": note_id,
+        "reason": "emitted",
+        "paths": {
+            "log": str(notes_path),
+            "latest": str(latest_path),
+            "headvoiceOutbox": str(mirror_outbox_path),
+            "headvoiceLatest": str(mirror_latest_path),
+        },
+    }
+
+
 def plan_heartbeat_check(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
@@ -4661,6 +4786,35 @@ def run_tick_once(
             rate_limit_state,
             now_iso=finished_iso,
         )
+
+        if dry_run:
+            handoff_note_emit = {
+                "status": "SKIP",
+                "noteId": "",
+                "reason": "dry_run",
+                "paths": {},
+            }
+        else:
+            handoff_note = build_handoff_note(
+                plan=selected,
+                run_id=run_id,
+                run_status=run_status,
+                summary=summary,
+                result_payload=result_payload,
+                strong_signals=strong_signals,
+                evidence_rows=evidence_rows,
+                started_at=started_iso,
+                finished_at=finished_iso,
+                next_due_at=next_due,
+                next_status=next_status,
+                next_overall_due_at=next_overall_due,
+            )
+            handoff_note_emit = emit_handoff_note(workspace, handoff_note)
+            if str(handoff_note_emit.get("status") or "").upper() != "PASS":
+                strong_signals = dedupe_strings(strong_signals + ["handoff_note_emit_failed"])
+
+        result_payload["handoffNote"] = handoff_note_emit
+
         payload = {
             "status": "PASS" if run_status in {"PASS", "WARN"} else "FAIL",
             "workspace": str(workspace),
@@ -4668,6 +4822,7 @@ def run_tick_once(
             "dryRun": bool(dry_run),
             "executionContext": BODY_CONTEXT,
             "sessionKey": body_session_key,
+            "handoffNote": handoff_note_emit,
             "plan": {
                 "planId": selected["plan_id"],
                 "kind": selected["kind"],
