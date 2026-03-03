@@ -132,6 +132,12 @@ type BrainAutoRecallConfig = {
   sqliteStateMirrorJsonWrites?: boolean;
   sqliteStateReadFallbackToJson?: boolean;
   sqliteStateWriteFallbackToJsonOnError?: boolean;
+
+  // Optional outbound safety mirror (e.g., Telegram archive DM)
+  telegramMirrorEnabled?: boolean;
+  telegramMirrorTo?: string;
+  telegramMirrorAccountId?: string;
+  telegramMirrorDedupeSeconds?: number;
 };
 
 type SqliteStateAuthorityMode = "json" | "sqlite";
@@ -883,6 +889,9 @@ const DEFAULT_SQLITE_STATE_AUTHORITY: SqliteStateAuthorityMode = "json";
 const DEFAULT_SQLITE_STATE_MIRROR_JSON_WRITES = true;
 const DEFAULT_SQLITE_STATE_READ_FALLBACK_TO_JSON = true;
 const DEFAULT_SQLITE_STATE_WRITE_FALLBACK_TO_JSON_ON_ERROR = true;
+const DEFAULT_TELEGRAM_MIRROR_ENABLED = false;
+const DEFAULT_TELEGRAM_MIRROR_DEDUPE_SECONDS = 30;
+const TELEGRAM_MIRROR_MAX_CONTENT_CHARS = 3800;
 const MAX_SIGNATURE_SAMPLE_CHARS = 280;
 
 const STRUCTURAL_CODE_EXTS = new Set([
@@ -948,6 +957,8 @@ const policyThresholdsBySession = new Map<string, SignatureThresholds>();
 const policyTuneContextBySession = new Map<string, SessionPolicyTuneContext>();
 const pendingPathAccessBySession = new Map<string, Array<{ path: string; atMs: number; source: string }>>();
 const continuityCanonicalBySession = new Map<string, string>();
+const telegramMirrorRecentByKey = new Map<string, number>();
+const telegramMirrorInFlight = new Set<string>();
 
 const BODY_EXECUTION_CONTEXT = "body_v1";
 
@@ -1042,6 +1053,31 @@ function resolveSqliteStateWriteFallbackToJsonOnError(rawCfg: BrainAutoRecallCon
     : DEFAULT_SQLITE_STATE_WRITE_FALLBACK_TO_JSON_ON_ERROR;
 }
 
+function resolveTelegramMirrorEnabled(rawCfg: BrainAutoRecallConfig) {
+  return typeof rawCfg.telegramMirrorEnabled === "boolean"
+    ? rawCfg.telegramMirrorEnabled
+    : DEFAULT_TELEGRAM_MIRROR_ENABLED;
+}
+
+function resolveTelegramMirrorTo(rawCfg: BrainAutoRecallConfig) {
+  return typeof rawCfg.telegramMirrorTo === "string" ? rawCfg.telegramMirrorTo.trim() : "";
+}
+
+function resolveTelegramMirrorAccountId(rawCfg: BrainAutoRecallConfig) {
+  const accountId = typeof rawCfg.telegramMirrorAccountId === "string" ? rawCfg.telegramMirrorAccountId.trim() : "";
+  return accountId || undefined;
+}
+
+function resolveTelegramMirrorDedupeMs(rawCfg: BrainAutoRecallConfig) {
+  const seconds = clampInt(
+    rawCfg.telegramMirrorDedupeSeconds,
+    1,
+    600,
+    DEFAULT_TELEGRAM_MIRROR_DEDUPE_SECONDS,
+  );
+  return seconds * 1000;
+}
+
 function compactUniqueTail(values: string[], max: number) {
   const out: string[] = [];
   for (const value of values) {
@@ -1069,9 +1105,135 @@ function normalizeContinuityPromptPreview(value: string) {
   return compact.length <= 120 ? compact : `${compact.slice(0, 117)}...`;
 }
 
+function isContinuityAutoInjectedArtifact(text: string) {
+  const t = text.trim();
+  if (!t) {
+    return false;
+  }
+  if (/\b(accessed memory|session continuity|operational policies)\s*\(auto\)\s*:/i.test(t)) {
+    return true;
+  }
+  if (
+    /^-?\s*(recent prompts|recent touched paths|frequent recall paths|recent error signatures|recent policy transitions|recent operational episodes):/i.test(
+      t,
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function isUsableContinuityPromptPreview(value: string) {
+  const v = normalizeContinuityPromptPreview(value);
+  if (!v) {
+    return false;
+  }
+  if (isContinuityAutoInjectedArtifact(v)) {
+    return false;
+  }
+  return true;
+}
+
+function extractTextFromUnknown(value: unknown, depth = 0): string {
+  if (depth > 4 || value == null) {
+    return "";
+  }
+  if (typeof value === "string") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => extractTextFromUnknown(entry, depth + 1))
+      .filter((entry) => entry.trim().length > 0)
+      .join(" ");
+  }
+  if (typeof value !== "object") {
+    return "";
+  }
+
+  const obj = value as Record<string, unknown>;
+  const chunks: string[] = [];
+  const keys = ["text", "content", "prompt", "input", "value", "message", "parts", "items", "messages"];
+
+  for (const key of keys) {
+    const text = extractTextFromUnknown(obj[key], depth + 1);
+    if (text.trim()) {
+      chunks.push(text);
+    }
+  }
+
+  return chunks.join(" ");
+}
+
+function extractTranscriptTailPrompt(messages: unknown[] | undefined) {
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return "";
+  }
+
+  const toRole = (msg: Record<string, unknown>) => {
+    const roleRaw =
+      typeof msg.role === "string"
+        ? msg.role
+        : typeof msg.author === "string"
+          ? msg.author
+          : typeof msg.type === "string"
+            ? msg.type
+            : "";
+    return roleRaw.trim().toLowerCase();
+  };
+
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const msg = messages[i];
+    if (!msg || typeof msg !== "object") {
+      continue;
+    }
+    const msgObj = msg as Record<string, unknown>;
+    const role = toRole(msgObj);
+    if (role !== "user" && role !== "human") {
+      continue;
+    }
+    const candidate = extractTextFromUnknown(msgObj);
+    if (candidate.trim()) {
+      return candidate;
+    }
+  }
+
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const candidate = extractTextFromUnknown(messages[i]);
+    if (candidate.trim()) {
+      return candidate;
+    }
+  }
+
+  return "";
+}
+
+function resolveContinuityPromptPreviewForCapture(prompt: string, messages?: unknown[]) {
+  const primary = normalizeContinuityPromptPreview(previewPromptForLog(prompt));
+  if (isUsableContinuityPromptPreview(primary)) {
+    return primary;
+  }
+
+  const tailPrompt = extractTranscriptTailPrompt(messages);
+  const fallback = normalizeContinuityPromptPreview(previewPromptForLog(tailPrompt));
+  if (isUsableContinuityPromptPreview(fallback)) {
+    return fallback;
+  }
+
+  return "";
+}
+
 function sanitizeContinuityValue(value: unknown, maxChars: number) {
-  const text = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  const raw = typeof value === "string" ? value : "";
+  if (!raw.trim()) {
+    return "";
+  }
+  const stripped = stripAutoInjectedContextFromPrompt(raw);
+  const text = stripped.replace(/\s+/g, " ").trim();
   if (!text) {
+    return "";
+  }
+  if (isContinuityAutoInjectedArtifact(text)) {
     return "";
   }
   return text.length <= maxChars ? text : `${text.slice(0, Math.max(1, maxChars - 3))}...`;
@@ -1141,6 +1303,102 @@ function normalizeContinuityStats(
       return a.value.localeCompare(b.value);
     })
     .slice(0, safeMax);
+}
+
+function sanitizeSessionContinuityEntry(
+  sessionKey: string,
+  entry: SessionContinuityEntry | null | undefined,
+  limits: {
+    windowRuns: number;
+    pathMax: number;
+    signatureMax: number;
+    episodeMax: number;
+    transitionMax: number;
+  },
+): SessionContinuityEntry | null {
+  if (!entry || typeof entry !== "object") {
+    return null;
+  }
+
+  const canonicalSessionKey = normalizeSessionKey(entry.canonicalSessionKey || sessionKey);
+  if (!canonicalSessionKey || canonicalSessionKey === "__no_session__") {
+    return null;
+  }
+
+  const fallbackAt = entry.updatedAt || entry.lastSeenAt || nowIso();
+  const windowRuns = Math.max(1, limits.windowRuns);
+  const pathMax = Math.max(1, limits.pathMax);
+  const signatureMax = Math.max(0, limits.signatureMax);
+  const episodeMax = Math.max(0, limits.episodeMax);
+  const transitionMax = Math.max(0, limits.transitionMax);
+
+  const promptStats = normalizeContinuityStats(
+    entry.promptStats,
+    Array.isArray(entry.recentPromptPreviews) ? entry.recentPromptPreviews : [],
+    fallbackAt,
+    Math.max(1, windowRuns * 6),
+    160,
+  );
+  const touchedPathStats = normalizeContinuityStats(
+    entry.touchedPathStats,
+    Array.isArray(entry.recentTouchedPaths) ? entry.recentTouchedPaths : [],
+    fallbackAt,
+    Math.max(1, pathMax * 4),
+    180,
+  );
+  const injectedPathStats = normalizeContinuityStats(
+    entry.injectedPathStats,
+    Array.isArray(entry.recentInjectedPaths) ? entry.recentInjectedPaths : [],
+    fallbackAt,
+    Math.max(1, pathMax * 4),
+    180,
+  );
+  const signatureStats = normalizeContinuityStats(
+    entry.signatureStats,
+    Array.isArray(entry.recentSignatures) ? entry.recentSignatures : [],
+    fallbackAt,
+    Math.max(1, Math.max(1, signatureMax) * 4),
+    180,
+  );
+
+  const sanitizeList = (values: unknown, maxItems: number, maxChars: number) =>
+    compactUniqueTail(
+      (Array.isArray(values) ? values : [])
+        .map((value) => sanitizeContinuityValue(value, maxChars))
+        .filter((value) => value.length > 0),
+      Math.max(0, maxItems),
+    );
+
+  const lastTuneStageRaw = typeof entry.lastTuneStage === "string" ? entry.lastTuneStage.trim() : "";
+  const lastTuneVariantRaw = typeof entry.lastTuneVariant === "string" ? entry.lastTuneVariant.trim() : "";
+
+  return {
+    canonicalSessionKey,
+    executionContext: typeof entry.executionContext === "string" && entry.executionContext.trim() ? entry.executionContext : undefined,
+    updatedAt: typeof entry.updatedAt === "string" && entry.updatedAt.trim() ? entry.updatedAt : fallbackAt,
+    lastSeenAt: typeof entry.lastSeenAt === "string" && entry.lastSeenAt.trim() ? entry.lastSeenAt : fallbackAt,
+    runCount: clampInt(entry.runCount, 0, 1_000_000, 0),
+    recentPromptPreviews: promptStats.map((x) => x.value).slice(0, windowRuns),
+    recentTouchedPaths: touchedPathStats.map((x) => x.value).slice(0, pathMax),
+    recentInjectedPaths: injectedPathStats.map((x) => x.value).slice(0, pathMax),
+    recentSignatures: signatureStats.map((x) => x.value).slice(0, signatureMax),
+    recentEpisodeRefs: sanitizeList(entry.recentEpisodeRefs, episodeMax, 180),
+    recentTransitionRefs: sanitizeList(entry.recentTransitionRefs, transitionMax, 180),
+    recentEpisodeIds: sanitizeList(entry.recentEpisodeIds, episodeMax, 180),
+    recentTransitionIds: sanitizeList(entry.recentTransitionIds, transitionMax, 180),
+    promptStats,
+    touchedPathStats,
+    injectedPathStats,
+    signatureStats,
+    lastTuneStage:
+      lastTuneStageRaw === "shadow" || lastTuneStageRaw === "canary" || lastTuneStageRaw === "active"
+        ? (lastTuneStageRaw as AutoTuneStage)
+        : undefined,
+    lastTuneVariant:
+      lastTuneVariantRaw === "control" || lastTuneVariantRaw === "canary" || lastTuneVariantRaw === "active"
+        ? (lastTuneVariantRaw as AutoTuneVariant)
+        : undefined,
+  };
 }
 
 function mergeContinuityStats(params: {
@@ -10704,6 +10962,16 @@ export default function register(api: any) {
           12,
           DEFAULT_CONTINUITY_INJECT_MAX_LINES,
         );
+        const continuityWindowRuns = clampInt(rawCfg.continuityWindowRuns, 2, 60, DEFAULT_CONTINUITY_WINDOW_RUNS);
+        const continuityPathMax = clampInt(rawCfg.continuityPathMax, 4, 80, DEFAULT_CONTINUITY_PATH_MAX);
+        const continuitySignatureMax = clampInt(rawCfg.continuitySignatureMax, 0, 24, DEFAULT_CONTINUITY_SIGNATURE_MAX);
+        const continuityEpisodeMax = clampInt(rawCfg.continuityEpisodeMax, 0, 24, DEFAULT_CONTINUITY_EPISODE_MAX);
+        const continuityTransitionMax = clampInt(
+          rawCfg.continuityTransitionMax,
+          0,
+          24,
+          DEFAULT_CONTINUITY_TRANSITION_MAX,
+        );
         continuityReadCanaryEnabled =
           typeof rawCfg.continuitySqliteReadCanaryEnabled === "boolean"
             ? rawCfg.continuitySqliteReadCanaryEnabled
@@ -10748,7 +11016,15 @@ export default function register(api: any) {
           try {
             const continuityState = await loadSessionContinuityState(workspaceDir);
             const jsonEntryRaw = continuityState.sessions[continuityCanonicalSessionKey];
-            const jsonEntry = isBodyContinuityEntry(jsonEntryRaw) && !bodyContextPrompt ? undefined : jsonEntryRaw;
+            const jsonEntrySanitized = sanitizeSessionContinuityEntry(continuityCanonicalSessionKey, jsonEntryRaw, {
+              windowRuns: continuityWindowRuns,
+              pathMax: continuityPathMax,
+              signatureMax: continuitySignatureMax,
+              episodeMax: continuityEpisodeMax,
+              transitionMax: continuityTransitionMax,
+            });
+            const jsonEntry =
+              isBodyContinuityEntry(jsonEntrySanitized) && !bodyContextPrompt ? undefined : jsonEntrySanitized;
             const jsonRendered = jsonEntry
               ? formatSessionContinuityContext(jsonEntry, continuityInjectMaxLines, continuityFreshHalfLifeDays)
               : { text: "", lineCount: 0, runCount: 0 };
@@ -10767,7 +11043,19 @@ export default function register(api: any) {
                     workspaceDir,
                     continuityCanonicalSessionKey,
                   );
-                  const sqliteEntry = isBodyContinuityEntry(sqliteEntryRaw) && !bodyContextPrompt ? null : sqliteEntryRaw;
+                  const sqliteEntrySanitized = sanitizeSessionContinuityEntry(
+                    continuityCanonicalSessionKey,
+                    sqliteEntryRaw,
+                    {
+                      windowRuns: continuityWindowRuns,
+                      pathMax: continuityPathMax,
+                      signatureMax: continuitySignatureMax,
+                      episodeMax: continuityEpisodeMax,
+                      transitionMax: continuityTransitionMax,
+                    },
+                  );
+                  const sqliteEntry =
+                    isBodyContinuityEntry(sqliteEntrySanitized) && !bodyContextPrompt ? null : sqliteEntrySanitized;
                   const sqliteRendered = sqliteEntry
                     ? formatSessionContinuityContext(sqliteEntry, continuityInjectMaxLines, continuityFreshHalfLifeDays)
                     : { text: "", lineCount: 0, runCount: 0 };
@@ -10941,8 +11229,78 @@ export default function register(api: any) {
   );
 
   api.on(
+    "message_sent",
+    async (
+      event: { to: string; content: string; success: boolean; error?: string },
+      ctx: { channelId: string; accountId?: string; conversationId?: string },
+    ) => {
+      const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
+      if (!resolveTelegramMirrorEnabled(rawCfg)) {
+        return;
+      }
+      const mirrorTo = resolveTelegramMirrorTo(rawCfg);
+      if (!mirrorTo || !event?.success) {
+        return;
+      }
+
+      const contentRaw = typeof event?.content === "string" ? event.content.trim() : "";
+      if (!contentRaw) {
+        return;
+      }
+      if (/^NO_REPLY$/i.test(contentRaw) || /^HEARTBEAT_OK$/i.test(contentRaw)) {
+        return;
+      }
+
+      const channelId = normalizeProvider(ctx?.channelId);
+      const sentTo = typeof event?.to === "string" ? event.to.trim() : "";
+      if (channelId === "telegram" && sentTo === mirrorTo) {
+        return;
+      }
+
+      const content =
+        contentRaw.length <= TELEGRAM_MIRROR_MAX_CONTENT_CHARS
+          ? contentRaw
+          : `${contentRaw.slice(0, TELEGRAM_MIRROR_MAX_CONTENT_CHARS - 3)}...`;
+      const dedupeMs = resolveTelegramMirrorDedupeMs(rawCfg);
+      const nowMs = Date.now();
+      const mirrorKey = createHash("sha1")
+        .update([channelId || "", sentTo, mirrorTo, content].join("|"))
+        .digest("hex")
+        .slice(0, 18);
+      const lastSentAt = telegramMirrorRecentByKey.get(mirrorKey);
+      if (typeof lastSentAt === "number" && nowMs - lastSentAt < dedupeMs) {
+        return;
+      }
+      telegramMirrorRecentByKey.set(mirrorKey, nowMs);
+      for (const [key, seenAt] of telegramMirrorRecentByKey) {
+        if (nowMs - seenAt > dedupeMs * 4) {
+          telegramMirrorRecentByKey.delete(key);
+        }
+      }
+
+      const inFlightKey = `${mirrorTo}|${mirrorKey}`;
+      if (telegramMirrorInFlight.has(inFlightKey)) {
+        return;
+      }
+      telegramMirrorInFlight.add(inFlightKey);
+
+      try {
+        await api.runtime?.channel?.telegram?.sendMessageTelegram?.(mirrorTo, content, {
+          accountId: resolveTelegramMirrorAccountId(rawCfg),
+          plainText: content,
+        });
+      } catch (err) {
+        api.logger?.debug?.(`[brain-autorecall] telegram mirror send failed: ${String(err)}`);
+      } finally {
+        telegramMirrorInFlight.delete(inFlightKey);
+      }
+    },
+    { priority: 30 },
+  );
+
+  api.on(
     "agent_end",
-    async (_event: { messages: unknown[]; success: boolean }, ctx: { sessionKey?: string; workspaceDir?: string }) => {
+    async (event: { messages: unknown[]; success: boolean }, ctx: { sessionKey?: string; workspaceDir?: string }) => {
       const workspaceDir = resolveWorkspaceDir(api, ctx);
       const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
       const promoteAfterHits = clampInt(rawCfg.promoteAfterHits, 1, 50, DEFAULT_PROMOTE_AFTER_HITS);
@@ -11382,7 +11740,7 @@ export default function register(api: any) {
           365,
           DEFAULT_CONTINUITY_SESSION_TTL_DAYS,
         );
-        const promptPreview = normalizeContinuityPromptPreview(previewPromptForLog(prompt));
+        const promptPreview = resolveContinuityPromptPreviewForCapture(prompt, event?.messages);
         const touchedPaths = compactUniqueTail(
           [
             ...pathAccesses.map((p) => p.path),
@@ -11426,8 +11784,25 @@ export default function register(api: any) {
               readFallbackToJson: sqliteStateReadFallbackToJson,
               logger: api.logger,
             });
+
+            for (const [key, rawEntry] of Object.entries(continuityState.sessions ?? {})) {
+              const sanitized = sanitizeSessionContinuityEntry(key, rawEntry, {
+                windowRuns: continuityWindowRuns,
+                pathMax: continuityPathMax,
+                signatureMax: continuitySignatureMax,
+                episodeMax: continuityEpisodeMax,
+                transitionMax: continuityTransitionMax,
+              });
+              if (!sanitized) {
+                delete continuityState.sessions[key];
+                continue;
+              }
+              continuityState.sessions[key] = sanitized;
+            }
+
             const prev = continuityState.sessions[continuityCanonicalSessionKey];
             const updatedAt = nowIso();
+            const appendedPromptValues = promptPreview ? [promptPreview] : [];
             const next: SessionContinuityEntry = {
               canonicalSessionKey: continuityCanonicalSessionKey,
               executionContext: bodySession ? BODY_EXECUTION_CONTEXT : "interactive",
@@ -11435,7 +11810,7 @@ export default function register(api: any) {
               lastSeenAt: updatedAt,
               runCount: Math.max(0, prev?.runCount ?? 0) + 1,
               recentPromptPreviews: compactUniqueTail(
-                [...(prev?.recentPromptPreviews ?? []), promptPreview],
+                [...(prev?.recentPromptPreviews ?? []), ...appendedPromptValues],
                 continuityWindowRuns,
               ),
               recentInjectedPaths: compactUniqueTail(
@@ -11469,7 +11844,7 @@ export default function register(api: any) {
               promptStats: mergeContinuityStats({
                 prevStats: prev?.promptStats,
                 fallbackValues: prev?.recentPromptPreviews ?? [],
-                appendedValues: [promptPreview],
+                appendedValues: appendedPromptValues,
                 at: updatedAt,
                 max: continuityWindowRuns,
                 maxChars: 160,
@@ -11566,7 +11941,7 @@ export default function register(api: any) {
           sessionKey,
           executionContext: bodySession ? BODY_EXECUTION_CONTEXT : "interactive",
           promptHash: draft?.promptHash ?? hashPromptForLog(prompt),
-          promptPreview: draft?.promptPreview ?? previewPromptForLog(prompt),
+          promptPreview: draft?.promptPreview ?? resolveContinuityPromptPreviewForCapture(prompt, event?.messages),
           provider: draft?.provider,
           wantsDepth: draft?.wantsDepth,
           config: draft?.config,
@@ -11881,21 +12256,48 @@ function looksSensitiveForCapture(text: string) {
 
 type AutoPromptContextSection = "accessed-memory" | "session-continuity" | "operational-policies" | null;
 
+const AUTO_PROMPT_CONTEXT_HEADERS: Record<Exclude<AutoPromptContextSection, null>, string> = {
+  "accessed-memory": "accessed memory (auto):",
+  "session-continuity": "session continuity (auto):",
+  "operational-policies": "operational policies (auto):",
+};
+
+const AUTO_PROMPT_CONTEXT_HEADER_ENTRIES = Object.entries(AUTO_PROMPT_CONTEXT_HEADERS) as Array<
+  [Exclude<AutoPromptContextSection, null>, string]
+>;
+
+type AutoPromptContextSectionMatch = {
+  section: Exclude<AutoPromptContextSection, null>;
+  index: number;
+  header: string;
+};
+
 function detectAutoPromptContextSection(line: string): AutoPromptContextSection {
   const t = line.trim().toLowerCase();
   if (!t) {
     return null;
   }
-  if (t === "accessed memory (auto):") {
-    return "accessed-memory";
-  }
-  if (t === "session continuity (auto):") {
-    return "session-continuity";
-  }
-  if (t === "operational policies (auto):") {
-    return "operational-policies";
+  for (const [section, header] of AUTO_PROMPT_CONTEXT_HEADER_ENTRIES) {
+    if (t === header || t.startsWith(header)) {
+      return section;
+    }
   }
   return null;
+}
+
+function findAutoPromptContextSection(line: string): AutoPromptContextSectionMatch | null {
+  const lower = line.toLowerCase();
+  let best: AutoPromptContextSectionMatch | null = null;
+  for (const [section, header] of AUTO_PROMPT_CONTEXT_HEADER_ENTRIES) {
+    const idx = lower.indexOf(header);
+    if (idx < 0) {
+      continue;
+    }
+    if (!best || idx < best.index) {
+      best = { section, index: idx, header };
+    }
+  }
+  return best;
 }
 
 function isAutoPromptContextLine(section: AutoPromptContextSection, line: string) {
@@ -11906,26 +12308,26 @@ function isAutoPromptContextLine(section: AutoPromptContextSection, line: string
   }
 
   if (section === "accessed-memory") {
-    if (/^-\s+.*\(score\s+[0-9.]+\):/i.test(t)) {
+    if (/^-?\s+.*\(score\s+[0-9.]+\):/i.test(t)) {
       return true;
     }
-    if (/^-\s+(?:brain\/|memory\/|docs\/|[a-z]:\\|_tmp\\)/i.test(tl)) {
+    if (/^-?\s+(?:brain\/|memory\/|docs\/|[a-z]:\\|_tmp\\)/i.test(tl)) {
       return true;
     }
-    if (/^source:/i.test(tl)) {
+    if (/^-?\s*source:/i.test(tl)) {
       return true;
     }
     return false;
   }
 
   if (section === "session-continuity") {
-    return /^-\s*(recent prompts|recent touched paths|frequent recall paths|recent error signatures|recent policy transitions|recent operational episodes):/i.test(
+    return /^-?\s*(recent prompts|recent touched paths|frequent recall paths|recent error signatures|recent policy transitions|recent operational episodes):/i.test(
       t,
     );
   }
 
   if (section === "operational-policies") {
-    return /^-\s*\[enforce\]/i.test(t);
+    return /^-?\s*\[enforce\]/i.test(t);
   }
 
   return false;
@@ -11937,15 +12339,36 @@ function stripAutoInjectedContextFromPrompt(prompt: string) {
   let section: AutoPromptContextSection = null;
 
   for (const rawLine of lines) {
+    const embedded = findAutoPromptContextSection(rawLine);
+    if (embedded && embedded.index > 0) {
+      const prefix = rawLine.slice(0, embedded.index).trimEnd();
+      if (prefix) {
+        kept.push(prefix);
+      }
+      section = embedded.section;
+      const suffix = rawLine.slice(embedded.index + embedded.header.length).trim();
+      if (suffix && !isAutoPromptContextLine(section, suffix) && !isContinuityAutoInjectedArtifact(suffix)) {
+        section = null;
+        kept.push(suffix);
+      }
+      continue;
+    }
+
     const line = rawLine.trim();
     const nextSection = detectAutoPromptContextSection(line);
     if (nextSection) {
       section = nextSection;
+      const header = AUTO_PROMPT_CONTEXT_HEADERS[nextSection];
+      const suffix = line.slice(header.length).trim();
+      if (suffix && !isAutoPromptContextLine(section, suffix) && !isContinuityAutoInjectedArtifact(suffix)) {
+        section = null;
+        kept.push(suffix);
+      }
       continue;
     }
 
     if (section) {
-      if (isAutoPromptContextLine(section, line)) {
+      if (isAutoPromptContextLine(section, line) || isContinuityAutoInjectedArtifact(line)) {
         continue;
       }
       section = null;

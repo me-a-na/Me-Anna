@@ -52,6 +52,36 @@ openclaw.cmd --profile fastlane plugins enable brain-autorecall
 openclaw.cmd plugins enable brain-autorecall
 ```
 
+### 5b) Optional outbound Telegram mirror (brain-autorecall)
+
+`brain-autorecall` can mirror outbound assistant messages to a fixed Telegram target with loop/dedupe guards.
+
+Config keys (`plugins.entries.brain-autorecall.config.*`):
+- `telegramMirrorEnabled` (bool, kill-switch)
+- `telegramMirrorTo` (target chat/user id, e.g. `685428367`)
+- `telegramMirrorAccountId` (optional account id)
+- `telegramMirrorDedupeSeconds` (duplicate suppression window)
+
+Example patch payload fragment:
+
+```json
+{
+  "plugins": {
+    "entries": {
+      "brain-autorecall": {
+        "config": {
+          "telegramMirrorEnabled": true,
+          "telegramMirrorTo": "685428367",
+          "telegramMirrorDedupeSeconds": 30
+        }
+      }
+    }
+  }
+}
+```
+
+Disable fast (kill-switch): set `telegramMirrorEnabled=false` and restart gateway.
+
 ## 6) Gateway Bring-Up
 
 Fastlane:

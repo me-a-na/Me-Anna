@@ -298,6 +298,26 @@
       "help": "When SQLite authority write fails, persist JSON fallback state instead of dropping updates.",
       "advanced": true
     },
+    "telegramMirrorEnabled": {
+      "label": "Telegram mirror enabled",
+      "help": "Mirror outbound assistant messages to a fixed Telegram destination.",
+      "advanced": true
+    },
+    "telegramMirrorTo": {
+      "label": "Telegram mirror destination",
+      "help": "Target Telegram chat/user id for mirrored outbound messages.",
+      "advanced": true
+    },
+    "telegramMirrorAccountId": {
+      "label": "Telegram mirror account",
+      "help": "Optional Telegram account id used for mirrored sends.",
+      "advanced": true
+    },
+    "telegramMirrorDedupeSeconds": {
+      "label": "Telegram mirror dedupe (s)",
+      "help": "Suppress duplicate mirror payloads within this window.",
+      "advanced": true
+    },
     "runLogEnabled": {
       "label": "Run logs",
       "help": "Write a JSONL log entry per run under brain/_state/runs.",
@@ -570,6 +590,10 @@
       "sqliteStateMirrorJsonWrites": { "type": "boolean" },
       "sqliteStateReadFallbackToJson": { "type": "boolean" },
       "sqliteStateWriteFallbackToJsonOnError": { "type": "boolean" },
+      "telegramMirrorEnabled": { "type": "boolean" },
+      "telegramMirrorTo": { "type": "string" },
+      "telegramMirrorAccountId": { "type": "string" },
+      "telegramMirrorDedupeSeconds": { "type": "integer" },
       "runLogEnabled": { "type": "boolean" },
       "runLogRotateBytes": { "type": "integer" },
       "promoteAfterHits": { "type": "integer" },
