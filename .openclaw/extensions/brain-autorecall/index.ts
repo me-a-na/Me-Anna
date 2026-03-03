@@ -1213,6 +1213,33 @@ function selectContinuityValues(
     .map((x) => x.value);
 }
 
+function selectRecentContinuityPrompts(
+  stats: ContinuityStatItem[] | undefined,
+  fallbackValues: string[],
+  maxTake: number,
+  fallbackAt: string,
+  maxChars: number,
+) {
+  if (maxTake <= 0) {
+    return [] as string[];
+  }
+  const normalized = normalizeContinuityStats(stats, fallbackValues, fallbackAt, Math.max(1, maxTake * 6), maxChars);
+  return normalized
+    .sort((a, b) => {
+      const bm = Date.parse(b.lastSeenAt || "");
+      const am = Date.parse(a.lastSeenAt || "");
+      if (Number.isFinite(bm) && Number.isFinite(am) && bm !== am) {
+        return bm - am;
+      }
+      if (b.count !== a.count) {
+        return b.count - a.count;
+      }
+      return a.value.localeCompare(b.value);
+    })
+    .slice(0, Math.max(0, maxTake))
+    .map((x) => x.value);
+}
+
 function continuityEpisodeRef(event: SignatureEvent) {
   const outcome = event.outcome || "unknown";
   const source = event.captureSource || "unknown";
@@ -1338,11 +1365,10 @@ function formatSessionContinuityContext(entry: SessionContinuityEntry, injectMax
   const recentSignatures = Array.isArray(entry.recentSignatures) ? entry.recentSignatures : [];
   const recentTransitionRefs = Array.isArray(entry.recentTransitionRefs) ? entry.recentTransitionRefs : [];
   const recentEpisodeRefs = Array.isArray(entry.recentEpisodeRefs) ? entry.recentEpisodeRefs : [];
-  const prompts = selectContinuityValues(
+  const prompts = selectRecentContinuityPrompts(
     entry.promptStats,
     recentPromptPreviews,
     2,
-    freshHalfLifeDays,
     fallbackAt,
     160,
   );
@@ -11853,8 +11879,89 @@ function looksSensitiveForCapture(text: string) {
   return false;
 }
 
+type AutoPromptContextSection = "accessed-memory" | "session-continuity" | "operational-policies" | null;
+
+function detectAutoPromptContextSection(line: string): AutoPromptContextSection {
+  const t = line.trim().toLowerCase();
+  if (!t) {
+    return null;
+  }
+  if (t === "accessed memory (auto):") {
+    return "accessed-memory";
+  }
+  if (t === "session continuity (auto):") {
+    return "session-continuity";
+  }
+  if (t === "operational policies (auto):") {
+    return "operational-policies";
+  }
+  return null;
+}
+
+function isAutoPromptContextLine(section: AutoPromptContextSection, line: string) {
+  const t = line.trim();
+  const tl = t.toLowerCase();
+  if (!t) {
+    return true;
+  }
+
+  if (section === "accessed-memory") {
+    if (/^-\s+.*\(score\s+[0-9.]+\):/i.test(t)) {
+      return true;
+    }
+    if (/^-\s+(?:brain\/|memory\/|docs\/|[a-z]:\\|_tmp\\)/i.test(tl)) {
+      return true;
+    }
+    if (/^source:/i.test(tl)) {
+      return true;
+    }
+    return false;
+  }
+
+  if (section === "session-continuity") {
+    return /^-\s*(recent prompts|recent touched paths|frequent recall paths|recent error signatures|recent policy transitions|recent operational episodes):/i.test(
+      t,
+    );
+  }
+
+  if (section === "operational-policies") {
+    return /^-\s*\[enforce\]/i.test(t);
+  }
+
+  return false;
+}
+
+function stripAutoInjectedContextFromPrompt(prompt: string) {
+  const lines = prompt.split(/\r?\n/);
+  const kept: string[] = [];
+  let section: AutoPromptContextSection = null;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    const nextSection = detectAutoPromptContextSection(line);
+    if (nextSection) {
+      section = nextSection;
+      continue;
+    }
+
+    if (section) {
+      if (isAutoPromptContextLine(section, line)) {
+        continue;
+      }
+      section = null;
+    }
+
+    kept.push(rawLine);
+  }
+
+  return kept.join("\n");
+}
+
 function sanitizePromptForCapture(prompt: string, maxChars: number) {
-  let p = prompt.trim();
+  let p = stripAutoInjectedContextFromPrompt(prompt).trim();
+  if (!p) {
+    p = prompt.trim();
+  }
   if (!p) {
     return "";
   }
