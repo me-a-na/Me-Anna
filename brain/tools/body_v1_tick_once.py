@@ -147,6 +147,10 @@ DEFAULT_PLAN_DEFS = (
             "headvoiceTokenBudgetMax": 6,
             "headvoiceTimeoutSeconds": 25,
             "headvoiceMainPromptLoaderPath": "",
+            "headvoiceInternalSurface": "internal_voice",
+            "headvoiceThreadId": "internal_voice",
+            "headvoiceGuardEnforcement": "audit",
+            "headvoiceAllowExecuteSurfaces": ["main"],
             "profile": "fastlane",
             "d3MicroActionEnabled": True,
             "d3MicroActionMinConfidence": 0.92,
@@ -3152,6 +3156,14 @@ def run_headvoice_mailbox_tick(
     profile_name = str(payload.get("profile") or "fastlane")
     state_root_override = str(payload.get("headvoiceStateRoot") or "").strip()
     main_prompt_loader_path = str(payload.get("headvoiceMainPromptLoaderPath") or "").strip()
+    internal_voice_surface = str(payload.get("headvoiceInternalSurface") or "internal_voice").strip() or "internal_voice"
+    internal_voice_thread_id = str(payload.get("headvoiceThreadId") or internal_voice_surface).strip() or internal_voice_surface
+    guard_enforcement = str(payload.get("headvoiceGuardEnforcement") or "audit").strip() or "audit"
+    allow_execute_raw = payload.get("headvoiceAllowExecuteSurfaces")
+    if isinstance(allow_execute_raw, list):
+        allow_execute_surfaces = ",".join(str(item or "").strip() for item in allow_execute_raw if str(item or "").strip())
+    else:
+        allow_execute_surfaces = str(allow_execute_raw or "main").strip() or "main"
 
     context_path = headvoice_state_dir / "context-latest.json"
     context_payload = {
@@ -3190,6 +3202,14 @@ def run_headvoice_mailbox_tick(
         str(token_budget_max),
         "--context-path",
         str(context_path),
+        "--internal-voice-surface",
+        internal_voice_surface,
+        "--internal-voice-thread-id",
+        internal_voice_thread_id,
+        "--guard-enforcement",
+        guard_enforcement,
+        "--allow-execute-surfaces",
+        allow_execute_surfaces,
     ])
     if main_prompt_loader_path:
         cmd.extend(["--main-prompt-loader-path", main_prompt_loader_path])
@@ -3270,6 +3290,8 @@ def run_headvoice_mailbox_tick(
             str(parsed.get("metaPath") or ""),
             str(parsed.get("consumedPath") or ""),
             str(parsed.get("runlogPath") or ""),
+            str(parsed.get("threadLogPath") or ""),
+            str(parsed.get("policyAuditPath") or ""),
             str(parsed.get("lastUserActivityPath") or ""),
             str(parsed.get("mainContractJsonPath") or ""),
             str(parsed.get("mainContractMdPath") or ""),

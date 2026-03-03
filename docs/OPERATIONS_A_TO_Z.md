@@ -257,7 +257,7 @@ Hard constraints:
 - explicit rate-limit backoff state (`rate_limited` signal, streak+retry timestamps, soak-window deferral)
 - API-budget autopause gate: recent quota/rate-limit signatures from `brain/_state/error-events.jsonl` defer non-allowlisted plans until `nextRetryAt`, then auto-resume when retry window expires (allowlisted continuity plans continue, including `internal_voice_tick`)
 - always-alive reseed path when queue empties (`heartbeat_check` + `internal_voice_tick`)
-- headvoice mailbox advisory lane (M1) runs inside `internal_voice_tick` and writes to `brain/_state/body/headvoice/*` (protocol: `docs/HEADVOICE_DFN_PROTOCOL.md`; follow-up query helper: `brain/tools/headvoice_query_append.py`)
+- headvoice mailbox advisory lane (M1) runs inside `internal_voice_tick` and writes to `brain/_state/body/headvoice/*` (protocol: `docs/HEADVOICE_DFN_PROTOCOL.md`; follow-up query helper: `brain/tools/headvoice_query_append.py`); internal voice is PLAN-only with execute-request clamp/audit (`internal_voice_thread.jsonl`, `policy_audit.jsonl`)
 - deterministic headvoice mailbox selftest is available via `python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py" --workspace "C:\OpenClaw Brain FastLane\workspace"`
 - immutable safety floors
 

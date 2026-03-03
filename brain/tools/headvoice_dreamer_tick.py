@@ -22,6 +22,11 @@ IGNORED_USER_PREVIEW_PREFIXES = (
     "recent operational episodes:",
 )
 
+MODE_PLAN = "PLAN"
+SURFACE_MAIN = "main"
+SURFACE_INTERNAL_VOICE = "internal_voice"
+THREAD_INTERNAL_VOICE = "internal_voice"
+
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
@@ -51,6 +56,24 @@ def safe_int(value: Any, default: int = 0) -> int:
         return int(value)
     except Exception:
         return default
+
+
+def normalize_mode(value: Any, *, default: str = MODE_PLAN) -> str:
+    raw = str(value or "").strip().upper()
+    if raw == MODE_PLAN:
+        return MODE_PLAN
+    if raw == "EXECUTE":
+        return "EXECUTE"
+    return normalize_mode(default, default=MODE_PLAN) if default != MODE_PLAN else MODE_PLAN
+
+
+def normalize_slug(value: Any, fallback: str) -> str:
+    text = str(value or "").strip().lower()
+    if not text:
+        return fallback
+    allowed = [ch if ch.isalnum() or ch in {"_", "-"} else "_" for ch in text]
+    cleaned = "".join(allowed).strip("_")
+    return cleaned or fallback
 
 
 def dedupe_strings(values: list[str]) -> list[str]:
@@ -253,6 +276,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--idle-minutes", type=int, default=60)
     parser.add_argument("--cooldown-minutes", type=int, default=60)
     parser.add_argument("--default-roundtrip-budget", type=int, default=2)
+    parser.add_argument("--internal-voice-surface", default=SURFACE_INTERNAL_VOICE)
+    parser.add_argument("--internal-voice-thread-id", default=THREAD_INTERNAL_VOICE)
     return parser.parse_args()
 
 
@@ -261,6 +286,9 @@ def main() -> int:
     workspace = Path(args.workspace)
     now_dt = now_utc()
     now_iso = to_iso(now_dt)
+
+    internal_voice_surface = normalize_slug(args.internal_voice_surface, SURFACE_INTERNAL_VOICE)
+    internal_voice_thread_id = normalize_slug(args.internal_voice_thread_id, internal_voice_surface or THREAD_INTERNAL_VOICE)
 
     headvoice_dir = workspace / "brain" / "_state" / "body" / "headvoice"
     inbox_path = headvoice_dir / "inbox.jsonl"
@@ -337,7 +365,14 @@ def main() -> int:
                     pending_query.get("max_roundtrip_remaining"),
                     default_roundtrip_budget,
                 ),
+                "surface": normalize_slug(pending_query.get("surface"), SURFACE_MAIN),
+                "thread_id": normalize_slug(pending_query.get("thread_id"), internal_voice_thread_id),
+                "requested_mode": normalize_mode(pending_query.get("requested_mode"), default=MODE_PLAN),
+                "effective_mode": MODE_PLAN,
             },
+            "surface": internal_voice_surface,
+            "thread_id": internal_voice_thread_id,
+            "interaction_mode": MODE_PLAN,
             "idleMinutes": idle_minutes,
             "userPreview": sanitized_user_preview(str(latest_user.get("text") or ""), max_chars=240),
             "defaultRoundtripBudget": default_roundtrip_budget,
@@ -372,6 +407,9 @@ def main() -> int:
                 "created_at": now_iso,
                 "mode": "unsolicited",
                 "reason": reason,
+                "surface": internal_voice_surface,
+                "thread_id": internal_voice_thread_id,
+                "interaction_mode": MODE_PLAN,
                 "idleMinutes": idle_minutes,
                 "userPreview": sanitized_user_preview(str(latest_user.get("text") or ""), max_chars=240),
                 "defaultRoundtripBudget": default_roundtrip_budget,
@@ -404,6 +442,8 @@ def main() -> int:
     bridge_meta["cooldownMinutes"] = cooldown_minutes
     bridge_meta["minIdleMinutes"] = min_idle
     bridge_meta["defaultRoundtripBudget"] = default_roundtrip_budget
+    bridge_meta["internalVoiceSurface"] = internal_voice_surface
+    bridge_meta["internalVoiceThreadId"] = internal_voice_thread_id
     write_json(bridge_meta_path, bridge_meta)
 
     result = {
@@ -418,6 +458,8 @@ def main() -> int:
         "dispatchLogPath": str(dispatch_log_path),
         "bridgeMetaPath": str(bridge_meta_path),
         "lastUserActivityPath": str(last_user_activity_path),
+        "internalVoiceSurface": internal_voice_surface,
+        "internalVoiceThreadId": internal_voice_thread_id,
     }
     print(json.dumps(result, ensure_ascii=True))
     return 0

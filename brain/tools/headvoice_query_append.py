@@ -8,17 +8,27 @@ import json
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+
+
+MODE_PLAN = "PLAN"
+MODE_EXECUTE = "EXECUTE"
 
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def append_jsonl(path: Path, payload: dict[str, Any]) -> None:
+def append_jsonl(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+
+
+def normalize_mode(value: str) -> str:
+    raw = str(value or "").strip().upper()
+    if raw == MODE_EXECUTE:
+        return MODE_EXECUTE
+    return MODE_PLAN
 
 
 def parse_args() -> argparse.Namespace:
@@ -27,6 +37,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--question", required=True)
     parser.add_argument("--max-roundtrip-remaining", type=int, default=2)
     parser.add_argument("--query-id", default="")
+    parser.add_argument("--surface", default="main")
+    parser.add_argument("--thread-id", default="internal_voice")
+    parser.add_argument("--requested-mode", default=MODE_PLAN)
     return parser.parse_args()
 
 
@@ -49,6 +62,9 @@ def main() -> int:
         "created_at": now_iso(),
         "question": question,
         "max_roundtrip_remaining": max_remaining,
+        "surface": str(args.surface or "main").strip().lower() or "main",
+        "thread_id": str(args.thread_id or "internal_voice").strip() or "internal_voice",
+        "requested_mode": normalize_mode(str(args.requested_mode or MODE_PLAN)),
     }
     append_jsonl(inbox_path, row)
 
@@ -57,6 +73,9 @@ def main() -> int:
         "queryId": query_id,
         "inboxPath": str(inbox_path),
         "maxRoundtripRemaining": max_remaining,
+        "requestedMode": row["requested_mode"],
+        "surface": row["surface"],
+        "threadId": row["thread_id"],
     }
     print(json.dumps(out, ensure_ascii=True))
     return 0

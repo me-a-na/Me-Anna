@@ -18,9 +18,10 @@ M3 path (distinct-context mode): a persistent isolated **DREAMER** session gener
 
 1. Headvoice/DREAMER is **advisory only**.
 2. Main remains final arbiter (`accept` / `reject` / `defer`).
-3. Distinct DREAMER writes are constrained to headvoice mailbox/state files only.
-4. No gateway lifecycle, policy-floor, or destructive actions are allowed in dreamer flow.
-5. Default debate budget is short and bounded; deeper debate requires explicit token.
+3. Internal voice surface is **PLAN-only**; execute-mode requests are clamped to PLAN and audited.
+4. Distinct DREAMER writes are constrained to headvoice mailbox/state files only.
+5. No gateway lifecycle, policy-floor, or destructive actions are allowed in dreamer flow.
+6. Default debate budget is short and bounded; deeper debate requires explicit token.
 
 ## Runtime Integration
 
@@ -57,6 +58,8 @@ Under `brain/_state/body/headvoice/`:
 - `consumed.json` — last artifact id consumed by optional prompt-loader hook
 - `debate_token.json` — optional extension token for deeper roundtrips
 - `runlog.jsonl` — execution ledger for each tick
+- `internal_voice_thread.jsonl` — normalized thread ledger (`main_to_internal_voice`, `internal_voice_to_main`)
+- `policy_audit.jsonl` — PLAN/EXECUTE guard audit events (`execute_request_clamped`)
 - `context-latest.json` — telemetry context written by scheduler
 - `main_contract_latest.json` — machine-readable handoff contract for main
 - `main_contract_latest.md` — concise human handoff contract for main
@@ -96,7 +99,15 @@ Additional shared file:
   ],
   "question_for_main": "...",
   "confidence": 0.72,
-  "max_roundtrip_budget": 2
+  "max_roundtrip_budget": 2,
+  "surface": "internal_voice",
+  "thread_id": "internal_voice",
+  "interaction_mode": "PLAN",
+  "execution_authority": {
+    "execute_allowed": false,
+    "allowed_execute_surfaces": ["main"],
+    "enforcement": "audit"
+  }
 }
 ```
 
@@ -108,14 +119,17 @@ Additional shared file:
   "id": "hq_...",
   "created_at": "2026-03-02T02:00:00Z",
   "question": "Challenge proposal #1 from the packet.",
-  "max_roundtrip_remaining": 2
+  "max_roundtrip_remaining": 2,
+  "surface": "main",
+  "thread_id": "internal_voice",
+  "requested_mode": "PLAN"
 }
 ```
 
 Helper command (recommended):
 
 ```powershell
-python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --question "Challenge proposal #1 from latest packet" --max-roundtrip-remaining 2
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --question "Challenge proposal #1 from latest packet" --max-roundtrip-remaining 2 --requested-mode PLAN
 ```
 
 ### 3) Reply (`headvoice_reply_v1`)
@@ -128,7 +142,12 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.
   "reply_to": "hq_...",
   "answer": ["...", "..."],
   "recommendation": "Proceed with one bounded next question or close with accept/reject/defer.",
-  "confidence": 0.69
+  "confidence": 0.69,
+  "surface": "internal_voice",
+  "thread_id": "internal_voice",
+  "requested_mode": "PLAN",
+  "effective_mode": "PLAN",
+  "interaction_mode": "PLAN"
 }
 ```
 
@@ -174,6 +193,10 @@ Plan payload knobs (`internal_voice_tick`):
 - `headvoiceTimeoutSeconds` (default `25`)
 - `headvoiceStateRoot` (optional; test override for synthetic session-state roots)
 - `headvoiceMainPromptLoaderPath` (optional; explicit file path for automatic main-consumption snapshot writeback)
+- `headvoiceInternalSurface` (default `internal_voice`)
+- `headvoiceThreadId` (default `internal_voice`)
+- `headvoiceGuardEnforcement` (default `audit`)
+- `headvoiceAllowExecuteSurfaces` (default `["main"]`)
 - `profile` (default `fastlane`)
 
 Tokenized extension:
@@ -185,7 +208,7 @@ Tokenized extension:
 1. Main reads `brain/_state/body/headvoice/main_contract_latest.md` (or `.json`) each cycle.
 2. Optional: if `headvoiceMainPromptLoaderPath` is configured, consume the auto-written loader snapshot once per new headvoice artifact (`consumed.json` dedupe guard).
 3. Main decides: `accept` / `reject` / `defer`.
-4. If further debate is needed, main appends one bounded query via `headvoice_query_append.py`.
+4. If further debate is needed, main appends one bounded PLAN query via `headvoice_query_append.py` (`--requested-mode PLAN`).
 5. Next headvoice cycle answers in outbox/latest, while authority remains with main.
 
 ## Distinct DREAMER Workflow (M3)
@@ -249,5 +272,7 @@ Expected evidence:
 - `headvoice.context-latest.json` updated (built-in mode)
 - `run.summary` includes `headvoice=<mode>` in built-in path
 - `run.result.headvoice` block present with paths and reason in built-in path
+- `internal_voice_thread.jsonl` receives normalized inbound/outbound thread events
+- `policy_audit.jsonl` records `execute_request_clamped` when EXECUTE-mode is requested in internal voice lane
 - when `headvoiceMainPromptLoaderPath` is configured: `run.result.headvoice.autoMainConsumption` populated and `consumed.json` updated
 - distinct mode emits to `outbox.jsonl`/`latest.json` and updates `dreamer_bridge_meta.json`/`dreamer_runlog.jsonl`

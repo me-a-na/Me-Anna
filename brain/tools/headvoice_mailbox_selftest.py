@@ -50,6 +50,22 @@ def read_json(path: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            payload = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict):
+            rows.append(payload)
+    return rows
+
+
 @dataclass
 class TestResult:
     name: str
@@ -147,7 +163,15 @@ def make_fake_main_session(state_root: Path, *, session_key: str, user_text: str
     write_jsonl(sessions_dir / f"{session_id}.jsonl", [row])
 
 
-def enqueue_query(inbox_path: Path, *, question: str, max_remaining: int) -> str:
+def enqueue_query(
+    inbox_path: Path,
+    *,
+    question: str,
+    max_remaining: int,
+    requested_mode: str = "PLAN",
+    surface: str = "main",
+    thread_id: str = "internal_voice",
+) -> str:
     query_id = "hq_" + uuid.uuid4().hex[:10]
     row = {
         "kind": "headvoice_query_v1",
@@ -155,6 +179,9 @@ def enqueue_query(inbox_path: Path, *, question: str, max_remaining: int) -> str
         "created_at": to_iso(now_utc()),
         "question": question,
         "max_roundtrip_remaining": max_remaining,
+        "requested_mode": str(requested_mode or "PLAN").strip().upper() or "PLAN",
+        "surface": str(surface or "main").strip().lower() or "main",
+        "thread_id": str(thread_id or "internal_voice").strip() or "internal_voice",
     }
     append_jsonl(inbox_path, row)
     return query_id
@@ -240,7 +267,37 @@ def main() -> int:
         ok = ok and str(payload.get("pendingQueryId") or "") == query_id
         results.append(TestResult("pending_query_reply", ok, detail + f"; query={query_id}"))
 
-        # 4) token required path when requested depth exceeds default budget
+        # 4) execute-mode request is clamped to PLAN and audited
+        query_id = enqueue_query(
+            inbox_path,
+            question="Please execute this now.",
+            max_remaining=2,
+            requested_mode="EXECUTE",
+        )
+        payload = run_tick(
+            script,
+            workspace,
+            state_root,
+            idle_minutes=60,
+            cooldown_minutes=60,
+        )
+        latest = read_json(workspace / "brain" / "_state" / "body" / "headvoice" / "latest.json")
+        policy_rows = read_jsonl(workspace / "brain" / "_state" / "body" / "headvoice" / "policy_audit.jsonl")
+        clamp_logged = any(
+            str(row.get("event") or "") == "execute_request_clamped" and str(row.get("queryId") or "") == query_id
+            for row in policy_rows
+        )
+        effective_mode = str(latest.get("effective_mode") or "")
+        requested_mode = str(latest.get("requested_mode") or "")
+        recommendation = str(latest.get("recommendation") or "")
+        ok, detail = assert_mode(payload, "reply", "answered_pending_query")
+        ok = ok and str(payload.get("pendingQueryId") or "") == query_id
+        ok = ok and requested_mode == "EXECUTE" and effective_mode == "PLAN" and clamp_logged
+        ok = ok and "ask main in execute mode" in recommendation.lower()
+        detail += f"; requested={requested_mode} effective={effective_mode} clampLogged={clamp_logged}"
+        results.append(TestResult("execute_mode_clamped_and_audited", ok, detail))
+
+        # 5) token required path when requested depth exceeds default budget
         query_id = enqueue_query(inbox_path, question="Deep debate without token.", max_remaining=5)
         payload = run_tick(
             script,
@@ -258,7 +315,7 @@ def main() -> int:
         ok = ok and str(payload.get("pendingQueryId") or "") == query_id and needs_token
         results.append(TestResult("token_required_without_token", ok, detail + f"; recommendation={recommendation}"))
 
-        # 5) valid token allows deep reply and decrements budget
+        # 6) valid token allows deep reply and decrements budget
         token_path = workspace / "brain" / "_state" / "body" / "headvoice" / "debate_token.json"
         write_json(
             token_path,
@@ -290,7 +347,7 @@ def main() -> int:
         detail += f"; remaining={remaining}; recommendation={recommendation}"
         results.append(TestResult("token_allows_and_decrements", ok, detail))
 
-        # 6) optional automatic main-consumption hook writes loader snapshot once and dedupes
+        # 7) optional automatic main-consumption hook writes loader snapshot once and dedupes
         loader_path = workspace / "brain" / "_state" / "body" / "headvoice" / "main_prompt_loader_test.md"
         consumed_path = workspace / "brain" / "_state" / "body" / "headvoice" / "consumed.json"
         payload = run_tick(

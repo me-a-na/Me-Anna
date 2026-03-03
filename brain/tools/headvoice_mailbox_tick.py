@@ -24,6 +24,28 @@ IGNORED_USER_PREVIEW_PREFIXES = (
     "recent operational episodes:",
 )
 
+MODE_PLAN = "PLAN"
+MODE_EXECUTE = "EXECUTE"
+SURFACE_MAIN = "main"
+SURFACE_INTERNAL_VOICE = "internal_voice"
+THREAD_INTERNAL_VOICE = "internal_voice"
+GUARD_ENFORCEMENT_AUDIT = "audit"
+
+EXECUTE_INTENT_HINTS = (
+    "execute",
+    "run this",
+    "apply now",
+    "do it now",
+    "ship it",
+    "deploy",
+    "restart",
+    "delete",
+    "remove",
+    "kill process",
+    "write files",
+    "commit this",
+)
+
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
@@ -60,6 +82,67 @@ def safe_float(value: Any, default: float = 0.0) -> float:
         return float(value)
     except Exception:
         return default
+
+
+def normalize_mode(value: Any, *, default: str = MODE_PLAN) -> str:
+    raw = str(value or "").strip().upper()
+    if raw == MODE_EXECUTE:
+        return MODE_EXECUTE
+    if raw == MODE_PLAN:
+        return MODE_PLAN
+    return normalize_mode(default, default=MODE_PLAN) if default != MODE_PLAN else MODE_PLAN
+
+
+def normalize_slug(value: Any, fallback: str) -> str:
+    text = str(value or "").strip().lower()
+    if not text:
+        return fallback
+    allowed = [ch if ch.isalnum() or ch in {"_", "-"} else "_" for ch in text]
+    cleaned = "".join(allowed).strip("_")
+    return cleaned or fallback
+
+
+def parse_csv_values(value: Any) -> list[str]:
+    if isinstance(value, list):
+        parts = [str(item or "").strip().lower() for item in value]
+    else:
+        parts = [part.strip().lower() for part in str(value or "").replace(";", ",").split(",")]
+    out: list[str] = []
+    for part in parts:
+        if not part:
+            continue
+        out.append(normalize_slug(part, SURFACE_MAIN))
+    deduped = dedupe_strings(out)
+    return deduped or [SURFACE_MAIN]
+
+
+def text_has_execute_intent(text: Any) -> bool:
+    normalized = " ".join(str(text or "").lower().split())
+    if not normalized:
+        return False
+    if f" {MODE_EXECUTE.lower()} " in f" {normalized} ":
+        return True
+    return any(hint in normalized for hint in EXECUTE_INTENT_HINTS)
+
+
+def build_execution_authority(
+    *,
+    internal_surface: str,
+    thread_id: str,
+    guard_enforcement: str,
+    allow_execute_surfaces: list[str],
+    execute_request_detected: bool,
+) -> dict[str, Any]:
+    return {
+        "kind": "headvoice_execution_authority_v1",
+        "surface": internal_surface,
+        "thread_id": thread_id,
+        "interaction_mode": MODE_PLAN,
+        "execute_allowed": False,
+        "allowed_execute_surfaces": dedupe_strings([normalize_slug(item, SURFACE_MAIN) for item in allow_execute_surfaces]),
+        "enforcement": str(guard_enforcement or GUARD_ENFORCEMENT_AUDIT).strip().lower() or GUARD_ENFORCEMENT_AUDIT,
+        "execute_request_detected": bool(execute_request_detected),
+    }
 
 
 def dedupe_strings(values: list[str]) -> list[str]:
@@ -156,6 +239,7 @@ def write_main_prompt_loader_snapshot(
     run_reason: str,
     contract_json_path: Path,
     contract_md_path: Path,
+    execution_authority: dict[str, Any],
 ) -> None:
     generated_at = to_iso(now_utc())
     latest_kind = str(latest_payload.get("kind") or "")
@@ -193,8 +277,10 @@ def write_main_prompt_loader_snapshot(
             "json_path": str(contract_json_path),
             "md_path": str(contract_md_path),
         },
+        "execution_authority": dict(execution_authority or {}),
         "decision_contract": [
             "Main remains authoritative: accept / reject / defer.",
+            "Internal voice is PLAN-only and never executes external actions.",
             "Use one bounded headvoice_query_v1 append only when deeper challenge is needed.",
         ],
     }
@@ -235,6 +321,7 @@ def write_main_prompt_loader_snapshot(
             f"- JSON: `{contract_json_path}`",
             f"- Markdown: `{contract_md_path}`",
             "- Main remains final arbiter: accept / reject / defer.",
+            "- Internal voice lane is PLAN-only; execute requests are clamped and audited.",
             "- For deeper challenge, append one bounded `headvoice_query_v1`.",
         ]
     )
@@ -250,6 +337,7 @@ def write_main_contract_snapshot(
     run_reason: str,
     default_roundtrip_budget: int,
     workspace: Path,
+    execution_authority: dict[str, Any],
 ) -> tuple[Path, Path]:
     contract_json_path = headvoice_dir / "main_contract_latest.json"
     contract_md_path = headvoice_dir / "main_contract_latest.md"
@@ -289,8 +377,10 @@ def write_main_contract_snapshot(
             "max_roundtrip_budget": latest_budget,
             "proposal_titles": proposal_titles,
         },
+        "execution_authority": dict(execution_authority or {}),
         "main_actions": [
             "Main remains authoritative: accept / reject / defer.",
+            "Internal voice lane stays PLAN-only; execute requests are clamped and audited.",
             "If deeper debate is needed, append one headvoice_query_v1 row to inbox.jsonl.",
             "Keep max_roundtrip_remaining bounded by default unless a valid debate token exists.",
         ],
@@ -300,6 +390,9 @@ def write_main_contract_snapshot(
             "created_at": "<ISO-8601-Z>",
             "question": "<challenge or clarify>",
             "max_roundtrip_remaining": effective_budget,
+            "surface": SURFACE_MAIN,
+            "thread_id": execution_authority.get("thread_id") if isinstance(execution_authority, dict) else THREAD_INTERNAL_VOICE,
+            "requested_mode": MODE_PLAN,
         },
     }
     write_json(contract_json_path, contract_json)
@@ -337,8 +430,9 @@ def write_main_contract_snapshot(
             "",
             "## Main decision contract",
             "- Main is final arbiter: accept / reject / defer.",
-            "- For follow-up debate, append one bounded query:",
-            f"  `python \"{helper}\" --workspace \"{workspace}\" --question \"<question>\" --max-roundtrip-remaining {effective_budget}`",
+            "- Internal voice lane is PLAN-only; execute requests are clamped and audited.",
+            "- For follow-up debate, append one bounded PLAN query:",
+            f"  `python \"{helper}\" --workspace \"{workspace}\" --question \"<question>\" --max-roundtrip-remaining {effective_budget} --requested-mode PLAN`",
         ]
     )
 
@@ -519,6 +613,7 @@ def build_unsolicited_packet(
     user_preview: str,
     context: dict[str, Any],
     default_roundtrip_budget: int,
+    execution_authority: dict[str, Any],
 ) -> dict[str, Any]:
     metrics = context.get("metrics") if isinstance(context.get("metrics"), dict) else {}
     fallback_rate = safe_float(metrics.get("fallbackRate"), 0.0)
@@ -628,6 +723,10 @@ def build_unsolicited_packet(
         "question_for_main": question,
         "confidence": 0.72 if not critical else 0.64,
         "max_roundtrip_budget": max(1, default_roundtrip_budget),
+        "surface": str(execution_authority.get("surface") or SURFACE_INTERNAL_VOICE),
+        "thread_id": str(execution_authority.get("thread_id") or THREAD_INTERNAL_VOICE),
+        "interaction_mode": MODE_PLAN,
+        "execution_authority": dict(execution_authority or {}),
     }
 
 
@@ -637,6 +736,10 @@ def build_reply_packet(
     context: dict[str, Any],
     default_roundtrip_budget: int,
     token_allowed: bool,
+    requested_mode: str,
+    effective_mode: str,
+    mode_clamped: bool,
+    execution_authority: dict[str, Any],
 ) -> dict[str, Any]:
     query_id = str(query.get("id") or "")
     question = normalize_preview(str(query.get("question") or ""), max_chars=220)
@@ -648,6 +751,11 @@ def build_reply_packet(
     answer_lines: list[str] = []
     if question:
         answer_lines.append(f"Received: {question}")
+
+    if mode_clamped:
+        answer_lines.append(
+            "Execute-mode request detected; clamped to PLAN because internal voice has no execute authority."
+        )
 
     answer_lines.append(
         "Recommendation bias: keep execution authority with main; headvoice remains advisory and read-only."
@@ -672,6 +780,9 @@ def build_reply_packet(
     else:
         recommendation = "Proceed with one bounded next question or close with accept/reject/defer."
 
+    if mode_clamped:
+        recommendation += " If execution is needed, ask main in EXECUTE mode."
+
     return {
         "kind": "headvoice_reply_v1",
         "id": build_packet_id("hr"),
@@ -680,6 +791,12 @@ def build_reply_packet(
         "answer": answer_lines,
         "recommendation": recommendation,
         "confidence": 0.69,
+        "surface": str(execution_authority.get("surface") or SURFACE_INTERNAL_VOICE),
+        "thread_id": str(execution_authority.get("thread_id") or THREAD_INTERNAL_VOICE),
+        "requested_mode": normalize_mode(requested_mode),
+        "effective_mode": normalize_mode(effective_mode),
+        "interaction_mode": MODE_PLAN,
+        "execution_authority": dict(execution_authority or {}),
     }
 
 
@@ -696,6 +813,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--context-path", default="")
     parser.add_argument("--context-json", default="")
     parser.add_argument("--main-prompt-loader-path", default="")
+    parser.add_argument("--internal-voice-surface", default=SURFACE_INTERNAL_VOICE)
+    parser.add_argument("--internal-voice-thread-id", default=THREAD_INTERNAL_VOICE)
+    parser.add_argument("--guard-enforcement", default=GUARD_ENFORCEMENT_AUDIT)
+    parser.add_argument("--allow-execute-surfaces", default=SURFACE_MAIN)
     parser.add_argument("--source", default="body_v1.internal_voice_tick")
     return parser.parse_args()
 
@@ -706,6 +827,20 @@ def main() -> int:
     now_dt = now_utc()
     now_iso = to_iso(now_dt)
 
+    internal_voice_surface = normalize_slug(args.internal_voice_surface, SURFACE_INTERNAL_VOICE)
+    internal_voice_thread_id = normalize_slug(args.internal_voice_thread_id, internal_voice_surface or THREAD_INTERNAL_VOICE)
+    guard_enforcement = normalize_slug(args.guard_enforcement, GUARD_ENFORCEMENT_AUDIT)
+    allow_execute_surfaces = parse_csv_values(args.allow_execute_surfaces)
+
+    execution_authority: dict[str, Any] = build_execution_authority(
+        internal_surface=internal_voice_surface,
+        thread_id=internal_voice_thread_id,
+        guard_enforcement=guard_enforcement,
+        allow_execute_surfaces=allow_execute_surfaces,
+        execute_request_detected=False,
+    )
+    policy_guard_event: dict[str, Any] = {}
+
     headvoice_dir = workspace / "brain" / "_state" / "body" / "headvoice"
     outbox_path = headvoice_dir / "outbox.jsonl"
     latest_path = headvoice_dir / "latest.json"
@@ -714,11 +849,15 @@ def main() -> int:
     meta_path = headvoice_dir / "meta.json"
     token_path = headvoice_dir / "debate_token.json"
     runlog_path = headvoice_dir / "runlog.jsonl"
+    thread_log_path = headvoice_dir / "internal_voice_thread.jsonl"
+    policy_audit_path = headvoice_dir / "policy_audit.jsonl"
     last_user_activity_path = workspace / "brain" / "_state" / "body" / "last_user_activity.json"
 
     ensure_file(outbox_path)
     ensure_file(inbox_path)
     ensure_file(runlog_path)
+    ensure_file(thread_log_path)
+    ensure_file(policy_audit_path)
 
     context = load_context(args)
 
@@ -778,6 +917,54 @@ def main() -> int:
     token_budget_max = max(default_roundtrip_budget, safe_int(args.token_budget_max, 6))
 
     if pending_query is not None:
+        query_id = str(pending_query.get("id") or "")
+        query_surface = normalize_slug(pending_query.get("surface"), SURFACE_MAIN)
+        query_thread_id = normalize_slug(pending_query.get("thread_id"), internal_voice_thread_id)
+        requested_mode = normalize_mode(pending_query.get("requested_mode"), default=MODE_PLAN)
+        question_raw = str(pending_query.get("question") or "")
+        execute_requested = requested_mode == MODE_EXECUTE or text_has_execute_intent(question_raw)
+
+        execution_authority = build_execution_authority(
+            internal_surface=internal_voice_surface,
+            thread_id=internal_voice_thread_id,
+            guard_enforcement=guard_enforcement,
+            allow_execute_surfaces=allow_execute_surfaces,
+            execute_request_detected=execute_requested,
+        )
+
+        append_jsonl(
+            thread_log_path,
+            {
+                "at": now_iso,
+                "kind": "headvoice_thread_event_v1",
+                "direction": "main_to_internal_voice",
+                "surface": query_surface,
+                "thread_id": query_thread_id,
+                "messageKind": "headvoice_query_v1",
+                "messageId": query_id,
+                "requestedMode": requested_mode,
+                "effectiveMode": MODE_PLAN,
+                "executeRequested": execute_requested,
+            },
+        )
+
+        if execute_requested:
+            policy_guard_event = {
+                "at": now_iso,
+                "kind": "headvoice_guard_event_v1",
+                "event": "execute_request_clamped",
+                "enforcement": guard_enforcement,
+                "source": "headvoice_query_v1",
+                "queryId": query_id,
+                "requestedMode": requested_mode,
+                "effectiveMode": MODE_PLAN,
+                "requestedSurface": query_surface,
+                "threadId": query_thread_id,
+                "allowedExecuteSurfaces": allow_execute_surfaces,
+                "questionPreview": normalize_preview(question_raw, max_chars=180),
+            }
+            append_jsonl(policy_audit_path, policy_guard_event)
+
         remaining = safe_int(pending_query.get("max_roundtrip_remaining"), default_roundtrip_budget)
         token_allowed = True
         if remaining > default_roundtrip_budget:
@@ -787,6 +974,10 @@ def main() -> int:
             context=context,
             default_roundtrip_budget=default_roundtrip_budget,
             token_allowed=token_allowed,
+            requested_mode=requested_mode,
+            effective_mode=MODE_PLAN,
+            mode_clamped=execute_requested,
+            execution_authority=execution_authority,
         )
         append_jsonl(outbox_path, emitted)
         write_json(latest_path, emitted)
@@ -814,11 +1005,19 @@ def main() -> int:
             mode = "noop"
             reason = "cooldown_active"
         else:
+            execution_authority = build_execution_authority(
+                internal_surface=internal_voice_surface,
+                thread_id=internal_voice_thread_id,
+                guard_enforcement=guard_enforcement,
+                allow_execute_surfaces=allow_execute_surfaces,
+                execute_request_detected=False,
+            )
             emitted = build_unsolicited_packet(
                 idle_minutes=idle_minutes,
                 user_preview=sanitized_user_preview(str(latest_user.get("text") or ""), max_chars=180),
                 context=context,
                 default_roundtrip_budget=default_roundtrip_budget,
+                execution_authority=execution_authority,
             )
             fingerprint = packet_hash(emitted)
             if fingerprint and fingerprint == str(meta.get("last_packet_hash") or ""):
@@ -834,6 +1033,24 @@ def main() -> int:
                 mode = "unsolicited"
                 reason = "idle_triggered_packet"
 
+    if emitted is not None:
+        append_jsonl(
+            thread_log_path,
+            {
+                "at": now_iso,
+                "kind": "headvoice_thread_event_v1",
+                "direction": "internal_voice_to_main",
+                "surface": internal_voice_surface,
+                "thread_id": internal_voice_thread_id,
+                "messageKind": str(emitted.get("kind") or ""),
+                "messageId": str(emitted.get("id") or ""),
+                "replyTo": str(emitted.get("reply_to") or ""),
+                "requestedMode": str(emitted.get("requested_mode") or MODE_PLAN),
+                "effectiveMode": str(emitted.get("effective_mode") or MODE_PLAN),
+                "interactionMode": MODE_PLAN,
+            },
+        )
+
     trimmed_answered = [item for item in list(answered_ids) if item]
     trimmed_answered = trimmed_answered[-200:]
 
@@ -845,6 +1062,7 @@ def main() -> int:
     meta["lastRunReason"] = reason
     meta["defaultRoundtripBudget"] = default_roundtrip_budget
     meta["tokenBudgetMax"] = token_budget_max
+    meta["surfacePolicy"] = execution_authority
     write_json(meta_path, meta)
 
     latest_for_contract = emitted if isinstance(emitted, dict) else load_json(latest_path)
@@ -855,6 +1073,7 @@ def main() -> int:
         run_reason=reason,
         default_roundtrip_budget=default_roundtrip_budget,
         workspace=workspace,
+        execution_authority=execution_authority,
     )
 
     consumed_state = normalize_consumed_state(load_json(consumed_path, default={}))
@@ -888,6 +1107,7 @@ def main() -> int:
                     run_reason=reason,
                     contract_json_path=contract_json_path,
                     contract_md_path=contract_md_path,
+                    execution_authority=execution_authority,
                 )
                 consumed_state["last_consumed_id"] = latest_id
                 consumed_state["last_consumed_at"] = now_iso
@@ -920,6 +1140,14 @@ def main() -> int:
         "mainContractMdPath": str(contract_md_path),
         "mainPromptLoaderPath": str(auto_main_consumption.get("path") or ""),
         "autoMainConsumption": auto_main_consumption,
+        "internalVoiceSurface": internal_voice_surface,
+        "internalVoiceThreadId": internal_voice_thread_id,
+        "allowExecuteSurfaces": allow_execute_surfaces,
+        "guardEnforcement": guard_enforcement,
+        "executionAuthority": execution_authority,
+        "policyGuardEvent": policy_guard_event,
+        "threadLogPath": str(thread_log_path),
+        "policyAuditPath": str(policy_audit_path),
         "status": result_status,
     }
     append_jsonl(runlog_path, runlog_row)
@@ -938,10 +1166,14 @@ def main() -> int:
         "metaPath": str(meta_path),
         "consumedPath": str(consumed_path),
         "runlogPath": str(runlog_path),
+        "threadLogPath": str(thread_log_path),
+        "policyAuditPath": str(policy_audit_path),
         "lastUserActivityPath": str(last_user_activity_path),
         "mainContractJsonPath": str(contract_json_path),
         "mainContractMdPath": str(contract_md_path),
         "autoMainConsumption": auto_main_consumption,
+        "executionAuthority": execution_authority,
+        "policyGuardEvent": policy_guard_event,
     }
 
     print(json.dumps(result, ensure_ascii=True))

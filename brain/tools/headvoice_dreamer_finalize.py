@@ -11,6 +11,29 @@ from pathlib import Path
 from typing import Any
 
 
+MODE_PLAN = "PLAN"
+MODE_EXECUTE = "EXECUTE"
+SURFACE_MAIN = "main"
+SURFACE_INTERNAL_VOICE = "internal_voice"
+THREAD_INTERNAL_VOICE = "internal_voice"
+GUARD_ENFORCEMENT_AUDIT = "audit"
+
+EXECUTE_INTENT_HINTS = (
+    "execute",
+    "run this",
+    "apply now",
+    "do it now",
+    "ship it",
+    "deploy",
+    "restart",
+    "delete",
+    "remove",
+    "kill process",
+    "write files",
+    "commit this",
+)
+
+
 def now_utc() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
 
@@ -31,6 +54,51 @@ def safe_float(value: Any, default: float = 0.0) -> float:
         return float(value)
     except Exception:
         return default
+
+
+def normalize_mode(value: Any, *, default: str = MODE_PLAN) -> str:
+    raw = str(value or "").strip().upper()
+    if raw == MODE_EXECUTE:
+        return MODE_EXECUTE
+    if raw == MODE_PLAN:
+        return MODE_PLAN
+    return normalize_mode(default, default=MODE_PLAN) if default != MODE_PLAN else MODE_PLAN
+
+
+def normalize_slug(value: Any, fallback: str) -> str:
+    text = str(value or "").strip().lower()
+    if not text:
+        return fallback
+    allowed = [ch if ch.isalnum() or ch in {"_", "-"} else "_" for ch in text]
+    cleaned = "".join(allowed).strip("_")
+    return cleaned or fallback
+
+
+def text_has_execute_intent(text: Any) -> bool:
+    normalized = " ".join(str(text or "").lower().split())
+    if not normalized:
+        return False
+    if f" {MODE_EXECUTE.lower()} " in f" {normalized} ":
+        return True
+    return any(hint in normalized for hint in EXECUTE_INTENT_HINTS)
+
+
+def build_execution_authority(
+    *,
+    internal_surface: str,
+    thread_id: str,
+    execute_request_detected: bool,
+) -> dict[str, Any]:
+    return {
+        "kind": "headvoice_execution_authority_v1",
+        "surface": internal_surface,
+        "thread_id": thread_id,
+        "interaction_mode": MODE_PLAN,
+        "execute_allowed": False,
+        "allowed_execute_surfaces": [SURFACE_MAIN],
+        "enforcement": GUARD_ENFORCEMENT_AUDIT,
+        "execute_request_detected": bool(execute_request_detected),
+    }
 
 
 def clamp_confidence(value: Any, default: float = 0.72) -> float:
@@ -57,6 +125,13 @@ def append_jsonl(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+
+
+def ensure_file(path: Path) -> None:
+    if path.exists():
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("", encoding="utf-8")
 
 
 def dedupe_strings(values: list[str]) -> list[str]:
@@ -153,15 +228,34 @@ def main() -> int:
     latest_path = headvoice_dir / "latest.json"
     runlog_path = headvoice_dir / "dreamer_runlog.jsonl"
     bridge_meta_path = headvoice_dir / "dreamer_bridge_meta.json"
+    thread_log_path = headvoice_dir / "internal_voice_thread.jsonl"
+    policy_audit_path = headvoice_dir / "policy_audit.jsonl"
+
+    ensure_file(outbox_path)
+    ensure_file(thread_log_path)
+    ensure_file(policy_audit_path)
 
     now_iso = to_iso(now_utc())
     dispatch_id = str(dispatch.get("dispatch_id") or "")
     recommendation = str(args.recommendation or "").strip()
     confidence = clamp_confidence(args.confidence, 0.74)
 
+    internal_surface = normalize_slug(dispatch.get("surface"), SURFACE_INTERNAL_VOICE)
+    internal_thread_id = normalize_slug(dispatch.get("thread_id"), THREAD_INTERNAL_VOICE)
+
     bridge_meta = normalize_bridge_meta(load_json(bridge_meta_path, default={}))
 
     query_id = ""
+    requested_mode = MODE_PLAN
+    execute_requested = False
+    policy_guard_event: dict[str, Any] = {}
+
+    execution_authority: dict[str, Any] = build_execution_authority(
+        internal_surface=internal_surface,
+        thread_id=internal_thread_id,
+        execute_request_detected=False,
+    )
+
     emitted: dict[str, Any]
 
     if mode == "query":
@@ -171,15 +265,73 @@ def main() -> int:
             print(json.dumps({"status": "FAIL", "error": "query mode without query id"}, ensure_ascii=True))
             return 2
 
+        query_surface = normalize_slug(query.get("surface"), SURFACE_MAIN)
+        query_thread_id = normalize_slug(query.get("thread_id"), internal_thread_id)
+        question = str(query.get("question") or "").strip()
+        requested_mode = normalize_mode(query.get("requested_mode"), default=MODE_PLAN)
+        execute_requested = requested_mode == MODE_EXECUTE or text_has_execute_intent(question)
+
+        execution_authority = build_execution_authority(
+            internal_surface=internal_surface,
+            thread_id=internal_thread_id,
+            execute_request_detected=execute_requested,
+        )
+
+        append_jsonl(
+            thread_log_path,
+            {
+                "at": now_iso,
+                "kind": "headvoice_thread_event_v1",
+                "direction": "main_to_internal_voice",
+                "surface": query_surface,
+                "thread_id": query_thread_id,
+                "messageKind": "headvoice_query_v1",
+                "messageId": query_id,
+                "requestedMode": requested_mode,
+                "effectiveMode": MODE_PLAN,
+                "executeRequested": execute_requested,
+            },
+        )
+
+        if execute_requested:
+            policy_guard_event = {
+                "at": now_iso,
+                "kind": "headvoice_guard_event_v1",
+                "event": "execute_request_clamped",
+                "enforcement": GUARD_ENFORCEMENT_AUDIT,
+                "source": "headvoice_query_v1",
+                "queryId": query_id,
+                "requestedMode": requested_mode,
+                "effectiveMode": MODE_PLAN,
+                "requestedSurface": query_surface,
+                "threadId": query_thread_id,
+                "allowedExecuteSurfaces": [SURFACE_MAIN],
+            }
+            append_jsonl(policy_audit_path, policy_guard_event)
+
+        reply_lines = split_text_lines(dreamer_text, max_lines=8, max_chars=320)
+        if execute_requested:
+            reply_lines.insert(0, "Execute-mode request detected; clamped to PLAN because internal voice has no execute authority.")
+
+        response_recommendation = recommendation or "Main decides now: accept / reject / defer."
+        if execute_requested:
+            response_recommendation += " If execution is needed, ask main in EXECUTE mode."
+
         emitted = {
             "kind": "headvoice_reply_v1",
             "id": build_packet_id("hr"),
             "created_at": now_iso,
             "reply_to": query_id,
-            "answer": split_text_lines(dreamer_text, max_lines=8, max_chars=320),
-            "recommendation": recommendation or "Main decides now: accept / reject / defer.",
+            "answer": reply_lines,
+            "recommendation": response_recommendation,
             "confidence": confidence,
             "source": str(args.source or "dreamer-lane"),
+            "surface": internal_surface,
+            "thread_id": internal_thread_id,
+            "requested_mode": requested_mode,
+            "effective_mode": MODE_PLAN,
+            "interaction_mode": MODE_PLAN,
+            "execution_authority": execution_authority,
             "context": {
                 "dispatch_id": dispatch_id,
                 "distinct_context": True,
@@ -194,6 +346,12 @@ def main() -> int:
         budget = max(1, safe_int(dispatch.get("defaultRoundtripBudget"), 2))
         topic = "distinct-dreamer-reflection"
         summary_line = first_sentence(dreamer_text, max_chars=110)
+
+        execution_authority = build_execution_authority(
+            internal_surface=internal_surface,
+            thread_id=internal_thread_id,
+            execute_request_detected=False,
+        )
 
         emitted = {
             "kind": "headvoice_packet_v1",
@@ -228,6 +386,10 @@ def main() -> int:
             "confidence": confidence,
             "max_roundtrip_budget": budget,
             "source": str(args.source or "dreamer-lane"),
+            "surface": internal_surface,
+            "thread_id": internal_thread_id,
+            "interaction_mode": MODE_PLAN,
+            "execution_authority": execution_authority,
             "context": {
                 "dispatch_id": dispatch_id,
                 "distinct_context": True,
@@ -239,10 +401,29 @@ def main() -> int:
     append_jsonl(outbox_path, emitted)
     write_json(latest_path, emitted)
 
+    append_jsonl(
+        thread_log_path,
+        {
+            "at": now_iso,
+            "kind": "headvoice_thread_event_v1",
+            "direction": "internal_voice_to_main",
+            "surface": internal_surface,
+            "thread_id": internal_thread_id,
+            "messageKind": str(emitted.get("kind") or ""),
+            "messageId": str(emitted.get("id") or ""),
+            "replyTo": str(emitted.get("reply_to") or ""),
+            "requestedMode": str(emitted.get("requested_mode") or MODE_PLAN),
+            "effectiveMode": str(emitted.get("effective_mode") or MODE_PLAN),
+            "interactionMode": MODE_PLAN,
+        },
+    )
+
     bridge_meta["lastDreamerWriteAt"] = now_iso
     bridge_meta["lastDreamerMode"] = mode
     bridge_meta["lastDreamerDispatchId"] = dispatch_id
     bridge_meta["lastDreamerEmittedId"] = str(emitted.get("id") or "")
+    bridge_meta["internalVoiceSurface"] = internal_surface
+    bridge_meta["internalVoiceThreadId"] = internal_thread_id
     write_json(bridge_meta_path, bridge_meta)
 
     append_jsonl(
@@ -252,10 +433,15 @@ def main() -> int:
             "mode": mode,
             "dispatchId": dispatch_id,
             "queryId": query_id,
+            "requestedMode": requested_mode,
+            "executeRequested": execute_requested,
+            "policyGuardEvent": policy_guard_event,
             "emittedId": str(emitted.get("id") or ""),
             "status": "PASS",
             "source": str(args.source or "dreamer-lane"),
             "textFile": str(text_path),
+            "threadLogPath": str(thread_log_path),
+            "policyAuditPath": str(policy_audit_path),
         },
     )
 
@@ -269,6 +455,10 @@ def main() -> int:
         "latestPath": str(latest_path),
         "runlogPath": str(runlog_path),
         "bridgeMetaPath": str(bridge_meta_path),
+        "threadLogPath": str(thread_log_path),
+        "policyAuditPath": str(policy_audit_path),
+        "executionAuthority": execution_authority,
+        "policyGuardEvent": policy_guard_event,
     }
     print(json.dumps(result, ensure_ascii=True))
     return 0
