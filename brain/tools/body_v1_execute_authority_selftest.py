@@ -101,10 +101,28 @@ def main() -> int:
     }
     out = run_case(ws, db_path, payload)
     status = str(out.get("status") or "")
-    effective_mode = str((out.get("result") or {}).get("effectiveMode") or "")
-    queue_status = str((out.get("result") or {}).get("mutationQueueStatus") or "")
-    ok = status in {"PASS", "WARN"} and effective_mode == "execute" and queue_status in {"approved_safe", "pending_manual"}
-    results.append(TestResult("allow_main_execute_operator", ok, f"status={status} effectiveMode={effective_mode} queue={queue_status}"))
+    result_payload = out.get("result") or {}
+    effective_mode = str(result_payload.get("effectiveMode") or "")
+    queue_status = str(result_payload.get("mutationQueueStatus") or "")
+    mode_indicator = result_payload.get("modeIndicator") if isinstance(result_payload, dict) else {}
+    next_mode = str((mode_indicator or {}).get("nextMode") or "")
+    auto_return = bool((mode_indicator or {}).get("autoReturnToPlan"))
+    auto_return_applied = bool((mode_indicator or {}).get("autoReturnApplied"))
+    ok = (
+        status in {"PASS", "WARN"}
+        and effective_mode == "execute"
+        and queue_status in {"approved_safe", "pending_manual"}
+        and next_mode == "plan"
+        and auto_return
+        and auto_return_applied
+    )
+    results.append(
+        TestResult(
+            "allow_main_execute_operator",
+            ok,
+            f"status={status} effectiveMode={effective_mode} queue={queue_status} nextMode={next_mode} autoReturn={auto_return} applied={auto_return_applied}",
+        )
+    )
 
     audit_path = ws / "brain" / "_state" / "body" / "mutation-authority-audit.jsonl"
     audit_rows: list[dict[str, Any]] = []

@@ -105,6 +105,12 @@ Additional shared files:
   "surface": "internal_voice",
   "thread_id": "internal_voice",
   "interaction_mode": "PLAN",
+  "mode_indicator": {
+    "requestedMode": "PLAN",
+    "effectiveMode": "PLAN",
+    "nextMode": "PLAN",
+    "autoReturnToPlan": true
+  },
   "execution_authority": {
     "execute_allowed": false,
     "allowed_execute_surfaces": ["main"],
@@ -149,7 +155,14 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_query_append.
   "thread_id": "internal_voice",
   "requested_mode": "PLAN",
   "effective_mode": "PLAN",
-  "interaction_mode": "PLAN"
+  "interaction_mode": "PLAN",
+  "mode_indicator": {
+    "requestedMode": "EXECUTE",
+    "effectiveMode": "PLAN",
+    "nextMode": "PLAN",
+    "autoReturnToPlan": true,
+    "reason": "execute_request_clamped"
+  }
 }
 ```
 
@@ -277,6 +290,7 @@ Expected evidence:
 - `run.result.headvoice` block present with paths and reason in built-in path
 - `internal_voice_thread.jsonl` receives normalized inbound/outbound thread events
 - `policy_audit.jsonl` records `execute_request_clamped` when EXECUTE-mode is requested in internal voice lane
+- headvoice packet/reply payloads include `mode_indicator` (`requestedMode`, `effectiveMode`, `nextMode=PLAN`, auto-return contract)
 - `brain/_state/body/mutation-authority-audit.jsonl` records allow/deny events for `adopt_mutation` execute authority checks
 - when `headvoiceMainPromptLoaderPath` is configured: `run.result.headvoice.autoMainConsumption` populated and `consumed.json` updated
 - distinct mode emits to `outbox.jsonl`/`latest.json` and updates `dreamer_bridge_meta.json`/`dreamer_runlog.jsonl`

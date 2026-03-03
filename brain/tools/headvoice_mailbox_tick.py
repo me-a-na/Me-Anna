@@ -145,6 +145,27 @@ def build_execution_authority(
     }
 
 
+def build_mode_indicator(
+    *,
+    requested_mode: Any,
+    effective_mode: Any,
+    reason: str,
+) -> dict[str, Any]:
+    requested = normalize_mode(requested_mode, default=MODE_PLAN)
+    effective = normalize_mode(effective_mode, default=MODE_PLAN)
+    entered_execute = effective == MODE_EXECUTE
+    return {
+        "kind": "interaction_mode_indicator_v1",
+        "requestedMode": requested,
+        "effectiveMode": effective,
+        "nextMode": MODE_PLAN,
+        "enteredExecuteMode": entered_execute,
+        "autoReturnToPlan": True,
+        "autoReturnApplied": entered_execute,
+        "reason": str(reason or ("execute_completed" if entered_execute else "plan_mode")).strip(),
+    }
+
+
 def dedupe_strings(values: list[str]) -> list[str]:
     out: list[str] = []
     seen: set[str] = set()
@@ -726,6 +747,11 @@ def build_unsolicited_packet(
         "surface": str(execution_authority.get("surface") or SURFACE_INTERNAL_VOICE),
         "thread_id": str(execution_authority.get("thread_id") or THREAD_INTERNAL_VOICE),
         "interaction_mode": MODE_PLAN,
+        "mode_indicator": build_mode_indicator(
+            requested_mode=MODE_PLAN,
+            effective_mode=MODE_PLAN,
+            reason="unsolicited_plan_only",
+        ),
         "execution_authority": dict(execution_authority or {}),
     }
 
@@ -796,6 +822,11 @@ def build_reply_packet(
         "requested_mode": normalize_mode(requested_mode),
         "effective_mode": normalize_mode(effective_mode),
         "interaction_mode": MODE_PLAN,
+        "mode_indicator": build_mode_indicator(
+            requested_mode=requested_mode,
+            effective_mode=effective_mode,
+            reason="execute_request_clamped" if mode_clamped else "reply_plan_only",
+        ),
         "execution_authority": dict(execution_authority or {}),
     }
 

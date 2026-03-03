@@ -272,6 +272,7 @@ Plan verifier requirements:
 - frequency caps
 - required evidence IDs for adoption-level changes
 - `adopt_mutation` hard execute-authority gate (`surface=main`, `mode=execute`, `operatorAuthorized=true`) with deny audit log at `brain/_state/body/mutation-authority-audit.jsonl`
+- execute-mode UX contract is explicit in result payload (`modeIndicator`) and auto-returns to PLAN after the single bounded execute step
 - mutation queue persist only after proof verifier gate (rollback handle + linked evidence refs + hashed evidence)
 - plan-update self-mod writes pass verifier envelope (allowlisted plan IDs + bounded recurrence/status/priority + soak pause lock)
 - forbidden actions list enforced
