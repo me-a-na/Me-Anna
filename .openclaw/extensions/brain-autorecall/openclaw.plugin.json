@@ -393,6 +393,21 @@
       "help": "Maximum learned policy lines injected per run.",
       "advanced": true
     },
+    "toolResultQuarantineEnabled": {
+      "label": "Tool result quarantine",
+      "help": "When enabled, oversized tool_result payloads are stored under brain/_state/tool-results and replaced with a compact transcript stub.",
+      "advanced": true
+    },
+    "toolResultQuarantineMaxChars": {
+      "label": "Tool result max chars",
+      "help": "Serialized char limit before tool_result payload is quarantined to file-first storage.",
+      "advanced": true
+    },
+    "toolResultQuarantinePreviewChars": {
+      "label": "Tool result preview chars",
+      "help": "Maximum preview chars kept in transcript stubs for quarantined tool_result payloads.",
+      "advanced": true
+    },
     "ingestionEnabled": {
       "label": "Phase-7 ingestion",
       "help": "Enable map/reduce ingestion from run artifacts into operational lessons.",
@@ -609,6 +624,9 @@
       "errorEnforceAfter": { "type": "integer" },
       "errorStateMaxEntries": { "type": "integer" },
       "errorPolicyContextMax": { "type": "integer" },
+      "toolResultQuarantineEnabled": { "type": "boolean" },
+      "toolResultQuarantineMaxChars": { "type": "integer" },
+      "toolResultQuarantinePreviewChars": { "type": "integer" },
       "ingestionEnabled": { "type": "boolean" },
       "ingestionMapMaxPerRun": { "type": "integer" },
       "ingestionReduceMaxPerRun": { "type": "integer" },

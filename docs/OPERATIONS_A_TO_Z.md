@@ -82,6 +82,19 @@ Example patch payload fragment:
 
 Disable fast (kill-switch): set `telegramMirrorEnabled=false` and restart gateway.
 
+### 5c) Tool-result transcript flood guard (brain-autorecall)
+
+`brain-autorecall` now quarantines oversized `tool_result` payloads before transcript persistence.
+
+Config keys (`plugins.entries.brain-autorecall.config.*`):
+- `toolResultQuarantineEnabled` (bool, default `true`)
+- `toolResultQuarantineMaxChars` (int, default `12000`)
+- `toolResultQuarantinePreviewChars` (int, default `480`)
+
+Behavior:
+- If serialized `tool_result` exceeds `toolResultQuarantineMaxChars`, full payload is written to `brain/_state/tool-results/<date>/<session>/...json`.
+- Transcript keeps only a compact `tool_result_quarantined` stub with artifact path/hash + short preview.
+
 ## 6) Gateway Bring-Up
 
 Fastlane:

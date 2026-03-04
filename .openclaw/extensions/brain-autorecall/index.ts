@@ -45,6 +45,11 @@ type BrainAutoRecallConfig = {
   errorStateMaxEntries?: number;
   errorPolicyContextMax?: number;
 
+  // Tool-result persistence guardrails (prevent large transcript/context floods)
+  toolResultQuarantineEnabled?: boolean;
+  toolResultQuarantineMaxChars?: number;
+  toolResultQuarantinePreviewChars?: number;
+
   // Phase-7 ingestion (map/reduce operational lessons)
   ingestionEnabled?: boolean;
   ingestionMapMaxPerRun?: number;
@@ -257,6 +262,10 @@ type RunLogDraft = {
     readFallbackMinOverlap?: number;
     readFallbackMaxRunCountDrift?: number;
     readFallbackMaxMissingCritical?: number;
+    startupInjectedLineCount?: number;
+    startupTurnCount?: number;
+    startupSessionFile?: string;
+    startupBootAt?: string;
   };
 };
 
@@ -295,6 +304,9 @@ type ToolResultCaptureStats = {
   persistedResults: number;
   persistedFailures: number;
   persistedFailureEvents: number;
+  quarantineApplied: number;
+  quarantineSourceChars: number;
+  quarantineWriteFailures: number;
 };
 
 type SignatureStats = {
@@ -763,6 +775,31 @@ type SessionContinuitySummary = {
   transitionIdsCount: number;
 };
 
+type GatewayStartupContinuityContext = {
+  text: string;
+  lineCount: number;
+  turnCount: number;
+  sessionFile?: string;
+};
+
+type GatewayStartupTranscriptTurn = {
+  role: "user" | "assistant";
+  at: string;
+  text: string;
+};
+
+type GatewayStartupContinuitySnapshot = {
+  builtAt: string;
+  bootAt: string;
+  localTimezone: string;
+  sessionFile?: string;
+  turns: GatewayStartupTranscriptTurn[];
+  diagnostics: string;
+  diagnosticsEvidence?: string;
+  nearestTurnAt?: string;
+  nearestTurnDeltaSec?: number;
+};
+
 type SignatureThresholds = {
   suggestAfter: number;
   preflightAfter: number;
@@ -855,8 +892,18 @@ const DEFAULT_CONTINUITY_FRESH_HALFLIFE_DAYS = 7;
 const DEFAULT_CONTINUITY_EPISODE_MAX = 8;
 const DEFAULT_CONTINUITY_TRANSITION_MAX = 8;
 const DEFAULT_CONTINUITY_SESSION_TTL_DAYS = 45;
+const DEFAULT_GATEWAY_STARTUP_CONTINUITY_ENABLED = true;
+const DEFAULT_GATEWAY_STARTUP_CONTINUITY_TURNS = 10;
+const DEFAULT_GATEWAY_STARTUP_CONTINUITY_MAX_LINES = 8;
+const DEFAULT_GATEWAY_STARTUP_TIMEZONE = "Europe/Bucharest";
+const DEFAULT_GATEWAY_LOG_DIR = "C:/tmp/openclaw";
+const GATEWAY_STARTUP_DIAGNOSTIC_LOOKBACK_MS = 45 * 60_000;
 const TOOL_RESULT_FINGERPRINT_DEDUPE_WINDOW_MS = 2_500;
 const TOOL_RESULT_FINGERPRINT_CACHE_MAX = 500;
+const DEFAULT_TOOL_RESULT_QUARANTINE_ENABLED = true;
+const DEFAULT_TOOL_RESULT_QUARANTINE_MAX_CHARS = 12_000;
+const DEFAULT_TOOL_RESULT_QUARANTINE_PREVIEW_CHARS = 480;
+const TOOL_RESULT_QUARANTINE_DIR_REL = "brain/_state/tool-results";
 
 const ERROR_SIGNATURES_REL = "brain/_state/error-signatures.json";
 const ERROR_EVENTS_REL = "brain/_state/error-events.jsonl";
@@ -957,6 +1004,8 @@ const policyThresholdsBySession = new Map<string, SignatureThresholds>();
 const policyTuneContextBySession = new Map<string, SessionPolicyTuneContext>();
 const pendingPathAccessBySession = new Map<string, Array<{ path: string; atMs: number; source: string }>>();
 const continuityCanonicalBySession = new Map<string, string>();
+const gatewayBootAtIso = nowIso();
+const gatewayStartupContinuityBySession = new Map<string, GatewayStartupContinuitySnapshot | null>();
 const telegramMirrorRecentByKey = new Map<string, number>();
 const telegramMirrorInFlight = new Set<string>();
 
@@ -1110,11 +1159,15 @@ function isContinuityAutoInjectedArtifact(text: string) {
   if (!t) {
     return false;
   }
-  if (/\b(accessed memory|session continuity|operational policies)\s*\(auto\)\s*:/i.test(t)) {
+  if (
+    /\b(accessed memory|session continuity|gateway startup continuity|operational policies)\s*\(auto\)\s*:/i.test(
+      t,
+    )
+  ) {
     return true;
   }
   if (
-    /^-?\s*(recent prompts|recent touched paths|frequent recall paths|recent error signatures|recent policy transitions|recent operational episodes):/i.test(
+    /^-?\s*(recent prompts|recent touched paths|frequent recall paths|recent error signatures|recent policy transitions|recent operational episodes|gateway restart status|restart diagnostics|timestamp note|transcript source|latest \d+ transcript turns|nearest turn to boot):/i.test(
       t,
     )
   ) {
@@ -1683,6 +1736,567 @@ function formatSessionContinuityContext(entry: SessionContinuityEntry, injectMax
     lineCount: bounded.length,
     runCount: entry.runCount,
   };
+}
+
+function resolveOpenClawStateDirFromEnv() {
+  const fromEnv = typeof process.env.OPENCLAW_STATE_DIR === "string" ? process.env.OPENCLAW_STATE_DIR.trim() : "";
+  if (fromEnv) {
+    return fromEnv;
+  }
+  const configPath = typeof process.env.OPENCLAW_CONFIG_PATH === "string" ? process.env.OPENCLAW_CONFIG_PATH.trim() : "";
+  if (configPath) {
+    return path.dirname(configPath);
+  }
+  return "";
+}
+
+async function resolveGatewayLogDirFromEnv() {
+  const candidates = compactUniqueTail(
+    [
+      typeof process.env.OPENCLAW_LOG_DIR === "string" ? process.env.OPENCLAW_LOG_DIR.trim() : "",
+      typeof process.env.TEMP === "string" && process.env.TEMP.trim()
+        ? path.join(process.env.TEMP.trim(), "openclaw")
+        : "",
+      DEFAULT_GATEWAY_LOG_DIR,
+    ],
+    8,
+  );
+  for (const candidate of candidates) {
+    if (!candidate) {
+      continue;
+    }
+    try {
+      const stat = await fs.stat(candidate);
+      if (stat.isDirectory()) {
+        return candidate;
+      }
+    } catch {
+      // skip
+    }
+  }
+  return "";
+}
+
+function formatIsoInTimezone(iso: string, timezone: string) {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) {
+    return iso;
+  }
+  try {
+    return new Intl.DateTimeFormat("sv-SE", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    })
+      .format(new Date(ms))
+      .replace("T", " ");
+  } catch {
+    return new Date(ms).toISOString().replace("T", " ").replace("Z", "");
+  }
+}
+
+function formatUtcAndLocal(iso: string, timezone: string) {
+  return `${iso} (local ${formatIsoInTimezone(iso, timezone)} ${timezone})`;
+}
+
+function clipForStartup(value: string, maxChars: number) {
+  const cleaned = value.replace(/\s+/g, " ").trim();
+  if (!cleaned) {
+    return "";
+  }
+  const safe = Math.max(8, maxChars);
+  return cleaned.length <= safe ? cleaned : `${cleaned.slice(0, safe - 3)}...`;
+}
+
+function extractUserTranscriptPrompt(text: string) {
+  const cleaned = stripAutoInjectedContextFromPrompt(text).trim();
+  if (!cleaned) {
+    return "";
+  }
+  const lines = cleaned
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (lines.length === 0) {
+    return "";
+  }
+
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const line = lines[i] ?? "";
+    if (!/^\[telegram\s+/i.test(line)) {
+      continue;
+    }
+    const sanitized = line.replace(/\[message_id:[^\]]+\]\s*$/i, "").trim();
+    if (sanitized) {
+      return sanitized;
+    }
+  }
+
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const line = lines[i] ?? "";
+    if (!line || /^\[message_id:/i.test(line) || /^system:/i.test(line) || isContinuityAutoInjectedArtifact(line)) {
+      continue;
+    }
+    const sanitized = line.replace(/\[message_id:[^\]]+\]\s*$/i, "").trim();
+    if (sanitized) {
+      return sanitized;
+    }
+  }
+
+  return "";
+}
+
+function extractTranscriptTurnTextForStartup(role: "user" | "assistant", message: Record<string, unknown>) {
+  const content = Array.isArray((message as any)?.content) ? ((message as any).content as unknown[]) : [];
+  const textParts: string[] = [];
+  for (const part of content) {
+    if (!part || typeof part !== "object") {
+      continue;
+    }
+    const p = part as Record<string, unknown>;
+    const kind = typeof p.type === "string" ? p.type : "";
+    if (kind === "text" && typeof p.text === "string") {
+      textParts.push(p.text);
+    }
+  }
+
+  let text = textParts.join("\n").trim();
+  if (!text) {
+    const fallback = extractTextFromUnknown((message as any)?.content ?? message);
+    text = typeof fallback === "string" ? fallback : "";
+  }
+
+  if (!text) {
+    return "";
+  }
+
+  if (role === "user") {
+    text = extractUserTranscriptPrompt(text);
+  } else {
+    text = stripAutoInjectedContextFromPrompt(text).trim();
+  }
+
+  text = text.replace(/\s+/g, " ").trim();
+  if (!text || isContinuityAutoInjectedArtifact(text) || /^(NO_REPLY|HEARTBEAT_OK)$/i.test(text)) {
+    return "";
+  }
+
+  return clipForStartup(text, 180);
+}
+
+function parseIsoFromSessionRow(row: Record<string, unknown>, message: Record<string, unknown>) {
+  if (typeof row.timestamp === "string" && Number.isFinite(Date.parse(row.timestamp))) {
+    return row.timestamp;
+  }
+  const msgTs = (message as any)?.timestamp;
+  if (typeof msgTs === "number" && Number.isFinite(msgTs)) {
+    return new Date(msgTs).toISOString();
+  }
+  if (typeof msgTs === "string" && Number.isFinite(Date.parse(msgTs))) {
+    return new Date(msgTs).toISOString();
+  }
+  return "";
+}
+
+async function readLatestTranscriptTurnsForStartup(sessionFile: string, maxTurns: number) {
+  const out: GatewayStartupTranscriptTurn[] = [];
+  const safeMax = Math.max(1, maxTurns);
+  let raw = "";
+  try {
+    raw = await fs.readFile(sessionFile, "utf8");
+  } catch {
+    return out;
+  }
+
+  const lines = raw.split(/\r?\n/);
+  for (let i = lines.length - 1; i >= 0 && out.length < safeMax; i -= 1) {
+    const line = (lines[i] ?? "").trim();
+    if (!line || line[0] !== "{") {
+      continue;
+    }
+
+    let row: Record<string, unknown>;
+    try {
+      row = JSON.parse(line) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+
+    if (row.type !== "message" || !row.message || typeof row.message !== "object") {
+      continue;
+    }
+
+    const message = row.message as Record<string, unknown>;
+    const roleRaw = typeof message.role === "string" ? message.role.toLowerCase() : "";
+    if (roleRaw !== "user" && roleRaw !== "assistant") {
+      continue;
+    }
+
+    const at = parseIsoFromSessionRow(row, message);
+    if (!at) {
+      continue;
+    }
+
+    const text = extractTranscriptTurnTextForStartup(roleRaw as "user" | "assistant", message);
+    if (!text) {
+      continue;
+    }
+
+    out.push({ role: roleRaw as "user" | "assistant", at, text });
+  }
+
+  out.reverse();
+  return out;
+}
+
+function sessionEntryMatchesProvider(entry: Record<string, unknown>, provider: string) {
+  const providerNorm = provider.trim().toLowerCase();
+  if (!providerNorm) {
+    return true;
+  }
+  const values = [
+    typeof entry.lastChannel === "string" ? entry.lastChannel : "",
+    typeof (entry as any)?.origin?.provider === "string" ? (entry as any).origin.provider : "",
+    typeof (entry as any)?.deliveryContext?.channel === "string" ? (entry as any).deliveryContext.channel : "",
+  ];
+  return values.some((value) => value.trim().toLowerCase() === providerNorm);
+}
+
+function sessionEntryUpdatedAtMs(entry: Record<string, unknown>) {
+  const raw = entry.updatedAt;
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    return raw;
+  }
+  if (typeof raw === "string" && raw.trim()) {
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return 0;
+}
+
+async function resolveStartupSessionFileFromState(stateDir: string, sessionKey: string, provider: string) {
+  if (!stateDir) {
+    return "";
+  }
+  const indexPath = path.join(stateDir, "agents", "main", "sessions", "sessions.json");
+  let parsed: Record<string, unknown>;
+  try {
+    const raw = await fs.readFile(indexPath, "utf8");
+    const json = JSON.parse(raw);
+    if (!json || typeof json !== "object") {
+      return "";
+    }
+    parsed = json as Record<string, unknown>;
+  } catch {
+    return "";
+  }
+
+  const records = Object.entries(parsed)
+    .map(([key, value]) => ({ key, entry: value }))
+    .filter((item): item is { key: string; entry: Record<string, unknown> } => Boolean(item.entry && typeof item.entry === "object"));
+
+  if (records.length === 0) {
+    return "";
+  }
+
+  const target = sessionKey.trim().toLowerCase();
+  if (target) {
+    const direct = records
+      .filter(({ key, entry }) => {
+        const sid = typeof entry.sessionId === "string" ? entry.sessionId.toLowerCase() : "";
+        const file = typeof entry.sessionFile === "string" ? entry.sessionFile.toLowerCase() : "";
+        return key.toLowerCase() === target || sid === target || file.includes(target);
+      })
+      .sort((a, b) => sessionEntryUpdatedAtMs(b.entry) - sessionEntryUpdatedAtMs(a.entry))[0];
+
+    const file = direct && typeof direct.entry.sessionFile === "string" ? direct.entry.sessionFile.trim() : "";
+    if (file) {
+      try {
+        const stat = await fs.stat(file);
+        if (stat.isFile()) {
+          return file;
+        }
+      } catch {
+        // continue
+      }
+    }
+  }
+
+  const byProvider = records
+    .filter(({ entry }) => sessionEntryMatchesProvider(entry, provider))
+    .sort((a, b) => sessionEntryUpdatedAtMs(b.entry) - sessionEntryUpdatedAtMs(a.entry));
+
+  for (const record of byProvider) {
+    const file = typeof record.entry.sessionFile === "string" ? record.entry.sessionFile.trim() : "";
+    if (!file) {
+      continue;
+    }
+    try {
+      const stat = await fs.stat(file);
+      if (stat.isFile()) {
+        return file;
+      }
+    } catch {
+      // continue
+    }
+  }
+
+  return "";
+}
+
+async function inferGatewayRestartDiagnostics(bootAtIso: string) {
+  const bootMs = Date.parse(bootAtIso);
+  if (!Number.isFinite(bootMs)) {
+    return { summary: "Gateway boot timestamp unavailable." };
+  }
+
+  const logDir = await resolveGatewayLogDirFromEnv();
+  if (!logDir) {
+    return { summary: "Gateway log directory unavailable." };
+  }
+
+  let names: string[] = [];
+  try {
+    names = await fs.readdir(logDir);
+  } catch {
+    return { summary: "Gateway log directory unreadable." };
+  }
+
+  const logFiles = names
+    .filter((name) => /^openclaw-\d{4}-\d{2}-\d{2}\.log$/i.test(name))
+    .sort()
+    .slice(-3)
+    .map((name) => path.join(logDir, name));
+
+  if (logFiles.length === 0) {
+    return { summary: "No openclaw-YYYY-MM-DD.log files found." };
+  }
+
+  type LogHit = { at: string; line: string };
+  const nearby: LogHit[] = [];
+  const timeoutHits: LogHit[] = [];
+  const notRunningHits: LogHit[] = [];
+  const listeningHits: LogHit[] = [];
+  const windowStart = bootMs - GATEWAY_STARTUP_DIAGNOSTIC_LOOKBACK_MS;
+  const windowEnd = bootMs + 5 * 60_000;
+
+  for (const abs of logFiles) {
+    let raw = "";
+    try {
+      raw = await fs.readFile(abs, "utf8");
+    } catch {
+      continue;
+    }
+    const lines = raw.split(/\r?\n/);
+    for (const line of lines) {
+      const m = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)\s+(.*)$/.exec(line.trim());
+      if (!m) {
+        continue;
+      }
+      const at = m[1] ?? "";
+      const body = (m[2] ?? "").trim();
+      if (!at || !body) {
+        continue;
+      }
+      const atMs = Date.parse(at);
+      if (!Number.isFinite(atMs) || atMs < windowStart || atMs > windowEnd) {
+        continue;
+      }
+      const lower = body.toLowerCase();
+      const hit: LogHit = { at, line: body };
+      nearby.push(hit);
+      if (lower.includes("gateway timeout")) {
+        timeoutHits.push(hit);
+      }
+      if (lower.includes("loaded but not running") || lower.includes("exited immediately")) {
+        notRunningHits.push(hit);
+      }
+      if (lower.includes("listening on ws://")) {
+        listeningHits.push(hit);
+      }
+    }
+  }
+
+  if (nearby.length === 0) {
+    return { summary: "No gateway log lines found near boot window." };
+  }
+
+  const parts: string[] = [];
+  if (timeoutHits.length > 0) {
+    parts.push(`${timeoutHits.length} gateway timeout event(s) before boot`);
+  }
+  if (notRunningHits.length > 0) {
+    parts.push("service reported loaded/not running");
+  }
+  if (listeningHits.length > 0) {
+    parts.push("listener recovered");
+  }
+  if (parts.length === 0) {
+    parts.push(`${nearby.length} nearby gateway log line(s)`);
+  }
+
+  const evidenceHit =
+    notRunningHits[notRunningHits.length - 1] ??
+    timeoutHits[timeoutHits.length - 1] ??
+    listeningHits[listeningHits.length - 1] ??
+    nearby[nearby.length - 1];
+
+  return {
+    summary: parts.join("; "),
+    evidence: evidenceHit ? `${evidenceHit.at} ${clipForStartup(evidenceHit.line, 180)}` : undefined,
+  };
+}
+
+function formatTurnCompactForStartup(turn: GatewayStartupTranscriptTurn, timezone: string) {
+  const utc = turn.at.slice(11, 19);
+  const local = formatIsoInTimezone(turn.at, timezone).slice(11, 19);
+  const role = turn.role === "user" ? "U" : "A";
+  return `[${role} ${utc}Z/${local}] ${clipForStartup(turn.text, 72)}`;
+}
+
+function renderGatewayStartupContinuityContext(
+  snapshot: GatewayStartupContinuitySnapshot,
+  maxLines: number,
+  timezone: string,
+): GatewayStartupContinuityContext {
+  const lines: string[] = [];
+  lines.push(`- Gateway restart status: boot detected at ${formatUtcAndLocal(snapshot.bootAt, timezone)}.`);
+  lines.push(
+    `- Restart diagnostics: ${snapshot.diagnostics}${snapshot.diagnosticsEvidence ? ` | ${snapshot.diagnosticsEvidence}` : ""}`,
+  );
+  lines.push(`- Timestamp note: gateway logs use UTC (Z); local ${timezone} time is shown in parentheses.`);
+  if (snapshot.sessionFile) {
+    lines.push(`- Transcript source: ${snapshot.sessionFile}`);
+  }
+  if (snapshot.turns.length > 0) {
+    const joinedTurns = snapshot.turns.map((turn) => formatTurnCompactForStartup(turn, timezone)).join(" | ");
+    lines.push(`- Latest ${snapshot.turns.length} transcript turns: ${clipForStartup(joinedTurns, 2000)}`);
+  } else {
+    lines.push("- Latest transcript turns: unavailable.");
+  }
+  if (snapshot.nearestTurnAt && typeof snapshot.nearestTurnDeltaSec === "number") {
+    const delta = snapshot.nearestTurnDeltaSec;
+    lines.push(
+      `- Nearest turn to boot: ${formatUtcAndLocal(snapshot.nearestTurnAt, timezone)} (${delta >= 0 ? "+" : ""}${delta}s).`,
+    );
+  }
+
+  const bounded = lines.slice(0, Math.max(0, maxLines));
+  if (bounded.length === 0) {
+    return { text: "", lineCount: 0, turnCount: snapshot.turns.length, sessionFile: snapshot.sessionFile };
+  }
+
+  return {
+    text: ["Gateway Startup Continuity (auto):", ...bounded].join("\n"),
+    lineCount: bounded.length,
+    turnCount: snapshot.turns.length,
+    sessionFile: snapshot.sessionFile,
+  };
+}
+
+async function buildGatewayStartupContinuitySnapshot(params: {
+  sessionKey: string;
+  provider: string;
+  maxTurns: number;
+  timezone: string;
+  logger?: { debug?: (msg: string) => void };
+}): Promise<GatewayStartupContinuitySnapshot> {
+  const diagnostics = await inferGatewayRestartDiagnostics(gatewayBootAtIso);
+  const stateDir = resolveOpenClawStateDirFromEnv();
+  const sessionFile = stateDir
+    ? await resolveStartupSessionFileFromState(stateDir, params.sessionKey, params.provider)
+    : "";
+  const turns = sessionFile ? await readLatestTranscriptTurnsForStartup(sessionFile, params.maxTurns) : [];
+
+  let nearestTurnAt: string | undefined;
+  let nearestTurnDeltaSec: number | undefined;
+  const bootMs = Date.parse(gatewayBootAtIso);
+  if (Number.isFinite(bootMs) && turns.length > 0) {
+    let best: GatewayStartupTranscriptTurn | null = null;
+    let bestAbs = Number.POSITIVE_INFINITY;
+    for (const turn of turns) {
+      const atMs = Date.parse(turn.at);
+      if (!Number.isFinite(atMs)) {
+        continue;
+      }
+      const delta = atMs - bootMs;
+      const abs = Math.abs(delta);
+      if (abs < bestAbs) {
+        bestAbs = abs;
+        best = turn;
+        nearestTurnDeltaSec = Math.round(delta / 1000);
+      }
+    }
+    nearestTurnAt = best?.at;
+  }
+
+  if (!sessionFile) {
+    params.logger?.debug?.("[brain-autorecall] startup continuity session file not found from state index");
+  }
+
+  return {
+    builtAt: nowIso(),
+    bootAt: gatewayBootAtIso,
+    localTimezone: params.timezone,
+    sessionFile: sessionFile || undefined,
+    turns,
+    diagnostics: diagnostics.summary,
+    diagnosticsEvidence: diagnostics.evidence,
+    nearestTurnAt,
+    nearestTurnDeltaSec,
+  };
+}
+
+async function getGatewayStartupContinuityContext(params: {
+  sessionKey: string;
+  provider: string;
+  enabled: boolean;
+  maxTurns: number;
+  maxLines: number;
+  timezone: string;
+  logger?: { debug?: (msg: string) => void };
+}): Promise<GatewayStartupContinuityContext> {
+  if (!params.enabled) {
+    return { text: "", lineCount: 0, turnCount: 0 };
+  }
+  const providerNorm = params.provider.trim().toLowerCase();
+  if (providerNorm && providerNorm !== "telegram") {
+    return { text: "", lineCount: 0, turnCount: 0 };
+  }
+  const key = params.sessionKey.trim();
+  if (!key || key === "__no_session__") {
+    return { text: "", lineCount: 0, turnCount: 0 };
+  }
+
+  if (!gatewayStartupContinuityBySession.has(key)) {
+    try {
+      const snapshot = await buildGatewayStartupContinuitySnapshot({
+        sessionKey: key,
+        provider: providerNorm,
+        maxTurns: params.maxTurns,
+        timezone: params.timezone,
+        logger: params.logger,
+      });
+      gatewayStartupContinuityBySession.set(key, snapshot);
+    } catch (err) {
+      params.logger?.debug?.(`[brain-autorecall] startup continuity build failed: ${String(err)}`);
+      gatewayStartupContinuityBySession.set(key, null);
+    }
+  }
+
+  const snapshot = gatewayStartupContinuityBySession.get(key);
+  if (!snapshot) {
+    return { text: "", lineCount: 0, turnCount: 0 };
+  }
+
+  return renderGatewayStartupContinuityContext(snapshot, Math.max(0, params.maxLines), params.timezone);
 }
 
 function normalizeWorkspaceRelPath(workspaceDir: string, candidatePath: unknown): string {
@@ -3060,6 +3674,9 @@ function defaultToolResultCaptureStats(): ToolResultCaptureStats {
     persistedResults: 0,
     persistedFailures: 0,
     persistedFailureEvents: 0,
+    quarantineApplied: 0,
+    quarantineSourceChars: 0,
+    quarantineWriteFailures: 0,
   };
 }
 
@@ -3091,6 +3708,18 @@ function bumpToolResultCaptureStats(sessionKey: string, patch: Partial<ToolResul
     typeof patch.persistedFailureEvents === "number" && Number.isFinite(patch.persistedFailureEvents)
       ? Math.max(0, Math.trunc(patch.persistedFailureEvents))
       : 0;
+  const quarantineAppliedDelta =
+    typeof patch.quarantineApplied === "number" && Number.isFinite(patch.quarantineApplied)
+      ? Math.max(0, Math.trunc(patch.quarantineApplied))
+      : 0;
+  const quarantineSourceCharsDelta =
+    typeof patch.quarantineSourceChars === "number" && Number.isFinite(patch.quarantineSourceChars)
+      ? Math.max(0, Math.trunc(patch.quarantineSourceChars))
+      : 0;
+  const quarantineWriteFailuresDelta =
+    typeof patch.quarantineWriteFailures === "number" && Number.isFinite(patch.quarantineWriteFailures)
+      ? Math.max(0, Math.trunc(patch.quarantineWriteFailures))
+      : 0;
 
   next.matchedIntents += matchedDelta;
   next.unmatchedResults += unmatchedDelta;
@@ -3098,6 +3727,9 @@ function bumpToolResultCaptureStats(sessionKey: string, patch: Partial<ToolResul
   next.persistedResults += persistedResultsDelta;
   next.persistedFailures += persistedFailuresDelta;
   next.persistedFailureEvents += persistedFailureEventsDelta;
+  next.quarantineApplied += quarantineAppliedDelta;
+  next.quarantineSourceChars += quarantineSourceCharsDelta;
+  next.quarantineWriteFailures += quarantineWriteFailuresDelta;
   toolResultCaptureStatsBySession.set(key, next);
 }
 
@@ -3393,6 +4025,214 @@ function firstMeaningfulLine(text: string) {
     }
   }
   return "";
+}
+
+function safeJsonStringify(value: unknown, space?: number): string {
+  const seen = new WeakSet<object>();
+  try {
+    const encoded = JSON.stringify(
+      value,
+      (_key, current) => {
+        if (typeof current === "bigint") {
+          return current.toString();
+        }
+        if (current && typeof current === "object") {
+          if (seen.has(current)) {
+            return "[Circular]";
+          }
+          seen.add(current);
+        }
+        return current;
+      },
+      space,
+    );
+    return typeof encoded === "string" ? encoded : "";
+  } catch {
+    try {
+      return String(value ?? "");
+    } catch {
+      return "";
+    }
+  }
+}
+
+function trimPreviewText(value: string, maxChars: number) {
+  const safe = Math.max(40, Math.min(6_000, Math.trunc(maxChars)));
+  const compact = value.replace(/\s+/g, " ").trim();
+  if (!compact) {
+    return "";
+  }
+  if (compact.length <= safe) {
+    return compact;
+  }
+  return `${compact.slice(0, safe - 3)}...`;
+}
+
+function trimSlugForPath(value: string, maxChars: number, fallback: string) {
+  const safeMax = Math.max(4, Math.min(120, Math.trunc(maxChars)));
+  const slug = toSignatureSlug(value).slice(0, safeMax);
+  return slug || fallback;
+}
+
+function summarizeToolResultPreview(toolName: string, result: unknown, maxChars: number) {
+  const errorHeadline = firstMeaningfulLine(extractToolErrorText(result));
+  if (errorHeadline) {
+    return trimPreviewText(errorHeadline, maxChars);
+  }
+
+  const r = result && typeof result === "object" ? (result as any) : null;
+  const content = Array.isArray(r?.content) ? r.content : [];
+  for (const item of content) {
+    const text =
+      item && typeof item === "object" && typeof (item as any).text === "string"
+        ? String((item as any).text).trim()
+        : "";
+    if (text) {
+      return trimPreviewText(text, maxChars);
+    }
+  }
+
+  const detailsMessage = typeof r?.details?.message === "string" ? String(r.details.message).trim() : "";
+  if (detailsMessage) {
+    return trimPreviewText(detailsMessage, maxChars);
+  }
+
+  const serialized = safeJsonStringify(result);
+  if (serialized) {
+    return trimPreviewText(serialized, maxChars);
+  }
+
+  return trimPreviewText(`${toolName} result`, maxChars);
+}
+
+type ToolResultQuarantineOutcome = {
+  message: unknown;
+  sourceChars: number;
+  artifactRelPath?: string;
+  writeError?: string;
+};
+
+function maybeQuarantineToolResultForPersistence(params: {
+  workspaceDir: string;
+  rawCfg: BrainAutoRecallConfig;
+  sessionKey: string;
+  toolName: string;
+  toolCallId?: string;
+  message: unknown;
+  logger?: { debug?: (message: string) => void };
+}): ToolResultQuarantineOutcome | null {
+  const enabled =
+    typeof params.rawCfg.toolResultQuarantineEnabled === "boolean"
+      ? params.rawCfg.toolResultQuarantineEnabled
+      : DEFAULT_TOOL_RESULT_QUARANTINE_ENABLED;
+  if (!enabled) {
+    return null;
+  }
+
+  const maxChars = clampInt(
+    params.rawCfg.toolResultQuarantineMaxChars,
+    2_000,
+    500_000,
+    DEFAULT_TOOL_RESULT_QUARANTINE_MAX_CHARS,
+  );
+  const previewChars = clampInt(
+    params.rawCfg.toolResultQuarantinePreviewChars,
+    80,
+    2_000,
+    DEFAULT_TOOL_RESULT_QUARANTINE_PREVIEW_CHARS,
+  );
+
+  const serialized = safeJsonStringify(params.message);
+  const sourceChars = serialized.length;
+  if (sourceChars <= maxChars) {
+    return null;
+  }
+
+  const capturedAt = nowIso();
+  const dayStamp = capturedAt.slice(0, 10);
+  const stampToken = capturedAt.replace(/[.:]/g, "-");
+  const sessionSlug = trimSlugForPath(params.sessionKey, 48, "no-session");
+  const toolSlug = trimSlugForPath(params.toolName, 40, "tool");
+  const callSlug = trimSlugForPath(params.toolCallId ?? "", 24, "no-call");
+  const sha = createHash("sha1").update(serialized).digest("hex");
+  const shortSha = sha.slice(0, 12);
+
+  const artifactRelPath = `${TOOL_RESULT_QUARANTINE_DIR_REL}/${dayStamp}/${sessionSlug}/${stampToken}-${toolSlug}-${callSlug}-${shortSha}.json`;
+  const artifactAbs = toAbsPath(params.workspaceDir, artifactRelPath);
+
+  let writeError = "";
+  try {
+    fsSync.mkdirSync(path.dirname(artifactAbs), { recursive: true });
+    const payload = safeJsonStringify(
+      {
+        version: 1,
+        capturedAt,
+        sessionKey: params.sessionKey,
+        toolName: params.toolName,
+        toolCallId: params.toolCallId ?? undefined,
+        originalChars: sourceChars,
+        maxPersistChars: maxChars,
+        messageSha1: sha,
+        message: params.message,
+      },
+      2,
+    );
+    fsSync.writeFileSync(artifactAbs, `${payload}\n`, "utf8");
+  } catch (err) {
+    writeError = String(err);
+    params.logger?.debug?.(`[brain-autorecall] tool_result quarantine write failed: ${writeError}`);
+  }
+
+  const preview = summarizeToolResultPreview(params.toolName, params.message, previewChars);
+  const sourceCharsText = sourceChars.toString();
+  const maxCharsText = maxChars.toString();
+  const summary = [
+    `[tool_result_quarantined] ${params.toolName} output exceeded transcript limit (${sourceCharsText} chars > ${maxCharsText} chars).`,
+    writeError ? `Artifact write failed.` : `Artifact: ${artifactRelPath}.`,
+    `sha1:${shortSha}.`,
+    preview ? `Preview: ${preview}` : "",
+    writeError ? `WriteError: ${trimPreviewText(writeError, 180)}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const sourceRecord = params.message && typeof params.message === "object" ? (params.message as Record<string, unknown>) : {};
+  const transformed: Record<string, unknown> = {
+    role: typeof sourceRecord.role === "string" ? sourceRecord.role : "toolResult",
+    content: [{ type: "text", text: summary }],
+    details: {
+      quarantined: true,
+      artifactPath: writeError ? undefined : artifactRelPath,
+      artifactWriteError: writeError || undefined,
+      sourceChars,
+      maxPersistChars: maxChars,
+      messageSha1: shortSha,
+      preview,
+    },
+  };
+
+  for (const key of ["toolCallId", "toolUseId", "name", "status"] as const) {
+    const value = sourceRecord[key];
+    if (typeof value === "string" && value.trim()) {
+      transformed[key] = value;
+    }
+  }
+  if (typeof transformed.toolCallId !== "string" && params.toolCallId) {
+    transformed.toolCallId = params.toolCallId;
+  }
+  if (typeof sourceRecord.isError === "boolean") {
+    transformed.isError = sourceRecord.isError;
+  }
+  if (typeof sourceRecord.error === "string" && sourceRecord.error.trim()) {
+    transformed.error = trimPreviewText(sourceRecord.error, 240);
+  }
+
+  return {
+    message: transformed,
+    sourceChars,
+    artifactRelPath: writeError ? undefined : artifactRelPath,
+    writeError: writeError || undefined,
+  };
 }
 
 function missingBinaryNameFromError(errorText: string) {
@@ -10210,22 +11050,47 @@ export default function register(api: any) {
       ctx: { sessionKey?: string },
     ) => {
       const sessionKey = normalizeSessionKey(ctx?.sessionKey);
-      const toolName = typeof event?.toolName === "string" ? event.toolName.trim().toLowerCase() : "";
-      if (!toolName) {
-        return;
-      }
+      const toolNameRaw = typeof event?.toolName === "string" ? event.toolName.trim().toLowerCase() : "";
+      const toolNameForQuarantine = toolNameRaw || "unknown";
 
       const hookWorkspaceDir = resolveWorkspaceDir(api, undefined);
+      const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
 
       const toolCallId = typeof event?.toolCallId === "string" ? event.toolCallId.trim() : "";
+      const result = (event as any)?.message;
+      const quarantineOutcome = maybeQuarantineToolResultForPersistence({
+        workspaceDir: hookWorkspaceDir,
+        rawCfg,
+        sessionKey,
+        toolName: toolNameForQuarantine,
+        toolCallId: toolCallId || undefined,
+        message: result,
+        logger: api.logger,
+      });
+      const persistOverride = quarantineOutcome
+        ? ({ message: quarantineOutcome.message as any } as { message: any })
+        : undefined;
+
+      if (quarantineOutcome && event?.isSynthetic !== true) {
+        bumpToolResultCaptureStats(sessionKey, {
+          quarantineApplied: 1,
+          quarantineSourceChars: quarantineOutcome.sourceChars,
+          quarantineWriteFailures: quarantineOutcome.writeError ? 1 : 0,
+        });
+      }
+
+      if (!toolNameRaw) {
+        return persistOverride;
+      }
+      const toolName = toolNameRaw;
+
       if (toolCallId && !markToolResultProcessed(sessionKey, toolCallId)) {
         bumpToolResultCaptureStats(sessionKey, { dedupeSkipped: 1 });
-        return;
+        return persistOverride;
       }
 
       const intent = consumeToolIntent(sessionKey, toolName);
       const params = intent?.params ?? {};
-      const result = (event as any)?.message;
 
       if (intent) {
         bumpToolResultCaptureStats(sessionKey, { matchedIntents: 1 });
@@ -10237,7 +11102,7 @@ export default function register(api: any) {
         const fingerprint = buildToolResultFingerprint(toolName, params, result);
         if (fingerprint && !markToolResultFingerprintProcessed(sessionKey, fingerprint)) {
           bumpToolResultCaptureStats(sessionKey, { dedupeSkipped: 1 });
-          return;
+          return persistOverride;
         }
       }
 
@@ -10291,11 +11156,10 @@ export default function register(api: any) {
         }
       }
 
-      const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
       const errorLearningEnabled =
         typeof rawCfg.errorLearningEnabled === "boolean" ? rawCfg.errorLearningEnabled : DEFAULT_ERROR_LEARNING_ENABLED;
       if (!errorLearningEnabled || event?.isSynthetic === true) {
-        return;
+        return persistOverride;
       }
 
       const sessionPolicies = activePolicyBySession.get(sessionKey) ?? {};
@@ -10308,7 +11172,7 @@ export default function register(api: any) {
         });
         bumpToolResultCaptureStats(sessionKey, { persistedFailureEvents: 1 });
         void persistSignatureEventImmediate(hookWorkspaceDir, queued, rawCfg, api.logger);
-        return;
+        return persistOverride;
       }
 
       if (persistedFailure) {
@@ -10327,7 +11191,7 @@ export default function register(api: any) {
         });
         bumpToolResultCaptureStats(sessionKey, { persistedFailureEvents: 1 });
         void persistSignatureEventImmediate(hookWorkspaceDir, queued, rawCfg, api.logger);
-        return;
+        return persistOverride;
       }
 
       const successEvents = inferSuccessSignatureEvents(toolName, params, result, sessionPolicies);
@@ -10338,6 +11202,8 @@ export default function register(api: any) {
         });
         void persistSignatureEventImmediate(hookWorkspaceDir, queued, rawCfg, api.logger);
       }
+
+      return persistOverride;
     },
     { priority: 210 },
   );
@@ -10948,6 +11814,10 @@ export default function register(api: any) {
       let continuityReadFallbackMinOverlap = DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MIN_OVERLAP;
       let continuityReadFallbackMaxRunCountDrift = DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_RUNCOUNT_DRIFT;
       let continuityReadFallbackMaxMissingCritical = DEFAULT_CONTINUITY_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL;
+      let startupContinuityContext = "";
+      let startupContinuityLineCount = 0;
+      let startupContinuityTurnCount = 0;
+      let startupContinuitySessionFile = "";
       const continuitySessionEnabled = continuityEnabled && !bodySession;
       if (continuitySessionEnabled) {
         const continuityFreshHalfLifeDays = clampInt(
@@ -11115,7 +11985,27 @@ export default function register(api: any) {
         }
       }
 
-      const prependContext = [recall, continuityContext, policyContext]
+      if (DEFAULT_GATEWAY_STARTUP_CONTINUITY_ENABLED && continuitySessionEnabled) {
+        try {
+          const startup = await getGatewayStartupContinuityContext({
+            sessionKey: continuityCanonicalSessionKey,
+            provider,
+            enabled: DEFAULT_GATEWAY_STARTUP_CONTINUITY_ENABLED,
+            maxTurns: DEFAULT_GATEWAY_STARTUP_CONTINUITY_TURNS,
+            maxLines: DEFAULT_GATEWAY_STARTUP_CONTINUITY_MAX_LINES,
+            timezone: DEFAULT_GATEWAY_STARTUP_TIMEZONE,
+            logger: api.logger,
+          });
+          startupContinuityContext = startup.text;
+          startupContinuityLineCount = startup.lineCount;
+          startupContinuityTurnCount = startup.turnCount;
+          startupContinuitySessionFile = startup.sessionFile ?? "";
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] startup continuity context load failed: ${String(err)}`);
+        }
+      }
+
+      const prependContext = [recall, continuityContext, startupContinuityContext, policyContext]
         .filter((s) => typeof s === "string" && s.trim().length > 0)
         .join("\n\n");
       if (!prependContext) {
@@ -11206,6 +12096,10 @@ export default function register(api: any) {
             readFallbackMinOverlap: continuityReadFallbackMinOverlap,
             readFallbackMaxRunCountDrift: continuityReadFallbackMaxRunCountDrift,
             readFallbackMaxMissingCritical: continuityReadFallbackMaxMissingCritical,
+            startupInjectedLineCount: startupContinuityLineCount,
+            startupTurnCount: startupContinuityTurnCount,
+            startupSessionFile: startupContinuitySessionFile || undefined,
+            startupBootAt: gatewayBootAtIso,
           },
         });
       } else {
@@ -12185,6 +13079,9 @@ export default function register(api: any) {
             errorToolResultPersistedFailureCount: toolResultCaptureStats.persistedFailures,
             errorToolResultPersistedFailureEventCount: persistedFailureEventsCaptured,
             errorToolResultPersistedFailureCoverageGap: persistedFailureCoverageGap,
+            errorToolResultQuarantineAppliedCount: toolResultCaptureStats.quarantineApplied,
+            errorToolResultQuarantineSourceChars: toolResultCaptureStats.quarantineSourceChars,
+            errorToolResultQuarantineWriteFailureCount: toolResultCaptureStats.quarantineWriteFailures,
             errorPolicyTransitionsCount: policyTransitions.length,
             errorPolicyTransitionsSample: policyTransitions.slice(0, 25),
             errorPolicyPromoteCount: errorLearningSummary.promoteCount,
@@ -12258,11 +13155,17 @@ function looksSensitiveForCapture(text: string) {
   return false;
 }
 
-type AutoPromptContextSection = "accessed-memory" | "session-continuity" | "operational-policies" | null;
+type AutoPromptContextSection =
+  | "accessed-memory"
+  | "session-continuity"
+  | "gateway-startup-continuity"
+  | "operational-policies"
+  | null;
 
 const AUTO_PROMPT_CONTEXT_HEADERS: Record<Exclude<AutoPromptContextSection, null>, string> = {
   "accessed-memory": "accessed memory (auto):",
   "session-continuity": "session continuity (auto):",
+  "gateway-startup-continuity": "gateway startup continuity (auto):",
   "operational-policies": "operational policies (auto):",
 };
 
@@ -12326,6 +13229,12 @@ function isAutoPromptContextLine(section: AutoPromptContextSection, line: string
 
   if (section === "session-continuity") {
     return /^-?\s*(recent prompts|recent touched paths|frequent recall paths|recent error signatures|recent policy transitions|recent operational episodes):/i.test(
+      t,
+    );
+  }
+
+  if (section === "gateway-startup-continuity") {
+    return /^-?\s*(gateway restart status|restart diagnostics|timestamp note|transcript source|latest \d+ transcript turns|nearest turn to boot):/i.test(
       t,
     );
   }
