@@ -94,6 +94,7 @@ Config keys (`plugins.entries.brain-autorecall.config.*`):
 Behavior:
 - If serialized `tool_result` exceeds `toolResultQuarantineMaxChars`, full payload is written to `brain/_state/tool-results/<date>/<session>/...json`.
 - Transcript keeps only a compact `tool_result_quarantined` stub with artifact path/hash + short preview.
+- Broad list/history calls are auto-bounded before execution (`sessions_list.limit<=20` and forced `messageLimit=0`; `sessions_history.limit<=80`; `cron runs limit<=40`) to reduce same-turn context floods.
 
 ## 6) Gateway Bring-Up
 

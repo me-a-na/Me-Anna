@@ -3492,6 +3492,19 @@ function isDirectFfmpegCommand(command: string) {
   return /^\s*(?:&\s*)?(?:\.\/)?ffmpeg(?:\.exe)?(?:\s|$)/i.test(command);
 }
 
+function parseToolIntParam(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.trunc(value);
+  }
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number.parseInt(value.trim(), 10);
+    if (Number.isFinite(parsed)) {
+      return Math.trunc(parsed);
+    }
+  }
+  return null;
+}
+
 function normalizeToolParamsForHooks(toolName: string, rawParams: Record<string, unknown>) {
   const params: Record<string, unknown> = { ...rawParams };
   let changed = false;
@@ -3511,6 +3524,44 @@ function normalizeToolParamsForHooks(toolName: string, rawParams: Record<string,
     if (typeof params.newText !== "string" && typeof params.new_string === "string") {
       params.newText = params.new_string;
       changed = true;
+    }
+  }
+
+  // Guard broad list/history tools from returning huge transcripts in one call.
+  if (toolName === "sessions_list") {
+    const rawLimit = parseToolIntParam(params.limit);
+    const boundedLimit = rawLimit == null ? 10 : Math.max(1, Math.min(20, rawLimit));
+    if (rawLimit == null || rawLimit !== boundedLimit) {
+      params.limit = boundedLimit;
+      changed = true;
+    }
+
+    const rawMessageLimit = parseToolIntParam(params.messageLimit);
+    const boundedMessageLimit = 0;
+    if (rawMessageLimit == null || rawMessageLimit !== boundedMessageLimit) {
+      params.messageLimit = boundedMessageLimit;
+      changed = true;
+    }
+  }
+
+  if (toolName === "sessions_history") {
+    const rawLimit = parseToolIntParam(params.limit);
+    const boundedLimit = rawLimit == null ? 24 : Math.max(1, Math.min(80, rawLimit));
+    if (rawLimit == null || rawLimit !== boundedLimit) {
+      params.limit = boundedLimit;
+      changed = true;
+    }
+  }
+
+  if (toolName === "cron") {
+    const action = typeof params.action === "string" ? params.action.trim().toLowerCase() : "";
+    if (action === "runs") {
+      const rawLimit = parseToolIntParam(params.limit);
+      const boundedLimit = rawLimit == null ? 20 : Math.max(1, Math.min(40, rawLimit));
+      if (rawLimit == null || rawLimit !== boundedLimit) {
+        params.limit = boundedLimit;
+        changed = true;
+      }
     }
   }
 
