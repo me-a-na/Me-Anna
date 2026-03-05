@@ -104,15 +104,30 @@ openclaw.cmd --profile fastlane gateway start
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-port-guardian.ps1" -InstallStartup -StartTaskNow
 ```
 
-### 6.4 Headvoice wake loop (optional; exact-state baseline keeps it disabled)
+### 6.4 Headvoice wake loop options
 
-If you want periodic wake loop behavior, install it:
+Use one of these modes:
+
+1) **Persistent window mode (no 5-minute pop/flicker spawn pattern)**
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice-persistent-window.ps1" -Start -CadenceMinutes 5 -IdleMinutes 60 -CooldownMinutes 60 -Profile fastlane -BackvoiceProfile fastlane-backvoice
+```
+
+Status / stop:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice-persistent-window.ps1" -Status -Profile fastlane
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice-persistent-window.ps1" -Stop -Profile fastlane
+```
+
+2) **Scheduled task mode (legacy)**
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice-script-waker.ps1" -Install -CadenceMinutes 5 -IdleMinutes 60 -CooldownMinutes 60 -Profile fastlane -BackvoiceProfile fastlane-backvoice
 ```
 
-For current exact-state parity (no popup risk), keep it disabled and use one-shot runs only:
+3) **One-shot only**
 
 ```powershell
 schtasks /Change /TN "OpenClaw Headvoice Script Waker (fastlane)" /DISABLE
@@ -125,6 +140,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\
 openclaw.cmd --profile fastlane status --json
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-port-guardian.ps1" -Status
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice-script-waker.ps1" -Status
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice-persistent-window.ps1" -Status -Profile fastlane
 ```
 
 Then confirm headvoice router is using auth-split policy by checking latest entries in:
