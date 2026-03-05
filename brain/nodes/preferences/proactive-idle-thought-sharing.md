@@ -6,9 +6,7 @@ status: active
 scope: general
 tags: [preference, communication, proactive]
 created_at: 2026-03-02T21:44:56Z
-updated_at: 2026-03-02T21:46:00Z
-ttl_days: 14
-promote_hint: true
+updated_at: 2026-03-02T21:48:11.202Z
 confidence: 0.95
 sources: [user]
 ---

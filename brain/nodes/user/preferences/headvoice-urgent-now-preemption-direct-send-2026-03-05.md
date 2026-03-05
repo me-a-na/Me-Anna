@@ -6,9 +6,7 @@ status: active
 scope: user
 tags: [preference, headvoice, backvoice, urgency, routing]
 created_at: 2026-03-05T03:38:14Z
-updated_at: 2026-03-05T03:38:14Z
-ttl_days: 45
-promote_hint: true
+updated_at: 2026-03-05T03:38:54.314Z
 confidence: 0.96
 sources: [user]
 ---

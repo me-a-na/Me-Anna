@@ -6,9 +6,7 @@ status: active
 scope: user
 tags: [preference, telegram, mirror, routing]
 created_at: 2026-03-03T12:05:25Z
-updated_at: 2026-03-03T12:05:25Z
-ttl_days: 30
-promote_hint: true
+updated_at: 2026-03-03T12:07:42.617Z
 confidence: 0.91
 sources: [user, session-summary]
 ---

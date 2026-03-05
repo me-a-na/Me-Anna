@@ -6,9 +6,7 @@ status: active
 scope: user
 tags: [preference, backvoice, auth, read-only, safety]
 created_at: 2026-03-05T03:44:56Z
-updated_at: 2026-03-05T03:44:56Z
-ttl_days: 45
-promote_hint: true
+updated_at: 2026-03-05T03:45:34.341Z
 confidence: 0.95
 sources: [user]
 ---
