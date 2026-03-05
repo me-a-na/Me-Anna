@@ -26,7 +26,8 @@
         "sessions_history",
         "session_status",
         "web_search",
-        "web_fetch"
+        "web_fetch",
+        "browser"
       ],
       "deny_write_tools": [
         "edit",
@@ -39,7 +40,6 @@
         "gateway",
         "cron",
         "message",
-        "browser",
         "canvas",
         "nodes",
         "sessions_send",

@@ -485,7 +485,7 @@ def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) 
                 f"query_id={query_id}",
                 f"question={question}",
                 "Return ONLY plain advisory text (no markdown), <= 700 chars.",
-                "Read-only tools are allowed for context (read/grep/list/memory/web/session-history). Never use write/exec/automation/messaging tools. Never write files.",
+                "Read-only tools are allowed for context (read/grep/list/memory/web/session-history/browser). Browser is research-only (open/navigate/snapshot/screenshot); avoid click/type/act side-effect actions. Never use write/exec/automation/messaging tools. Never write files.",
             ]
         )
 
@@ -500,7 +500,7 @@ def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) 
             f"idle_minutes={idle_minutes}",
             f"user_preview={user_preview}",
             "Return ONLY plain advisory text (no markdown), <= 1000 chars.",
-            "Read-only tools are allowed for context (read/grep/list/memory/web/session-history). Never use write/exec/automation/messaging tools. Never write files.",
+            "Read-only tools are allowed for context (read/grep/list/memory/web/session-history/browser). Browser is research-only (open/navigate/snapshot/screenshot); avoid click/type/act side-effect actions. Never use write/exec/automation/messaging tools. Never write files.",
         ]
     )
 
