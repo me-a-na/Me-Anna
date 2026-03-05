@@ -14,7 +14,7 @@
       "default": "deny",
       "enforcement": "enforce",
       "strict_allowlist": true,
-      "require_tool_visibility": false,
+      "require_tool_visibility": true,
       "allow_read_tools": [
         "read",
         "glob",

@@ -23,6 +23,7 @@ M3 path (distinct-context mode): a persistent isolated **DREAMER** session gener
 5. No gateway lifecycle, policy-floor, or destructive actions are allowed in dreamer flow.
 6. Body mutation ingress (`adopt_mutation`) requires explicit execute authority (`surface=main`, `mode=execute`, `operatorAuthorized=true`); otherwise denied and forced to PLAN fallback with audit.
 7. Default debate budget is short and bounded; deeper debate requires explicit token.
+8. Backvoice tool contract is deny-first with strict allowlist and required tool visibility; if visibility is missing, dispatch is blocked (strict fail-closed).
 
 ## Runtime Integration
 
