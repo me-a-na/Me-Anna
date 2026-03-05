@@ -34,6 +34,8 @@ def parse_args() -> argparse.Namespace:
         default="fastlane-backvoice",
         help="Backvoice profile used for advisory direct send.",
     )
+    parser.add_argument("--main-agent", default="main", help="Main agent id (authority lane).")
+    parser.add_argument("--backvoice-agent", default="backvoice", help="Backvoice agent id (read-only advisory lane).")
     parser.add_argument(
         "--policy-path",
         default="",
@@ -102,6 +104,8 @@ def main() -> int:
 
     main_profile = str(args.main_profile or "").strip() or str(args.profile or "").strip() or "fastlane"
     backvoice_profile = str(args.backvoice_profile or "").strip() or "fastlane-backvoice"
+    main_agent = str(args.main_agent or "").strip() or "main"
+    backvoice_agent = str(args.backvoice_agent or "").strip() or "backvoice"
 
     append_cmd = [
         sys.executable,
@@ -137,6 +141,10 @@ def main() -> int:
         str(main_profile),
         "--backvoice-profile",
         str(backvoice_profile),
+        "--main-agent",
+        str(main_agent),
+        "--backvoice-agent",
+        str(backvoice_agent),
         "--session-id",
         str(args.session_id),
         "--source",
@@ -158,6 +166,8 @@ def main() -> int:
             "error": (router_run.get("stderr") or router_run.get("stdout") or "router failed")[:700],
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         print(json.dumps(out, ensure_ascii=True))
         return 0
@@ -167,6 +177,8 @@ def main() -> int:
         "queryId": str(append_json.get("queryId") or ""),
         "mainProfile": main_profile,
         "backvoiceProfile": backvoice_profile,
+        "mainAgent": main_agent,
+        "backvoiceAgent": backvoice_agent,
         "router": router_json,
     }
     print(json.dumps(out, ensure_ascii=True))

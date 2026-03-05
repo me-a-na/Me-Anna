@@ -5,13 +5,16 @@
   "contract": {
     "mode": "deny_first",
     "auth": {
-      "require_separate_profile": true
+      "require_separate_profile": true,
+      "require_separate_agent": true,
+      "require_separate_auth_profile": true,
+      "provider": "openai-codex"
     },
     "tools": {
       "default": "deny",
       "enforcement": "enforce",
       "strict_allowlist": true,
-      "require_tool_visibility": true,
+      "require_tool_visibility": false,
       "allow_read_tools": [
         "read",
         "glob",

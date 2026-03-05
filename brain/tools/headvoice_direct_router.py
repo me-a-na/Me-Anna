@@ -46,6 +46,16 @@ def parse_args() -> argparse.Namespace:
         help="Backvoice profile used for direct advisory turns (must differ from main profile unless explicitly overridden).",
     )
     parser.add_argument(
+        "--main-agent",
+        default="main",
+        help="Main agent id (authority lane).",
+    )
+    parser.add_argument(
+        "--backvoice-agent",
+        default="backvoice",
+        help="Backvoice agent id (read-only advisory lane).",
+    )
+    parser.add_argument(
         "--policy-path",
         default="",
         help="Path to deny-first backvoice policy JSON (defaults to brain/config/headvoice_backvoice_policy.json).",
@@ -67,7 +77,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def parse_json_output(raw: str) -> dict[str, Any] | None:
+def parse_json_payload(raw: str) -> Any:
     text = str(raw or "").strip()
     if not text:
         return None
@@ -77,15 +87,18 @@ def parse_json_output(raw: str) -> dict[str, Any] | None:
     candidates.extend(reversed(lines))
 
     for candidate in candidates:
-        if not candidate.startswith("{"):
+        if not candidate.startswith("{") and not candidate.startswith("["):
             continue
         try:
-            parsed = json.loads(candidate)
+            return json.loads(candidate)
         except Exception:
             continue
-        if isinstance(parsed, dict):
-            return parsed
     return None
+
+
+def parse_json_output(raw: str) -> dict[str, Any] | None:
+    parsed = parse_json_payload(raw)
+    return parsed if isinstance(parsed, dict) else None
 
 
 def run_cmd(command: list[str], *, cwd: Path, timeout: int) -> dict[str, Any]:
@@ -225,6 +238,8 @@ def validate_policy(
     *,
     main_profile: str,
     backvoice_profile: str,
+    main_agent: str,
+    backvoice_agent: str,
     allow_auth_profile_match: bool,
 ) -> tuple[bool, list[str], dict[str, Any]]:
     errors: list[str] = []
@@ -277,6 +292,13 @@ def validate_policy(
         if not allow_auth_profile_match:
             errors.append("auth split violation: main-profile and backvoice-profile must differ")
 
+    require_separate_agent = truthy(auth.get("require_separate_agent"), default=True)
+    if require_separate_agent and (main_agent.strip().lower() == backvoice_agent.strip().lower()):
+        errors.append("auth split violation: main-agent and backvoice-agent must differ")
+
+    require_separate_auth_profile = truthy(auth.get("require_separate_auth_profile"), default=True)
+    auth_provider = str(auth.get("provider") or "openai-codex").strip().lower() or "openai-codex"
+
     backvoice_stdout_only = truthy(io_policy.get("backvoice_stdout_only"), default=True)
     router_is_mailbox_writer = truthy(io_policy.get("router_is_mailbox_writer"), default=True)
     backvoice_can_write_mailbox = truthy(io_policy.get("backvoice_can_write_mailbox"), default=False)
@@ -299,6 +321,11 @@ def validate_policy(
         "strictAllowlist": strict_allowlist,
         "requireToolVisibility": require_tool_visibility,
         "requireSeparateProfile": require_separate_profile,
+        "requireSeparateAgent": require_separate_agent,
+        "requireSeparateAuthProfile": require_separate_auth_profile,
+        "authProvider": auth_provider,
+        "mainAgent": main_agent,
+        "backvoiceAgent": backvoice_agent,
         "backvoiceStdoutOnly": backvoice_stdout_only,
         "routerIsMailboxWriter": router_is_mailbox_writer,
         "backvoiceCanWriteMailbox": backvoice_can_write_mailbox,
@@ -360,6 +387,82 @@ def evaluate_tool_contract(
     }
 
 
+def load_agents_by_id(*, openclaw_cmd: str, profile: str, cwd: Path, timeout: int) -> tuple[dict[str, dict[str, Any]], str]:
+    cmd = [
+        str(openclaw_cmd),
+        "--profile",
+        str(profile),
+        "agents",
+        "list",
+        "--json",
+    ]
+    run = run_cmd(cmd, cwd=cwd, timeout=max(10, int(timeout)))
+    if not run.get("ok"):
+        err = (run.get("stderr") or run.get("stdout") or "agents list failed")[:500]
+        return {}, err
+
+    payload = parse_json_payload(run.get("stdout", ""))
+    if not isinstance(payload, list):
+        return {}, "agents list parse failed"
+
+    out: dict[str, dict[str, Any]] = {}
+    for item in payload:
+        if not isinstance(item, dict):
+            continue
+        agent_id = str(item.get("id") or "").strip()
+        if not agent_id:
+            continue
+        out[agent_id] = item
+    return out, ""
+
+
+def get_agent_order_profile(*, agent_dir: Path, provider: str) -> str:
+    path = agent_dir / "auth-profiles.json"
+    data = load_json(path)
+    order = data.get("order") if isinstance(data.get("order"), dict) else {}
+    entries = order.get(provider)
+    if isinstance(entries, list):
+        for item in entries:
+            text = str(item or "").strip()
+            if text:
+                return text
+    return ""
+
+
+def build_auth_split_status(
+    *,
+    agents_by_id: dict[str, dict[str, Any]],
+    main_agent: str,
+    backvoice_agent: str,
+    provider: str,
+) -> dict[str, Any]:
+    main_entry = agents_by_id.get(main_agent) if isinstance(agents_by_id.get(main_agent), dict) else {}
+    back_entry = agents_by_id.get(backvoice_agent) if isinstance(agents_by_id.get(backvoice_agent), dict) else {}
+
+    main_agent_dir = Path(str(main_entry.get("agentDir") or "").strip()) if main_entry else Path()
+    back_agent_dir = Path(str(back_entry.get("agentDir") or "").strip()) if back_entry else Path()
+
+    main_profile_id = get_agent_order_profile(agent_dir=main_agent_dir, provider=provider) if main_agent_dir else ""
+    back_profile_id = get_agent_order_profile(agent_dir=back_agent_dir, provider=provider) if back_agent_dir else ""
+
+    has_main = bool(main_entry)
+    has_back = bool(back_entry)
+    present = has_main and has_back
+
+    is_split = bool(main_profile_id and back_profile_id and (main_profile_id != back_profile_id))
+
+    return {
+        "ok": bool(present and is_split),
+        "provider": provider,
+        "mainAgent": main_agent,
+        "backvoiceAgent": backvoice_agent,
+        "mainAuthProfile": main_profile_id,
+        "backvoiceAuthProfile": back_profile_id,
+        "missingMainAgent": not has_main,
+        "missingBackvoiceAgent": not has_back,
+    }
+
+
 def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) -> str:
     query = dispatch.get("query") if isinstance(dispatch.get("query"), dict) else {}
     priority = str(query.get("priority") or "normal").strip().lower()
@@ -417,6 +520,8 @@ def main() -> int:
 
     main_profile = str(args.main_profile or "").strip() or str(args.profile or "").strip() or "fastlane"
     backvoice_profile = str(args.backvoice_profile or "").strip() or "fastlane-backvoice"
+    main_agent = str(args.main_agent or "").strip() or "main"
+    backvoice_agent = str(args.backvoice_agent or "").strip() or "backvoice"
     policy_path = (
         Path(str(args.policy_path or "").strip()).expanduser()
         if str(args.policy_path or "").strip()
@@ -431,6 +536,8 @@ def main() -> int:
             "policyPath": str(policy_path),
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -445,6 +552,8 @@ def main() -> int:
             "policyPath": str(policy_path),
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -454,6 +563,8 @@ def main() -> int:
         policy_payload,
         main_profile=main_profile,
         backvoice_profile=backvoice_profile,
+        main_agent=main_agent,
+        backvoice_agent=backvoice_agent,
         allow_auth_profile_match=bool(args.allow_auth_profile_match),
     )
     if not policy_ok:
@@ -467,6 +578,57 @@ def main() -> int:
             "policy": policy_details,
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
+        }
+        append_jsonl(router_log, {"at": now_iso(), **out})
+        print(json.dumps(out, ensure_ascii=True))
+        return 2
+
+    agents_by_id, agents_error = load_agents_by_id(
+        openclaw_cmd=str(args.openclaw_cmd),
+        profile=main_profile,
+        cwd=workspace,
+        timeout=max(10, int(args.tick_timeout)),
+    )
+    if agents_error:
+        out = {
+            "status": "FAIL",
+            "stage": "policy_preflight",
+            "error": f"agents preflight failed: {agents_error}",
+            "policyPath": str(policy_path),
+            "policySha256": policy_sha256,
+            "policy": policy_details,
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
+        }
+        append_jsonl(router_log, {"at": now_iso(), **out})
+        print(json.dumps(out, ensure_ascii=True))
+        return 2
+
+    auth_split = build_auth_split_status(
+        agents_by_id=agents_by_id,
+        main_agent=main_agent,
+        backvoice_agent=backvoice_agent,
+        provider=str(policy_details.get("authProvider") or "openai-codex"),
+    )
+    policy_details["authSplit"] = auth_split
+
+    if bool(policy_details.get("requireSeparateAuthProfile", True)) and not bool(auth_split.get("ok")):
+        out = {
+            "status": "FAIL",
+            "stage": "policy_preflight",
+            "error": "auth split violation: main and backvoice must use different auth profiles",
+            "authSplit": auth_split,
+            "policyPath": str(policy_path),
+            "policySha256": policy_sha256,
+            "policy": policy_details,
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -499,6 +661,8 @@ def main() -> int:
             "policySha256": policy_sha256,
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -520,6 +684,8 @@ def main() -> int:
             "policy": policy_details,
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -541,6 +707,8 @@ def main() -> int:
             "policySha256": policy_sha256,
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -552,6 +720,8 @@ def main() -> int:
         "--profile",
         str(backvoice_profile),
         "agent",
+        "--agent",
+        str(backvoice_agent),
         "--session-id",
         str(args.session_id),
         "--message",
@@ -577,6 +747,8 @@ def main() -> int:
             "policySha256": policy_sha256,
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -604,6 +776,8 @@ def main() -> int:
         "sessionId": str(args.session_id),
         "mainProfile": main_profile,
         "backvoiceProfile": backvoice_profile,
+        "mainAgent": main_agent,
+        "backvoiceAgent": backvoice_agent,
         "policyPath": str(policy_path),
         "policySha256": policy_sha256,
         "toolContract": tool_contract,
@@ -624,6 +798,8 @@ def main() -> int:
             "policySha256": policy_sha256,
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -645,6 +821,8 @@ def main() -> int:
             "policySha256": policy_sha256,
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -684,6 +862,8 @@ def main() -> int:
             "policySha256": policy_sha256,
             "mainProfile": main_profile,
             "backvoiceProfile": backvoice_profile,
+            "mainAgent": main_agent,
+            "backvoiceAgent": backvoice_agent,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -705,6 +885,8 @@ def main() -> int:
         "toolContractAuditPath": str(tool_contract_audit_path),
         "mainProfile": main_profile,
         "backvoiceProfile": backvoice_profile,
+        "mainAgent": main_agent,
+        "backvoiceAgent": backvoice_agent,
     }
     append_jsonl(router_log, {"at": now_iso(), **out})
     print(json.dumps(out, ensure_ascii=True))
