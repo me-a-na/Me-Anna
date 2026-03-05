@@ -60,6 +60,8 @@ Under `brain/_state/body/headvoice/`:
 - `debate_token.json` — optional extension token for deeper roundtrips
 - `runlog.jsonl` — execution ledger for each tick
 - `internal_voice_thread.jsonl` — normalized thread ledger (`main_to_internal_voice`, `internal_voice_to_main`)
+- `conversation_clean.jsonl` — clean, text-only conversation ledger (main<->backvoice + idle proposal payloads)
+- `conversation_clean.md` — human-readable transcript view of backvoice conversations/proposals
 - `policy_audit.jsonl` — PLAN/EXECUTE guard audit events (`execute_request_clamped`)
 - `context-latest.json` — telemetry context written by scheduler
 - `main_contract_latest.json` — machine-readable handoff contract for main
@@ -244,6 +246,7 @@ python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_mailbox_selftest.py"
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_dreamer_tick.py"
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_dreamer_finalize.py"
+python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_conversation_clean_rebuild.py"
 python -m py_compile "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_tick_once.py"
 ```
 
@@ -284,11 +287,18 @@ Distinct dreamer finalize (manual, after writing text file):
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_dreamer_finalize.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --dispatch-path "C:\OpenClaw Brain FastLane\workspace\brain\_state\body\headvoice\dreamer_dispatch_latest.json" --text-file "C:\OpenClaw Brain FastLane\workspace\brain\_state\body\headvoice\dreamer_text_latest.txt"
 ```
 
+Rebuild clean transcript from historical inbox/outbox (one-shot backfill/repair):
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_conversation_clean_rebuild.py" --workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
 Expected evidence:
 - `headvoice.context-latest.json` updated (built-in mode)
 - `run.summary` includes `headvoice=<mode>` in built-in path
 - `run.result.headvoice` block present with paths and reason in built-in path
 - `internal_voice_thread.jsonl` receives normalized inbound/outbound thread events
+- `conversation_clean.jsonl` + `conversation_clean.md` append clean conversation text for each query/response and each idle proposal
 - `policy_audit.jsonl` records `execute_request_clamped` when EXECUTE-mode is requested in internal voice lane
 - headvoice packet/reply payloads include `mode_indicator` (`requestedMode`, `effectiveMode`, `nextMode=PLAN`, auto-return contract)
 - `brain/_state/body/mutation-authority-audit.jsonl` records allow/deny events for `adopt_mutation` execute authority checks

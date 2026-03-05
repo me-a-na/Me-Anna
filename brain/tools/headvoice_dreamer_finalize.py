@@ -184,6 +184,131 @@ def first_sentence(text: str, max_chars: int = 96) -> str:
     return sentence[: max_chars - 3] + "..."
 
 
+def build_clean_conversation_entry(
+    *,
+    now_iso: str,
+    mode: str,
+    dispatch_id: str,
+    emitted: dict[str, Any],
+    query: dict[str, Any],
+    source: str,
+) -> dict[str, Any]:
+    entry: dict[str, Any] = {
+        "kind": "headvoice_conversation_clean_v1",
+        "at": now_iso,
+        "mode": mode,
+        "dispatchId": dispatch_id,
+        "source": source,
+        "mainToBackvoice": {},
+        "backvoiceToMain": {},
+    }
+
+    if mode == "query":
+        question = str(query.get("question") or "").strip()
+        answer_lines = [str(item).strip() for item in list(emitted.get("answer") or []) if str(item).strip()]
+        recommendation = str(emitted.get("recommendation") or "").strip()
+
+        entry["mainToBackvoice"] = {
+            "messageKind": "headvoice_query_v1",
+            "id": str(query.get("id") or ""),
+            "text": question,
+        }
+        entry["backvoiceToMain"] = {
+            "messageKind": "headvoice_reply_v1",
+            "id": str(emitted.get("id") or ""),
+            "text": "\n".join(answer_lines),
+            "answerLines": answer_lines,
+            "recommendation": recommendation,
+        }
+        return entry
+
+    proposals_raw = list(emitted.get("proposals") or [])
+    proposals: list[dict[str, Any]] = []
+    for proposal in proposals_raw:
+        if not isinstance(proposal, dict):
+            continue
+        next_step = proposal.get("suggested_next_step") if isinstance(proposal.get("suggested_next_step"), dict) else {}
+        proposals.append(
+            {
+                "title": str(proposal.get("title") or "").strip(),
+                "why": str(proposal.get("why") or "").strip(),
+                "risk": str(proposal.get("risk") or "").strip(),
+                "next": str(next_step.get("summary") or "").strip(),
+            }
+        )
+
+    monologue_items = list(emitted.get("internal_monologue") or [])
+    monologue = ""
+    if monologue_items and isinstance(monologue_items[0], dict):
+        monologue = str(monologue_items[0].get("a") or "").strip()
+
+    entry["backvoiceToMain"] = {
+        "messageKind": "headvoice_packet_v1",
+        "id": str(emitted.get("id") or ""),
+        "monologue": monologue,
+        "proposals": proposals,
+        "questionForMain": str(emitted.get("question_for_main") or "").strip(),
+    }
+    return entry
+
+
+def append_clean_conversation_markdown(path: Path, entry: dict[str, Any]) -> None:
+    mode = str(entry.get("mode") or "").strip().lower() or "unknown"
+    at = str(entry.get("at") or "")
+    dispatch_id = str(entry.get("dispatchId") or "")
+
+    lines: list[str] = [
+        f"## {at} | mode={mode} | dispatch={dispatch_id}",
+    ]
+
+    if mode == "query":
+        main_msg = entry.get("mainToBackvoice") if isinstance(entry.get("mainToBackvoice"), dict) else {}
+        back_msg = entry.get("backvoiceToMain") if isinstance(entry.get("backvoiceToMain"), dict) else {}
+        question = str(main_msg.get("text") or "").strip()
+        answer_lines = [str(item).strip() for item in list(back_msg.get("answerLines") or []) if str(item).strip()]
+        recommendation = str(back_msg.get("recommendation") or "").strip()
+
+        lines.append(f"Main -> Backvoice: {question or '[empty]'}")
+        if answer_lines:
+            lines.append("Backvoice -> Main:")
+            lines.extend([f"- {line}" for line in answer_lines])
+        else:
+            lines.append("Backvoice -> Main: [empty]")
+        if recommendation:
+            lines.append(f"Backvoice recommendation: {recommendation}")
+    else:
+        back_msg = entry.get("backvoiceToMain") if isinstance(entry.get("backvoiceToMain"), dict) else {}
+        monologue = str(back_msg.get("monologue") or "").strip()
+        proposals = list(back_msg.get("proposals") or [])
+        question_for_main = str(back_msg.get("questionForMain") or "").strip()
+
+        lines.append("Backvoice idle/boredom proposal:")
+        if monologue:
+            lines.append(f"Context: {monologue}")
+        if proposals:
+            for idx, proposal in enumerate(proposals, start=1):
+                if not isinstance(proposal, dict):
+                    continue
+                title = str(proposal.get("title") or "").strip()
+                why = str(proposal.get("why") or "").strip()
+                risk = str(proposal.get("risk") or "").strip()
+                nxt = str(proposal.get("next") or "").strip()
+                lines.append(f"- Proposal {idx}: {title or '[untitled]'}")
+                if why:
+                    lines.append(f"  Why: {why}")
+                if risk:
+                    lines.append(f"  Risk: {risk}")
+                if nxt:
+                    lines.append(f"  Next: {nxt}")
+        if question_for_main:
+            lines.append(f"Backvoice asks main: {question_for_main}")
+
+    lines.append("")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Finalize DREAMER dispatch into headvoice artifacts")
     parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
@@ -230,10 +355,14 @@ def main() -> int:
     bridge_meta_path = headvoice_dir / "dreamer_bridge_meta.json"
     thread_log_path = headvoice_dir / "internal_voice_thread.jsonl"
     policy_audit_path = headvoice_dir / "policy_audit.jsonl"
+    conversation_clean_jsonl_path = headvoice_dir / "conversation_clean.jsonl"
+    conversation_clean_md_path = headvoice_dir / "conversation_clean.md"
 
     ensure_file(outbox_path)
     ensure_file(thread_log_path)
     ensure_file(policy_audit_path)
+    ensure_file(conversation_clean_jsonl_path)
+    ensure_file(conversation_clean_md_path)
 
     now_iso = to_iso(now_utc())
     dispatch_id = str(dispatch.get("dispatch_id") or "")
@@ -246,6 +375,7 @@ def main() -> int:
     bridge_meta = normalize_bridge_meta(load_json(bridge_meta_path, default={}))
 
     query_id = ""
+    query: dict[str, Any] = {}
     requested_mode = MODE_PLAN
     execute_requested = False
     policy_guard_event: dict[str, Any] = {}
@@ -418,6 +548,17 @@ def main() -> int:
         },
     )
 
+    conversation_clean_entry = build_clean_conversation_entry(
+        now_iso=now_iso,
+        mode=mode,
+        dispatch_id=dispatch_id,
+        emitted=emitted,
+        query=query,
+        source=str(args.source or "dreamer-lane"),
+    )
+    append_jsonl(conversation_clean_jsonl_path, conversation_clean_entry)
+    append_clean_conversation_markdown(conversation_clean_md_path, conversation_clean_entry)
+
     bridge_meta["lastDreamerWriteAt"] = now_iso
     bridge_meta["lastDreamerMode"] = mode
     bridge_meta["lastDreamerDispatchId"] = dispatch_id
@@ -442,6 +583,8 @@ def main() -> int:
             "textFile": str(text_path),
             "threadLogPath": str(thread_log_path),
             "policyAuditPath": str(policy_audit_path),
+            "conversationCleanJsonlPath": str(conversation_clean_jsonl_path),
+            "conversationCleanMarkdownPath": str(conversation_clean_md_path),
         },
     )
 
@@ -457,6 +600,8 @@ def main() -> int:
         "bridgeMetaPath": str(bridge_meta_path),
         "threadLogPath": str(thread_log_path),
         "policyAuditPath": str(policy_audit_path),
+        "conversationCleanJsonlPath": str(conversation_clean_jsonl_path),
+        "conversationCleanMarkdownPath": str(conversation_clean_md_path),
         "executionAuthority": execution_authority,
         "policyGuardEvent": policy_guard_event,
     }
