@@ -34,6 +34,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Headvoice tool-contract deterministic selftest")
     parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
     parser.add_argument("--policy-path", default="")
+    parser.add_argument("--main-profile", default="fastlane")
+    parser.add_argument("--backvoice-profile", default="fastlane-backvoice")
+    parser.add_argument("--main-agent", default="main")
+    parser.add_argument("--backvoice-agent", default="backvoice")
+    parser.add_argument("--allow-auth-profile-match", action="store_true")
     args = parser.parse_args()
 
     workspace = Path(args.workspace).resolve()
@@ -69,9 +74,11 @@ def main() -> int:
 
     policy_ok, policy_errors, policy_details = router.validate_policy(
         policy_payload,
-        main_profile="fastlane",
-        backvoice_profile="fastlane-backvoice",
-        allow_auth_profile_match=False,
+        main_profile=str(args.main_profile or "fastlane"),
+        backvoice_profile=str(args.backvoice_profile or "fastlane-backvoice"),
+        main_agent=str(args.main_agent or "main"),
+        backvoice_agent=str(args.backvoice_agent or "backvoice"),
+        allow_auth_profile_match=bool(args.allow_auth_profile_match),
     )
     if not policy_ok:
         print(
@@ -111,10 +118,10 @@ def main() -> int:
             "expectUnexpected": "memory_search",
         },
         {
-            "name": "missing_visibility_rejected",
+            "name": "missing_visibility_policy_behavior",
             "visible": [],
-            "expectOk": False,
-            "expectMissingVisibility": True,
+            "expectOk": (not require_tool_visibility),
+            "expectMissingVisibility": require_tool_visibility,
         },
         {
             "name": "name_normalization_pass",
