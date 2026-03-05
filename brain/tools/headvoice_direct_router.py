@@ -12,6 +12,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -101,6 +103,41 @@ def parse_json_output(raw: str) -> dict[str, Any] | None:
     return parsed if isinstance(parsed, dict) else None
 
 
+def windows_no_window_kwargs() -> dict[str, Any]:
+    if os.name != "nt":
+        return {}
+
+    out: dict[str, Any] = {}
+
+    create_no_window = int(getattr(subprocess, "CREATE_NO_WINDOW", 0) or 0)
+    if create_no_window:
+        out["creationflags"] = create_no_window
+
+    startupinfo_cls = getattr(subprocess, "STARTUPINFO", None)
+    startf_use_showwindow = int(getattr(subprocess, "STARTF_USESHOWWINDOW", 0) or 0)
+    if startupinfo_cls and startf_use_showwindow:
+        startupinfo = startupinfo_cls()
+        startupinfo.dwFlags |= startf_use_showwindow
+        startupinfo.wShowWindow = 0
+        out["startupinfo"] = startupinfo
+
+    return out
+
+
+def resolve_openclaw_invocation(raw_cmd: str) -> list[str]:
+    cmd_text = str(raw_cmd or "").strip() or "openclaw.cmd"
+    resolved = shutil.which(cmd_text) or cmd_text
+    resolved_path = Path(resolved)
+
+    if os.name == "nt" and resolved_path.suffix.lower() == ".cmd":
+        mjs_candidate = resolved_path.parent / "node_modules" / "openclaw" / "openclaw.mjs"
+        if mjs_candidate.exists():
+            node_exec = shutil.which("node") or "node"
+            return [node_exec, str(mjs_candidate)]
+
+    return [str(resolved_path)]
+
+
 def run_cmd(command: list[str], *, cwd: Path, timeout: int) -> dict[str, Any]:
     try:
         completed = subprocess.run(
@@ -112,6 +149,7 @@ def run_cmd(command: list[str], *, cwd: Path, timeout: int) -> dict[str, Any]:
             errors="replace",
             timeout=max(1, int(timeout)),
             check=False,
+            **windows_no_window_kwargs(),
         )
         return {
             "ok": completed.returncode == 0,
@@ -387,9 +425,9 @@ def evaluate_tool_contract(
     }
 
 
-def load_agents_by_id(*, openclaw_cmd: str, profile: str, cwd: Path, timeout: int) -> tuple[dict[str, dict[str, Any]], str]:
+def load_agents_by_id(*, openclaw_argv: list[str], profile: str, cwd: Path, timeout: int) -> tuple[dict[str, dict[str, Any]], str]:
     cmd = [
-        str(openclaw_cmd),
+        *openclaw_argv,
         "--profile",
         str(profile),
         "agents",
@@ -541,6 +579,7 @@ def main() -> int:
     backvoice_profile = str(args.backvoice_profile or "").strip() or "fastlane-backvoice"
     main_agent = str(args.main_agent or "").strip() or "main"
     backvoice_agent = str(args.backvoice_agent or "").strip() or "backvoice"
+    openclaw_argv = resolve_openclaw_invocation(str(args.openclaw_cmd))
     policy_path = (
         Path(str(args.policy_path or "").strip()).expanduser()
         if str(args.policy_path or "").strip()
@@ -605,7 +644,7 @@ def main() -> int:
         return 2
 
     agents_by_id, agents_error = load_agents_by_id(
-        openclaw_cmd=str(args.openclaw_cmd),
+        openclaw_argv=openclaw_argv,
         profile=main_profile,
         cwd=workspace,
         timeout=max(10, int(args.tick_timeout)),
@@ -735,7 +774,7 @@ def main() -> int:
 
     prompt = build_backvoice_prompt(mode=mode, dispatch=dispatch, source=str(args.source))
     agent_cmd = [
-        str(args.openclaw_cmd),
+        *openclaw_argv,
         "--profile",
         str(backvoice_profile),
         "agent",

@@ -8,8 +8,9 @@ Current active background pieces are:
 
 1. **OpenClaw Gateway (fastlane)** service task
 2. **Gateway Port Guardian** watcher (startup folder launcher) for port `18790`
-3. **Headvoice Script Waker** scheduled task (every 5 minutes)
-   - now launched via `powershell.exe -WindowStyle Hidden ...` (no popup cmd flash)
+3. **Headvoice Script Waker** task exists but is currently **disabled** on this machine
+   - reason: recurring 5-minute popup interruption; task left disabled until explicitly re-enabled
+   - manual one-shot remains available via `headvoice-script-waker.ps1 -RunNow`
 4. **No enabled OpenClaw cron jobs** (as of current state)
 
 ## 1) Source-machine preflight (capture exact baseline)
@@ -103,15 +104,18 @@ openclaw.cmd --profile fastlane gateway start
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\gateway-port-guardian.ps1" -InstallStartup -StartTaskNow
 ```
 
-### 6.4 Install headvoice wake loop (5 min cadence)
+### 6.4 Headvoice wake loop (optional; exact-state baseline keeps it disabled)
+
+If you want periodic wake loop behavior, install it:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice-script-waker.ps1" -Install -CadenceMinutes 5 -IdleMinutes 60 -CooldownMinutes 60 -Profile fastlane -BackvoiceProfile fastlane-backvoice
 ```
 
-Run once immediately:
+For current exact-state parity (no popup risk), keep it disabled and use one-shot runs only:
 
 ```powershell
+schtasks /Change /TN "OpenClaw Headvoice Script Waker (fastlane)" /DISABLE
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice-script-waker.ps1" -RunNow -Profile fastlane -BackvoiceProfile fastlane-backvoice
 ```
 

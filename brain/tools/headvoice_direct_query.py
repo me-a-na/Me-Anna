@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -71,6 +72,27 @@ def parse_json_output(raw: str) -> dict[str, Any] | None:
     return None
 
 
+def windows_no_window_kwargs() -> dict[str, Any]:
+    if os.name != "nt":
+        return {}
+
+    out: dict[str, Any] = {}
+
+    create_no_window = int(getattr(subprocess, "CREATE_NO_WINDOW", 0) or 0)
+    if create_no_window:
+        out["creationflags"] = create_no_window
+
+    startupinfo_cls = getattr(subprocess, "STARTUPINFO", None)
+    startf_use_showwindow = int(getattr(subprocess, "STARTF_USESHOWWINDOW", 0) or 0)
+    if startupinfo_cls and startf_use_showwindow:
+        startupinfo = startupinfo_cls()
+        startupinfo.dwFlags |= startf_use_showwindow
+        startupinfo.wShowWindow = 0
+        out["startupinfo"] = startupinfo
+
+    return out
+
+
 def run_cmd(command: list[str], *, cwd: Path, timeout: int) -> dict[str, Any]:
     try:
         completed = subprocess.run(
@@ -82,6 +104,7 @@ def run_cmd(command: list[str], *, cwd: Path, timeout: int) -> dict[str, Any]:
             errors="replace",
             timeout=max(1, int(timeout)),
             check=False,
+            **windows_no_window_kwargs(),
         )
         return {
             "ok": completed.returncode == 0,
