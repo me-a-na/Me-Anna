@@ -60,7 +60,11 @@ export function classifyContract(ctx: OutboundCtx, payload: ReplyPayload): Contr
   }
 
   const isMain = ctx.sessionTarget === "main" || isMainSessionAlias(ctx.sessionKey);
-  return isMain ? "main_human" : "bypass";
+  if (!isMain) {
+    return "bypass";
+  }
+
+  return (ctx.runMode ?? "normal") === "audit_ro" ? "main_human" : "bypass";
 }
 
 export function parseHeartbeat(raw: string): { ok: true; normalized: string } | { ok: false } {

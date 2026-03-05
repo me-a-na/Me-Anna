@@ -36,11 +36,18 @@ describe("outbound contracts", () => {
     expect(classifyContract({ runMode: "heartbeat" }, { text: "x" })).toBe("heartbeat");
   });
 
-  it("classifies agent:main session aliases as main_human", () => {
-    expect(classifyContract({ sessionKey: "agent:main" }, { text: "x" })).toBe("main_human");
-    expect(classifyContract({ sessionKey: "agent:main:chat" }, { text: "x" })).toBe(
+  it("bypasses agent:main session aliases in normal mode", () => {
+    expect(classifyContract({ sessionKey: "agent:main" }, { text: "x" })).toBe("bypass");
+    expect(classifyContract({ sessionKey: "agent:main:chat" }, { text: "x" })).toBe("bypass");
+  });
+
+  it("classifies agent:main session aliases as main_human in audit_ro mode", () => {
+    expect(classifyContract({ runMode: "audit_ro", sessionKey: "agent:main" }, { text: "x" })).toBe(
       "main_human",
     );
+    expect(
+      classifyContract({ runMode: "audit_ro", sessionKey: "agent:main:chat" }, { text: "x" }),
+    ).toBe("main_human");
   });
 
   it("keeps slash commands bypassed even in main aliases", () => {
@@ -58,10 +65,18 @@ describe("outbound contracts", () => {
     );
   });
 
-  it("falls back to blocked template when mission labels missing", () => {
+  it("does not enforce mission labels in normal mode", () => {
     const payload = validateAndNormalizeFinalText({
       payload: { text: "hello" },
       ctx: { runMode: "normal", sessionTarget: "main" },
+    });
+    expect(payload.text).toBe("hello");
+  });
+
+  it("falls back to blocked template when mission labels missing in audit_ro mode", () => {
+    const payload = validateAndNormalizeFinalText({
+      payload: { text: "hello" },
+      ctx: { runMode: "audit_ro", sessionTarget: "main" },
     });
     expect(payload.text).toContain("STATE:\nBLOCKED");
     expect(payload.text).toContain("IF PASS:");
