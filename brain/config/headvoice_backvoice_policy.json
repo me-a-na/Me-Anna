@@ -19,13 +19,22 @@
         "read",
         "glob",
         "grep",
-        "list"
+        "list",
+        "memory_search",
+        "memory_get",
+        "sessions_list",
+        "sessions_history",
+        "session_status",
+        "web_search",
+        "web_fetch"
       ],
       "deny_write_tools": [
         "edit",
         "write",
+        "apply_patch",
         "exec",
         "bash",
+        "process",
         "git",
         "gateway",
         "cron",
