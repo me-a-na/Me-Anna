@@ -48,3 +48,22 @@ python "C:\OpenClaw Brain FastLane\workspace\brain\tools\phase9_promotion_readin
 - Use explicit absolute paths in commands.
 - Prefer script files for complex PowerShell operations.
 - Verify target paths before recursive commands.
+- Do **not** run bare PowerShell cmdlets directly in `exec` (example bad: `Get-ChildItem ...`). Wrap with `powershell -NoProfile -ExecutionPolicy Bypass -Command ...`.
+
+## Trace Command Logging (anti-amnesia)
+
+When tracing incidents, log every command with timestamp + exit code to:
+- `C:\OpenClaw Brain FastLane\workspace\commands log`
+
+Use:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\cmdlog_runner.py" -- <command tokens>
+```
+
+Examples:
+
+```powershell
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\cmdlog_runner.py" -- python --version
+python "C:\OpenClaw Brain FastLane\workspace\brain\tools\cmdlog_runner.py" -- powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -LiteralPath 'C:\OpenClaw Brain FastLane\workspace\brain\_state\lifecycle' -File"
+```
