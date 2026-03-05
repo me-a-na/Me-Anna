@@ -66,7 +66,7 @@ $launcherLines = @(
 
 Set-Content -LiteralPath $launcherScript -Value ($launcherLines -join "`r`n") -Encoding UTF8
 
-$launcherTaskCommand = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launcherScript`""
+$launcherTaskCommand = "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launcherScript`""
 
 function Get-TaskInfo {
   $info = [ordered]@{
