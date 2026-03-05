@@ -12,6 +12,8 @@ from pathlib import Path
 
 MODE_PLAN = "PLAN"
 MODE_EXECUTE = "EXECUTE"
+PRIORITY_NORMAL = "normal"
+PRIORITY_NOW = "now"
 
 
 def now_iso() -> str:
@@ -31,6 +33,13 @@ def normalize_mode(value: str) -> str:
     return MODE_PLAN
 
 
+def normalize_priority(value: str) -> str:
+    raw = str(value or "").strip().lower()
+    if raw in {"urgent", "now", "immediate", "priority"}:
+        return PRIORITY_NOW
+    return PRIORITY_NORMAL
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Append headvoice_query_v1 to inbox")
     parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
@@ -40,6 +49,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--surface", default="main")
     parser.add_argument("--thread-id", default="internal_voice")
     parser.add_argument("--requested-mode", default=MODE_PLAN)
+    parser.add_argument("--priority", default=PRIORITY_NORMAL)
     return parser.parse_args()
 
 
@@ -56,6 +66,8 @@ def main() -> int:
     max_remaining = max(0, min(32, int(args.max_roundtrip_remaining)))
     query_id = str(args.query_id or "").strip() or f"hq_{uuid.uuid4().hex[:10]}"
 
+    priority = normalize_priority(str(args.priority or PRIORITY_NORMAL))
+
     row = {
         "kind": "headvoice_query_v1",
         "id": query_id,
@@ -65,6 +77,7 @@ def main() -> int:
         "surface": str(args.surface or "main").strip().lower() or "main",
         "thread_id": str(args.thread_id or "internal_voice").strip() or "internal_voice",
         "requested_mode": normalize_mode(str(args.requested_mode or MODE_PLAN)),
+        "priority": priority,
     }
     append_jsonl(inbox_path, row)
 
@@ -74,6 +87,7 @@ def main() -> int:
         "inboxPath": str(inbox_path),
         "maxRoundtripRemaining": max_remaining,
         "requestedMode": row["requested_mode"],
+        "priority": row["priority"],
         "surface": row["surface"],
         "threadId": row["thread_id"],
     }

@@ -253,14 +253,23 @@ def normalize_bridge_meta(raw: dict[str, Any] | None = None) -> dict[str, Any]:
 
 def latest_pending_query(inbox_path: Path, processed_ids: set[str]) -> dict[str, Any] | None:
     rows = read_jsonl(inbox_path, max_lines=500)
+    latest_normal: dict[str, Any] | None = None
+
     for row in reversed(rows):
         if str(row.get("kind") or "") != "headvoice_query_v1":
             continue
         query_id = str(row.get("id") or "").strip()
         if not query_id or query_id in processed_ids:
             continue
-        return row
-    return None
+
+        priority = str(row.get("priority") or "").strip().lower()
+        if priority in {"now", "urgent", "immediate", "priority"}:
+            return row
+
+        if latest_normal is None:
+            latest_normal = row
+
+    return latest_normal
 
 
 def build_dispatch_id() -> str:
@@ -368,6 +377,11 @@ def main() -> int:
                 "surface": normalize_slug(pending_query.get("surface"), SURFACE_MAIN),
                 "thread_id": normalize_slug(pending_query.get("thread_id"), internal_voice_thread_id),
                 "requested_mode": normalize_mode(pending_query.get("requested_mode"), default=MODE_PLAN),
+                "priority": "now"
+                if str(pending_query.get("priority") or "").strip().lower() in {"now", "urgent", "immediate", "priority"}
+                else "normal",
+                "interrupt_current": str(pending_query.get("priority") or "").strip().lower()
+                in {"now", "urgent", "immediate", "priority"},
                 "effective_mode": MODE_PLAN,
             },
             "surface": internal_voice_surface,
