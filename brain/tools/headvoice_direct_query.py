@@ -19,7 +19,31 @@ from typing import Any
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Headvoice direct query")
     parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
-    parser.add_argument("--profile", default="fastlane")
+    parser.add_argument(
+        "--profile",
+        default="fastlane",
+        help="Deprecated alias for --main-profile (kept for compatibility).",
+    )
+    parser.add_argument(
+        "--main-profile",
+        default="",
+        help="Main/router profile used for query append + tick context.",
+    )
+    parser.add_argument(
+        "--backvoice-profile",
+        default="fastlane-backvoice",
+        help="Backvoice profile used for advisory direct send.",
+    )
+    parser.add_argument(
+        "--policy-path",
+        default="",
+        help="Optional explicit deny-first policy path passed to router.",
+    )
+    parser.add_argument(
+        "--allow-auth-profile-match",
+        action="store_true",
+        help="Unsafe/testing override: allow identical main/backvoice profiles.",
+    )
     parser.add_argument("--session-id", default="dreamer-headvoice")
     parser.add_argument("--question", required=True)
     parser.add_argument("--max-roundtrip-remaining", type=int, default=2)
@@ -76,6 +100,9 @@ def main() -> int:
     append_script = workspace / "brain" / "tools" / "headvoice_query_append.py"
     router_script = workspace / "brain" / "tools" / "headvoice_direct_router.py"
 
+    main_profile = str(args.main_profile or "").strip() or str(args.profile or "").strip() or "fastlane"
+    backvoice_profile = str(args.backvoice_profile or "").strip() or "fastlane-backvoice"
+
     append_cmd = [
         sys.executable,
         str(append_script),
@@ -106,13 +133,20 @@ def main() -> int:
         str(router_script),
         "--workspace",
         str(workspace),
-        "--profile",
-        str(args.profile),
+        "--main-profile",
+        str(main_profile),
+        "--backvoice-profile",
+        str(backvoice_profile),
         "--session-id",
         str(args.session_id),
         "--source",
         str(args.source),
     ]
+    if str(args.policy_path or "").strip():
+        router_cmd.extend(["--policy-path", str(args.policy_path)])
+    if bool(args.allow_auth_profile_match):
+        router_cmd.append("--allow-auth-profile-match")
+
     router_run = run_cmd(router_cmd, cwd=workspace, timeout=max(60, int(args.router_timeout)))
     router_json = parse_json_output(router_run.get("stdout", "")) if router_run.get("ok") else None
     if not router_json:
@@ -122,6 +156,8 @@ def main() -> int:
             "queryId": str(append_json.get("queryId") or ""),
             "queued": True,
             "error": (router_run.get("stderr") or router_run.get("stdout") or "router failed")[:700],
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
         }
         print(json.dumps(out, ensure_ascii=True))
         return 0
@@ -129,6 +165,8 @@ def main() -> int:
     out = {
         "status": str(router_json.get("status") or "PASS"),
         "queryId": str(append_json.get("queryId") or ""),
+        "mainProfile": main_profile,
+        "backvoiceProfile": backvoice_profile,
         "router": router_json,
     }
     print(json.dumps(out, ensure_ascii=True))

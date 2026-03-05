@@ -1,6 +1,8 @@
 param(
   [string]$WorkspaceRoot = "C:\OpenClaw Brain FastLane\workspace",
   [string]$Profile = "fastlane",
+  [string]$BackvoiceProfile = "fastlane-backvoice",
+  [string]$PolicyPath = "",
   [string]$SessionId = "dreamer-headvoice",
   [int]$CadenceMinutes = 5,
   [int]$IdleMinutes = 60,
@@ -21,9 +23,18 @@ $routerPy = Join-Path $workspace "brain\tools\headvoice_direct_router.py"
 $launcherCmd = Join-Path "C:\tmp\openclaw" ("headvoice-script-waker-run-{0}.cmd" -f $Profile)
 $logPath = Join-Path $workspace "brain\_state\body\headvoice\script-router-task.log"
 
+if ([string]::IsNullOrWhiteSpace($PolicyPath)) {
+  $PolicyPath = Join-Path $workspace "brain\config\headvoice_backvoice_policy.json"
+}
+
 if (-not (Test-Path -LiteralPath $routerPy)) {
   throw "Router script missing: $routerPy"
 }
+if (-not (Test-Path -LiteralPath $PolicyPath)) {
+  throw "Backvoice deny-first policy missing: $PolicyPath"
+}
+
+$policyResolved = (Resolve-Path -LiteralPath $PolicyPath).Path
 
 $pythonSource = (Get-Command python -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source)
 if ([string]::IsNullOrWhiteSpace($pythonSource)) {
@@ -35,7 +46,7 @@ $null = New-Item -ItemType Directory -Path (Split-Path -Parent $launcherCmd) -Fo
 
 $launcherBody = "@echo off`r`n"
 $launcherBody += "cd /d `"$workspace`"`r`n"
-$launcherBody += "`"$pythonSource`" `"$routerPy`" --workspace `"$workspace`" --profile `"$Profile`" --session-id `"$SessionId`" --idle-minutes $IdleMinutes --cooldown-minutes $CooldownMinutes --default-roundtrip-budget $DefaultRoundtripBudget --source `"task-scheduler-headvoice`" >> `"$logPath`" 2>&1`r`n"
+$launcherBody += "`"$pythonSource`" `"$routerPy`" --workspace `"$workspace`" --main-profile `"$Profile`" --backvoice-profile `"$BackvoiceProfile`" --policy-path `"$policyResolved`" --session-id `"$SessionId`" --idle-minutes $IdleMinutes --cooldown-minutes $CooldownMinutes --default-roundtrip-budget $DefaultRoundtripBudget --source `"task-scheduler-headvoice`" >> `"$logPath`" 2>&1`r`n"
 
 Set-Content -LiteralPath $launcherCmd -Value $launcherBody -Encoding ASCII
 
@@ -47,6 +58,9 @@ function Get-TaskInfo {
     launcher = $launcherCmd
     logPath = $logPath
     cadenceMinutes = $CadenceMinutes
+    mainProfile = $Profile
+    backvoiceProfile = $BackvoiceProfile
+    policyPath = $policyResolved
   }
 
   $queryOut = ""
@@ -91,7 +105,7 @@ if ($RunNow) {
 }
 
 if ($RunOnce) {
-  & $pythonSource $routerPy --workspace $workspace --profile $Profile --session-id $SessionId --idle-minutes $IdleMinutes --cooldown-minutes $CooldownMinutes --default-roundtrip-budget $DefaultRoundtripBudget --source "manual-headvoice-script-waker"
+  & $pythonSource $routerPy --workspace $workspace --main-profile $Profile --backvoice-profile $BackvoiceProfile --policy-path $policyResolved --session-id $SessionId --idle-minutes $IdleMinutes --cooldown-minutes $CooldownMinutes --default-roundtrip-budget $DefaultRoundtripBudget --source "manual-headvoice-script-waker"
 }
 
 if ($Status -or (-not $Install -and -not $Remove -and -not $RunNow -and -not $RunOnce)) {

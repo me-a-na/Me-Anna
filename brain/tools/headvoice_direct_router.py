@@ -2,17 +2,23 @@
 """Script-only headvoice router: tick -> direct-send backvoice -> finalize.
 
 Designed to run from Windows Task Scheduler every N minutes without using cron agentTurn.
+Phase-1 hardening adds:
+- explicit main/backvoice profile split
+- deny-first policy preflight gate
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+BACKVOICE_POLICY_KIND = "headvoice_backvoice_policy_v1"
 
 
 def now_iso() -> str:
@@ -22,7 +28,31 @@ def now_iso() -> str:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Headvoice direct router")
     parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
-    parser.add_argument("--profile", default="fastlane")
+    parser.add_argument(
+        "--profile",
+        default="fastlane",
+        help="Deprecated alias for --main-profile (kept for compatibility).",
+    )
+    parser.add_argument(
+        "--main-profile",
+        default="",
+        help="Main/router profile used for tick context and session transcript scan.",
+    )
+    parser.add_argument(
+        "--backvoice-profile",
+        default="fastlane-backvoice",
+        help="Backvoice profile used for direct advisory turns (must differ from main profile unless explicitly overridden).",
+    )
+    parser.add_argument(
+        "--policy-path",
+        default="",
+        help="Path to deny-first backvoice policy JSON (defaults to brain/config/headvoice_backvoice_policy.json).",
+    )
+    parser.add_argument(
+        "--allow-auth-profile-match",
+        action="store_true",
+        help="Unsafe/testing override: allow main profile and backvoice profile to be identical.",
+    )
     parser.add_argument("--session-id", default="dreamer-headvoice")
     parser.add_argument("--idle-minutes", type=int, default=60)
     parser.add_argument("--cooldown-minutes", type=int, default=60)
@@ -116,6 +146,124 @@ def extract_agent_text(payload: dict[str, Any]) -> str:
     return ""
 
 
+def sha256_hex(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8", errors="replace")).hexdigest()
+
+
+def truthy(value: Any, *, default: bool = False) -> bool:
+    if isinstance(value, bool):
+        return value
+    raw = str(value or "").strip().lower()
+    if not raw:
+        return default
+    if raw in {"1", "true", "yes", "on"}:
+        return True
+    if raw in {"0", "false", "no", "off"}:
+        return False
+    return default
+
+
+def normalize_tool_list(value: Any) -> list[str]:
+    if isinstance(value, list):
+        out = [str(item or "").strip() for item in value]
+        return [item for item in out if item]
+    text = str(value or "").strip()
+    if not text:
+        return []
+    return [part.strip() for part in text.split(",") if part.strip()]
+
+
+def load_policy_payload(policy_path: Path) -> tuple[dict[str, Any], str, str]:
+    try:
+        raw = policy_path.read_text(encoding="utf-8")
+    except Exception as err:
+        return {}, "", f"policy read failed: {err}"
+
+    try:
+        parsed = json.loads(raw)
+    except Exception as err:
+        return {}, "", f"policy parse failed: {err}"
+
+    if not isinstance(parsed, dict):
+        return {}, "", "policy parse failed: root must be object"
+
+    return parsed, sha256_hex(raw), ""
+
+
+def validate_policy(
+    policy: dict[str, Any],
+    *,
+    main_profile: str,
+    backvoice_profile: str,
+    allow_auth_profile_match: bool,
+) -> tuple[bool, list[str], dict[str, Any]]:
+    errors: list[str] = []
+
+    kind = str(policy.get("kind") or "").strip()
+    if kind != BACKVOICE_POLICY_KIND:
+        errors.append(f"policy kind must be '{BACKVOICE_POLICY_KIND}'")
+
+    enabled = truthy(policy.get("enabled"), default=True)
+    if not enabled:
+        errors.append("policy must be enabled=true")
+
+    contract = policy.get("contract") if isinstance(policy.get("contract"), dict) else {}
+    auth = contract.get("auth") if isinstance(contract.get("auth"), dict) else (
+        policy.get("auth") if isinstance(policy.get("auth"), dict) else {}
+    )
+    tools = contract.get("tools") if isinstance(contract.get("tools"), dict) else (
+        policy.get("tools") if isinstance(policy.get("tools"), dict) else {}
+    )
+    io_policy = contract.get("io") if isinstance(contract.get("io"), dict) else (
+        policy.get("io") if isinstance(policy.get("io"), dict) else {}
+    )
+
+    mode = str(contract.get("mode") or policy.get("mode") or "").strip().lower()
+    if mode != "deny_first":
+        errors.append("policy mode must be deny_first")
+
+    tools_default = str(tools.get("default") or policy.get("toolsDefault") or "").strip().lower()
+    if tools_default != "deny":
+        errors.append("policy tools.default must be deny")
+
+    allow_read_tools = normalize_tool_list(tools.get("allow_read_tools") or policy.get("allow_read_tools"))
+    deny_write_tools = normalize_tool_list(tools.get("deny_write_tools") or policy.get("deny_write_tools"))
+    if not allow_read_tools:
+        errors.append("policy must include non-empty allow_read_tools")
+    if not deny_write_tools:
+        errors.append("policy must include non-empty deny_write_tools")
+
+    require_separate_profile = truthy(auth.get("require_separate_profile"), default=True)
+    if require_separate_profile and (main_profile.strip().lower() == backvoice_profile.strip().lower()):
+        if not allow_auth_profile_match:
+            errors.append("auth split violation: main-profile and backvoice-profile must differ")
+
+    backvoice_stdout_only = truthy(io_policy.get("backvoice_stdout_only"), default=True)
+    router_is_mailbox_writer = truthy(io_policy.get("router_is_mailbox_writer"), default=True)
+    backvoice_can_write_mailbox = truthy(io_policy.get("backvoice_can_write_mailbox"), default=False)
+
+    if not backvoice_stdout_only:
+        errors.append("policy io.backvoice_stdout_only must be true")
+    if not router_is_mailbox_writer:
+        errors.append("policy io.router_is_mailbox_writer must be true")
+    if backvoice_can_write_mailbox:
+        errors.append("policy io.backvoice_can_write_mailbox must be false")
+
+    details = {
+        "kind": kind,
+        "enabled": enabled,
+        "mode": mode,
+        "toolsDefault": tools_default,
+        "allowReadTools": allow_read_tools,
+        "denyWriteTools": deny_write_tools,
+        "requireSeparateProfile": require_separate_profile,
+        "backvoiceStdoutOnly": backvoice_stdout_only,
+        "routerIsMailboxWriter": router_is_mailbox_writer,
+        "backvoiceCanWriteMailbox": backvoice_can_write_mailbox,
+    }
+    return len(errors) == 0, errors, details
+
+
 def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) -> str:
     query = dispatch.get("query") if isinstance(dispatch.get("query"), dict) else {}
     priority = str(query.get("priority") or "normal").strip().lower()
@@ -170,13 +318,70 @@ def main() -> int:
     tick_script = tools_dir / "headvoice_dreamer_tick.py"
     finalize_script = tools_dir / "headvoice_dreamer_finalize.py"
 
+    main_profile = str(args.main_profile or "").strip() or str(args.profile or "").strip() or "fastlane"
+    backvoice_profile = str(args.backvoice_profile or "").strip() or "fastlane-backvoice"
+    policy_path = (
+        Path(str(args.policy_path or "").strip()).expanduser()
+        if str(args.policy_path or "").strip()
+        else (workspace / "brain" / "config" / "headvoice_backvoice_policy.json")
+    )
+
+    if not policy_path.exists():
+        out = {
+            "status": "FAIL",
+            "stage": "policy_preflight",
+            "error": f"policy file missing: {policy_path}",
+            "policyPath": str(policy_path),
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
+        }
+        append_jsonl(router_log, {"at": now_iso(), **out})
+        print(json.dumps(out, ensure_ascii=True))
+        return 2
+
+    policy_payload, policy_sha256, policy_load_error = load_policy_payload(policy_path)
+    if policy_load_error:
+        out = {
+            "status": "FAIL",
+            "stage": "policy_preflight",
+            "error": policy_load_error,
+            "policyPath": str(policy_path),
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
+        }
+        append_jsonl(router_log, {"at": now_iso(), **out})
+        print(json.dumps(out, ensure_ascii=True))
+        return 2
+
+    policy_ok, policy_errors, policy_details = validate_policy(
+        policy_payload,
+        main_profile=main_profile,
+        backvoice_profile=backvoice_profile,
+        allow_auth_profile_match=bool(args.allow_auth_profile_match),
+    )
+    if not policy_ok:
+        out = {
+            "status": "FAIL",
+            "stage": "policy_preflight",
+            "error": "; ".join(policy_errors[:8]),
+            "policyErrors": policy_errors,
+            "policyPath": str(policy_path),
+            "policySha256": policy_sha256,
+            "policy": policy_details,
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
+        }
+        append_jsonl(router_log, {"at": now_iso(), **out})
+        print(json.dumps(out, ensure_ascii=True))
+        return 2
+
     tick_cmd = [
         sys.executable,
         str(tick_script),
         "--workspace",
         str(workspace),
         "--profile",
-        str(args.profile),
+        str(main_profile),
         "--idle-minutes",
         str(max(1, int(args.idle_minutes))),
         "--cooldown-minutes",
@@ -193,6 +398,10 @@ def main() -> int:
             "status": "FAIL",
             "stage": "tick",
             "error": (tick_run.get("stderr") or tick_run.get("stdout") or "tick failed")[:600],
+            "policyPath": str(policy_path),
+            "policySha256": policy_sha256,
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -209,6 +418,11 @@ def main() -> int:
             "reason": reason,
             "dispatchId": str(tick_json.get("dispatchId") or ""),
             "note": "no dispatch",
+            "policyPath": str(policy_path),
+            "policySha256": policy_sha256,
+            "policy": policy_details,
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -226,6 +440,10 @@ def main() -> int:
             "status": "FAIL",
             "stage": "dispatch",
             "error": f"invalid dispatch file: {dispatch_path}",
+            "policyPath": str(policy_path),
+            "policySha256": policy_sha256,
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -235,7 +453,7 @@ def main() -> int:
     agent_cmd = [
         str(args.openclaw_cmd),
         "--profile",
-        str(args.profile),
+        str(backvoice_profile),
         "agent",
         "--session-id",
         str(args.session_id),
@@ -258,6 +476,10 @@ def main() -> int:
             "dispatchId": str(dispatch.get("dispatch_id") or ""),
             "queuedForRetry": True,
             "error": (agent_run.get("stderr") or agent_run.get("stdout") or "direct send failed")[:700],
+            "policyPath": str(policy_path),
+            "policySha256": policy_sha256,
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -273,6 +495,10 @@ def main() -> int:
             "dispatchId": str(dispatch.get("dispatch_id") or ""),
             "queuedForRetry": True,
             "error": "empty advisory text",
+            "policyPath": str(policy_path),
+            "policySha256": policy_sha256,
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -308,6 +534,10 @@ def main() -> int:
                 or (finalize_run.get("stdout") or "")
                 or "finalize failed"
             )[:700],
+            "policyPath": str(policy_path),
+            "policySha256": policy_sha256,
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
         }
         append_jsonl(router_log, {"at": now_iso(), **out})
         print(json.dumps(out, ensure_ascii=True))
@@ -322,6 +552,11 @@ def main() -> int:
         "emittedId": str(finalize_json.get("emittedId") or ""),
         "sessionId": str(args.session_id),
         "routerLogPath": str(router_log),
+        "policyPath": str(policy_path),
+        "policySha256": policy_sha256,
+        "policy": policy_details,
+        "mainProfile": main_profile,
+        "backvoiceProfile": backvoice_profile,
     }
     append_jsonl(router_log, {"at": now_iso(), **out})
     print(json.dumps(out, ensure_ascii=True))

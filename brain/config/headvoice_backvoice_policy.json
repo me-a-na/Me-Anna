@@ -1,0 +1,35 @@
+{
+  "kind": "headvoice_backvoice_policy_v1",
+  "enabled": true,
+  "phase": "phase1-scaffold",
+  "contract": {
+    "mode": "deny_first",
+    "auth": {
+      "require_separate_profile": true
+    },
+    "tools": {
+      "default": "deny",
+      "allow_read_tools": [
+        "read",
+        "glob",
+        "grep",
+        "list"
+      ],
+      "deny_write_tools": [
+        "edit",
+        "write",
+        "exec",
+        "bash",
+        "git",
+        "gateway",
+        "cron",
+        "message"
+      ]
+    },
+    "io": {
+      "backvoice_stdout_only": true,
+      "router_is_mailbox_writer": true,
+      "backvoice_can_write_mailbox": false
+    }
+  }
+}
