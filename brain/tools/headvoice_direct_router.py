@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Any
 
 BACKVOICE_POLICY_KIND = "headvoice_backvoice_policy_v1"
+TOOL_CONTRACT_ENFORCE = "enforce"
+TOOL_CONTRACT_AUDIT = "audit"
 
 
 def now_iso() -> str:
@@ -163,14 +165,42 @@ def truthy(value: Any, *, default: bool = False) -> bool:
     return default
 
 
-def normalize_tool_list(value: Any) -> list[str]:
-    if isinstance(value, list):
-        out = [str(item or "").strip() for item in value]
-        return [item for item in out if item]
-    text = str(value or "").strip()
+def normalize_tool_name(value: Any) -> str:
+    text = str(value or "").strip().lower()
     if not text:
-        return []
-    return [part.strip() for part in text.split(",") if part.strip()]
+        return ""
+    if text.startswith("functions."):
+        text = text.split(".", 1)[1]
+    if text.startswith("tools."):
+        text = text.split(".", 1)[1]
+    return text
+
+
+def normalize_tool_list(value: Any) -> list[str]:
+    raw_values: list[str] = []
+    if isinstance(value, list):
+        raw_values = [str(item or "").strip() for item in value]
+    else:
+        text = str(value or "").strip()
+        if text:
+            raw_values = [part.strip() for part in text.split(",")]
+
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in raw_values:
+        name = normalize_tool_name(item)
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        out.append(name)
+    return out
+
+
+def normalize_enforcement(value: Any, *, default: str = TOOL_CONTRACT_ENFORCE) -> str:
+    raw = str(value or "").strip().lower()
+    if raw in {TOOL_CONTRACT_ENFORCE, TOOL_CONTRACT_AUDIT}:
+        return raw
+    return default
 
 
 def load_policy_payload(policy_path: Path) -> tuple[dict[str, Any], str, str]:
@@ -228,10 +258,19 @@ def validate_policy(
 
     allow_read_tools = normalize_tool_list(tools.get("allow_read_tools") or policy.get("allow_read_tools"))
     deny_write_tools = normalize_tool_list(tools.get("deny_write_tools") or policy.get("deny_write_tools"))
+    tools_enforcement = normalize_enforcement(
+        tools.get("enforcement") or policy.get("tools_enforcement") or policy.get("toolsEnforcement"),
+        default=TOOL_CONTRACT_ENFORCE,
+    )
+    strict_allowlist = truthy(tools.get("strict_allowlist"), default=True)
+    require_tool_visibility = truthy(tools.get("require_tool_visibility"), default=True)
+
     if not allow_read_tools:
         errors.append("policy must include non-empty allow_read_tools")
     if not deny_write_tools:
         errors.append("policy must include non-empty deny_write_tools")
+    if tools_enforcement not in {TOOL_CONTRACT_ENFORCE, TOOL_CONTRACT_AUDIT}:
+        errors.append("policy tools.enforcement must be 'enforce' or 'audit'")
 
     require_separate_profile = truthy(auth.get("require_separate_profile"), default=True)
     if require_separate_profile and (main_profile.strip().lower() == backvoice_profile.strip().lower()):
@@ -256,12 +295,69 @@ def validate_policy(
         "toolsDefault": tools_default,
         "allowReadTools": allow_read_tools,
         "denyWriteTools": deny_write_tools,
+        "toolsEnforcement": tools_enforcement,
+        "strictAllowlist": strict_allowlist,
+        "requireToolVisibility": require_tool_visibility,
         "requireSeparateProfile": require_separate_profile,
         "backvoiceStdoutOnly": backvoice_stdout_only,
         "routerIsMailboxWriter": router_is_mailbox_writer,
         "backvoiceCanWriteMailbox": backvoice_can_write_mailbox,
     }
     return len(errors) == 0, errors, details
+
+
+def extract_visible_tools_from_agent_payload(payload: dict[str, Any]) -> list[str]:
+    result = payload.get("result") if isinstance(payload.get("result"), dict) else {}
+    meta = result.get("meta") if isinstance(result.get("meta"), dict) else {}
+    report = meta.get("systemPromptReport") if isinstance(meta.get("systemPromptReport"), dict) else {}
+    tools = report.get("tools") if isinstance(report.get("tools"), dict) else {}
+    entries = tools.get("entries") if isinstance(tools.get("entries"), list) else []
+
+    out: list[str] = []
+    seen: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        name = normalize_tool_name(entry.get("name"))
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        out.append(name)
+    return out
+
+
+def evaluate_tool_contract(
+    *,
+    visible_tools: list[str],
+    allow_read_tools: list[str],
+    deny_write_tools: list[str],
+    strict_allowlist: bool,
+    require_tool_visibility: bool,
+) -> dict[str, Any]:
+    visible = normalize_tool_list(visible_tools)
+    allow = normalize_tool_list(allow_read_tools)
+    deny = normalize_tool_list(deny_write_tools)
+
+    allow_set = set(allow)
+    deny_set = set(deny)
+
+    forbidden_visible = sorted(name for name in visible if name in deny_set)
+    unexpected_visible = sorted(name for name in visible if strict_allowlist and name not in allow_set)
+    missing_visibility = bool(require_tool_visibility and not visible)
+
+    ok = not forbidden_visible and not unexpected_visible and not missing_visibility
+
+    return {
+        "ok": ok,
+        "visibleTools": visible,
+        "allowReadTools": allow,
+        "denyWriteTools": deny,
+        "forbiddenVisible": forbidden_visible,
+        "unexpectedVisible": unexpected_visible,
+        "missingVisibility": missing_visibility,
+        "strictAllowlist": bool(strict_allowlist),
+        "requireToolVisibility": bool(require_tool_visibility),
+    }
 
 
 def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) -> str:
@@ -314,6 +410,7 @@ def main() -> int:
     headvoice_dir = workspace / "brain" / "_state" / "body" / "headvoice"
     text_file = headvoice_dir / "dreamer_text_latest.txt"
     router_log = headvoice_dir / "script-router-log.jsonl"
+    tool_contract_audit_path = headvoice_dir / "tool_contract_audit.jsonl"
 
     tick_script = tools_dir / "headvoice_dreamer_tick.py"
     finalize_script = tools_dir / "headvoice_dreamer_finalize.py"
@@ -485,6 +582,53 @@ def main() -> int:
         print(json.dumps(out, ensure_ascii=True))
         return 0
 
+    tool_contract = evaluate_tool_contract(
+        visible_tools=extract_visible_tools_from_agent_payload(agent_json),
+        allow_read_tools=list(policy_details.get("allowReadTools") or []),
+        deny_write_tools=list(policy_details.get("denyWriteTools") or []),
+        strict_allowlist=bool(policy_details.get("strictAllowlist", True)),
+        require_tool_visibility=bool(policy_details.get("requireToolVisibility", True)),
+    )
+    tools_enforcement = normalize_enforcement(
+        policy_details.get("toolsEnforcement"),
+        default=TOOL_CONTRACT_ENFORCE,
+    )
+
+    tool_contract_audit = {
+        "at": now_iso(),
+        "kind": "headvoice_tool_contract_audit_v1",
+        "status": "PASS" if bool(tool_contract.get("ok")) else "FAIL",
+        "enforcement": tools_enforcement,
+        "mode": mode,
+        "dispatchId": str(dispatch.get("dispatch_id") or ""),
+        "sessionId": str(args.session_id),
+        "mainProfile": main_profile,
+        "backvoiceProfile": backvoice_profile,
+        "policyPath": str(policy_path),
+        "policySha256": policy_sha256,
+        "toolContract": tool_contract,
+    }
+    append_jsonl(tool_contract_audit_path, tool_contract_audit)
+
+    if tools_enforcement == TOOL_CONTRACT_ENFORCE and not bool(tool_contract.get("ok")):
+        out = {
+            "status": "FAIL",
+            "stage": "tool_contract",
+            "mode": mode,
+            "reason": reason,
+            "dispatchId": str(dispatch.get("dispatch_id") or ""),
+            "error": "backvoice tool contract violation",
+            "toolContract": tool_contract,
+            "toolContractAuditPath": str(tool_contract_audit_path),
+            "policyPath": str(policy_path),
+            "policySha256": policy_sha256,
+            "mainProfile": main_profile,
+            "backvoiceProfile": backvoice_profile,
+        }
+        append_jsonl(router_log, {"at": now_iso(), **out})
+        print(json.dumps(out, ensure_ascii=True))
+        return 2
+
     advisory_text = extract_agent_text(agent_json)
     if not advisory_text:
         out = {
@@ -495,6 +639,8 @@ def main() -> int:
             "dispatchId": str(dispatch.get("dispatch_id") or ""),
             "queuedForRetry": True,
             "error": "empty advisory text",
+            "toolContract": tool_contract,
+            "toolContractAuditPath": str(tool_contract_audit_path),
             "policyPath": str(policy_path),
             "policySha256": policy_sha256,
             "mainProfile": main_profile,
@@ -555,6 +701,8 @@ def main() -> int:
         "policyPath": str(policy_path),
         "policySha256": policy_sha256,
         "policy": policy_details,
+        "toolContract": tool_contract,
+        "toolContractAuditPath": str(tool_contract_audit_path),
         "mainProfile": main_profile,
         "backvoiceProfile": backvoice_profile,
     }

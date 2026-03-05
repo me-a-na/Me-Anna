@@ -1,7 +1,7 @@
 {
   "kind": "headvoice_backvoice_policy_v1",
   "enabled": true,
-  "phase": "phase1-scaffold",
+  "phase": "phase2-tool-contract-enforced",
   "contract": {
     "mode": "deny_first",
     "auth": {
@@ -9,6 +9,9 @@
     },
     "tools": {
       "default": "deny",
+      "enforcement": "enforce",
+      "strict_allowlist": true,
+      "require_tool_visibility": true,
       "allow_read_tools": [
         "read",
         "glob",
@@ -23,7 +26,12 @@
         "git",
         "gateway",
         "cron",
-        "message"
+        "message",
+        "browser",
+        "canvas",
+        "nodes",
+        "sessions_send",
+        "sessions_spawn"
       ]
     },
     "io": {
