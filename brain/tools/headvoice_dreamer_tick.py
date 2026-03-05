@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -241,6 +242,137 @@ def sanitized_user_preview(text: str, max_chars: int = 180) -> str:
     return normalize_preview(text, max_chars=max_chars)
 
 
+def extract_user_intent(text: str, max_chars: int = 260) -> str:
+    raw = str(text or "")
+    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    if not lines:
+        return ""
+
+    # Prefer explicit source-prefixed message lines, e.g.
+    # [Telegram ...] <actual user message>
+    for line in reversed(lines):
+        lowered = line.lower()
+        if lowered.startswith("[message_id:"):
+            continue
+        match = re.match(r"^\[[^\]]+\]\s*(.*)$", line)
+        if not match:
+            continue
+        payload = str(match.group(1) or "").strip()
+        payload = re.sub(r"\s*\[message_id:[^\]]+\]\s*$", "", payload, flags=re.IGNORECASE).strip()
+        if payload:
+            return normalize_preview(payload, max_chars=max_chars)
+
+    if not should_ignore_user_preview(raw):
+        return normalize_preview(raw, max_chars=max_chars)
+
+    # Fallback: pick latest non-system/non-bullet line.
+    for line in reversed(lines):
+        lowered = line.lower()
+        if lowered.startswith("system:"):
+            continue
+        if lowered.startswith("-"):
+            continue
+        if lowered.endswith("(auto):"):
+            continue
+        if lowered.startswith("[message_id:"):
+            continue
+        if line:
+            return normalize_preview(line, max_chars=max_chars)
+
+    return ""
+
+
+def recent_role_messages(session_file: Path | None, *, max_items: int = 6, max_chars: int = 220) -> list[dict[str, Any]]:
+    if session_file is None or not session_file.exists():
+        return []
+
+    try:
+        lines = session_file.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    except Exception:
+        return []
+
+    rows: list[dict[str, Any]] = []
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("type") or "") != "message":
+            continue
+        message = row.get("message")
+        if not isinstance(message, dict):
+            continue
+        role = str(message.get("role") or "").strip().lower()
+        if role not in {"user", "assistant"}:
+            continue
+        text = extract_message_text(message)
+        if not text:
+            continue
+        rows.append(
+            {
+                "timestamp": str(row.get("timestamp") or ""),
+                "role": role,
+                "text": normalize_preview(text, max_chars=max_chars),
+            }
+        )
+
+    if max_items <= 0:
+        return rows
+    return rows[-max_items:]
+
+
+def latest_error_signatures(path: Path, *, max_lines: int = 400, max_items: int = 5) -> list[dict[str, Any]]:
+    rows = read_jsonl(path, max_lines=max_lines)
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    for row in reversed(rows):
+        signature = str(row.get("signature") or "").strip()
+        if not signature or signature in seen:
+            continue
+        seen.add(signature)
+        out.append(
+            {
+                "at": str(row.get("at") or ""),
+                "signature": signature,
+                "tool": str(row.get("toolName") or ""),
+                "outcome": str(row.get("outcome") or ""),
+                "sample": normalize_preview(str(row.get("sample") or ""), max_chars=140),
+            }
+        )
+        if len(out) >= max_items:
+            break
+
+    return out
+
+
+def latest_exec_event(path: Path, *, max_lines: int = 600) -> dict[str, Any]:
+    rows = read_jsonl(path, max_lines=max_lines)
+    for row in reversed(rows):
+        if str(row.get("toolName") or "").strip().lower() != "exec":
+            continue
+        return {
+            "at": str(row.get("at") or ""),
+            "signature": str(row.get("signature") or ""),
+            "outcome": str(row.get("outcome") or ""),
+            "sample": normalize_preview(str(row.get("sample") or ""), max_chars=180),
+            "captureSource": str(row.get("captureSource") or ""),
+        }
+    return {}
+
+
+def latest_exec_status_line(text: str, max_chars: int = 260) -> str:
+    lines = [ln.strip() for ln in str(text or "").splitlines() if ln.strip()]
+    for line in reversed(lines):
+        if "Exec completed" in line or "Exec failed" in line:
+            return normalize_preview(line, max_chars=max_chars)
+    return ""
+
+
 def normalize_bridge_meta(raw: dict[str, Any] | None = None) -> dict[str, Any]:
     meta = dict(raw or {})
     processed = [str(item).strip() for item in list(meta.get("processedQueryIds") or [])]
@@ -322,6 +454,55 @@ def main() -> int:
         "text": "",
     }
 
+    latest_user_text = str(latest_user.get("text") or "")
+    user_intent = extract_user_intent(latest_user_text, max_chars=320)
+    user_preview = user_intent or sanitized_user_preview(latest_user_text, max_chars=260)
+
+    conversation_tail = recent_role_messages(session_file, max_items=6, max_chars=240)
+
+    error_events_path = workspace / "brain" / "_state" / "error-events.jsonl"
+    latest_errors = latest_error_signatures(error_events_path, max_lines=400, max_items=5)
+    latest_exec = latest_exec_event(error_events_path, max_lines=600)
+    latest_exec_line = latest_exec_status_line(latest_user_text, max_chars=280)
+
+    runs_log_path = workspace / "brain" / "_state" / "runs" / f"{now_iso[:10]}.jsonl"
+    tool_results_root = workspace / "brain" / "_state" / "tool-results"
+    gateway_lifecycle_dir = workspace / "brain" / "_state" / "lifecycle"
+    gateway_fastlane_dir = workspace / "brain" / "_state" / "gateway-fastlane"
+
+    recovery_envelope_path = headvoice_dir / "recovery_envelope_latest.json"
+    recovery_envelope = {
+        "kind": "headvoice_recovery_envelope_v1",
+        "generatedAt": now_iso,
+        "sessionKey": args.main_session_key,
+        "sessionId": session_id,
+        "latestUser": {
+            "timestamp": str(latest_user.get("timestamp") or ""),
+            "messageId": str(latest_user.get("messageId") or ""),
+            "intent": user_intent,
+            "preview": user_preview,
+            "latestExecStatusLine": latest_exec_line,
+        },
+        "conversationTail": conversation_tail,
+        "latestErrorSignatures": latest_errors,
+        "latestExecEvent": latest_exec,
+        "paths": {
+            "mainSessionFile": str(session_file) if session_file else "",
+            "errorEventsPath": str(error_events_path),
+            "runsLogPath": str(runs_log_path),
+            "toolResultsRoot": str(tool_results_root),
+            "gatewayLifecycleDir": str(gateway_lifecycle_dir),
+            "gatewayFastlaneDir": str(gateway_fastlane_dir),
+        },
+        "confidence": {
+            "hasMainSessionFile": bool(session_file and session_file.exists()),
+            "hasUserIntent": bool(user_intent),
+            "hasLatestErrors": bool(latest_errors),
+            "hasLatestExecEvent": bool(latest_exec),
+        },
+    }
+    write_json(recovery_envelope_path, recovery_envelope)
+
     last_user_activity = load_json(last_user_activity_path)
     previous_epoch = safe_int(last_user_activity.get("epochMs"), 0)
     latest_epoch = safe_int(latest_user.get("epochMs"), 0)
@@ -388,12 +569,24 @@ def main() -> int:
             "thread_id": internal_voice_thread_id,
             "interaction_mode": MODE_PLAN,
             "idleMinutes": idle_minutes,
-            "userPreview": sanitized_user_preview(str(latest_user.get("text") or ""), max_chars=240),
+            "userPreview": user_preview,
+            "userIntent": user_intent,
+            "conversationTail": conversation_tail,
+            "latestErrorSignatures": latest_errors,
+            "latestExecEvent": latest_exec,
+            "latestExecStatusLine": latest_exec_line,
             "defaultRoundtripBudget": default_roundtrip_budget,
             "paths": {
                 "headvoiceDir": str(headvoice_dir),
                 "bridgeMetaPath": str(bridge_meta_path),
                 "dispatchLogPath": str(dispatch_log_path),
+                "recoveryEnvelopePath": str(recovery_envelope_path),
+                "mainSessionFile": str(session_file) if session_file else "",
+                "errorEventsPath": str(error_events_path),
+                "runsLogPath": str(runs_log_path),
+                "toolResultsRoot": str(tool_results_root),
+                "gatewayLifecycleDir": str(gateway_lifecycle_dir),
+                "gatewayFastlaneDir": str(gateway_fastlane_dir),
             },
         }
     else:
@@ -425,12 +618,24 @@ def main() -> int:
                 "thread_id": internal_voice_thread_id,
                 "interaction_mode": MODE_PLAN,
                 "idleMinutes": idle_minutes,
-                "userPreview": sanitized_user_preview(str(latest_user.get("text") or ""), max_chars=240),
+                "userPreview": user_preview,
+                "userIntent": user_intent,
+                "conversationTail": conversation_tail,
+                "latestErrorSignatures": latest_errors,
+                "latestExecEvent": latest_exec,
+                "latestExecStatusLine": latest_exec_line,
                 "defaultRoundtripBudget": default_roundtrip_budget,
                 "paths": {
                     "headvoiceDir": str(headvoice_dir),
                     "bridgeMetaPath": str(bridge_meta_path),
                     "dispatchLogPath": str(dispatch_log_path),
+                    "recoveryEnvelopePath": str(recovery_envelope_path),
+                    "mainSessionFile": str(session_file) if session_file else "",
+                    "errorEventsPath": str(error_events_path),
+                    "runsLogPath": str(runs_log_path),
+                    "toolResultsRoot": str(tool_results_root),
+                    "gatewayLifecycleDir": str(gateway_lifecycle_dir),
+                    "gatewayFastlaneDir": str(gateway_fastlane_dir),
                 },
             }
 
@@ -472,6 +677,7 @@ def main() -> int:
         "dispatchLogPath": str(dispatch_log_path),
         "bridgeMetaPath": str(bridge_meta_path),
         "lastUserActivityPath": str(last_user_activity_path),
+        "recoveryEnvelopePath": str(recovery_envelope_path),
         "internalVoiceSurface": internal_voice_surface,
         "internalVoiceThreadId": internal_voice_thread_id,
     }

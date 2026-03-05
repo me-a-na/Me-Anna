@@ -465,8 +465,18 @@ def build_auth_split_status(
 
 def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) -> str:
     query = dispatch.get("query") if isinstance(dispatch.get("query"), dict) else {}
+    paths = dispatch.get("paths") if isinstance(dispatch.get("paths"), dict) else {}
     priority = str(query.get("priority") or "normal").strip().lower()
     interrupt_current = bool(query.get("interrupt_current"))
+
+    user_preview = str(dispatch.get("userIntent") or dispatch.get("userPreview") or "").strip()
+    recovery_envelope_path = str(paths.get("recoveryEnvelopePath") or "").strip()
+    main_session_file = str(paths.get("mainSessionFile") or "").strip()
+    error_events_path = str(paths.get("errorEventsPath") or "").strip()
+    runs_log_path = str(paths.get("runsLogPath") or "").strip()
+    tool_results_root = str(paths.get("toolResultsRoot") or "").strip()
+    gateway_lifecycle_dir = str(paths.get("gatewayLifecycleDir") or "").strip()
+    gateway_fastlane_dir = str(paths.get("gatewayFastlaneDir") or "").strip()
 
     if mode == "query":
         question = str(query.get("question") or "").strip()
@@ -484,13 +494,21 @@ def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) 
                 f"dispatch_id={dispatch.get('dispatch_id', '')}",
                 f"query_id={query_id}",
                 f"question={question}",
+                f"user_preview={user_preview}",
+                f"recovery_envelope_path={recovery_envelope_path}",
+                f"main_session_file={main_session_file}",
+                f"error_events_path={error_events_path}",
+                f"runs_log_path={runs_log_path}",
+                f"tool_results_root={tool_results_root}",
+                f"gateway_lifecycle_dir={gateway_lifecycle_dir}",
+                f"gateway_fastlane_dir={gateway_fastlane_dir}",
+                "If main reports context drift or session amnesia, read recovery_envelope_path first, then verify with session/history/error logs before advising.",
                 "Return ONLY plain advisory text (no markdown), <= 700 chars.",
                 "Read-only tools are allowed for context (read/grep/list/memory/web/session-history/browser). Browser is research-only (open/navigate/snapshot/screenshot); avoid click/type/act side-effect actions. Never use write/exec/automation/messaging tools. Never write files.",
             ]
         )
 
     idle_minutes = dispatch.get("idleMinutes")
-    user_preview = str(dispatch.get("userPreview") or "").strip()
     return " || ".join(
         [
             "You are the persistent DREAMER context for ME-ANNA.",
@@ -499,6 +517,7 @@ def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) 
             f"dispatch_id={dispatch.get('dispatch_id', '')}",
             f"idle_minutes={idle_minutes}",
             f"user_preview={user_preview}",
+            f"recovery_envelope_path={recovery_envelope_path}",
             "Return ONLY plain advisory text (no markdown), <= 1000 chars.",
             "Read-only tools are allowed for context (read/grep/list/memory/web/session-history/browser). Browser is research-only (open/navigate/snapshot/screenshot); avoid click/type/act side-effect actions. Never use write/exec/automation/messaging tools. Never write files.",
         ]
