@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "profiles": {
+    "openai-codex:default": {
+      "type": "oauth",
+      "provider": "openai-codex",
+      "access": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjE5MzQ0ZTY1LWJiYzktNDRkMS1hOWQwLWY5NTdiMDc5YmQwZSIsInR5cCI6IkpXVCJ9.eyJhdWQiOlsiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS92MSJdLCJjbGllbnRfaWQiOiJhcHBfRU1vYW1FRVo3M2YwQ2tYYVhwN2hyYW5uIiwiZXhwIjoxNzczNTIyMDEwLCJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiZmFiYjJiMTMtNGFiNC00YWE4LWFlMGQtZmMxZDQ0NWFjOWJmIiwiY2hhdGdwdF9hY2NvdW50X3VzZXJfaWQiOiJ1c2VyLWJYaFZmbm9mcWFicFNiV2ZzYmxwbXBIcF9fZmFiYjJiMTMtNGFiNC00YWE4LWFlMGQtZmMxZDQ0NWFjOWJmIiwiY2hhdGdwdF9jb21wdXRlX3Jlc2lkZW5jeSI6Im5vX2NvbnN0cmFpbnQiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBsdXMiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLWJYaFZmbm9mcWFicFNiV2ZzYmxwbXBIcCIsInVzZXJfaWQiOiJ1c2VyLWJYaFZmbm9mcWFicFNiV2ZzYmxwbXBIcCJ9LCJodHRwczovL2FwaS5vcGVuYWkuY29tL3Byb2ZpbGUiOnsiZW1haWwiOiJkZXZAdG9rZW5saWdodGFsZXJ0LmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwiaWF0IjoxNzcyNjU4MDEwLCJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsImp0aSI6Ijg5MWZiZDQyLTJiNTYtNDVjOC1iNDQxLTAxNzc0MmE5OTZhMSIsIm5iZiI6MTc3MjY1ODAxMCwicHdkX2F1dGhfdGltZSI6MTc3MjY1ODAwOTExNywic2NwIjpbIm9wZW5pZCIsInByb2ZpbGUiLCJlbWFpbCIsIm9mZmxpbmVfYWNjZXNzIl0sInNlc3Npb25faWQiOiJhdXRoc2Vzc19kUE0zUFlqQ3IxWEViT25mdUFzV1o3STIiLCJzdWIiOiJnb29nbGUtb2F1dGgyfDEwMzc1MzY3MTc2MjQ5MjQwMzQ0NiJ9.G-FKSxSjDc_IADfQEmlwXg9ULoLHV9qENNFrFiGj9d7OZAjaScXaSiIxuWMzJtfT6Dlcw6Nk83LPdB0iA-J6Cnq85O06X7jFf4B_i5EKLk3mrwEIV9IMsk6m-uJYOXtxq5Ubhyvsdm0CHMUssoPO_ildni_p-agPlBpOYzVolNjw9m6j5s3o2q2-SqkGy8dDL2q6KCqQB0JjZNcjEBa-y7yVSgojFC7Uh2X9JGkYP7a3b9RidSQKwvRuGIdq0tyyOiRdrbvJbsJJgqHCaHAsaZJg8u_bNvy9wQzgC6ZNk-cRnrkwhuezjXfzrTIcWhA_a3gd3v1HmRf5_ytIWrwvRC6Ce2HMV-JaLLyiWscIEZjoAKW3XAtWBWAjGzeE2sC-yTXUtDWrfE9h3VCGHEFUgWt-MSM_JNzLh1SNQcSJ8f2y896N-T9OGR1Eq5A_b_pL3IofIxfrI5RPgUgBrOS0qFHF8KdVf0ao4GUdEb0thmPR4tOzsEQ6ppJpMfe06fs4yAkF0USsX0Pc1KtauGLfyRM2PMPfnJdkN5FbRn6dsk2hX9uOQMvV5yHuP6P-_l2xmxVzCECoDMKLur2Gd1KuOn0hOk118owyJhgT6krB-fh7W4NoSMsggYTXkHddXoD9ynb-UT7_yr_1_T_cbZ3OKbj7AUkKH2eDmOljJR-Fr5A",
+      "refresh": "rt_2Cju-4ic3C_CtGPg6lOtS2mnqZLF7gutlhwtlw-ScEU.UlfWXyUDDZA9S2TruyxgHpG5oFhijxLK8QhE-0ZRdfs",
+      "expires": 1773522009546,
+      "accountId": "fabb2b13-4ab4-4aa8-ae0d-fc1d445ac9bf"
+    },
+    "openai-codex:profile-romeogmail": {
+      "type": "oauth",
+      "provider": "openai-codex",
+      "access": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjE5MzQ0ZTY1LWJiYzktNDRkMS1hOWQwLWY5NTdiMDc5YmQwZSIsInR5cCI6IkpXVCJ9.eyJhdWQiOlsiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS92MSJdLCJjbGllbnRfaWQiOiJhcHBfRU1vYW1FRVo3M2YwQ2tYYVhwN2hyYW5uIiwiZXhwIjoxNzczNTIyMDEwLCJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiZmFiYjJiMTMtNGFiNC00YWE4LWFlMGQtZmMxZDQ0NWFjOWJmIiwiY2hhdGdwdF9hY2NvdW50X3VzZXJfaWQiOiJ1c2VyLWJYaFZmbm9mcWFicFNiV2ZzYmxwbXBIcF9fZmFiYjJiMTMtNGFiNC00YWE4LWFlMGQtZmMxZDQ0NWFjOWJmIiwiY2hhdGdwdF9jb21wdXRlX3Jlc2lkZW5jeSI6Im5vX2NvbnN0cmFpbnQiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBsdXMiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLWJYaFZmbm9mcWFicFNiV2ZzYmxwbXBIcCIsInVzZXJfaWQiOiJ1c2VyLWJYaFZmbm9mcWFicFNiV2ZzYmxwbXBIcCJ9LCJodHRwczovL2FwaS5vcGVuYWkuY29tL3Byb2ZpbGUiOnsiZW1haWwiOiJkZXZAdG9rZW5saWdodGFsZXJ0LmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwiaWF0IjoxNzcyNjU4MDEwLCJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsImp0aSI6Ijg5MWZiZDQyLTJiNTYtNDVjOC1iNDQxLTAxNzc0MmE5OTZhMSIsIm5iZiI6MTc3MjY1ODAxMCwicHdkX2F1dGhfdGltZSI6MTc3MjY1ODAwOTExNywic2NwIjpbIm9wZW5pZCIsInByb2ZpbGUiLCJlbWFpbCIsIm9mZmxpbmVfYWNjZXNzIl0sInNlc3Npb25faWQiOiJhdXRoc2Vzc19kUE0zUFlqQ3IxWEViT25mdUFzV1o3STIiLCJzdWIiOiJnb29nbGUtb2F1dGgyfDEwMzc1MzY3MTc2MjQ5MjQwMzQ0NiJ9.G-FKSxSjDc_IADfQEmlwXg9ULoLHV9qENNFrFiGj9d7OZAjaScXaSiIxuWMzJtfT6Dlcw6Nk83LPdB0iA-J6Cnq85O06X7jFf4B_i5EKLk3mrwEIV9IMsk6m-uJYOXtxq5Ubhyvsdm0CHMUssoPO_ildni_p-agPlBpOYzVolNjw9m6j5s3o2q2-SqkGy8dDL2q6KCqQB0JjZNcjEBa-y7yVSgojFC7Uh2X9JGkYP7a3b9RidSQKwvRuGIdq0tyyOiRdrbvJbsJJgqHCaHAsaZJg8u_bNvy9wQzgC6ZNk-cRnrkwhuezjXfzrTIcWhA_a3gd3v1HmRf5_ytIWrwvRC6Ce2HMV-JaLLyiWscIEZjoAKW3XAtWBWAjGzeE2sC-yTXUtDWrfE9h3VCGHEFUgWt-MSM_JNzLh1SNQcSJ8f2y896N-T9OGR1Eq5A_b_pL3IofIxfrI5RPgUgBrOS0qFHF8KdVf0ao4GUdEb0thmPR4tOzsEQ6ppJpMfe06fs4yAkF0USsX0Pc1KtauGLfyRM2PMPfnJdkN5FbRn6dsk2hX9uOQMvV5yHuP6P-_l2xmxVzCECoDMKLur2Gd1KuOn0hOk118owyJhgT6krB-fh7W4NoSMsggYTXkHddXoD9ynb-UT7_yr_1_T_cbZ3OKbj7AUkKH2eDmOljJR-Fr5A",
+      "refresh": "rt_2Cju-4ic3C_CtGPg6lOtS2mnqZLF7gutlhwtlw-ScEU.UlfWXyUDDZA9S2TruyxgHpG5oFhijxLK8QhE-0ZRdfs",
+      "expires": 1773522009546,
+      "accountId": "fabb2b13-4ab4-4aa8-ae0d-fc1d445ac9bf"
+    }
+  },
+  "order": {
+    "openai-codex": [
+      "openai-codex:profile-romeogmail"
+    ]
+  },
+  "lastGood": {
+    "openai-codex": "openai-codex:profile-romeogmail"
+  },
+  "usageStats": {
+    "openai-codex:default": {
+      "lastUsed": 1772708279992,
+      "errorCount": 0,
+      "lastFailureAt": 1772677959881
+    },
+    "openai-codex:profile-romeogmail": {
+      "lastUsed": 1772758336819,
+      "errorCount": 0,
+      "lastFailureAt": 1772758336807
+    }
+  }
+}

@@ -1,0 +1,335 @@
+Patch map
+Step 1) Outbound validator + contract parser at the final send boundary
+Add new file
+
+vendor/openclaw-src/src/auto-reply/reply/outbound-contracts.ts
+
+Exports:
+
+type RunMode = "normal" | "heartbeat" | "audit_ro";
+
+type ContractClass = "heartbeat" | "main_human" | "bypass";
+
+function classifyContract(ctx: OutboundCtx, payload: OutboundPayload): ContractClass
+
+function validateAndNormalizeFinalText(opts): ValidationResult
+
+function parseHeartbeat(raw: string): HeartbeatResult
+
+function validateMissionLabels(raw: string): MissionLabelResult
+
+function renderBlockedFallback(reason: ProtocolViolation, missionVector: string): string
+
+function renderHeartbeatFallbackAlert(reason: ProtocolViolation): string
+
+Where OutboundCtx minimally contains:
+
+runMode: RunMode
+
+sessionKey: string
+
+sessionTarget?: "main" | "isolated" (or equivalent)
+
+isHeartbeat?: boolean (legacy, optional)
+
+promptMode?: "full" | "minimal"
+
+route?: string or deliveryKind?: "telegram" | "browser" | ... if you have it
+
+And OutboundPayload is whatever your current shaped outbound structure is (from agent-runner-payloads.ts / route-reply.ts).
+
+Heartbeat validation rules (strict)
+
+Implement exactly:
+
+ACCEPT if trimmed output equals:
+
+HEARTBEAT_OK
+
+OR the whole output is either:
+
+a single JSON object {"kind":"heartbeat_alert","path":"...","symptom":"...","next_action":"..."}
+
+OR a single fenced JSON block that contains only that JSON object and nothing else.
+
+REJECT everything else.
+
+This matches the Telegram contract you keep insisting on: heartbeat is binary and must not become “chatty.” 
+
+research 2
+
+Mission label validation rules
+
+For main_human contract class, require these labels somewhere in the assistant final text:
+
+MAIN MISSION CHECKPOINT:
+
+STATE:
+
+NOW ACTION:
+
+IF FAIL:
+
+IF PASS:
+
+Validation:
+
+All labels present
+
+Each label’s content region is non-empty (trimmed)
+
+(Optional but recommended) enforce the order above to prevent weird interleavings
+
+Strictness suggestion:
+
+Match label case‑insensitively, but normalize output to exact canonical labels if you do any rewriting (I’d avoid rewriting unless needed).
+
+Contract classifier (avoid false positives)
+
+Implement classifyContract(ctx, payload) like:
+
+If ctx.runMode === "heartbeat" or ctx.isHeartbeat === true → "heartbeat"
+
+Else if payload is not a human assistant final message → "bypass"
+
+bypass tool blocks/tool results
+
+bypass slash commands /t, /tts, etc (if you can detect them via route or payload kind)
+
+Else if sessionTarget === "main" (or sessionKey matches main) → "main_human"
+
+Else → "bypass" (initially)
+
+This mirrors your locked decision #4: enforce only for non‑heartbeat, human‑facing, main session assistant replies. 
+
+research 2
+
+Step 2) Mode-aware repair controller (retry budget + duplicate-send guard)
+Add new file
+
+vendor/openclaw-src/src/auto-reply/reply/repair-controller.ts
+
+Exports:
+
+type RepairBudget = { maxAttempts: number; attempted: number }
+
+function getRepairBudget(runMode: RunMode, flags: FeatureFlags): RepairBudget
+
+async function runRepairOnce(args: RepairArgs): Promise<string>
+
+function buildFormatViolationPrompt(violation, rawOutput, requiredContract): string
+
+Feature flags:
+
+HEARTBEAT_REPAIR_MAX default 0, allow 1 temporarily
+
+NONHEARTBEAT_REPAIR_MAX default 1
+
+Repair execution constraints
+
+Repair attempt must run with tools disabled (or a deny-all tool policy) to guarantee no extra side effects.
+
+Repair attempt should be “output only” and must not emit tool blocks.
+
+Where to implement the repair loop
+
+Implement the repair loop in the same layer that already orchestrates “get model reply → normalize → shape payload → deliver.”
+
+In your map, the most likely candidate is the path that calls route-reply / dispatcher after getting the model response. If that orchestrator is in:
+
+vendor/openclaw-src/src/agents/pi-embedded-runner/run/attempt.ts (common place)
+
+implement repair there before you enqueue/deliver
+
+The key is: do not let the original invalid output reach delivery.
+
+Duplicate-send guard
+
+Create a per-run unique id:
+
+runId / attemptId / replyId
+
+Then enforce:
+
+only one deliverOutboundPayloads call per replyId
+
+or only the last “validated” payload may be delivered
+
+This is one of your must-have tests (#9). It prevents “invalid output delivered + repaired output delivered.” 
+
+research 2
+
+Step 3) Heartbeat strict parser/normalizer
+
+This is mostly already covered by parseHeartbeat in Step 1, but add a small normalizer:
+
+If output is fenced JSON and valid → strip fences and emit canonical JSON string (optional)
+
+If output is HEARTBEAT_OK with surrounding whitespace → emit exact HEARTBEAT_OK
+
+If invalid heartbeat output and no retry allowed, you must still fail-closed into a valid heartbeat output:
+
+emit generated JSON alert:
+{"kind":"heartbeat_alert","path":"protocol/heartbeat","symptom":"invalid_heartbeat_output","next_action":"inspect validator logs + model raw output"}
+
+This ensures heartbeat never emits random text.
+
+Step 4) Mission-label enforcement classifier (main/non-heartbeat/human-facing only)
+Touch file
+
+vendor/openclaw-src/src/auto-reply/reply/route-reply.ts (you pointed at ~line 57)
+
+Add a single decision point right before outbound delivery:
+
+Determine contract class using classifyContract(ctx, payload)
+
+If "bypass" → deliver as-is
+
+Else validate (heartbeat or mission labels)
+
+If violation → do not deliver; return “needs repair” to controller
+
+or throw a typed error caught by orchestrator
+
+Important: keep this as the single choke point so the behavior doesn’t diverge. This matches your locked #1. 
+
+research 2
+
+Step 5) Thread runMode end-to-end (attempt.ts → prompt/tools)
+Touch file
+
+vendor/openclaw-src/src/agents/pi-embedded-runner/run/attempt.ts
+(you referenced promptMode selection around ~340)
+
+Add:
+
+compute runMode early:
+
+if runFlags.isHeartbeat → runMode="heartbeat"
+
+else if you have audit selector → runMode="audit_ro"
+
+else "normal"
+
+Thread it into:
+
+buildAgentSystemPrompt({ runMode, promptMode, ... })
+
+createOpenClawCodingTools({ runMode, ... })
+
+the outbound validator context (OutboundCtx.runMode)
+
+Touch file
+
+vendor/openclaw-src/src/agents/system-prompt.ts
+
+Update buildAgentSystemPrompt(...) to:
+
+include compact mission vector even for minimal prompts
+
+include contract guidance for normal runs:
+
+“for main human-facing replies, use mission checkpoint template + IF FAIL + IF PASS”
+
+include heartbeat guidance:
+
+“heartbeat output must be exactly HEARTBEAT_OK or heartbeat_alert JSON only”
+
+But remember: prompt is guidance; validator is enforcement. 
+
+research 2
+
+Step 6) Generated fail-closed BLOCKED fallback path
+Add to outbound-contracts.ts
+
+Implement:
+
+renderBlockedFallback(violation, missionVector)
+
+Hard-coded deterministic template (generated by code, not the model):
+
+MAIN MISSION CHECKPOINT:
+- Vector: <missionVector>
+- Delta: NONE (protocol violation)
+- Unblock: <what to do>
+
+STATE: BLOCKED
+NOW ACTION: <one safe step the operator can do now>
+IF FAIL: <escalate path>
+IF PASS: <resume mission path step>
+
+When to use:
+
+non-heartbeat, after repair attempt exhausted and still invalid
+
+This matches your locked #7: never silent drop; always deterministic fallback. 
+
+research 2
+
+Heartbeat fallback is the generated alert JSON described earlier.
+
+Step 7) Land the tests (10 tests, in priority order)
+
+Add a focused test suite under something like:
+
+vendor/openclaw-src/src/auto-reply/reply/__tests__/outbound-contracts.test.ts
+
+vendor/openclaw-src/src/auto-reply/reply/__tests__/repair-controller.test.ts
+
+vendor/openclaw-src/src/agents/__tests__/system-prompt-minimal-anchor.test.ts
+
+Minimum tests (exactly the list you adopted)
+
+Heartbeat OK exactness (accept only trimmed exact)
+
+Heartbeat alert JSON acceptance + required keys
+
+Heartbeat fenced JSON acceptance only when pure
+
+Non-heartbeat missing IF PASS triggers repair
+
+Repair cap enforced → deterministic BLOCKED fallback
+
+Minimal-mode prompt contains compact mission vector / anchor reference
+
+Tool result bypass does not require mission labels
+
+Slash-command bypass does not require mission labels
+
+No duplicate send: invalid output must never be delivered if repair succeeds
+
+runMode tool policy: heartbeat denies mutating tools, normal allows per existing policy
+
+Extra: one critical “gotcha” the Telegram transcript exposes
+
+Your transcript shows the exact failure mode you’re targeting:
+
+model answers “cron in ~3 hours” (technically true) but operationally useless
+
+then you have to fight it into “BLOCKED + now action + branches”
+
+then you correct again: it still forgot the IF PASS mission-forward path 
+
+research 2
+
+That’s why the validator must require IF PASS and why enforcement cannot rely on “heartbeat injecting mission” (it doesn’t). 
+
+research 2
+
+The patch map above makes that failure mode structurally impossible (in main human-facing replies).
+
+Message you can paste back to Me‑Anna as the coding task
+
+If you want a ready “do this now” directive to send:
+
+Implement patch map v1:
+
+Add outbound-contracts.ts with heartbeat + mission label validators + deterministic fallbacks.
+
+Add repair-controller.ts with budgets: normal=1, heartbeat=0 default (flag to 1). Tools disabled on repair.
+
+Insert single choke-point enforcement right before outbound delivery (route-reply/delivery boundary), wired to repair loop and duplicate-send guard.
+
+Thread runMode from attempt.ts into system prompt + tool policy + outbound ctx.
+
+Add 10 tests exactly as listed (heartbeat strictness, repair cap, fallback determinism, minimal prompt anchor, bypass rules, no duplicate send, runMode tool policy).

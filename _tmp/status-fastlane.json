@@ -1,0 +1,618 @@
+﻿{
+  "heartbeat": {
+    "defaultAgentId": "main",
+    "agents": [
+      {
+        "agentId": "main",
+        "enabled": true,
+        "every": "30m",
+        "everyMs": 1800000
+      }
+    ]
+  },
+  "channelSummary": [
+    "Telegram: configured",
+    "  - default (token:config)"
+  ],
+  "queuedSystemEvents": [],
+  "sessions": {
+    "paths": [
+      "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\sessions.json"
+    ],
+    "count": 2289,
+    "defaults": {
+      "model": "gpt-5.3-codex",
+      "contextTokens": 272000
+    },
+    "recent": [
+      {
+        "agentId": "main",
+        "key": "agent:main:main",
+        "kind": "direct",
+        "sessionId": "ec149c08-2cf6-4af2-b74e-ce18c9110f53",
+        "updatedAt": 1772674890252,
+        "age": 121367,
+        "systemSent": true,
+        "abortedLastRun": false,
+        "inputTokens": 3660,
+        "outputTokens": 2094,
+        "totalTokens": 190540,
+        "remainingTokens": 81460,
+        "percentUsed": 70,
+        "model": "gpt-5.3-codex",
+        "contextTokens": 272000,
+        "flags": [
+          "system",
+          "id:ec149c08-2cf6-4af2-b74e-ce18c9110f53"
+        ]
+      },
+      {
+        "agentId": "main",
+        "key": "agent:main:heartbeat-monitor",
+        "kind": "direct",
+        "sessionId": "33f5dd78-00e9-4fd0-aaa5-ebcd0dfc482f",
+        "updatedAt": 1772674298831,
+        "age": 712788,
+        "systemSent": true,
+        "abortedLastRun": false,
+        "inputTokens": 1927,
+        "outputTokens": 9,
+        "totalTokens": 29575,
+        "remainingTokens": 242425,
+        "percentUsed": 11,
+        "model": "gpt-5.3-codex",
+        "contextTokens": 272000,
+        "flags": [
+          "system",
+          "id:33f5dd78-00e9-4fd0-aaa5-ebcd0dfc482f"
+        ]
+      },
+      {
+        "agentId": "main",
+        "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+        "kind": "direct",
+        "sessionId": "283e0321-935e-43b5-8e76-11d2981a322a",
+        "updatedAt": 1772666646300,
+        "age": 8365319,
+        "thinkingLevel": "high",
+        "systemSent": true,
+        "inputTokens": 2545,
+        "outputTokens": 1041,
+        "totalTokens": 81393,
+        "remainingTokens": 190607,
+        "percentUsed": 30,
+        "model": "gpt-5.3-codex",
+        "contextTokens": 272000,
+        "flags": [
+          "think:high",
+          "system",
+          "id:283e0321-935e-43b5-8e76-11d2981a322a"
+        ]
+      },
+      {
+        "agentId": "main",
+        "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:283e0321-935e-43b5-8e76-11d2981a322a",
+        "kind": "direct",
+        "sessionId": "283e0321-935e-43b5-8e76-11d2981a322a",
+        "updatedAt": 1772666646300,
+        "age": 8365319,
+        "thinkingLevel": "high",
+        "systemSent": true,
+        "inputTokens": 2545,
+        "outputTokens": 1041,
+        "totalTokens": 81393,
+        "remainingTokens": 190607,
+        "percentUsed": 30,
+        "model": "gpt-5.3-codex",
+        "contextTokens": 272000,
+        "flags": [
+          "think:high",
+          "system",
+          "id:283e0321-935e-43b5-8e76-11d2981a322a"
+        ]
+      },
+      {
+        "agentId": "main",
+        "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:101ac76a-a487-4857-9f70-6e010c2bc577",
+        "kind": "direct",
+        "sessionId": "101ac76a-a487-4857-9f70-6e010c2bc577",
+        "updatedAt": 1772665446308,
+        "age": 9565311,
+        "thinkingLevel": "high",
+        "systemSent": true,
+        "inputTokens": 388,
+        "outputTokens": 764,
+        "totalTokens": 65668,
+        "remainingTokens": 206332,
+        "percentUsed": 24,
+        "model": "gpt-5.3-codex",
+        "contextTokens": 272000,
+        "flags": [
+          "think:high",
+          "system",
+          "id:101ac76a-a487-4857-9f70-6e010c2bc577"
+        ]
+      },
+      {
+        "agentId": "main",
+        "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:97a4b333-c490-49c1-87cc-3736c732d72f",
+        "kind": "direct",
+        "sessionId": "97a4b333-c490-49c1-87cc-3736c732d72f",
+        "updatedAt": 1772664246296,
+        "age": 10765323,
+        "thinkingLevel": "high",
+        "systemSent": true,
+        "inputTokens": 179,
+        "outputTokens": 964,
+        "totalTokens": 38579,
+        "remainingTokens": 233421,
+        "percentUsed": 14,
+        "model": "gpt-5.3-codex",
+        "contextTokens": 272000,
+        "flags": [
+          "think:high",
+          "system",
+          "id:97a4b333-c490-49c1-87cc-3736c732d72f"
+        ]
+      },
+      {
+        "agentId": "main",
+        "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:c997f736-89f5-4ab7-95d6-e55b56cfa779",
+        "kind": "direct",
+        "sessionId": "c997f736-89f5-4ab7-95d6-e55b56cfa779",
+        "updatedAt": 1772663207190,
+        "age": 11804429,
+        "thinkingLevel": "high",
+        "systemSent": true,
+        "inputTokens": 2570,
+        "outputTokens": 1896,
+        "totalTokens": 99594,
+        "remainingTokens": 172406,
+        "percentUsed": 37,
+        "model": "gpt-5.3-codex",
+        "contextTokens": 272000,
+        "flags": [
+          "think:high",
+          "system",
+          "id:c997f736-89f5-4ab7-95d6-e55b56cfa779"
+        ]
+      },
+      {
+        "agentId": "main",
+        "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:de87cba3-9e93-479e-b176-8dc8567fca3b",
+        "kind": "direct",
+        "sessionId": "de87cba3-9e93-479e-b176-8dc8567fca3b",
+        "updatedAt": 1772663046289,
+        "age": 11965330,
+        "thinkingLevel": "high",
+        "systemSent": true,
+        "totalTokens": 0,
+        "remainingTokens": 272000,
+        "percentUsed": 0,
+        "model": "gpt-5.3-codex",
+        "contextTokens": 272000,
+        "flags": [
+          "think:high",
+          "system",
+          "id:de87cba3-9e93-479e-b176-8dc8567fca3b"
+        ]
+      },
+      {
+        "agentId": "main",
+        "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:04a818da-9470-4997-a9f8-af1294004a71",
+        "kind": "direct",
+        "sessionId": "04a818da-9470-4997-a9f8-af1294004a71",
+        "updatedAt": 1772661846296,
+        "age": 13165323,
+        "thinkingLevel": "high",
+        "systemSent": true,
+        "inputTokens": 396,
+        "outputTokens": 957,
+        "totalTokens": 103052,
+        "remainingTokens": 168948,
+        "percentUsed": 38,
+        "model": "gpt-5.3-codex",
+        "contextTokens": 272000,
+        "flags": [
+          "think:high",
+          "system",
+          "id:04a818da-9470-4997-a9f8-af1294004a71"
+        ]
+      },
+      {
+        "agentId": "main",
+        "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:09a2cf91-c135-4574-9fb1-4e359801224f",
+        "kind": "direct",
+        "sessionId": "09a2cf91-c135-4574-9fb1-4e359801224f",
+        "updatedAt": 1772660646300,
+        "age": 14365319,
+        "thinkingLevel": "high",
+        "systemSent": true,
+        "inputTokens": 2532,
+        "outputTokens": 1298,
+        "totalTokens": 92388,
+        "remainingTokens": 179612,
+        "percentUsed": 34,
+        "model": "gpt-5.3-codex",
+        "contextTokens": 272000,
+        "flags": [
+          "think:high",
+          "system",
+          "id:09a2cf91-c135-4574-9fb1-4e359801224f"
+        ]
+      }
+    ],
+    "byAgent": [
+      {
+        "agentId": "main",
+        "path": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\sessions.json",
+        "count": 2289,
+        "recent": [
+          {
+            "agentId": "main",
+            "key": "agent:main:main",
+            "kind": "direct",
+            "sessionId": "ec149c08-2cf6-4af2-b74e-ce18c9110f53",
+            "updatedAt": 1772674890252,
+            "age": 121367,
+            "systemSent": true,
+            "abortedLastRun": false,
+            "inputTokens": 3660,
+            "outputTokens": 2094,
+            "totalTokens": 190540,
+            "remainingTokens": 81460,
+            "percentUsed": 70,
+            "model": "gpt-5.3-codex",
+            "contextTokens": 272000,
+            "flags": [
+              "system",
+              "id:ec149c08-2cf6-4af2-b74e-ce18c9110f53"
+            ]
+          },
+          {
+            "agentId": "main",
+            "key": "agent:main:heartbeat-monitor",
+            "kind": "direct",
+            "sessionId": "33f5dd78-00e9-4fd0-aaa5-ebcd0dfc482f",
+            "updatedAt": 1772674298831,
+            "age": 712788,
+            "systemSent": true,
+            "abortedLastRun": false,
+            "inputTokens": 1927,
+            "outputTokens": 9,
+            "totalTokens": 29575,
+            "remainingTokens": 242425,
+            "percentUsed": 11,
+            "model": "gpt-5.3-codex",
+            "contextTokens": 272000,
+            "flags": [
+              "system",
+              "id:33f5dd78-00e9-4fd0-aaa5-ebcd0dfc482f"
+            ]
+          },
+          {
+            "agentId": "main",
+            "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+            "kind": "direct",
+            "sessionId": "283e0321-935e-43b5-8e76-11d2981a322a",
+            "updatedAt": 1772666646300,
+            "age": 8365319,
+            "thinkingLevel": "high",
+            "systemSent": true,
+            "inputTokens": 2545,
+            "outputTokens": 1041,
+            "totalTokens": 81393,
+            "remainingTokens": 190607,
+            "percentUsed": 30,
+            "model": "gpt-5.3-codex",
+            "contextTokens": 272000,
+            "flags": [
+              "think:high",
+              "system",
+              "id:283e0321-935e-43b5-8e76-11d2981a322a"
+            ]
+          },
+          {
+            "agentId": "main",
+            "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:283e0321-935e-43b5-8e76-11d2981a322a",
+            "kind": "direct",
+            "sessionId": "283e0321-935e-43b5-8e76-11d2981a322a",
+            "updatedAt": 1772666646300,
+            "age": 8365319,
+            "thinkingLevel": "high",
+            "systemSent": true,
+            "inputTokens": 2545,
+            "outputTokens": 1041,
+            "totalTokens": 81393,
+            "remainingTokens": 190607,
+            "percentUsed": 30,
+            "model": "gpt-5.3-codex",
+            "contextTokens": 272000,
+            "flags": [
+              "think:high",
+              "system",
+              "id:283e0321-935e-43b5-8e76-11d2981a322a"
+            ]
+          },
+          {
+            "agentId": "main",
+            "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:101ac76a-a487-4857-9f70-6e010c2bc577",
+            "kind": "direct",
+            "sessionId": "101ac76a-a487-4857-9f70-6e010c2bc577",
+            "updatedAt": 1772665446308,
+            "age": 9565311,
+            "thinkingLevel": "high",
+            "systemSent": true,
+            "inputTokens": 388,
+            "outputTokens": 764,
+            "totalTokens": 65668,
+            "remainingTokens": 206332,
+            "percentUsed": 24,
+            "model": "gpt-5.3-codex",
+            "contextTokens": 272000,
+            "flags": [
+              "think:high",
+              "system",
+              "id:101ac76a-a487-4857-9f70-6e010c2bc577"
+            ]
+          },
+          {
+            "agentId": "main",
+            "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:97a4b333-c490-49c1-87cc-3736c732d72f",
+            "kind": "direct",
+            "sessionId": "97a4b333-c490-49c1-87cc-3736c732d72f",
+            "updatedAt": 1772664246296,
+            "age": 10765323,
+            "thinkingLevel": "high",
+            "systemSent": true,
+            "inputTokens": 179,
+            "outputTokens": 964,
+            "totalTokens": 38579,
+            "remainingTokens": 233421,
+            "percentUsed": 14,
+            "model": "gpt-5.3-codex",
+            "contextTokens": 272000,
+            "flags": [
+              "think:high",
+              "system",
+              "id:97a4b333-c490-49c1-87cc-3736c732d72f"
+            ]
+          },
+          {
+            "agentId": "main",
+            "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:c997f736-89f5-4ab7-95d6-e55b56cfa779",
+            "kind": "direct",
+            "sessionId": "c997f736-89f5-4ab7-95d6-e55b56cfa779",
+            "updatedAt": 1772663207190,
+            "age": 11804429,
+            "thinkingLevel": "high",
+            "systemSent": true,
+            "inputTokens": 2570,
+            "outputTokens": 1896,
+            "totalTokens": 99594,
+            "remainingTokens": 172406,
+            "percentUsed": 37,
+            "model": "gpt-5.3-codex",
+            "contextTokens": 272000,
+            "flags": [
+              "think:high",
+              "system",
+              "id:c997f736-89f5-4ab7-95d6-e55b56cfa779"
+            ]
+          },
+          {
+            "agentId": "main",
+            "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:de87cba3-9e93-479e-b176-8dc8567fca3b",
+            "kind": "direct",
+            "sessionId": "de87cba3-9e93-479e-b176-8dc8567fca3b",
+            "updatedAt": 1772663046289,
+            "age": 11965330,
+            "thinkingLevel": "high",
+            "systemSent": true,
+            "totalTokens": 0,
+            "remainingTokens": 272000,
+            "percentUsed": 0,
+            "model": "gpt-5.3-codex",
+            "contextTokens": 272000,
+            "flags": [
+              "think:high",
+              "system",
+              "id:de87cba3-9e93-479e-b176-8dc8567fca3b"
+            ]
+          },
+          {
+            "agentId": "main",
+            "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:04a818da-9470-4997-a9f8-af1294004a71",
+            "kind": "direct",
+            "sessionId": "04a818da-9470-4997-a9f8-af1294004a71",
+            "updatedAt": 1772661846296,
+            "age": 13165323,
+            "thinkingLevel": "high",
+            "systemSent": true,
+            "inputTokens": 396,
+            "outputTokens": 957,
+            "totalTokens": 103052,
+            "remainingTokens": 168948,
+            "percentUsed": 38,
+            "model": "gpt-5.3-codex",
+            "contextTokens": 272000,
+            "flags": [
+              "think:high",
+              "system",
+              "id:04a818da-9470-4997-a9f8-af1294004a71"
+            ]
+          },
+          {
+            "agentId": "main",
+            "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7:run:09a2cf91-c135-4574-9fb1-4e359801224f",
+            "kind": "direct",
+            "sessionId": "09a2cf91-c135-4574-9fb1-4e359801224f",
+            "updatedAt": 1772660646300,
+            "age": 14365319,
+            "thinkingLevel": "high",
+            "systemSent": true,
+            "inputTokens": 2532,
+            "outputTokens": 1298,
+            "totalTokens": 92388,
+            "remainingTokens": 179612,
+            "percentUsed": 34,
+            "model": "gpt-5.3-codex",
+            "contextTokens": 272000,
+            "flags": [
+              "think:high",
+              "system",
+              "id:09a2cf91-c135-4574-9fb1-4e359801224f"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "os": {
+    "platform": "win32",
+    "arch": "x64",
+    "release": "10.0.26100",
+    "label": "windows 10.0.26100 (x64)"
+  },
+  "update": {
+    "root": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw",
+    "installKind": "package",
+    "packageManager": "pnpm",
+    "deps": {
+      "manager": "pnpm",
+      "status": "unknown",
+      "lockfilePath": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\pnpm-lock.yaml",
+      "markerPath": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\node_modules\\.modules.yaml",
+      "reason": "lockfile missing"
+    },
+    "registry": {
+      "latestVersion": "2026.3.2"
+    }
+  },
+  "updateChannel": "stable",
+  "updateChannelSource": "default",
+  "memory": {
+    "agentId": "main",
+    "backend": "builtin",
+    "files": 447,
+    "chunks": 781,
+    "dirty": true,
+    "workspaceDir": "C:\\OpenClaw Brain FastLane\\workspace",
+    "dbPath": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\memory\\main.sqlite",
+    "provider": "local",
+    "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+    "requestedProvider": "local",
+    "sources": [
+      "memory"
+    ],
+    "extraPaths": [
+      "brain/nodes",
+      "brain/scratch"
+    ],
+    "sourceCounts": [
+      {
+        "source": "memory",
+        "files": 447,
+        "chunks": 781
+      }
+    ],
+    "cache": {
+      "enabled": true,
+      "entries": 2350
+    },
+    "fts": {
+      "enabled": true,
+      "available": true
+    },
+    "vector": {
+      "enabled": true,
+      "available": true,
+      "extensionPath": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\node_modules\\sqlite-vec-windows-x64\\vec0.dll",
+      "dims": 768
+    },
+    "batch": {
+      "enabled": false,
+      "failures": 0,
+      "limit": 2,
+      "wait": true,
+      "concurrency": 2,
+      "pollIntervalMs": 2000,
+      "timeoutMs": 3600000
+    }
+  },
+  "memoryPlugin": {
+    "enabled": true,
+    "slot": "memory-core"
+  },
+  "gateway": {
+    "mode": "local",
+    "url": "ws://127.0.0.1:18790",
+    "urlSource": "local loopback",
+    "misconfigured": false,
+    "reachable": true,
+    "connectLatencyMs": 59,
+    "self": {
+      "host": "DESKTOP-OEIMPDI",
+      "ip": "100.95.5.82",
+      "version": "unknown",
+      "platform": "windows 10.0.26100"
+    },
+    "error": null
+  },
+  "gatewayService": {
+    "label": "Scheduled Task",
+    "installed": true,
+    "loadedText": "registered",
+    "runtimeShort": "stopped (state Ready)"
+  },
+  "nodeService": {
+    "label": "Scheduled Task",
+    "installed": false,
+    "loadedText": "missing",
+    "runtimeShort": "stopped (ERROR: The system cannot find the file specified.)"
+  },
+  "agents": {
+    "defaultId": "main",
+    "agents": [
+      {
+        "id": "main",
+        "workspaceDir": "C:\\OpenClaw Brain FastLane\\workspace",
+        "bootstrapPending": true,
+        "sessionsPath": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\sessions.json",
+        "sessionsCount": 2289,
+        "lastUpdatedAt": 1772674890252,
+        "lastActiveAgeMs": 116928
+      }
+    ],
+    "totalSessions": 2289,
+    "bootstrapPendingCount": 1
+  },
+  "securityAudit": {
+    "ts": 1772675011746,
+    "summary": {
+      "critical": 0,
+      "warn": 1,
+      "info": 2
+    },
+    "findings": [
+      {
+        "checkId": "summary.attack_surface",
+        "severity": "info",
+        "title": "Attack surface summary",
+        "detail": "groups: open=0, allowlist=1\ntools.elevated: enabled\nhooks: disabled\nbrowser control: enabled"
+      },
+      {
+        "checkId": "gateway.tailscale_serve",
+        "severity": "info",
+        "title": "Tailscale Serve exposure enabled",
+        "detail": "gateway.tailscale.mode=\"serve\" exposes the Gateway to your tailnet (loopback behind Tailscale)."
+      },
+      {
+        "checkId": "gateway.token_too_short",
+        "severity": "warn",
+        "title": "Gateway token looks short",
+        "detail": "gateway auth token is 20 chars; prefer a long random token."
+      }
+    ]
+  }
+}

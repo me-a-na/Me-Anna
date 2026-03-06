@@ -1,0 +1,196 @@
+{
+  "kind": "me_anna_runtime_policy_v1",
+  "dispatch": {
+    "backvoice": {
+      "required_modes": [
+        "interactive_plan",
+        "interactive_execute",
+        "recovery"
+      ],
+      "coding_keywords": [
+        "code",
+        "coding",
+        "implement",
+        "implementation",
+        "edit",
+        "patch",
+        "change",
+        "modify",
+        "fix",
+        "write",
+        "update",
+        "refactor",
+        "create"
+      ],
+      "planning_keywords": [
+        "plan",
+        "strategy",
+        "approach",
+        "architecture",
+        "design",
+        "migration",
+        "rollout",
+        "root cause"
+      ],
+      "runtime_keywords": [
+        "gateway",
+        "runtime policy",
+        "plugin hook",
+        "brain/_state",
+        "brain/tools",
+        "scheduler",
+        "cron"
+      ]
+    },
+    "body": {
+      "body_keywords": [
+        "body",
+        "scheduler",
+        "future plans",
+        "queue",
+        "runtime",
+        "cadence",
+        "health",
+        "status",
+        "soak",
+        "integrity",
+        "latency",
+        "fallback",
+        "mismatch"
+      ],
+      "plan_map": {
+        "integrity": "integrity_check",
+        "sqlite": "integrity_check",
+        "wal": "integrity_check",
+        "latency": "gate_snapshot",
+        "fallback": "gate_snapshot",
+        "mismatch": "gate_snapshot",
+        "status": "heartbeat_check",
+        "health": "heartbeat_check",
+        "runtime": "heartbeat_check",
+        "scheduler": "heartbeat_check",
+        "body": "heartbeat_check"
+      }
+    },
+    "guardian": {
+      "keywords": [
+        "guardian",
+        "gateway",
+        "restart",
+        "resume",
+        "recovery",
+        "handoff",
+        "context drift",
+        "amnesia",
+        "watcher"
+      ]
+    }
+  },
+  "autonomy": {
+    "default_class": "safe_prepare",
+    "classes": {
+      "safe_read": {
+        "min_confidence": 0.2,
+        "requires_backvoice": false
+      },
+      "safe_prepare": {
+        "min_confidence": 0.35,
+        "requires_backvoice": false
+      },
+      "safe_mutate": {
+        "min_confidence": 0.72,
+        "requires_backvoice": true
+      },
+      "guarded_execute": {
+        "min_confidence": 0.9,
+        "requires_backvoice": true
+      },
+      "explicit_authority_required": {
+        "min_confidence": 1.0,
+        "requires_backvoice": true
+      }
+    },
+    "destructive_keywords": [
+      "delete",
+      "remove",
+      "kill",
+      "reset",
+      "drop",
+      "destroy",
+      "gateway restart",
+      "stop service"
+    ],
+    "gated_tools": [
+      "write",
+      "edit",
+      "apply_patch",
+      "git",
+      "gateway",
+      "cron",
+      "nodes",
+      "sessions_send",
+      "sessions_spawn"
+    ]
+  },
+  "memory": {
+    "weights": {
+      "operator_salience": 0.3,
+      "recurrence": 0.2,
+      "task_relevance": 0.2,
+      "relational_importance": 0.15,
+      "verified_usefulness": 0.15
+    },
+    "promotion_threshold": 0.72,
+    "conflict_threshold": 0.55,
+    "default_working_ttl_hours": 72
+  },
+  "idle_cognition": {
+    "enabled": true,
+    "provider": "codex",
+    "reasoning_effort": "xhigh",
+    "provider_timeout_seconds": 21600,
+    "dream_idle_minutes": 60,
+    "dream_cooldown_minutes": 120,
+    "curiosity_idle_minutes": 45,
+    "curiosity_cooldown_minutes": 60,
+    "surface_significance_threshold": 0.72,
+    "daily_surface_limit": 8,
+    "suppress_when_recovery_status": [
+      "blocked",
+      "failed"
+    ],
+    "suppress_when_open_commitment_kinds": [
+      "urgent",
+      "runtime_recovery"
+    ],
+    "memory_candidate_min_significance": 0.65
+  },
+  "idle_deliberation": {
+    "main_review_required": true,
+    "operator_delivery": "main_promoted_only",
+    "failover_window_minutes": 10,
+    "single_flight": true,
+    "main_review_timeout_seconds": 21600
+  },
+  "backvoice_rollout": {
+    "mode": "codex_only",
+    "default_active": "codex",
+    "shadow_provider": "openclaw",
+    "fallback_enabled": false,
+    "openclaw_suspended": true,
+    "shadow_execution_enabled": false,
+    "qualified_comparisons": 30,
+    "schema_valid_rate_min": 0.95,
+    "explicit_rate_min": 0.95
+  },
+  "control_plane": {
+    "non_human_entrypoint": "brain/tools/me_anna_ctl.py",
+    "mcpDeferred": true,
+    "mcpReopenRequires": "stable_backvoice_and_body_budget"
+  },
+  "recovery": {
+    "top_commitments": 5,
+    "top_dispatches": 4,
+    "snapshot_ttl_days": 14
+  }
+}

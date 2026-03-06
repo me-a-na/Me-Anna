@@ -1,4 +1,4 @@
-# Learning Pipeline A->Z Run (2026-03-02T15:07:33.809301Z)
+# Learning Pipeline A->Z Run (2026-03-02T23:11:09.515049Z)
 
 - Status: **PASS**
 - Workspace: `C:\OpenClaw Brain FastLane\workspace`
@@ -11,17 +11,17 @@
   - traceCount: `300`
 - **candidate_synth**: PASS
   - status: `PASS`
-  - candidateCount: `6`
+  - candidateCount: `7`
 - **evaluator**: PASS
   - status: `PASS`
-  - evaluatedCount: `6`
+  - evaluatedCount: `7`
 - **gatekeeper**: PASS
   - status: `PASS`
-  - passedCandidates: `2`
-  - recommendedCandidateId: `cand-05fed67941`
+  - passedCandidates: `1`
+  - recommendedCandidateId: `cand-863ac41a77`
 
 ## Promotion
 
 - Result: PASS
-- candidateId: `cand-05fed67941`
-- activeAfter: `cand-05fed67941`
+- candidateId: `cand-863ac41a77`
+- activeAfter: `cand-863ac41a77`

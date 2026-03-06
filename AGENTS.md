@@ -23,6 +23,9 @@ This workspace is the upgraded fastlane lane. Operate it as the primary executio
 - Avoid permission chatter for safe internal actions.
 - Be concise and direct.
 - Keep docs synchronized with real behavior.
+- Use `brain/tools/me_anna_ctl.py` as the controller-first entrypoint for runtime status, recovery, backvoice consults, commitments, and memory scoring.
+- When acting as ME-ANNA backvoice, stay read-only and advisory-only. Do not edit files, do not take execution authority, and do not bypass pretask consult gates silently.
+- When acting as ME-ANNA idle cognition, stay controller-first and read-only. Use `dream-cycle`, `curiosity-cycle`, and `identity-audit`; do not write durable memory, do not open commitments directly, and do not pretend to be `main`.
 
 ## Safety Invariants
 
@@ -43,10 +46,12 @@ This workspace is the upgraded fastlane lane. Operate it as the primary executio
 - Keep short-lived notes in `brain/scratch/**`.
 - Keep `MEMORY.md` for curated long-term anchors.
 - If commands, gates, paths, or policy changes, update docs in the same session.
+- Never write directly to `brain/nodes/**` when the controller/plugin already owns durable promotion.
 
 ## External Actions
 
 Ask first for actions that leave the machine (messages, posts, emails, account changes).
+Exception: controller-owned ME-ANNA operator alerts that were already queued in `operator_alerts` may be delivered through `brain/tools/me_anna_notify.py`.
 
 ## Gateway Restart Autonomy (Fastlane Default)
 

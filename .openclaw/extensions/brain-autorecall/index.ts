@@ -267,6 +267,28 @@ type RunLogDraft = {
     startupSessionFile?: string;
     startupBootAt?: string;
   };
+  executive?: {
+    role: ExecutiveRole;
+    turnMode: ExecutiveTurnMode;
+    focusPreview: string;
+    activeSubsystems: ExecutiveSubsystem[];
+    backvoiceStatus: ExecutiveBackvoiceStatus;
+    backvoiceRequired: boolean;
+    backvoiceDecision?: ExecutiveBackvoiceDecision;
+  };
+  meAnna?: {
+    authorityClass: string;
+    verificationState: string;
+    nextAction?: string;
+    dispatches: ExecutiveDispatchSummary[];
+    commitmentsPreview: string[];
+    recoverySummary?: string;
+    provider?: string;
+    winner?: string;
+    promotionState?: string;
+    shadow?: boolean;
+    blockedEvents?: number;
+  };
 };
 
 type PolicyLevel = "observe" | "suggest" | "preflight" | "enforce";
@@ -775,6 +797,204 @@ type SessionContinuitySummary = {
   transitionIdsCount: number;
 };
 
+type ExecutiveRole = "main" | "backvoice" | "body";
+
+type ExecutiveSubsystem = "main" | "brain" | "backvoice" | "body" | "guardian";
+
+type ExecutiveTurnMode =
+  | "interactive_execute"
+  | "interactive_plan"
+  | "backvoice_consult"
+  | "recovery"
+  | "body_task"
+  | "learning_eval"
+  | "maintenance";
+
+type ExecutiveBackvoiceDecision = "accept" | "reject" | "defer" | "bypass";
+
+type ExecutiveBackvoiceStatus = "not_required" | "pending" | "consulted" | "satisfied";
+
+type ExecutiveDispatchSummary = {
+  kind: "backvoice" | "body" | "guardian";
+  status: "pass" | "warn" | "fail" | "skip";
+  source: string;
+  preview: string;
+  detailLines?: string[];
+  evidencePaths?: string[];
+};
+
+type BlockedToolEvent = {
+  toolName: string;
+  reason: string;
+  at: string;
+};
+
+type TurnPlanRecord = {
+  turnId: string;
+  sessionKey: string;
+  agentId: string;
+  turnMode: ExecutiveTurnMode | string;
+  authorityClass: string;
+  verificationState: string;
+  promptHash: string;
+  promptPreview: string;
+  planSummary: string;
+  nextAction?: string;
+  recoveryMode?: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type TurnVerificationRecord = {
+  verificationId: string;
+  status: string;
+  reason: string;
+  toolNames?: string[];
+  blockedEvents?: BlockedToolEvent[];
+  createdAt: string;
+};
+
+type CommitmentRecord = {
+  commitmentId: string;
+  status: string;
+  kind: string;
+  title: string;
+  detail?: string;
+  nextAction?: string;
+  updatedAt?: string;
+  createdAt?: string;
+};
+
+type MemoryCandidateScore = {
+  memoryClass: string;
+  title: string;
+  salience: number;
+  confidence: number;
+  score: number;
+  promote: boolean;
+  conflictCheck: boolean;
+};
+
+type RecoverySnapshotRecord = {
+  snapshotId?: string;
+  status?: string;
+  summary: string;
+  commitments?: CommitmentRecord[];
+  dispatches?: ExecutiveDispatchSummary[];
+  nextAction?: string;
+  createdAt?: string;
+};
+
+type MeAnnaTurnStartResult = {
+  status: string;
+  turnId: string;
+  sessionKey: string;
+  reason?: string;
+  context?: string;
+  plan?: TurnPlanRecord;
+  dispatches?: ExecutiveDispatchSummary[];
+  commitments?: CommitmentRecord[];
+  recovery?: RecoverySnapshotRecord;
+  evidencePaths?: string[];
+  nextAction?: string;
+  authorityClass?: string;
+  verificationState?: string;
+  provider?: string;
+  winner?: string;
+  shadow?: boolean;
+  promotionState?: string;
+  schemaValid?: boolean;
+  latencyMs?: number;
+};
+
+type MeAnnaTurnEndResult = {
+  status: string;
+  turnId: string;
+  reason?: string;
+  verification?: TurnVerificationRecord;
+  createdCommitments?: CommitmentRecord[];
+  commitments?: CommitmentRecord[];
+  recovery?: RecoverySnapshotRecord;
+  autonomy?: Record<string, unknown>;
+  evidencePaths?: string[];
+  nextAction?: string;
+  authorityClass?: string;
+  verificationState?: string;
+  provider?: string;
+  winner?: string;
+  shadow?: boolean;
+  promotionState?: string;
+  blockedEvents?: BlockedToolEvent[];
+};
+
+type BackvoiceRunRecord = {
+  provider: string;
+  status: string;
+  schemaValid?: boolean;
+  decision?: string;
+  summary?: string;
+  nextAction?: string;
+  latencyMs?: number;
+};
+
+type BackvoiceEvalRecord = {
+  winner: string;
+  promotionState?: string;
+  reasons?: string[];
+};
+
+type ExecutiveBackvoiceState = {
+  required: boolean;
+  status: ExecutiveBackvoiceStatus;
+  reason?: string;
+  source?: string;
+  consultedAt?: string;
+  decision?: ExecutiveBackvoiceDecision;
+  lastFocusHash?: string;
+  evidence?: string[];
+};
+
+type ExecutiveSessionState = {
+  sessionKey: string;
+  agentId?: string;
+  role: ExecutiveRole;
+  turnMode: ExecutiveTurnMode;
+  updatedAt: string;
+  lastSeenAt: string;
+  runCount: number;
+  operatorIntentPreview?: string;
+  focusPreview?: string;
+  focusHash?: string;
+  activeSubsystems: ExecutiveSubsystem[];
+  lastAssistantPreview?: string;
+  lastPromptHash?: string;
+  lastOutcome?: "success" | "failure";
+  lastToolNames?: string[];
+  carryForward?: string[];
+  backvoice: ExecutiveBackvoiceState;
+};
+
+type ExecutiveStateV1 = {
+  version: 1;
+  updatedAt: string;
+  latestSessionKey?: string;
+  latestFocusPreview?: string;
+  sessions: Record<string, ExecutiveSessionState>;
+};
+
+type ExecutiveTurnPlan = {
+  sessionKey: string;
+  agentId?: string;
+  role: ExecutiveRole;
+  turnMode: ExecutiveTurnMode;
+  operatorIntentPreview: string;
+  focusPreview: string;
+  focusHash: string;
+  activeSubsystems: ExecutiveSubsystem[];
+  carryForward: string[];
+  backvoice: ExecutiveBackvoiceState;
+};
+
 type GatewayStartupContinuityContext = {
   text: string;
   lineCount: number;
@@ -824,6 +1044,10 @@ const GATEWAY_LIFECYCLE_APPROVAL_TTL_MS = 10 * 60_000;
 
 const DEFAULT_RUNLOG_ENABLED = true;
 const DEFAULT_RUNLOG_ROTATE_BYTES = 2_000_000;
+const DEFAULT_EXECUTIVE_BACKVOICE_TTL_HOURS = 6;
+const DEFAULT_EXECUTIVE_SESSION_MAX = 120;
+const DEFAULT_EXECUTIVE_CARRY_FORWARD_MAX = 3;
+const DEFAULT_ME_ANNA_CTL_TIMEOUT_MS = 180_000;
 
 const DEFAULT_ERROR_LEARNING_ENABLED = true;
 const DEFAULT_ERROR_SUGGEST_AFTER = 1;
@@ -917,6 +1141,9 @@ const POLICY_TUNER_JOURNAL_REL = "brain/_state/policy-tuner-journal.jsonl";
 const HEBBIAN_GRAPH_REL = "brain/_state/hebbian-graph.json";
 const STRUCTURAL_GRAPH_REL = "brain/_state/structural-graph.json";
 const SESSION_CONTINUITY_REL = "brain/_state/session-continuity.json";
+const EXECUTIVE_STATE_REL = "brain/_state/executive-state.json";
+const EXECUTIVE_LATEST_MD_REL = "brain/_state/executive-latest.md";
+const ME_ANNA_CTL_REL = "brain/tools/me_anna_ctl.py";
 const SQLITE_SHADOW_DB_REL = "brain/_state/brain.db";
 const SQLITE_SHADOW_PARITY_REL = "brain/_state/sqlite-shadow-parity.json";
 const SQLITE_SHADOW_TIMEOUT_MS = 6_000;
@@ -1008,6 +1235,9 @@ const gatewayBootAtIso = nowIso();
 const gatewayStartupContinuityBySession = new Map<string, GatewayStartupContinuitySnapshot | null>();
 const telegramMirrorRecentByKey = new Map<string, number>();
 const telegramMirrorInFlight = new Set<string>();
+const executiveTurnPlanBySession = new Map<string, ExecutiveTurnPlan>();
+const meAnnaTurnBySession = new Map<string, MeAnnaTurnStartResult>();
+const blockedToolEventsBySession = new Map<string, BlockedToolEvent[]>();
 
 const BODY_EXECUTION_CONTEXT = "body_v1";
 
@@ -4107,6 +4337,125 @@ function safeJsonStringify(value: unknown, space?: number): string {
   }
 }
 
+function resolvePythonCommandArgs() {
+  if (process.platform === "win32") {
+    if (isCommandAvailableCached("python")) {
+      return ["python", "-X", "utf8"];
+    }
+    if (isCommandAvailableCached("py")) {
+      return ["py", "-3", "-X", "utf8"];
+    }
+  }
+  if (isCommandAvailableCached("python3")) {
+    return ["python3", "-X", "utf8"];
+  }
+  return ["python", "-X", "utf8"];
+}
+
+async function runMeAnnaCtlCommand(
+  workspaceDir: string,
+  command: string,
+  payload: Record<string, unknown>,
+  timeoutMs = DEFAULT_ME_ANNA_CTL_TIMEOUT_MS,
+): Promise<Record<string, unknown> | null> {
+  const scriptAbs = toAbsPath(workspaceDir, ME_ANNA_CTL_REL);
+  if (!fsSync.existsSync(scriptAbs)) {
+    return null;
+  }
+  const [exe, ...prefix] = resolvePythonCommandArgs();
+  return await new Promise((resolve) => {
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    let timer: NodeJS.Timeout | null = null;
+
+    const finish = (result: Record<string, unknown> | null) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      if (timer) {
+        clearTimeout(timer);
+      }
+      resolve(result);
+    };
+
+    try {
+      const child = spawn(exe, [...prefix, scriptAbs, "--workspace", workspaceDir, command], {
+        cwd: workspaceDir,
+        windowsHide: true,
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+
+      timer = setTimeout(() => {
+        try {
+          child.kill();
+        } catch {
+          // ignore
+        }
+        finish({
+          status: "FAIL",
+          reason: `timeout after ${timeoutMs}ms`,
+        });
+      }, Math.max(1, timeoutMs));
+
+      child.stdout.on("data", (chunk) => {
+        stdout += String(chunk);
+      });
+      child.stderr.on("data", (chunk) => {
+        stderr += String(chunk);
+      });
+      child.on("error", (err) => {
+        finish({
+          status: "FAIL",
+          reason: String(err),
+        });
+      });
+      child.on("close", () => {
+        const parsed = parseJsonObjectFromText(stdout);
+        if (parsed) {
+          finish(parsed);
+          return;
+        }
+        finish({
+          status: "FAIL",
+          reason: firstMeaningfulLine(stderr || stdout) || "invalid me_anna_ctl output",
+        });
+      });
+      const body = safeJsonStringify(payload);
+      child.stdin.end(body);
+    } catch (err) {
+      finish({
+        status: "FAIL",
+        reason: String(err),
+      });
+    }
+  });
+}
+
+function parseJsonObjectFromText(text: string): Record<string, unknown> | null {
+  const raw = String(text || "").trim();
+  if (!raw) {
+    return null;
+  }
+  const candidates = [raw, ...raw.split(/\r?\n/g).map((line) => line.trim()).filter(Boolean)];
+  for (let i = candidates.length - 1; i >= 0; i -= 1) {
+    const candidate = candidates[i];
+    if (!candidate.startsWith("{")) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(candidate) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return null;
+}
+
 function trimPreviewText(value: string, maxChars: number) {
   const safe = Math.max(40, Math.min(6_000, Math.trunc(maxChars)));
   const compact = value.replace(/\s+/g, " ").trim();
@@ -6163,6 +6512,697 @@ function previewPromptForLog(prompt: string) {
     return "<sensitive>";
   }
   return cleaned;
+}
+
+function normalizeExecutiveRole(value: unknown): ExecutiveRole {
+  const raw = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (raw === "backvoice" || raw === "body") {
+    return raw;
+  }
+  return "main";
+}
+
+function normalizeExecutiveTurnMode(value: unknown): ExecutiveTurnMode {
+  const raw = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (
+    raw === "interactive_plan" ||
+    raw === "backvoice_consult" ||
+    raw === "recovery" ||
+    raw === "body_task" ||
+    raw === "learning_eval" ||
+    raw === "maintenance"
+  ) {
+    return raw;
+  }
+  return "interactive_execute";
+}
+
+function normalizeExecutiveBackvoiceStatus(value: unknown): ExecutiveBackvoiceStatus {
+  const raw = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (raw === "not_required" || raw === "consulted" || raw === "satisfied") {
+    return raw;
+  }
+  return "pending";
+}
+
+function normalizeExecutiveBackvoiceDecision(value: unknown): ExecutiveBackvoiceDecision | undefined {
+  const raw = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (raw === "accept" || raw === "reject" || raw === "defer" || raw === "bypass") {
+    return raw;
+  }
+  return undefined;
+}
+
+function normalizeExecutiveSubsystems(value: unknown): ExecutiveSubsystem[] {
+  const allowed = new Set<ExecutiveSubsystem>(["main", "brain", "backvoice", "body", "guardian"]);
+  const out: ExecutiveSubsystem[] = [];
+  const items = Array.isArray(value) ? value : [];
+  for (const item of items) {
+    const raw = typeof item === "string" ? item.trim().toLowerCase() : "";
+    if (!raw || !allowed.has(raw as ExecutiveSubsystem) || out.includes(raw as ExecutiveSubsystem)) {
+      continue;
+    }
+    out.push(raw as ExecutiveSubsystem);
+  }
+  return out;
+}
+
+function defaultExecutiveState(): ExecutiveStateV1 {
+  return {
+    version: 1,
+    updatedAt: nowIso(),
+    sessions: {},
+  };
+}
+
+function defaultExecutiveSessionState(sessionKey: string): ExecutiveSessionState {
+  const at = nowIso();
+  return {
+    sessionKey,
+    role: "main",
+    turnMode: "interactive_execute",
+    updatedAt: at,
+    lastSeenAt: at,
+    runCount: 0,
+    activeSubsystems: ["main", "brain"],
+    backvoice: {
+      required: false,
+      status: "not_required",
+    },
+  };
+}
+
+function normalizeExecutivePreview(value: string, maxChars = 160) {
+  const cleaned = sanitizePromptForCapture(stripAutoInjectedContextFromPrompt(value), Math.max(40, maxChars));
+  if (!cleaned) {
+    return "";
+  }
+  if (looksSensitiveForCapture(cleaned)) {
+    return "<sensitive>";
+  }
+  return cleaned.length <= maxChars ? cleaned : `${cleaned.slice(0, Math.max(1, maxChars - 3))}...`;
+}
+
+function compactExecutiveTail(values: string[], max: number, maxChars = 160) {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const normalized = normalizeExecutivePreview(value, maxChars);
+    if (!normalized || seen.has(normalized)) {
+      continue;
+    }
+    seen.add(normalized);
+    out.push(normalized);
+  }
+  return out.slice(Math.max(0, out.length - Math.max(0, max)));
+}
+
+function isRecentIsoWithinHours(iso: string | undefined, hours: number) {
+  if (!iso) {
+    return false;
+  }
+  const atMs = Date.parse(iso);
+  if (!Number.isFinite(atMs)) {
+    return false;
+  }
+  return Date.now() - atMs <= hours * 60 * 60 * 1000;
+}
+
+function toMessageRole(value: unknown) {
+  if (!value || typeof value !== "object") {
+    return "";
+  }
+  const msg = value as Record<string, unknown>;
+  const roleRaw =
+    typeof msg.role === "string"
+      ? msg.role
+      : typeof msg.author === "string"
+        ? msg.author
+        : typeof msg.type === "string"
+          ? msg.type
+          : "";
+  return roleRaw.trim().toLowerCase();
+}
+
+function extractLatestMessageText(messages: unknown[] | undefined, roles: string[]) {
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return "";
+  }
+  const normalizedRoles = new Set(roles.map((role) => role.trim().toLowerCase()).filter(Boolean));
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const message = messages[i];
+    if (!message || typeof message !== "object") {
+      continue;
+    }
+    const role = toMessageRole(message);
+    if (!normalizedRoles.has(role)) {
+      continue;
+    }
+    const text = extractTextFromUnknown(message);
+    if (text.trim()) {
+      return text;
+    }
+  }
+  return "";
+}
+
+function detectExecutiveRole(agentId: string | undefined, bodySession: boolean): ExecutiveRole {
+  const agent = typeof agentId === "string" ? agentId.trim().toLowerCase() : "";
+  if (agent === "backvoice") {
+    return "backvoice";
+  }
+  if (bodySession || agent.includes("body")) {
+    return "body";
+  }
+  return "main";
+}
+
+function classifyExecutiveTurnMode(query: string, role: ExecutiveRole, bodySession: boolean): ExecutiveTurnMode {
+  if (role === "backvoice") {
+    return "backvoice_consult";
+  }
+  if (role === "body" || bodySession) {
+    return "body_task";
+  }
+
+  const prompt = query.toLowerCase();
+  if (/(context drift|session amnesia|recovery envelope|recover|resume|autoresume|restart|guardian|handoff)/i.test(prompt)) {
+    return "recovery";
+  }
+  if (/(policy tuner|autotune|learning eval|ingestion|hebbian|structural|sqlite|continuity gate|matrix prompt|compare window)/i.test(prompt)) {
+    return "learning_eval";
+  }
+  if (/(heartbeat|integrity check|maintenance|status digest|watcher|gc)/i.test(prompt)) {
+    return "maintenance";
+  }
+  if (/(plan|strategy|approach|architecture|design|migration|rollout|refactor|debug strategy|root cause|what should|how should)/i.test(prompt)) {
+    return "interactive_plan";
+  }
+  return "interactive_execute";
+}
+
+function determineBackvoiceRequirement(query: string, role: ExecutiveRole): { required: boolean; reason: string } {
+  if (role !== "main") {
+    return { required: false, reason: "" };
+  }
+
+  const prompt = query.toLowerCase();
+  if (/(headvoice_direct_query\.py|skill-backvoice-pretask-gate|dreamer-headvoice)/i.test(prompt)) {
+    return { required: false, reason: "" };
+  }
+
+  const reasons: string[] = [];
+  if (/(plan|strategy|approach|architecture|design|migration|rollout|refactor|debug strategy|root cause)/i.test(prompt)) {
+    reasons.push("planning/architecture");
+  }
+  if (/(code|coding|implement|implementation|edit|patch|change|modify|fix|bugfix|write|update|refactor|create)/i.test(prompt)) {
+    reasons.push("coding/mutation");
+  }
+  if (/(scheduler|cron|future plans?|future_plans|body_v1|runtime policy|plugin hook|gateway|brain\/_state|brain\/tools)/i.test(prompt) && /(change|modify|update|patch|edit|fix|implement|enforce|mutation|rollout)/i.test(prompt)) {
+    reasons.push("runtime-policy mutation");
+  }
+
+  return {
+    required: reasons.length > 0,
+    reason: reasons.slice(0, 2).join(" + "),
+  };
+}
+
+function extractBackvoiceDecision(text: string): ExecutiveBackvoiceDecision | undefined {
+  const normalized = text.toLowerCase();
+  const hasContext = /(backvoice|headvoice|dreamer|advisory)/i.test(normalized) || /decision\s*:/i.test(normalized);
+  if (!hasContext) {
+    return undefined;
+  }
+  if (/\baccept(?:ed|s|ing)?\b/i.test(normalized)) {
+    return "accept";
+  }
+  if (/\breject(?:ed|s|ing)?\b/i.test(normalized)) {
+    return "reject";
+  }
+  if (/\bdefer(?:red|s|ring)?\b/i.test(normalized)) {
+    return "defer";
+  }
+  if (/\bbypass(?:ed|es|ing)?\b/i.test(normalized)) {
+    return "bypass";
+  }
+  return undefined;
+}
+
+function promptShowsBackvoiceConsult(prompt: string) {
+  return /(headvoice_direct_query\.py|dreamer_text_latest\.txt|conversation_clean(?:\.md)?|backvoice advisory|headvoice advisory|dreamer advisory)/i.test(prompt);
+}
+
+function isBackvoiceGateOpen(status: ExecutiveBackvoiceStatus | undefined) {
+  return status === "consulted" || status === "satisfied";
+}
+
+function buildExecutiveSubsystems(params: { role: ExecutiveRole; turnMode: ExecutiveTurnMode; query: string; backvoiceRequired: boolean }): ExecutiveSubsystem[] {
+  const out = new Set<ExecutiveSubsystem>();
+  const prompt = params.query.toLowerCase();
+
+  if (params.role === "backvoice") {
+    out.add("backvoice");
+    out.add("brain");
+  } else if (params.role === "body") {
+    out.add("body");
+    out.add("brain");
+  } else {
+    out.add("main");
+    out.add("brain");
+  }
+
+  if (params.backvoiceRequired || params.role === "backvoice") {
+    out.add("backvoice");
+  }
+  if (params.turnMode === "body_task" || /(body|scheduler|future plans?|internal voice|soak)/i.test(prompt)) {
+    out.add("body");
+  }
+  if (params.turnMode === "recovery" || /(gateway|guardian|restart|resume|recovery)/i.test(prompt)) {
+    out.add("guardian");
+  }
+
+  return Array.from(out);
+}
+
+function buildExecutiveCarryForward(previous: ExecutiveSessionState | undefined, focusHash: string) {
+  if (!previous) {
+    return [];
+  }
+
+  const lines: string[] = [];
+  if (previous.lastOutcome === "failure" && previous.focusPreview) {
+    lines.push(`Recent failed focus: ${previous.focusPreview}`);
+  }
+  if (previous.backvoice.required && !isBackvoiceGateOpen(previous.backvoice.status) && previous.focusPreview) {
+    lines.push(`Backvoice gate remained open on: ${previous.focusPreview}`);
+  }
+  if (previous.focusHash && focusHash && previous.focusHash === focusHash && previous.lastAssistantPreview) {
+    lines.push(`Carry forward: ${previous.lastAssistantPreview}`);
+  }
+  return compactExecutiveTail(lines, DEFAULT_EXECUTIVE_CARRY_FORWARD_MAX, 180);
+}
+
+function buildExecutiveTurnPlan(params: { query: string; sessionKey: string; agentId?: string; bodySession: boolean; previousSession?: ExecutiveSessionState }): ExecutiveTurnPlan {
+  const role = detectExecutiveRole(params.agentId, params.bodySession);
+  const turnMode = classifyExecutiveTurnMode(params.query, role, params.bodySession);
+  const operatorIntentPreview = normalizeExecutivePreview(params.query, 180) || normalizeExecutivePreview(params.previousSession?.operatorIntentPreview ?? "", 180);
+  const focusPreview = operatorIntentPreview || normalizeExecutivePreview(params.previousSession?.focusPreview ?? "", 180);
+  const focusHash = focusPreview ? hashPromptForLog(focusPreview) : "";
+  const carryForward = buildExecutiveCarryForward(params.previousSession, focusHash);
+  const backvoiceRequirement = determineBackvoiceRequirement(params.query, role);
+  const promptDecision = extractBackvoiceDecision(params.query);
+  const promptConsulted = promptShowsBackvoiceConsult(params.query);
+  const previousFresh = Boolean(params.previousSession) && Boolean(params.previousSession?.backvoice?.required) && Boolean(focusHash) && params.previousSession?.backvoice?.lastFocusHash === focusHash && isBackvoiceGateOpen(params.previousSession?.backvoice?.status) && isRecentIsoWithinHours(params.previousSession?.backvoice?.consultedAt, DEFAULT_EXECUTIVE_BACKVOICE_TTL_HOURS);
+
+  let backvoice: ExecutiveBackvoiceState;
+  if (!backvoiceRequirement.required) {
+    backvoice = { required: false, status: "not_required" };
+  } else if (promptDecision) {
+    backvoice = {
+      required: true,
+      status: "satisfied",
+      reason: backvoiceRequirement.reason,
+      source: "prompt",
+      consultedAt: params.previousSession?.backvoice?.consultedAt ?? nowIso(),
+      decision: promptDecision,
+      lastFocusHash: focusHash || params.previousSession?.backvoice?.lastFocusHash,
+      evidence: compactExecutiveTail([...(params.previousSession?.backvoice?.evidence ?? []), "prompt decision"], 4, 96),
+    };
+  } else if (promptConsulted) {
+    backvoice = {
+      required: true,
+      status: "consulted",
+      reason: backvoiceRequirement.reason,
+      source: "prompt",
+      consultedAt: nowIso(),
+      lastFocusHash: focusHash,
+      evidence: compactExecutiveTail([...(params.previousSession?.backvoice?.evidence ?? []), "prompt consult"], 4, 96),
+    };
+  } else if (previousFresh && params.previousSession) {
+    backvoice = {
+      ...params.previousSession.backvoice,
+      required: true,
+      reason: backvoiceRequirement.reason,
+      lastFocusHash: focusHash || params.previousSession.backvoice.lastFocusHash,
+    };
+  } else {
+    backvoice = {
+      required: true,
+      status: "pending",
+      reason: backvoiceRequirement.reason,
+      lastFocusHash: focusHash,
+    };
+  }
+
+  return {
+    sessionKey: params.sessionKey,
+    agentId: params.agentId,
+    role,
+    turnMode,
+    operatorIntentPreview,
+    focusPreview,
+    focusHash,
+    activeSubsystems: buildExecutiveSubsystems({ role, turnMode, query: params.query, backvoiceRequired: backvoice.required }),
+    carryForward,
+    backvoice,
+  };
+}
+
+function formatExecutiveBackvoiceLine(backvoice: ExecutiveBackvoiceState) {
+  if (!backvoice.required) {
+    return "not required for this turn.";
+  }
+  if (backvoice.status === "pending") {
+    return "required and pending. Before mutating files or runtime state, run `brain/tools/headvoice_direct_query.py`, then read `brain/_state/body/headvoice/dreamer_text_latest.txt` and `brain/_state/body/headvoice/conversation_clean.md`.";
+  }
+  if (backvoice.status === "consulted") {
+    return `consulted${backvoice.decision ? ` (${backvoice.decision})` : ""}. Keep the execution plan bounded and make the accept/reject/defer/bypass stance explicit in the reply.`;
+  }
+  return `satisfied${backvoice.decision ? ` (${backvoice.decision})` : ""}.`;
+}
+
+function formatExecutiveContext(plan: ExecutiveTurnPlan) {
+  const lines: string[] = ["Executive Context (auto):"];
+
+  if (plan.role === "backvoice") {
+    lines.push("- Identity: You are ME-ANNA's backvoice subsystem. Remain advisory, read-only, and never claim execution authority.");
+    lines.push("- Authority: operator/user > main. You advise only; main keeps execution authority.");
+  } else if (plan.role === "body") {
+    lines.push("- Identity: You are ME-ANNA's body subsystem. Keep background maintenance isolated from normal interactive sessions.");
+    lines.push("- Authority: operator/user > main. Body may observe and schedule, but it must not silently become the user-facing executive.");
+  } else {
+    lines.push("- Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self.");
+    lines.push("- Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subordinate subsystems.");
+  }
+
+  lines.push(`- Turn mode: ${plan.turnMode}`);
+  if (plan.operatorIntentPreview) {
+    lines.push(`- Operator intent: ${plan.operatorIntentPreview}`);
+  }
+  if (plan.focusPreview) {
+    lines.push(`- Focus: ${plan.focusPreview}`);
+  }
+  lines.push(`- Active subsystems: ${plan.activeSubsystems.join(", ")}`);
+  lines.push("- Brain: use injected recall and scratch-first working memory; never write protected brain state directly.");
+
+  if (plan.role === "main") {
+    lines.push(`- Backvoice: ${formatExecutiveBackvoiceLine(plan.backvoice)}`);
+    lines.push("- Body: scheduler/background loop only; query it on explicit body tasks, not routine coding turns.");
+    lines.push("- Guardian: gateway health, restart, and recovery only.");
+  } else if (plan.role === "backvoice") {
+    lines.push("- Main handoff: provide concise advisory only; do not take execution or file-write authority.");
+  } else {
+    lines.push("- Main handoff: surface bounded maintenance findings, but do not overwrite interactive continuity.");
+  }
+
+  for (const line of plan.carryForward) {
+    lines.push(`- Carry-forward: ${line}`);
+  }
+
+  return lines.join("\n");
+}
+
+async function loadExecutiveState(workspaceDir: string): Promise<ExecutiveStateV1> {
+  const abs = toAbsPath(workspaceDir, EXECUTIVE_STATE_REL);
+  try {
+    const raw = await fs.readFile(abs, "utf8");
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (parsed && parsed.version === 1 && parsed.sessions && typeof parsed.sessions === "object") {
+      const sessions: Record<string, ExecutiveSessionState> = {};
+      for (const [key, value] of Object.entries(parsed.sessions as Record<string, unknown>)) {
+        if (!value || typeof value !== "object") {
+          continue;
+        }
+        const current = value as Record<string, unknown>;
+        const backvoiceRaw =
+          current.backvoice && typeof current.backvoice === "object"
+            ? (current.backvoice as Record<string, unknown>)
+            : {};
+        const normalized: ExecutiveSessionState = {
+          ...defaultExecutiveSessionState(key),
+          sessionKey: key,
+          agentId: typeof current.agentId === "string" && current.agentId.trim() ? current.agentId.trim() : undefined,
+          role: normalizeExecutiveRole(current.role),
+          turnMode: normalizeExecutiveTurnMode(current.turnMode),
+          updatedAt: typeof current.updatedAt === "string" && current.updatedAt.trim() ? current.updatedAt : nowIso(),
+          lastSeenAt: typeof current.lastSeenAt === "string" && current.lastSeenAt.trim() ? current.lastSeenAt : nowIso(),
+          runCount: clampInt(current.runCount, 0, 1_000_000_000, 0),
+          operatorIntentPreview: normalizeExecutivePreview(typeof current.operatorIntentPreview === "string" ? current.operatorIntentPreview : "", 180) || undefined,
+          focusPreview: normalizeExecutivePreview(typeof current.focusPreview === "string" ? current.focusPreview : "", 180) || undefined,
+          focusHash: typeof current.focusHash === "string" && current.focusHash.trim() ? current.focusHash.trim() : undefined,
+          activeSubsystems: normalizeExecutiveSubsystems(current.activeSubsystems),
+          lastAssistantPreview: normalizeExecutivePreview(typeof current.lastAssistantPreview === "string" ? current.lastAssistantPreview : "", 180) || undefined,
+          lastPromptHash: typeof current.lastPromptHash === "string" && current.lastPromptHash.trim() ? current.lastPromptHash.trim() : undefined,
+          lastOutcome:
+            current.lastOutcome === "failure"
+              ? "failure"
+              : current.lastOutcome === "success"
+                ? "success"
+                : undefined,
+          lastToolNames: compactExecutiveTail(
+            Array.isArray(current.lastToolNames)
+              ? current.lastToolNames.map((item) => (typeof item === "string" ? item : ""))
+              : [],
+            8,
+            48,
+          ),
+          carryForward: compactExecutiveTail(
+            Array.isArray(current.carryForward)
+              ? current.carryForward.map((item) => (typeof item === "string" ? item : ""))
+              : [],
+            DEFAULT_EXECUTIVE_CARRY_FORWARD_MAX,
+            180,
+          ),
+          backvoice: {
+            required: backvoiceRaw.required === true,
+            status: normalizeExecutiveBackvoiceStatus(backvoiceRaw.status),
+            reason: typeof backvoiceRaw.reason === "string" && backvoiceRaw.reason.trim() ? backvoiceRaw.reason.trim() : undefined,
+            source: typeof backvoiceRaw.source === "string" && backvoiceRaw.source.trim() ? backvoiceRaw.source.trim() : undefined,
+            consultedAt: typeof backvoiceRaw.consultedAt === "string" && backvoiceRaw.consultedAt.trim() ? backvoiceRaw.consultedAt : undefined,
+            decision: normalizeExecutiveBackvoiceDecision(backvoiceRaw.decision),
+            lastFocusHash: typeof backvoiceRaw.lastFocusHash === "string" && backvoiceRaw.lastFocusHash.trim() ? backvoiceRaw.lastFocusHash.trim() : undefined,
+            evidence: compactExecutiveTail(
+              Array.isArray(backvoiceRaw.evidence)
+                ? backvoiceRaw.evidence.map((item) => (typeof item === "string" ? item : ""))
+                : [],
+              4,
+              96,
+            ),
+          },
+        };
+        if (!normalized.backvoice.required) {
+          normalized.backvoice.status = "not_required";
+        }
+        if (normalized.activeSubsystems.length === 0) {
+          normalized.activeSubsystems = buildExecutiveSubsystems({
+            role: normalized.role,
+            turnMode: normalized.turnMode,
+            query: normalized.focusPreview ?? "",
+            backvoiceRequired: normalized.backvoice.required,
+          });
+        }
+        sessions[key] = normalized;
+      }
+      return {
+        version: 1,
+        updatedAt: typeof parsed.updatedAt === "string" && parsed.updatedAt.trim() ? parsed.updatedAt : nowIso(),
+        latestSessionKey: typeof parsed.latestSessionKey === "string" && parsed.latestSessionKey.trim() ? parsed.latestSessionKey.trim() : undefined,
+        latestFocusPreview: normalizeExecutivePreview(typeof parsed.latestFocusPreview === "string" ? parsed.latestFocusPreview : "", 180) || undefined,
+        sessions,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return defaultExecutiveState();
+}
+
+async function writeExecutiveState(workspaceDir: string, state: ExecutiveStateV1) {
+  const abs = toAbsPath(workspaceDir, EXECUTIVE_STATE_REL);
+  await atomicWriteJson(abs, { ...state, updatedAt: nowIso() });
+}
+
+function formatExecutiveLatestMarkdown(session: ExecutiveSessionState) {
+  const lines = [
+    "# Executive Snapshot",
+    "",
+    `- Session: \`${session.sessionKey}\``,
+    `- Role: \`${session.role}\``,
+    `- Turn mode: \`${session.turnMode}\``,
+    session.focusPreview ? `- Focus: ${session.focusPreview}` : "",
+    `- Active subsystems: ${session.activeSubsystems.join(", ")}`,
+    `- Backvoice: ${formatExecutiveBackvoiceLine(session.backvoice)}`,
+    session.lastOutcome ? `- Last outcome: \`${session.lastOutcome}\`` : "",
+    session.lastAssistantPreview ? `- Last assistant: ${session.lastAssistantPreview}` : "",
+  ].filter((line) => line.length > 0);
+  return `${lines.join("\n")}\n`;
+}
+
+async function writeExecutiveLatestMarkdown(workspaceDir: string, session: ExecutiveSessionState) {
+  const abs = toAbsPath(workspaceDir, EXECUTIVE_LATEST_MD_REL);
+  await atomicWriteText(abs, formatExecutiveLatestMarkdown(session));
+}
+
+function isHeadvoiceAdvisoryPath(relPath: string) {
+  const normalized = normalizeRelPath(relPath).toLowerCase();
+  return (
+    normalized === "brain/_state/body/headvoice/dreamer_text_latest.txt" ||
+    normalized === "brain/_state/body/headvoice/conversation_clean.md" ||
+    normalized === "brain/_state/body/headvoice/latest.json"
+  );
+}
+
+function markExecutiveBackvoiceAdvisoryRead(sessionKey: string, toolName: string, params: Record<string, unknown>, result: unknown) {
+  const plan = executiveTurnPlanBySession.get(sessionKey);
+  const meAnnaTurn = meAnnaTurnBySession.get(sessionKey);
+  if (!plan || plan.role !== "main" || !plan.backvoice.required) {
+    return;
+  }
+
+  const candidatePaths: string[] = [];
+  const directPath = getPathParamFromToolArgs(params);
+  if (directPath) {
+    candidatePaths.push(directPath);
+  }
+
+  const details = result && typeof result === "object" ? ((result as any).details ?? {}) : {};
+  if (typeof details?.path === "string" && details.path.trim()) {
+    candidatePaths.push(details.path.trim());
+  }
+  if (toolName === "memory_search") {
+    const rows = Array.isArray(details?.results) ? details.results : [];
+    for (const row of rows) {
+      if (row && typeof row.path === "string") {
+        candidatePaths.push(row.path);
+      }
+    }
+  }
+
+  const matches = candidatePaths.map(normalizeRelPath).filter((path) => isHeadvoiceAdvisoryPath(path));
+  if (matches.length === 0) {
+    return;
+  }
+
+  plan.backvoice.status = plan.backvoice.decision ? "satisfied" : "consulted";
+  plan.backvoice.source = "advisory_read";
+  plan.backvoice.consultedAt = plan.backvoice.consultedAt ?? nowIso();
+  plan.backvoice.lastFocusHash = plan.focusHash || plan.backvoice.lastFocusHash;
+  plan.backvoice.evidence = compactExecutiveTail([...(plan.backvoice.evidence ?? []), ...matches], 4, 96);
+
+  if (meAnnaTurn) {
+    const dispatches = Array.isArray(meAnnaTurn.dispatches) ? [...meAnnaTurn.dispatches] : [];
+    const existingIndex = dispatches.findIndex((item) => item?.kind === "backvoice");
+    const mergedDispatch: ExecutiveDispatchSummary = {
+      kind: "backvoice",
+      status: "pass",
+      source: "advisory_read",
+      preview: plan.backvoice.decision
+        ? `manual backvoice advisory satisfied (${plan.backvoice.decision})`
+        : "manual backvoice advisory consulted",
+      detailLines: compactExecutiveTail(matches, 3, 120),
+      evidencePaths: matches,
+    };
+    if (existingIndex >= 0) {
+      dispatches[existingIndex] = mergedDispatch;
+    } else {
+      dispatches.push(mergedDispatch);
+    }
+    meAnnaTurn.dispatches = dispatches;
+    if (meAnnaTurn.plan) {
+      meAnnaTurn.plan.verificationState = meAnnaTurn.plan.verificationState || "pending";
+    }
+  }
+}
+
+function recordBlockedToolEvent(sessionKey: string, toolName: string, reason: string) {
+  if (!sessionKey || !toolName || !reason) {
+    return;
+  }
+  const list = blockedToolEventsBySession.get(sessionKey) ?? [];
+  list.push({
+    toolName,
+    reason,
+    at: nowIso(),
+  });
+  blockedToolEventsBySession.set(sessionKey, list.slice(-50));
+}
+
+function isBackvoiceConsultExecCommand(command: string) {
+  return /headvoice_direct_(query|router)\.py/i.test(command.replaceAll("\\", "/"));
+}
+
+function looksLikeMutatingExecCommand(command: string) {
+  const normalized = command.replaceAll("\\", "/").toLowerCase();
+  if (!normalized.trim() || isBackvoiceConsultExecCommand(normalized)) {
+    return false;
+  }
+  if (/\bgit\s+(add|commit|merge|rebase|cherry-pick|apply|am|reset|restore|checkout|switch|pull|push)\b/i.test(normalized)) {
+    return true;
+  }
+  if (/\b(set-content|add-content|out-file|new-item|copy-item|move-item|remove-item|rename-item)\b/i.test(normalized)) {
+    return true;
+  }
+  if (/\s>{1,2}\s*\S/.test(normalized)) {
+    return true;
+  }
+  return false;
+}
+
+function isMutatingToolCall(toolName: string, params: Record<string, unknown>) {
+  if (
+    toolName === "write" ||
+    toolName === "edit" ||
+    toolName === "apply_patch" ||
+    toolName === "gateway" ||
+    toolName === "cron" ||
+    toolName === "git" ||
+    toolName === "nodes" ||
+    toolName === "sessions_send" ||
+    toolName === "sessions_spawn"
+  ) {
+    return true;
+  }
+  if (toolName === "exec") {
+    const command = typeof (params as any).command === "string" ? String((params as any).command) : "";
+    return looksLikeMutatingExecCommand(command);
+  }
+  return false;
+}
+
+function shouldBlockForAuthorityClass(toolName: string, params: Record<string, unknown>, turn: MeAnnaTurnStartResult | undefined) {
+  const authorityClass = turn?.plan?.authorityClass || turn?.authorityClass || "";
+  if (!authorityClass || !isMutatingToolCall(toolName, params)) {
+    return false;
+  }
+  return (
+    authorityClass === "safe_read" ||
+    authorityClass === "safe_prepare" ||
+    authorityClass === "explicit_authority_required"
+  );
+}
+
+function buildAuthorityClassBlockReason(turn: MeAnnaTurnStartResult | undefined) {
+  const authorityClass = turn?.plan?.authorityClass || turn?.authorityClass || "safe_prepare";
+  const nextAction = turn?.plan?.nextAction || turn?.nextAction || "";
+  if (authorityClass === "safe_read") {
+    return `ME-ANNA control plane classified this turn as safe_read. Stay read-only and answer from gathered evidence.${nextAction ? ` Next action: ${nextAction}` : ""}`;
+  }
+  if (authorityClass === "explicit_authority_required") {
+    return `ME-ANNA control plane classified this turn as explicit_authority_required. Do not mutate files or runtime state until the operator explicitly authorizes the destructive or externally consequential action.${nextAction ? ` Next action: ${nextAction}` : ""}`;
+  }
+  return `ME-ANNA control plane classified this turn as ${authorityClass}. Gather evidence and bound the plan before mutating files or runtime state.${nextAction ? ` Next action: ${nextAction}` : ""}`;
+}
+
+function shouldBlockForPendingBackvoiceGate(toolName: string, params: Record<string, unknown>, plan: ExecutiveTurnPlan | undefined) {
+  if (!plan || plan.role !== "main" || !plan.backvoice.required || isBackvoiceGateOpen(plan.backvoice.status)) {
+    return false;
+  }
+  return isMutatingToolCall(toolName, params);
+}
+
+function buildBackvoiceGateBlockReason() {
+  return "Backvoice pretask gate is still pending for this turn. Before mutating files or runtime state, run `brain/tools/headvoice_direct_query.py`, then read `brain/_state/body/headvoice/dreamer_text_latest.txt` and `brain/_state/body/headvoice/conversation_clean.md`. Keep the next action bounded; if urgency forces a bypass, state the bypass reason explicitly first.";
 }
 
 function runLogDateStamp() {
@@ -10831,6 +11871,8 @@ export default function register(api: any) {
       const sessionKey = normalizeSessionKey(ctx?.sessionKey);
       const sessionPolicies = activePolicyBySession.get(sessionKey) ?? {};
       const prompt = lastPromptBySession.get(sessionKey) ?? "";
+      const executivePlan = executiveTurnPlanBySession.get(sessionKey);
+      const meAnnaTurn = meAnnaTurnBySession.get(sessionKey);
       const pendingApprovalAt = pendingGatewayLifecycleApprovalBySession.get(sessionKey);
       const hasFreshApproval =
         typeof pendingApprovalAt === "number" && Date.now() - pendingApprovalAt <= GATEWAY_LIFECYCLE_APPROVAL_TTL_MS;
@@ -10860,9 +11902,11 @@ export default function register(api: any) {
               captureSource: "before_tool_call",
             });
             void persistSignatureEventImmediate(hookWorkspaceDir, learnedEvent, rawCfg, api.logger);
+            const blockReason = `Policy (${learned.signature}) blocked this command: ${learned.fixHint}`;
+            recordBlockedToolEvent(sessionKey, "exec", blockReason);
             return {
               block: true,
-              blockReason: `Policy (${learned.signature}) blocked this command: ${learned.fixHint}`,
+              blockReason,
             };
           }
         }
@@ -10882,10 +11926,12 @@ export default function register(api: any) {
             });
             void persistSignatureEventImmediate(hookWorkspaceDir, learnedEvent, rawCfg, api.logger);
           }
+          const blockReason =
+            "This exec command uses Bash heredoc syntax (python - <<'PY') which PowerShell does not support. Use python -c \"...\" or write a temporary .py file and execute it.";
+          recordBlockedToolEvent(sessionKey, "exec", blockReason);
           return {
             block: true,
-            blockReason:
-              "This exec command uses Bash heredoc syntax (python - <<'PY') which PowerShell does not support. Use python -c \"...\" or write a temporary .py file and execute it.",
+            blockReason,
           };
         }
 
@@ -10904,10 +11950,12 @@ export default function register(api: any) {
             });
             void persistSignatureEventImmediate(hookWorkspaceDir, learnedEvent, rawCfg, api.logger);
           }
+          const blockReason =
+            "ffmpeg is not available on PATH for this host. Verify with Get-Command ffmpeg first, then install ffmpeg or choose a non-ffmpeg fallback.";
+          recordBlockedToolEvent(sessionKey, "exec", blockReason);
           return {
             block: true,
-            blockReason:
-              "ffmpeg is not available on PATH for this host. Verify with Get-Command ffmpeg first, then install ffmpeg or choose a non-ffmpeg fallback.",
+            blockReason,
           };
         }
 
@@ -10930,10 +11978,12 @@ export default function register(api: any) {
               });
               void persistSignatureEventImmediate(hookWorkspaceDir, learnedEvent, rawCfg, api.logger);
             }
+            const blockReason =
+              "This command may restart/stop the OpenClaw gateway and interrupt the current task. Ask the user explicitly for restart timing first, then proceed after confirmation.";
+            recordBlockedToolEvent(sessionKey, "exec", blockReason);
             return {
               block: true,
-              blockReason:
-                "This command may restart/stop the OpenClaw gateway and interrupt the current task. Ask the user explicitly for restart timing first, then proceed after confirmation.",
+              blockReason,
             };
           }
           pendingGatewayLifecycleApprovalBySession.delete(sessionKey);
@@ -10958,10 +12008,12 @@ export default function register(api: any) {
               });
               void persistSignatureEventImmediate(hookWorkspaceDir, learnedEvent, rawCfg, api.logger);
             }
+            const blockReason =
+              "This gateway action may restart/stop service and interrupt the current task. Ask the user explicitly for restart timing first, then proceed after confirmation.";
+            recordBlockedToolEvent(sessionKey, "gateway", blockReason);
             return {
               block: true,
-              blockReason:
-                "This gateway action may restart/stop service and interrupt the current task. Ask the user explicitly for restart timing first, then proceed after confirmation.",
+              blockReason,
             };
           }
           pendingGatewayLifecycleApprovalBySession.delete(sessionKey);
@@ -10971,9 +12023,12 @@ export default function register(api: any) {
       if (toolName === "write" || toolName === "edit") {
         const p = normalizeRelPath(getPathParamFromToolArgs(params)).toLowerCase();
         if (/(^|\/)brain\/(nodes|_state|archive)\//.test(p)) {
+          const blockReason =
+            "Do not write to brain/nodes (durable writes are plugin-managed). Write to brain/scratch and set promote_hint:true if you want promotion.";
+          recordBlockedToolEvent(sessionKey, toolName, blockReason);
           return {
             block: true,
-            blockReason: "Do not write to brain/nodes (durable writes are plugin-managed). Write to brain/scratch and set promote_hint:true if you want promotion.",
+            blockReason,
           };
         }
       }
@@ -10982,11 +12037,32 @@ export default function register(api: any) {
         const raw = typeof (params as any).input === "string" ? String((params as any).input) : "";
         const input = raw.replaceAll("\\", "/").toLowerCase();
         if (/(^|\s|\/)brain\/(nodes|_state|archive)\//.test(input)) {
+          const blockReason =
+            "Do not patch brain/nodes (durable writes are plugin-managed). Write to brain/scratch and set promote_hint:true if you want promotion.";
+          recordBlockedToolEvent(sessionKey, "apply_patch", blockReason);
           return {
             block: true,
-            blockReason: "Do not patch brain/nodes (durable writes are plugin-managed). Write to brain/scratch and set promote_hint:true if you want promotion.",
+            blockReason,
           };
         }
+      }
+
+      if (shouldBlockForAuthorityClass(toolName, params, meAnnaTurn)) {
+        const blockReason = buildAuthorityClassBlockReason(meAnnaTurn);
+        recordBlockedToolEvent(sessionKey, toolName, blockReason);
+        return {
+          block: true,
+          blockReason,
+        };
+      }
+
+      if (shouldBlockForPendingBackvoiceGate(toolName, params, executivePlan)) {
+        const blockReason = buildBackvoiceGateBlockReason();
+        recordBlockedToolEvent(sessionKey, toolName, blockReason);
+        return {
+          block: true,
+          blockReason,
+        };
       }
 
       queueToolIntent(sessionKey, toolName, params);
@@ -11070,6 +12146,8 @@ export default function register(api: any) {
           recordScratchAccess(sessionKey, p);
         }
       }
+
+      markExecutiveBackvoiceAdvisoryRead(sessionKey, toolName, params, result);
 
       if (errorLearningEnabled) {
         const failureEvent = inferFailureSignatureEvent(toolName, params, result);
@@ -11276,6 +12354,9 @@ export default function register(api: any) {
         policyThresholdsBySession.delete(sessionKeyForReset);
         policyTuneContextBySession.delete(sessionKeyForReset);
         continuityCanonicalBySession.delete(sessionKeyForReset);
+        executiveTurnPlanBySession.delete(sessionKeyForReset);
+        meAnnaTurnBySession.delete(sessionKeyForReset);
+        blockedToolEventsBySession.delete(sessionKeyForReset);
         return;
       }
 
@@ -11291,6 +12372,9 @@ export default function register(api: any) {
         policyThresholdsBySession.delete(sessionKey);
         policyTuneContextBySession.delete(sessionKey);
         continuityCanonicalBySession.delete(sessionKey);
+        executiveTurnPlanBySession.delete(sessionKey);
+        meAnnaTurnBySession.delete(sessionKey);
+        blockedToolEventsBySession.delete(sessionKey);
         return;
       }
 
@@ -11313,6 +12397,8 @@ export default function register(api: any) {
       activePolicyBySession.delete(sessionKey);
       policyThresholdsBySession.delete(sessionKey);
       policyTuneContextBySession.delete(sessionKey);
+      meAnnaTurnBySession.delete(sessionKey);
+      blockedToolEventsBySession.delete(sessionKey);
 
       const minScore = clampNumber(rawCfg.minScore, 0, 1, DEFAULT_MIN_SCORE);
       const maxResults = clampInt(rawCfg.maxResults, 1, 30, DEFAULT_MAX_RESULTS);
@@ -11328,6 +12414,100 @@ export default function register(api: any) {
       );
 
       const workspaceDir = resolveWorkspaceDir(api, ctx);
+      let executiveContext = "";
+      let executivePlan: ExecutiveTurnPlan | null = null;
+      let meAnnaContext = "";
+      let meAnnaTurn: MeAnnaTurnStartResult | null = null;
+      let meAnnaSummary: RunLogDraft["meAnna"] | undefined = undefined;
+      try {
+        const executiveState = await loadExecutiveState(workspaceDir);
+        const previousExecutiveSession = executiveState.sessions[sessionKey];
+        executivePlan = buildExecutiveTurnPlan({
+          query,
+          sessionKey,
+          agentId: ctx?.agentId,
+          bodySession,
+          previousSession: previousExecutiveSession,
+        });
+        executiveTurnPlanBySession.set(sessionKey, executivePlan);
+        executiveContext = formatExecutiveContext(executivePlan);
+      } catch (err) {
+        executiveTurnPlanBySession.delete(sessionKey);
+        api.logger?.debug?.(`[brain-autorecall] executive context load failed: ${String(err)}`);
+      }
+      try {
+        const meAnnaResultRaw = await runMeAnnaCtlCommand(workspaceDir, "turn-start", {
+          sessionKey,
+          agentId: ctx?.agentId ?? "main",
+          prompt: query,
+        });
+        const meAnnaResult =
+          meAnnaResultRaw && typeof meAnnaResultRaw.status === "string"
+            ? (meAnnaResultRaw as unknown as MeAnnaTurnStartResult)
+            : null;
+        if (meAnnaResult?.status && meAnnaResult.status.toUpperCase() !== "FAIL" && meAnnaResult.turnId) {
+          meAnnaTurn = meAnnaResult;
+          meAnnaTurnBySession.set(sessionKey, meAnnaResult);
+          meAnnaContext = typeof meAnnaResult.context === "string" ? meAnnaResult.context.trim() : "";
+          const meAnnaDispatches = Array.isArray(meAnnaResult.dispatches) ? meAnnaResult.dispatches : [];
+          const meAnnaCommitments = Array.isArray(meAnnaResult.commitments) ? meAnnaResult.commitments : [];
+          meAnnaSummary = {
+            authorityClass: meAnnaResult.plan?.authorityClass || meAnnaResult.authorityClass || "",
+            verificationState: meAnnaResult.plan?.verificationState || meAnnaResult.verificationState || "",
+            nextAction: meAnnaResult.plan?.nextAction || meAnnaResult.nextAction || undefined,
+            dispatches: meAnnaDispatches,
+            commitmentsPreview: meAnnaCommitments
+              .map((item) => {
+                const title = typeof item?.title === "string" ? item.title.trim() : "";
+                const nextAction = typeof item?.nextAction === "string" ? item.nextAction.trim() : "";
+                return title ? `${title}${nextAction ? ` -> ${nextAction}` : ""}` : "";
+              })
+              .filter(Boolean)
+              .slice(0, 4),
+            recoverySummary: typeof meAnnaResult.recovery?.summary === "string" ? meAnnaResult.recovery.summary : undefined,
+            provider: meAnnaResult.provider,
+            winner: meAnnaResult.winner,
+            promotionState: meAnnaResult.promotionState,
+            shadow: meAnnaResult.shadow,
+          };
+
+          const backvoiceDispatch = meAnnaDispatches.find((item) => item?.kind === "backvoice");
+          if (
+            executivePlan &&
+            executivePlan.role === "main" &&
+            backvoiceDispatch &&
+            backvoiceDispatch.status === "pass" &&
+            Array.isArray(backvoiceDispatch.evidencePaths) &&
+            backvoiceDispatch.evidencePaths.length > 0
+          ) {
+            const decision = extractBackvoiceDecision(
+              [backvoiceDispatch.preview, ...(Array.isArray(backvoiceDispatch.detailLines) ? backvoiceDispatch.detailLines : [])]
+                .filter(Boolean)
+                .join("\n"),
+            );
+            executivePlan.backvoice.status = decision ? "satisfied" : "consulted";
+            executivePlan.backvoice.source = backvoiceDispatch.source || "me_anna_ctl.turn-start";
+            executivePlan.backvoice.consultedAt = executivePlan.backvoice.consultedAt ?? nowIso();
+            executivePlan.backvoice.decision = decision || executivePlan.backvoice.decision;
+            executivePlan.backvoice.lastFocusHash = executivePlan.focusHash || executivePlan.backvoice.lastFocusHash;
+            executivePlan.backvoice.evidence = compactExecutiveTail(
+              [...(executivePlan.backvoice.evidence ?? []), ...backvoiceDispatch.evidencePaths],
+              4,
+              96,
+            );
+          }
+        } else {
+          meAnnaTurnBySession.delete(sessionKey);
+          blockedToolEventsBySession.delete(sessionKey);
+          if (meAnnaResultRaw?.reason) {
+            api.logger?.debug?.(`[brain-autorecall] me_anna turn-start unavailable: ${String(meAnnaResultRaw.reason)}`);
+          }
+        }
+      } catch (err) {
+        meAnnaTurnBySession.delete(sessionKey);
+        blockedToolEventsBySession.delete(sessionKey);
+        api.logger?.debug?.(`[brain-autorecall] me_anna turn-start failed: ${String(err)}`);
+      }
       const baselineThresholds = resolveSignatureThresholds(rawCfg);
       const autoTuneEnabled =
         typeof rawCfg.autoTuneEnabled === "boolean" ? rawCfg.autoTuneEnabled : DEFAULT_AUTOTUNE_ENABLED;
@@ -12056,7 +13236,7 @@ export default function register(api: any) {
         }
       }
 
-      const prependContext = [recall, continuityContext, startupContinuityContext, policyContext]
+      const prependContext = [executiveContext, meAnnaContext, recall, continuityContext, startupContinuityContext, policyContext]
         .filter((s) => typeof s === "string" && s.trim().length > 0)
         .join("\n\n");
       if (!prependContext) {
@@ -12152,6 +13332,18 @@ export default function register(api: any) {
             startupSessionFile: startupContinuitySessionFile || undefined,
             startupBootAt: gatewayBootAtIso,
           },
+          executive: executivePlan
+            ? {
+                role: executivePlan.role,
+                turnMode: executivePlan.turnMode,
+                focusPreview: executivePlan.focusPreview,
+                activeSubsystems: executivePlan.activeSubsystems,
+                backvoiceStatus: executivePlan.backvoice.status,
+                backvoiceRequired: executivePlan.backvoice.required,
+                backvoiceDecision: executivePlan.backvoice.decision,
+              }
+            : undefined,
+          meAnna: meAnnaSummary,
         });
       } else {
         runLogDraftBySession.delete(sessionKey);
@@ -12249,7 +13441,10 @@ export default function register(api: any) {
 
   api.on(
     "agent_end",
-    async (event: { messages: unknown[]; success: boolean }, ctx: { sessionKey?: string; workspaceDir?: string }) => {
+    async (
+      event: { messages: unknown[]; success: boolean },
+      ctx: { sessionKey?: string; workspaceDir?: string; agentId?: string },
+    ) => {
       const workspaceDir = resolveWorkspaceDir(api, ctx);
       const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
       const promoteAfterHits = clampInt(rawCfg.promoteAfterHits, 1, 50, DEFAULT_PROMOTE_AFTER_HITS);
@@ -12285,7 +13480,12 @@ export default function register(api: any) {
         persistedFailureEventsFromQueue,
       );
       const persistedFailureCoverageGap = Math.max(0, toolResultCaptureStats.persistedFailures - persistedFailureEventsCaptured);
+      const toolIntents = pendingToolIntentsBySession.get(sessionKey) ?? [];
       pendingToolIntentsBySession.delete(sessionKey);
+      const executivePlan = executiveTurnPlanBySession.get(sessionKey);
+      const meAnnaTurn = meAnnaTurnBySession.get(sessionKey);
+      const blockedToolEvents = blockedToolEventsBySession.get(sessionKey) ?? [];
+      blockedToolEventsBySession.delete(sessionKey);
       processedToolResultCallIdsBySession.delete(sessionKey);
       processedToolResultFingerprintsBySession.delete(sessionKey);
       activePolicyBySession.delete(sessionKey);
@@ -12295,8 +13495,70 @@ export default function register(api: any) {
 
       const prompt = lastPromptBySession.get(sessionKey) ?? "";
       lastPromptBySession.delete(sessionKey);
+      const latestAssistantText = extractLatestMessageText(Array.isArray(event?.messages) ? event.messages : [], ["assistant"]);
 
       const draft = runLogEnabled ? runLogDraftBySession.get(sessionKey) : undefined;
+      let meAnnaSummary = draft?.meAnna;
+      let meAnnaTurnEnd: MeAnnaTurnEndResult | null = null;
+      if (meAnnaTurn?.turnId) {
+        try {
+          const meAnnaEndRaw = await runMeAnnaCtlCommand(workspaceDir, "turn-end", {
+            turnId: meAnnaTurn.turnId,
+            sessionKey: meAnnaTurn.sessionKey || sessionKey,
+            success: Boolean(event?.success),
+            prompt,
+            assistantText: latestAssistantText,
+            toolNames: toolIntents.map((intent) => intent.toolName).filter(Boolean),
+            dispatches: Array.isArray(meAnnaTurn.dispatches) ? meAnnaTurn.dispatches : [],
+            blockedEvents: blockedToolEvents,
+          });
+          const meAnnaEnd =
+            meAnnaEndRaw && typeof meAnnaEndRaw.status === "string"
+              ? (meAnnaEndRaw as unknown as MeAnnaTurnEndResult)
+              : null;
+          if (meAnnaEnd?.status && meAnnaEnd.status.toUpperCase() !== "FAIL") {
+            meAnnaTurnEnd = meAnnaEnd;
+            const endCommitments = Array.isArray(meAnnaEnd.commitments) ? meAnnaEnd.commitments : [];
+            const startDispatches = Array.isArray(meAnnaTurn.dispatches) ? meAnnaTurn.dispatches : [];
+            meAnnaSummary = {
+              authorityClass:
+                meAnnaEnd.authorityClass ||
+                meAnnaTurn.plan?.authorityClass ||
+                meAnnaTurn.authorityClass ||
+                "",
+              verificationState:
+                meAnnaEnd.verificationState ||
+                meAnnaEnd.verification?.status ||
+                meAnnaTurn.plan?.verificationState ||
+                meAnnaTurn.verificationState ||
+                "",
+              nextAction: meAnnaEnd.nextAction || meAnnaTurn.plan?.nextAction || meAnnaTurn.nextAction || undefined,
+              dispatches: startDispatches,
+              commitmentsPreview: endCommitments
+                .map((item) => {
+                  const title = typeof item?.title === "string" ? item.title.trim() : "";
+                  const nextAction = typeof item?.nextAction === "string" ? item.nextAction.trim() : "";
+                  return title ? `${title}${nextAction ? ` -> ${nextAction}` : ""}` : "";
+                })
+                .filter(Boolean)
+                .slice(0, 4),
+              recoverySummary: typeof meAnnaEnd.recovery?.summary === "string" ? meAnnaEnd.recovery.summary : undefined,
+              provider: meAnnaEnd.provider || meAnnaTurn.provider,
+              winner: meAnnaEnd.winner || meAnnaTurn.winner,
+              promotionState: meAnnaEnd.promotionState || meAnnaTurn.promotionState,
+              shadow: typeof meAnnaEnd.shadow === "boolean" ? meAnnaEnd.shadow : meAnnaTurn.shadow,
+              blockedEvents: Array.isArray(meAnnaEnd.blockedEvents) ? meAnnaEnd.blockedEvents.length : blockedToolEvents.length,
+            };
+            if (draft) {
+              draft.meAnna = meAnnaSummary;
+            }
+          } else if (meAnnaEndRaw?.reason) {
+            api.logger?.debug?.(`[brain-autorecall] me_anna turn-end unavailable: ${String(meAnnaEndRaw.reason)}`);
+          }
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] me_anna turn-end failed: ${String(err)}`);
+        }
+      }
 
       const wroteScratchSet = new Set<string>(wroteScratch ? Array.from(wroteScratch) : []);
       const dirtyForIndex = new Set<string>(Array.from(wroteScratchSet));
@@ -12377,6 +13639,7 @@ export default function register(api: any) {
         episodeIdsCount: 0,
         transitionIdsCount: 0,
       };
+      let executiveSummary = draft?.executive;
 
       if (errorLearningEnabled) {
         try {
@@ -12439,6 +13702,7 @@ export default function register(api: any) {
         signatureEvents.length === 0 &&
         policyTransitions.length === 0 &&
         !hasToolResultCaptureStats &&
+        !meAnnaTurn &&
         !ingestionEnabled &&
         (!hebbianEnabled || pathAccesses.length === 0) &&
         (!structuralEnabled || pathAccesses.length === 0) &&
@@ -12449,6 +13713,9 @@ export default function register(api: any) {
         policyThresholdsBySession.delete(sessionKey);
         policyTuneContextBySession.delete(sessionKey);
         continuityCanonicalBySession.delete(sessionKey);
+        executiveTurnPlanBySession.delete(sessionKey);
+        meAnnaTurnBySession.delete(sessionKey);
+        blockedToolEventsBySession.delete(sessionKey);
         return;
       }
 
@@ -12872,6 +14139,117 @@ export default function register(api: any) {
         }
       }
 
+      if (executivePlan) {
+        try {
+          const executiveNow = nowIso();
+          const currentMessages = Array.isArray(event?.messages) ? event.messages : [];
+          const latestUserText = extractLatestMessageText(currentMessages, ["user", "human"]);
+          const latestAssistantText = extractLatestMessageText(currentMessages, ["assistant"]);
+          const operatorIntentPreview =
+            normalizeExecutivePreview(latestUserText || prompt || executivePlan.operatorIntentPreview || "", 180) ||
+            undefined;
+          const focusPreview = operatorIntentPreview || normalizeExecutivePreview(executivePlan.focusPreview || "", 180) || undefined;
+          const focusHash = focusPreview ? hashPromptForLog(focusPreview) : executivePlan.focusHash;
+          const toolNames = compactExecutiveTail(
+            toolIntents.map((intent) => intent.toolName),
+            8,
+            48,
+          );
+          const assistantPreview = normalizeExecutivePreview(latestAssistantText || "", 180) || undefined;
+          const decision =
+            extractBackvoiceDecision([prompt, latestAssistantText, latestUserText].filter(Boolean).join("\n")) ||
+            executivePlan.backvoice.decision;
+          const backvoice: ExecutiveBackvoiceState = {
+            ...executivePlan.backvoice,
+            required: executivePlan.backvoice.required,
+            reason: executivePlan.backvoice.reason,
+            consultedAt: isBackvoiceGateOpen(executivePlan.backvoice.status)
+              ? executivePlan.backvoice.consultedAt || executiveNow
+              : executivePlan.backvoice.consultedAt,
+            decision,
+            lastFocusHash: focusHash || executivePlan.backvoice.lastFocusHash,
+            evidence: compactExecutiveTail(executivePlan.backvoice.evidence ?? [], 4, 96),
+          };
+          if (!backvoice.required) {
+            backvoice.status = "not_required";
+          } else if (decision) {
+            backvoice.status = "satisfied";
+          } else if (!isBackvoiceGateOpen(backvoice.status)) {
+            backvoice.status = "pending";
+          }
+
+          const carryForward = compactExecutiveTail(
+            [
+              ...(executivePlan.carryForward ?? []),
+              ...(event?.success ? [] : [assistantPreview || operatorIntentPreview || focusPreview || ""]),
+              backvoice.required && !isBackvoiceGateOpen(backvoice.status) && focusPreview
+                ? `Backvoice consult still pending: ${focusPreview}`
+                : "",
+            ],
+            DEFAULT_EXECUTIVE_CARRY_FORWARD_MAX,
+            180,
+          );
+
+          const baseSession = defaultExecutiveSessionState(sessionKey);
+          const executiveSession: ExecutiveSessionState = {
+            ...baseSession,
+            sessionKey,
+            agentId: executivePlan.agentId ?? ctx?.agentId,
+            role: executivePlan.role,
+            turnMode: executivePlan.turnMode,
+            updatedAt: executiveNow,
+            lastSeenAt: executiveNow,
+            operatorIntentPreview,
+            focusPreview,
+            focusHash: focusHash || undefined,
+            activeSubsystems: executivePlan.activeSubsystems,
+            lastAssistantPreview: assistantPreview,
+            lastPromptHash: draft?.promptHash ?? hashPromptForLog(prompt),
+            lastOutcome: event?.success ? "success" : "failure",
+            lastToolNames: toolNames,
+            carryForward,
+            backvoice,
+            runCount: 0,
+          };
+
+          await withBrainStateLock(workspaceDir, async () => {
+            const executiveState = await loadExecutiveState(workspaceDir);
+            const previousSession = executiveState.sessions[sessionKey] ?? baseSession;
+            const nextSession: ExecutiveSessionState = {
+              ...previousSession,
+              ...executiveSession,
+              runCount: Math.max(0, previousSession.runCount ?? 0) + 1,
+              backvoice: executiveSession.backvoice,
+            };
+            executiveState.sessions[sessionKey] = nextSession;
+            executiveState.updatedAt = executiveNow;
+            executiveState.latestSessionKey = sessionKey;
+            executiveState.latestFocusPreview = nextSession.focusPreview;
+
+            const ordered = Object.values(executiveState.sessions).sort((a, b) => {
+              return Date.parse(b.lastSeenAt || "") - Date.parse(a.lastSeenAt || "");
+            });
+            for (const stale of ordered.slice(DEFAULT_EXECUTIVE_SESSION_MAX)) {
+              delete executiveState.sessions[stale.sessionKey];
+            }
+
+            await writeExecutiveState(workspaceDir, executiveState);
+            await writeExecutiveLatestMarkdown(workspaceDir, nextSession);
+            executiveSummary = {
+              role: nextSession.role,
+              turnMode: nextSession.turnMode,
+              focusPreview: nextSession.focusPreview ?? "",
+              activeSubsystems: nextSession.activeSubsystems,
+              backvoiceStatus: nextSession.backvoice.status,
+              backvoiceRequired: nextSession.backvoice.required,
+              backvoiceDecision: nextSession.backvoice.decision,
+            };
+          });
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] executive state update failed: ${String(err)}`);
+        }
+      }
+
       // Make index updates cheap: only the next run applies these deltas.
       for (const p of dirtyForIndex) {
         const rel = coerceBrainRelPath(p);
@@ -12896,6 +14274,8 @@ export default function register(api: any) {
           config: draft?.config,
           index: draft?.index,
           recall: draft?.recall,
+          executive: executiveSummary,
+          meAnna: meAnnaSummary,
           actions: {
             explicitRemember,
             accessedScratchCount: accessedList.length,
@@ -13158,6 +14538,9 @@ export default function register(api: any) {
       policyThresholdsBySession.delete(sessionKey);
       policyTuneContextBySession.delete(sessionKey);
       continuityCanonicalBySession.delete(sessionKey);
+      executiveTurnPlanBySession.delete(sessionKey);
+      meAnnaTurnBySession.delete(sessionKey);
+      blockedToolEventsBySession.delete(sessionKey);
     },
     { priority: 50 },
   );

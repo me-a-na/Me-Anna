@@ -1,0 +1,2 @@
+vendor/openclaw-src/node_modules/**/ggml-cuda.dll filter=lfs diff=lfs merge=lfs -text
+vendor/openclaw-src/node_modules/**/*.node filter=lfs diff=lfs merge=lfs -text

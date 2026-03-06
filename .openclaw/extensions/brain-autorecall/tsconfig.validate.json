@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "pretty": false,
+    "skipLibCheck": true,
+    "module": "esnext",
+    "target": "es2022",
+    "moduleResolution": "bundler",
+    "lib": ["es2022"],
+    "types": ["node"],
+    "baseUrl": "../../../vendor/openclaw-src",
+    "typeRoots": ["../../../vendor/openclaw-src/node_modules/@types"],
+    "paths": {
+      "tree-sitter": ["node_modules/tree-sitter"],
+      "tree-sitter-typescript": ["node_modules/tree-sitter-typescript"],
+      "tree-sitter-javascript": ["node_modules/tree-sitter-javascript"],
+      "tree-sitter-python": ["node_modules/tree-sitter-python"]
+    }
+  },
+  "files": ["index.ts"]
+}

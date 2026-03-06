@@ -1,0 +1,3 @@
+@echo off
+cd /d "C:\OpenClaw Brain FastLane\workspace"
+"C:\Python313\python.exe" "C:\OpenClaw Brain FastLane\workspace\brain\tools\headvoice_direct_router.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --main-profile "fastlane" --backvoice-profile "fastlane-backvoice" --policy-path "C:\OpenClaw Brain FastLane\workspace\brain\config\headvoice_backvoice_policy.json" --session-id "dreamer-headvoice" --idle-minutes 60 --cooldown-minutes 60 --default-roundtrip-budget 2 --source "task-scheduler-headvoice" >> "C:\OpenClaw Brain FastLane\workspace\brain\_state\body\headvoice\script-router-task.log" 2>&1

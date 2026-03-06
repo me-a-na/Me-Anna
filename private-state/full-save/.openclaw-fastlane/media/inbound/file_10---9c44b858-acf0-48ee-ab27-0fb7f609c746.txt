@@ -1,0 +1,333 @@
+Yep — the ZIP you uploaded is enough to answer the “what ate my Codex/Auth quota while I slept?” question, and it also explains the “why does the dreamer cron chat look like it keeps resetting?” thing.
+
+1) What was eating your API calls from ~03:00 → ~07:50 (Bucharest)
+
+In your pack, there are 50 cron runs in that window. They’re not visible in your main:main transcript because they run as separate sessions (each run has its own sessionId / sessionKey).
+
+Here’s the breakdown (Bucharest time window corresponds to 2026-03-04 03:00 → 07:50):
+
+Token burn by cron job (from your session JSONLs)
+
+cognitive-d1-passive-stream-tick
+
+15 runs (every ~5 min)
+
+~1,698,660 tokens total
+
+~$1.40 cost total
+
+Avg per run: ~113k tokens
+
+headvoice-dreamer-distinct-context-controller
+
+24 runs (every ~5 min)
+
+~970,756 tokens total
+
+~$1.03 cost total
+
+Avg per run: ~40k tokens
+
+context-drift-autolite-monitor
+
+7 runs (every ~20 min)
+
+~209,619 tokens total
+
+~$0.23 cost total
+
+full-brain-snapshot-full
+
+4 runs (every ~30 min)
+
+~218,717 tokens total
+
+~$0.19 cost total
+
+Note: the last one hit weekly limit and produced 0 tokens (error).
+
+Total during that window (just these crons): ~3,098,191 tokens (~$2.85).
+
+That’s the “something ran while I slept” culprit: the 5‑minute loops (D1 passive thought stream + Dreamer controller) are the main quota eaters.
+
+2) The exact “limit hit” timeline you described, matched to your logs
+
+These are hard timestamps from the session logs:
+
+Before you slept (the “why did I hit the 5-hour limit?” part)
+
+In one interactive session (sessionId 6079a0fc...), you hit:
+
+2026-03-04 02:54:37 (Bucharest): context_length_exceeded (Codex error)
+
+2026-03-04 03:02:37 / 03:02:52 (Bucharest): “Try again in ~148 min” (Plus limit)
+
+That same session also contained massive tool outputs (see next section), which blew the context and made each subsequent model call insanely expensive.
+
+While you slept (the “it came back at ~05:50 then died again” part)
+
+Your cron activity in the pack starts at:
+
+05:49:53 drift monitor tick
+
+05:53:58 dreamer controller tick
+
+06:00:00 cognitive D1 tick
+
+continues until 07:46–07:49, where you hit the weekly lock:
+
+Two runs show the weekly limit explicitly as assistant errorMessage:
+
+07:46:47 (full-brain-snapshot-full): “Try again in ~9014 min”
+
+07:49:10 (dreamer controller): “Try again in ~9011 min”
+
+So your “it reset after 148 min, then something ate everything and weekly died” diagnosis is right — the “something” is:
+the 5-minute D1 passive loop + the 5-minute dreamer controller loop coming online and repeatedly calling the model.
+
+3) Did the “mini tool-output window” flood context even if you didn’t paste it into chat?
+
+Yes.
+
+In that same session (6079a0fc...), your tool results include huge blobs:
+
+sessions_list tool result: ~119,558 characters
+
+cron tool results: ~136,801 characters (and other large ones)
+
+After those landed, the model calls in that session show cacheRead ~254k tokens on multiple assistant messages.
+
+That means: even if the UI shows tool output in a “small scroll subwindow”, the runtime is still storing that output as part of the conversation state → the model then has to read it (or the cache system reads it) → quota explodes → context pressure spikes → you get resets / compaction / “blank new window” behavior.
+
+So your intuition was correct: big tool outputs are absolutely able to eat quota and trigger drift/compaction, even if you never “sent” them as a user message.
+
+4) Why does the dreamer cron “conversation” look like it resets and only shows the last run?
+
+Because it’s not a conversation thread. It’s a cron job that runs in a fresh run-session each tick.
+
+In your logs, each dreamer run has a unique key like:
+
+agent:main:cron:8240c226-...:run:<sessionId>
+
+So every tick is basically: new session → execute tick → maybe send to subagent → exit.
+
+The web UI view you’re staring at for that cron is basically showing “latest run only” (and/or it only retains a thin slice). The history is actually in:
+
+cron/runs/8240c226-...jsonl (the job run ledger)
+
+sessions/<runSessionId>.jsonl (each run’s transcript)
+
+and for headvoice outputs: brain/_state/body/headvoice/*
+
+Also: your dreamer bridge is designed to write the “voice” output to a file (dreamer_text_latest.txt) and often reply NO_REPLY, so the visible transcript stays sparse on purpose.
+
+5) “What do I upload so we can see what main and voice ‘talked’ from 03:00 to 07:50?”
+
+With what you already uploaded, here’s what we can truly see:
+
+Headvoice produced two outbox packets in that window:
+
+hv_20260304T035547Z_02bae1
+
+hv_20260304T050513Z_e9c63b
+
+Dreamer produced one latest advisory in dreamer_text_latest.txt (your pack contains it).
+
+There is no evidence of main replying back to headvoice during that window (no inbox “query” entries from main).
+
+If you want the actual content of what D1 “thought stream” generated while you slept, the missing thing is:
+
+The D1 output log/file (whatever your D1 tick writes) — commonly something like:
+
+brain/_state/body/cognitive-stream.jsonl (or similar path used by your implementation)
+
+If you want the subagent dreamer-headvoice transcript, export that lane’s session history (not the cron session). In your logs the dreamer spawns a child session key like:
+
+agent:main:subagent:689c5543-154e-4748-9d7a-00e91a096d68
+Upload either:
+
+the session JSONL for that child, or
+
+a sessions_history export for that key.
+
+That will let us see the “voice” text generation steps, not just the final file.
+
+6) Cron vs subagent, and whether you should make it a subagent
+Cron
+
+Scheduled ticks (“run every N minutes”)
+
+Runs even when you’re asleep
+
+Each run is usually a fresh session (...cron:<jobId>:run:<sessionId>)
+
+Great for monitors / housekeeping / triggers
+
+Dangerous for quota if it calls the LLM frequently
+
+Subagent
+
+Spawned from another run (cron or main)
+
+Can be minimal prompt, locked tool policy, isolated context
+
+Can be persistent via a label (cleanup keep)
+
+Great for headvoice / dreamer / internal lanes because you want:
+
+stable persona
+
+bounded authority
+
+isolated context
+
+consistent memory rules
+
+Should dreamer/headvoice be a subagent?
+
+It already should be (and in your logs it is: the cron controller tries to spawn/send to a labeled session).
+
+The real improvement isn’t “cron → subagent”.
+It’s:
+
+Stop using an LLM-driven cron controller every 5 minutes.
+
+Make the controller as close to tool-only / pure Python as possible, and call the LLM only in the dreamer lane when there’s an actual dispatch.
+
+Or raise the interval massively.
+
+Right now, your biggest quota eater is cognitive-d1-passive-stream-tick (5 min). If you want “alive” without burning your week overnight, that’s the first knob to turn.
+
+What I’d change first (so this never happens again)
+
+Hard cap tool outputs included in model context
+
+If tool output > e.g. 8–16 KB:
+
+write full to file
+
+return only a short summary + filepath to the model
+
+Make D1 passive tick not call the LLM every 5 minutes
+
+Or run it on a cheap/local model
+
+Or “noop unless there’s something to process”
+
+Or set to 60+ minutes
+
+Make dreamer controller not require the main model
+
+Ideal: a pure Python controller that does:
+
+run tick script
+
+if dispatch, call subagent once
+
+write result
+
+finalize
+
+That means: one LLM call max (the dreamer) and only when needed.
+
+If you upload just one more thing, make it the D1 passive stream output file (whatever path the cognitive tick writes to). That will show exactly what it “thought” between 06:00 and 07:45 while it burned the quota.
+
+
+
+The best architecture for what you described
+Make headvoice a persistent subagent persona, and keep the waker dumb
+
+You already almost have the right design (mailbox + distinct lane). The stable pattern is:
+
+Main (authoritative)
+
+Can act.
+
+When it needs preflight: writes headvoice_preflight_v1 into inbox (or calls helper), waits for token, consumes token, then acts.
+
+Headvoice (subagent / dreamer-headvoice)
+
+Persistent label session.
+
+Minimal tools (ideally none; at most read-only).
+
+Writes only to mailbox/outbox + its own state (thinking_state.json, resume_queue.jsonl, etc.).
+
+Waker/controller (cron or heartbeat-like)
+
+Reads last_user_activity.json, cooldown, inbox queue.
+
+If mode=noop → exits without waking the dreamer.
+
+If there’s a query/dispatch → sends ONE sessions_send to the headvoice label session, then finalizes.
+
+That gives you:
+
+“main can talk to headvoice like you would” (main forwards your question into inbox / sessions_send),
+
+headvoice can run while you’re away but only when idle+cooldown says so, and
+
+no more quota nuking from “check-every-5-min even when nothing to do”.
+
+Your headvoice DFN protocol already encodes the mailbox shapes, preflight, interrupt/resume, and state files for exactly this.
+
+So what should you do: cron, heartbeat, or subagent?
+
+Headvoice persona: subagent (persistent label session) ✅
+
+Preflight before restricted actions: on-demand (spawn/send headvoice now) ✅
+
+Idle dreaming while you’re away: needs a waker
+
+cron works, but only at low cadence and with “noop doesn’t wake dreamer”
+
+heartbeat-like runner works if you can trigger it event-driven (idle threshold crossed), but heartbeat itself is designed for low-noise health checks.
+
+If you want the cleanest mental model:
+
+Heartbeat = “vitals”
+
+Headvoice = “imagination/strategy packets”
+
+Main = “hands + authority”
+
+And they meet only via the mailbox contract you already wrote.
+
+
+
+
+1) The real fix: tool output quarantine (file-first, stub-in-chat)
+
+What killed you in that 6079a0fc… session wasn’t “you pasted it into chat” — it was that OpenClaw recorded the toolResult as a message, so the next model call had to carry it.
+
+From your logs:
+
+sessions_list returned ~119k chars
+
+cron returned ~136k chars
+Those toolResult messages were stored in-session, so later calls had massive cacheRead.
+
+The correct pattern
+
+When a tool returns “big stdout”:
+
+write full output to a file (artifact)
+
+store a tiny stub in the session transcript, like:
+
+TOOL_OUTPUT_SAVED
+tool=sessions_list
+path=.openclaw-fastlane/artifacts/20260304-0259_sessions_list.json
+bytes=119558
+sha256=...
+preview=first 20 lines...
+
+Then if the model needs more, it uses a narrow read tool:
+
+read specific lines
+
+grep a pattern
+
+parse JSON keys
+
+tail the last 50 lines

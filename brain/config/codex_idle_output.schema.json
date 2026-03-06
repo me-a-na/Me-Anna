@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ME-ANNA Codex Idle Output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mode",
+    "title",
+    "summary",
+    "questions",
+    "insights",
+    "suggestedCommitments",
+    "suggestedNextAction",
+    "significance",
+    "needsFreshVerification",
+    "citations"
+  ],
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": ["dream", "curiosity"]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "insights": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "suggestedCommitments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "why"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "suggestedNextAction": {
+      "type": "string",
+      "minLength": 1
+    },
+    "significance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "needsFreshVerification": {
+      "type": "boolean"
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

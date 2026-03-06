@@ -186,7 +186,10 @@ DEFAULT_PLAN_DEFS = (
 )
 
 DEFAULT_LIMITS = {
-    "maxExecutionsPerHour": 3,
+    "maxExecutionsPerHour": 6,
+    "maxBackgroundExecutionsPerHour": 3,
+    "maxAdvisoryReadonlyPerHour": 2,
+    "maxUrgentGuardianPerHour": 1,
     "maxPlanWritesPerDay": 40,
     "maxWatcherAddsPerDay": 1,
     "maxExperimentMinutesPerDay": 45,
@@ -1771,6 +1774,12 @@ def default_budget_state(now: datetime) -> dict[str, Any]:
         "limits": dict(DEFAULT_LIMITS),
         "executionHourStart": to_iso(hour_start),
         "executionsThisHour": 0,
+        "executionPools": {
+            "background": {"used": 0, "limit": DEFAULT_LIMITS["maxBackgroundExecutionsPerHour"], "lastConsumedAt": ""},
+            "advisoryReadonly": {"used": 0, "limit": DEFAULT_LIMITS["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
+            "urgentGuardian": {"used": 0, "limit": DEFAULT_LIMITS["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
+        },
+        "reusedFreshEvidence": [],
         "planWriteDate": day,
         "planWritesToday": 0,
         "experimentDate": day,
@@ -1789,7 +1798,14 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
     out.update(raw or {})
     limits = dict(DEFAULT_LIMITS)
     limits.update(raw.get("limits", {}) if isinstance(raw, dict) else {})
-    limits["maxExecutionsPerHour"] = int(constitution.get("maxTicksPerHour", MAX_TICKS_PER_HOUR))
+    limits["maxBackgroundExecutionsPerHour"] = int(constitution.get("maxTicksPerHour", MAX_TICKS_PER_HOUR))
+    limits["maxAdvisoryReadonlyPerHour"] = int(limits.get("maxAdvisoryReadonlyPerHour") or DEFAULT_LIMITS["maxAdvisoryReadonlyPerHour"])
+    limits["maxUrgentGuardianPerHour"] = int(limits.get("maxUrgentGuardianPerHour") or DEFAULT_LIMITS["maxUrgentGuardianPerHour"])
+    limits["maxExecutionsPerHour"] = (
+        int(limits["maxBackgroundExecutionsPerHour"])
+        + int(limits["maxAdvisoryReadonlyPerHour"])
+        + int(limits["maxUrgentGuardianPerHour"])
+    )
     limits["maxPlanWritesPerDay"] = int(constitution.get("maxPlanWritesPerDay", MAX_PLAN_WRITES_PER_DAY))
     limits["maxWatcherAddsPerDay"] = int(constitution.get("maxWatcherAddsPerDay", MAX_WATCHER_ADDS_PER_DAY))
     out["limits"] = limits
@@ -1799,6 +1815,42 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
     if not hour_start or hour_start < current_hour:
         out["executionHourStart"] = to_iso(current_hour)
         out["executionsThisHour"] = 0
+        out["reusedFreshEvidence"] = []
+        out["executionPools"] = {
+            "background": {"used": 0, "limit": limits["maxBackgroundExecutionsPerHour"], "lastConsumedAt": ""},
+            "advisoryReadonly": {"used": 0, "limit": limits["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
+            "urgentGuardian": {"used": 0, "limit": limits["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
+        }
+
+    pools = out.get("executionPools") if isinstance(out.get("executionPools"), dict) else {}
+    if not pools:
+        pools = {
+            "background": {
+                "used": max(0, safe_int(out.get("executionsThisHour"), 0)),
+                "limit": limits["maxBackgroundExecutionsPerHour"],
+                "lastConsumedAt": str(out.get("lastExecutionAt") or ""),
+            },
+            "advisoryReadonly": {"used": 0, "limit": limits["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
+            "urgentGuardian": {"used": 0, "limit": limits["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
+        }
+    out["executionPools"] = {
+        "background": {
+            "used": max(0, safe_int(((pools.get("background") or {}) if isinstance(pools.get("background"), dict) else {}).get("used"), 0)),
+            "limit": max(1, safe_int(((pools.get("background") or {}) if isinstance(pools.get("background"), dict) else {}).get("limit"), limits["maxBackgroundExecutionsPerHour"])),
+            "lastConsumedAt": str((((pools.get("background") or {}) if isinstance(pools.get("background"), dict) else {}).get("lastConsumedAt") or "")),
+        },
+        "advisoryReadonly": {
+            "used": max(0, safe_int(((pools.get("advisoryReadonly") or {}) if isinstance(pools.get("advisoryReadonly"), dict) else {}).get("used"), 0)),
+            "limit": max(1, safe_int(((pools.get("advisoryReadonly") or {}) if isinstance(pools.get("advisoryReadonly"), dict) else {}).get("limit"), limits["maxAdvisoryReadonlyPerHour"])),
+            "lastConsumedAt": str((((pools.get("advisoryReadonly") or {}) if isinstance(pools.get("advisoryReadonly"), dict) else {}).get("lastConsumedAt") or "")),
+        },
+        "urgentGuardian": {
+            "used": max(0, safe_int(((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("used"), 0)),
+            "limit": max(1, safe_int(((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("limit"), limits["maxUrgentGuardianPerHour"])),
+            "lastConsumedAt": str((((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("lastConsumedAt") or "")),
+        },
+    }
+    out["reusedFreshEvidence"] = list(out.get("reusedFreshEvidence") or [])[:12]
 
     day = now.date().isoformat()
     if str(out.get("planWriteDate") or "") != day:
@@ -1815,7 +1867,10 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
         out["watcherAddDate"] = day
         out["watcherAddsToday"] = 0
 
-    out["executionsThisHour"] = max(0, safe_int(out.get("executionsThisHour"), 0))
+    out["executionsThisHour"] = sum(
+        max(0, safe_int(((pool or {}) if isinstance(pool, dict) else {}).get("used"), 0))
+        for pool in out["executionPools"].values()
+    )
     out["planWritesToday"] = max(0, safe_int(out.get("planWritesToday"), 0))
     out["experimentCountToday"] = max(0, safe_int(out.get("experimentCountToday"), 0))
     out["experimentMinutesToday"] = max(0.0, safe_float(out.get("experimentMinutesToday"), 0.0))
@@ -2668,10 +2723,18 @@ def budget_gate(
     if kind in EMERGENCY_PLAN_KINDS:
         return True, "", ""
 
-    max_exec = max(1, safe_int(limits.get("maxExecutionsPerHour"), DEFAULT_LIMITS["maxExecutionsPerHour"]))
-    if safe_int(budget.get("executionsThisHour"), 0) >= max_exec:
+    pools = budget.get("executionPools") if isinstance(budget.get("executionPools"), dict) else {}
+    background = pools.get("background") if isinstance(pools.get("background"), dict) else {}
+    max_exec = max(
+        1,
+        safe_int(
+            background.get("limit"),
+            safe_int(limits.get("maxBackgroundExecutionsPerHour"), DEFAULT_LIMITS["maxBackgroundExecutionsPerHour"]),
+        ),
+    )
+    if safe_int(background.get("used"), 0) >= max_exec:
         next_hour = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
-        return False, "execution_budget_exceeded", to_iso(next_hour)
+        return False, "execution_budget_exceeded:background", to_iso(next_hour)
 
     if kind in EXPERIMENT_PLAN_KINDS:
         max_exp = max(1, safe_int(limits.get("maxExperimentsPerDay"), DEFAULT_LIMITS["maxExperimentsPerDay"]))
@@ -2698,7 +2761,16 @@ def budget_gate(
 def apply_execution_budget(budget: dict[str, Any], plan: dict[str, Any]) -> None:
     kind = str(plan.get("kind") or "")
     payload = dict(plan.get("payload") or {})
-    budget["executionsThisHour"] = safe_int(budget.get("executionsThisHour"), 0) + 1
+    pools = budget.get("executionPools") if isinstance(budget.get("executionPools"), dict) else {}
+    background = pools.get("background") if isinstance(pools.get("background"), dict) else {}
+    background["used"] = safe_int(background.get("used"), 0) + 1
+    background["lastConsumedAt"] = to_iso(now_utc())
+    pools["background"] = background
+    budget["executionPools"] = pools
+    budget["executionsThisHour"] = sum(
+        max(0, safe_int(((pool or {}) if isinstance(pool, dict) else {}).get("used"), 0))
+        for pool in pools.values()
+    )
 
     if kind in EXPERIMENT_PLAN_KINDS:
         budget["experimentCountToday"] = safe_int(budget.get("experimentCountToday"), 0) + 1
@@ -4250,6 +4322,12 @@ def parse_args() -> argparse.Namespace:
         help="Optional explicit plan_id to run, bypassing due selection",
     )
     parser.add_argument(
+        "--probe-scope",
+        choices=["", "background", "advisory_readonly", "urgent_guardian"],
+        default="",
+        help="Optional externally budgeted probe scope. Non-background scopes bypass scheduler-owned hourly execution gating.",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Execute without persisting plan/evidence/body_state updates",
@@ -4285,6 +4363,7 @@ def run_tick_once(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
     forced_plan_id: str,
+    probe_scope: str,
     dry_run: bool,
 ) -> tuple[dict[str, Any], int]:
     if not workspace.exists():
@@ -4539,7 +4618,16 @@ def run_tick_once(
             }
             return finalize_output_payload(payload), 0
 
-        allowed, budget_reason, budget_cooldown = budget_gate(budget_state, selected, started)
+        probe_scope_key = {
+            "background": "background",
+            "advisory_readonly": "advisoryReadonly",
+            "urgent_guardian": "urgentGuardian",
+        }.get(str(probe_scope or "").strip().lower(), "")
+        external_probe_budget = probe_scope_key in {"advisoryReadonly", "urgentGuardian"}
+
+        allowed, budget_reason, budget_cooldown = (True, "", "")
+        if not external_probe_budget:
+            allowed, budget_reason, budget_cooldown = budget_gate(budget_state, selected, started)
         if not allowed:
             if schedule_plan(
                 cur,
@@ -4569,6 +4657,7 @@ def run_tick_once(
                 "message": f"budget gate: {budget_reason}",
                 "executionContext": BODY_CONTEXT,
                 "sessionKey": body_session_key,
+                "probeScope": probe_scope_key,
                 "body": {
                     "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
                     "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
@@ -4619,6 +4708,7 @@ def run_tick_once(
             result_payload["mutationRequest"] = mutation_request
         result_payload["executionContext"] = BODY_CONTEXT
         result_payload["sessionKey"] = body_session_key
+        result_payload["probeScope"] = probe_scope_key
         strong_signals = dedupe_strings(list(result.get("strongSignals") or []))
         plan_updates = list(result.get("planUpdates") or [])
         state_updates = dict(result.get("stateUpdates") or {})
@@ -4906,7 +4996,8 @@ def run_tick_once(
 
         extra_plan_writes += ensure_alive_plan(cur, finished_iso)
 
-        apply_execution_budget(budget_state, selected)
+        if not external_probe_budget:
+            apply_execution_budget(budget_state, selected)
         apply_plan_write_budget(budget_state, plan_writes + extra_plan_writes)
         apply_watcher_add_budget(budget_state, extra_watcher_adds)
 
@@ -5165,6 +5256,7 @@ def main() -> int:
             workspace=workspace,
             db_path=db_path,
             forced_plan_id=args.plan_id,
+            probe_scope=args.probe_scope,
             dry_run=bool(args.dry_run),
         )
         print(json.dumps(payload, ensure_ascii=True))
@@ -5187,6 +5279,7 @@ def main() -> int:
             workspace=workspace,
             db_path=db_path,
             forced_plan_id=args.plan_id,
+            probe_scope=args.probe_scope,
             dry_run=bool(args.dry_run),
         )
         sleep_seconds = decide_sleep_seconds(payload, args)

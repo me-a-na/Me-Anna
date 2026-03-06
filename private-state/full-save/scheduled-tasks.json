@@ -1,0 +1,22 @@
+﻿[
+    {
+        "taskName":  "OpenClaw Gateway",
+        "taskPath":  "\\",
+        "state":  "Ready"
+    },
+    {
+        "taskName":  "OpenClaw Gateway (fastlane)",
+        "taskPath":  "\\",
+        "state":  "Ready"
+    },
+    {
+        "taskName":  "OpenClaw Headvoice Script Waker (fastlane)",
+        "taskPath":  "\\",
+        "state":  "Disabled"
+    },
+    {
+        "taskName":  "OpenClaw Temp Probe",
+        "taskPath":  "\\",
+        "state":  "Ready"
+    }
+]

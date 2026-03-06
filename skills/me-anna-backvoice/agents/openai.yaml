@@ -1,0 +1,4 @@
+interface:
+  display_name: "ME-ANNA Backvoice"
+  short_description: "Read-only Codex advisory lane"
+  default_prompt: "Use $me-anna-backvoice to act as ME-ANNA's read-only backvoice and return bounded advice only."

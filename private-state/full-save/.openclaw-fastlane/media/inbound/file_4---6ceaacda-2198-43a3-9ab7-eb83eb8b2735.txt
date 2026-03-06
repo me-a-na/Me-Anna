@@ -1,0 +1,313 @@
+1) Validator placement (single choke point)
+Recommendation
+
+Single choke point at the last outbound boundary (right before the final payload leaves the agent runner / gets delivered), not scattered earlier.
+
+Why (tradeoff)
+
+Pros
+
+One authoritative enforcement point = no “double validation” drift and no “fix in one layer, break in another.”
+
+You have the full context there: run mode (heartbeat vs normal), session target, payload kind, tool replies vs assistant text, etc.
+
+You can implement a deterministic policy: at most 1 repair attempt, then fail‑closed fallback, and guarantee no duplicate sends.
+
+Cons
+
+You won’t catch violations as early; you might “waste” some computation building a reply that will be rejected later. In practice, this is cheaper than debugging “two validators disagree.”
+
+Implementation note
+
+Make earlier stages (normalize / payload shaping) pure + non‑enforcing:
+
+normalize: sanitize, trim, classify
+
+payloads: build structured payload objects
+
+only at the final outbound stage: validate → (optional repair) → deliver OR fallback
+
+This matches your “no matter what → architecture wrapper” stance (enforcement at action boundaries). 
+
+research 2
+
+2) Heartbeat strict contract shape
+Recommendation
+
+Heartbeat output should be exactly one of these two shapes:
+
+Exact HEARTBEAT_OK (after trimming whitespace)
+
+A single JSON object alert:
+
+{"kind":"heartbeat_alert","path":"...","symptom":"...","next_action":"..."}
+
+…and nothing else.
+
+This aligns with the heartbeat contract you already defined (“reply exactly HEARTBEAT_OK”, otherwise include path/symptom/next action).
+
+Markdown fences?
+
+Allow fences only if they contain only the JSON and nothing else, i.e.:
+
+{ ... }
+
+Rules:
+
+If output starts with and ends with and the inside parses as JSON and has required keys → accept.
+
+Any other markdown, commentary, prefixes/suffixes → reject.
+
+This gives you the “strictness” you want without generating unnecessary retries from harmless formatting accidents.
+
+3) Auto‑retry loop design (format violations)
+Recommendation (deterministic under load)
+
+Use a mode‑aware deterministic policy:
+
+Non‑heartbeat replies:
+1 repair attempt (FORMAT_VIOLATION turn) → then hard fail‑closed fallback.
+
+Heartbeat:
+Prefer 0 retries (or 1 max if you’re okay with extra latency), because heartbeat is supposed to be low‑noise + reliable.
+
+Why this split: heartbeat is a health probe; burning extra model calls to “pretty up” format is the opposite of health probing.
+
+Where to implement the retry
+
+Implement retry in the dispatcher (central orchestration layer), not “inside the agent.”
+Meaning: the model returns output → validator fails → dispatcher issues one repair prompt → validator checks again.
+
+That gives you:
+
+one place to enforce retry budgets
+
+one place to enforce “no duplicate sends”
+
+easy logging/metrics
+
+This is exactly the “fail‑closed wrapper around the model” idea from your convo. 
+
+research 2
+
+4) Mission checkpoint enforcement scope
+Recommendation
+
+Require MAIN MISSION CHECKPOINT / STATE / NOW ACTION / IF FAIL / IF PASS for:
+
+✅ Every non‑heartbeat, human‑facing assistant reply in the main session
+(That’s how you get “obsession” as a guarantee, not a mood.)
+
+This matches your “ALWAYS CHECKPOINT as hard enforcement” framing, plus the insistence that replies must include both branches (IF FAIL + IF PASS).
+
+But don’t break tool/media replies
+
+Do not enforce the label contract on:
+
+tool result payloads
+
+streaming tool blocks
+
+slash‑command handlers like /t, /tts (those are control plane, not “mission reasoning”)
+
+Robust classifier signals (avoid false positives)
+
+Use metadata, not text:
+
+runFlags.isHeartbeat === true → heartbeat contract
+
+payload.kind (or equivalent): only enforce on assistant final message payloads
+
+sessionKey / lane:
+
+enforce in agent:main:main (or whatever is your main user chat session)
+
+optional for isolated cron sessions (you can choose later), but start with main only
+
+This avoids “random cron outputs now need mission headers,” unless you explicitly opt‑in.
+
+5) Minimal/subagent mission anchoring
+Recommendation (canonical source-of-truth pattern)
+
+Use bootstrap allowlist + injected file as the canonical source of truth, and keep the system prompt’s mission block compact.
+
+Pattern:
+
+Canonical mission lives in one file (e.g. SOUL.md or a dedicated brain/nodes/.../mission.md).
+
+Both full and minimal/subagent prompts must load that file via bootstrap allowlist.
+
+System prompt includes a short stable “mission vector” line (1–2 lines) + “canonical mission is in the loaded bootstrap.”
+
+Why this is best:
+
+You can update the mission without touching code.
+
+Minimal mode still gets the anchor reliably.
+
+You avoid the “heartbeat touches context ≠ mission injection” confusion by making the mission present at construction time.
+
+6) Tool policy mode threading (runMode into createOpenClawCodingTools)
+Recommendation: thread runMode through the existing run‑flags/options object
+
+You already have a run‑flags object pattern (example: heartbeat runner calling something like getReplyFromConfig(..., { isHeartbeat: true }, ...) per your earlier map). Extend that object once and reuse everywhere:
+
+type RunMode = "normal" | "heartbeat" | "audit_ro";
+
+interface RunFlags {
+  isHeartbeat?: boolean;        // legacy / convenience
+  runMode?: RunMode;            // new canonical
+  sessionKey?: string;
+  promptMode?: "full" | "minimal";
+  sessionTarget?: "main" | "isolated"; // if you already track it
+}
+Where to derive it (single source)
+
+In pi-embedded-runner/run/attempt.ts (where you currently decide promptMode), derive:
+
+if runFlags.isHeartbeat → runMode="heartbeat"
+
+else if some audit_ro selector is set → runMode="audit_ro"
+
+else runMode="normal"
+
+…and pass it down.
+
+Call chain (minimal refactor)
+
+Based on your map, the clean chain is:
+
+Caller sets runFlags
+
+heartbeat runner: { runMode:"heartbeat", isHeartbeat:true }
+
+normal: { runMode:"normal" }
+
+audit: { runMode:"audit_ro" }
+
+getReplyFromConfig(config, runFlags, …)
+
+attempt.ts computes promptMode + normalizes runMode and passes a single ctx object into:
+
+buildAgentSystemPrompt(ctx)
+
+createOpenClawCodingTools(ctx)
+
+Inside createOpenClawCodingTools(...):
+
+pass ctx.runMode into resolveEffectiveToolPolicy(...)
+
+apply deny/allow accordingly
+
+This keeps the refactor tight: you add one optional field and propagate it along existing context plumbing, rather than re‑threading multiple booleans.
+
+7) Fail‑closed behavior for invalid final output
+Recommendation
+
+If a non‑heartbeat reply still violates contract after the single repair attempt:
+
+✅ Send a reduced safe fallback with explicit BLOCKED template (generated by code), not “block send entirely.”
+
+Why:
+
+“Block send entirely” creates silent failures that look like downtime.
+
+A deterministic fallback keeps the human loop informed and stays fail‑closed.
+
+Fallback should be machine‑stable and obviously not hallucinated:
+
+Example fallback (generated, not model-authored):
+
+MAIN MISSION CHECKPOINT:
+- Vector: body + real selective memory
+- Delta: NONE (protocol violation)
+- Unblock: model output missing required fields after repair
+
+STATE: BLOCKED
+NOW ACTION: re-run the last step with FORMAT_VIOLATION guard enabled OR inspect validator logs
+IF FAIL: if repeated -> disable tool actions + escalate
+IF PASS: resume mission plan from last checkpoint
+
+This matches your “no ambiguity / always include what to do next” requirement.
+
+8) Test matrix (must‑have 5–10)
+
+Here are the highest leverage tests to add first.
+
+Heartbeat strictness
+
+Heartbeat OK exactness
+
+input: "HEARTBEAT_OK\n" → accepted and outbound payload equals exactly HEARTBEAT_OK
+
+input: "HEARTBEAT_OK ✅" → rejected (and goes to retry/fallback policy)
+
+Heartbeat alert JSON acceptance
+
+input: valid JSON object with required keys → accepted
+
+input: missing next_action → rejected
+
+Heartbeat fenced JSON acceptance (only if pure)
+
+input: json {…} only → accepted
+
+input: Here you go:\n```json {…}```\n → rejected
+
+Mission checkpoint enforcement
+
+Non‑heartbeat reply missing IF PASS triggers repair
+
+first output missing IF PASS → validator requests repair
+
+repaired output includes all required labels → accepted
+
+Repair cap + deterministic fallback
+
+first output invalid → repair attempt invalid → outbound equals generated fallback BLOCKED template (and only one send)
+
+Minimal‑mode anchor persistence
+
+Prompt snapshot test: minimal prompt includes mission anchor
+
+buildAgentSystemPrompt(promptMode="minimal") contains the compact mission vector and/or loaded bootstrap reference
+
+Tool/media regression + bypass rules
+
+Tool-result bypass
+
+payload.kind = tool_result (or equivalent) → validator does not demand mission labels
+
+Slash command bypass
+
+/t style reply → validator bypasses mission labels (or enforces a different tiny schema)
+
+No duplicate send edge cases
+
+Retry does not double-deliver
+
+simulate invalid → repair → ensure only repaired payload is delivered, original is never delivered
+
+also assert queue ordering is stable
+
+Tool policy mode threading
+
+Heartbeat runMode tool deny
+
+in runMode=heartbeat, mutating tools are absent (or denied)
+
+in runMode=normal, they are present per policy
+
+Why these tests first
+
+They directly prove the core “Me‑Anna” behaviors you demanded in the Telegram convo:
+
+heartbeat strict contract
+
+fail‑closed wrapper discipline 
+
+research 2
+
+always checkpoint + two branches (IF FAIL + IF PASS)
+
+and they prevent the classic operational footgun: duplicate send on repair.

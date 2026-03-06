@@ -1,0 +1,2 @@
+{"type":"session","version":3,"id":"2e9e3ddb-7bfa-423d-8c95-f480c3c3dbe3","timestamp":"2026-03-05T20:18:56.189Z","cwd":"C:\\Windows\\System32"}
+{"type":"message","id":"463f080f","timestamp":"2026-03-05T20:18:56.189Z","message":{"role":"assistant","content":[{"type":"text","text":"Providers:\n- openai (1)\n- openai-codex (3)\n\nUse: /models <provider>\nSwitch: /model <provider/model>"}],"timestamp":1772741936189,"stopReason":"injected","usage":{"input":0,"output":0,"totalTokens":0}}}

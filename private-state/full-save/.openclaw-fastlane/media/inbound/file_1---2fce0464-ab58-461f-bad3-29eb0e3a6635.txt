@@ -1,0 +1,210 @@
+I’m going to ask for this in two bundles:
+
+Bundle A (must‑have) = enough to implement/verify the behavior contracts.
+
+Bundle B (nice‑to‑have) = makes it airtight + easier to patch without guessing.
+
+You can have Me‑Anna export these files as text, or zip them and you upload the zip here.
+
+Bundle A: must‑have files (minimum to fix ME‑ANNA behavior)
+0) Repo map (so I don’t guess paths)
+
+A short tree of the relevant folders:
+
+brain/tools/
+
+any brain/prompts/ or agents/ folder if it exists
+
+.codex/ if present
+
+The current commit SHA (or whatever your equivalent is)
+
+git rev-parse HEAD
+
+git status --porcelain (optional but helpful)
+
+Why: the transcript references specific files/commits and lanes; I need to anchor what branch/version we’re actually patching. 
+
+research
+
+1) Heartbeat behavior (strict HEARTBEAT_OK contract)
+
+Please send:
+
+HEARTBEAT.md (or whatever file defines “What I check during heartbeat” + output rules). 
+
+research
+
+The actual heartbeat prompt text/template if it lives elsewhere (for agent:main:heartbeat-monitor).
+
+The code that runs heartbeat (whatever executes the check and prints the response).
+
+Why: your spec requires exactly HEARTBEAT_OK if no issues, otherwise alert with path/symptom/next action. We need to put a validator right where that output is created. 
+
+research
+
+2) Body loop / tick runner (the “always‑on” behavioral enforcement point)
+
+Please send:
+
+brain/tools/body_v1_tick_once.py (full file) 
+
+research
+
+brain/tools/start_body_v1_loop.ps1 
+
+research
+
+If present: anything that starts soaks (e.g. start_sqlite_soak.ps1) and any Python wrapper around it (because the transcript mentions subprocess.run(...timeout=120) issues). 
+
+research
+
+Why: this is where we enforce:
+
+mode routing (heartbeat vs audit vs report)
+
+tool allowlists
+
+“mission obsession” injection as a required field
+
+output contracts + retry on format violations
+
+Also the transcript explicitly claims the loop + tables exist here. 
+
+research
+
+3) Gate outputs where “nextIfPass/nextIfFail” was supposedly added
+
+Please send these files (full):
+
+brain/tools/continuity_stage_gate_report.py 
+
+research
+
+brain/tools/phase9_promotion_readiness.py 
+
+research
+
+brain/tools/body_v1_hardening_report.py 
+
+research
+
+Why: your main “ME‑ANNA behavior” requirement is fail‑closed + positive path (PASS must still produce the next mission step). These are the exact files mentioned as updated to include it, so we check if it’s real and enforce it consistently. 
+
+research
+
+4) Workspace directives (mission + identity anchor)
+
+Please send (you can redact personal stuff / secrets):
+
+SOUL.md
+
+AGENTS.md
+
+USER.md
+
+Why: the transcript says mission is present via “loaded workspace directives.” If we want “mission obsession” to be non‑optional, we need to know what the canonical mission text is and how it’s currently loaded. 
+
+research
+
+✅ Redact: API keys, tokens, personal addresses, etc.
+❌ Don’t remove the actual mission/identity rules section—keep that.
+
+Bundle B: nice‑to‑have (makes the patch precise and testable)
+5) Cron / systemEvent / session lane config
+
+Anything that defines jobs like:
+
+agent:main:heartbeat-monitor
+
+agent:main:cron:*
+
+anything with sessionTarget=main vs sessionTarget=isolated 
+
+research
+
+Why: your convo hinges on which lane touches main context vs isolated jobs, and this is where mission injection confusion came from. 
+
+research
+
+6) SQLite schema source (or schema dump for key tables)
+
+Either:
+
+the migration/schema files, or
+
+output of these commands:
+
+sqlite3 brain/_state/brain.db ".schema future_plans"
+sqlite3 brain/_state/brain.db ".schema plan_runs"
+sqlite3 brain/_state/brain.db ".schema evidence_refs"
+sqlite3 brain/_state/brain.db ".schema body_state"
+
+Why: I need to know what fields exist to implement:
+
+proof/evidence validation
+
+audit diffs (t0/t+5m)
+
+plan scheduling contracts
+
+This is referenced heavily in your audit requirements. 
+
+research
+
+7) Example outputs (small, not huge)
+
+Just paste:
+
+one sample output JSON from phase9_promotion_readiness
+
+one sample output JSON from continuity_stage_gate_report
+
+one sample body-v1-hardening-report-*.json top ~60 lines (header + key metrics)
+
+one example heartbeat response when it is OK (HEARTBEAT_OK)
+
+one example heartbeat alert (can be fake/sanitized but must match real format)
+
+Why: lets me define the validators against your real outputs, not imaginary ones.
+
+Copy-paste prompt to send to Me‑Anna (so it gives me exactly what I need)
+
+Send this message to Me‑Anna (in Codex / repo-connected):
+
+TASK: export code surfaces needed to enforce ME‑ANNA behavior contracts
+Output only the requested artifacts with clear file headers.
+Redact secrets (API keys/tokens), but keep all mission/identity rules and logic.
+
+A) Repo map
+
+Show git rev-parse HEAD and git status --porcelain.
+
+Show a short tree of: brain/tools/ plus any brain/prompts/ and agents/ folders, plus .codex/ if present.
+
+B) Provide full contents of these files (each with a header like ===== path =====)
+
+HEARTBEAT.md (or equivalent)
+
+the heartbeat prompt/template used by agent:main:heartbeat-monitor (if separate)
+
+brain/tools/body_v1_tick_once.py
+
+brain/tools/start_body_v1_loop.ps1
+
+any soak starter script (e.g. start_sqlite_soak.ps1) and any python wrapper that calls it
+
+brain/tools/continuity_stage_gate_report.py
+
+brain/tools/phase9_promotion_readiness.py
+
+brain/tools/body_v1_hardening_report.py
+
+SOUL.md, AGENTS.md, USER.md (redacted secrets ok)
+
+C) Optional but helpful
+Provide the config/code that defines cron jobs / systemEvent lanes (sessionTarget=main vs isolated).
+Provide .schema for: future_plans, plan_runs, evidence_refs, body_state.
+Provide one small sample output JSON from each gate report tool (sanitized ok).
+
+If you send me Bundle A only, I can already start giving you a concrete “here’s the exact enforcement layer to add and where.” Bundle B just reduces guessing and prevents me from requesting follow-ups.

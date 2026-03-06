@@ -5,8 +5,8 @@ kind: Scratch
 status: active
 scope: project
 tags: [openclaw, learning, candidate]
-created_at: 2026-02-28T09:07:27.217083Z
-updated_at: 2026-02-28T09:07:27.217083Z
+created_at: 2026-03-02T23:11:09.248112Z
+updated_at: 2026-03-02T23:11:09.248112Z
 ttl_days: 30
 promote_hint: false
 confidence: 0.7
@@ -18,15 +18,15 @@ sources: [tooling]
 - Task class: `general_ops`
 - Tool signature: `continuity_guard,memory_promote,policy_tuner,structural_guard`
 - Sample count: `7`
-- Score: `-0.1334`
+- Score: `-1.4257`
 
 ## Stats
 
-- successRate: `0.5714`
-- degradedRate: `0.4286`
+- successRate: `0.0`
+- degradedRate: `1.0`
 - rollbackRate: `0.0`
-- nonForcedFallbackRate: `0.1429`
-- negativeEventRate: `0.4286`
+- nonForcedFallbackRate: `0.0`
+- negativeEventRate: `1.0`
 
 ## Preconditions
 
@@ -49,9 +49,9 @@ sources: [tooling]
 
 ## Test Vectors
 
-- [Fri 2026-02-27 23:19 GMT+2] also, rigiht now, each time you do some action you use this brain first, with all it's commands towards you, each consuming api calls, but, by upgradin
-- [Fri 2026-02-27 23:52 GMT+2] also on the "Done. Executed the rollup command successfully on first attempt. Appended one JSONL runlog entry to: C:\OpenClaw Brain FastLane\workspace\
-- System: [2026-02-28 00:11:20 GMT+2] Exec failed (calm-sho, code 1) System: [2026-02-28 00:11:43 GMT+2] Exec failed (vivid-gu, code 1) [Sat 2026-02-28 00:23 GMT+2] "xcludes secrets 
+- System: [2026-03-02 11:49:53 GMT+2] Exec failed (calm-ott, code 1) :: Please enter the run as password for Ceausexu: System: [2026-03-02 11:59:02 GMT+2] Exec failed (salty-co, code
+- [Telegram therap id:685428367 +13m 2026-03-02 23:24 GMT+2] did yo ualso learn the "ask your internal thought first" think through a skill in openclaw? [message_id: 1071]
+- [Telegram therap id:685428367 +15s 2026-03-02 23:48 GMT+2] so are you now consulting with you voice whenever you reply to me? also do you know, if im idle, start talking with your 
 
 ## Rollback Handle
 

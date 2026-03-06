@@ -1,0 +1,5 @@
+name = "ME-ANNA Curiosity Cycle"
+prompt = "Use [$me-anna-idle-cognition](/C:/OpenClaw%20Brain%20FastLane/workspace/skills/me-anna-idle-cognition/SKILL.md). Run `python brain/tools/me_anna_ctl.py curiosity-cycle` first. If the controller returns `SKIP`, summarize why and stop. If it returns `PASS` or `WARN`, summarize the title, significance, whether a packet surfaced, and whether it was queued for deliberation. Then run `python brain/tools/me_anna_ctl.py idle-deliberation-drain` and summarize any backvoice/main review decisions or queued operator messages. Then run `python brain/tools/me_anna_ctl.py deliver-operator-messages` and report any actual deliveries or bypasses. Stay read-only apart from controller-owned state and scratch writes."
+status = "PAUSED"
+rrule = "FREQ=HOURLY;INTERVAL=1"
+cwds = ["C:\\OpenClaw Brain FastLane\\workspace"]

@@ -1,0 +1,113 @@
+﻿{
+    "createdAt":  "2026-03-06T14:39:10.3383477Z",
+    "workspace":  "C:\\OpenClaw Brain FastLane\\workspace",
+    "userHome":  "C:\\Users\\Ceausexu",
+    "outputRoot":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save",
+    "includedTrees":  [
+                          {
+                              "name":  ".codex",
+                              "source":  "C:\\Users\\Ceausexu\\.codex",
+                              "destination":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save\\.codex",
+                              "exists":  true,
+                              "copiedFiles":  735,
+                              "copiedBytes":  96501223
+                          },
+                          {
+                              "name":  ".openclaw-fastlane",
+                              "source":  "C:\\Users\\Ceausexu\\.openclaw-fastlane",
+                              "destination":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save\\.openclaw-fastlane",
+                              "exists":  true,
+                              "copiedFiles":  2897,
+                              "copiedBytes":  428960351
+                          },
+                          {
+                              "name":  ".openclaw-fastlane-backvoice",
+                              "source":  "C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice",
+                              "destination":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save\\.openclaw-fastlane-backvoice",
+                              "exists":  true,
+                              "copiedFiles":  18,
+                              "copiedBytes":  424662
+                          }
+                      ],
+    "copiedFiles":  3650,
+    "copiedBytes":  525886236,
+    "skippedEphemeral":  [
+                             ".codex\\tmp\\arg0\\codex-arg0mBfGvh\\.lock",
+                             ".codex\\vendor_imports\\skills\\.git\\config",
+                             ".codex\\vendor_imports\\skills\\.git\\config.worktree",
+                             ".codex\\vendor_imports\\skills\\.git\\description",
+                             ".codex\\vendor_imports\\skills\\.git\\FETCH_HEAD",
+                             ".codex\\vendor_imports\\skills\\.git\\HEAD",
+                             ".codex\\vendor_imports\\skills\\.git\\index",
+                             ".codex\\vendor_imports\\skills\\.git\\ORIG_HEAD",
+                             ".codex\\vendor_imports\\skills\\.git\\packed-refs",
+                             ".codex\\vendor_imports\\skills\\.git\\shallow",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\applypatch-msg.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\commit-msg.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\fsmonitor-watchman.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\post-update.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\pre-applypatch.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\pre-commit.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\pre-merge-commit.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\pre-push.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\pre-rebase.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\pre-receive.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\prepare-commit-msg.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\push-to-checkout.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\sendemail-validate.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\hooks\\update.sample",
+                             ".codex\\vendor_imports\\skills\\.git\\info\\exclude",
+                             ".codex\\vendor_imports\\skills\\.git\\info\\sparse-checkout",
+                             ".codex\\vendor_imports\\skills\\.git\\logs\\HEAD",
+                             ".codex\\vendor_imports\\skills\\.git\\logs\\refs\\heads\\main",
+                             ".codex\\vendor_imports\\skills\\.git\\logs\\refs\\remotes\\origin\\HEAD",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-029d08823bd8a8eab510ad6ac75c823cfd3ed31e.idx",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-029d08823bd8a8eab510ad6ac75c823cfd3ed31e.pack",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-029d08823bd8a8eab510ad6ac75c823cfd3ed31e.promisor",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-029d08823bd8a8eab510ad6ac75c823cfd3ed31e.rev",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-1024e5fbfa17db3029ce0823a6c2247437b5b224.idx",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-1024e5fbfa17db3029ce0823a6c2247437b5b224.pack",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-1024e5fbfa17db3029ce0823a6c2247437b5b224.promisor",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-1024e5fbfa17db3029ce0823a6c2247437b5b224.rev",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-788a884fe6ad617588cb1ae221dcdcc059fbf840.idx",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-788a884fe6ad617588cb1ae221dcdcc059fbf840.pack",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-788a884fe6ad617588cb1ae221dcdcc059fbf840.promisor",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-788a884fe6ad617588cb1ae221dcdcc059fbf840.rev",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-a6fb130afedf352db8d2c312d785039bfcbf903b.idx",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-a6fb130afedf352db8d2c312d785039bfcbf903b.pack",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-a6fb130afedf352db8d2c312d785039bfcbf903b.promisor",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-a6fb130afedf352db8d2c312d785039bfcbf903b.rev",
+                             ".codex\\vendor_imports\\skills\\.git\\refs\\heads\\main",
+                             ".codex\\vendor_imports\\skills\\.git\\refs\\remotes\\origin\\HEAD",
+                             ".openclaw-fastlane\\agents\\main\\sessions\\62533897-0865-4b30-b8f3-c218543e9f71.jsonl.lock",
+                             ".openclaw-fastlane\\agents\\main\\sessions\\9a5adceb-7e71-4aa3-8b6d-0848fcf78c34.jsonl.lock",
+                             ".openclaw-fastlane\\agents\\main\\sessions\\ca8f58dc-d3e3-4dec-a08e-58d5dc995e1e.jsonl.lock",
+                             ".openclaw-fastlane\\agents\\main\\sessions\\d160969c-d273-43c4-bdd6-7a1f9e9ddc9d.jsonl.lock",
+                             ".openclaw-fastlane\\agents\\main\\sessions\\de87cba3-9e93-479e-b176-8dc8567fca3b.jsonl.lock",
+                             ".openclaw-fastlane\\agents\\main\\sessions\\e8a836ea-4751-423f-97ff-b8f4a4e09074.jsonl.lock",
+                             ".openclaw-fastlane\\agents\\main\\sessions\\sovereignty-drill-local-probe1.jsonl.lock"
+                         ],
+    "scheduledTasks":  [
+                           {
+                               "taskName":  "OpenClaw Gateway",
+                               "taskPath":  "\\",
+                               "state":  "Ready"
+                           },
+                           {
+                               "taskName":  "OpenClaw Gateway (fastlane)",
+                               "taskPath":  "\\",
+                               "state":  "Ready"
+                           },
+                           {
+                               "taskName":  "OpenClaw Headvoice Script Waker (fastlane)",
+                               "taskPath":  "\\",
+                               "state":  "Disabled"
+                           },
+                           {
+                               "taskName":  "OpenClaw Temp Probe",
+                               "taskPath":  "\\",
+                               "state":  "Ready"
+                           }
+                       ],
+    "scheduledTasksPath":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save\\scheduled-tasks.json"
+}

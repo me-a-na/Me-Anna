@@ -1,14 +1,25 @@
-﻿# Live Supervisor Latest
+# Live Supervisor Latest
+- Updated (UTC): 2026-03-04T23:26:01Z
+- Updated (Local): 2026-03-05 01:26:01+02:00
+- Objective: BODY-ONLY supervisor maintenance cycle (monitor-only health snapshot).
+- Status: WARN
 
-- Timestamp: 2026-03-02T18:26:10+02:00
-- Objective: BODY-only supervisor maintenance cycle (monitor-only).
-- Body loop: lock pid 175788 alive (python started 2026-03-01 10:46 local).
-- Latest loop sample: 2026-03-02T18:24:54+02:00 (IDLE), next due 2026-03-02T19:14:34+02:00; healthScore 100, stale surfaces [], latency budget breach false.
-- Rate-limit posture: streak 180, backoff x5, next retry 2026-03-02T20:15:55+02:00 (api budget pause active).
-- Recent failures: latest five body-loop-*.err files are 0 bytes.
-- Stability marker: brain/_state/body/body-v1-stability-window-active.json present, status completed.
-- Changes this cycle: none (no bounded fix required).
-- Validations: lock/process check, latest loop sample check, recent stderr size check, stability marker check.
-- Commit: none.
-- Next action: continue monitoring; execute at most one rollback-first bounded fix only if a new real regression appears.
-- Status: OK
+## Checks
+- body-v1-loop.lock pid 223820 alive=True.
+- Latest loop sample: status=IDLE, sleepSeconds=60, nextDueAtLocal=2026-03-05T02:07:30+02:00.
+- Stability marker: body-v1-stability-window-active.json status=completed.
+- Monitor signals: healthScore=100, urgency=low, staleSurfaces=none, apiBudgetPauseActive=True, rateLimitStreak=294, pauseUntilLocal=2026-03-05T03:23:17+02:00.
+- Recent tail300 signatures: FAIL=0, WARN=8, ERROR=0, Traceback=0, stderr bytes=0.
+
+## Changes
+- No code/config/runtime fix applied in this cycle.
+
+## Validations
+- checkpoint verdict: PASS (bounded monitor action completed and evidence written).
+- Lock/process check, telemetry parse, stability marker check, failure-signature scan, stderr-size check.
+
+## Commit
+- none
+
+## Next Action
+- Continue monitor mode. If cadence halts or fresh FAIL/ERROR appears after pause window, apply exactly one rollback-first bounded remediation and re-verify.

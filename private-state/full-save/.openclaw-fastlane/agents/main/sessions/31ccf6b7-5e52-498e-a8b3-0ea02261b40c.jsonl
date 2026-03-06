@@ -1,0 +1,2 @@
+{"type":"session","version":3,"id":"31ccf6b7-5e52-498e-a8b3-0ea02261b40c","timestamp":"2026-03-03T00:06:02.057Z","cwd":"C:\\OpenClaw Brain FastLane\\workspace"}
+{"type":"message","id":"8ce90652","timestamp":"2026-03-03T00:06:02.058Z","message":{"role":"assistant","content":[{"type":"text","text":"Current thinking level: xhigh.\nOptions: off, minimal, low, medium, high, xhigh."}],"timestamp":1772496362058,"stopReason":"injected","usage":{"input":0,"output":0,"totalTokens":0}}}
