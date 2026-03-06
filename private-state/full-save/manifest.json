@@ -1,5 +1,5 @@
 ﻿{
-    "createdAt":  "2026-03-06T14:39:10.3383477Z",
+    "createdAt":  "2026-03-06T14:42:32.9689305Z",
     "workspace":  "C:\\OpenClaw Brain FastLane\\workspace",
     "userHome":  "C:\\Users\\Ceausexu",
     "outputRoot":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save",
@@ -10,7 +10,7 @@
                               "destination":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save\\.codex",
                               "exists":  true,
                               "copiedFiles":  735,
-                              "copiedBytes":  96501223
+                              "copiedBytes":  96645457
                           },
                           {
                               "name":  ".openclaw-fastlane",
@@ -18,7 +18,7 @@
                               "destination":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save\\.openclaw-fastlane",
                               "exists":  true,
                               "copiedFiles":  2897,
-                              "copiedBytes":  428960351
+                              "copiedBytes":  428986403
                           },
                           {
                               "name":  ".openclaw-fastlane-backvoice",
@@ -30,7 +30,7 @@
                           }
                       ],
     "copiedFiles":  3650,
-    "copiedBytes":  525886236,
+    "copiedBytes":  526056522,
     "skippedEphemeral":  [
                              ".codex\\tmp\\arg0\\codex-arg0mBfGvh\\.lock",
                              ".codex\\vendor_imports\\skills\\.git\\config",
