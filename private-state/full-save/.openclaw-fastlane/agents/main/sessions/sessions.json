@@ -1,10 +1,10 @@
 {
   "agent:main:main": {
-    "sessionId": "ff814210-2d59-4b5b-b298-81ca007e7c12",
-    "updatedAt": 1772806949841,
+    "sessionId": "e96cd3fd-1ef0-47a1-a23a-c8d5e41c2ba5",
+    "updatedAt": 1772965331027,
     "systemSent": true,
     "skillsSnapshot": {
-      "prompt": "\n\nThe following skills provide specialized instructions for specific tasks.\nUse the read tool to load a skill's file when the task matches its description.\nWhen a skill file references a relative path, resolve it against the skill directory (parent of SKILL.md / dirname of the path) and use that absolute path in tool commands.\n\n<available_skills>\n  <skill>\n    <name>coding-agent</name>\n    <description>Run Codex CLI, Claude Code, OpenCode, or Pi Coding Agent via background process for programmatic control.</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\coding-agent\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>gemini</name>\n    <description>Gemini CLI for one-shot Q&amp;A, summaries, and generation.</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\gemini\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>healthcheck</name>\n    <description>Host security hardening and risk-tolerance configuration for OpenClaw deployments. Use when a user asks for security audits, firewall/SSH/update hardening, risk posture, exposure review, OpenClaw cron scheduling for periodic checks, or version status checks on a machine running OpenClaw (laptop, workstation, Pi, VPS).</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\healthcheck\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>skill-creator</name>\n    <description>Create or update AgentSkills. Use when designing, structuring, or packaging skills with scripts, references, and assets.</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\skill-creator\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>backvoice-pretask-gate</name>\n    <description>Enforce mandatory backvoice consultation before planning, coding, implementation, refactoring, architecture, debugging strategy, or brain-body/future-plan/scheduler mutations. Use when main is about to design or execute a technical task: run headvoice_direct_query first, capture advisory output, then proceed with explicit accept/reject/defer.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\backvoice-pretask-gate\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>brain</name>\n    <description>Structured memory (brain tree) conventions, scratch/durable writeback rules, and hard checkpoint discipline. Use when capturing or recalling preferences/decisions/facts, and when executing brain-body, future-plan, or scheduler changes that must run under explicit preflight + checkpoint enforcement.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\brain\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>gateway-restart-autoresume</name>\n    <description>Watcher-backed OpenClaw gateway restart and auto-resume flow on Windows fastlane. Use when a task requires restarting the gateway while keeping recovery deterministic: verify guardian watcher, cut over old gateway safely, wait for health, then trigger deterministic main-session resume.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\gateway-restart-autoresume\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>jarvis-desktop</name>\n    <description>Default Windows desktop operation skill (&apos;use pc&apos;). Use for any request that requires seeing or controlling the local PC UI: opening apps/sites, navigating windows, clicking buttons, typing, file transfer flows, and end-to-end desktop task execution with screenshot verification.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\jarvis-desktop\\SKILL.md</location>\n  </skill>\n</available_skills>",
+      "prompt": "\n\nThe following skills provide specialized instructions for specific tasks.\nUse the read tool to load a skill's file when the task matches its description.\nWhen a skill file references a relative path, resolve it against the skill directory (parent of SKILL.md / dirname of the path) and use that absolute path in tool commands.\n\n<available_skills>\n  <skill>\n    <name>coding-agent</name>\n    <description>Run Codex CLI, Claude Code, OpenCode, or Pi Coding Agent via background process for programmatic control.</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\coding-agent\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>gemini</name>\n    <description>Gemini CLI for one-shot Q&amp;A, summaries, and generation.</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\gemini\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>healthcheck</name>\n    <description>Host security hardening and risk-tolerance configuration for OpenClaw deployments. Use when a user asks for security audits, firewall/SSH/update hardening, risk posture, exposure review, OpenClaw cron scheduling for periodic checks, or version status checks on a machine running OpenClaw (laptop, workstation, Pi, VPS).</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\healthcheck\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>skill-creator</name>\n    <description>Create or update AgentSkills. Use when designing, structuring, or packaging skills with scripts, references, and assets.</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\skill-creator\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>backvoice-pretask-gate</name>\n    <description>Enforce mandatory backvoice consultation before planning, coding, implementation, refactoring, architecture, debugging strategy, or brain-body/future-plan/scheduler mutations. Use when main is about to design or execute a technical task: run headvoice_direct_query first, capture advisory output, then proceed with explicit accept/reject/defer.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\backvoice-pretask-gate\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>brain</name>\n    <description>Structured memory (brain tree) conventions, scratch/durable writeback rules, and hard checkpoint discipline. Use when capturing or recalling preferences/decisions/facts, and when executing brain-body, future-plan, or scheduler changes that must run under explicit preflight + checkpoint enforcement.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\brain\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>gateway-restart-autoresume</name>\n    <description>Watcher-backed OpenClaw gateway restart and auto-resume flow on Windows fastlane. Use when a task requires restarting the gateway while keeping recovery deterministic: verify guardian watcher, cut over old gateway safely, wait for health, then trigger deterministic main-session resume.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\gateway-restart-autoresume\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>jarvis-desktop</name>\n    <description>Default Windows desktop operation skill (&apos;use pc&apos;). Use for any request that requires seeing or controlling the local PC UI: opening apps/sites, navigating windows, clicking buttons, typing, file transfer flows, and end-to-end desktop task execution with screenshot verification.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\jarvis-desktop\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>me-anna-backvoice</name>\n    <description>Read-only Codex backvoice workflow for ME-ANNA. Use when Codex is acting as the advisory lane for planning, coding, recovery, runtime-policy, gateway, or continuity work and must stay controller-first, bounded, and non-executing.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\me-anna-backvoice\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>me-anna-idle-cognition</name>\n    <description>Read-only Codex idle cognition workflow for ME-ANNA. Use when Codex is serving as the dreamer or curiosity organ and must stay controller-first, reflective, bounded, and non-executing.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\me-anna-idle-cognition\\SKILL.md</location>\n  </skill>\n</available_skills>",
       "skills": [
         {
           "name": "coding-agent"
@@ -29,6 +29,12 @@
         },
         {
           "name": "jarvis-desktop"
+        },
+        {
+          "name": "me-anna-backvoice"
+        },
+        {
+          "name": "me-anna-idle-cognition"
         }
       ],
       "resolvedSkills": [
@@ -95,6 +101,22 @@
           "baseDir": "C:\\OpenClaw Brain FastLane\\workspace\\skills\\jarvis-desktop",
           "source": "openclaw-workspace",
           "disableModelInvocation": false
+        },
+        {
+          "name": "me-anna-backvoice",
+          "description": "Read-only Codex backvoice workflow for ME-ANNA. Use when Codex is acting as the advisory lane for planning, coding, recovery, runtime-policy, gateway, or continuity work and must stay controller-first, bounded, and non-executing.",
+          "filePath": "C:\\OpenClaw Brain FastLane\\workspace\\skills\\me-anna-backvoice\\SKILL.md",
+          "baseDir": "C:\\OpenClaw Brain FastLane\\workspace\\skills\\me-anna-backvoice",
+          "source": "openclaw-workspace",
+          "disableModelInvocation": false
+        },
+        {
+          "name": "me-anna-idle-cognition",
+          "description": "Read-only Codex idle cognition workflow for ME-ANNA. Use when Codex is serving as the dreamer or curiosity organ and must stay controller-first, reflective, bounded, and non-executing.",
+          "filePath": "C:\\OpenClaw Brain FastLane\\workspace\\skills\\me-anna-idle-cognition\\SKILL.md",
+          "baseDir": "C:\\OpenClaw Brain FastLane\\workspace\\skills\\me-anna-idle-cognition",
+          "source": "openclaw-workspace",
+          "disableModelInvocation": false
         }
       ],
       "version": 0
@@ -112,13 +134,13 @@
     "model": "gpt-5.3-codex",
     "contextTokens": 272000,
     "abortedLastRun": false,
-    "inputTokens": 2275,
-    "outputTokens": 804,
-    "totalTokens": 31075
+    "inputTokens": 500,
+    "outputTokens": 1307,
+    "totalTokens": 105460
   },
   "agent:main:heartbeat-monitor": {
-    "sessionId": "fde5e2e3-f00f-4f33-b742-13495b47d8db",
-    "updatedAt": 1772808114060,
+    "sessionId": "f1cafe38-9372-4183-ae26-03a4187e8e39",
+    "updatedAt": 1772982945066,
     "systemSent": true,
     "abortedLastRun": false,
     "chatType": "direct",
@@ -132,7 +154,7 @@
       "from": "heartbeat",
       "to": "heartbeat"
     },
-    "sessionFile": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\fde5e2e3-f00f-4f33-b742-13495b47d8db.jsonl",
+    "sessionFile": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\f1cafe38-9372-4183-ae26-03a4187e8e39.jsonl",
     "compactionCount": 0,
     "skillsSnapshot": {
       "prompt": "\n\nThe following skills provide specialized instructions for specific tasks.\nUse the read tool to load a skill's file when the task matches its description.\nWhen a skill file references a relative path, resolve it against the skill directory (parent of SKILL.md / dirname of the path) and use that absolute path in tool commands.\n\n<available_skills>\n  <skill>\n    <name>coding-agent</name>\n    <description>Run Codex CLI, Claude Code, OpenCode, or Pi Coding Agent via background process for programmatic control.</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\coding-agent\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>gemini</name>\n    <description>Gemini CLI for one-shot Q&amp;A, summaries, and generation.</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\gemini\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>healthcheck</name>\n    <description>Host security hardening and risk-tolerance configuration for OpenClaw deployments. Use when a user asks for security audits, firewall/SSH/update hardening, risk posture, exposure review, OpenClaw cron scheduling for periodic checks, or version status checks on a machine running OpenClaw (laptop, workstation, Pi, VPS).</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\healthcheck\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>skill-creator</name>\n    <description>Create or update AgentSkills. Use when designing, structuring, or packaging skills with scripts, references, and assets.</description>\n    <location>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\skills\\skill-creator\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>backvoice-pretask-gate</name>\n    <description>Enforce mandatory backvoice consultation before planning, coding, implementation, refactoring, architecture, debugging strategy, or brain-body/future-plan/scheduler mutations. Use when main is about to design or execute a technical task: run headvoice_direct_query first, capture advisory output, then proceed with explicit accept/reject/defer.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\backvoice-pretask-gate\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>brain</name>\n    <description>Structured memory (brain tree) conventions, scratch/durable writeback rules, and hard checkpoint discipline. Use when capturing or recalling preferences/decisions/facts, and when executing brain-body, future-plan, or scheduler changes that must run under explicit preflight + checkpoint enforcement.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\brain\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>gateway-restart-autoresume</name>\n    <description>Watcher-backed OpenClaw gateway restart and auto-resume flow on Windows fastlane. Use when a task requires restarting the gateway while keeping recovery deterministic: verify guardian watcher, cut over old gateway safely, wait for health, then trigger deterministic main-session resume.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\gateway-restart-autoresume\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>jarvis-desktop</name>\n    <description>Default Windows desktop operation skill (&apos;use pc&apos;). Use for any request that requires seeing or controlling the local PC UI: opening apps/sites, navigating windows, clicking buttons, typing, file transfer flows, and end-to-end desktop task execution with screenshot verification.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\jarvis-desktop\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>me-anna-backvoice</name>\n    <description>Read-only Codex backvoice workflow for ME-ANNA. Use when Codex is acting as the advisory lane for planning, coding, recovery, runtime-policy, gateway, or continuity work and must stay controller-first, bounded, and non-executing.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\me-anna-backvoice\\SKILL.md</location>\n  </skill>\n  <skill>\n    <name>me-anna-idle-cognition</name>\n    <description>Read-only Codex idle cognition workflow for ME-ANNA. Use when Codex is serving as the dreamer or curiosity organ and must stay controller-first, reflective, bounded, and non-executing.</description>\n    <location>C:\\OpenClaw Brain FastLane\\workspace\\skills\\me-anna-idle-cognition\\SKILL.md</location>\n  </skill>\n</available_skills>",
@@ -250,21 +272,21 @@
           "disableModelInvocation": false
         }
       ],
-      "version": 1772773454281
+      "version": 0
     },
     "authProfileOverride": "openai-codex:default",
     "authProfileOverrideSource": "auto",
     "authProfileOverrideCompactionCount": 0,
-    "inputTokens": 1007,
-    "outputTokens": 88,
-    "totalTokens": 84719,
+    "inputTokens": 87908,
+    "outputTokens": 530,
+    "totalTokens": 91492,
     "modelProvider": "openai-codex",
     "model": "gpt-5.3-codex",
     "contextTokens": 272000,
     "systemPromptReport": {
       "source": "run",
-      "generatedAt": 1772808018473,
-      "sessionId": "fde5e2e3-f00f-4f33-b742-13495b47d8db",
+      "generatedAt": 1772982930968,
+      "sessionId": "f1cafe38-9372-4183-ae26-03a4187e8e39",
       "sessionKey": "agent:main:heartbeat-monitor",
       "provider": "openai-codex",
       "model": "gpt-5.3-codex",

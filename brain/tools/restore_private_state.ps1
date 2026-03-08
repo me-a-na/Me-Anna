@@ -8,6 +8,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
 if ([string]::IsNullOrWhiteSpace($InputRoot)) {
   $InputRoot = Join-Path $Workspace "private-state\full-save"
 }
@@ -55,13 +57,38 @@ function Copy-Tree {
   $files = Get-ChildItem -LiteralPath $SourceRoot -Recurse -Force -File
   foreach ($file in $files) {
     $relative = $file.FullName.Substring($SourceRoot.Length).TrimStart('\')
-    $target = Join-Path $DestinationRoot $relative
+    $targetRelative = $relative
+    $decompress = $false
+    if ($file.Name.ToLowerInvariant().EndsWith(".jsonl.gz")) {
+      $targetRelative = $relative.Substring(0, $relative.Length - 3)
+      $decompress = $true
+    }
+    $target = Join-Path $DestinationRoot $targetRelative
     if ($ApplyCopy) {
       $parent = Split-Path -Parent $target
       if (-not (Test-Path -LiteralPath $parent)) {
         New-Item -ItemType Directory -Path $parent -Force | Out-Null
       }
-      Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+      if ($decompress) {
+        $sourceStream = [System.IO.File]::OpenRead($file.FullName)
+        try {
+          $gzipStream = New-Object System.IO.Compression.GzipStream($sourceStream, [System.IO.Compression.CompressionMode]::Decompress)
+          try {
+            $targetStream = [System.IO.File]::Create($target)
+            try {
+              $gzipStream.CopyTo($targetStream)
+            } finally {
+              $targetStream.Dispose()
+            }
+          } finally {
+            $gzipStream.Dispose()
+          }
+        } finally {
+          $sourceStream.Dispose()
+        }
+      } else {
+        Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+      }
     }
     $copiedFiles += 1
     $copiedBytes += [int64]$file.Length

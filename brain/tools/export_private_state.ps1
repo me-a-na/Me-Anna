@@ -8,6 +8,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
   $OutputRoot = Join-Path $Workspace "private-state\full-save"
 }
@@ -28,7 +30,87 @@ function Test-EphemeralFile {
   if ($name -in @("lock", "pid")) { return $true }
   if ($extension -in @(".lock", ".pid", ".sock", ".socket", ".pipe")) { return $true }
   if ($name -like "*.lock.json" -or $name -like "*.pid.json") { return $true }
+  if ($name -like "*.sqlite-shm" -or $name -like "*.sqlite-wal" -or $name -like "*.sqlite-journal") { return $true }
   return $false
+}
+
+function Test-CompressibleLargeFile {
+  param([System.IO.FileInfo]$File)
+
+  $name = $File.Name.ToLowerInvariant()
+  if ($name -like "*.jsonl" -and [int64]$File.Length -ge 94371840) {
+    return $true
+  }
+  return $false
+}
+
+function Copy-FileWithOptionalCompression {
+  param(
+    [System.IO.FileInfo]$File,
+    [string]$SourceRoot,
+    [string]$DestinationRoot,
+    [switch]$DryRunCopy
+  )
+
+  $relative = $File.FullName.Substring($SourceRoot.Length).TrimStart('\')
+  $storedRelative = $relative
+  $target = Join-Path $DestinationRoot $relative
+  $compressed = $false
+
+  if (Test-CompressibleLargeFile -File $File) {
+    $storedRelative = "$relative.gz"
+    $target = Join-Path $DestinationRoot $storedRelative
+    $compressed = $true
+  }
+
+  if (-not $DryRunCopy) {
+    $parent = Split-Path -Parent $target
+    if (-not (Test-Path -LiteralPath $parent)) {
+      New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+
+    if ($compressed) {
+      $sourceStream = New-Object System.IO.FileStream(
+        $File.FullName,
+        [System.IO.FileMode]::Open,
+        [System.IO.FileAccess]::Read,
+        [System.IO.FileShare]::ReadWrite
+      )
+      try {
+        $targetStream = [System.IO.File]::Create($target)
+        try {
+          $gzipStream = New-Object System.IO.Compression.GzipStream($targetStream, [System.IO.Compression.CompressionLevel]::Optimal)
+          try {
+            $sourceStream.CopyTo($gzipStream)
+          } finally {
+            $gzipStream.Dispose()
+          }
+        } finally {
+          $targetStream.Dispose()
+        }
+      } finally {
+        $sourceStream.Dispose()
+      }
+    } else {
+      Copy-Item -LiteralPath $File.FullName -Destination $target -Force
+    }
+  }
+
+  $storedLength = if (-not $DryRunCopy -and (Test-Path -LiteralPath $target)) {
+    [int64](Get-Item -LiteralPath $target).Length
+  } elseif ($compressed) {
+    0
+  } else {
+    [int64]$File.Length
+  }
+
+  return [ordered]@{
+    relative = $relative
+    storedRelative = $storedRelative
+    compressed = [bool]$compressed
+    sourceBytes = [int64]$File.Length
+    storedBytes = [int64]$storedLength
+  }
 }
 
 function Copy-FilteredTree {
@@ -41,6 +123,7 @@ function Copy-FilteredTree {
   $copiedFiles = 0
   $copiedBytes = 0
   $skipped = New-Object System.Collections.Generic.List[string]
+  $compressedFiles = @()
 
   if (-not (Test-Path -LiteralPath $SourceRoot)) {
     return [ordered]@{
@@ -61,17 +144,17 @@ function Copy-FilteredTree {
       $skipped.Add($file.FullName.Substring($SourceRoot.Length).TrimStart('\'))
       continue
     }
-    $relative = $file.FullName.Substring($SourceRoot.Length).TrimStart('\')
-    $target = Join-Path $DestinationRoot $relative
-    if (-not $DryRunCopy) {
-      $parent = Split-Path -Parent $target
-      if (-not (Test-Path -LiteralPath $parent)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
-      }
-      Copy-Item -LiteralPath $file.FullName -Destination $target -Force
-    }
+    $copyInfo = Copy-FileWithOptionalCompression -File $file -SourceRoot $SourceRoot -DestinationRoot $DestinationRoot -DryRunCopy:$DryRunCopy
     $copiedFiles += 1
-    $copiedBytes += [int64]$file.Length
+    $copiedBytes += [int64]$copyInfo.sourceBytes
+    if ($copyInfo.compressed) {
+      $compressedFiles += [ordered]@{
+        sourceRelative = $copyInfo.relative
+        storedRelative = $copyInfo.storedRelative
+        sourceBytes = [int64]$copyInfo.sourceBytes
+        storedBytes = [int64]$copyInfo.storedBytes
+      }
+    }
   }
 
   return [ordered]@{
@@ -79,6 +162,7 @@ function Copy-FilteredTree {
     copiedFiles = $copiedFiles
     copiedBytes = $copiedBytes
     skipped = @($skipped)
+    compressedFiles = @($compressedFiles)
   }
 }
 
@@ -119,6 +203,7 @@ $manifest = [ordered]@{
   copiedFiles = 0
   copiedBytes = 0
   skippedEphemeral = @()
+  compressedFiles = @()
   scheduledTasks = @()
   scheduledTasksPath = Join-Path $OutputRoot "scheduled-tasks.json"
 }
@@ -140,6 +225,15 @@ foreach ($entry in $sourceMap.GetEnumerator()) {
   $manifest.copiedBytes += [int64]$copyResult.copiedBytes
   foreach ($item in @($copyResult.skipped)) {
     $manifest.skippedEphemeral += "$name\$item"
+  }
+  foreach ($item in @($copyResult.compressedFiles)) {
+    $manifest.compressedFiles += [ordered]@{
+      tree = $name
+      sourceRelative = [string]$item.sourceRelative
+      storedRelative = [string]$item.storedRelative
+      sourceBytes = [int64]$item.sourceBytes
+      storedBytes = [int64]$item.storedBytes
+    }
   }
 }
 

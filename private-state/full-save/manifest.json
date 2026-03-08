@@ -1,5 +1,5 @@
 ﻿{
-    "createdAt":  "2026-03-06T14:42:32.9689305Z",
+    "createdAt":  "2026-03-08T15:24:03.4827670Z",
     "workspace":  "C:\\OpenClaw Brain FastLane\\workspace",
     "userHome":  "C:\\Users\\Ceausexu",
     "outputRoot":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save",
@@ -10,15 +10,15 @@
                               "destination":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save\\.codex",
                               "exists":  true,
                               "copiedFiles":  735,
-                              "copiedBytes":  96645457
+                              "copiedBytes":  225822442
                           },
                           {
                               "name":  ".openclaw-fastlane",
                               "source":  "C:\\Users\\Ceausexu\\.openclaw-fastlane",
                               "destination":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save\\.openclaw-fastlane",
                               "exists":  true,
-                              "copiedFiles":  2897,
-                              "copiedBytes":  428986403
+                              "copiedFiles":  2906,
+                              "copiedBytes":  436399070
                           },
                           {
                               "name":  ".openclaw-fastlane-backvoice",
@@ -29,10 +29,12 @@
                               "copiedBytes":  424662
                           }
                       ],
-    "copiedFiles":  3650,
-    "copiedBytes":  526056522,
+    "copiedFiles":  3659,
+    "copiedBytes":  662646174,
     "skippedEphemeral":  [
-                             ".codex\\tmp\\arg0\\codex-arg0mBfGvh\\.lock",
+                             ".codex\\state_5.sqlite-shm",
+                             ".codex\\state_5.sqlite-wal",
+                             ".codex\\tmp\\arg0\\codex-arg0IEYd5u\\.lock",
                              ".codex\\vendor_imports\\skills\\.git\\config",
                              ".codex\\vendor_imports\\skills\\.git\\config.worktree",
                              ".codex\\vendor_imports\\skills\\.git\\description",
@@ -61,6 +63,7 @@
                              ".codex\\vendor_imports\\skills\\.git\\logs\\HEAD",
                              ".codex\\vendor_imports\\skills\\.git\\logs\\refs\\heads\\main",
                              ".codex\\vendor_imports\\skills\\.git\\logs\\refs\\remotes\\origin\\HEAD",
+                             ".codex\\vendor_imports\\skills\\.git\\logs\\refs\\remotes\\origin\\main",
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-029d08823bd8a8eab510ad6ac75c823cfd3ed31e.idx",
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-029d08823bd8a8eab510ad6ac75c823cfd3ed31e.pack",
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-029d08823bd8a8eab510ad6ac75c823cfd3ed31e.promisor",
@@ -69,6 +72,10 @@
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-1024e5fbfa17db3029ce0823a6c2247437b5b224.pack",
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-1024e5fbfa17db3029ce0823a6c2247437b5b224.promisor",
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-1024e5fbfa17db3029ce0823a6c2247437b5b224.rev",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-3d5cefedce5b787f9de17f575476a78354aea367.idx",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-3d5cefedce5b787f9de17f575476a78354aea367.pack",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-3d5cefedce5b787f9de17f575476a78354aea367.promisor",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-3d5cefedce5b787f9de17f575476a78354aea367.rev",
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-788a884fe6ad617588cb1ae221dcdcc059fbf840.idx",
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-788a884fe6ad617588cb1ae221dcdcc059fbf840.pack",
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-788a884fe6ad617588cb1ae221dcdcc059fbf840.promisor",
@@ -77,8 +84,13 @@
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-a6fb130afedf352db8d2c312d785039bfcbf903b.pack",
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-a6fb130afedf352db8d2c312d785039bfcbf903b.promisor",
                              ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-a6fb130afedf352db8d2c312d785039bfcbf903b.rev",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-c3db2ff65d779b1124101201ef080b3637563510.idx",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-c3db2ff65d779b1124101201ef080b3637563510.pack",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-c3db2ff65d779b1124101201ef080b3637563510.promisor",
+                             ".codex\\vendor_imports\\skills\\.git\\objects\\pack\\pack-c3db2ff65d779b1124101201ef080b3637563510.rev",
                              ".codex\\vendor_imports\\skills\\.git\\refs\\heads\\main",
                              ".codex\\vendor_imports\\skills\\.git\\refs\\remotes\\origin\\HEAD",
+                             ".codex\\vendor_imports\\skills\\.git\\refs\\remotes\\origin\\main",
                              ".openclaw-fastlane\\agents\\main\\sessions\\62533897-0865-4b30-b8f3-c218543e9f71.jsonl.lock",
                              ".openclaw-fastlane\\agents\\main\\sessions\\9a5adceb-7e71-4aa3-8b6d-0848fcf78c34.jsonl.lock",
                              ".openclaw-fastlane\\agents\\main\\sessions\\ca8f58dc-d3e3-4dec-a08e-58d5dc995e1e.jsonl.lock",
@@ -87,6 +99,15 @@
                              ".openclaw-fastlane\\agents\\main\\sessions\\e8a836ea-4751-423f-97ff-b8f4a4e09074.jsonl.lock",
                              ".openclaw-fastlane\\agents\\main\\sessions\\sovereignty-drill-local-probe1.jsonl.lock"
                          ],
+    "compressedFiles":  [
+                            {
+                                "tree":  ".codex",
+                                "sourceRelative":  "sessions\\2026\\03\\06\\rollout-2026-03-06T00-06-26-019cc009-b0d6-74f0-9f69-e9be208a299b.jsonl",
+                                "storedRelative":  "sessions\\2026\\03\\06\\rollout-2026-03-06T00-06-26-019cc009-b0d6-74f0-9f69-e9be208a299b.jsonl.gz",
+                                "sourceBytes":  137477532,
+                                "storedBytes":  34121063
+                            }
+                        ],
     "scheduledTasks":  [
                            {
                                "taskName":  "OpenClaw Gateway",
