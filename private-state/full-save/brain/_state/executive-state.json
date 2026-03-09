@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "updatedAt": "2026-03-09T21:25:44.225Z",
+  "latestSessionKey": "agent:main:heartbeat-monitor",
+  "latestFocusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
+  "sessions": {
+    "agent:main:main": {
+      "sessionKey": "agent:main:main",
+      "role": "main",
+      "turnMode": "interactive_plan",
+      "updatedAt": "2026-03-09T18:31:49.312Z",
+      "lastSeenAt": "2026-03-09T18:31:49.312Z",
+      "runCount": 64,
+      "activeSubsystems": [
+        "main",
+        "brain",
+        "backvoice"
+      ],
+      "backvoice": {
+        "required": true,
+        "status": "satisfied",
+        "reason": "planning/architecture",
+        "source": "codex_backvoice_query:codex",
+        "consultedAt": "2026-03-09T18:29:49.708Z",
+        "decision": "accept",
+        "lastFocusHash": "d5b36bda281d",
+        "evidence": [
+          "brain\\_state\\body\\headvoice\\providers\\codex\\latest.json",
+          "brain\\_state\\body\\headvoice\\providers\\codex\\raw_output.json",
+          "brain\\_state\\body\\headvoice\\providers\\codex\\_codex_exec_events.jsonl",
+          "brain\\_state\\body\\headvoice\\providers\\codex\\_codex_last_message.json"
+        ]
+      },
+      "agentId": "main",
+      "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
+      "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
+      "focusHash": "d5b36bda281d",
+      "lastAssistantPreview": "[[reply_to_current]] **BLOCKED:** `gate_snapshot` is not yet proven to be a live runtime regression. Current evidence leans **bookkeeping split / monitor-path residue**, but the bl",
+      "lastPromptHash": "c6611efbb09e",
+      "lastOutcome": "success",
+      "lastToolNames": [],
+      "carryForward": [
+        "Backvoice gate remained open on: Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/u"
+      ]
+    },
+    "agent:backvoice:main": {
+      "sessionKey": "agent:backvoice:main",
+      "role": "backvoice",
+      "turnMode": "backvoice_consult",
+      "updatedAt": "2026-03-09T18:34:30.679Z",
+      "lastSeenAt": "2026-03-09T18:34:30.679Z",
+      "runCount": 4,
+      "activeSubsystems": [
+        "backvoice",
+        "brain",
+        "body",
+        "guardian"
+      ],
+      "backvoice": {
+        "required": false,
+        "status": "not_required",
+        "decision": "bypass",
+        "lastFocusHash": "32984ddd4d4c",
+        "evidence": []
+      },
+      "agentId": "backvoice",
+      "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's backvoice subsystem. Remain advisory, read-only, and never claim execution authority. - Authority: operator/user > main. You",
+      "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's backvoice subsystem. Remain advisory, read-only, and never claim execution authority. - Authority: operator/user > main. You",
+      "focusHash": "32984ddd4d4c",
+      "lastPromptHash": "3237ec98d2f5",
+      "lastOutcome": "failure",
+      "lastToolNames": [],
+      "carryForward": [
+        "Recent failed focus: Executive Context (auto): - Identity: You are ME-ANNA's backvoice subsystem. Remain advisory, read-only, and never claim execution authority. - Authority: oper",
+        "Executive Context (auto): - Identity: You are ME-ANNA's backvoice subsystem. Remain advisory, read-only, and never claim execution authority. - Authority: operator/user > main. You"
+      ]
+    },
+    "agent:main:heartbeat-monitor": {
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "role": "main",
+      "turnMode": "maintenance",
+      "updatedAt": "2026-03-09T21:25:44.224Z",
+      "lastSeenAt": "2026-03-09T21:25:44.224Z",
+      "runCount": 186,
+      "activeSubsystems": [
+        "main",
+        "brain"
+      ],
+      "backvoice": {
+        "required": false,
+        "status": "not_required",
+        "lastFocusHash": "d5b36bda281d",
+        "evidence": []
+      },
+      "agentId": "main",
+      "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
+      "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
+      "focusHash": "d5b36bda281d",
+      "lastAssistantPreview": "HEARTBEAT_OK",
+      "lastPromptHash": "096ae455f37f",
+      "lastOutcome": "success",
+      "lastToolNames": [],
+      "carryForward": []
+    }
+  }
+}

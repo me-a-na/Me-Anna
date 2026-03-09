@@ -1,99 +1,130 @@
-# FULL_BRAIN_RESTORE Mode
+# Full Brain Restore
 
-This mode provides reproducible snapshot/restore tooling for near-complete session continuity recovery.
+`private-state/full-save/` is now the canonical repo-backed latest-state save for ME-ANNA.
 
-## Goal
+## Canonical Path
 
-Allow restoring:
-
-- workspace runtime brain state,
-- OpenClaw session/state directories,
-- active learning/runtime continuity artifacts,
-
-without requiring gateway lifecycle actions during snapshot creation.
-
-## Tools
-
-### Snapshot
-
-- `brain/tools/full_brain_snapshot.py`
-
-Creates snapshot structure:
-
-- `<snapshot>/manifest.json`
-- `<snapshot>/workspace/**`
-- `<snapshot>/openclaw-state/**`
-
-Safe defaults:
-
-- `--include-secrets` is **off** by default.
-- Secrets (`openclaw.json`, `credentials`) are excluded unless explicitly enabled.
-- A redacted config copy (`openclaw.json.redacted`) is always emitted for diagnostics.
-
-No-spam trigger defaults:
-
-- `--mode assistant`
-- snapshot only if assistant-reply counter has advanced since last snapshot state.
-
-Manual safe snapshot example:
+Canonical export:
 
 ```powershell
-python "C:\OpenClaw Brain FastLane\workspace\brain\tools\full_brain_snapshot.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --state-dir "C:\Users\Ceausexu\.openclaw-fastlane" --out-root "C:\OpenClaw Brain FastLane\workspace\brain\restore_snapshots" --label "safe"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\export_private_state.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace"
 ```
 
-Local-only full replay (includes secrets):
+Canonical bootstrap / restore:
 
 ```powershell
-python "C:\OpenClaw Brain FastLane\workspace\brain\tools\full_brain_snapshot.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --state-dir "C:\Users\Ceausexu\.openclaw-fastlane" --include-secrets --label "local-full"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\bootstrap_me_anna_from_repo.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace" -Apply
 ```
 
-> Security note: never commit secret-including snapshots to remote git.
-
-### Restore
-
-- `brain/tools/full_brain_restore.py`
-
-Dry-run example:
+Dry-run restore only:
 
 ```powershell
-python "C:\OpenClaw Brain FastLane\workspace\brain\tools\full_brain_restore.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --state-dir "C:\Users\Ceausexu\.openclaw-fastlane" --snapshot "C:\OpenClaw Brain FastLane\workspace\brain\restore_snapshots\<snapshot-id>"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\restore_private_state.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace"
 ```
 
-Apply restore:
+## What The Canonical Save Contains
 
-```powershell
-python "C:\OpenClaw Brain FastLane\workspace\brain\tools\full_brain_restore.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --state-dir "C:\Users\Ceausexu\.openclaw-fastlane" --snapshot "C:\OpenClaw Brain FastLane\workspace\brain\restore_snapshots\<snapshot-id>" --apply
-```
+- `private-state/full-save/.codex`
+- `private-state/full-save/.openclaw` when a live legacy profile exists
+- `private-state/full-save/.openclaw-fastlane`
+- `private-state/full-save/.openclaw-fastlane-backvoice`
+- `private-state/full-save/MEMORY.md`
+- `private-state/full-save/memory/`
+- `private-state/full-save/brain/nodes/`
+- `private-state/full-save/brain/scratch/`
+- `private-state/full-save/brain/_state/` filtered down to restorable state
+- `private-state/full-save/scheduled-tasks/`
+- `private-state/full-save/manifest.json`
 
-Apply restore with secrets (only if snapshot includes them):
+The manifest records:
 
-```powershell
-python "C:\OpenClaw Brain FastLane\workspace\brain\tools\full_brain_restore.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --state-dir "C:\Users\Ceausexu\.openclaw-fastlane" --snapshot "..." --restore-secrets --apply
-```
+- source branch / HEAD
+- restore compatibility version
+- path bindings for workspace and home rebasing
+- live model ids and reasoning defaults
+- backvoice mode
+- active root and blocked operator-message state
+- continuity packet / session identity
+- SQLite capture method per database
+- scheduled task definitions plus desired enabled/disabled state
 
-## Git strategy recommendation
+## brain/_state Filter
 
-For reproducibility without secret leakage:
+The canonical repo save keeps restorable `brain/_state` artifacts only:
 
-1. Keep `brain/_state/*` ignored for routine ops.
-2. Commit curated durable memory + docs + tooling.
-3. Store safe restore snapshots under a dedicated tracked folder when needed (`brain/restore_snapshots/`) or local-only path (`_tmp/...`) for test snapshots.
-4. Use secret-inclusive snapshots only for local offline backup, not remote push.
+- authoritative DB / SQLite state
+- current JSON / JSONL / Markdown runtime state
+- controller / continuity / maintenance state that is needed to resume
 
-## Scheduled full snapshots (current runtime)
+It excludes:
 
-A no-spam cron job is installed and currently configured to include secrets/profiles:
+- `*.out`
+- `*.err`
+- `*.log`
+- `*.tmp*`
+- `*.bak*`
+- drill residue under `drills/`
+- old timestamped restore snapshots under `restore_snapshots/`
 
-- id: `326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb`
-- name: `full-brain-snapshot-full`
-- cadence: every 30 minutes
-- trigger mode: assistant-activity based (no-op when no new assistant replies)
-- includes: `--include-secrets`
-- runlog: `brain/_state/body/full-brain-snapshot-runlog.jsonl`
+## SQLite Handling
 
-> Operational caution: snapshot artifacts may contain credentials/tokens when this mode is active.
+SQLite-backed state is not copied blindly by default anymore.
 
-## What this does not guarantee
+- Preferred path: SQLite backup API snapshot into the save root
+- Fallback path: raw DB copy plus WAL / SHM / journal sidecars when backup fails
+- The chosen method is recorded in `manifest.json` for each captured DB
 
-- Reattaching arbitrary external browser tabs from non-OpenClaw processes is not fully deterministic.
-- It restores OpenClaw-side state/continuity artifacts; external app session policies still apply.
+## Push-Safe Snapshot Encoding
+
+The canonical save is now git-host safe as well as restorable.
+
+- compressible stored artifacts that cross the snapshot blob limit are written as `.gz`
+- restore does not guess from file extensions alone; it uses `manifest.json` to map stored paths back to their original runtime paths
+- this prevents large live DBs such as `.codex/state_5.sqlite` from breaking GitHub pushes while still restoring the original on-disk shape
+
+## Scheduled Tasks
+
+The canonical restore path no longer depends on tasks already existing.
+
+- task XML definitions are exported into `private-state/full-save/scheduled-tasks/`
+- restore recreates missing tasks first
+- restore then reapplies saved enabled / disabled state
+- known repo-owned task helpers are used when that is safer than a raw XML import, for example the headvoice script waker
+
+## Path Rebinding
+
+Restore rewrites machine-specific bindings to the current machine for:
+
+- OpenClaw configs
+- gateway launcher scripts
+- Codex automation TOMLs
+- scheduled task XML before import
+
+This is what makes a clone on a different path or under a different Windows user usable without hand-editing the saved state.
+
+## New PC Flow
+
+1. Clone the private repo.
+2. Open the workspace in Codex.
+3. Run `bootstrap_me_anna_from_repo.ps1 -Apply`.
+4. Run `python brain/tools/me_anna_ctl.py status`.
+5. Run `python brain/tools/me_anna_ctl.py recover`.
+6. Continue from the restored live floor.
+
+## Local Ops Snapshots
+
+`brain/tools/full_brain_snapshot.py` and `brain/tools/full_brain_restore.py` still exist, but they are now local / timestamped ops tools, not the canonical git-backed resume path.
+
+Use them when you want:
+
+- temporary forensic snapshots
+- ad hoc local rollback points
+- timestamped experiment capture outside the canonical `private-state/full-save` root
+
+Do not treat `brain/restore_snapshots/*` as the latest authoritative ME-ANNA state for repo-backed disaster recovery.
+
+## Current Non-Guarantees
+
+- External app/browser session reattachment outside OpenClaw-owned state is still nondeterministic.
+- Provider auth can still expire and require reauthentication.
+- Restore sameness is not yet a hard gate; the canonical restore exists, but identity-parity assertions still need to be formalized as acceptance checks.

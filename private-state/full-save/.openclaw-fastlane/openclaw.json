@@ -24,12 +24,13 @@
   "agents": {
     "defaults": {
       "model": {
-        "primary": "openai-codex/gpt-5.3-codex"
+        "primary": "openai-codex/gpt-5.4"
       },
       "models": {
         "openai-codex/gpt-5.2": {},
         "openai-codex/gpt-5.2-codex": {},
-        "openai-codex/gpt-5.3-codex": {}
+        "openai-codex/gpt-5.3-codex": {},
+        "openai-codex/gpt-5.4": {}
       },
       "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
       "userTimezone": "Europe/Bucharest",

@@ -1,0 +1,92 @@
+{
+  "generatedAt": "2026-02-27T22:46:26.831869Z",
+  "candidate": {
+    "id": "cand-c411150fe0",
+    "generatedAt": "2026-02-27T22:46:26.737346Z",
+    "taskClass": "scheduler_ops",
+    "toolSignature": "continuity_guard,policy_tuner,structural_guard",
+    "traceIds": [
+      "trace-46c3c93120d570",
+      "trace-f3c034c51eead5",
+      "trace-79882670a783ec",
+      "trace-273c2c27da1425",
+      "trace-20343ab2f7b00b",
+      "trace-4b327885920da3"
+    ],
+    "stats": {
+      "sampleCount": 6,
+      "successRate": 0.6667,
+      "degradedRate": 0.3333,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.3333,
+      "negativeEventRate": 0.1667,
+      "meanConfidence": 0.59,
+      "score": 0.0013
+    },
+    "preconditions": [
+      "taskClass == scheduler_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "System: [2026-02-27 09:25:20 GMT+2] Cron (error): Increment executed. What I did (highest-priority unfinished objective: Post-v1 expansion): - Added `docs/POST_V1_EXPANSION_PLAN.md",
+      "System: [2026-02-27 14:25:53 GMT+2] Cron: Completed one safe autonomous increment on the highest-priority unfinished objective (Post-v1 MCP enablement). What I executed - Added MCP",
+      "[Fri 2026-02-27 15:18 GMT+2] do it until \"re-auth\", and let me do the reauth, give me the command when you are ready, i will reauth and let you know to verify-resume cron. before t"
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-c411150fe0",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-c411150fe0",
+    "taskClass": "scheduler_ops",
+    "sampleCount": 6,
+    "holdoutSize": 2,
+    "baselineMetrics": {
+      "sampleCount": 48.0,
+      "successRate": 0.2708,
+      "nonForcedFallbackRate": 0.1042,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.7083
+    },
+    "holdoutMetrics": {
+      "sampleCount": 2.0,
+      "successRate": 0.5,
+      "nonForcedFallbackRate": 0.5,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.0
+    },
+    "deltas": {
+      "successDelta": 0.2292,
+      "nonForcedFallbackDelta": 0.3958,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": -0.7083
+    },
+    "candidateScore": 0.0013,
+    "evalScore": 0.688,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-46c3c93120d570",
+      "trace-f3c034c51eead5",
+      "trace-79882670a783ec",
+      "trace-273c2c27da1425",
+      "trace-20343ab2f7b00b",
+      "trace-4b327885920da3"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

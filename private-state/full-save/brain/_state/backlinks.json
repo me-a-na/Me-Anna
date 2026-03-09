@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "updatedAt": "2026-03-09T21:25:12.592Z",
+  "inbound": {
+    "openclaw/brain-autorecall": [
+      {
+        "from": "user/preferences/gateway-restart-safety",
+        "type": "related",
+        "weight": 0.7,
+        "source": "frontmatter"
+      }
+    ],
+    "me-anna/memory/procedural/use-me-anna-ctl-py-as-the-control-plane-entrypoint": [
+      {
+        "from": "me-anna/conflict/use-me-anna-ctl-py-as-the-control-plane-entrypoint",
+        "type": "superseded_by",
+        "weight": 1,
+        "source": "frontmatter"
+      }
+    ]
+  }
+}

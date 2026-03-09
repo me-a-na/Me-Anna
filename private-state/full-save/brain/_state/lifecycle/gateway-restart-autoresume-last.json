@@ -1,0 +1,24 @@
+﻿{
+    "status":  "FAIL",
+    "reason":  "gateway_health_timeout",
+    "profile":  "fastlane",
+    "port":  18790,
+    "bind":  "loopback",
+    "guardian":  {
+                     "ok":  true,
+                     "started":  false,
+                     "processCount":  1,
+                     "pids":  [
+                                  54408
+                              ]
+                 },
+    "oldMatchCount":  3,
+    "killedTargetPids":  [
+                             166552,
+                             278124
+                         ],
+    "healthTimeoutSeconds":  75,
+    "resumeRequestPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\gateway-resume-request.json",
+    "resumeRequestId":  "58c4f79f-8ae8-4dfa-a7e1-77a4253fc916",
+    "at":  "2026-03-05T00:26:18.8637483+02:00"
+}

@@ -1,0 +1,10 @@
+﻿{
+    "status":  "FAIL",
+    "requestId":  "gw-restart-ae13e210-25bc-4e83-b487-8d7bbc32929a",
+    "failedAt":  "2026-03-06T15:41:05.0506090+02:00",
+    "reason":  "gateway health timeout",
+    "profile":  "fastlane",
+    "port":  18790,
+    "bind":  "loopback",
+    "launcherPid":  285636
+}

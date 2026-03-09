@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T21:00:08.148Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "memory_search",
+  "toolCallId": "call_3d7Y5JbtOEcs0uoy5Vl1QlSO|fc_0578302b3e3873f30169a9eed751dc8191828f6323e343427a",
+  "originalChars": 22396,
+  "maxPersistChars": 12000,
+  "messageSha1": "ce6ed9cd3660171f3ed93fc350a4076751cdb303",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_3d7Y5JbtOEcs0uoy5Vl1QlSO|fc_0578302b3e3873f30169a9eed751dc8191828f6323e343427a",
+    "toolName": "memory_search",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"results\": [\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.48251252472400663,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-d23f152d2a\\ntitle: Learning Candidate cand-d23f152d2a\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-02-28T09:07:27.217731Z\\nupdated_at: 2026-03-01T00:34:11.720Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-d23f152d2a\\n\\n- Task class: `general_ops`\\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\\n- Sample count: `57`\\n- Score: `-0.6748`\\n\\n## Stats\\n\\n- successRate: `0.386`\\n- degradedRate: `0.614`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.5263`\\n- negativeEventRate: `0.1228`\\n\\n## Preconditions\\n\\n- taskClass == general_ops\\n- verifier stack available\\n- rollback handl\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L1-L55\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-d6f6464ae3.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.4808494359254837,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-d6f6464ae3\\ntitle: Learning Candidate cand-d6f6464ae3\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-02-28T01:06:26.389653Z\\nupdated_at: 2026-03-04T00:45:13.276Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-d6f6464ae3\\n\\n- Task class: `general_ops`\\n- Tool signature: `continuity_guard,memory_promote,policy_tuner,structural_guard`\\n- Sample count: `14`\\n- Score: `-0.1671`\\n\\n## Stats\\n\\n- successRate: `0.5714`\\n- degradedRate: `0.4286`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.2143`\\n- negativeEventRate: `0.3571`\\n\\n## Preconditions\\n\\n- taskClass == general_ops\\n- verifier stack available\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-d6f6464ae3.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-d6f6464ae3.md#L1-L55\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-ff3c733b72.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.4808494359254837,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-ff3c733b72\\ntitle: Learning Candidate cand-ff3c733b72\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-02-28T00:46:26.868539Z\\nupdated_at: 2026-03-04T00:45:13.260Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-ff3c733b72\\n\\n- Task class: `general_ops`\\n- Tool signature: `continuity_guard,memory_promote,policy_tuner,structural_guard`\\n- Sample count: `13`\\n- Score: `-0.2834`\\n\\n## Stats\\n\\n- successRate: `0.5385`\\n- degradedRate: `0.4615`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.2308`\\n- negativeEventRate: `0.3846`\\n\\n## Preconditions\\n\\n- taskClass == general_ops\\n- verifier stack available\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-ff3c733b72.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-ff3c733b72.md#L1-L55\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.4776175945997238,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-fef0c19e39\\ntitle: Learning Candidate cand-fef0c19e39\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-03-03T09:07:36.357135Z\\nupdated_at: 2026-03-03T18:35:51.138Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-fef0c19e39\\n\\n- Task class: `general_ops`\\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\\n- Sample count: `36`\\n- Score: `0.4981`\\n\\n## Stats\\n\\n- successRate: `0.6944`\\n- degradedRate: `0.3056`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.0`\\n- negativeEventRate: `0.3056`\\n\\n## Preconditions\\n\\n- taskClass == general_ops\\n- verifier stack available\\n- rollback handle\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/body/headvoice-recovery-envelope-amnesia-context-2026-03-05.md\",\n      \"startLine\": 33,\n      \"endLine\": 50,\n      \"score\": 0.47706966400146483,\n      \"snippet\": \"- Query prompt now injects:\\n     - `user_preview`\\n     - `recovery_envelope_path`\\n     - key continuity paths\\n   - Added explicit instruction:\\n     - if main reports context drift/session amnesia, read recovery envelope first, then verify with session/history/error logs.\\n\\n## Safety/authority\\n\\n- No execute authority changes.\\n- Backvoice remains read-only/advisory-only under existing deny-first policy and tool contract.\\n\\n## Evidence\\n\\n- Commit: `a857962`\\n- Smoke query dispatch: `hd_20260305T172425Z_d5f195`\\n- Smoke emitted reply id: `hr_20260305T172442Z_aaeb3f`\\n\\nSource: brain/nodes/openclaw/body/headvoice-recovery-envelope-amnesia-context-2026-03-05.md#L33-L50\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/body/headvoice-recovery-envelope-amnesia-context-2026-03-05.md#L33-L50\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.47537250816822046,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-1d4df9b223\\ntitle: Learning Candidate cand-1d4df9b223\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-02-27T23:06:27.370542Z\\nupdated_at: 2026-03-03T18:48:41.688Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-1d4df9b223\\n\\n- Task class: `general_ops`\\n- Tool signature: `continuity_guard,memory_promote,policy_tuner,structural_guard`\\n- Sample count: `15`\\n- Score: `-0.4692`\\n\\n## Stats\\n\\n- successRate: `0.4667`\\n- degradedRate: `0.5333`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.2667`\\n- negativeEventRate: `0.4`\\n\\n## Preconditions\\n\\n- taskClass == general_ops\\n- verifier stack available\\n-\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md#L1-L55\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-db2bb84fe8.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.47306913435459136,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-db2bb84fe8\\ntitle: Learning Candidate cand-db2bb84fe8\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-02-27T23:06:27.368754Z\\nupdated_at: 2026-03-01T00:34:11.693Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-db2bb84fe8\\n\\n- Task class: `general_ops`\\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\\n- Sample count: `104`\\n- Score: `0.5852`\\n\\n## Stats\\n\\n- successRate: `0.7788`\\n- degradedRate: `0.2212`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.1442`\\n- negativeEventRate: `0.125`\\n\\n## Preconditions\\n\\n- taskClass == general_ops\\n- verifier stack available\\n- rollback hand\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-db2bb84fe8.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-db2bb84fe8.md#L1-L55\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-196d833730.md\",\n      \"startLine\": 50,\n      \"endLine\": 57,\n      \"score\": 0.47062141895294185,\n      \"snippet\": \"- [cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\\\OpenClaw Brain \\n- [cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e\\n- [cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\\\OpenClaw Brain \\n\\n## Rollback Handle\\n\\n`python brain/tools/learning_rollback.py --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --candidate-id cand-196d833730`\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-196d833730.md#L50-L57\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-196d833730.md#L50-L57\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md\",\n      \"startLine\": 50,\n      \"endLine\": 57,\n      \"score\": 0.46914381086826323,\n      \"snippet\": \"- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\\n- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\\n- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\\n\\n## Rollback Handle\\n\\n`python brain/tools/learning_rollback.py --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --candidate-id cand-29e6d1e429`\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md#L50-L57\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md#L50-L57\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-a7e19a14eb.md\",\n      \"startLine\": 50,\n      \"endLine\": 57,\n      \"score\": 0.4676556676626205,\n      \"snippet\": \"- [cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e\\n- [cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\\\OpenClaw Brain \\n- [cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e\\n\\n## Rollback Handle\\n\\n`python brain/tools/learning_rollback.py --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --candidate-id cand-a7e19a14eb`\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-a7e19a14eb.md#L50-L57\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-a7e19a14eb.md#L50-L57\"\n    }\n  ],\n  \"provider\": \"local\",\n  \"model\": \"hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf\",\n  \"citations\": \"auto\"\n}"
+      }
+    ],
+    "details": {
+      "results": [
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.48251252472400663,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-d23f152d2a\ntitle: Learning Candidate cand-d23f152d2a\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-02-28T09:07:27.217731Z\nupdated_at: 2026-03-01T00:34:11.720Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-d23f152d2a\n\n- Task class: `general_ops`\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\n- Sample count: `57`\n- Score: `-0.6748`\n\n## Stats\n\n- successRate: `0.386`\n- degradedRate: `0.614`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.5263`\n- negativeEventRate: `0.1228`\n\n## Preconditions\n\n- taskClass == general_ops\n- verifier stack available\n- rollback handl\n\nSource: brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L1-L55"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-d6f6464ae3.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.4808494359254837,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-d6f6464ae3\ntitle: Learning Candidate cand-d6f6464ae3\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-02-28T01:06:26.389653Z\nupdated_at: 2026-03-04T00:45:13.276Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-d6f6464ae3\n\n- Task class: `general_ops`\n- Tool signature: `continuity_guard,memory_promote,policy_tuner,structural_guard`\n- Sample count: `14`\n- Score: `-0.1671`\n\n## Stats\n\n- successRate: `0.5714`\n- degradedRate: `0.4286`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.2143`\n- negativeEventRate: `0.3571`\n\n## Preconditions\n\n- taskClass == general_ops\n- verifier stack available\n\nSource: brain/nodes/openclaw/learning/candidates/cand-d6f6464ae3.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-d6f6464ae3.md#L1-L55"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-ff3c733b72.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.4808494359254837,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-ff3c733b72\ntitle: Learning Candidate cand-ff3c733b72\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-02-28T00:46:26.868539Z\nupdated_at: 2026-03-04T00:45:13.260Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-ff3c733b72\n\n- Task class: `general_ops`\n- Tool signature: `continuity_guard,memory_promote,policy_tuner,structural_guard`\n- Sample count: `13`\n- Score: `-0.2834`\n\n## Stats\n\n- successRate: `0.5385`\n- degradedRate: `0.4615`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.2308`\n- negativeEventRate: `0.3846`\n\n## Preconditions\n\n- taskClass == general_ops\n- verifier stack available\n\nSource: brain/nodes/openclaw/learning/candidates/cand-ff3c733b72.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-ff3c733b72.md#L1-L55"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.4776175945997238,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-fef0c19e39\ntitle: Learning Candidate cand-fef0c19e39\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-03-03T09:07:36.357135Z\nupdated_at: 2026-03-03T18:35:51.138Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-fef0c19e39\n\n- Task class: `general_ops`\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\n- Sample count: `36`\n- Score: `0.4981`\n\n## Stats\n\n- successRate: `0.6944`\n- degradedRate: `0.3056`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.0`\n- negativeEventRate: `0.3056`\n\n## Preconditions\n\n- taskClass == general_ops\n- verifier stack available\n- rollback handle\n\nSource: brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55"
+        },
+        {
+          "path": "brain/nodes/openclaw/body/headvoice-recovery-envelope-amnesia-context-2026-03-05.md",
+          "startLine": 33,
+          "endLine": 50,
+          "score": 0.47706966400146483,
+          "snippet": "- Query prompt now injects:\n     - `user_preview`\n     - `recovery_envelope_path`\n     - key continuity paths\n   - Added explicit instruction:\n     - if main reports context drift/session amnesia, read recovery envelope first, then verify with session/history/error logs.\n\n## Safety/authority\n\n- No execute authority changes.\n- Backvoice remains read-only/advisory-only under existing deny-first policy and tool contract.\n\n## Evidence\n\n- Commit: `a857962`\n- Smoke query dispatch: `hd_20260305T172425Z_d5f195`\n- Smoke emitted reply id: `hr_20260305T172442Z_aaeb3f`\n\nSource: brain/nodes/openclaw/body/headvoice-recovery-envelope-amnesia-context-2026-03-05.md#L33-L50",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/body/headvoice-recovery-envelope-amnesia-context-2026-03-05.md#L33-L50"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.47537250816822046,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-1d4df9b223\ntitle: Learning Candidate cand-1d4df9b223\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-02-27T23:06:27.370542Z\nupdated_at: 2026-03-03T18:48:41.688Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-1d4df9b223\n\n- Task class: `general_ops`\n- Tool signature: `continuity_guard,memory_promote,policy_tuner,structural_guard`\n- Sample count: `15`\n- Score: `-0.4692`\n\n## Stats\n\n- successRate: `0.4667`\n- degradedRate: `0.5333`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.2667`\n- negativeEventRate: `0.4`\n\n## Preconditions\n\n- taskClass == general_ops\n- verifier stack available\n-\n\nSource: brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md#L1-L55"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-db2bb84fe8.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.47306913435459136,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-db2bb84fe8\ntitle: Learning Candidate cand-db2bb84fe8\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-02-27T23:06:27.368754Z\nupdated_at: 2026-03-01T00:34:11.693Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-db2bb84fe8\n\n- Task class: `general_ops`\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\n- Sample count: `104`\n- Score: `0.5852`\n\n## Stats\n\n- successRate: `0.7788`\n- degradedRate: `0.2212`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.1442`\n- negativeEventRate: `0.125`\n\n## Preconditions\n\n- taskClass == general_ops\n- verifier stack available\n- rollback hand\n\nSource: brain/nodes/openclaw/learning/candidates/cand-db2bb84fe8.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-db2bb84fe8.md#L1-L55"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-196d833730.md",
+          "startLine": 50,
+          "endLine": 57,
+          "score": 0.47062141895294185,
+          "snippet": "- [cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain \n- [cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e\n- [cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain \n\n## Rollback Handle\n\n`python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-196d833730`\n\nSource: brain/nodes/openclaw/learning/candidates/cand-196d833730.md#L50-L57",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-196d833730.md#L50-L57"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md",
+          "startLine": 50,
+          "endLine": 57,
+          "score": 0.46914381086826323,
+          "snippet": "- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\n- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\n- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\n\n## Rollback Handle\n\n`python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-29e6d1e429`\n\nSource: brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md#L50-L57",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md#L50-L57"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-a7e19a14eb.md",
+          "startLine": 50,
+          "endLine": 57,
+          "score": 0.4676556676626205,
+          "snippet": "- [cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e\n- [cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7 autonomous-body-supervisor-loop] Reminder: BODY-ONLY autonomous supervisor in maintenance + live-journal mode. Follow `C:\\OpenClaw Brain \n- [cron:7ea853eb-9022-4974-b7f8-bf070679d222 context-drift-autolite-monitor] Run auto-lite context drift monitor with deterministic auto-fix for required anchors. Steps: 1) Execute e\n\n## Rollback Handle\n\n`python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-a7e19a14eb`\n\nSource: brain/nodes/openclaw/learning/candidates/cand-a7e19a14eb.md#L50-L57",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-a7e19a14eb.md#L50-L57"
+        }
+      ],
+      "provider": "local",
+      "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+      "citations": "auto"
+    },
+    "isError": false,
+    "timestamp": 1772744408088
+  }
+}

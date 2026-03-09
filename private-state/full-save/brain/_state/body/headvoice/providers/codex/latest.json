@@ -1,0 +1,33 @@
+{
+  "kind": "headvoice_reply_v1",
+  "id": "codex_e836a10aeee8",
+  "created_at": "2026-03-09T18:53:47Z",
+  "reply_to": "me_anna_ctl_7e940497-b7f2-4e62-bc0d-997a6891fd73",
+  "answer": [
+    "Backvoice mode is active. I will stay read-only, controller-first, and advisory-only. HEARTBEAT_OK."
+  ],
+  "recommendation": "Send the specific plan, recovery issue, runtime question, or code path you want reviewed.",
+  "confidence": 0.99,
+  "source": "me_anna_ctl.turn-start",
+  "surface": "internal_voice",
+  "thread_id": "internal_voice",
+  "requested_mode": "PLAN",
+  "effective_mode": "PLAN",
+  "interaction_mode": "PLAN",
+  "execution_authority": {
+    "kind": "headvoice_execution_authority_v1",
+    "surface": "internal_voice",
+    "thread_id": "internal_voice",
+    "interaction_mode": "PLAN",
+    "execute_allowed": false,
+    "allowed_execute_surfaces": [
+      "main"
+    ],
+    "enforcement": "enforce",
+    "execute_request_detected": false
+  },
+  "context": {
+    "dispatch_id": "codex_shadow_7e940497-b7f2-4e62-bc0d-997a6891fd73",
+    "distinct_context": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "profile": "stabilize",
+  "signals": [
+    "json_fallback_non_forced",
+    "gate_breach",
+    "rate_limited"
+  ],
+  "metrics": {
+    "fallbackRate": 0.0167,
+    "mismatchRate": 0.0167,
+    "latencyP95Ms": 12619.0
+  },
+  "source": "body_v1.internal_voice_tick",
+  "generatedAt": "2026-03-02T22:53:30Z"
+}

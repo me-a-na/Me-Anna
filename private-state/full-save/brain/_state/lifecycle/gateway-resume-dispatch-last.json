@@ -1,0 +1,32 @@
+﻿{
+    "at":  "2026-03-05T00:30:05.2345051+02:00",
+    "profile":  "fastlane",
+    "port":  18790,
+    "requestId":  "8e2beb1c-a97b-4211-8dee-b5e25f28e427",
+    "requestPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\gateway-resume-request.json",
+    "requestAttempt":  3,
+    "maxAttempts":  3,
+    "requestedMaxAttempts":  3,
+    "retryDelaySeconds":  10,
+    "baselineAssistantEpochMs":  1772659601128,
+    "sessionLockPath":  "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\ec149c08-2cf6-4af2-b74e-ce18c9110f53.jsonl.lock",
+    "sessionLockPresent":  true,
+    "invoke":  {
+                   "ok":  false,
+                   "started":  true,
+                   "sessionId":  "ec149c08-2cf6-4af2-b74e-ce18c9110f53",
+                   "processId":  56540,
+                   "completed":  true,
+                   "timedOut":  true,
+                   "killed":  true,
+                   "exitCode":  0,
+                   "agentTimeoutSeconds":  120,
+                   "hardTimeoutSeconds":  180,
+                   "stdoutPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\gateway-resume-dispatch-20260305-002704-591.out.log",
+                   "stderrPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\gateway-resume-dispatch-20260305-002704-591.err.log",
+                   "raw":  "",
+                   "parsed":  null,
+                   "parsedOk":  false,
+                   "reason":  "hard-timeout-killed"
+               }
+}

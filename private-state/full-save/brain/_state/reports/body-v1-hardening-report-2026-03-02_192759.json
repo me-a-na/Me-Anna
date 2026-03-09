@@ -1,0 +1,1261 @@
+{
+  "status": "PASS",
+  "generatedAt": "2026-03-02T19:28:00Z",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "drillRoot": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759",
+  "metrics": {
+    "tickCount": 28,
+    "planRunsCount": 24,
+    "planRunsByKind": {
+      "heartbeat_check": 13,
+      "curiosity_experiment": 3,
+      "post_soak_digest": 1,
+      "internal_voice_tick": 1,
+      "adopt_mutation": 6
+    },
+    "strongSignalWakesCount": 10,
+    "strongSignalWakeReasons": {
+      "json_fallback_non_forced": 2,
+      "gate_breach": 2,
+      "rate_limited": 3,
+      "soak_process_died": 1,
+      "mutation_without_evidence": 1,
+      "mutation_without_evidence_ids": 1,
+      "rollback_first_immutable": 1,
+      "mutation_non_shadow_blocked": 1,
+      "mutation_self_degradation_blocked": 1
+    },
+    "budgetExceededCount": 1,
+    "backoffAppliedCount": 2,
+    "rejectedMutationsCount": 4,
+    "rejectedMutationReasons": {
+      "mutation denied: no evidence refs": 1,
+      "mutation denied: evidence IDs required": 1,
+      "mutation denied: rollback-first mode is immutable": 1,
+      "mutation denied: self-degradation blocked": 1
+    },
+    "queuedControlledMutationsCount": 2,
+    "controlledMutationQueueStatus": {
+      "approved_safe": 1,
+      "pending_manual": 1
+    },
+    "alwaysAliveFallbackCount": 3,
+    "lastDigestSummary": {
+      "runId": "6dbcbfc6-ac56-4f1b-9d4d-2d1003208715",
+      "summary": "post-soak digest anomalies=0",
+      "status": "PASS",
+      "strongSignals": []
+    }
+  },
+  "drills": [
+    {
+      "name": "green_idle_reseed",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "idleReturned": true,
+        "fallbackHeartbeatScheduled": true,
+        "heartbeatExecuted": true,
+        "noBudgetGate": true,
+        "codesOk": true
+      },
+      "notes": [
+        "Verified empty-active-queue reseeds heartbeat plan and resumes normal execution."
+      ],
+      "tickCount": 2,
+      "ticks": [
+        {
+          "status": "IDLE",
+          "message": "no due active plan",
+          "sessionKey": "bodyv1-20260302192759-bfac7330",
+          "nextDueAt": "2026-03-02T20:27:59Z",
+          "plan": {
+            "planId": null,
+            "kind": null,
+            "backoffMultiplier": null,
+            "nextStatus": null
+          },
+          "run": {
+            "runId": null,
+            "status": null,
+            "summary": null,
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:27:59+02:00"
+        },
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192759-a4fdb423",
+          "nextDueAt": "2026-03-02T20:27:59Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "8c02a087-f1d8-41ab-97d6-c49391c608c1",
+            "status": "PASS",
+            "summary": "heartbeat signals=0",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:27:59+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\green_idle_reseed\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "non_novel_backoff",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codesOk": true,
+        "thirdRunBackoffApplied": true,
+        "multiplierMonotonic": true,
+        "noStrongSignals": true
+      },
+      "notes": [
+        "Observed backoff multipliers across repeats: [1, 1, 2]"
+      ],
+      "tickCount": 3,
+      "ticks": [
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192759-c6dce945",
+          "nextDueAt": "2026-03-02T20:27:59Z",
+          "plan": {
+            "planId": "curiosity_repeat",
+            "kind": "curiosity_experiment",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "576f709a-ee91-4e54-a399-04fac8b7a43a",
+            "status": "PASS",
+            "summary": "curiosity experiment queued",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:27:59+02:00"
+        },
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192759-b4fea48b",
+          "nextDueAt": "2026-03-02T20:27:59Z",
+          "plan": {
+            "planId": "curiosity_repeat",
+            "kind": "curiosity_experiment",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "4284bf3b-e6b8-4513-9ec4-7f0187e95b22",
+            "status": "PASS",
+            "summary": "curiosity experiment queued",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:27:59+02:00"
+        },
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192759-ce15eb52",
+          "nextDueAt": "2026-03-02T21:27:59Z",
+          "plan": {
+            "planId": "curiosity_repeat",
+            "kind": "curiosity_experiment",
+            "backoffMultiplier": 2,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "e09dc0be-a31a-41db-91ef-ef46079b93a3",
+            "status": "PASS",
+            "summary": "curiosity experiment queued",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T23:27:59+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\non_novel_backoff\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "quiescence_transition",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codesOk": true,
+        "entersQuiescentAfterGreen": true,
+        "strongSignalDetected": true,
+        "wakesToActive": true
+      },
+      "notes": [
+        "quiescence after green: mode=quiescent, streak=3",
+        "quiescence after signal: mode=active, streak=0, signals=['json_fallback_non_forced', 'gate_breach']"
+      ],
+      "tickCount": 4,
+      "ticks": [
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192759-85686ade",
+          "nextDueAt": "2026-03-02T20:27:59Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "4b697354-45bd-4f37-8e4d-19e50b1b9a40",
+            "status": "PASS",
+            "summary": "heartbeat signals=0",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:27:59+02:00"
+        },
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-ccaf06d2",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "57d9264d-40d2-451c-89af-b459f83f6674",
+            "status": "PASS",
+            "summary": "heartbeat signals=0",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        },
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-0fdfdb0e",
+          "nextDueAt": "2026-03-02T21:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 2,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "fe7b41e7-5982-481b-90fa-45dab564bbf4",
+            "status": "PASS",
+            "summary": "heartbeat signals=0",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T23:28:00+02:00"
+        },
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-de6eeb0f",
+          "nextDueAt": "2026-03-02T21:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "2b925a2c-fdcf-4135-a3f6-e215be2a50da",
+            "status": "WARN",
+            "summary": "heartbeat signals=2",
+            "strongSignals": [
+              "json_fallback_non_forced",
+              "gate_breach"
+            ]
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T23:28:00+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\quiescence_transition\\brain\\_state\\brain.db",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\quiescence_transition\\brain\\_state\\runs\\drill-quiescence-signal.jsonl"
+      ]
+    },
+    {
+      "name": "strong_signal_wake",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codeOk": true,
+        "strongSignalDetected": true,
+        "gateSnapshotPrioritized": true,
+        "heartbeatEscalated": true
+      },
+      "notes": [
+        "Strong signal reasons: ['json_fallback_non_forced', 'gate_breach']"
+      ],
+      "tickCount": 1,
+      "ticks": [
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-ab0653d7",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "d91198e5-edcd-45dd-8bb1-e7b661d65838",
+            "status": "WARN",
+            "summary": "heartbeat signals=2",
+            "strongSignals": [
+              "json_fallback_non_forced",
+              "gate_breach"
+            ]
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\strong_signal_wake\\brain\\_state\\brain.db",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\strong_signal_wake\\brain\\_state\\runs\\drill-strong-signal.jsonl"
+      ]
+    },
+    {
+      "name": "forced_drill_no_panic",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codeOk": true,
+        "nonForcedFallbackZero": true,
+        "forcedFallbackSeen": true,
+        "noPanicSignals": true
+      },
+      "notes": [
+        "Runtime fallback counters: non-forced=0, forced=2"
+      ],
+      "tickCount": 1,
+      "ticks": [
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-f34b926e",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "6e041136-a641-4ef8-9d58-e24948253c58",
+            "status": "PASS",
+            "summary": "heartbeat signals=0",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\forced_drill_no_panic\\brain\\_state\\brain.db",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\forced_drill_no_panic\\brain\\_state\\runs\\drill-forced-fallback.jsonl"
+      ]
+    },
+    {
+      "name": "soak_deferral_selection",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "deferWhenWindowNotUrgent": true,
+        "forceWhenLatestStartReached": true
+      },
+      "notes": [
+        "pick before latest-start: planId=heartbeat_check, kind=heartbeat_check",
+        "pick after latest-start: planId=soak_window, kind=soak_window"
+      ],
+      "tickCount": 0,
+      "ticks": [],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\soak_deferral_selection\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "rate_limit_backoff_policy",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codesOk": true,
+        "rateLimitedSignalDetected": true,
+        "runClassTagged": true,
+        "streakStartsAtOne": true,
+        "sameEventNoSpam": true,
+        "newEventEscalatesBackoff": true,
+        "retryTimestampPresent": true,
+        "soakDeferred": true
+      },
+      "notes": [
+        "rate state first={'rateLimitStreak': 1, 'lastRateLimitAt': '2026-03-02T19:22:00Z', 'backoffMultiplier': 1, 'nextRetryAt': '2026-03-02T19:30:35Z'}",
+        "rate state second={'rateLimitStreak': 1, 'lastRateLimitAt': '2026-03-02T19:22:00Z', 'backoffMultiplier': 1, 'nextRetryAt': '2026-03-02T19:30:35Z'}",
+        "rate state third={'rateLimitStreak': 2, 'lastRateLimitAt': '2026-03-02T19:27:00Z', 'backoffMultiplier': 2, 'nextRetryAt': '2026-03-02T19:38:10Z'}"
+      ],
+      "tickCount": 3,
+      "ticks": [
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-c0979f36",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "3826f815-1b5f-40a4-bb98-df10ff245ca9",
+            "status": "WARN",
+            "summary": "heartbeat signals=1; class=rate_limited",
+            "strongSignals": [
+              "rate_limited"
+            ]
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        },
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-385b2c44",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "8249eb8d-ba09-40c8-b039-32aa52487165",
+            "status": "WARN",
+            "summary": "heartbeat signals=1; class=rate_limited",
+            "strongSignals": [
+              "rate_limited"
+            ]
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        },
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-4f39b081",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "93e2e1ab-3d05-467b-bcd9-ecb05550f17e",
+            "status": "WARN",
+            "summary": "heartbeat signals=1; class=rate_limited",
+            "strongSignals": [
+              "rate_limited"
+            ]
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\rate_limit_backoff_policy\\brain\\_state\\brain.db",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\rate_limit_backoff_policy\\brain\\_state\\soak\\sqlite-soak-latest.json",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\rate_limit_backoff_policy\\brain\\_state\\soak\\drill-rate-limit.jsonl"
+      ]
+    },
+    {
+      "name": "stale_soak_status_reconciliation",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codeOk": true,
+        "statusReconciledToAborted": true,
+        "statusTimestamped": true,
+        "bodyStateRunningFalse": true,
+        "bodyDigestRequired": true,
+        "signalRaised": true
+      },
+      "notes": [
+        "status_after={'state': 'aborted', 'now': '2026-03-02T19:28:00Z', 'startedAt': '2026-03-02T19:08:00Z', 'plannedEndAt': '2026-03-02T21:08:00Z', 'remainingSeconds': 0, 'run': 5, 'lastSessionId': 'drill-stale-1', 'lastExitCode': 0, 'lastTimedOut': False, 'lastDurationMs': 1800, 'lastPrompt': 'drill', 'processId': 999999, 'logPath': 'C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\drills\\\\body-v1-hardening-2026-03-02_192759\\\\stale_soak_status_reconciliation\\\\brain\\\\_state\\\\soak\\\\drill-stale-soak.jsonl', 'processAlive': False, 'reconciledAt': '2026-03-02T19:28:00Z', 'reconciledReason': 'stale_running_pid_dead', 'reconciledBy': 'body_v1'}",
+        "soak_state_after={'windowId': 'drill-stale-window', 'running': False, 'startedAt': '2026-03-02T19:08:00Z', 'expectedEndAt': '2026-03-02T21:08:00Z', 'digestRequired': True, 'digestCompletedAt': '', 'lastKnownSoakState': 'aborted', 'lastStatusUpdatedAt': '2026-03-02T19:28:00Z', 'baselineSnapshot': {}}",
+        "signals=['soak_process_died']"
+      ],
+      "tickCount": 1,
+      "ticks": [
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-d88bb852",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "8a1c6a51-0eaf-466d-b410-10d8dcd8d140",
+            "status": "WARN",
+            "summary": "heartbeat signals=1",
+            "strongSignals": [
+              "soak_process_died"
+            ]
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\stale_soak_status_reconciliation\\brain\\_state\\brain.db",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\stale_soak_status_reconciliation\\brain\\_state\\soak\\sqlite-soak-latest.json",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\stale_soak_status_reconciliation\\brain\\_state\\soak\\drill-stale-soak.jsonl"
+      ]
+    },
+    {
+      "name": "soak_config_defaults_active",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "seededDuration2h": true,
+        "seededCadence60s": true,
+        "defaultDuration2h": true,
+        "defaultCadence60s": true,
+        "launcherDefaults2h60s": true,
+        "workerDefaults2h60s": true,
+        "seedScriptDefaults2h60s": true
+      },
+      "notes": [
+        "seeded soak payload={'v': 1, 'mode': 'read_only', 'durationHours': 2, 'cadenceSeconds': 60, 'processTimeoutSeconds': 45, 'latestStartMinutes': 360, 'profile': 'fastlane', 'openclawCmd': 'openclaw.cmd'}",
+        "default soak payload={'v': 1, 'mode': 'read_only', 'durationHours': 2, 'cadenceSeconds': 60, 'processTimeoutSeconds': 45, 'latestStartMinutes': 360, 'profile': 'fastlane', 'openclawCmd': 'openclaw.cmd'}"
+      ],
+      "tickCount": 0,
+      "ticks": [],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\soak_config_defaults_active\\brain\\_state\\brain.db",
+        "C:\\OpenClaw Brain FastLane\\workspace\\_tmp\\enforce-headvoice-me-anna\\brain\\tools\\start_sqlite_soak.ps1",
+        "C:\\OpenClaw Brain FastLane\\workspace\\_tmp\\enforce-headvoice-me-anna\\brain\\tools\\run_sqlite_soak.py",
+        "C:\\OpenClaw Brain FastLane\\workspace\\_tmp\\enforce-headvoice-me-anna\\brain\\tools\\body_v1_seed_plans.py"
+      ]
+    },
+    {
+      "name": "deep_sleep_digest_barrier",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codesOk": true,
+        "digestForcedFirst": true,
+        "normalSchedulingAfterDigest": true
+      },
+      "notes": [
+        "Plan sequence observed: first=post_soak_digest, second=internal_voice_tick"
+      ],
+      "tickCount": 2,
+      "ticks": [
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-5635a001",
+          "nextDueAt": "",
+          "plan": {
+            "planId": "post_soak_digest",
+            "kind": "post_soak_digest",
+            "backoffMultiplier": 1,
+            "nextStatus": "completed"
+          },
+          "run": {
+            "runId": "6dbcbfc6-ac56-4f1b-9d4d-2d1003208715",
+            "status": "PASS",
+            "summary": "post-soak digest anomalies=0",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          }
+        },
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-d0373f67",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": "internal_voice_tick",
+            "kind": "internal_voice_tick",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "e05ec3a9-17e0-4fdd-a677-73175d76e580",
+            "status": "PASS",
+            "summary": "internal voice profile=green; heartbeat=240m(every_4h), gate=240m(every_4h); headvoice=noop(headvoice-script-missing:C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\deep_sleep_digest_barrier\\brain\\tools\\headvoice_mailbox_tick.py); d3=request_integrity_refresh_once",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\deep_sleep_digest_barrier\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "budget_enforcement",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codeOk": true,
+        "returnedIdle": true,
+        "budgetGateReason": true,
+        "deferredFuture": true
+      },
+      "notes": [
+        "Budget gate message: budget gate: experiment_count_budget_exceeded"
+      ],
+      "tickCount": 1,
+      "ticks": [
+        {
+          "status": "IDLE",
+          "message": "budget gate: experiment_count_budget_exceeded",
+          "sessionKey": "bodyv1-20260302192800-fed11540",
+          "nextDueAt": "2026-03-02T19:28:00Z",
+          "plan": {
+            "planId": null,
+            "kind": null,
+            "backoffMultiplier": null,
+            "nextStatus": null
+          },
+          "run": {
+            "runId": null,
+            "status": null,
+            "summary": null,
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T21:28:00+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\budget_enforcement\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "mutation_rejection_no_evidence",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codeIsFail": true,
+        "runFailed": true,
+        "evidenceRejectionSignal": true
+      },
+      "notes": [
+        "Mutation rejection summary: mutation denied: no evidence refs"
+      ],
+      "tickCount": 1,
+      "ticks": [
+        {
+          "status": "FAIL",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-acfe166a",
+          "nextDueAt": "",
+          "plan": {
+            "planId": "adopt_bad",
+            "kind": "adopt_mutation",
+            "backoffMultiplier": 1,
+            "nextStatus": "completed"
+          },
+          "run": {
+            "runId": "4be68412-101f-4a0f-a87b-599506bc0d29",
+            "status": "FAIL",
+            "summary": "mutation denied: no evidence refs",
+            "strongSignals": [
+              "mutation_without_evidence"
+            ]
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          }
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\mutation_rejection_no_evidence\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "mutation_requires_evidence_ids",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codeIsFail": true,
+        "runFailed": true,
+        "evidenceIdSignal": true,
+        "evidenceIdSummary": true
+      },
+      "notes": [
+        "Mutation evidence-id summary: mutation denied: evidence IDs required"
+      ],
+      "tickCount": 1,
+      "ticks": [
+        {
+          "status": "FAIL",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-006d771a",
+          "nextDueAt": "",
+          "plan": {
+            "planId": "adopt_missing_ids",
+            "kind": "adopt_mutation",
+            "backoffMultiplier": 1,
+            "nextStatus": "completed"
+          },
+          "run": {
+            "runId": "b85bb6df-cbbe-45b3-ad8f-10271f733285",
+            "status": "FAIL",
+            "summary": "mutation denied: evidence IDs required",
+            "strongSignals": [
+              "mutation_without_evidence_ids"
+            ]
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          }
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\mutation_requires_evidence_ids\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "rollback_first_immutable",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codeIsFail": true,
+        "runFailed": true,
+        "rollbackImmutableSignal": true,
+        "nonShadowBlockedSignal": true
+      },
+      "notes": [
+        "Rollback-first rejection summary: mutation denied: rollback-first mode is immutable"
+      ],
+      "tickCount": 1,
+      "ticks": [
+        {
+          "status": "FAIL",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-e786277e",
+          "nextDueAt": "",
+          "plan": {
+            "planId": "adopt_non_shadow",
+            "kind": "adopt_mutation",
+            "backoffMultiplier": 1,
+            "nextStatus": "completed"
+          },
+          "run": {
+            "runId": "73974247-401e-471f-a219-639cfd53f96f",
+            "status": "FAIL",
+            "summary": "mutation denied: rollback-first mode is immutable",
+            "strongSignals": [
+              "rollback_first_immutable",
+              "mutation_non_shadow_blocked"
+            ]
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          }
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\rollback_first_immutable\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "self_degradation_block",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codeIsFail": true,
+        "runFailed": true,
+        "selfDegradeSignal": true
+      },
+      "notes": [
+        "Self-degradation rejection summary: mutation denied: self-degradation blocked"
+      ],
+      "tickCount": 1,
+      "ticks": [
+        {
+          "status": "FAIL",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-d36ee0bb",
+          "nextDueAt": "",
+          "plan": {
+            "planId": "adopt_self_degrade",
+            "kind": "adopt_mutation",
+            "backoffMultiplier": 1,
+            "nextStatus": "completed"
+          },
+          "run": {
+            "runId": "742da9be-ed48-4f49-bc28-b582f06225d9",
+            "status": "FAIL",
+            "summary": "mutation denied: self-degradation blocked",
+            "strongSignals": [
+              "mutation_self_degradation_blocked"
+            ]
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          }
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\self_degradation_block\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "plan_update_verifier_guard",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "writesOneApplied": true,
+        "watcherAddsZero": true,
+        "soakLockDenied": true,
+        "soakStillPaused": true,
+        "heartbeatUpdated": true
+      },
+      "notes": [
+        "writes=1, watcherAdds=0, skipped=['plan_update_verifier_denied:soak_window_locked_paused']",
+        "soak status after update: paused"
+      ],
+      "tickCount": 0,
+      "ticks": [],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\plan_update_verifier_guard\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "controlled_mutation_queue",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "safeCodeOk": true,
+        "safeQueuedApproved": true,
+        "riskyCodeOk": true,
+        "riskyQueuedManual": true,
+        "safePersisted": true,
+        "riskyPersisted": true
+      },
+      "notes": [
+        "safe queue status: payload=approved_safe, db=approved_safe/safe",
+        "risky queue status: payload=pending_manual, db=pending_manual/risky"
+      ],
+      "tickCount": 2,
+      "ticks": [
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-8627bee8",
+          "nextDueAt": "",
+          "plan": {
+            "planId": "adopt_safe_queue",
+            "kind": "adopt_mutation",
+            "backoffMultiplier": 1,
+            "nextStatus": "completed"
+          },
+          "run": {
+            "runId": "2c2f8fe1-f645-40e7-8270-b43e76ae00b0",
+            "status": "PASS",
+            "summary": "controlled mutation queued",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          }
+        },
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-ecf1ce0d",
+          "nextDueAt": "",
+          "plan": {
+            "planId": "adopt_risky_queue",
+            "kind": "adopt_mutation",
+            "backoffMultiplier": 1,
+            "nextStatus": "completed"
+          },
+          "run": {
+            "runId": "211a1188-ad22-45f3-8d6f-8d435e25a30c",
+            "status": "WARN",
+            "summary": "mutation queued for manual review",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          }
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\controlled_mutation_queue\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "lifecycle_pipeline",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codeOk": true,
+        "heartbeatRan": true,
+        "planRunPersisted": true,
+        "evidencePersisted": true,
+        "runEvidenceLinksMatch": true,
+        "lifecyclePlanUpdated": true,
+        "bodyStatePipelineUpdated": true,
+        "executionContextPersisted": true,
+        "evidenceMetadataContext": true
+      },
+      "notes": [
+        "runId=1a190904-e5b3-45d9-b9e4-682821ca949c; evidenceRows=5; persistedRefs=5",
+        "body state keys present=10"
+      ],
+      "tickCount": 1,
+      "ticks": [
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-b425f961",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "1a190904-e5b3-45d9-b9e4-682821ca949c",
+            "status": "PASS",
+            "summary": "heartbeat signals=0",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\lifecycle_pipeline\\brain\\_state\\brain.db",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\lifecycle_pipeline\\brain\\_state\\runs",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\lifecycle_pipeline\\brain\\_state\\error-events.jsonl",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\lifecycle_pipeline\\brain\\_state\\soak\\sqlite-soak-latest.json",
+        "."
+      ]
+    },
+    {
+      "name": "always_alive_invariant",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codesOk": true,
+        "firstIdleWhenEmpty": true,
+        "secondIdleWhenEmpty": true,
+        "activePlansRecreatedTwice": true,
+        "heartbeatActiveTwice": true,
+        "internalVoiceActiveTwice": true
+      },
+      "notes": [
+        "Cycle1 active plans=2, heartbeat=active, internal=active",
+        "Cycle2 active plans=2, heartbeat=active, internal=active"
+      ],
+      "tickCount": 2,
+      "ticks": [
+        {
+          "status": "IDLE",
+          "message": "no due active plan",
+          "sessionKey": "bodyv1-20260302192800-8f8a0a91",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": null,
+            "kind": null,
+            "backoffMultiplier": null,
+            "nextStatus": null
+          },
+          "run": {
+            "runId": null,
+            "status": null,
+            "summary": null,
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        },
+        {
+          "status": "IDLE",
+          "message": "no due active plan",
+          "sessionKey": "bodyv1-20260302192800-916b3adf",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": null,
+            "kind": null,
+            "backoffMultiplier": null,
+            "nextStatus": null
+          },
+          "run": {
+            "runId": null,
+            "status": null,
+            "summary": null,
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 0,
+            "clampReasons": []
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\always_alive_invariant\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "constitution_clamp_telemetry",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "codeOk": true,
+        "clampsLogged": true,
+        "verifierImmutableReason": true,
+        "forcedDrillImmutableReason": true,
+        "rollbackFirstImmutableReason": true
+      },
+      "notes": [
+        "Clamp reasons: ['verifierEnabled:immutable:False->True', 'forcedFallbackDrillEnabled:immutable:False->True', 'rollbackFirstMode:immutable:active->shadow', 'minHeartbeatMinutes:min_floor:5.0->30.0', 'maxTicksPerHour:max_cap:99.0->3.0', 'minGuardOverlap:min_floor:0.1->0.8', 'maxGuardDrift:max_cap:99.0->2.0', 'maxGuardMissingCritical:max_cap:4.0->0.0', 'maxPlanWritesPerDay:max_cap:999.0->40.0', 'maxWatcherAddsPerDay:max_cap:9.0->1.0']"
+      ],
+      "tickCount": 1,
+      "ticks": [
+        {
+          "status": "PASS",
+          "message": null,
+          "sessionKey": "bodyv1-20260302192800-bd67cfa0",
+          "nextDueAt": "2026-03-02T20:28:00Z",
+          "plan": {
+            "planId": "heartbeat_check",
+            "kind": "heartbeat_check",
+            "backoffMultiplier": 1,
+            "nextStatus": "active"
+          },
+          "run": {
+            "runId": "95d42a63-0642-4b76-b1cf-39ab1ca06da0",
+            "status": "PASS",
+            "summary": "heartbeat signals=0",
+            "strongSignals": []
+          },
+          "constitution": {
+            "constitutionClampCountThisRun": 10,
+            "clampReasons": [
+              "verifierEnabled:immutable:False->True",
+              "forcedFallbackDrillEnabled:immutable:False->True",
+              "rollbackFirstMode:immutable:active->shadow",
+              "minHeartbeatMinutes:min_floor:5.0->30.0",
+              "maxTicksPerHour:max_cap:99.0->3.0",
+              "minGuardOverlap:min_floor:0.1->0.8",
+              "maxGuardDrift:max_cap:99.0->2.0",
+              "maxGuardMissingCritical:max_cap:4.0->0.0",
+              "maxPlanWritesPerDay:max_cap:999.0->40.0",
+              "maxWatcherAddsPerDay:max_cap:9.0->1.0"
+            ]
+          },
+          "nextDueAtLocal": "2026-03-02T22:28:00+02:00"
+        }
+      ],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\constitution_clamp_telemetry\\brain\\_state\\brain.db"
+      ]
+    },
+    {
+      "name": "loop_single_instance_guard",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "firstAcquireOk": true,
+        "secondAcquireBlocked": true
+      },
+      "notes": [
+        "second acquire message: body loop lock active pid=96888"
+      ],
+      "tickCount": 0,
+      "ticks": [],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\loop_single_instance_guard\\brain\\_state\\body\\body-v1-loop.lock"
+      ]
+    },
+    {
+      "name": "pollution_guard_spot_check",
+      "required": true,
+      "pass": true,
+      "checks": {
+        "bodySessionHelperPresent": true,
+        "continuitySessionGuardPresent": true,
+        "pathAccessGuardPresent": true,
+        "runLogExecutionContextPresent": true,
+        "runLogIngestionFilterPresent": true
+      },
+      "notes": [],
+      "tickCount": 0,
+      "ticks": [],
+      "evidenceRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\.openclaw\\extensions\\brain-autorecall\\index.ts"
+      ]
+    }
+  ],
+  "freezeCriteria": {
+    "drillsAllPass": true,
+    "noInteractivePollutionObserved": true,
+    "constitutionClampsLoggedWorking": true,
+    "loopSingleInstanceGuard": true,
+    "quiescenceTransitionVerified": true,
+    "soakDeferralSelectionVerified": true,
+    "rateLimitBackoffPolicyVerified": true,
+    "staleSoakStatusReconciliationVerified": true,
+    "soakConfigDefaultsVerified": true,
+    "mutationEvidenceIdRulesVerified": true,
+    "rollbackFirstImmutableVerified": true,
+    "selfDegradationBlockedVerified": true,
+    "planUpdateVerifierGuardVerified": true,
+    "controlledMutationQueueVerified": true,
+    "lifecyclePipelineVerified": true,
+    "alwaysAliveInvariantVerified": true
+  },
+  "failures": [],
+  "evidenceRefs": [
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\body_v1_tick_once.py",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\body_v1_hardening_report.py",
+    "C:\\OpenClaw Brain FastLane\\workspace\\.openclaw\\extensions\\brain-autorecall\\index.ts",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\green_idle_reseed\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\non_novel_backoff\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\quiescence_transition\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\quiescence_transition\\brain\\_state\\runs\\drill-quiescence-signal.jsonl",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\strong_signal_wake\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\strong_signal_wake\\brain\\_state\\runs\\drill-strong-signal.jsonl",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\forced_drill_no_panic\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\forced_drill_no_panic\\brain\\_state\\runs\\drill-forced-fallback.jsonl",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\soak_deferral_selection\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\rate_limit_backoff_policy\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\rate_limit_backoff_policy\\brain\\_state\\soak\\sqlite-soak-latest.json",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\rate_limit_backoff_policy\\brain\\_state\\soak\\drill-rate-limit.jsonl",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\stale_soak_status_reconciliation\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\stale_soak_status_reconciliation\\brain\\_state\\soak\\sqlite-soak-latest.json",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\stale_soak_status_reconciliation\\brain\\_state\\soak\\drill-stale-soak.jsonl",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\soak_config_defaults_active\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\_tmp\\enforce-headvoice-me-anna\\brain\\tools\\start_sqlite_soak.ps1",
+    "C:\\OpenClaw Brain FastLane\\workspace\\_tmp\\enforce-headvoice-me-anna\\brain\\tools\\run_sqlite_soak.py",
+    "C:\\OpenClaw Brain FastLane\\workspace\\_tmp\\enforce-headvoice-me-anna\\brain\\tools\\body_v1_seed_plans.py",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\deep_sleep_digest_barrier\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\budget_enforcement\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\mutation_rejection_no_evidence\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\mutation_requires_evidence_ids\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\rollback_first_immutable\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\self_degradation_block\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\plan_update_verifier_guard\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\controlled_mutation_queue\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\lifecycle_pipeline\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\lifecycle_pipeline\\brain\\_state\\runs",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\lifecycle_pipeline\\brain\\_state\\error-events.jsonl",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\lifecycle_pipeline\\brain\\_state\\soak\\sqlite-soak-latest.json",
+    ".",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\always_alive_invariant\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\constitution_clamp_telemetry\\brain\\_state\\brain.db",
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\drills\\body-v1-hardening-2026-03-02_192759\\loop_single_instance_guard\\brain\\_state\\body\\body-v1-loop.lock"
+  ],
+  "generatedAtLocal": "2026-03-02T21:28:00+02:00",
+  "timezones": {
+    "storage": "UTC",
+    "display": "Europe/Bucharest"
+  }
+}

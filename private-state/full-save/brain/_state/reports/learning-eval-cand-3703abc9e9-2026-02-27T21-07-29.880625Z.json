@@ -1,0 +1,92 @@
+{
+  "generatedAt": "2026-02-27T21:07:29.888304Z",
+  "candidate": {
+    "id": "cand-3703abc9e9",
+    "generatedAt": "2026-02-27T21:07:29.790436Z",
+    "taskClass": "memory_ops",
+    "toolSignature": "continuity_guard,memory_promote,policy_tuner,scratch_write,structural_guard",
+    "traceIds": [
+      "trace-1258a009d89a31",
+      "trace-1b0042ed6a5a80",
+      "trace-13e585113b0fe4",
+      "trace-5f10819c6ec120",
+      "trace-238bb91193b36a",
+      "trace-566590dc741810"
+    ],
+    "stats": {
+      "sampleCount": 6,
+      "successRate": 0.0,
+      "degradedRate": 1.0,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.8333,
+      "negativeEventRate": 0.5,
+      "meanConfidence": 0.355,
+      "score": -2.3457
+    },
+    "preconditions": [
+      "taskClass == memory_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "Review recent context and existing brain memory. If any durable memories should be stored, write/update scratch nodes under brain/scratch/ and set promote_hint: true on the ones th",
+      "[Fri 2026-02-27 08:21 GMT+2] well if it doesnt stop anything, any services, then at the end of it all we will remember to do this fixes \"Good catch \u2014 I reviewed it, and there\u2019s no ",
+      "[Fri 2026-02-27 08:30 GMT+2] also, this \"Restart needed\" here and there should be remembered by you and not be omitted, either restarting it yourself if possible and nothing is con"
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-3703abc9e9",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-3703abc9e9",
+    "taskClass": "memory_ops",
+    "sampleCount": 6,
+    "holdoutSize": 2,
+    "baselineMetrics": {
+      "sampleCount": 9.0,
+      "successRate": 0.1111,
+      "nonForcedFallbackRate": 0.4444,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.7778
+    },
+    "holdoutMetrics": {
+      "sampleCount": 2.0,
+      "successRate": 0.0,
+      "nonForcedFallbackRate": 1.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.0
+    },
+    "deltas": {
+      "successDelta": -0.1111,
+      "nonForcedFallbackDelta": 0.5556,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": -0.7778
+    },
+    "candidateScore": -2.3457,
+    "evalScore": -1.0371,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-1258a009d89a31",
+      "trace-1b0042ed6a5a80",
+      "trace-13e585113b0fe4",
+      "trace-5f10819c6ec120",
+      "trace-238bb91193b36a",
+      "trace-566590dc741810"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

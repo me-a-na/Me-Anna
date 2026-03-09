@@ -1,0 +1,129 @@
+{
+  "packetId": "86f2fc70-3ef9-47cd-9ce8-56762e1a180d",
+  "sessionKey": "agent:main:heartbeat-monitor",
+  "continuitySessionKey": "agent:main:heartbeat-monitor",
+  "continuitySessionScope": "preferred_session",
+  "packetKind": "continuity_packet_v1",
+  "sourceLane": "recovery",
+  "sourceRef": "bb3c688b-a68c-475a-aa2e-e1ba2beeb482",
+  "createdAt": "2026-03-09T21:25:41Z",
+  "supersedesPacketId": "5f17740d-00bd-45e9-bae4-e344e1338070",
+  "verifiedSnapshot": {
+    "activeRoot": {
+      "rootText": "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+      "rootKind": "situational_root"
+    },
+    "wrapperFocus": {
+      "title": "",
+      "blocker": "Separate live gate triage from cognitive ledger cleanup",
+      "prerequisite": ""
+    },
+    "activeCommitments": [
+      {
+        "status": "watch",
+        "title": "Separate live gate triage from cognitive ledger cleanup",
+        "nextAction": "Perform one bounded controller-first evidence review to classify gate_snapshot as true regression versus bookkeeping split with explicit confidence."
+      },
+      {
+        "status": "watch",
+        "title": "Refresh the canonical cognitive stage narrative after blocker triage",
+        "nextAction": "Perform one bounded controller-first evidence review to classify gate_snapshot as true regression versus bookkeeping split with explicit confidence."
+      }
+    ],
+    "nextAction": "answer the user directly",
+    "messageReadiness": {
+      "state": "blocked",
+      "reason": "blocked by prerequisite: Separate live gate triage from cognitive ledger cleanup"
+    },
+    "topAwarenessPressures": [
+      {
+        "label": "background_pool_saturation",
+        "sensorClass": "runtime_state",
+        "score": 0.0
+      },
+      {
+        "label": "bounded_repair_focus",
+        "sensorClass": "internal_state",
+        "score": 0.0
+      },
+      {
+        "label": "long_lived_blocker_window",
+        "sensorClass": "temporal_state",
+        "score": 0.0
+      },
+      {
+        "label": "continuity_memory_lag",
+        "sensorClass": "memory_state",
+        "score": 0.0
+      }
+    ],
+    "maintenanceSelected": [
+      "awareness_recompression",
+      "wrapper_cleanup_priority_refresh",
+      "continuity_memory_refresh",
+      "wrapper_residue_collapse"
+    ],
+    "maintenanceDeferred": [
+      "message_readiness_refresh"
+    ],
+    "uncertaintySummary": [
+      "Most active awareness pressure is inferred rather than directly observed."
+    ],
+    "topEvolutionProposal": {
+      "proposalClass": "hardware_compute_dependency_research",
+      "tradeoff": "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement."
+    }
+  },
+  "exactTail": [
+    {
+      "at": "2026-03-09T21:25:41Z",
+      "lane": "recovery",
+      "event": "turn-end verified: turn completed successfully"
+    },
+    {
+      "at": "2026-03-09T21:25:11Z",
+      "lane": "main",
+      "event": "turn-start interactive_execute: Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+    },
+    {
+      "at": "2026-03-09T20:55:37Z",
+      "lane": "recovery",
+      "event": "turn-end verified: turn completed successfully"
+    },
+    {
+      "at": "2026-03-09T20:55:08Z",
+      "lane": "main",
+      "event": "turn-start interactive_execute: Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+    },
+    {
+      "at": "2026-03-09T20:25:37Z",
+      "lane": "recovery",
+      "event": "turn-end verified: turn completed successfully"
+    }
+  ],
+  "rollingDelta": {
+    "summary": "turn-end verified: turn completed successfully",
+    "changes": [],
+    "expiresAt": "2026-03-09T22:55:41Z"
+  },
+  "freshness": {
+    "fresh": true,
+    "ageMinutes": 0,
+    "ttlMinutes": 240,
+    "expired": false,
+    "reason": "fresh continuity packet",
+    "evaluatedAt": "2026-03-09T21:25:41Z"
+  },
+  "consumptionState": {
+    "requiredFirst": true,
+    "consumedBy": [],
+    "consumedAt": "",
+    "handoffAcknowledged": true,
+    "handoffAcknowledgedAt": "2026-03-09T21:25:41Z",
+    "handoffFromPacketId": "2d010d58-f884-4b51-8f32-e1a7da0225cc",
+    "handoffFromLane": "main",
+    "handoffFromSourceRef": "bb3c688b-a68c-475a-aa2e-e1ba2beeb482"
+  },
+  "provenanceSummary": "recovery snapshot recorded at turn-end",
+  "uncertaintyClass": "runtime_inference"
+}

@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-02-23T04:09:25.723951+00:00",
+  "slices": {
+    "A_runtime": [
+      ".openclaw/extensions/brain-autorecall/index.ts",
+      ".openclaw/extensions/brain-autorecall/openclaw.plugin.json",
+      "brain/nodes/openclaw/brain-autorecall.md"
+    ],
+    "B_tooling": [
+      "brain/tools/policy_tuner_eval_suite.py",
+      "brain/tools/phase9_promotion_readiness.py",
+      "brain/tools/sqlite_integrity_check.py",
+      "brain/tools/sqlite_sovereignty_drill.py",
+      "brain/tools/control_post_soak_closeout.py",
+      "brain/tools/backup_control_premerge.ps1",
+      "brain/tools/continuity_stage_gate_report.py",
+      "brain/merge.md"
+    ]
+  },
+  "hardExcludes": [
+    "brain/_state/**",
+    "brain/_state/soak/**",
+    "brain/_state/runs/**",
+    "brain/_state/reports/**",
+    "brain/_backups/**",
+    "*.db",
+    "*.jsonl",
+    "*.log",
+    "*_latest.json"
+  ]
+}

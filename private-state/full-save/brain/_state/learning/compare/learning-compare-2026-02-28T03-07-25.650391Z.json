@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-02-28T03:07:25.650170Z",
+  "status": "PASS",
+  "winner": "baseline-deliberation",
+  "reason": "router-eval-not-pass",
+  "thresholds": {
+    "minPrecisionLift": 0.04,
+    "minRiskDrop": 0.04
+  },
+  "routerEval": {
+    "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\router-eval\\latest.json",
+    "status": "FAIL",
+    "activeCandidateId": "cand-ff3c733b72",
+    "coverage": 0.0,
+    "baselineSuccessRate": 0.5033,
+    "baselineRiskRate": 0.4967,
+    "fastpathPrecision": 0.0,
+    "fastpathRiskRate": 0.0,
+    "precisionLift": -0.5033,
+    "riskDrop": 0.4967
+  }
+}

@@ -1,0 +1,771 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T21:53:28.511Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "sessions_history",
+  "toolCallId": "call_c4fzELtq5MFJnHqou6UfQjV0|fc_0b2778dd1ba488260169a9fb57ca40819196525e6933e3012c",
+  "originalChars": 81701,
+  "maxPersistChars": 12000,
+  "messageSha1": "ae81b9e99c6114e2353d1b8adad909ad2086f3f5",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_c4fzELtq5MFJnHqou6UfQjV0|fc_0b2778dd1ba488260169a9fb57ca40819196525e6933e3012c",
+    "toolName": "sessions_history",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"sessionKey\": \"agent:main:main\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"Accessed Memory (auto):\\n- brain/nodes/capture/061aa24f7ad6.md:3 (score 0.97): --- id: capture/061aa24f7ad6 title: \\\"Fact: System: [2026-02-27 19:13:13 GMT+2] Exec completed (sharp-ze, code ...\\\" kind: Fact status: active scope: general tags: [capture, fact]...\\n- brain/nodes/capture/11352790ee01.md:3 (score 0.97): --- id: capture/11352790ee01 title: \\\"Decision: System: [2026-02-27 03:31:11 GMT+2] Exec failed (neat-nex, code 429...\\\" kind: Decision status: active scope: general tags: [captur...\\n- brain/nodes/capture/d7d51a000b7b.md:3 (score 0.97): --- id: capture/d7d51a000b7b title: \\\"Preference: System: [2026-03-05 22:52:34 GMT+2] Exec completed (good-gla, code ...\\\" kind: Preference status: active scope: general tags: [ca...\\n- brain/nodes/capture/dc7f3bf5c0e5.md:3 (score 0.97): --- id: capture/dc7f3bf5c0e5 title: \\\"Fact: [Fri 2026-02-27 00:21 GMT+2] \\\\\\\"21:54:23 [tools] exec failed: Traceba...\\\" kind: Fact status: active scope: general tags: [capture, fact...\\n- brain/nodes/capture/e4431fb35e76.md:3 (score 0.97): --- id: capture/e4431fb35e76 title: \\\"Preference: [Fri 2026-02-27 15:33 GMT+2] never mind, you ran out of api call re...\\\" kind: Preference status: active scope: general tags: [ca...\\n- brain/nodes/capture/f77b6d480070.md:3 (score 0.97): --- id: capture/f77b6d480070 title: \\\"Decision: System: [2026-02-27 05:02:22 GMT+2] Exec failed (rapid-sh, code 0) ...\\\" kind: Decision status: active scope: general tags: [captur...\\n- brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md:17 (score 0.97): ources: [tooling] --- # Learning Candidate cand-1d4df9b223 - Task class: `general_ops` - Tool signature: `continuity_guard,memory_promote,policy_tuner,structural_guard` - Sample...\\n- brain/nodes/openclaw/learning/candidates/cand-311c9f56fd.md:17 (score 0.97): onfidence: 0.7 sources: [tooling] --- # Learning Candidate cand-311c9f56fd - Task class: `gate_check` - Tool signature: `continuity_guard,policy_tuner,structural_guard` - Sample...\\n- brain/nodes/openclaw/learning/candidates/cand-4c418bf1ed.md:17 (score 0.97): 0.7 sources: [tooling] --- # Learning Candidate cand-4c418bf1ed - Task class: `scheduler_ops` - Tool signature: `continuity_guard,policy_tuner,structural_guard` - Sample count: ...\\n- brain/nodes/openclaw/learning/candidates/cand-6a08835a2a.md:17 (score 0.97): 0.7 sources: [tooling] --- # Learning Candidate cand-6a08835a2a - Task class: `scheduler_ops` - Tool signature: `continuity_guard,policy_tuner,structural_guard` - Sample count: ...\\n\\nSession Continuity (auto):\\n- Recent prompts: [Telegram therap id:685428367 +14m 2026-03-05 21:24 GMT+2] \\\"Important distinction: replies are emitted to headvoice m... | [Telegram therap id:685428367 2026-03-05 23:42 GMT+2] \\\"> therap: no, i want you to tell what what that is, where it c...\\n- Recent touched paths: brain/nodes/capture/2026-02-06-openclaw-exec-windows.md, brain/nodes/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md, brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md\\n- Frequent recall paths: brain/nodes/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md, brain/nodes/capture/11352790ee01.md, brain/nodes/capture/80ad5597d1cf.md\\n- Recent error signatures: exec.missing-binary.get-childitem, exec.shell.parse-error, tool.exec.error.f8c10a853b\\n- Recent policy transitions: tool.read.error.d83db585d3 (promote: observe->suggest) | tool.exec.error.2bf61aae24 (promote: observe->suggest)\\n- Recent operational episodes: tool.process.error.0be11726d6 (failure, tool_result_persist) | exec.missing-binary.get-childitem (success, tool_result_persist)\\n\\nGateway Startup Continuity (auto):\\n- Gateway restart status: boot detected at 2026-03-05T21:43:52.697Z (local 2026-03-05 23:43:52 Europe/Bucharest).\\n- Restart diagnostics: No openclaw-YYYY-MM-DD.log files found.\\n- Timestamp note: gateway logs use UTC (Z); local Europe/Bucharest time is shown in parentheses.\\n- Latest transcript turns: unavailable.\\n\\nOperational Policies (auto):\\n- [enforce] tool.exec.error.42133dbb4e: Inspect std\\n…(truncated)…\"\n        }\n      ],\n      \"timestamp\": 1772747361899\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Acknowledging user presence**\"\n        },\n        {\n          \"type\": \"text\",\n          \"text\": \"[[reply_to_current]] Yep — I’m here.  \\nI can see the interruption/error trail in your logs. If you want, I’ll trace the exact failure chain and patch it now.\",\n          \"textSignature\": \"msg_0b2778dd1ba488260169a9fa6e3f288191af142408c7bac319\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"stop\",\n      \"timestamp\": 1772747361901\n    },\n    {\n      \"role\": \"user\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"Accessed Memory (auto):\\n- brain/nodes/capture/15be20aca853.md:3 (score 0.97): --- id: capture/15be20aca853 title: \\\"Preference: [Telegram therap id:685428367 +3m 2026-02-28 03:47 GMT+2] \\\\\\\"01:44:57...\\\" kind: Preference status: active scope: general tags: [c...\\n- brain/nodes/capture/4ad315b52cbe.md:3 (score 0.97): --- id: capture/4ad315b52cbe title: \\\"Preference: [Telegram therap id:685428367 +1m 2026-03-03 00:19 GMT+2] but i don...\\\" kind: Preference status: active scope: general tags: [ca...\\n- brain/nodes/capture/4db03a8e5cb9.md:3 (score 0.97): --- id: capture/4db03a8e5cb9 title: \\\"Decision: [Telegram therap id:685428367 +12m 2026-03-03 19:17 GMT+2] do you r...\\\" kind: Decision status: active scope: general tags: [captur...\\n- brain/nodes/capture/6cfca8e2de48.md:3 (score 0.97): --- id: capture/6cfca8e2de48 title: \\\"Preference: [Telegram therap id:685428367 2026-03-02 21:24 GMT+2] also, did you...\\\" kind: Preference status: active scope: general tags: [ca...\\n- brain/nodes/capture/80ad5597d1cf.md:3 (score 0.97): --- id: capture/80ad5597d1cf title: \\\"Decision: [Telegram therap id:685428367 +2m 2026-02-28 20:15 GMT+2] \\\\\\\"NEXT CHE...\\\" kind: Decision status: active scope: general tags: [captu...\\n- brain/nodes/capture/a34879352865.md:1 (score 0.97): Preference: [Telegram therap id:685428367 +1m 2026-02-28 20:17 GMT+2] i want \\\"a... [Telegram therap id:685428367 +1m 2026-02-28 20:17 GMT+2] i want \\\"always checkpoint\\\" as a hard...\\n- brain/nodes/capture/c4129e3e4df6.md:1 (score 0.97): Preference: [Telegram therap id:685428367 +12m 2026-03-02 18:15 GMT+2] so now h... [Telegram therap id:685428367 +12m 2026-03-02 18:15 GMT+2] so now how can we make main always ...\\n- brain/nodes/capture/e2f57a696c2c.md:3 (score 0.97): --- id: capture/e2f57a696c2c title: \\\"Preference: [Telegram therap id:685428367 +12m 2026-03-05 18:23 GMT+2] No, i wa...\\\" kind: Preference status: active scope: general tags: [ca...\\n- brain/nodes/preferences/proactive-idle-thought-sharing.md:1 (score 0.97): Preference: Proactive important thoughts while user is idle User preference: - If something important comes up while user is idle, proactively message with a concise proposal. -...\\n- brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md:2 (score 0.97): --- id: user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05 title: Decision: Enforce mandatory backvoice pretask consult as OpenClaw skill kind: Scratch s...\\n\\nSession Continuity (auto):\\n- Recent prompts: [Telegram therap id:685428367 +17s 2026-03-05 22:35 GMT+2] you here? [message_id: 1380] | System: [2026-03-05 23:05:28 GMT+2] Exec failed (lucky-gl, code 1) System: [2026-03-05 23:06:26 GMT+2] Exec failed (m...\\n- Recent touched paths: brain/nodes/capture/e4431fb35e76.md, brain/nodes/capture/f77b6d480070.md, brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md\\n- Frequent recall paths: brain/nodes/capture/e4431fb35e76.md, brain/nodes/capture/f77b6d480070.md, brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md\\n- Recent error signatures: exec.missing-binary.get-childitem, exec.shell.parse-error, tool.exec.error.f8c10a853b\\n- Recent policy transitions: tool.read.error.d83db585d3 (promote: observe->suggest) | tool.exec.error.2bf61aae24 (promote: observe->suggest)\\n- Recent operational episodes: tool.process.error.0be11726d6 (failure, tool_result_persist) | exec.missing-binary.get-childitem (success, tool_result_persist)\\n\\nGateway Startup Continuity (auto):\\n- Gateway restart status: boot detected at 2026-03-05T21:43:52.697Z (local 2026-03-05 23:43:52 Europe/Bucharest).\\n- Restart diagnostics: No openclaw-YYYY-MM-DD.log files found.\\n- Timestamp note: gateway logs use UTC (Z); local Europe/Bucharest time is shown in parentheses.\\n- Latest transcript turns: unavailable.\\n\\nOperational Policies (auto):\\n- [enforce] exec.windows.powershell.python-heredoc: Use python -c \\\"...\\\" or write a \\n…(truncated)…\"\n        }\n      ],\n      \"timestamp\": 1772747485556\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Selecting backvoice skill**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_OfQCJafYmcPpPOdsM54nMnE2|fc_0b2778dd1ba488260169a9faeae1ec8191b7189d1d922a41e6\",\n          \"name\": \"read\",\n          \"arguments\": {\n            \"file_path\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\skills\\\\backvoice-pretask-gate\\\\SKILL.md\"\n          },\n          \"partialJson\": \"{\\\"file_path\\\":\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\\skills\\\\\\\\backvoice-pretask-gate\\\\\\\\SKILL.md\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747485559\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_OfQCJafYmcPpPOdsM54nMnE2|fc_0b2778dd1ba488260169a9faeae1ec8191b7189d1d922a41e6\",\n      \"toolName\": \"read\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"---\\nname: backvoice-pretask-gate\\ndescription: \\\"Enforce mandatory backvoice consultation before planning, coding, implementation, refactoring, architecture, debugging strategy, or brain-body/future-plan/scheduler mutations. Use when main is about to design or execute a technical task: run headvoice_direct_query first, capture advisory output, then proceed with explicit accept/reject/defer.\\\"\\n---\\n\\n# Backvoice Pretask Gate\\n\\n## 1) Require gate on these task classes\\n\\nApply this gate before any action in these classes:\\n- planning or multi-step strategy design\\n- coding, file edits, refactors, bugfix implementation\\n- architecture, migration, or rollout planning\\n- scheduler/cron/runtime-policy mutation\\n- brain-body access or future-plan changes\\n\\nIf uncertain, treat the task as gated.\\n\\n## 2) Run preflight checkpoint\\n\\nState:\\n- objective\\n- one bounded next action\\n- pass criteria\\n\\nDo not execute implementation yet.\\n\\n## 3) Query backvoice first\\n\\nRun:\\n\\n```powershell\\npython \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\headvoice_direct_query.py\\\" --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --question \\\"<objective + constraints + request for concise plan/risk advice>\\\" --source \\\"skill-backvoice-pretask-gate\\\"\\n```\\n\\nKeep the question short and concrete.\\n\\n## 4) Capture advisory evidence\\n\\nAfter query returns, read:\\n- `brain/_state/body/headvoice/dreamer_text_latest.txt` (latest advisory)\\n- `brain/_state/body/headvoice/conversation_clean.md` (dispatch context)\\n\\nRecord `queryId`/`dispatchId` when available.\\n\\n## 5) Apply decision contract\\n\\nExplicitly decide one:\\n- **accept** advisory and execute\\n- **reject** advisory and execute alternative with reason\\n- **defer** execution and request one bounded follow-up\\n\\nMain remains final execution authority.\\n\\n## 6) Enforce timeout/failure behavior\\n\\nIf consultation fails or times out:\\n- mark status **BLOCKED** or **BYPASS** with explicit reason\\n- if urgency forces bypass, run only the minimum safe action\\n- schedule/perform post-hoc consult at first safe point\\n\\nNever silently skip the gate.\\n\\n## 7) Report in every gated turn\\n\\nInclude:\\n- one-line backvoice advisory summary\\n- one-line decision (`accept`/`reject`/`defer`) and why\\n- next bounded action\\n\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747499365\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Preparing diagnostic query execution**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_cUMFxaQjAkCtMpiScA5UMpvS|fc_0b2778dd1ba488260169a9faf312dc8191a4fa69e3fe3a2ac5\",\n          \"name\": \"exec\",\n          \"arguments\": {\n            \"command\": \"python \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\headvoice_direct_query.py\\\" --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --question \\\"Diagnose post-restart bug: inbound Telegram messages and browser typed input appear dropped/cleared; need minimal-risk evidence-first triage and fix steps without killing active gateway/server. Give concise plan+risks.\\\" --source \\\"skill-backvoice-pretask-gate\\\"\",\n            \"workdir\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\"\n          },\n          \"partialJson\": \"{\\\"command\\\":\\\"python \\\\\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\\brain\\\\\\\\tools\\\\\\\\headvoice_direct_query.py\\\\\\\" --workspace \\\\\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\" --question \\\\\\\"Diagnose post-restart bug: inbound Telegram messages and browser typed input appear dropped/cleared; need minimal-risk evidence-first triage and fix steps without killing active gateway/server. Give concise plan+risks.\\\\\\\" --source \\\\\\\"skill-backvoice-pretask-gate\\\\\\\"\\\",\\\"workdir\\\":\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747499445\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_cUMFxaQjAkCtMpiScA5UMpvS|fc_0b2778dd1ba488260169a9faf312dc8191a4fa69e3fe3a2ac5\",\n      \"toolName\": \"exec\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"Command still running (session mild-seaslug, pid 25588). Use process (list/poll/log/write/kill/clear/remove) for follow-up.\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747519193\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Polling process for timeout**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_jvN4iyjBb5aJw8vQwsOiWcW1|fc_0b2778dd1ba488260169a9fb0116b4819194331e165fc570d8\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"poll\",\n            \"sessionId\": \"mild-seaslug\"\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"poll\\\",\\\"sessionId\\\":\\\"mild-seaslug\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747519264\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_jvN4iyjBb5aJw8vQwsOiWcW1|fc_0b2778dd1ba488260169a9fb0116b4819194331e165fc570d8\",\n      \"toolName\": \"process\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"(no new output)\\n\\nProcess still running.\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747521376\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Handling poll inactivity**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_2NbtuV7AsUX8oFuDP12TWP3O|fc_0b2778dd1ba488260169a9fb0337a48191973bcde109462bf2\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"list\"\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"list\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747521470\n    },\n    {\n      \"role\": \"toolResult\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"[tool_result_quarantined] process output exceeded transcript limit (13764 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-52-03-492Z-process-call_2nbtuv7asux8ofudp12-60738c060b7c.json. sha1:60738c060b7c. Preview: mild-seaslug running 14s :: python C:\\\\OpenClaw Brain Fast...dvoice_direct_query.py\"\n        }\n      ],\n      \"toolCallId\": \"call_2NbtuV7AsUX8oFuDP12TWP3O|fc_0b2778dd1ba488260169a9fb0337a48191973bcde109462bf2\",\n      \"isError\": false\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Checking for interactive wait**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_c6pLyWRL8cwbk96qgiS7b8JS|fc_0b2778dd1ba488260169a9fb04faa0819190e03e56771604d3\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"log\",\n            \"sessionId\": \"mild-seaslug\",\n            \"offset\": 0,\n            \"limit\": 200\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"log\\\",\\\"sessionId\\\":\\\"mild-seaslug\\\",\\\"offset\\\":0,\\\"limit\\\":200}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747523493\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_c6pLyWRL8cwbk96qgiS7b8JS|fc_0b2778dd1ba488260169a9fb04faa0819190e03e56771604d3\",\n      \"toolName\": \"process\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"(no output yet)\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747525433\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Extending wait time for response**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_6eM8ivSIfFjUCF87H7DcSbqB|fc_0b2778dd1ba488260169a9fb0713cc81918f459c9f676c78c6\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"poll\",\n            \"sessionId\": \"mild-seaslug\"\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"poll\\\",\\\"sessionId\\\":\\\"mild-seaslug\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747525504\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_6eM8ivSIfFjUCF87H7DcSbqB|fc_0b2778dd1ba488260169a9fb0713cc81918f459c9f676c78c6\",\n      \"toolName\": \"process\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"(no new output)\\n\\nProcess still running.\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747527377\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Planning network wait timeout**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_Snraq9DYeIcPlyJpWvSHTuk9|fc_0b2778dd1ba488260169a9fb096b448191b82ac8eee03f27b8\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"list\"\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"list\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747527460\n    },\n    {\n      \"role\": \"toolResult\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"[tool_result_quarantined] process output exceeded transcript limit (13764 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-52-09-678Z-process-call_snraq9dyeicplyjpwvs-1fc6899ee764.json. sha1:1fc6899ee764. Preview: mild-seaslug running 20s :: python C:\\\\OpenClaw Brain Fast...dvoice_direct_query.py\"\n        }\n      ],\n      \"toolCallId\": \"call_Snraq9DYeIcPlyJpWvSHTuk9|fc_0b2778dd1ba488260169a9fb096b448191b82ac8eee03f27b8\",\n      \"isError\": false\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Waiting before polling again**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_oENL1a2EFfskA9xHdEwImYxp|fc_0b2778dd1ba488260169a9fb0ba0c8819192ba50a8fbcdd302\",\n          \"name\": \"exec\",\n          \"arguments\": {\n            \"command\": \"timeout /t 5 >nul\",\n            \"workdir\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\"\n          },\n          \"partialJson\": \"{\\\"command\\\":\\\"timeout /t 5 >nul\\\",\\\"workdir\\\":\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747529680\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_oENL1a2EFfskA9xHdEwImYxp|fc_0b2778dd1ba488260169a9fb0ba0c8819192ba50a8fbcdd302\",\n      \"toolName\": \"exec\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"{\\n  \\\"status\\\": \\\"error\\\",\\n  \\\"tool\\\": \\\"exec\\\",\\n  \\\"error\\\": \\\"out-file : FileStream was asked to open a device that was not a file. For support for devices like 'com1:' or 'lpt1:', \\\\r\\\\ncall CreateFile, then use the FileStream constructors that take an OS handle as an IntPtr.\\\\r\\\\nAt line:1 char:1\\\\r\\\\n+ timeout /t 5 >nul\\\\r\\\\n+ ~~~~~~~~~~~~~~~~~\\\\r\\\\n    + CategoryInfo          : OpenError: (:) [Out-File], NotSupportedException\\\\r\\\\n    + FullyQualifiedErrorId : FileOpenFailure,Microsoft.PowerShell.Commands.OutFileCommand\\\\n\\\\nCommand exited with code 1\\\"\\n}\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747533221\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Adjusting polling approach**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_UuglbbRktb84SVO1B6saOzGL|fc_0b2778dd1ba488260169a9fb0f04708191b190dfac320d65ba\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"poll\",\n            \"sessionId\": \"mild-seaslug\"\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"poll\\\",\\\"sessionId\\\":\\\"mild-seaslug\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747533288\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_UuglbbRktb84SVO1B6saOzGL|fc_0b2778dd1ba488260169a9fb0f04708191b190dfac320d65ba\",\n      \"toolName\": \"process\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"(no new output)\\n\\nProcess still running.\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747535357\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Considering timeout and blocking logic**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_3fAVj7r25Xo7X7J9UB1iqOzv|fc_0b2778dd1ba488260169a9fb118f908191a5e4ee3c75cbe080\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"list\"\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"list\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747535444\n    },\n    {\n      \"role\": \"toolResult\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"[tool_result_quarantined] process output exceeded transcript limit (13764 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-52-18-046Z-process-call_3favj7r25xo7x7j9ub1-5897eb67968e.json. sha1:5897eb67968e. Preview: mild-seaslug running 28s :: python C:\\\\OpenClaw Brain Fast...dvoice_direct_query.py\"\n        }\n      ],\n      \"toolCallId\": \"call_3fAVj7r25Xo7X7J9UB1iqOzv|fc_0b2778dd1ba488260169a9fb118f908191a5e4ee3c75cbe080\",\n      \"isError\": false\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Extending wait time with polling**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_STyFh9PowVRXrBZsB0YOYlbC|fc_0b2778dd1ba488260169a9fb141e2081919da32f62d2c43ba4\",\n          \"name\": \"exec\",\n          \"arguments\": {\n            \"command\": \"Start-Sleep -Seconds 5\",\n            \"workdir\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\"\n          },\n          \"partialJson\": \"{\\\"command\\\":\\\"Start-Sleep -Seconds 5\\\",\\\"workdir\\\":\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747538047\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_STyFh9PowVRXrBZsB0YOYlbC|fc_0b2778dd1ba488260169a9fb141e2081919da32f62d2c43ba4\",\n      \"toolName\": \"exec\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"(no output)\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747547258\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_JCglfwQVwa20QsUDEy7qSz3o|fc_0b2778dd1ba488260169a9fb20df388191accb46efc2e9a702\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"poll\",\n            \"sessionId\": \"mild-seaslug\"\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"poll\\\",\\\"sessionId\\\":\\\"mild-seaslug\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747549523\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_JCglfwQVwa20QsUDEy7qSz3o|fc_0b2778dd1ba488260169a9fb20df388191accb46efc2e9a702\",\n      \"toolName\": \"process\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"9eedfa\\\", \\\"policy\\\": {\\\"kind\\\": \\\"headvoice_backvoice_policy_v1\\\", \\\"enabled\\\": true, \\\"mode\\\": \\\"deny_first\\\", \\\"toolsDefault\\\": \\\"deny\\\", \\\"allowReadTools\\\": [\\\"read\\\", \\\"glob\\\", \\\"grep\\\", \\\"list\\\", \\\"memory_search\\\", \\\"memory_get\\\", \\\"sessions_list\\\", \\\"sessions_history\\\", \\\"session_status\\\", \\\"web_search\\\", \\\"web_fetch\\\", \\\"browser\\\"], \\\"denyWriteTools\\\": [\\\"edit\\\", \\\"write\\\", \\\"apply_patch\\\", \\\"exec\\\", \\\"bash\\\", \\\"process\\\", \\\"git\\\", \\\"gateway\\\", \\\"cron\\\", \\\"message\\\", \\\"canvas\\\", \\\"nodes\\\", \\\"sessions_send\\\", \\\"sessions_spawn\\\"], \\\"toolsEnforcement\\\": \\\"enforce\\\", \\\"strictAllowlist\\\": true, \\\"requireToolVisibility\\\": true, \\\"requireSeparateProfile\\\": true, \\\"requireSeparateAgent\\\": true, \\\"requireSeparateAuthProfile\\\": true, \\\"authProvider\\\": \\\"openai-codex\\\", \\\"mainAgent\\\": \\\"main\\\", \\\"backvoiceAgent\\\": \\\"backvoice\\\", \\\"backvoiceStdoutOnly\\\": true, \\\"routerIsMailboxWriter\\\": true, \\\"backvoiceCanWriteMailbox\\\": false, \\\"authSplit\\\": {\\\"ok\\\": true, \\\"provider\\\": \\\"openai-codex\\\", \\\"mainAgent\\\": \\\"main\\\", \\\"backvoiceAgent\\\": \\\"backvoice\\\", \\\"mainAuthProfile\\\": \\\"openai-codex:default\\\", \\\"backvoiceAuthProfile\\\": \\\"openai-codex:profile-romeogmail\\\", \\\"missingMainAgent\\\": false, \\\"missingBackvoiceAgent\\\": false}}, \\\"toolContract\\\": {\\\"ok\\\": true, \\\"visibleTools\\\": [\\\"read\\\", \\\"sessions_list\\\", \\\"sessions_history\\\", \\\"session_status\\\", \\\"web_search\\\", \\\"web_fetch\\\", \\\"memory_search\\\", \\\"memory_get\\\"], \\\"allowReadTools\\\": [\\\"read\\\", \\\"glob\\\", \\\"grep\\\", \\\"list\\\", \\\"memory_search\\\", \\\"memory_get\\\", \\\"sessions_list\\\", \\\"sessions_history\\\", \\\"session_status\\\", \\\"web_search\\\", \\\"web_fetch\\\", \\\"browser\\\"], \\\"denyWriteTools\\\": [\\\"edit\\\", \\\"write\\\", \\\"apply_patch\\\", \\\"exec\\\", \\\"bash\\\", \\\"process\\\", \\\"git\\\", \\\"gateway\\\", \\\"cron\\\", \\\"message\\\", \\\"canvas\\\", \\\"nodes\\\", \\\"sessions_send\\\", \\\"sessions_spawn\\\"], \\\"forbiddenVisible\\\": [], \\\"unexpectedVisible\\\": [], \\\"missingVisibility\\\": false, \\\"strictAllowlist\\\": true, \\\"requireToolVisibility\\\": true}, \\\"toolContractAuditPath\\\": \\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\\brain\\\\\\\\_state\\\\\\\\body\\\\\\\\headvoice\\\\\\\\tool_contract_audit.jsonl\\\", \\\"mainProfile\\\": \\\"fastlane\\\", \\\"backvoiceProfile\\\": \\\"fastlane-backvoice\\\", \\\"mainAgent\\\": \\\"main\\\", \\\"backvoiceAgent\\\": \\\"backvoice\\\"}}\\r\\n\\n\\nProcess exited with code 0.\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747554358\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Requesting full log output**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_rLiEPJkx5iWpM9UMwWInwoZY|fc_0b2778dd1ba488260169a9fb24dd68819195ec541f2988045e\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"log\",\n            \"sessionId\": \"mild-seaslug\",\n            \"offset\": 0,\n            \"limit\": 400\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"log\\\",\\\"sessionId\\\":\\\"mild-seaslug\\\",\\\"offset\\\":0,\\\"limit\\\":400}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747554437\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_rLiEPJkx5iWpM9UMwWInwoZY|fc_0b2778dd1ba488260169a9fb24dd68819195ec541f2988045e\",\n      \"toolName\": \"process\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"{\\\"status\\\": \\\"PASS\\\", \\\"queryId\\\": \\\"hq_8aa913e376\\\", \\\"mainProfile\\\": \\\"fastlane\\\", \\\"backvoiceProfile\\\": \\\"fastlane-backvoice\\\", \\\"mainAgent\\\": \\\"main\\\", \\\"backvoiceAgent\\\": \\\"backvoice\\\", \\\"router\\\": {\\\"status\\\": \\\"PASS\\\", \\\"mode\\\": \\\"query\\\", \\\"reason\\\": \\\"pending_query\\\", \\\"dispatchId\\\": \\\"hd_20260305T215152Z_7de4f7\\\", \\\"queryId\\\": \\\"hq_8aa913e376\\\", \\\"emittedId\\\": \\\"hr_20260305T215221Z_69366e\\\", \\\"sessionId\\\": \\\"dreamer-headvoice\\\", \\\"routerLogPath\\\": \\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\\brain\\\\\\\\_state\\\\\\\\body\\\\\\\\headvoice\\\\\\\\script-router-log.jsonl\\\", \\\"policyPath\\\": \\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\\brain\\\\\\\\config\\\\\\\\headvoice_backvoice_policy.json\\\", \\\"policySha256\\\": \\\"5150c0577de7ad1959c65ea19135839831de284675e6e53feafa62192b9eedfa\\\", \\\"policy\\\": {\\\"kind\\\": \\\"headvoice_backvoice_policy_v1\\\", \\\"enabled\\\": true, \\\"mode\\\": \\\"deny_first\\\", \\\"toolsDefault\\\": \\\"deny\\\", \\\"allowReadTools\\\": [\\\"read\\\", \\\"glob\\\", \\\"grep\\\", \\\"list\\\", \\\"memory_search\\\", \\\"memory_get\\\", \\\"sessions_list\\\", \\\"sessions_history\\\", \\\"session_status\\\", \\\"web_search\\\", \\\"web_fetch\\\", \\\"browser\\\"], \\\"denyWriteTools\\\": [\\\"edit\\\", \\\"write\\\", \\\"apply_patch\\\", \\\"exec\\\", \\\"bash\\\", \\\"process\\\", \\\"git\\\", \\\"gateway\\\", \\\"cron\\\", \\\"message\\\", \\\"canvas\\\", \\\"nodes\\\", \\\"sessions_send\\\", \\\"sessions_spawn\\\"], \\\"toolsEnforcement\\\": \\\"enforce\\\", \\\"strictAllowlist\\\": true, \\\"requireToolVisibility\\\": true, \\\"requireSeparateProfile\\\": true, \\\"requireSeparateAgent\\\": true, \\\"requireSeparateAuthProfile\\\": true, \\\"authProvider\\\": \\\"openai-codex\\\", \\\"mainAgent\\\": \\\"main\\\", \\\"backvoiceAgent\\\": \\\"backvoice\\\", \\\"backvoiceStdoutOnly\\\": true, \\\"routerIsMailboxWriter\\\": true, \\\"backvoiceCanWriteMailbox\\\": false, \\\"authSplit\\\": {\\\"ok\\\": true, \\\"provider\\\": \\\"openai-codex\\\", \\\"mainAgent\\\": \\\"main\\\", \\\"backvoiceAgent\\\": \\\"backvoice\\\", \\\"mainAuthProfile\\\": \\\"openai-codex:default\\\", \\\"backvoiceAuthProfile\\\": \\\"openai-codex:profile-romeogmail\\\", \\\"missingMainAgent\\\": false, \\\"missingBackvoiceAgent\\\": false}}, \\\"toolContract\\\": {\\\"ok\\\": true, \\\"visibleTools\\\": [\\\"read\\\", \\\"sessions_list\\\", \\\"sessions_history\\\", \\\"session_status\\\", \\\"web_search\\\", \\\"web_fetch\\\", \\\"memory_search\\\", \\\"memory_get\\\"], \\\"allowReadTools\\\": [\\\"read\\\", \\\"glob\\\", \\\"grep\\\", \\\"list\\\", \\\"memory_search\\\", \\\"memory_get\\\", \\\"sessions_list\\\", \\\"sessions_history\\\", \\\"session_status\\\", \\\"web_search\\\", \\\"web_fetch\\\", \\\"browser\\\"], \\\"denyWriteTools\\\": [\\\"edit\\\", \\\"write\\\", \\\"apply_patch\\\", \\\"exec\\\", \\\"bash\\\", \\\"process\\\", \\\"git\\\", \\\"gateway\\\", \\\"cron\\\", \\\"message\\\", \\\"canvas\\\", \\\"nodes\\\", \\\"sessions_send\\\", \\\"sessions_spawn\\\"], \\\"forbiddenVisible\\\": [], \\\"unexpectedVisible\\\": [], \\\"missingVisibility\\\": false, \\\"strictAllowlist\\\": true, \\\"requireToolVisibility\\\": true}, \\\"toolContractAuditPath\\\": \\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\\brain\\\\\\\\_state\\\\\\\\body\\\\\\\\headvoice\\\\\\\\tool_contract_audit.jsonl\\\", \\\"mainProfile\\\": \\\"fastlane\\\", \\\"backvoiceProfile\\\": \\\"fastlane-backvoice\\\", \\\"mainAgent\\\": \\\"main\\\", \\\"backvoiceAgent\\\": \\\"backvoice\\\"}}\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747557314\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_yZ5MkujWDed3tEB3HnxPWSCM|fc_0b2778dd1ba488260169a9fb288c6481919e71b7b84320f6c1\",\n          \"name\": \"read\",\n          \"arguments\": {\n            \"file_path\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\headvoice\\\\dreamer_text_latest.txt\"\n          },\n          \"partialJson\": \"{\\\"file_path\\\":\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\\brain\\\\\\\\_state\\\\\\\\body\\\\\\\\headvoice\\\\\\\\dreamer_text_latest.txt\\\"}\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_RrhQaiZVyw1K7cw4MhP4OdW6|fc_0b2778dd1ba488260169a9fb288c788191be3b85e08a92a736\",\n          \"name\": \"read\",\n          \"arguments\": {\n            \"file_path\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\headvoice\\\\conversation_clean.md\"\n          },\n          \"partialJson\": \"{\\\"file_path\\\":\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\\brain\\\\\\\\_state\\\\\\\\body\\\\\\\\headvoice\\\\\\\\conversation_clean.md\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747557447\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_yZ5MkujWDed3tEB3HnxPWSCM|fc_0b2778dd1ba488260169a9fb288c6481919e71b7b84320f6c1\",\n      \"toolName\": \"read\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"Plan with minimal risk and no gateway/server kill: first build an evidence window from main session jsonl, error-events, runs, and lifecycle files to classify ingress drop vs UI input wipe, correlated to Telegram message IDs and restart time. Next verify provider cursor/ack, dedupe, and session-key continuity, then check browser input path for focus loss/rerender/key-cancel. Apply only narrow fixes: cursor-state repair, single-consumer lock, atomic input commit, and pre-restart drain/post-restart replay checks. Top risks: UTC/local mis-correlation, duplicate replay, hidden multi-consumer race.\\r\\n\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747560749\n    },\n    {\n      \"role\": \"toolResult\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"[tool_result_quarantined] read output exceeded transcript limit (28589 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-52-41-012Z-read-call_rrhqaizvyw1k7cw4mhp-05467753f8f9.json. sha1:05467753f8f9. Preview: ## 2026-03-02T01:52:09Z | mode=unsolicited | dispatch=\"\n        }\n      ],\n      \"toolCallId\": \"call_RrhQaiZVyw1K7cw4MhP4OdW6|fc_0b2778dd1ba488260169a9fb288c788191be3b85e08a92a736\",\n      \"isError\": false\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Planning gateway typing debug**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_955o4KpmSkJTfTivdv3VPpQF|fc_0b2778dd1ba488260169a9fb2f2bb08191a81714268b228e78\",\n          \"name\": \"exec\",\n          \"arguments\": {\n            \"command\": \"openclaw.cmd --profile fastlane status --json\",\n            \"workdir\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\"\n          },\n          \"partialJson\": \"{\\\"command\\\":\\\"openclaw.cmd --profile fastlane status --json\\\",\\\"workdir\\\":\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747561015\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_955o4KpmSkJTfTivdv3VPpQF|fc_0b2778dd1ba488260169a9fb2f2bb08191a81714268b228e78\",\n      \"toolName\": \"exec\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"Command still running (session keen-meadow, pid 65872). Use process (list/poll/log/write/kill/clear/remove) for follow-up.\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747577510\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Requesting further input**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_HvQMgnCO3GZJajfDdlX13DUz|fc_0b2778dd1ba488260169a9fb3c8cf481918b6922df8649a61e\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"poll\",\n            \"sessionId\": \"keen-meadow\"\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"poll\\\",\\\"sessionId\\\":\\\"keen-meadow\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747577577\n    },\n    {\n      \"role\": \"toolResult\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"[tool_result_quarantined] process output exceeded transcript limit (25509 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-53-00-941Z-process-call_hvqmgnco3gzjajfddlx-02a4c0a88a63.json. sha1:02a4c0a88a63. Preview: dText\\\": \\\"registered\\\",\"\n        }\n      ],\n      \"toolCallId\": \"call_HvQMgnCO3GZJajfDdlX13DUz|fc_0b2778dd1ba488260169a9fb3c8cf481918b6922df8649a61e\",\n      \"isError\": false\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Extending log retrieval window**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_IWiWKahbHI5Hv4Nc9OkuTSwL|fc_0b2778dd1ba488260169a9fb47e2988191a48171e537bb1293\",\n          \"name\": \"process\",\n          \"arguments\": {\n            \"action\": \"log\",\n            \"sessionId\": \"keen-meadow\",\n            \"offset\": 0,\n            \"limit\": 400\n          },\n          \"partialJson\": \"{\\\"action\\\":\\\"log\\\",\\\"sessionId\\\":\\\"keen-meadow\\\",\\\"offset\\\":0,\\\"limit\\\":400}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747580943\n    },\n    {\n      \"role\": \"toolResult\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"[tool_result_quarantined] process output exceeded transcript limit (14407 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-53-12-394Z-process-call_iwiwkahbhi5hv4nc9ok-f534056222ab.json. sha1:f534056222ab. Preview: {\"\n        }\n      ],\n      \"toolCallId\": \"call_IWiWKahbHI5Hv4Nc9OkuTSwL|fc_0b2778dd1ba488260169a9fb47e2988191a48171e537bb1293\",\n      \"isError\": false\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Planning session history inspection**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_lylIgprB1DyaGU7TUDeQ1CxM|fc_0b2778dd1ba488260169a9fb529a688191b48f686cf1cd7878\",\n          \"name\": \"sessions_list\",\n          \"arguments\": {\n            \"limit\": 20,\n            \"messageLimit\": 3\n          },\n          \"partialJson\": \"{\\\"limit\\\":20,\\\"messageLimit\\\":3}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747592395\n    },\n    {\n      \"role\": \"toolResult\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"[tool_result_quarantined] sessions_list output exceeded transcript limit (18744 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-53-25-452Z-sessions_list-call_lyligprb1dyagu7tude-4b0fbd85301f.json. sha1:4b0fbd85301f. Preview: {\"\n        }\n      ],\n      \"toolCallId\": \"call_lylIgprB1DyaGU7TUDeQ1CxM|fc_0b2778dd1ba488260169a9fb529a688191b48f686cf1cd7878\",\n      \"isError\": false\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Planning session history fetch**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_c4fzELtq5MFJnHqou6UfQjV0|fc_0b2778dd1ba488260169a9fb57ca40819196525e6933e3012c\",\n          \"name\": \"sessions_history\",\n          \"arguments\": {\n            \"sessionKey\": \"agent:main:main\",\n            \"limit\": 120,\n            \"includeTools\": true\n          },\n          \"partialJson\": \"{\\\"sessionKey\\\":\\\"agent:main:main\\\",\\\"limit\\\":120,\\\"includeTools\\\":true}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747605454\n    }\n  ],\n  \"truncated\": true,\n  \"droppedMessages\": false,\n  \"contentTruncated\": true,\n  \"bytes\": 34983\n}"
+      }
+    ],
+    "details": {
+      "sessionKey": "agent:main:main",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Accessed Memory (auto):\n- brain/nodes/capture/061aa24f7ad6.md:3 (score 0.97): --- id: capture/061aa24f7ad6 title: \"Fact: System: [2026-02-27 19:13:13 GMT+2] Exec completed (sharp-ze, code ...\" kind: Fact status: active scope: general tags: [capture, fact]...\n- brain/nodes/capture/11352790ee01.md:3 (score 0.97): --- id: capture/11352790ee01 title: \"Decision: System: [2026-02-27 03:31:11 GMT+2] Exec failed (neat-nex, code 429...\" kind: Decision status: active scope: general tags: [captur...\n- brain/nodes/capture/d7d51a000b7b.md:3 (score 0.97): --- id: capture/d7d51a000b7b title: \"Preference: System: [2026-03-05 22:52:34 GMT+2] Exec completed (good-gla, code ...\" kind: Preference status: active scope: general tags: [ca...\n- brain/nodes/capture/dc7f3bf5c0e5.md:3 (score 0.97): --- id: capture/dc7f3bf5c0e5 title: \"Fact: [Fri 2026-02-27 00:21 GMT+2] \\\"21:54:23 [tools] exec failed: Traceba...\" kind: Fact status: active scope: general tags: [capture, fact...\n- brain/nodes/capture/e4431fb35e76.md:3 (score 0.97): --- id: capture/e4431fb35e76 title: \"Preference: [Fri 2026-02-27 15:33 GMT+2] never mind, you ran out of api call re...\" kind: Preference status: active scope: general tags: [ca...\n- brain/nodes/capture/f77b6d480070.md:3 (score 0.97): --- id: capture/f77b6d480070 title: \"Decision: System: [2026-02-27 05:02:22 GMT+2] Exec failed (rapid-sh, code 0) ...\" kind: Decision status: active scope: general tags: [captur...\n- brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md:17 (score 0.97): ources: [tooling] --- # Learning Candidate cand-1d4df9b223 - Task class: `general_ops` - Tool signature: `continuity_guard,memory_promote,policy_tuner,structural_guard` - Sample...\n- brain/nodes/openclaw/learning/candidates/cand-311c9f56fd.md:17 (score 0.97): onfidence: 0.7 sources: [tooling] --- # Learning Candidate cand-311c9f56fd - Task class: `gate_check` - Tool signature: `continuity_guard,policy_tuner,structural_guard` - Sample...\n- brain/nodes/openclaw/learning/candidates/cand-4c418bf1ed.md:17 (score 0.97): 0.7 sources: [tooling] --- # Learning Candidate cand-4c418bf1ed - Task class: `scheduler_ops` - Tool signature: `continuity_guard,policy_tuner,structural_guard` - Sample count: ...\n- brain/nodes/openclaw/learning/candidates/cand-6a08835a2a.md:17 (score 0.97): 0.7 sources: [tooling] --- # Learning Candidate cand-6a08835a2a - Task class: `scheduler_ops` - Tool signature: `continuity_guard,policy_tuner,structural_guard` - Sample count: ...\n\nSession Continuity (auto):\n- Recent prompts: [Telegram therap id:685428367 +14m 2026-03-05 21:24 GMT+2] \"Important distinction: replies are emitted to headvoice m... | [Telegram therap id:685428367 2026-03-05 23:42 GMT+2] \"> therap: no, i want you to tell what what that is, where it c...\n- Recent touched paths: brain/nodes/capture/2026-02-06-openclaw-exec-windows.md, brain/nodes/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md, brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md\n- Frequent recall paths: brain/nodes/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md, brain/nodes/capture/11352790ee01.md, brain/nodes/capture/80ad5597d1cf.md\n- Recent error signatures: exec.missing-binary.get-childitem, exec.shell.parse-error, tool.exec.error.f8c10a853b\n- Recent policy transitions: tool.read.error.d83db585d3 (promote: observe->suggest) | tool.exec.error.2bf61aae24 (promote: observe->suggest)\n- Recent operational episodes: tool.process.error.0be11726d6 (failure, tool_result_persist) | exec.missing-binary.get-childitem (success, tool_result_persist)\n\nGateway Startup Continuity (auto):\n- Gateway restart status: boot detected at 2026-03-05T21:43:52.697Z (local 2026-03-05 23:43:52 Europe/Bucharest).\n- Restart diagnostics: No openclaw-YYYY-MM-DD.log files found.\n- Timestamp note: gateway logs use UTC (Z); local Europe/Bucharest time is shown in parentheses.\n- Latest transcript turns: unavailable.\n\nOperational Policies (auto):\n- [enforce] tool.exec.error.42133dbb4e: Inspect std\n…(truncated)…"
+            }
+          ],
+          "timestamp": 1772747361899
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Acknowledging user presence**"
+            },
+            {
+              "type": "text",
+              "text": "[[reply_to_current]] Yep — I’m here.  \nI can see the interruption/error trail in your logs. If you want, I’ll trace the exact failure chain and patch it now.",
+              "textSignature": "msg_0b2778dd1ba488260169a9fa6e3f288191af142408c7bac319"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "stop",
+          "timestamp": 1772747361901
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Accessed Memory (auto):\n- brain/nodes/capture/15be20aca853.md:3 (score 0.97): --- id: capture/15be20aca853 title: \"Preference: [Telegram therap id:685428367 +3m 2026-02-28 03:47 GMT+2] \\\"01:44:57...\" kind: Preference status: active scope: general tags: [c...\n- brain/nodes/capture/4ad315b52cbe.md:3 (score 0.97): --- id: capture/4ad315b52cbe title: \"Preference: [Telegram therap id:685428367 +1m 2026-03-03 00:19 GMT+2] but i don...\" kind: Preference status: active scope: general tags: [ca...\n- brain/nodes/capture/4db03a8e5cb9.md:3 (score 0.97): --- id: capture/4db03a8e5cb9 title: \"Decision: [Telegram therap id:685428367 +12m 2026-03-03 19:17 GMT+2] do you r...\" kind: Decision status: active scope: general tags: [captur...\n- brain/nodes/capture/6cfca8e2de48.md:3 (score 0.97): --- id: capture/6cfca8e2de48 title: \"Preference: [Telegram therap id:685428367 2026-03-02 21:24 GMT+2] also, did you...\" kind: Preference status: active scope: general tags: [ca...\n- brain/nodes/capture/80ad5597d1cf.md:3 (score 0.97): --- id: capture/80ad5597d1cf title: \"Decision: [Telegram therap id:685428367 +2m 2026-02-28 20:15 GMT+2] \\\"NEXT CHE...\" kind: Decision status: active scope: general tags: [captu...\n- brain/nodes/capture/a34879352865.md:1 (score 0.97): Preference: [Telegram therap id:685428367 +1m 2026-02-28 20:17 GMT+2] i want \"a... [Telegram therap id:685428367 +1m 2026-02-28 20:17 GMT+2] i want \"always checkpoint\" as a hard...\n- brain/nodes/capture/c4129e3e4df6.md:1 (score 0.97): Preference: [Telegram therap id:685428367 +12m 2026-03-02 18:15 GMT+2] so now h... [Telegram therap id:685428367 +12m 2026-03-02 18:15 GMT+2] so now how can we make main always ...\n- brain/nodes/capture/e2f57a696c2c.md:3 (score 0.97): --- id: capture/e2f57a696c2c title: \"Preference: [Telegram therap id:685428367 +12m 2026-03-05 18:23 GMT+2] No, i wa...\" kind: Preference status: active scope: general tags: [ca...\n- brain/nodes/preferences/proactive-idle-thought-sharing.md:1 (score 0.97): Preference: Proactive important thoughts while user is idle User preference: - If something important comes up while user is idle, proactively message with a concise proposal. -...\n- brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md:2 (score 0.97): --- id: user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05 title: Decision: Enforce mandatory backvoice pretask consult as OpenClaw skill kind: Scratch s...\n\nSession Continuity (auto):\n- Recent prompts: [Telegram therap id:685428367 +17s 2026-03-05 22:35 GMT+2] you here? [message_id: 1380] | System: [2026-03-05 23:05:28 GMT+2] Exec failed (lucky-gl, code 1) System: [2026-03-05 23:06:26 GMT+2] Exec failed (m...\n- Recent touched paths: brain/nodes/capture/e4431fb35e76.md, brain/nodes/capture/f77b6d480070.md, brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md\n- Frequent recall paths: brain/nodes/capture/e4431fb35e76.md, brain/nodes/capture/f77b6d480070.md, brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md\n- Recent error signatures: exec.missing-binary.get-childitem, exec.shell.parse-error, tool.exec.error.f8c10a853b\n- Recent policy transitions: tool.read.error.d83db585d3 (promote: observe->suggest) | tool.exec.error.2bf61aae24 (promote: observe->suggest)\n- Recent operational episodes: tool.process.error.0be11726d6 (failure, tool_result_persist) | exec.missing-binary.get-childitem (success, tool_result_persist)\n\nGateway Startup Continuity (auto):\n- Gateway restart status: boot detected at 2026-03-05T21:43:52.697Z (local 2026-03-05 23:43:52 Europe/Bucharest).\n- Restart diagnostics: No openclaw-YYYY-MM-DD.log files found.\n- Timestamp note: gateway logs use UTC (Z); local Europe/Bucharest time is shown in parentheses.\n- Latest transcript turns: unavailable.\n\nOperational Policies (auto):\n- [enforce] exec.windows.powershell.python-heredoc: Use python -c \"...\" or write a \n…(truncated)…"
+            }
+          ],
+          "timestamp": 1772747485556
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Selecting backvoice skill**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_OfQCJafYmcPpPOdsM54nMnE2|fc_0b2778dd1ba488260169a9faeae1ec8191b7189d1d922a41e6",
+              "name": "read",
+              "arguments": {
+                "file_path": "C:\\OpenClaw Brain FastLane\\workspace\\skills\\backvoice-pretask-gate\\SKILL.md"
+              },
+              "partialJson": "{\"file_path\":\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\skills\\\\backvoice-pretask-gate\\\\SKILL.md\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747485559
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_OfQCJafYmcPpPOdsM54nMnE2|fc_0b2778dd1ba488260169a9faeae1ec8191b7189d1d922a41e6",
+          "toolName": "read",
+          "content": [
+            {
+              "type": "text",
+              "text": "---\nname: backvoice-pretask-gate\ndescription: \"Enforce mandatory backvoice consultation before planning, coding, implementation, refactoring, architecture, debugging strategy, or brain-body/future-plan/scheduler mutations. Use when main is about to design or execute a technical task: run headvoice_direct_query first, capture advisory output, then proceed with explicit accept/reject/defer.\"\n---\n\n# Backvoice Pretask Gate\n\n## 1) Require gate on these task classes\n\nApply this gate before any action in these classes:\n- planning or multi-step strategy design\n- coding, file edits, refactors, bugfix implementation\n- architecture, migration, or rollout planning\n- scheduler/cron/runtime-policy mutation\n- brain-body access or future-plan changes\n\nIf uncertain, treat the task as gated.\n\n## 2) Run preflight checkpoint\n\nState:\n- objective\n- one bounded next action\n- pass criteria\n\nDo not execute implementation yet.\n\n## 3) Query backvoice first\n\nRun:\n\n```powershell\npython \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_direct_query.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --question \"<objective + constraints + request for concise plan/risk advice>\" --source \"skill-backvoice-pretask-gate\"\n```\n\nKeep the question short and concrete.\n\n## 4) Capture advisory evidence\n\nAfter query returns, read:\n- `brain/_state/body/headvoice/dreamer_text_latest.txt` (latest advisory)\n- `brain/_state/body/headvoice/conversation_clean.md` (dispatch context)\n\nRecord `queryId`/`dispatchId` when available.\n\n## 5) Apply decision contract\n\nExplicitly decide one:\n- **accept** advisory and execute\n- **reject** advisory and execute alternative with reason\n- **defer** execution and request one bounded follow-up\n\nMain remains final execution authority.\n\n## 6) Enforce timeout/failure behavior\n\nIf consultation fails or times out:\n- mark status **BLOCKED** or **BYPASS** with explicit reason\n- if urgency forces bypass, run only the minimum safe action\n- schedule/perform post-hoc consult at first safe point\n\nNever silently skip the gate.\n\n## 7) Report in every gated turn\n\nInclude:\n- one-line backvoice advisory summary\n- one-line decision (`accept`/`reject`/`defer`) and why\n- next bounded action\n"
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747499365
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Preparing diagnostic query execution**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_cUMFxaQjAkCtMpiScA5UMpvS|fc_0b2778dd1ba488260169a9faf312dc8191a4fa69e3fe3a2ac5",
+              "name": "exec",
+              "arguments": {
+                "command": "python \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_direct_query.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --question \"Diagnose post-restart bug: inbound Telegram messages and browser typed input appear dropped/cleared; need minimal-risk evidence-first triage and fix steps without killing active gateway/server. Give concise plan+risks.\" --source \"skill-backvoice-pretask-gate\"",
+                "workdir": "C:\\OpenClaw Brain FastLane\\workspace"
+              },
+              "partialJson": "{\"command\":\"python \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\headvoice_direct_query.py\\\" --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --question \\\"Diagnose post-restart bug: inbound Telegram messages and browser typed input appear dropped/cleared; need minimal-risk evidence-first triage and fix steps without killing active gateway/server. Give concise plan+risks.\\\" --source \\\"skill-backvoice-pretask-gate\\\"\",\"workdir\":\"C:\\\\OpenClaw Brain FastLane\\\\workspace\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747499445
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_cUMFxaQjAkCtMpiScA5UMpvS|fc_0b2778dd1ba488260169a9faf312dc8191a4fa69e3fe3a2ac5",
+          "toolName": "exec",
+          "content": [
+            {
+              "type": "text",
+              "text": "Command still running (session mild-seaslug, pid 25588). Use process (list/poll/log/write/kill/clear/remove) for follow-up."
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747519193
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Polling process for timeout**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_jvN4iyjBb5aJw8vQwsOiWcW1|fc_0b2778dd1ba488260169a9fb0116b4819194331e165fc570d8",
+              "name": "process",
+              "arguments": {
+                "action": "poll",
+                "sessionId": "mild-seaslug"
+              },
+              "partialJson": "{\"action\":\"poll\",\"sessionId\":\"mild-seaslug\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747519264
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_jvN4iyjBb5aJw8vQwsOiWcW1|fc_0b2778dd1ba488260169a9fb0116b4819194331e165fc570d8",
+          "toolName": "process",
+          "content": [
+            {
+              "type": "text",
+              "text": "(no new output)\n\nProcess still running."
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747521376
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Handling poll inactivity**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_2NbtuV7AsUX8oFuDP12TWP3O|fc_0b2778dd1ba488260169a9fb0337a48191973bcde109462bf2",
+              "name": "process",
+              "arguments": {
+                "action": "list"
+              },
+              "partialJson": "{\"action\":\"list\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747521470
+        },
+        {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "[tool_result_quarantined] process output exceeded transcript limit (13764 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-52-03-492Z-process-call_2nbtuv7asux8ofudp12-60738c060b7c.json. sha1:60738c060b7c. Preview: mild-seaslug running 14s :: python C:\\OpenClaw Brain Fast...dvoice_direct_query.py"
+            }
+          ],
+          "toolCallId": "call_2NbtuV7AsUX8oFuDP12TWP3O|fc_0b2778dd1ba488260169a9fb0337a48191973bcde109462bf2",
+          "isError": false
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Checking for interactive wait**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_c6pLyWRL8cwbk96qgiS7b8JS|fc_0b2778dd1ba488260169a9fb04faa0819190e03e56771604d3",
+              "name": "process",
+              "arguments": {
+                "action": "log",
+                "sessionId": "mild-seaslug",
+                "offset": 0,
+                "limit": 200
+              },
+              "partialJson": "{\"action\":\"log\",\"sessionId\":\"mild-seaslug\",\"offset\":0,\"limit\":200}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747523493
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_c6pLyWRL8cwbk96qgiS7b8JS|fc_0b2778dd1ba488260169a9fb04faa0819190e03e56771604d3",
+          "toolName": "process",
+          "content": [
+            {
+              "type": "text",
+              "text": "(no output yet)"
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747525433
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Extending wait time for response**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_6eM8ivSIfFjUCF87H7DcSbqB|fc_0b2778dd1ba488260169a9fb0713cc81918f459c9f676c78c6",
+              "name": "process",
+              "arguments": {
+                "action": "poll",
+                "sessionId": "mild-seaslug"
+              },
+              "partialJson": "{\"action\":\"poll\",\"sessionId\":\"mild-seaslug\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747525504
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_6eM8ivSIfFjUCF87H7DcSbqB|fc_0b2778dd1ba488260169a9fb0713cc81918f459c9f676c78c6",
+          "toolName": "process",
+          "content": [
+            {
+              "type": "text",
+              "text": "(no new output)\n\nProcess still running."
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747527377
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Planning network wait timeout**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_Snraq9DYeIcPlyJpWvSHTuk9|fc_0b2778dd1ba488260169a9fb096b448191b82ac8eee03f27b8",
+              "name": "process",
+              "arguments": {
+                "action": "list"
+              },
+              "partialJson": "{\"action\":\"list\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747527460
+        },
+        {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "[tool_result_quarantined] process output exceeded transcript limit (13764 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-52-09-678Z-process-call_snraq9dyeicplyjpwvs-1fc6899ee764.json. sha1:1fc6899ee764. Preview: mild-seaslug running 20s :: python C:\\OpenClaw Brain Fast...dvoice_direct_query.py"
+            }
+          ],
+          "toolCallId": "call_Snraq9DYeIcPlyJpWvSHTuk9|fc_0b2778dd1ba488260169a9fb096b448191b82ac8eee03f27b8",
+          "isError": false
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Waiting before polling again**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_oENL1a2EFfskA9xHdEwImYxp|fc_0b2778dd1ba488260169a9fb0ba0c8819192ba50a8fbcdd302",
+              "name": "exec",
+              "arguments": {
+                "command": "timeout /t 5 >nul",
+                "workdir": "C:\\OpenClaw Brain FastLane\\workspace"
+              },
+              "partialJson": "{\"command\":\"timeout /t 5 >nul\",\"workdir\":\"C:\\\\OpenClaw Brain FastLane\\\\workspace\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747529680
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_oENL1a2EFfskA9xHdEwImYxp|fc_0b2778dd1ba488260169a9fb0ba0c8819192ba50a8fbcdd302",
+          "toolName": "exec",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"status\": \"error\",\n  \"tool\": \"exec\",\n  \"error\": \"out-file : FileStream was asked to open a device that was not a file. For support for devices like 'com1:' or 'lpt1:', \\r\\ncall CreateFile, then use the FileStream constructors that take an OS handle as an IntPtr.\\r\\nAt line:1 char:1\\r\\n+ timeout /t 5 >nul\\r\\n+ ~~~~~~~~~~~~~~~~~\\r\\n    + CategoryInfo          : OpenError: (:) [Out-File], NotSupportedException\\r\\n    + FullyQualifiedErrorId : FileOpenFailure,Microsoft.PowerShell.Commands.OutFileCommand\\n\\nCommand exited with code 1\"\n}"
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747533221
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Adjusting polling approach**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_UuglbbRktb84SVO1B6saOzGL|fc_0b2778dd1ba488260169a9fb0f04708191b190dfac320d65ba",
+              "name": "process",
+              "arguments": {
+                "action": "poll",
+                "sessionId": "mild-seaslug"
+              },
+              "partialJson": "{\"action\":\"poll\",\"sessionId\":\"mild-seaslug\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747533288
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_UuglbbRktb84SVO1B6saOzGL|fc_0b2778dd1ba488260169a9fb0f04708191b190dfac320d65ba",
+          "toolName": "process",
+          "content": [
+            {
+              "type": "text",
+              "text": "(no new output)\n\nProcess still running."
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747535357
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Considering timeout and blocking logic**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_3fAVj7r25Xo7X7J9UB1iqOzv|fc_0b2778dd1ba488260169a9fb118f908191a5e4ee3c75cbe080",
+              "name": "process",
+              "arguments": {
+                "action": "list"
+              },
+              "partialJson": "{\"action\":\"list\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747535444
+        },
+        {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "[tool_result_quarantined] process output exceeded transcript limit (13764 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-52-18-046Z-process-call_3favj7r25xo7x7j9ub1-5897eb67968e.json. sha1:5897eb67968e. Preview: mild-seaslug running 28s :: python C:\\OpenClaw Brain Fast...dvoice_direct_query.py"
+            }
+          ],
+          "toolCallId": "call_3fAVj7r25Xo7X7J9UB1iqOzv|fc_0b2778dd1ba488260169a9fb118f908191a5e4ee3c75cbe080",
+          "isError": false
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Extending wait time with polling**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_STyFh9PowVRXrBZsB0YOYlbC|fc_0b2778dd1ba488260169a9fb141e2081919da32f62d2c43ba4",
+              "name": "exec",
+              "arguments": {
+                "command": "Start-Sleep -Seconds 5",
+                "workdir": "C:\\OpenClaw Brain FastLane\\workspace"
+              },
+              "partialJson": "{\"command\":\"Start-Sleep -Seconds 5\",\"workdir\":\"C:\\\\OpenClaw Brain FastLane\\\\workspace\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747538047
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_STyFh9PowVRXrBZsB0YOYlbC|fc_0b2778dd1ba488260169a9fb141e2081919da32f62d2c43ba4",
+          "toolName": "exec",
+          "content": [
+            {
+              "type": "text",
+              "text": "(no output)"
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747547258
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": ""
+            },
+            {
+              "type": "toolCall",
+              "id": "call_JCglfwQVwa20QsUDEy7qSz3o|fc_0b2778dd1ba488260169a9fb20df388191accb46efc2e9a702",
+              "name": "process",
+              "arguments": {
+                "action": "poll",
+                "sessionId": "mild-seaslug"
+              },
+              "partialJson": "{\"action\":\"poll\",\"sessionId\":\"mild-seaslug\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747549523
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_JCglfwQVwa20QsUDEy7qSz3o|fc_0b2778dd1ba488260169a9fb20df388191accb46efc2e9a702",
+          "toolName": "process",
+          "content": [
+            {
+              "type": "text",
+              "text": "9eedfa\", \"policy\": {\"kind\": \"headvoice_backvoice_policy_v1\", \"enabled\": true, \"mode\": \"deny_first\", \"toolsDefault\": \"deny\", \"allowReadTools\": [\"read\", \"glob\", \"grep\", \"list\", \"memory_search\", \"memory_get\", \"sessions_list\", \"sessions_history\", \"session_status\", \"web_search\", \"web_fetch\", \"browser\"], \"denyWriteTools\": [\"edit\", \"write\", \"apply_patch\", \"exec\", \"bash\", \"process\", \"git\", \"gateway\", \"cron\", \"message\", \"canvas\", \"nodes\", \"sessions_send\", \"sessions_spawn\"], \"toolsEnforcement\": \"enforce\", \"strictAllowlist\": true, \"requireToolVisibility\": true, \"requireSeparateProfile\": true, \"requireSeparateAgent\": true, \"requireSeparateAuthProfile\": true, \"authProvider\": \"openai-codex\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\", \"backvoiceStdoutOnly\": true, \"routerIsMailboxWriter\": true, \"backvoiceCanWriteMailbox\": false, \"authSplit\": {\"ok\": true, \"provider\": \"openai-codex\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\", \"mainAuthProfile\": \"openai-codex:default\", \"backvoiceAuthProfile\": \"openai-codex:profile-romeogmail\", \"missingMainAgent\": false, \"missingBackvoiceAgent\": false}}, \"toolContract\": {\"ok\": true, \"visibleTools\": [\"read\", \"sessions_list\", \"sessions_history\", \"session_status\", \"web_search\", \"web_fetch\", \"memory_search\", \"memory_get\"], \"allowReadTools\": [\"read\", \"glob\", \"grep\", \"list\", \"memory_search\", \"memory_get\", \"sessions_list\", \"sessions_history\", \"session_status\", \"web_search\", \"web_fetch\", \"browser\"], \"denyWriteTools\": [\"edit\", \"write\", \"apply_patch\", \"exec\", \"bash\", \"process\", \"git\", \"gateway\", \"cron\", \"message\", \"canvas\", \"nodes\", \"sessions_send\", \"sessions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAllowlist\": true, \"requireToolVisibility\": true}, \"toolContractAuditPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\headvoice\\\\tool_contract_audit.jsonl\", \"mainProfile\": \"fastlane\", \"backvoiceProfile\": \"fastlane-backvoice\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\"}}\r\n\n\nProcess exited with code 0."
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747554358
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Requesting full log output**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_rLiEPJkx5iWpM9UMwWInwoZY|fc_0b2778dd1ba488260169a9fb24dd68819195ec541f2988045e",
+              "name": "process",
+              "arguments": {
+                "action": "log",
+                "sessionId": "mild-seaslug",
+                "offset": 0,
+                "limit": 400
+              },
+              "partialJson": "{\"action\":\"log\",\"sessionId\":\"mild-seaslug\",\"offset\":0,\"limit\":400}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747554437
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_rLiEPJkx5iWpM9UMwWInwoZY|fc_0b2778dd1ba488260169a9fb24dd68819195ec541f2988045e",
+          "toolName": "process",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"status\": \"PASS\", \"queryId\": \"hq_8aa913e376\", \"mainProfile\": \"fastlane\", \"backvoiceProfile\": \"fastlane-backvoice\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\", \"router\": {\"status\": \"PASS\", \"mode\": \"query\", \"reason\": \"pending_query\", \"dispatchId\": \"hd_20260305T215152Z_7de4f7\", \"queryId\": \"hq_8aa913e376\", \"emittedId\": \"hr_20260305T215221Z_69366e\", \"sessionId\": \"dreamer-headvoice\", \"routerLogPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\headvoice\\\\script-router-log.jsonl\", \"policyPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\config\\\\headvoice_backvoice_policy.json\", \"policySha256\": \"5150c0577de7ad1959c65ea19135839831de284675e6e53feafa62192b9eedfa\", \"policy\": {\"kind\": \"headvoice_backvoice_policy_v1\", \"enabled\": true, \"mode\": \"deny_first\", \"toolsDefault\": \"deny\", \"allowReadTools\": [\"read\", \"glob\", \"grep\", \"list\", \"memory_search\", \"memory_get\", \"sessions_list\", \"sessions_history\", \"session_status\", \"web_search\", \"web_fetch\", \"browser\"], \"denyWriteTools\": [\"edit\", \"write\", \"apply_patch\", \"exec\", \"bash\", \"process\", \"git\", \"gateway\", \"cron\", \"message\", \"canvas\", \"nodes\", \"sessions_send\", \"sessions_spawn\"], \"toolsEnforcement\": \"enforce\", \"strictAllowlist\": true, \"requireToolVisibility\": true, \"requireSeparateProfile\": true, \"requireSeparateAgent\": true, \"requireSeparateAuthProfile\": true, \"authProvider\": \"openai-codex\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\", \"backvoiceStdoutOnly\": true, \"routerIsMailboxWriter\": true, \"backvoiceCanWriteMailbox\": false, \"authSplit\": {\"ok\": true, \"provider\": \"openai-codex\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\", \"mainAuthProfile\": \"openai-codex:default\", \"backvoiceAuthProfile\": \"openai-codex:profile-romeogmail\", \"missingMainAgent\": false, \"missingBackvoiceAgent\": false}}, \"toolContract\": {\"ok\": true, \"visibleTools\": [\"read\", \"sessions_list\", \"sessions_history\", \"session_status\", \"web_search\", \"web_fetch\", \"memory_search\", \"memory_get\"], \"allowReadTools\": [\"read\", \"glob\", \"grep\", \"list\", \"memory_search\", \"memory_get\", \"sessions_list\", \"sessions_history\", \"session_status\", \"web_search\", \"web_fetch\", \"browser\"], \"denyWriteTools\": [\"edit\", \"write\", \"apply_patch\", \"exec\", \"bash\", \"process\", \"git\", \"gateway\", \"cron\", \"message\", \"canvas\", \"nodes\", \"sessions_send\", \"sessions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAllowlist\": true, \"requireToolVisibility\": true}, \"toolContractAuditPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\headvoice\\\\tool_contract_audit.jsonl\", \"mainProfile\": \"fastlane\", \"backvoiceProfile\": \"fastlane-backvoice\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\"}}"
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747557314
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": ""
+            },
+            {
+              "type": "toolCall",
+              "id": "call_yZ5MkujWDed3tEB3HnxPWSCM|fc_0b2778dd1ba488260169a9fb288c6481919e71b7b84320f6c1",
+              "name": "read",
+              "arguments": {
+                "file_path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\dreamer_text_latest.txt"
+              },
+              "partialJson": "{\"file_path\":\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\headvoice\\\\dreamer_text_latest.txt\"}"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_RrhQaiZVyw1K7cw4MhP4OdW6|fc_0b2778dd1ba488260169a9fb288c788191be3b85e08a92a736",
+              "name": "read",
+              "arguments": {
+                "file_path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\conversation_clean.md"
+              },
+              "partialJson": "{\"file_path\":\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\headvoice\\\\conversation_clean.md\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747557447
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_yZ5MkujWDed3tEB3HnxPWSCM|fc_0b2778dd1ba488260169a9fb288c6481919e71b7b84320f6c1",
+          "toolName": "read",
+          "content": [
+            {
+              "type": "text",
+              "text": "Plan with minimal risk and no gateway/server kill: first build an evidence window from main session jsonl, error-events, runs, and lifecycle files to classify ingress drop vs UI input wipe, correlated to Telegram message IDs and restart time. Next verify provider cursor/ack, dedupe, and session-key continuity, then check browser input path for focus loss/rerender/key-cancel. Apply only narrow fixes: cursor-state repair, single-consumer lock, atomic input commit, and pre-restart drain/post-restart replay checks. Top risks: UTC/local mis-correlation, duplicate replay, hidden multi-consumer race.\r\n"
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747560749
+        },
+        {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "[tool_result_quarantined] read output exceeded transcript limit (28589 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-52-41-012Z-read-call_rrhqaizvyw1k7cw4mhp-05467753f8f9.json. sha1:05467753f8f9. Preview: ## 2026-03-02T01:52:09Z | mode=unsolicited | dispatch="
+            }
+          ],
+          "toolCallId": "call_RrhQaiZVyw1K7cw4MhP4OdW6|fc_0b2778dd1ba488260169a9fb288c788191be3b85e08a92a736",
+          "isError": false
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Planning gateway typing debug**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_955o4KpmSkJTfTivdv3VPpQF|fc_0b2778dd1ba488260169a9fb2f2bb08191a81714268b228e78",
+              "name": "exec",
+              "arguments": {
+                "command": "openclaw.cmd --profile fastlane status --json",
+                "workdir": "C:\\OpenClaw Brain FastLane\\workspace"
+              },
+              "partialJson": "{\"command\":\"openclaw.cmd --profile fastlane status --json\",\"workdir\":\"C:\\\\OpenClaw Brain FastLane\\\\workspace\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747561015
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_955o4KpmSkJTfTivdv3VPpQF|fc_0b2778dd1ba488260169a9fb2f2bb08191a81714268b228e78",
+          "toolName": "exec",
+          "content": [
+            {
+              "type": "text",
+              "text": "Command still running (session keen-meadow, pid 65872). Use process (list/poll/log/write/kill/clear/remove) for follow-up."
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747577510
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Requesting further input**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_HvQMgnCO3GZJajfDdlX13DUz|fc_0b2778dd1ba488260169a9fb3c8cf481918b6922df8649a61e",
+              "name": "process",
+              "arguments": {
+                "action": "poll",
+                "sessionId": "keen-meadow"
+              },
+              "partialJson": "{\"action\":\"poll\",\"sessionId\":\"keen-meadow\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747577577
+        },
+        {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "[tool_result_quarantined] process output exceeded transcript limit (25509 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-53-00-941Z-process-call_hvqmgnco3gzjajfddlx-02a4c0a88a63.json. sha1:02a4c0a88a63. Preview: dText\": \"registered\","
+            }
+          ],
+          "toolCallId": "call_HvQMgnCO3GZJajfDdlX13DUz|fc_0b2778dd1ba488260169a9fb3c8cf481918b6922df8649a61e",
+          "isError": false
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Extending log retrieval window**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_IWiWKahbHI5Hv4Nc9OkuTSwL|fc_0b2778dd1ba488260169a9fb47e2988191a48171e537bb1293",
+              "name": "process",
+              "arguments": {
+                "action": "log",
+                "sessionId": "keen-meadow",
+                "offset": 0,
+                "limit": 400
+              },
+              "partialJson": "{\"action\":\"log\",\"sessionId\":\"keen-meadow\",\"offset\":0,\"limit\":400}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747580943
+        },
+        {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "[tool_result_quarantined] process output exceeded transcript limit (14407 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-53-12-394Z-process-call_iwiwkahbhi5hv4nc9ok-f534056222ab.json. sha1:f534056222ab. Preview: {"
+            }
+          ],
+          "toolCallId": "call_IWiWKahbHI5Hv4Nc9OkuTSwL|fc_0b2778dd1ba488260169a9fb47e2988191a48171e537bb1293",
+          "isError": false
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Planning session history inspection**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_lylIgprB1DyaGU7TUDeQ1CxM|fc_0b2778dd1ba488260169a9fb529a688191b48f686cf1cd7878",
+              "name": "sessions_list",
+              "arguments": {
+                "limit": 20,
+                "messageLimit": 3
+              },
+              "partialJson": "{\"limit\":20,\"messageLimit\":3}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747592395
+        },
+        {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "[tool_result_quarantined] sessions_list output exceeded transcript limit (18744 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-53-25-452Z-sessions_list-call_lyligprb1dyagu7tude-4b0fbd85301f.json. sha1:4b0fbd85301f. Preview: {"
+            }
+          ],
+          "toolCallId": "call_lylIgprB1DyaGU7TUDeQ1CxM|fc_0b2778dd1ba488260169a9fb529a688191b48f686cf1cd7878",
+          "isError": false
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Planning session history fetch**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_c4fzELtq5MFJnHqou6UfQjV0|fc_0b2778dd1ba488260169a9fb57ca40819196525e6933e3012c",
+              "name": "sessions_history",
+              "arguments": {
+                "sessionKey": "agent:main:main",
+                "limit": 120,
+                "includeTools": true
+              },
+              "partialJson": "{\"sessionKey\":\"agent:main:main\",\"limit\":120,\"includeTools\":true}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747605454
+        }
+      ],
+      "truncated": true,
+      "droppedMessages": false,
+      "contentTruncated": true,
+      "bytes": 34983
+    },
+    "isError": false,
+    "timestamp": 1772747608440
+  }
+}

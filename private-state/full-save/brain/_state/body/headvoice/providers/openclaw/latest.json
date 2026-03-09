@@ -1,0 +1,42 @@
+{
+  "kind": "headvoice_packet_v1",
+  "id": "hv_aad03ede55d4",
+  "created_at": "2026-03-06T12:27:44Z",
+  "idle_minutes": 289,
+  "topic": "curiosity-cycle",
+  "tone": "analytic_curiosity",
+  "internal_monologue": [
+    {
+      "q": "What emerged during curiosity?",
+      "a": "The highest-value missing question is whether MCP stage evidence has one canonical home. `TASKLIST.md` still points to `brain/scratch/openclaw/mcp/...`, while the live M1/M2 notes currently available are under `brain/...; `TASKLIST.md` cites MCP M1/M2 evidence under `brain/scratch/openclaw/mcp`, but the current M1/M2 records present in the workspace are under `brain/nodes/openclaw/mcp`.; `docs/MCP_ENABLEMENT_SCOPE.md` defines bounded MCP stages, but declaration-grade coherence also depends on stable evidence references."
+    }
+  ],
+  "proposals": [
+    {
+      "title": "MCP Evidence Path Drift",
+      "why": "The highest-value missing question is whether MCP stage evidence has one canonical home. `TASKLIST.md` still points to `brain/scratch/openclaw/mcp/...`, while the live M1/M2 notes currently available are under `brain/...",
+      "risk": "low",
+      "requires_user_ok": true,
+      "evidence_paths": [
+        "brain/scratch/me-anna/curiosity/2026-03-06T12-27-44Z-mcp-evidence-path-drift.md"
+      ],
+      "suggested_next_step": {
+        "kind": "review",
+        "summary": "Have `main` run a read-only MCP evidence audit: map each MCP reference in `TASKLIST.md` to the live artifact under `brain/nodes` or confirm the old path still exists, then defin..."
+      }
+    }
+  ],
+  "question_for_main": "Which location is canonical for MCP stage evidence after promotion: `brain/scratch/openclaw/mcp` or `brain/nodes/openclaw/mcp`?",
+  "confidence": 0.84,
+  "max_roundtrip_budget": 2,
+  "surface": "internal_voice",
+  "thread_id": "internal_voice",
+  "interaction_mode": "PLAN",
+  "execution_authority": {
+    "execute_allowed": false,
+    "allowed_execute_surfaces": [
+      "main"
+    ],
+    "enforcement": "enforce"
+  }
+}

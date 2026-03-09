@@ -1,0 +1,20 @@
+﻿{
+    "lastCheckAt":  "2026-03-07T19:00:05.1342628+02:00",
+    "gatewayProcessCount":  2,
+    "portListening":  true,
+    "launcherAlive":  true,
+    "profile":  "fastlane",
+    "port":  18790,
+    "bind":  "loopback",
+    "launcherWindowPid":  209188,
+    "lastLaunchAt":  "2026-03-01T21:26:16.1717211+02:00",
+    "launchCount":  1,
+    "resumeRequestPending":  false,
+    "resumeRequestStatus":  "none",
+    "resumeRequestId":  null,
+    "lastResumeDispatchAt":  "2026-03-05T00:30:05.2345051+02:00",
+    "lastResumeDispatchOk":  false,
+    "lastResumeRequestId":  "8e2beb1c-a97b-4211-8dee-b5e25f28e427",
+    "lastResumeSessionId":  "ec149c08-2cf6-4af2-b74e-ce18c9110f53",
+    "lastResumeDispatchReason":  "hard-timeout-killed"
+}

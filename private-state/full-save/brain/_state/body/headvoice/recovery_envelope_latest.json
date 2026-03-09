@@ -1,0 +1,83 @@
+{
+  "kind": "headvoice_recovery_envelope_v1",
+  "generatedAt": "2026-03-09T18:30:25Z",
+  "sessionKey": "agent:main:main",
+  "sessionId": "me-anna-idle-main-review-524e5d78-d07",
+  "latestUser": {
+    "timestamp": "2026-03-09T18:29:53Z",
+    "messageId": "1fa2026d",
+    "intent": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subordinate subsystems. - Turn mode: interactive_plan - Operator intent: You are ME-AN...",
+    "preview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subordinate subsystems. - Turn mode: interactive_plan - Operator intent: You are ME-AN...",
+    "latestExecStatusLine": ""
+  },
+  "conversationTail": [
+    {
+      "timestamp": "2026-03-09T18:29:53.689Z",
+      "role": "user",
+      "text": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subord..."
+    },
+    {
+      "timestamp": "2026-03-09T18:30:22.258Z",
+      "role": "assistant",
+      "text": "One bounded read-only pass first: I\u2019m checking backvoice advice on how to classify `gate_snapshot` without mutating anything."
+    }
+  ],
+  "latestErrorSignatures": [
+    {
+      "at": "2026-03-09T17:37:11.969Z",
+      "signature": "tool.read.error.e71745f673",
+      "tool": "read",
+      "outcome": "failure",
+      "sample": "ENOENT: no such file or directory, access 'C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\last_user_activity.json'"
+    },
+    {
+      "at": "2026-03-09T17:36:49.292Z",
+      "signature": "tool.read.error.a17ec78799",
+      "tool": "read",
+      "outcome": "failure",
+      "sample": "{\"signature\":\"tool.read.error.b8dbfe5782\",\"toolName\":\"read\",\"category\":\"tool_error\",\"title\":\"read error pattern\",\"fixHint\":\"Inspect stder..."
+    },
+    {
+      "at": "2026-03-09T17:36:41.239Z",
+      "signature": "tool.read.error.eb67abaf64",
+      "tool": "read",
+      "outcome": "failure",
+      "sample": "{\"signature\":\"tool.sessions_history.error.fe00e12457\",\"toolName\":\"sessions_history\",\"category\":\"tool_error\",\"title\":\"sessions_history err..."
+    },
+    {
+      "at": "2026-03-09T17:36:17.553Z",
+      "signature": "tool.memory_get.error.dbdd898a13",
+      "tool": "memory_get",
+      "outcome": "failure",
+      "sample": "{"
+    },
+    {
+      "at": "2026-03-09T17:36:06.391Z",
+      "signature": "tool.read.error.a1eb96b2fa",
+      "tool": "read",
+      "outcome": "failure",
+      "sample": "---"
+    }
+  ],
+  "latestExecEvent": {
+    "at": "2026-03-09T16:06:10.590Z",
+    "signature": "tool.exec.error.da4254525e",
+    "outcome": "failure",
+    "sample": "{\"signature\":\"tool.process.error.a8d6c9960d\",\"toolName\":\"process\",\"category\":\"tool_error\",\"title\":\"process error pattern\",\"fixHint\":\"Inspect stderr/details and adjust arguments,...",
+    "captureSource": "tool_result_persist"
+  },
+  "paths": {
+    "mainSessionFile": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\me-anna-idle-main-review-524e5d78-d07.jsonl",
+    "errorEventsPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\error-events.jsonl",
+    "runsLogPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-03-09.jsonl",
+    "toolResultsRoot": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\tool-results",
+    "gatewayLifecycleDir": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle",
+    "gatewayFastlaneDir": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\gateway-fastlane"
+  },
+  "confidence": {
+    "hasMainSessionFile": true,
+    "hasUserIntent": true,
+    "hasLatestErrors": true,
+    "hasLatestExecEvent": true
+  }
+}

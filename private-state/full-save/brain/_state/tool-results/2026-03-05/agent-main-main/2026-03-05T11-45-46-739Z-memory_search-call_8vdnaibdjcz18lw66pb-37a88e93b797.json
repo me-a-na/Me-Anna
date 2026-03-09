@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T11:45:46.739Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "memory_search",
+  "toolCallId": "call_8VDnaIBDJCz18Lw66pB8zlqi|fc_054e2fbf60379ad90169a96ce7ba848191be24b1cdc9ac462f",
+  "originalChars": 17459,
+  "maxPersistChars": 12000,
+  "messageSha1": "37a88e93b79720df4f957319549d0fe3b820e7ab",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_8VDnaIBDJCz18Lw66pB8zlqi|fc_054e2fbf60379ad90169a96ce7ba848191be24b1cdc9ac462f",
+    "toolName": "memory_search",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"results\": [\n    {\n      \"path\": \"brain/nodes/capture/74c32e72e918.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.46993893086910243,\n      \"snippet\": \"---\\nid: capture/74c32e72e918\\ntitle: \\\"Decision: remember, those \\\\\\\"once every 5 minutes\\\\\\\" proposals i gave, also what ...\\\"\\nkind: Decision\\nstatus: active\\nscope: general\\ntags: [capture, decision]\\ncreated_at: 2026-03-04T00:45:13.120Z\\nupdated_at: 2026-03-04T00:45:13.290Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Decision: remember, those \\\"once every 5 minutes\\\" proposals i gave, also what ...\\n\\nremember, those \\\"once every 5 minutes\\\" proposals i gave, also what does currently consume api calls ?\\n\\nSource: brain/nodes/capture/74c32e72e918.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/74c32e72e918.md#L1-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md\",\n      \"startLine\": 1,\n      \"endLine\": 21,\n      \"score\": 0.46872793436050414,\n      \"snippet\": \"---\\nid: user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05\\ntitle: Preference: Backvoice should use separate auth and enforced read-only advisor role\\nkind: Preference\\nstatus: active\\nscope: user\\ntags: [preference, backvoice, auth, read-only, safety]\\ncreated_at: 2026-03-05T03:44:56Z\\nupdated_at: 2026-03-05T03:45:34.341Z\\nconfidence: 0.95\\nsources: [user]\\n---\\n\\n# Preference: Backvoice should use separate auth and enforced read-only advisor role\\n\\nUser preference:\\n- Backvoice should run with separate auth from main.\\n- Backvoice must be enforced read-only/advisory-only.\\n- Main remains the only actor with execution authority.\\n- Backvoice can stay connected to same brain/files/body con\\n\\nSource: brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21\"\n    },\n    {\n      \"path\": \"memory/session-rollups/2026-02-27/2026-02-27T23-05-10Z-session-rollup.md\",\n      \"startLine\": 18,\n      \"endLine\": 22,\n      \"score\": 0.46118505895137785,\n      \"snippet\": \"- `2026-02-27T23:01:15.132Z` **user**: Accessed Memory (auto): - brain/nodes/capture/061aa24f7ad6.md:3 (score 0.97): --- id: capture/061aa24f7ad6 title: \\\"Fact: System: [2026-02-27 19:13:13 GMT+2] Exec completed (sharp-ze, code ...\\\" kind: Fact status: active scope: general tags: [capture, fact]... - brain/nodes/capture/11352790ee01.md:3 (score 0.97): --- id…\\r\\n- `2026-02-27T23:03:08.400Z` **assistant**: Short answer: **not yet as a custom wiring layer**. I checked memory + current project traces: our “under the hood” visibility wiring was done via: - live supervisor journal/latest snapshot cron flow Source: `brain/nodes/openclaw/ops/live-supervisor-journal-setup-2026-02-27.md#L1-L36` - session\\n\\nSource: memory/session-rollups/2026-02-27/2026-02-27T23-05-10Z-session-rollup.md#L18-L22\",\n      \"source\": \"memory\",\n      \"citation\": \"memory/session-rollups/2026-02-27/2026-02-27T23-05-10Z-session-rollup.md#L18-L22\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md\",\n      \"startLine\": 1,\n      \"endLine\": 27,\n      \"score\": 0.45993204712867736,\n      \"snippet\": \"---\\nid: openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27\\ntitle: Main plan priority locked; auth-switch work deferred\\ntype: note\\nkind: Decision\\nstatus: active\\nscope: project\\ntags: [openclaw, roadmap, decision, priority]\\ncreated_at: 2026-02-27T14:36:30Z\\nupdated_at: 2026-02-27T14:48:14.242Z\\nconfidence: 0.94\\nsources: [user, tool-verification]\\n---\\n\\n# Decision\\n\\nUser directed the assistant to stop second-account auth migration work and return to the MAIN plan.\\n\\n## Locked priority order\\n1. Body roadmap closeout (B10 then B11).\\n2. After body closeout, continue post-v1 remaining item: MCP staged enablement.\\n\\n## Current verified state (same session)\\n- B10 stability verification complet\\n\\nSource: brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md#L1-L27\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md#L1-L27\"\n    },\n    {\n      \"path\": \"memory/session-rollups/2026-02-27/2026-02-27T23-20-09Z-session-rollup.md\",\n      \"startLine\": 14,\n      \"endLine\": 17,\n      \"score\": 0.45953601002693173,\n      \"snippet\": \"- `2026-02-27T23:14:34.783Z` **user**: Accessed Memory (auto): - brain/nodes/openclaw/learning/candidates/cand-430271b470.md:50 (score 0.90): gate breach. ## Failure Signatures - non_forced_fallback - rollback_triggered - negative_events ## Test Vectors - [Fri 2026-02-27 16:45 GMT+2] \\\"1) Immediate next (active lane) B... - brain/nodes/openclaw/learning/can…\\r\\n- `2026-02-27T23:15:00.818Z` **assistant**: [[reply_to_current]] Yes — **worth ever**, but only when it becomes a repeated bottleneck. My take: - **Now:** not worth deep wiring. - **Later:** worth it if we see recurring failures from context drift (not random tool noise), and it saves real operator time. Good trigger to greenlight it: 1)\\n\\nSource: memory/session-rollups/2026-02-27/2026-02-27T23-20-09Z-session-rollup.md#L14-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"memory/session-rollups/2026-02-27/2026-02-27T23-20-09Z-session-rollup.md#L14-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md\",\n      \"startLine\": 1,\n      \"endLine\": 37,\n      \"score\": 0.45727050006389613,\n      \"snippet\": \"---\\nid: openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03\\ntitle: Dual-surface authority guardrails delivered (Phase 1/2/3)\\nkind: Decision\\nstatus: active\\nscope: project\\ntags: [openclaw, autonomy, headvoice, authority, plan-execute, safety]\\ncreated_at: 2026-03-03T12:05:25Z\\nupdated_at: 2026-03-03T12:07:42.596Z\\nconfidence: 0.93\\nsources: [session-summary, code, git, tool-output]\\n---\\n\\n# Summary\\n\\nImplemented strict dual-surface authority behavior across main/internal voice paths.\\n\\n## What is now enforced\\n\\n1. `main` can use PLAN/EXECUTE.\\n2. `internal_voice` is PLAN-only; execute attempts are clamped and audited.\\n3. Hard execute-authority ingress gate at `adopt_mutation` (deny by def\\n\\nSource: brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md#L1-L37\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md#L1-L37\"\n    },\n    {\n      \"path\": \"memory/session-rollups/2026-02-27/2026-02-27T23-15-12Z-session-rollup.md\",\n      \"startLine\": 20,\n      \"endLine\": 22,\n      \"score\": 0.45651718676090236,\n      \"snippet\": \"- `2026-02-27T23:14:34.783Z` **user**: Accessed Memory (auto): - brain/nodes/openclaw/learning/candidates/cand-430271b470.md:50 (score 0.90): gate breach. ## Failure Signatures - non_forced_fallback - rollback_triggered - negative_events ## Test Vectors - [Fri 2026-02-27 16:45 GMT+2] \\\"1) Immediate next (active lane) B... - brain/nodes/openclaw/learning/can…\\r\\n- `2026-02-27T23:15:00.818Z` **assistant**: [[reply_to_current]] Yes — **worth ever**, but only when it becomes a repeated bottleneck. My take: - **Now:** not worth deep wiring. - **Later:** worth it if we see recurring failures from context drift (not random tool noise), and it saves real operator time. Good trigger to greenlight it: 1)\\n\\nSource: memory/session-rollups/2026-02-27/2026-02-27T23-15-12Z-session-rollup.md#L20-L22\",\n      \"source\": \"memory\",\n      \"citation\": \"memory/session-rollups/2026-02-27/2026-02-27T23-15-12Z-session-rollup.md#L20-L22\"\n    },\n    {\n      \"path\": \"brain/nodes/capture/2a4a7adebcb9.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.455798128247261,\n      \"snippet\": \"---\\nid: capture/2a4a7adebcb9\\ntitle: \\\"Preference: 4) Keep this analysis-only; never change mutation authority and nev...\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-02-28T13:22:29.955Z\\nupdated_at: 2026-03-05T04:19:17.621Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: 4) Keep this analysis-only; never change mutation authority and nev...\\n\\n4) Keep this analysis-only; never change mutation authority and never touch gateway lifecycle/config.\\n\\nSource: brain/nodes/capture/2a4a7adebcb9.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/2a4a7adebcb9.md#L1-L17\"\n    }\n  ],\n  \"provider\": \"local\",\n  \"model\": \"hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf\",\n  \"citations\": \"auto\"\n}"
+      }
+    ],
+    "details": {
+      "results": [
+        {
+          "path": "brain/nodes/capture/74c32e72e918.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.46993893086910243,
+          "snippet": "---\nid: capture/74c32e72e918\ntitle: \"Decision: remember, those \\\"once every 5 minutes\\\" proposals i gave, also what ...\"\nkind: Decision\nstatus: active\nscope: general\ntags: [capture, decision]\ncreated_at: 2026-03-04T00:45:13.120Z\nupdated_at: 2026-03-04T00:45:13.290Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Decision: remember, those \"once every 5 minutes\" proposals i gave, also what ...\n\nremember, those \"once every 5 minutes\" proposals i gave, also what does currently consume api calls ?\n\nSource: brain/nodes/capture/74c32e72e918.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/74c32e72e918.md#L1-L17"
+        },
+        {
+          "path": "brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md",
+          "startLine": 1,
+          "endLine": 21,
+          "score": 0.46872793436050414,
+          "snippet": "---\nid: user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05\ntitle: Preference: Backvoice should use separate auth and enforced read-only advisor role\nkind: Preference\nstatus: active\nscope: user\ntags: [preference, backvoice, auth, read-only, safety]\ncreated_at: 2026-03-05T03:44:56Z\nupdated_at: 2026-03-05T03:45:34.341Z\nconfidence: 0.95\nsources: [user]\n---\n\n# Preference: Backvoice should use separate auth and enforced read-only advisor role\n\nUser preference:\n- Backvoice should run with separate auth from main.\n- Backvoice must be enforced read-only/advisory-only.\n- Main remains the only actor with execution authority.\n- Backvoice can stay connected to same brain/files/body con\n\nSource: brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21",
+          "source": "memory",
+          "citation": "brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21"
+        },
+        {
+          "path": "memory/session-rollups/2026-02-27/2026-02-27T23-05-10Z-session-rollup.md",
+          "startLine": 18,
+          "endLine": 22,
+          "score": 0.46118505895137785,
+          "snippet": "- `2026-02-27T23:01:15.132Z` **user**: Accessed Memory (auto): - brain/nodes/capture/061aa24f7ad6.md:3 (score 0.97): --- id: capture/061aa24f7ad6 title: \"Fact: System: [2026-02-27 19:13:13 GMT+2] Exec completed (sharp-ze, code ...\" kind: Fact status: active scope: general tags: [capture, fact]... - brain/nodes/capture/11352790ee01.md:3 (score 0.97): --- id…\r\n- `2026-02-27T23:03:08.400Z` **assistant**: Short answer: **not yet as a custom wiring layer**. I checked memory + current project traces: our “under the hood” visibility wiring was done via: - live supervisor journal/latest snapshot cron flow Source: `brain/nodes/openclaw/ops/live-supervisor-journal-setup-2026-02-27.md#L1-L36` - session\n\nSource: memory/session-rollups/2026-02-27/2026-02-27T23-05-10Z-session-rollup.md#L18-L22",
+          "source": "memory",
+          "citation": "memory/session-rollups/2026-02-27/2026-02-27T23-05-10Z-session-rollup.md#L18-L22"
+        },
+        {
+          "path": "brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md",
+          "startLine": 1,
+          "endLine": 27,
+          "score": 0.45993204712867736,
+          "snippet": "---\nid: openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27\ntitle: Main plan priority locked; auth-switch work deferred\ntype: note\nkind: Decision\nstatus: active\nscope: project\ntags: [openclaw, roadmap, decision, priority]\ncreated_at: 2026-02-27T14:36:30Z\nupdated_at: 2026-02-27T14:48:14.242Z\nconfidence: 0.94\nsources: [user, tool-verification]\n---\n\n# Decision\n\nUser directed the assistant to stop second-account auth migration work and return to the MAIN plan.\n\n## Locked priority order\n1. Body roadmap closeout (B10 then B11).\n2. After body closeout, continue post-v1 remaining item: MCP staged enablement.\n\n## Current verified state (same session)\n- B10 stability verification complet\n\nSource: brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md#L1-L27",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md#L1-L27"
+        },
+        {
+          "path": "memory/session-rollups/2026-02-27/2026-02-27T23-20-09Z-session-rollup.md",
+          "startLine": 14,
+          "endLine": 17,
+          "score": 0.45953601002693173,
+          "snippet": "- `2026-02-27T23:14:34.783Z` **user**: Accessed Memory (auto): - brain/nodes/openclaw/learning/candidates/cand-430271b470.md:50 (score 0.90): gate breach. ## Failure Signatures - non_forced_fallback - rollback_triggered - negative_events ## Test Vectors - [Fri 2026-02-27 16:45 GMT+2] \"1) Immediate next (active lane) B... - brain/nodes/openclaw/learning/can…\r\n- `2026-02-27T23:15:00.818Z` **assistant**: [[reply_to_current]] Yes — **worth ever**, but only when it becomes a repeated bottleneck. My take: - **Now:** not worth deep wiring. - **Later:** worth it if we see recurring failures from context drift (not random tool noise), and it saves real operator time. Good trigger to greenlight it: 1)\n\nSource: memory/session-rollups/2026-02-27/2026-02-27T23-20-09Z-session-rollup.md#L14-L17",
+          "source": "memory",
+          "citation": "memory/session-rollups/2026-02-27/2026-02-27T23-20-09Z-session-rollup.md#L14-L17"
+        },
+        {
+          "path": "brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md",
+          "startLine": 1,
+          "endLine": 37,
+          "score": 0.45727050006389613,
+          "snippet": "---\nid: openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03\ntitle: Dual-surface authority guardrails delivered (Phase 1/2/3)\nkind: Decision\nstatus: active\nscope: project\ntags: [openclaw, autonomy, headvoice, authority, plan-execute, safety]\ncreated_at: 2026-03-03T12:05:25Z\nupdated_at: 2026-03-03T12:07:42.596Z\nconfidence: 0.93\nsources: [session-summary, code, git, tool-output]\n---\n\n# Summary\n\nImplemented strict dual-surface authority behavior across main/internal voice paths.\n\n## What is now enforced\n\n1. `main` can use PLAN/EXECUTE.\n2. `internal_voice` is PLAN-only; execute attempts are clamped and audited.\n3. Hard execute-authority ingress gate at `adopt_mutation` (deny by def\n\nSource: brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md#L1-L37",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md#L1-L37"
+        },
+        {
+          "path": "memory/session-rollups/2026-02-27/2026-02-27T23-15-12Z-session-rollup.md",
+          "startLine": 20,
+          "endLine": 22,
+          "score": 0.45651718676090236,
+          "snippet": "- `2026-02-27T23:14:34.783Z` **user**: Accessed Memory (auto): - brain/nodes/openclaw/learning/candidates/cand-430271b470.md:50 (score 0.90): gate breach. ## Failure Signatures - non_forced_fallback - rollback_triggered - negative_events ## Test Vectors - [Fri 2026-02-27 16:45 GMT+2] \"1) Immediate next (active lane) B... - brain/nodes/openclaw/learning/can…\r\n- `2026-02-27T23:15:00.818Z` **assistant**: [[reply_to_current]] Yes — **worth ever**, but only when it becomes a repeated bottleneck. My take: - **Now:** not worth deep wiring. - **Later:** worth it if we see recurring failures from context drift (not random tool noise), and it saves real operator time. Good trigger to greenlight it: 1)\n\nSource: memory/session-rollups/2026-02-27/2026-02-27T23-15-12Z-session-rollup.md#L20-L22",
+          "source": "memory",
+          "citation": "memory/session-rollups/2026-02-27/2026-02-27T23-15-12Z-session-rollup.md#L20-L22"
+        },
+        {
+          "path": "brain/nodes/capture/2a4a7adebcb9.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.455798128247261,
+          "snippet": "---\nid: capture/2a4a7adebcb9\ntitle: \"Preference: 4) Keep this analysis-only; never change mutation authority and nev...\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-02-28T13:22:29.955Z\nupdated_at: 2026-03-05T04:19:17.621Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: 4) Keep this analysis-only; never change mutation authority and nev...\n\n4) Keep this analysis-only; never change mutation authority and never touch gateway lifecycle/config.\n\nSource: brain/nodes/capture/2a4a7adebcb9.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/2a4a7adebcb9.md#L1-L17"
+        }
+      ],
+      "provider": "local",
+      "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+      "citations": "auto"
+    },
+    "isError": false,
+    "timestamp": 1772711146687
+  }
+}

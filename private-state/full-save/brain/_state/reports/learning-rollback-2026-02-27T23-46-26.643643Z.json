@@ -1,0 +1,8 @@
+{
+  "generatedAt": "2026-02-27T23:46:26.643643Z",
+  "status": "PASS",
+  "rolledBackCandidate": "cand-a7e19a14eb",
+  "rollbackTarget": "cand-ff3c733b72",
+  "reason": "router-shadow-fail-auto-rollback",
+  "registryPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\registry.json"
+}

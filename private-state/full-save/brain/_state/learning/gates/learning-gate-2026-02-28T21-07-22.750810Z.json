@@ -1,0 +1,158 @@
+{
+  "generatedAt": "2026-02-28T21:07:22.750826Z",
+  "status": "PASS",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "inputs": {
+    "evaluations": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\evaluations\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "registry": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\registry.json"
+  },
+  "thresholds": {
+    "minSamples": 6,
+    "minSuccessDelta": 0.0,
+    "maxNonForcedDelta": 0.02,
+    "maxRollbackDelta": 0.0,
+    "maxNegativeDelta": 0.05,
+    "minEvalScore": 0.0,
+    "minPassCandidates": 1,
+    "routerMinCoverage": 0.3,
+    "routerMinPrecisionLift": 0.04,
+    "routerMinRiskDrop": 0.04,
+    "routerMinConfidence": 0.7
+  },
+  "passedCandidates": [
+    {
+      "candidateId": "cand-737060170d",
+      "taskClass": "scheduler_ops",
+      "evalScore": 0.7128,
+      "sampleCount": 104,
+      "deltas": {
+        "successDelta": 0.086,
+        "nonForcedFallbackDelta": -0.0054,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.0806
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": true
+      },
+      "routerGateEstimate": {
+        "status": "FAIL",
+        "taskClassTraceCount": 217,
+        "traceCount": 300,
+        "coverage": 0.7233,
+        "baselineSuccessRate": 0.8633,
+        "baselineRiskRate": 0.1367,
+        "fastpathPrecision": 0.894,
+        "fastpathRiskRate": 0.106,
+        "precisionLift": 0.0307,
+        "riskDrop": 0.0307,
+        "confidence": 0.8564,
+        "preconditionsOk": true,
+        "thresholds": {
+          "coverage": 0.3,
+          "precisionLift": 0.04,
+          "riskDrop": 0.04,
+          "confidence": 0.7
+        }
+      }
+    },
+    {
+      "candidateId": "cand-205ba9c970",
+      "taskClass": "general_ops",
+      "evalScore": 0.3243,
+      "sampleCount": 52,
+      "deltas": {
+        "successDelta": 0.0082,
+        "nonForcedFallbackDelta": 0.0,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.0082
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": true
+      },
+      "routerGateEstimate": {
+        "status": "FAIL",
+        "taskClassTraceCount": 62,
+        "traceCount": 300,
+        "coverage": 0.2067,
+        "baselineSuccessRate": 0.8633,
+        "baselineRiskRate": 0.1367,
+        "fastpathPrecision": 0.8065,
+        "fastpathRiskRate": 0.1935,
+        "precisionLift": -0.0568,
+        "riskDrop": -0.0568,
+        "confidence": 0.6622,
+        "preconditionsOk": false,
+        "thresholds": {
+          "coverage": 0.3,
+          "precisionLift": 0.04,
+          "riskDrop": 0.04,
+          "confidence": 0.7
+        }
+      }
+    }
+  ],
+  "rejectedCandidates": [
+    {
+      "candidateId": "cand-6e077bf628",
+      "taskClass": "continuity_ops",
+      "evalScore": 0.175,
+      "sampleCount": 16,
+      "deltas": {
+        "successDelta": -0.0182,
+        "nonForcedFallbackDelta": 0.0,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.0182
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": true
+      }
+    },
+    {
+      "candidateId": "cand-790d395349",
+      "taskClass": "scheduler_ops",
+      "evalScore": 0.0458,
+      "sampleCount": 113,
+      "deltas": {
+        "successDelta": -0.0487,
+        "nonForcedFallbackDelta": 0.0294,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": 0.0192
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": false
+      }
+    }
+  ],
+  "recommendedCandidateId": "cand-737060170d",
+  "recommendedCandidateSource": "top_eval_score",
+  "routerReadyCandidateCount": 0,
+  "incumbentRetained": false,
+  "incumbentCandidateId": "cand-dab99043b4",
+  "failures": []
+}

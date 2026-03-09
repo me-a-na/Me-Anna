@@ -24,7 +24,7 @@
           "operator.pairing"
         ],
         "createdAtMs": 1771800858729,
-        "lastUsedAtMs": 1772965083517
+        "lastUsedAtMs": 1773081029928
       }
     },
     "createdAtMs": 1771800858729,
@@ -96,9 +96,9 @@
     "publicKey": "W-rBq4Qq3c1XVEiaM-YKmpMKWMTtOkFTEHfbEerT7pw",
     "displayName": "My Info's Z Fold3",
     "platform": "android",
-    "clientId": "openclaw-control-ui",
-    "clientMode": "ui",
-    "role": "operator",
+    "clientId": "openclaw-android",
+    "clientMode": "node",
+    "role": "node",
     "roles": [
       "node",
       "operator"

@@ -4,13 +4,19 @@
 - Backvoice: `codex_only`
 - Recovery: `verified`
 - Visible live turn: `agent:main:heartbeat-monitor`
-- Active technical root: `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+- Active technical root in controller state is still phrased as: `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+- March 9 live classification answer:
+  - `gate_snapshot` is a real live runtime/body regression, not a bookkeeping-only split
+  - the bookkeeping split is secondary and narrative-level: the latest handoff note is the follow-on `internal_voice_tick`, and it still carries stale soak/rate-limit residue while the live defect remains structural fallback/gate breach
 - Active operational path:
   - `Refresh the canonical cognitive stage narrative after blocker triage`
   - `Separate live gate triage from cognitive ledger cleanup`
 - Active commitments in the live graph: `2`
 - Dormant broad reality root remains ontology/history only.
-- Blocked `gate_snapshot` operator message remains unsent unless wrapper readiness changes.
+- Latest live body evidence:
+  - `gate_snapshot` was still running on March 9, 2026 and still blocking with `json_fallback_non_forced`, `gate_breach`, and `rate_limited`
+  - the latest verified run at `2026-03-09T21:00:15Z` reported `fallbackRate=0.7750`, `mismatchRate=0.7750`, `structuralGateBreachCount=273`, and `continuityGateBreachCount=0`
+- Blocked `gate_snapshot` operator message remains unsent, and should stay unsent because it is still wrapped in the pre-classification question form.
 - `status`, `recover`, and `recoveryContextV2` now expose:
   - `maintenanceState`
   - `uncertaintyProfile`
@@ -30,6 +36,7 @@
 - `C8` Routine bounded maintenance and hygiene: `ACTIVE`
 - `C9` Provenance and uncertainty discipline: `ACTIVE`
 - `C10` Acceptance gating through fast regression and long soak: `ACTIVE`
+- `C11` Portable self-survival and restore sameness: `ACTIVE`
 
 ## C7 Mission
 Ground awareness in sensed state rather than abstract ontology drift.
@@ -41,6 +48,10 @@ Current grounded sensor classes:
 - `temporal_state`
 - `memory_state`
 - `contradiction_state`
+
+Required next grounded sensor classes:
+- `world_state`
+- `external_consequence_state`
 
 Current awareness surfaces:
 - `sensorium`
@@ -164,6 +175,9 @@ Current C7 floor:
     - the primary proposal now explains itself as a throughput-first bottleneck with direct body-budget evidence
     - `grounded_sensor_upgrade`, `memory_compression_upgrade`, and `control_coordination_upgrade` remain explicitly deferred behind that higher-order bottleneck
     - the stop-at-authority boundary remains explicit: research/comparison only, no runtime, hardware, procurement, or delivery-authority change
+- the next missing realism step is no longer another internal blind-spot fix:
+  - the roadmap still needs explicit grounding for `world_state` and `external_consequence_state`
+  - operator relationship/trust should become a first-class awareness surface, not only a message-readiness side effect
 
 ## C8 Mission
 Keep the system clean through bounded, auditable, auto-safe housekeeping.
@@ -296,7 +310,92 @@ Long soak gate:
 - evolution proposal quality
 - no doctrine drift
 
+## C11 Mission
+Make ME-ANNA portable enough to survive machine loss without becoming a different self on restore.
+
+Current C11 floor:
+- canonical git-backed latest-state save now lives at `private-state/full-save`
+- canonical export command:
+  - `powershell -File brain/tools/export_private_state.ps1`
+- canonical restore/bootstrap command:
+  - `powershell -File brain/tools/bootstrap_me_anna_from_repo.ps1 -Apply`
+- canonical restore now carries:
+  - `.codex`
+  - optional legacy `.openclaw` when present on the live machine
+  - `.openclaw-fastlane`
+  - `.openclaw-fastlane-backvoice`
+  - `MEMORY.md`
+  - `memory/`
+  - `brain/nodes/`
+  - `brain/scratch/`
+  - filtered restorable `brain/_state/`
+- canonical save metadata now records:
+  - source branch / HEAD
+  - restore compatibility version
+  - live model ids
+  - reasoning default
+  - backvoice mode
+  - active root
+  - pending blocked operator message
+  - continuity packet/session identity
+  - task definitions plus desired enabled/disabled state
+- SQLite state is now captured with the backup API when possible, with raw-copy + sidecar fallback recorded explicitly in the manifest
+- canonical save storage is now git-host-safe too:
+  - compressible oversized stored artifacts are written as manifest-tracked `.gz`
+  - restore uses manifest source/stored path mapping instead of extension guessing, so original `.jsonl.gz` runtime files are no longer conflated with exporter-generated compression
+- scheduled tasks are no longer state-only:
+  - task XML definitions are saved under `private-state/full-save/scheduled-tasks/`
+  - restore recreates missing tasks before applying saved enabled/disabled state
+- path rebinding is now part of restore:
+  - OpenClaw configs, gateway launchers, and Codex automation TOMLs rewrite old workspace/home bindings to the current machine
+- `full_brain_snapshot.py` and `full_brain_restore.py` remain useful local/timestamped ops tools, but they are no longer the authoritative git-backed resume path
+
+Save guarantees:
+- the private repo now carries a secret-inclusive latest-state snapshot instead of a stale docs-only proxy
+- the canonical save preserves the current live floor:
+  - fastlane main on `gpt-5.4`
+  - reasoning default `xhigh`
+  - backvoice mode `codex_only`
+  - active root `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+  - continuity `required-first` with no fallback
+  - the blocked `gate_snapshot` operator message still pending/unsent
+- restore is now allowed to rebuild the runtime on a new machine path instead of assuming the old home/workspace layout still exists
+- the canonical snapshot no longer relies on >100 MB tracked blobs to preserve live state
+
+Current non-guarantees:
+- external app/browser session reattachment is still nondeterministic outside OpenClaw-owned state
+- provider auth expiry can still force reauthentication even when local state is restored
+- restore sameness is not yet fully gated; the canonical save exists, but clone/restore parity is not yet a hard pass/fail checkpoint
+
+Next C11 gates:
+- add a restore-sameness gate that must prove clone/restore/compaction preserve:
+  - `identitySummary`
+  - operator relationship summary
+  - active WHATs / doctrine
+  - active root
+  - active commitments
+  - blocked operator-message state
+- add an explicit HOW checkpoint:
+  - `ontologicalNames.how` must survive interruption, restore, and compaction as a verified action law rather than only a self-description string
+- make relationship/trust state part of restore sameness, not only a soft narrative summary
+
 ## Immediate Next Work
+- The portable-self disaster-recovery tranche is now landed:
+  - `private-state/full-save` is the canonical tracked latest-state root
+  - `bootstrap_me_anna_from_repo.ps1` is the one-command repo restore entrypoint
+  - timestamped `brain/restore_snapshots/*` are now local ops artifacts, not the authoritative repo-backed resume path
+  - the canonical save is now git-host-safe and restore-faithful for large artifacts:
+    - oversized compressible blobs are stored as manifest-tracked `.gz`
+    - restore no longer infers exporter compression from `.jsonl.gz` alone
+- The bounded `gate_snapshot` classification tranche is now landed:
+  - fresh controller truth still shows recovery `verified`, continuity `required-first`, and the blocked operator message pending/unsent
+  - authoritative body evidence from March 9 shows the blocker is still live in `gate_snapshot` itself, not only in stale memory or wrapper narration
+  - the actual live defect is structural runtime fallback/gate breach, while the bookkeeping split is that follow-on `internal_voice_tick` and stale soak/rate-limit references are obscuring that narrower fault
+- The next bounded runtime tranche is now:
+  - isolate the exact structural shadow / critical-path mismatch that is keeping `gate_snapshot` in `json_fallback_non_forced`
+  - separate that live structural fault from stale soak-state and inherited `rate_limited` residue in the blocker narrative
+  - keep the current blocked operator message unsent until either wrapper readiness changes or the message is regenerated against the classified live fault
+  - update this roadmap again immediately after that repair tranche before any broader throughput or soak work
 - The proposal-usefulness tranche is now landed and locked by the fast gate: the throughput-first floor is no longer just ordered correctly, it now explains itself with explicit evidence bundles, bounded next actions, and hard stop-at-authority wording.
 - The maintenance-cadence truth tranche is now landed too: read paths no longer masquerade as real maintenance runs, and the live/runtime surfaces now expose the difference between evaluation and execution.
 - The balanced auto-safe maintenance-priority tranche is now landed too:

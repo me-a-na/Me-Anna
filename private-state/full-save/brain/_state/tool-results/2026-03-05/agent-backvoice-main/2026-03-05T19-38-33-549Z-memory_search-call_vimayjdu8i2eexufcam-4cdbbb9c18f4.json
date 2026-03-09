@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T19:38:33.549Z",
+  "sessionKey": "agent:backvoice:main",
+  "toolName": "memory_search",
+  "toolCallId": "call_VImAyJDu8I2eexUfCAMLKV8v|fc_081d35671557e6b60169a9dbb8d3f8819188826658cdeb016e",
+  "originalChars": 12946,
+  "maxPersistChars": 12000,
+  "messageSha1": "4cdbbb9c18f488104ea41ccb5fdb28b3b96583ba",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_VImAyJDu8I2eexUfCAMLKV8v|fc_081d35671557e6b60169a9dbb8d3f8819188826658cdeb016e",
+    "toolName": "memory_search",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"results\": [\n    {\n      \"path\": \"brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md\",\n      \"startLine\": 1,\n      \"endLine\": 24,\n      \"score\": 0.5535634040832519,\n      \"snippet\": \"---\\nid: user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05\\ntitle: Preference: Always consult backvoice before planning/coding tasks\\nkind: Scratch\\nstatus: active\\nscope: user\\ntags: [preference, backvoice, planning, coding, workflow]\\ncreated_at: 2026-03-05T16:29:00Z\\nupdated_at: 2026-03-05T16:30:19.468Z\\nconfidence: 0.97\\nsources: [user]\\n---\\n\\n# Preference: Always consult backvoice before planning/coding tasks\\n\\nUser preference (explicit):\\n- Main should consult backvoice for tasks that require planning/coding/implementation by default.\\n- Do not limit consultation to explicit user asks or idle-only triggers.\\n- Keep backvoice advisory/read-only; main remains execution authorit\\n\\nSource: brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md#L1-L24\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md#L1-L24\"\n    },\n    {\n      \"path\": \"brain/nodes/capture/9ad01bddb0ce.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.526034528017044,\n      \"snippet\": \"---\\nid: capture/9ad01bddb0ce\\ntitle: \\\"Preference: from now on, you plan with me until you have an internal voice work...\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-03-02T23:29:19.619Z\\nupdated_at: 2026-03-03T00:41:48.746Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: from now on, you plan with me until you have an internal voice work...\\n\\nfrom now on, you plan with me until you have an internal voice working, before you implement anything.\\n\\nSource: brain/nodes/capture/9ad01bddb0ce.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/9ad01bddb0ce.md#L1-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md\",\n      \"startLine\": 1,\n      \"endLine\": 22,\n      \"score\": 0.5154936492443084,\n      \"snippet\": \"---\\nid: user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05\\ntitle: Decision: Enforce mandatory backvoice pretask consult as OpenClaw skill\\nkind: Scratch\\nstatus: active\\nscope: user\\ntags: [decision, backvoice, skill, enforcement]\\ncreated_at: 2026-03-05T16:41:00Z\\nupdated_at: 2026-03-05T16:42:27.325Z\\nconfidence: 0.96\\nsources: [user]\\n---\\n\\n# Decision: Enforce mandatory backvoice pretask consult as OpenClaw skill\\n\\nUser decision (explicit):\\n- Enforce the rule as an OpenClaw skill, not only as conversational intent.\\n- Rule target: consult backvoice by default for planning/coding/implementation-class tasks before execution.\\n\\nSource message:\\n- [Telegram therap id:685428367 +8m 20\\n\\nSource: brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md#L1-L22\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md#L1-L22\"\n    },\n    {\n      \"path\": \"brain/nodes/capture/84066047200b.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.5116739898920059,\n      \"snippet\": \"---\\nid: capture/84066047200b\\ntitle: \\\"Preference: || source=headvoice-direct-query || dispatch_id=hd_20260305T162711Z...\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-03-05T16:28:04.382Z\\nupdated_at: 2026-03-05T17:40:38.692Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: || source=headvoice-direct-query || dispatch_id=hd_20260305T162711Z...\\n\\n|| source=headvoice-direct-query || dispatch_id=hd_20260305T162711Z_f976a2 || query_id=hq_0273fd1aa6 || question=User asks why backvoice consultation now seems only on explicit ask or idle; propose strict protocol so main always consults backvoice before planning/coding tasks, then executes.\\n\\nSource: brain/nodes/capture/84066047200b.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/84066047200b.md#L1-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/capture/e2f57a696c2c.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.5107839912176132,\n      \"snippet\": \"---\\nid: capture/e2f57a696c2c\\ntitle: \\\"Preference: [Telegram therap id:685428367 +12m 2026-03-05 18:23 GMT+2] No, i wa...\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-03-05T16:30:19.166Z\\nupdated_at: 2026-03-05T17:34:36.667Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: [Telegram therap id:685428367 +12m 2026-03-05 18:23 GMT+2] No, i wa...\\n\\n[Telegram therap id:685428367 +12m 2026-03-05 18:23 GMT+2] No, i want you to always consult backvoice for tasks that require planning, coding etc.\\n\\nSource: brain/nodes/capture/e2f57a696c2c.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/e2f57a696c2c.md#L1-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md\",\n      \"startLine\": 1,\n      \"endLine\": 21,\n      \"score\": 0.5103688448667526,\n      \"snippet\": \"---\\nid: user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05\\ntitle: Preference: Backvoice should use separate auth and enforced read-only advisor role\\nkind: Preference\\nstatus: active\\nscope: user\\ntags: [preference, backvoice, auth, read-only, safety]\\ncreated_at: 2026-03-05T03:44:56Z\\nupdated_at: 2026-03-05T03:45:34.341Z\\nconfidence: 0.95\\nsources: [user]\\n---\\n\\n# Preference: Backvoice should use separate auth and enforced read-only advisor role\\n\\nUser preference:\\n- Backvoice should run with separate auth from main.\\n- Backvoice must be enforced read-only/advisory-only.\\n- Main remains the only actor with execution authority.\\n- Backvoice can stay connected to same brain/files/body con\\n\\nSource: brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21\"\n    }\n  ],\n  \"provider\": \"local\",\n  \"model\": \"hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf\",\n  \"citations\": \"auto\"\n}"
+      }
+    ],
+    "details": {
+      "results": [
+        {
+          "path": "brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md",
+          "startLine": 1,
+          "endLine": 24,
+          "score": 0.5535634040832519,
+          "snippet": "---\nid: user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05\ntitle: Preference: Always consult backvoice before planning/coding tasks\nkind: Scratch\nstatus: active\nscope: user\ntags: [preference, backvoice, planning, coding, workflow]\ncreated_at: 2026-03-05T16:29:00Z\nupdated_at: 2026-03-05T16:30:19.468Z\nconfidence: 0.97\nsources: [user]\n---\n\n# Preference: Always consult backvoice before planning/coding tasks\n\nUser preference (explicit):\n- Main should consult backvoice for tasks that require planning/coding/implementation by default.\n- Do not limit consultation to explicit user asks or idle-only triggers.\n- Keep backvoice advisory/read-only; main remains execution authorit\n\nSource: brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md#L1-L24",
+          "source": "memory",
+          "citation": "brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md#L1-L24"
+        },
+        {
+          "path": "brain/nodes/capture/9ad01bddb0ce.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.526034528017044,
+          "snippet": "---\nid: capture/9ad01bddb0ce\ntitle: \"Preference: from now on, you plan with me until you have an internal voice work...\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-03-02T23:29:19.619Z\nupdated_at: 2026-03-03T00:41:48.746Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: from now on, you plan with me until you have an internal voice work...\n\nfrom now on, you plan with me until you have an internal voice working, before you implement anything.\n\nSource: brain/nodes/capture/9ad01bddb0ce.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/9ad01bddb0ce.md#L1-L17"
+        },
+        {
+          "path": "brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md",
+          "startLine": 1,
+          "endLine": 22,
+          "score": 0.5154936492443084,
+          "snippet": "---\nid: user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05\ntitle: Decision: Enforce mandatory backvoice pretask consult as OpenClaw skill\nkind: Scratch\nstatus: active\nscope: user\ntags: [decision, backvoice, skill, enforcement]\ncreated_at: 2026-03-05T16:41:00Z\nupdated_at: 2026-03-05T16:42:27.325Z\nconfidence: 0.96\nsources: [user]\n---\n\n# Decision: Enforce mandatory backvoice pretask consult as OpenClaw skill\n\nUser decision (explicit):\n- Enforce the rule as an OpenClaw skill, not only as conversational intent.\n- Rule target: consult backvoice by default for planning/coding/implementation-class tasks before execution.\n\nSource message:\n- [Telegram therap id:685428367 +8m 20\n\nSource: brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md#L1-L22",
+          "source": "memory",
+          "citation": "brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md#L1-L22"
+        },
+        {
+          "path": "brain/nodes/capture/84066047200b.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.5116739898920059,
+          "snippet": "---\nid: capture/84066047200b\ntitle: \"Preference: || source=headvoice-direct-query || dispatch_id=hd_20260305T162711Z...\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-03-05T16:28:04.382Z\nupdated_at: 2026-03-05T17:40:38.692Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: || source=headvoice-direct-query || dispatch_id=hd_20260305T162711Z...\n\n|| source=headvoice-direct-query || dispatch_id=hd_20260305T162711Z_f976a2 || query_id=hq_0273fd1aa6 || question=User asks why backvoice consultation now seems only on explicit ask or idle; propose strict protocol so main always consults backvoice before planning/coding tasks, then executes.\n\nSource: brain/nodes/capture/84066047200b.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/84066047200b.md#L1-L17"
+        },
+        {
+          "path": "brain/nodes/capture/e2f57a696c2c.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.5107839912176132,
+          "snippet": "---\nid: capture/e2f57a696c2c\ntitle: \"Preference: [Telegram therap id:685428367 +12m 2026-03-05 18:23 GMT+2] No, i wa...\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-03-05T16:30:19.166Z\nupdated_at: 2026-03-05T17:34:36.667Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: [Telegram therap id:685428367 +12m 2026-03-05 18:23 GMT+2] No, i wa...\n\n[Telegram therap id:685428367 +12m 2026-03-05 18:23 GMT+2] No, i want you to always consult backvoice for tasks that require planning, coding etc.\n\nSource: brain/nodes/capture/e2f57a696c2c.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/e2f57a696c2c.md#L1-L17"
+        },
+        {
+          "path": "brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md",
+          "startLine": 1,
+          "endLine": 21,
+          "score": 0.5103688448667526,
+          "snippet": "---\nid: user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05\ntitle: Preference: Backvoice should use separate auth and enforced read-only advisor role\nkind: Preference\nstatus: active\nscope: user\ntags: [preference, backvoice, auth, read-only, safety]\ncreated_at: 2026-03-05T03:44:56Z\nupdated_at: 2026-03-05T03:45:34.341Z\nconfidence: 0.95\nsources: [user]\n---\n\n# Preference: Backvoice should use separate auth and enforced read-only advisor role\n\nUser preference:\n- Backvoice should run with separate auth from main.\n- Backvoice must be enforced read-only/advisory-only.\n- Main remains the only actor with execution authority.\n- Backvoice can stay connected to same brain/files/body con\n\nSource: brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21",
+          "source": "memory",
+          "citation": "brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21"
+        }
+      ],
+      "provider": "local",
+      "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+      "citations": "auto"
+    },
+    "isError": false,
+    "timestamp": 1772739513528
+  }
+}

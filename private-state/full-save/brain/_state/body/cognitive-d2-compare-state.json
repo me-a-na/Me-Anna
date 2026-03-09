@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "updatedAt": "2026-03-02T11:13:33Z",
+  "windowSamples": 24,
+  "sampleCount": 24,
+  "baseline": {
+    "capturedAt": "2026-03-02T10:52:24Z",
+    "qualityScore": 89,
+    "topActionId": "advisory-close-top-open-loop",
+    "telemetry": {
+      "nonForcedFallbackCount": 0,
+      "rollbackCount": 0,
+      "negativeEventRuns": 0,
+      "benignNegativeEventRuns": 45,
+      "nonBenignNegativeEventRuns": 0
+    }
+  },
+  "last": {
+    "ts": "2026-03-02T11:13:33Z",
+    "topActionId": "advisory-close-top-open-loop",
+    "qualityScore": 89,
+    "deltaStatus": "neutral"
+  }
+}

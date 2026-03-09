@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-03-03T09:07:36.432858Z",
+  "candidate": {
+    "id": "cand-b9758e3e51",
+    "generatedAt": "2026-03-03T09:07:36.354914Z",
+    "taskClass": "continuity_ops",
+    "toolSignature": "continuity_guard,policy_tuner,structural_guard",
+    "traceIds": [
+      "trace-0d4ba904ed956a",
+      "trace-bb0d5057fb0ea1",
+      "trace-8f58e2c284d89a",
+      "trace-2a7948c4684a6b",
+      "trace-6c95159d0f520c",
+      "trace-7c6e6939d5e4da",
+      "trace-f1c745cb527799",
+      "trace-cfbf7e834b8fa8",
+      "trace-a62ae1368937f4",
+      "trace-3e3423501ccd63",
+      "trace-c7f9b107921bec",
+      "trace-bec98dd25b7b47",
+      "trace-fdd52a44698e45",
+      "trace-a45d555f1088f3",
+      "trace-391b0184b50a49",
+      "trace-2c70a29e59f41f",
+      "trace-a976544af500d4"
+    ],
+    "stats": {
+      "sampleCount": 17,
+      "successRate": 0.0,
+      "degradedRate": 1.0,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.0588,
+      "negativeEventRate": 0.9412,
+      "meanConfidence": 0.3888,
+      "score": -1.4516
+    },
+    "preconditions": [
+      "taskClass == continuity_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op",
+      "System: [2026-03-03 01:47:40 GMT+2] Exec failed (wild-tid, code 1) [Telegram therap id:685428367 +9m 2026-03-03 01:59 GMT+2] \"1. Clear current continuity FAILING slice (the 8240 ov",
+      "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op"
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-b9758e3e51",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-b9758e3e51",
+    "taskClass": "continuity_ops",
+    "sampleCount": 17,
+    "holdoutSize": 5,
+    "baselineMetrics": {
+      "sampleCount": 12.0,
+      "successRate": 0.0,
+      "nonForcedFallbackRate": 0.0833,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.9167
+    },
+    "holdoutMetrics": {
+      "sampleCount": 5.0,
+      "successRate": 0.0,
+      "nonForcedFallbackRate": 0.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 1.0
+    },
+    "deltas": {
+      "successDelta": 0.0,
+      "nonForcedFallbackDelta": -0.0833,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": 0.0833
+    },
+    "candidateScore": -1.4516,
+    "evalScore": -0.3522,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-0d4ba904ed956a",
+      "trace-bb0d5057fb0ea1",
+      "trace-8f58e2c284d89a",
+      "trace-2a7948c4684a6b",
+      "trace-6c95159d0f520c",
+      "trace-7c6e6939d5e4da",
+      "trace-f1c745cb527799",
+      "trace-cfbf7e834b8fa8",
+      "trace-a62ae1368937f4",
+      "trace-3e3423501ccd63",
+      "trace-c7f9b107921bec",
+      "trace-bec98dd25b7b47",
+      "trace-fdd52a44698e45",
+      "trace-a45d555f1088f3",
+      "trace-391b0184b50a49",
+      "trace-2c70a29e59f41f",
+      "trace-a976544af500d4"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "generatedAt": "2026-02-28T12:10:30.822918Z",
+  "status": "PASS",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "inputs": {
+    "evaluations": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\evaluations\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "registry": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\registry.json"
+  },
+  "thresholds": {
+    "minSamples": 6,
+    "minSuccessDelta": 0.0,
+    "maxNonForcedDelta": 0.02,
+    "maxRollbackDelta": 0.0,
+    "maxNegativeDelta": 0.05,
+    "minEvalScore": 0.0,
+    "minPassCandidates": 1
+  },
+  "passedCandidates": [],
+  "rejectedCandidates": [
+    {
+      "candidateId": "cand-874c41e7fa",
+      "taskClass": "continuity_ops",
+      "evalScore": -0.3498,
+      "sampleCount": 22,
+      "deltas": {
+        "successDelta": 0.0,
+        "nonForcedFallbackDelta": 0.0,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.125
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": false,
+        "readyForGate": true
+      }
+    },
+    {
+      "candidateId": "cand-dab99043b4",
+      "taskClass": "scheduler_ops",
+      "evalScore": -1.1549,
+      "sampleCount": 211,
+      "deltas": {
+        "successDelta": -0.098,
+        "nonForcedFallbackDelta": 0.1634,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.0429
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": false,
+        "readyForGate": false
+      }
+    },
+    {
+      "candidateId": "cand-6979619248",
+      "taskClass": "general_ops",
+      "evalScore": -1.6411,
+      "sampleCount": 45,
+      "deltas": {
+        "successDelta": -0.1795,
+        "nonForcedFallbackDelta": 0.3333,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.0879
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": false,
+        "nonForcedDelta": false,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": false,
+        "readyForGate": false
+      }
+    }
+  ],
+  "recommendedCandidateId": "cand-ff3c733b72",
+  "incumbentRetained": true,
+  "incumbentCandidateId": "cand-ff3c733b72",
+  "failures": []
+}

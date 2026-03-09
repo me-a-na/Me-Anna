@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T19:00:14.370Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "process",
+  "toolCallId": "call_UGg1oWEv2JGtzA4g7ch0ei7L|fc_0a3bf28526fc80800169a9d2bdd23c819193eaf1cc35946b58",
+  "originalChars": 13663,
+  "maxPersistChars": 12000,
+  "messageSha1": "5dc403480f5b1861d56b5a6c5bf93bf17f1c1d33",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_UGg1oWEv2JGtzA4g7ch0ei7L|fc_0a3bf28526fc80800169a9d2bdd23c819193eaf1cc35946b58",
+    "toolName": "process",
+    "content": [
+      {
+        "type": "text",
+        "text": "plaid-haven running   24s :: python C:\\OpenClaw Brain Fast...dvoice_direct_query.py\ndawn-ember failed    22s :: Get-ChildItem docs,brain\\tools,BOOTSTRAP.md,TOOLS.md\nplaid-basil failed    37s :: cmd /c\nember-claw failed    20s :: $paths=@('.','brain','docs'); foreach($p\nyoung-glade failed    16s :: Get-ChildItem .\nfresh-ocean completed 11s :: openclaw.cmd fastlane\nswift-bloom completed 1m20s :: python C:\\OpenClaw Brain Fast...dvoice_direct_query.py"
+      }
+    ],
+    "details": {
+      "status": "completed",
+      "sessions": [
+        {
+          "sessionId": "plaid-haven",
+          "status": "running",
+          "pid": 137020,
+          "startedAt": 1772737190201,
+          "runtimeMs": 24105,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "python \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_direct_query.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --main-profile fastlane --backvoice-profile fastlane-backvoice --question \"I prepared an A-to-Z migration/startup checklist for another PC: prerequisites (git/node/python/openclaw), clone me-anna repo, enable brain-autorecall plugin, start fastlane gateway, install gateway-port-guardian startup watcher, install headvoice script waker (5m idle60 cooldown60), verify statuses, optional soak, optional full_brain snapshot/restore for exact state. What critical missing items should be added (auth split, secrets, rollback, health checks)? concise bullets only.\" --source \"user-request-post-search-consult\"",
+          "name": "python C:\\OpenClaw Brain Fast...dvoice_direct_query.py",
+          "tail": "",
+          "truncated": false
+        },
+        {
+          "sessionId": "swift-bloom",
+          "status": "completed",
+          "startedAt": 1772736605593,
+          "endedAt": 1772736685934,
+          "runtimeMs": 80341,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "python \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_direct_query.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --main-profile fastlane --backvoice-profile fastlane-backvoice --question \"Objective: answer user’s headvoice-idle behavior verification questions, then implement non-intrusive hidden scheduler execution and startup persistence, then produce A-to-Z migration/startup howto for another PC with dependencies/background processes. Give concise plan+risks+order.\" --source \"skill-backvoice-pretask-gate\"",
+          "name": "python C:\\OpenClaw Brain Fast...dvoice_direct_query.py",
+          "tail": "9eedfa\", \"policy\": {\"kind\": \"headvoice_backvoice_policy_v1\", \"enabled\": true, \"mode\": \"deny_first\", \"toolsDefault\": \"deny\", \"allowReadTools\": [\"read\", \"glob\", \"grep\", \"list\", \"memory_search\", \"memory_get\", \"sessions_list\", \"sessions_history\", \"session_status\", \"web_search\", \"web_fetch\", \"browser\"], \"denyWriteTools\": [\"edit\", \"write\", \"apply_patch\", \"exec\", \"bash\", \"process\", \"git\", \"gateway\", \"cron\", \"message\", \"canvas\", \"nodes\", \"sessions_send\", \"sessions_spawn\"], \"toolsEnforcement\": \"enforce\", \"strictAllowlist\": true, \"requireToolVisibility\": true, \"requireSeparateProfile\": true, \"requireSeparateAgent\": true, \"requireSeparateAuthProfile\": true, \"authProvider\": \"openai-codex\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\", \"backvoiceStdoutOnly\": true, \"routerIsMailboxWriter\": true, \"backvoiceCanWriteMailbox\": false, \"authSplit\": {\"ok\": true, \"provider\": \"openai-codex\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\", \"mainAuthProfile\": \"openai-codex:default\", \"backvoiceAuthProfile\": \"openai-codex:profile-romeogmail\", \"missingMainAgent\": false, \"missingBackvoiceAgent\": false}}, \"toolContract\": {\"ok\": true, \"visibleTools\": [\"read\", \"sessions_list\", \"sessions_history\", \"session_status\", \"web_search\", \"web_fetch\", \"memory_search\", \"memory_get\"], \"allowReadTools\": [\"read\", \"glob\", \"grep\", \"list\", \"memory_search\", \"memory_get\", \"sessions_list\", \"sessions_history\", \"session_status\", \"web_search\", \"web_fetch\", \"browser\"], \"denyWriteTools\": [\"edit\", \"write\", \"apply_patch\", \"exec\", \"bash\", \"process\", \"git\", \"gateway\", \"cron\", \"message\", \"canvas\", \"nodes\", \"sessions_send\", \"sessions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAllowlist\": true, \"requireToolVisibility\": true}, \"toolContractAuditPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\headvoice\\\\tool_contract_audit.jsonl\", \"mainProfile\": \"fastlane\", \"backvoiceProfile\": \"fastlane-backvoice\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\"}}\r\n",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "fresh-ocean",
+          "status": "completed",
+          "startedAt": 1772736792474,
+          "endedAt": 1772736804412,
+          "runtimeMs": 11938,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "openclaw.cmd --profile fastlane status --json",
+          "name": "openclaw.cmd fastlane",
+          "tail": ",\n    \"loadedText\": \"registered\",\n    \"runtimeShort\": \"running\"\n  },\n  \"nodeService\": {\n    \"label\": \"Scheduled Task\",\n    \"installed\": false,\n    \"loadedText\": \"missing\",\n    \"runtimeShort\": \"stopped (ERROR: The system cannot find the file specified.)\"\n  },\n  \"agents\": {\n    \"defaultId\": \"main\",\n    \"agents\": [\n      {\n        \"id\": \"main\",\n        \"workspaceDir\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\",\n        \"bootstrapPending\": true,\n        \"sessionsPath\": \"C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\agents\\\\main\\\\sessions\\\\sessions.json\",\n        \"sessionsCount\": 2293,\n        \"lastUpdatedAt\": 1772736552918,\n        \"lastActiveAgeMs\": 244165\n      },\n      {\n        \"id\": \"backvoice\",\n        \"name\": \"backvoice\",\n        \"workspaceDir\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\",\n        \"bootstrapPending\": true,\n        \"sessionsPath\": \"C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\agents\\\\backvoice\\\\sessions\\\\sessions.json\",\n        \"sessionsCount\": 1,\n        \"lastUpdatedAt\": 1772736685601,\n        \"lastActiveAgeMs\": 111482\n      }\n    ],\n    \"totalSessions\": 2294,\n    \"bootstrapPendingCount\": 2\n  },\n  \"securityAudit\": {\n    \"ts\": 1772736803830,\n    \"summary\": {\n      \"critical\": 0,\n      \"warn\": 1,\n      \"info\": 2\n    },\n    \"findings\": [\n      {\n        \"checkId\": \"summary.attack_surface\",\n        \"severity\": \"info\",\n        \"title\": \"Attack surface summary\",\n        \"detail\": \"groups: open=0, allowlist=1\\ntools.elevated: enabled\\nhooks: disabled\\nbrowser control: enabled\"\n      },\n      {\n        \"checkId\": \"gateway.tailscale_serve\",\n        \"severity\": \"info\",\n        \"title\": \"Tailscale Serve exposure enabled\",\n        \"detail\": \"gateway.tailscale.mode=\\\"serve\\\" exposes the Gateway to your tailnet (loopback behind Tailscale).\"\n      },\n      {\n        \"checkId\": \"gateway.token_too_short\",\n        \"severity\": \"warn\",\n        \"title\": \"Gateway token looks short\",\n        \"detail\": \"gateway auth token is 20 chars; prefer a long random token.\"\n      }\n    ]\n  }\n}\n",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "young-glade",
+          "status": "failed",
+          "startedAt": 1772736992313,
+          "endedAt": 1772737008925,
+          "runtimeMs": 16612,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "Get-ChildItem -Path . -Recurse -File -Include requirements*.txt,pyproject.toml,package.json,pnpm-lock.yaml,uv.lock,poetry.lock | Select-Object FullName",
+          "name": "Get-ChildItem .",
+          "tail": "",
+          "truncated": false,
+          "exitCode": 1
+        },
+        {
+          "sessionId": "ember-claw",
+          "status": "failed",
+          "startedAt": 1772737015540,
+          "endedAt": 1772737036373,
+          "runtimeMs": 20833,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "$paths=@('.','brain','docs'); foreach($p in $paths){ Get-ChildItem -Path $p -File -ErrorAction SilentlyContinue -Include requirements*.txt,pyproject.toml,package.json,pnpm-lock.yaml,uv.lock,poetry.lock -Recurse | Select-Object -ExpandProperty FullName };",
+          "name": "$paths=@('.','brain','docs'); foreach($p",
+          "tail": "",
+          "truncated": false,
+          "exitCode": 1
+        },
+        {
+          "sessionId": "plaid-basil",
+          "status": "failed",
+          "startedAt": 1772737040033,
+          "endedAt": 1772737078020,
+          "runtimeMs": 37987,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "cmd /c \"where /r . requirements*.txt & where /r . pyproject.toml & where /r . package.json & where /r . pnpm-lock.yaml & where /r . uv.lock & where /r . poetry.lock\"",
+          "name": "cmd /c",
+          "tail": "\\openclaw-src\\extensions\\lobster\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\matrix\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\mattermost\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\memory-core\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\memory-lancedb\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\minimax-portal-auth\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\msteams\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\nextcloud-talk\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\nostr\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\open-prose\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\signal\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\slack\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\telegram\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\tlon\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\twitch\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\voice-call\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\whatsapp\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\zalo\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\extensions\\zalouser\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\packages\\clawdbot\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\packages\\moltbot\\package.json\r\nC:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-src\\pnpm-lock.yaml\r\nINFO: Could not find files for the given pattern(s).\r\n",
+          "truncated": false,
+          "exitCode": 1
+        },
+        {
+          "sessionId": "dawn-ember",
+          "status": "failed",
+          "startedAt": 1772737123255,
+          "endedAt": 1772737145384,
+          "runtimeMs": 22129,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "Get-ChildItem -Path docs,brain\\tools,BOOTSTRAP.md,TOOLS.md -Recurse -File | Select-String -Pattern 'gateway-port-guardian.ps1','headvoice-script-waker.ps1','gateway run --port 18790','plugins enable brain-autorecall','full_brain_snapshot.py','full_brain_restore.py','start_sqlite_soak.ps1','headvoice_direct_router.py','headvoice_direct_query.py' | ForEach-Object { \"{0}:{1}: {2}\" -f $_.Path,$_.LineNumber,$_.Line.Trim() }",
+          "name": "Get-ChildItem docs,brain\\tools,BOOTSTRAP.md,TOOLS.md",
+          "tail": "n-313.pyc:1235: nS0U4sSnA$SnAf[anS0S*U34sSnA$SnAff=f![ R$a GM?f=f).Nr??toolszstart_sqlite_soak.ps1Fzmissing script: ???rfrrrgrLrwrhrr_r[rjre?\r\nC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\__pycache__\\full_brain_restore.cpython-313.pyc:15: --snapshotTz6Snapshot dir or .zip created by full_brain_snapshot.py)?required?helpz--restore-secrets?\r\nC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\__pycache__\\full_brain_restore.cpython-313.pyc:17: parse_args)?parsers ?FC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\full_brain_restore.pyrrs???\r\nC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\__pycache__\\full_brain_snapshot.cpython-313.pyc:15: openclaw.json?credentialsc?P?[R\"[S9RS5$)N??tzz%Y-%m-%dT%H-%M-%SZ)r?nowr?strftime???GC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\full_brain_snapshot.py?\tnow_stampr.s???<?<?3??(?(?)=?>?>rc???[R\"SS9nURSSS9 URS[[R\r\nC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\__pycache__\\headvoice_direct_query.cpython-313.pyc:20: parse_args)?parsers ?JC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_direct_query.pyr#r#s`??\r\nC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\__pycache__\\headvoice_direct_query.cpython-313.pyc:87: R%S,5=(d S5UUUUUS0.n[)[*R,\"USS95 g/)1N?brain?toolszheadvoice_query_append.pyzheadvoice_direct_router.pyr\r\nC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\__pycache__\\headvoice_direct_router.cpython-313.pyc:15: ?)?annotationsN)?datetime?timezone)?Path)?Any?headvoice_backvoice_policy_v1?enforce?auditc??[R\"[R5R\tSS9R5R\tSS5$)Nr)?microsecondz+00:00?Z)r?nowr?utc?replace?\tisoformat???KC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_direct_router.py?now_isors;???<?<????%?-?-?!?-?<?F?F?H?P?P?QY?[^?_?_rc??[R\"SS9nURSSS9 URSSSS\t9 URS\r\nC:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\__pycache__\\headvoice_tool_contract_selftest.cpython-313.pyc:47: --policy-pathr?brain?toolszheadvoice_direct_router.py?configzheadvoice_backvoice_policy.json?FAILzrouter missing: )?status?errorT)?ensure_ascii?zpolicy missing: )r.r/?\r\n",
+          "truncated": false,
+          "exitCode": 1
+        }
+      ]
+    },
+    "isError": false,
+    "timestamp": 1772737214306
+  }
+}

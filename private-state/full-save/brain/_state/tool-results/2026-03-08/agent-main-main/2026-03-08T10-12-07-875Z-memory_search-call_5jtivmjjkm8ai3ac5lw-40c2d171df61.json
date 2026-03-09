@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-08T10:12:07.875Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "memory_search",
+  "toolCallId": "call_5jTiVmJJKm8AI3ac5lwwX8VD|fc_01564938ebed82d50169ad4b768cf48191908b605cf9ecfaad",
+  "originalChars": 12393,
+  "maxPersistChars": 12000,
+  "messageSha1": "40c2d171df6170dd3513936e1f854c0cf2c155fe",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_5jTiVmJJKm8AI3ac5lwwX8VD|fc_01564938ebed82d50169ad4b768cf48191908b605cf9ecfaad",
+    "toolName": "memory_search",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"results\": [\n    {\n      \"path\": \"brain/nodes/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md\",\n      \"startLine\": 1,\n      \"endLine\": 30,\n      \"score\": 0.5515758231282234,\n      \"snippet\": \"---\\nid: me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split\\nkind: me_anna_curiosity_reflection_v1\\nmode: curiosity\\ntitle: BLOCKED: Is `gate_snapshot` a real regression or a bookkeeping split?\\ncreated_at: 2026-03-06T14:17:17Z\\nsignificance: 0.92\\nsurfaced: true\\nstatus: active\\nupdated_at: 2026-03-07T00:38:43.592Z\\n---\\n\\n## BLOCKED: Is `gate_snapshot` a real regression or a bookkeeping split?\\n\\nAs of 2026-03-06T14:00:05Z, `brain/_state/body/handoff_note_latest.json` shows `gate_snapshot` blocked by `json_fallback_non_forced`, `gate_breach`, and `rate_limited`, with `fallbackRate=0.3917`, `mismatchRate=0.3917...\\n\\n## Questions\\n\\n- Which concrete runs\\n\\nSource: brain/nodes/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md#L1-L30\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md#L1-L30\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.5189417421817779,\n      \"snippet\": \"---\\nid: openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27\\ntitle: \\\"Phase-C C1 strong-signal wake drills PASS\\\"\\nkind: Fact\\nstatus: active\\nscope: project\\ntags: [openclaw, autonomy, phase-c, c1, wake, drills]\\ncreated_at: 2026-02-27T19:10:00Z\\nupdated_at: 2026-02-27T19:07:37.851Z\\nconfidence: 0.91\\nsources: [brain/tools/body_v1_hardening_report.py, tool-output, openclaw-status]\\n---\\n\\n# Phase-C C1 — Strong-Signal Wake Drills (2026-02-27)\\n\\n## Commands\\n\\n1) Hardening drill pack:\\n\\n`python brain/tools/body_v1_hardening_report.py --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\"`\\n\\nResult:\\n- `status=PASS`\\n- `reportPath=brain/_state/reports/body-v1-hardening-report-2026-02-27_190319.json`\\n- `d\\n\\nSource: brain/nodes/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md#L1-L55\"\n    },\n    {\n      \"path\": \"brain/scratch/me-anna/dreams/2026-03-08T10-03-48Z-blocked-surface-coherence-split.md\",\n      \"startLine\": 23,\n      \"endLine\": 34,\n      \"score\": 0.5148194432258606,\n      \"snippet\": \"- The bottleneck has moved from rollout capability to status reconciliation across maintenance, dreamer, and body surfaces.\\r\\n- The freshest named failing gate I could verify is the March 3, 2026 router-shadow eval FAIL on coverage (`0.18 < 0.3`), but mapping the March 8 alarm entirely to that older failure would still be inference.\\r\\n\\r\\n## Suggested Commitments\\r\\n\\r\\n- Reconcile live status surfaces: Heartbeat, body handoff, headvoice urgency, and cognitive-stage artifacts disagree on whether the system is merely rate-limited or actively blocked.\\r\\n- Bind fast-regression alert to one gate: The urgent alert repeats without a tight evidence chain, which prevents bounded closure.\\r\\n\\r\\n## Suggested Next\\n\\nSource: brain/scratch/me-anna/dreams/2026-03-08T10-03-48Z-blocked-surface-coherence-split.md#L23-L34\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/scratch/me-anna/dreams/2026-03-08T10-03-48Z-blocked-surface-coherence-split.md#L23-L34\"\n    },\n    {\n      \"path\": \"memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md\",\n      \"startLine\": 17,\n      \"endLine\": 20,\n      \"score\": 0.5113185703754425,\n      \"snippet\": \"- `2026-02-28T01:51:43.134Z` **user**: Accessed Memory (auto): - brain/nodes/capture/dc7f3bf5c0e5.md:1 (score 0.97): Fact: [Fri 2026-02-27 00:21 GMT+2] \\\"21:54:23 [tools] exec failed: Traceba... [Fri 2026-02-27 00:21 GMT+2] \\\"21:54:23 [tools] exec failed: Traceback (most recent call last): File ... - brain/nodes/openclaw/autonomy/phase-c-c3-window-digest-202…\\r\\n- `2026-02-28T01:56:50.598Z` **assistant**: [[reply_to_current]] Now we’re **green**, with one watchpoint. ### ✅ Done (applied live) - `sqliteStateMirrorJsonWrites=false` is set and restart was applied. - `/restart` is enabled (`commands.restart=true`). - Post-restart supervisor noise was fixed (bad path + wrong write method in cron payl\\n\\nSource: memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md#L17-L20\",\n      \"source\": \"memory\",\n      \"citation\": \"memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md#L17-L20\"\n    },\n    {\n      \"path\": \"brain/nodes/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md\",\n      \"startLine\": 26,\n      \"endLine\": 37,\n      \"score\": 0.5107017755508423,\n      \"snippet\": \"- The completed soak artifact from February 27, 2026 and the completed rollout items in `TASKLIST.md` suggest baseline hardening is not the main fracture point.\\n- This looks more like boundary incoherence between live telemetry, advisory voice, and cognitive records than a missing core capability.\\n\\n## Suggested Commitments\\n\\n- Separate live gate triage from cognitive ledger cleanup: Conflating them keeps dream mode revisiting obsolete loops while the active blocker stays hot.\\n- Refresh the canonical cognitive stage narrative after blocker triage: A March 4, 2026 D1/open-loop story now misstates the post-March 2 rollout reality.\\n\\n## Suggested Next Action\\n\\nHave `main` run one read-only reconcil\\n\\nSource: brain/nodes/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md#L26-L37\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md#L26-L37\"\n    }\n  ],\n  \"provider\": \"local\",\n  \"model\": \"hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf\",\n  \"citations\": \"auto\"\n}"
+      }
+    ],
+    "details": {
+      "results": [
+        {
+          "path": "brain/nodes/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md",
+          "startLine": 1,
+          "endLine": 30,
+          "score": 0.5515758231282234,
+          "snippet": "---\nid: me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split\nkind: me_anna_curiosity_reflection_v1\nmode: curiosity\ntitle: BLOCKED: Is `gate_snapshot` a real regression or a bookkeeping split?\ncreated_at: 2026-03-06T14:17:17Z\nsignificance: 0.92\nsurfaced: true\nstatus: active\nupdated_at: 2026-03-07T00:38:43.592Z\n---\n\n## BLOCKED: Is `gate_snapshot` a real regression or a bookkeeping split?\n\nAs of 2026-03-06T14:00:05Z, `brain/_state/body/handoff_note_latest.json` shows `gate_snapshot` blocked by `json_fallback_non_forced`, `gate_breach`, and `rate_limited`, with `fallbackRate=0.3917`, `mismatchRate=0.3917...\n\n## Questions\n\n- Which concrete runs\n\nSource: brain/nodes/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md#L1-L30",
+          "source": "memory",
+          "citation": "brain/nodes/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md#L1-L30"
+        },
+        {
+          "path": "brain/nodes/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.5189417421817779,
+          "snippet": "---\nid: openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27\ntitle: \"Phase-C C1 strong-signal wake drills PASS\"\nkind: Fact\nstatus: active\nscope: project\ntags: [openclaw, autonomy, phase-c, c1, wake, drills]\ncreated_at: 2026-02-27T19:10:00Z\nupdated_at: 2026-02-27T19:07:37.851Z\nconfidence: 0.91\nsources: [brain/tools/body_v1_hardening_report.py, tool-output, openclaw-status]\n---\n\n# Phase-C C1 — Strong-Signal Wake Drills (2026-02-27)\n\n## Commands\n\n1) Hardening drill pack:\n\n`python brain/tools/body_v1_hardening_report.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\"`\n\nResult:\n- `status=PASS`\n- `reportPath=brain/_state/reports/body-v1-hardening-report-2026-02-27_190319.json`\n- `d\n\nSource: brain/nodes/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md#L1-L55"
+        },
+        {
+          "path": "brain/scratch/me-anna/dreams/2026-03-08T10-03-48Z-blocked-surface-coherence-split.md",
+          "startLine": 23,
+          "endLine": 34,
+          "score": 0.5148194432258606,
+          "snippet": "- The bottleneck has moved from rollout capability to status reconciliation across maintenance, dreamer, and body surfaces.\r\n- The freshest named failing gate I could verify is the March 3, 2026 router-shadow eval FAIL on coverage (`0.18 < 0.3`), but mapping the March 8 alarm entirely to that older failure would still be inference.\r\n\r\n## Suggested Commitments\r\n\r\n- Reconcile live status surfaces: Heartbeat, body handoff, headvoice urgency, and cognitive-stage artifacts disagree on whether the system is merely rate-limited or actively blocked.\r\n- Bind fast-regression alert to one gate: The urgent alert repeats without a tight evidence chain, which prevents bounded closure.\r\n\r\n## Suggested Next\n\nSource: brain/scratch/me-anna/dreams/2026-03-08T10-03-48Z-blocked-surface-coherence-split.md#L23-L34",
+          "source": "memory",
+          "citation": "brain/scratch/me-anna/dreams/2026-03-08T10-03-48Z-blocked-surface-coherence-split.md#L23-L34"
+        },
+        {
+          "path": "memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md",
+          "startLine": 17,
+          "endLine": 20,
+          "score": 0.5113185703754425,
+          "snippet": "- `2026-02-28T01:51:43.134Z` **user**: Accessed Memory (auto): - brain/nodes/capture/dc7f3bf5c0e5.md:1 (score 0.97): Fact: [Fri 2026-02-27 00:21 GMT+2] \"21:54:23 [tools] exec failed: Traceba... [Fri 2026-02-27 00:21 GMT+2] \"21:54:23 [tools] exec failed: Traceback (most recent call last): File ... - brain/nodes/openclaw/autonomy/phase-c-c3-window-digest-202…\r\n- `2026-02-28T01:56:50.598Z` **assistant**: [[reply_to_current]] Now we’re **green**, with one watchpoint. ### ✅ Done (applied live) - `sqliteStateMirrorJsonWrites=false` is set and restart was applied. - `/restart` is enabled (`commands.restart=true`). - Post-restart supervisor noise was fixed (bad path + wrong write method in cron payl\n\nSource: memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md#L17-L20",
+          "source": "memory",
+          "citation": "memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md#L17-L20"
+        },
+        {
+          "path": "brain/nodes/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
+          "startLine": 26,
+          "endLine": 37,
+          "score": 0.5107017755508423,
+          "snippet": "- The completed soak artifact from February 27, 2026 and the completed rollout items in `TASKLIST.md` suggest baseline hardening is not the main fracture point.\n- This looks more like boundary incoherence between live telemetry, advisory voice, and cognitive records than a missing core capability.\n\n## Suggested Commitments\n\n- Separate live gate triage from cognitive ledger cleanup: Conflating them keeps dream mode revisiting obsolete loops while the active blocker stays hot.\n- Refresh the canonical cognitive stage narrative after blocker triage: A March 4, 2026 D1/open-loop story now misstates the post-March 2 rollout reality.\n\n## Suggested Next Action\n\nHave `main` run one read-only reconcil\n\nSource: brain/nodes/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md#L26-L37",
+          "source": "memory",
+          "citation": "brain/nodes/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md#L26-L37"
+        }
+      ],
+      "provider": "local",
+      "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+      "citations": "auto"
+    },
+    "isError": false,
+    "timestamp": 1772964727785
+  }
+}

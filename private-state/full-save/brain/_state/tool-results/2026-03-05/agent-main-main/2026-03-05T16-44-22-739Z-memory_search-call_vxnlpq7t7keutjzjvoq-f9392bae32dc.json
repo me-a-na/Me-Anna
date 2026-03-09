@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T16:44:22.739Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "memory_search",
+  "toolCallId": "call_VXNlpq7T7kEutjZJVoqfjDUv|fc_0819f14a3a43c0260169a9b2e5e570819180082f4a3e5127fc",
+  "originalChars": 16948,
+  "maxPersistChars": 12000,
+  "messageSha1": "f9392bae32dcfb41a2a9905069c85a756a38871e",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_VXNlpq7T7kEutjZJVoqfjDUv|fc_0819f14a3a43c0260169a9b2e5e570819180082f4a3e5127fc",
+    "toolName": "memory_search",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"results\": [\n    {\n      \"path\": \"brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md\",\n      \"startLine\": 1,\n      \"endLine\": 21,\n      \"score\": 0.5324307546019553,\n      \"snippet\": \"---\\nid: user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05\\ntitle: Preference: Backvoice should use separate auth and enforced read-only advisor role\\nkind: Preference\\nstatus: active\\nscope: user\\ntags: [preference, backvoice, auth, read-only, safety]\\ncreated_at: 2026-03-05T03:44:56Z\\nupdated_at: 2026-03-05T03:45:34.341Z\\nconfidence: 0.95\\nsources: [user]\\n---\\n\\n# Preference: Backvoice should use separate auth and enforced read-only advisor role\\n\\nUser preference:\\n- Backvoice should run with separate auth from main.\\n- Backvoice must be enforced read-only/advisory-only.\\n- Main remains the only actor with execution authority.\\n- Backvoice can stay connected to same brain/files/body con\\n\\nSource: brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21\"\n    },\n    {\n      \"path\": \"brain/nodes/capture/a5a10ff0cd90.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.5017407059669494,\n      \"snippet\": \"---\\nid: capture/a5a10ff0cd90\\ntitle: \\\"Preference: \\\\\\\"Contract enforcement: backvoice can only emit advisory packets; no...\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-03-05T03:46:49.574Z\\nupdated_at: 2026-03-05T04:19:17.905Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: \\\"Contract enforcement: backvoice can only emit advisory packets; no...\\n\\n\\\"Contract enforcement: backvoice can only emit advisory packets; no action/tool execution path.\\\" it can execute tools to read, but never write, read only (i repeat,check with opencode's plan mode\\\".\\n\\nSource: brain/nodes/capture/a5a10ff0cd90.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/a5a10ff0cd90.md#L1-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md\",\n      \"startLine\": 1,\n      \"endLine\": 37,\n      \"score\": 0.4727699369192123,\n      \"snippet\": \"---\\nid: openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03\\ntitle: Dual-surface authority guardrails delivered (Phase 1/2/3)\\nkind: Decision\\nstatus: active\\nscope: project\\ntags: [openclaw, autonomy, headvoice, authority, plan-execute, safety]\\ncreated_at: 2026-03-03T12:05:25Z\\nupdated_at: 2026-03-03T12:07:42.596Z\\nconfidence: 0.93\\nsources: [session-summary, code, git, tool-output]\\n---\\n\\n# Summary\\n\\nImplemented strict dual-surface authority behavior across main/internal voice paths.\\n\\n## What is now enforced\\n\\n1. `main` can use PLAN/EXECUTE.\\n2. `internal_voice` is PLAN-only; execute attempts are clamped and audited.\\n3. Hard execute-authority ingress gate at `adopt_mutation` (deny by def\\n\\nSource: brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md#L1-L37\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md#L1-L37\"\n    },\n    {\n      \"path\": \"brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md\",\n      \"startLine\": 1,\n      \"endLine\": 24,\n      \"score\": 0.4719277113676071,\n      \"snippet\": \"---\\nid: user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05\\ntitle: Preference: Always consult backvoice before planning/coding tasks\\nkind: Scratch\\nstatus: active\\nscope: user\\ntags: [preference, backvoice, planning, coding, workflow]\\ncreated_at: 2026-03-05T16:29:00Z\\nupdated_at: 2026-03-05T16:30:19.468Z\\nconfidence: 0.97\\nsources: [user]\\n---\\n\\n# Preference: Always consult backvoice before planning/coding tasks\\n\\nUser preference (explicit):\\n- Main should consult backvoice for tasks that require planning/coding/implementation by default.\\n- Do not limit consultation to explicit user asks or idle-only triggers.\\n- Keep backvoice advisory/read-only; main remains execution authorit\\n\\nSource: brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md#L1-L24\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md#L1-L24\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/brain-autorecall.md\",\n      \"startLine\": 81,\n      \"endLine\": 87,\n      \"score\": 0.4691309601068496,\n      \"snippet\": \"- policy-tuner eval checker: `python brain/tools/policy_tuner_eval_suite.py` validates deterministic credit-contract invariants and rollback credit-delta signaling in run logs (`--tail-modern N` restricts to newest contracted rows during rollout)\\n  - promotion-readiness aggregator: `python brain/tools/phase9_promotion_readiness.py` runs policy-tuner eval + structural matrix + continuity shadow-matrix and emits one PASS/FAIL payload\\n  - SQLite integrity checker: `python brain/tools/sqlite_integrity_check.py --workspace <workspace> --include-counts` verifies `PRAGMA integrity_check`, `quick_check`, and expected journal mode\\n  - sovereignty drill validator: `python brain/tools/sqlite_sovereig\\n\\nSource: brain/nodes/openclaw/brain-autorecall.md#L81-L87\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/brain-autorecall.md#L81-L87\"\n    },\n    {\n      \"path\": \"brain/nodes/capture/f6ab40c40ffe.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.46871827542781824,\n      \"snippet\": \"---\\nid: capture/f6ab40c40ffe\\ntitle: \\\"Preference: Never use write/exec/automation/messaging tools.\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-03-05T12:30:06.564Z\\nupdated_at: 2026-03-05T13:33:26.172Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: Never use write/exec/automation/messaging tools.\\n\\nNever use write/exec/automation/messaging tools.\\n\\nSource: brain/nodes/capture/f6ab40c40ffe.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/f6ab40c40ffe.md#L1-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md\",\n      \"startLine\": 1,\n      \"endLine\": 22,\n      \"score\": 0.46704379618167874,\n      \"snippet\": \"---\\nid: user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05\\ntitle: Decision: Enforce mandatory backvoice pretask consult as OpenClaw skill\\nkind: Scratch\\nstatus: active\\nscope: user\\ntags: [decision, backvoice, skill, enforcement]\\ncreated_at: 2026-03-05T16:41:00Z\\nupdated_at: 2026-03-05T16:42:27.325Z\\nconfidence: 0.96\\nsources: [user]\\n---\\n\\n# Decision: Enforce mandatory backvoice pretask consult as OpenClaw skill\\n\\nUser decision (explicit):\\n- Enforce the rule as an OpenClaw skill, not only as conversational intent.\\n- Rule target: consult backvoice by default for planning/coding/implementation-class tasks before execution.\\n\\nSource message:\\n- [Telegram therap id:685428367 +8m 20\\n\\nSource: brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md#L1-L22\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md#L1-L22\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md\",\n      \"startLine\": 38,\n      \"endLine\": 42,\n      \"score\": 0.4657371699810028,\n      \"snippet\": \"- Command: `python brain/tools/control_post_soak_closeout.py --control-workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --tools-workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --stage active --prompt-token freshsovereignty20260227 --max-gap-rows 20 --write-report`\\n- Result: `PASS`\\n- Report: `brain/_state/reports/control-post-soak-closeout-20260227-083823.json`\\n- Hardening report: `brain/_state/reports/body-v1-hardening-report-2026-02-27_083602.json`\\n\\nSource: brain/nodes/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md#L38-L42\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md#L38-L42\"\n    }\n  ],\n  \"provider\": \"local\",\n  \"model\": \"hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf\",\n  \"citations\": \"auto\"\n}"
+      }
+    ],
+    "details": {
+      "results": [
+        {
+          "path": "brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md",
+          "startLine": 1,
+          "endLine": 21,
+          "score": 0.5324307546019553,
+          "snippet": "---\nid: user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05\ntitle: Preference: Backvoice should use separate auth and enforced read-only advisor role\nkind: Preference\nstatus: active\nscope: user\ntags: [preference, backvoice, auth, read-only, safety]\ncreated_at: 2026-03-05T03:44:56Z\nupdated_at: 2026-03-05T03:45:34.341Z\nconfidence: 0.95\nsources: [user]\n---\n\n# Preference: Backvoice should use separate auth and enforced read-only advisor role\n\nUser preference:\n- Backvoice should run with separate auth from main.\n- Backvoice must be enforced read-only/advisory-only.\n- Main remains the only actor with execution authority.\n- Backvoice can stay connected to same brain/files/body con\n\nSource: brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21",
+          "source": "memory",
+          "citation": "brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21"
+        },
+        {
+          "path": "brain/nodes/capture/a5a10ff0cd90.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.5017407059669494,
+          "snippet": "---\nid: capture/a5a10ff0cd90\ntitle: \"Preference: \\\"Contract enforcement: backvoice can only emit advisory packets; no...\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-03-05T03:46:49.574Z\nupdated_at: 2026-03-05T04:19:17.905Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: \"Contract enforcement: backvoice can only emit advisory packets; no...\n\n\"Contract enforcement: backvoice can only emit advisory packets; no action/tool execution path.\" it can execute tools to read, but never write, read only (i repeat,check with opencode's plan mode\".\n\nSource: brain/nodes/capture/a5a10ff0cd90.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/a5a10ff0cd90.md#L1-L17"
+        },
+        {
+          "path": "brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md",
+          "startLine": 1,
+          "endLine": 37,
+          "score": 0.4727699369192123,
+          "snippet": "---\nid: openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03\ntitle: Dual-surface authority guardrails delivered (Phase 1/2/3)\nkind: Decision\nstatus: active\nscope: project\ntags: [openclaw, autonomy, headvoice, authority, plan-execute, safety]\ncreated_at: 2026-03-03T12:05:25Z\nupdated_at: 2026-03-03T12:07:42.596Z\nconfidence: 0.93\nsources: [session-summary, code, git, tool-output]\n---\n\n# Summary\n\nImplemented strict dual-surface authority behavior across main/internal voice paths.\n\n## What is now enforced\n\n1. `main` can use PLAN/EXECUTE.\n2. `internal_voice` is PLAN-only; execute attempts are clamped and audited.\n3. Hard execute-authority ingress gate at `adopt_mutation` (deny by def\n\nSource: brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md#L1-L37",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md#L1-L37"
+        },
+        {
+          "path": "brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md",
+          "startLine": 1,
+          "endLine": 24,
+          "score": 0.4719277113676071,
+          "snippet": "---\nid: user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05\ntitle: Preference: Always consult backvoice before planning/coding tasks\nkind: Scratch\nstatus: active\nscope: user\ntags: [preference, backvoice, planning, coding, workflow]\ncreated_at: 2026-03-05T16:29:00Z\nupdated_at: 2026-03-05T16:30:19.468Z\nconfidence: 0.97\nsources: [user]\n---\n\n# Preference: Always consult backvoice before planning/coding tasks\n\nUser preference (explicit):\n- Main should consult backvoice for tasks that require planning/coding/implementation by default.\n- Do not limit consultation to explicit user asks or idle-only triggers.\n- Keep backvoice advisory/read-only; main remains execution authorit\n\nSource: brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md#L1-L24",
+          "source": "memory",
+          "citation": "brain/nodes/user/preferences/always-consult-backvoice-before-planning-coding-2026-03-05.md#L1-L24"
+        },
+        {
+          "path": "brain/nodes/openclaw/brain-autorecall.md",
+          "startLine": 81,
+          "endLine": 87,
+          "score": 0.4691309601068496,
+          "snippet": "- policy-tuner eval checker: `python brain/tools/policy_tuner_eval_suite.py` validates deterministic credit-contract invariants and rollback credit-delta signaling in run logs (`--tail-modern N` restricts to newest contracted rows during rollout)\n  - promotion-readiness aggregator: `python brain/tools/phase9_promotion_readiness.py` runs policy-tuner eval + structural matrix + continuity shadow-matrix and emits one PASS/FAIL payload\n  - SQLite integrity checker: `python brain/tools/sqlite_integrity_check.py --workspace <workspace> --include-counts` verifies `PRAGMA integrity_check`, `quick_check`, and expected journal mode\n  - sovereignty drill validator: `python brain/tools/sqlite_sovereig\n\nSource: brain/nodes/openclaw/brain-autorecall.md#L81-L87",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/brain-autorecall.md#L81-L87"
+        },
+        {
+          "path": "brain/nodes/capture/f6ab40c40ffe.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.46871827542781824,
+          "snippet": "---\nid: capture/f6ab40c40ffe\ntitle: \"Preference: Never use write/exec/automation/messaging tools.\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-03-05T12:30:06.564Z\nupdated_at: 2026-03-05T13:33:26.172Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: Never use write/exec/automation/messaging tools.\n\nNever use write/exec/automation/messaging tools.\n\nSource: brain/nodes/capture/f6ab40c40ffe.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/f6ab40c40ffe.md#L1-L17"
+        },
+        {
+          "path": "brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md",
+          "startLine": 1,
+          "endLine": 22,
+          "score": 0.46704379618167874,
+          "snippet": "---\nid: user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05\ntitle: Decision: Enforce mandatory backvoice pretask consult as OpenClaw skill\nkind: Scratch\nstatus: active\nscope: user\ntags: [decision, backvoice, skill, enforcement]\ncreated_at: 2026-03-05T16:41:00Z\nupdated_at: 2026-03-05T16:42:27.325Z\nconfidence: 0.96\nsources: [user]\n---\n\n# Decision: Enforce mandatory backvoice pretask consult as OpenClaw skill\n\nUser decision (explicit):\n- Enforce the rule as an OpenClaw skill, not only as conversational intent.\n- Rule target: consult backvoice by default for planning/coding/implementation-class tasks before execution.\n\nSource message:\n- [Telegram therap id:685428367 +8m 20\n\nSource: brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md#L1-L22",
+          "source": "memory",
+          "citation": "brain/nodes/user/decisions/enforce-backvoice-pretask-gate-as-openclaw-skill-2026-03-05.md#L1-L22"
+        },
+        {
+          "path": "brain/nodes/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md",
+          "startLine": 38,
+          "endLine": 42,
+          "score": 0.4657371699810028,
+          "snippet": "- Command: `python brain/tools/control_post_soak_closeout.py --control-workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --tools-workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --stage active --prompt-token freshsovereignty20260227 --max-gap-rows 20 --write-report`\n- Result: `PASS`\n- Report: `brain/_state/reports/control-post-soak-closeout-20260227-083823.json`\n- Hardening report: `brain/_state/reports/body-v1-hardening-report-2026-02-27_083602.json`\n\nSource: brain/nodes/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md#L38-L42",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md#L38-L42"
+        }
+      ],
+      "provider": "local",
+      "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+      "citations": "auto"
+    },
+    "isError": false,
+    "timestamp": 1772729062637
+  }
+}

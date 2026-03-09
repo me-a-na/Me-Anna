@@ -15,7 +15,7 @@ from typing import Any
 
 
 DB_REL = pathlib.Path("brain") / "_state" / "brain.db"
-OPENCLAW_CONFIG_PATH = pathlib.Path(r"C:\Users\Ceausexu\.openclaw-fastlane\openclaw.json")
+OPENCLAW_CONFIG_PATH = pathlib.Path.home() / ".openclaw-fastlane" / "openclaw.json"
 
 
 def now_iso() -> str:

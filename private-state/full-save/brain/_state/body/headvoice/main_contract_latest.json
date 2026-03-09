@@ -1,0 +1,30 @@
+{
+  "kind": "headvoice_main_contract_v1",
+  "generated_at": "2026-03-02T22:53:30Z",
+  "run": {
+    "mode": "noop",
+    "reason": "not_idle(19<60)"
+  },
+  "latest": {
+    "kind": "headvoice_reply_v1",
+    "id": "hr_20260302T225116Z_34890c",
+    "created_at": "2026-03-02T22:51:16Z",
+    "topic": "",
+    "question_for_main": "",
+    "recommendation": "Proceed with one bounded next question or close with accept/reject/defer.",
+    "max_roundtrip_budget": 2,
+    "proposal_titles": []
+  },
+  "main_actions": [
+    "Main remains authoritative: accept / reject / defer.",
+    "If deeper debate is needed, append one headvoice_query_v1 row to inbox.jsonl.",
+    "Keep max_roundtrip_remaining bounded by default unless a valid debate token exists."
+  ],
+  "query_template": {
+    "kind": "headvoice_query_v1",
+    "id": "hq_<uuid>",
+    "created_at": "<ISO-8601-Z>",
+    "question": "<challenge or clarify>",
+    "max_roundtrip_remaining": 2
+  }
+}

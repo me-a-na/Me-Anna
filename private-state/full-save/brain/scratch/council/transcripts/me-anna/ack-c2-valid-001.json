@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "message_id": "ack-c2-valid-001",
+  "correlation_id": "c2-thread-001",
+  "origin": {
+    "lane_id": "jarvis",
+    "agent": "main",
+    "session": "council-c2-roundtrip"
+  },
+  "kind": "ack",
+  "topic": "council/c2-dry-run",
+  "created_at": "2026-03-02T19:13:40Z",
+  "integrity": {
+    "algo": "sha256",
+    "body_hash": "11f6553b894a58689119e30c01404e03bfd76e75007cf4c96e0d6c0c3432003c"
+  },
+  "body": {
+    "summary": "ACK for c2-valid-001",
+    "refs": [
+      {
+        "type": "message_id",
+        "value": "c2-valid-001"
+      },
+      {
+        "type": "topic",
+        "value": "council/c2-dry-run"
+      }
+    ],
+    "actions": [
+      "acknowledge-receipt"
+    ],
+    "constraints": [
+      "dry-run only",
+      "no runtime state transfer"
+    ]
+  }
+}

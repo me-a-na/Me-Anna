@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T16:26:32.022Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "memory_search",
+  "toolCallId": "call_Bm6EPyGWhh66R5k2dmsTDzzs|fc_0819f14a3a43c0260169a9aeb748c08191ac50e933a283a6b9",
+  "originalChars": 22162,
+  "maxPersistChars": 12000,
+  "messageSha1": "09da35d131296490f8c266c4390b99ccad167de2",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_Bm6EPyGWhh66R5k2dmsTDzzs|fc_0819f14a3a43c0260169a9aeb748c08191ac50e933a283a6b9",
+    "toolName": "memory_search",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"results\": [\n    {\n      \"path\": \"brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md\",\n      \"startLine\": 1,\n      \"endLine\": 46,\n      \"score\": 0.49049157500267027,\n      \"snippet\": \"# SQLite Phase-B Activation Validation (2026-02-27)\\n\\n## Activation\\n\\n- Operator restarted fastlane gateway after Phase-B staging.\\n- Listener after restart: PID `337336`, creation date `20260227201233.276427+120`.\\n\\n## Live runtime confirmation\\n\\n- Gateway-driven (non-local) smoke turn recorded:\\n  - prompt token: `phase b live gateway smoke`\\n  - run-log actions include:\\n    - `sqliteStateAuthority: \\\"sqlite\\\"`\\n    - `sqliteStateMirrorJsonWrites: true`\\n    - `sqliteStateReadFallbackToJson: true`\\n    - `sqliteStateWriteFallbackToJsonOnError: true`\\n\\n## Post-restart validation pack\\n\\nPASS:\\n\\n- `sqlite_integrity_check.py --include-counts`\\n- `run_sqlite_matrix_prompts.py --stage B1`\\n- `sqlite_rollout_stag\\n\\nSource: brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md#L1-L46\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md#L1-L46\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-f199af14a6.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.48234636187553404,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-f199af14a6\\ntitle: Learning Candidate cand-f199af14a6\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-03-02T23:11:09.247639Z\\nupdated_at: 2026-03-03T17:58:34.399Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-f199af14a6\\n\\n- Task class: `general_ops`\\n- Tool signature: `continuity_guard,policy_tuner,scratch_write,structural_guard`\\n- Sample count: `12`\\n- Score: `-0.7397`\\n\\n## Stats\\n\\n- successRate: `0.25`\\n- degradedRate: `0.75`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.0`\\n- negativeEventRate: `0.75`\\n\\n## Preconditions\\n\\n- taskClass == general_ops\\n- verifier stack available\\n- rollbac\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-f199af14a6.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-f199af14a6.md#L1-L55\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/autonomy/cognitive-d3-micro-action-gate-2026-03-02.md\",\n      \"startLine\": 1,\n      \"endLine\": 46,\n      \"score\": 0.4790524363517761,\n      \"snippet\": \"---\\nid: openclaw/autonomy/cognitive-d3-micro-action-gate-2026-03-02\\ntitle: Cognitive D3 micro-action gate implementation\\nkind: Scratch\\nstatus: active\\nscope: openclaw\\ntags: [openclaw, autonomy, cognitive, d3, micro-action]\\ncreated_at: 2026-03-02T11:05:00Z\\nupdated_at: 2026-03-02T11:12:32.289Z\\nconfidence: 0.78\\nsources: [assistant, repo]\\n---\\n\\n# Summary\\n\\nImplemented a bounded D3 micro-action gate inside `brain/tools/body_v1_tick_once.py` (`plan_internal_voice_tick`).\\n\\n## Behavior\\n\\nWhen `internal_voice_tick` runs, it now:\\n1. Computes a bounded confidence score from fallback/mismatch/critical/headvoice signals.\\n2. Checks staleness of latest `integrity_check` run from `plan_runs`.\\n3. If eligible (PA\\n\\nSource: brain/nodes/openclaw/autonomy/cognitive-d3-micro-action-gate-2026-03-02.md#L1-L46\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/autonomy/cognitive-d3-micro-action-gate-2026-03-02.md#L1-L46\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/mcp/m2-narrow-active-prep-and-continuity-remediation-2026-03-02.md\",\n      \"startLine\": 1,\n      \"endLine\": 35,\n      \"score\": 0.4777564078569412,\n      \"snippet\": \"---\\nid: openclaw/mcp/m2-narrow-active-prep-and-continuity-remediation-2026-03-02\\ntitle: MCP M2 narrow-active prep + continuity gate remediation\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, mcp, m2, continuity, remediation]\\ncreated_at: 2026-03-02T21:16:00+02:00\\nupdated_at: 2026-03-02T19:19:58.647Z\\nconfidence: 0.88\\nsources: [brain/tools/continuity_stage_gate_report.py, tool-output]\\n---\\n\\n## Objective\\nExecute the next checkpoint after M1: **M2 narrow-active prep** (allowlist candidate + bounded validation), fail-closed.\\n\\n## M2 allowlist candidate (prep baseline)\\nNarrow, inspection/deterministic-only surface:\\n- `council_transcript_contract_check.py` (contract validation only)\\n- `c\\n\\nSource: brain/nodes/openclaw/mcp/m2-narrow-active-prep-and-continuity-remediation-2026-03-02.md#L1-L35\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/mcp/m2-narrow-active-prep-and-continuity-remediation-2026-03-02.md#L1-L35\"\n    },\n    {\n      \"path\": \"brain/nodes/capture/a5a10ff0cd90.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.45809092521667477,\n      \"snippet\": \"---\\nid: capture/a5a10ff0cd90\\ntitle: \\\"Preference: \\\\\\\"Contract enforcement: backvoice can only emit advisory packets; no...\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-03-05T03:46:49.574Z\\nupdated_at: 2026-03-05T04:19:17.905Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: \\\"Contract enforcement: backvoice can only emit advisory packets; no...\\n\\n\\\"Contract enforcement: backvoice can only emit advisory packets; no action/tool execution path.\\\" it can execute tools to read, but never write, read only (i repeat,check with opencode's plan mode\\\".\\n\\nSource: brain/nodes/capture/a5a10ff0cd90.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/a5a10ff0cd90.md#L1-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.45693592131137845,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-fef0c19e39\\ntitle: Learning Candidate cand-fef0c19e39\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-03-03T09:07:36.357135Z\\nupdated_at: 2026-03-03T18:35:51.138Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-fef0c19e39\\n\\n- Task class: `general_ops`\\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\\n- Sample count: `36`\\n- Score: `0.4981`\\n\\n## Stats\\n\\n- successRate: `0.6944`\\n- degradedRate: `0.3056`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.0`\\n- negativeEventRate: `0.3056`\\n\\n## Preconditions\\n\\n- taskClass == general_ops\\n- verifier stack available\\n- rollback handle\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-f74d3457d3.md\",\n      \"startLine\": 1,\n      \"endLine\": 51,\n      \"score\": 0.4539598017930984,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-f74d3457d3\\ntitle: Learning Candidate cand-f74d3457d3\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-02-28T00:26:28.784550Z\\nupdated_at: 2026-03-05T04:19:17.869Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-f74d3457d3\\n\\n- Task class: `scheduler_ops`\\n- Tool signature: `continuity_guard,policy_tuner,scratch_write,structural_guard`\\n- Sample count: `66`\\n- Score: `-0.5567`\\n\\n## Stats\\n\\n- successRate: `0.3485`\\n- degradedRate: `0.6515`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.0606`\\n- negativeEventRate: `0.6364`\\n\\n## Preconditions\\n\\n- taskClass == scheduler_ops\\n- verifier stack availa\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-f74d3457d3.md#L1-L51\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-f74d3457d3.md#L1-L51\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-067394875e.md\",\n      \"startLine\": 1,\n      \"endLine\": 51,\n      \"score\": 0.4539598017930984,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-067394875e\\ntitle: Learning Candidate cand-067394875e\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-02-28T00:06:27.268836Z\\nupdated_at: 2026-03-05T15:07:55.937Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-067394875e\\n\\n- Task class: `scheduler_ops`\\n- Tool signature: `continuity_guard,policy_tuner,scratch_write,structural_guard`\\n- Sample count: `62`\\n- Score: `-0.6346`\\n\\n## Stats\\n\\n- successRate: `0.3226`\\n- degradedRate: `0.6774`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.0645`\\n- negativeEventRate: `0.6613`\\n\\n## Preconditions\\n\\n- taskClass == scheduler_ops\\n- verifier stack availa\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-067394875e.md#L1-L51\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-067394875e.md#L1-L51\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.45373848080635065,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-d23f152d2a\\ntitle: Learning Candidate cand-d23f152d2a\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-02-28T09:07:27.217731Z\\nupdated_at: 2026-03-01T00:34:11.720Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-d23f152d2a\\n\\n- Task class: `general_ops`\\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\\n- Sample count: `57`\\n- Score: `-0.6748`\\n\\n## Stats\\n\\n- successRate: `0.386`\\n- degradedRate: `0.614`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.5263`\\n- negativeEventRate: `0.1228`\\n\\n## Preconditions\\n\\n- taskClass == general_ops\\n- verifier stack available\\n- rollback handl\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L1-L55\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md\",\n      \"startLine\": 51,\n      \"endLine\": 57,\n      \"score\": 0.45325401127338405,\n      \"snippet\": \"- [Fri 2026-02-27 23:26 GMT+2] \\\"Default-to-fastpath, fallback-to-deliberation If confidence high + preconditions match → fast path. Else deep reasoning path.\\\" do you think for a smar\\n- [Fri 2026-02-27 23:28 GMT+2] what would done-done mean, do we already have a plan for it ? [message_id: 09eb4dd6-bb76-4250-869f-fbd6788f4b58]\\n\\n## Rollback Handle\\n\\n`python brain/tools/learning_rollback.py --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --candidate-id cand-d23f152d2a`\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L51-L57\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L51-L57\"\n    }\n  ],\n  \"provider\": \"local\",\n  \"model\": \"hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf\",\n  \"citations\": \"auto\"\n}"
+      }
+    ],
+    "details": {
+      "results": [
+        {
+          "path": "brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md",
+          "startLine": 1,
+          "endLine": 46,
+          "score": 0.49049157500267027,
+          "snippet": "# SQLite Phase-B Activation Validation (2026-02-27)\n\n## Activation\n\n- Operator restarted fastlane gateway after Phase-B staging.\n- Listener after restart: PID `337336`, creation date `20260227201233.276427+120`.\n\n## Live runtime confirmation\n\n- Gateway-driven (non-local) smoke turn recorded:\n  - prompt token: `phase b live gateway smoke`\n  - run-log actions include:\n    - `sqliteStateAuthority: \"sqlite\"`\n    - `sqliteStateMirrorJsonWrites: true`\n    - `sqliteStateReadFallbackToJson: true`\n    - `sqliteStateWriteFallbackToJsonOnError: true`\n\n## Post-restart validation pack\n\nPASS:\n\n- `sqlite_integrity_check.py --include-counts`\n- `run_sqlite_matrix_prompts.py --stage B1`\n- `sqlite_rollout_stag\n\nSource: brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md#L1-L46",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md#L1-L46"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-f199af14a6.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.48234636187553404,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-f199af14a6\ntitle: Learning Candidate cand-f199af14a6\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-03-02T23:11:09.247639Z\nupdated_at: 2026-03-03T17:58:34.399Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-f199af14a6\n\n- Task class: `general_ops`\n- Tool signature: `continuity_guard,policy_tuner,scratch_write,structural_guard`\n- Sample count: `12`\n- Score: `-0.7397`\n\n## Stats\n\n- successRate: `0.25`\n- degradedRate: `0.75`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.0`\n- negativeEventRate: `0.75`\n\n## Preconditions\n\n- taskClass == general_ops\n- verifier stack available\n- rollbac\n\nSource: brain/nodes/openclaw/learning/candidates/cand-f199af14a6.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-f199af14a6.md#L1-L55"
+        },
+        {
+          "path": "brain/nodes/openclaw/autonomy/cognitive-d3-micro-action-gate-2026-03-02.md",
+          "startLine": 1,
+          "endLine": 46,
+          "score": 0.4790524363517761,
+          "snippet": "---\nid: openclaw/autonomy/cognitive-d3-micro-action-gate-2026-03-02\ntitle: Cognitive D3 micro-action gate implementation\nkind: Scratch\nstatus: active\nscope: openclaw\ntags: [openclaw, autonomy, cognitive, d3, micro-action]\ncreated_at: 2026-03-02T11:05:00Z\nupdated_at: 2026-03-02T11:12:32.289Z\nconfidence: 0.78\nsources: [assistant, repo]\n---\n\n# Summary\n\nImplemented a bounded D3 micro-action gate inside `brain/tools/body_v1_tick_once.py` (`plan_internal_voice_tick`).\n\n## Behavior\n\nWhen `internal_voice_tick` runs, it now:\n1. Computes a bounded confidence score from fallback/mismatch/critical/headvoice signals.\n2. Checks staleness of latest `integrity_check` run from `plan_runs`.\n3. If eligible (PA\n\nSource: brain/nodes/openclaw/autonomy/cognitive-d3-micro-action-gate-2026-03-02.md#L1-L46",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/autonomy/cognitive-d3-micro-action-gate-2026-03-02.md#L1-L46"
+        },
+        {
+          "path": "brain/nodes/openclaw/mcp/m2-narrow-active-prep-and-continuity-remediation-2026-03-02.md",
+          "startLine": 1,
+          "endLine": 35,
+          "score": 0.4777564078569412,
+          "snippet": "---\nid: openclaw/mcp/m2-narrow-active-prep-and-continuity-remediation-2026-03-02\ntitle: MCP M2 narrow-active prep + continuity gate remediation\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, mcp, m2, continuity, remediation]\ncreated_at: 2026-03-02T21:16:00+02:00\nupdated_at: 2026-03-02T19:19:58.647Z\nconfidence: 0.88\nsources: [brain/tools/continuity_stage_gate_report.py, tool-output]\n---\n\n## Objective\nExecute the next checkpoint after M1: **M2 narrow-active prep** (allowlist candidate + bounded validation), fail-closed.\n\n## M2 allowlist candidate (prep baseline)\nNarrow, inspection/deterministic-only surface:\n- `council_transcript_contract_check.py` (contract validation only)\n- `c\n\nSource: brain/nodes/openclaw/mcp/m2-narrow-active-prep-and-continuity-remediation-2026-03-02.md#L1-L35",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/mcp/m2-narrow-active-prep-and-continuity-remediation-2026-03-02.md#L1-L35"
+        },
+        {
+          "path": "brain/nodes/capture/a5a10ff0cd90.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.45809092521667477,
+          "snippet": "---\nid: capture/a5a10ff0cd90\ntitle: \"Preference: \\\"Contract enforcement: backvoice can only emit advisory packets; no...\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-03-05T03:46:49.574Z\nupdated_at: 2026-03-05T04:19:17.905Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: \"Contract enforcement: backvoice can only emit advisory packets; no...\n\n\"Contract enforcement: backvoice can only emit advisory packets; no action/tool execution path.\" it can execute tools to read, but never write, read only (i repeat,check with opencode's plan mode\".\n\nSource: brain/nodes/capture/a5a10ff0cd90.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/a5a10ff0cd90.md#L1-L17"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.45693592131137845,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-fef0c19e39\ntitle: Learning Candidate cand-fef0c19e39\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-03-03T09:07:36.357135Z\nupdated_at: 2026-03-03T18:35:51.138Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-fef0c19e39\n\n- Task class: `general_ops`\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\n- Sample count: `36`\n- Score: `0.4981`\n\n## Stats\n\n- successRate: `0.6944`\n- degradedRate: `0.3056`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.0`\n- negativeEventRate: `0.3056`\n\n## Preconditions\n\n- taskClass == general_ops\n- verifier stack available\n- rollback handle\n\nSource: brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-f74d3457d3.md",
+          "startLine": 1,
+          "endLine": 51,
+          "score": 0.4539598017930984,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-f74d3457d3\ntitle: Learning Candidate cand-f74d3457d3\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-02-28T00:26:28.784550Z\nupdated_at: 2026-03-05T04:19:17.869Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-f74d3457d3\n\n- Task class: `scheduler_ops`\n- Tool signature: `continuity_guard,policy_tuner,scratch_write,structural_guard`\n- Sample count: `66`\n- Score: `-0.5567`\n\n## Stats\n\n- successRate: `0.3485`\n- degradedRate: `0.6515`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.0606`\n- negativeEventRate: `0.6364`\n\n## Preconditions\n\n- taskClass == scheduler_ops\n- verifier stack availa\n\nSource: brain/nodes/openclaw/learning/candidates/cand-f74d3457d3.md#L1-L51",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-f74d3457d3.md#L1-L51"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-067394875e.md",
+          "startLine": 1,
+          "endLine": 51,
+          "score": 0.4539598017930984,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-067394875e\ntitle: Learning Candidate cand-067394875e\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-02-28T00:06:27.268836Z\nupdated_at: 2026-03-05T15:07:55.937Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-067394875e\n\n- Task class: `scheduler_ops`\n- Tool signature: `continuity_guard,policy_tuner,scratch_write,structural_guard`\n- Sample count: `62`\n- Score: `-0.6346`\n\n## Stats\n\n- successRate: `0.3226`\n- degradedRate: `0.6774`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.0645`\n- negativeEventRate: `0.6613`\n\n## Preconditions\n\n- taskClass == scheduler_ops\n- verifier stack availa\n\nSource: brain/nodes/openclaw/learning/candidates/cand-067394875e.md#L1-L51",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-067394875e.md#L1-L51"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.45373848080635065,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-d23f152d2a\ntitle: Learning Candidate cand-d23f152d2a\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-02-28T09:07:27.217731Z\nupdated_at: 2026-03-01T00:34:11.720Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-d23f152d2a\n\n- Task class: `general_ops`\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\n- Sample count: `57`\n- Score: `-0.6748`\n\n## Stats\n\n- successRate: `0.386`\n- degradedRate: `0.614`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.5263`\n- negativeEventRate: `0.1228`\n\n## Preconditions\n\n- taskClass == general_ops\n- verifier stack available\n- rollback handl\n\nSource: brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L1-L55"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md",
+          "startLine": 51,
+          "endLine": 57,
+          "score": 0.45325401127338405,
+          "snippet": "- [Fri 2026-02-27 23:26 GMT+2] \"Default-to-fastpath, fallback-to-deliberation If confidence high + preconditions match → fast path. Else deep reasoning path.\" do you think for a smar\n- [Fri 2026-02-27 23:28 GMT+2] what would done-done mean, do we already have a plan for it ? [message_id: 09eb4dd6-bb76-4250-869f-fbd6788f4b58]\n\n## Rollback Handle\n\n`python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-d23f152d2a`\n\nSource: brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L51-L57",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-d23f152d2a.md#L51-L57"
+        }
+      ],
+      "provider": "local",
+      "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+      "citations": "auto"
+    },
+    "isError": false,
+    "timestamp": 1772727991938
+  }
+}

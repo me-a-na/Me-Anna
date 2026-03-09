@@ -1,0 +1,18 @@
+{
+  "kind": "council_c2_roundtrip_report",
+  "timestamp": "2026-02-27T10:25:43Z",
+  "proposal_input": "C:\\OpenClaw Brain FastLane\\workspace\\_tmp\\council_valid.json",
+  "proposal": {
+    "ok": true,
+    "errors": [],
+    "report": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\council-c2-transport-audit-2026-02-27_102543_617274.json",
+    "accepted_copy": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\scratch\\council\\transcripts\\jarvis\\c2-valid-001.json"
+  },
+  "ack": {
+    "ok": true,
+    "errors": [],
+    "report": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\council-c2-transport-audit-2026-02-27_102543_618342.json",
+    "accepted_copy": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\scratch\\council\\transcripts\\me-anna\\ack-c2-valid-001.json"
+  },
+  "ok": true
+}

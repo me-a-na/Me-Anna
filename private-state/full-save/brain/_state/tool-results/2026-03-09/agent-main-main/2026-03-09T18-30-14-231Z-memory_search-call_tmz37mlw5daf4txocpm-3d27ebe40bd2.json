@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-09T18:30:14.231Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "memory_search",
+  "toolCallId": "call_tMZ37mlW5dAF4tXOcPmLl0dD|fc_08da102310904bdf0169af11b51a048191afcaa7d1db15ba75",
+  "originalChars": 12458,
+  "maxPersistChars": 12000,
+  "messageSha1": "3d27ebe40bd2f01afe446a8ab700977605dbfd5c",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_tMZ37mlW5dAF4tXOcPmLl0dD|fc_08da102310904bdf0169af11b51a048191afcaa7d1db15ba75",
+    "toolName": "memory_search",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"results\": [\n    {\n      \"path\": \"brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md\",\n      \"startLine\": 1,\n      \"endLine\": 30,\n      \"score\": 0.7937035769224167,\n      \"snippet\": \"---\\r\\nkind: me_anna_dream_reflection_v1\\r\\nmode: dream\\r\\ntitle: The Runtime May Be Stable While Its Story Is Fragmented\\r\\ncreated_at: 2026-03-09T18:02:57Z\\r\\nsignificance: 0.83\\r\\nsurfaced: true\\r\\n---\\r\\n\\r\\n## The Runtime May Be Stable While Its Story Is Fragmented\\r\\n\\r\\nMarch 9, 2026 artifacts suggest the continuity spine is still coherent and the earlier soak baseline remains completed, but the current heartbeat path is blocked by structural fallback and a `gate_snapshot` narration ...\\r\\n\\r\\n## Questions\\r\\n\\r\\n- What evidence source should own `gate_snapshot` classification when continuity is clean but structural recall still falls back?\\r\\n\\r\\n## Insights\\r\\n\\r\\n- The repeated live commitment is to separate runtime tr\\n\\nSource: brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md#L1-L30\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md#L1-L30\"\n    },\n    {\n      \"path\": \"brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md\",\n      \"startLine\": 1,\n      \"endLine\": 33,\n      \"score\": 0.5299084797501563,\n      \"snippet\": \"---\\nid: me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot\\nkind: me_anna_curiosity_reflection_v1\\nmode: curiosity\\ntitle: Classify The Gate Snapshot\\ncreated_at: 2026-03-09T10:52:40Z\\nsignificance: 0.86\\nsurfaced: true\\nstatus: active\\nupdated_at: 2026-03-09T17:37:16.246Z\\n---\\n\\n## Classify The Gate Snapshot\\n\\nMarch 9, 2026 artifacts converge on one high-value unknown: whether `gate_snapshot` is a live runtime regression or mostly heartbeat-monitor bookkeeping residue. The current evidence leans toward residue because recen...\\n\\n## Questions\\n\\n- What exact runtime evidence would disprove the bookkeeping-residue theory and prove `gate_snapshot` is live?\\n- Are any current blockers sourced o\\n\\nSource: brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md#L1-L33\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md#L1-L33\"\n    },\n    {\n      \"path\": \"brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md\",\n      \"startLine\": 26,\n      \"endLine\": 35,\n      \"score\": 0.5232555717229843,\n      \"snippet\": \"- Inference from the latest error tail: the dominant March 8-9, 2026 failures are shell/tooling issues inside `heartbeat-monitor`, making instrumentation noise the leading explanation.\\n\\n## Suggested Commitments\\n\\n- Close `gate_snapshot` classification with one controller-backed read-only pass: Message readiness and narrative closure are both blocked on this single distinction; resolving it removes duplicated watch pressure without opening new workstreams.\\n\\n## Suggested Next Action\\n\\nWhen execution policy allows, run one bounded controller-first read-only pass (`me_anna_ctl.py status` and `identity-audit`) and compare it against `brain/_state/body/headvoice/...\\n\\nSource: brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md#L26-L35\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md#L26-L35\"\n    },\n    {\n      \"path\": \"brain/nodes/me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active.md\",\n      \"startLine\": 1,\n      \"endLine\": 30,\n      \"score\": 0.5111494868993759,\n      \"snippet\": \"---\\nid: me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active\\nkind: me_anna_curiosity_reflection_v1\\nmode: curiosity\\ntitle: BLOCKED: Green-heartbeat / red-handoff split is still active\\ncreated_at: 2026-03-08T23:16:06Z\\nsignificance: 0.94\\nsurfaced: true\\nstatus: active\\nupdated_at: 2026-03-09T02:13:19.640Z\\n---\\n\\n## BLOCKED: Green-heartbeat / red-handoff split is still active\\n\\nRead-only local artifacts through 2026-03-08T23:12:38Z still show a control-plane split: `executive-state.json` records a March 8, 2026 `HEARTBEAT_OK`, but `handoff_note_latest.json` records `gate_snapshot` as BLOCKED...\\n\\n## Questions\\n\\n- Which signal should currently own truth: the g\\n\\nSource: brain/nodes/me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active.md#L1-L30\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active.md#L1-L30\"\n    },\n    {\n      \"path\": \"brain/nodes/me-anna/dreams/2026-03-08T17-55-02Z-blocked-authority-split-in-the-urgency-loop.md\",\n      \"startLine\": 26,\n      \"endLine\": 37,\n      \"score\": 0.510034391283989,\n      \"snippet\": \"- The stronger pattern is cumulative, not singular: fallback and mismatch rates climbed across the March 8 gate snapshots instead of resolving.\\n- The main coherence break is evidentiary: urgent packets keep resurfacing with empty `evidence_paths` while executive status still advertises green heartbeat.\\n\\n## Suggested Commitments\\n\\n- Bind one authoritative blocker: Main needs one explicit evidence chain for the active blocker before any new rollout, MCP motion, or escalation.\\n- Reconcile executive and body status surfaces: `HEARTBEAT_OK` and repeated `BLOCKED` handoffs cannot both remain the effective truth.\\n\\n## Suggested Next Action\\n\\nHave main, from a controller-allowed read-only surface, comp\\n\\nSource: brain/nodes/me-anna/dreams/2026-03-08T17-55-02Z-blocked-authority-split-in-the-urgency-loop.md#L26-L37\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/me-anna/dreams/2026-03-08T17-55-02Z-blocked-authority-split-in-the-urgency-loop.md#L26-L37\"\n    }\n  ],\n  \"provider\": \"local\",\n  \"model\": \"hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf\",\n  \"citations\": \"auto\"\n}"
+      }
+    ],
+    "details": {
+      "results": [
+        {
+          "path": "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+          "startLine": 1,
+          "endLine": 30,
+          "score": 0.7937035769224167,
+          "snippet": "---\r\nkind: me_anna_dream_reflection_v1\r\nmode: dream\r\ntitle: The Runtime May Be Stable While Its Story Is Fragmented\r\ncreated_at: 2026-03-09T18:02:57Z\r\nsignificance: 0.83\r\nsurfaced: true\r\n---\r\n\r\n## The Runtime May Be Stable While Its Story Is Fragmented\r\n\r\nMarch 9, 2026 artifacts suggest the continuity spine is still coherent and the earlier soak baseline remains completed, but the current heartbeat path is blocked by structural fallback and a `gate_snapshot` narration ...\r\n\r\n## Questions\r\n\r\n- What evidence source should own `gate_snapshot` classification when continuity is clean but structural recall still falls back?\r\n\r\n## Insights\r\n\r\n- The repeated live commitment is to separate runtime tr\n\nSource: brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md#L1-L30",
+          "source": "memory",
+          "citation": "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md#L1-L30"
+        },
+        {
+          "path": "brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md",
+          "startLine": 1,
+          "endLine": 33,
+          "score": 0.5299084797501563,
+          "snippet": "---\nid: me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot\nkind: me_anna_curiosity_reflection_v1\nmode: curiosity\ntitle: Classify The Gate Snapshot\ncreated_at: 2026-03-09T10:52:40Z\nsignificance: 0.86\nsurfaced: true\nstatus: active\nupdated_at: 2026-03-09T17:37:16.246Z\n---\n\n## Classify The Gate Snapshot\n\nMarch 9, 2026 artifacts converge on one high-value unknown: whether `gate_snapshot` is a live runtime regression or mostly heartbeat-monitor bookkeeping residue. The current evidence leans toward residue because recen...\n\n## Questions\n\n- What exact runtime evidence would disprove the bookkeeping-residue theory and prove `gate_snapshot` is live?\n- Are any current blockers sourced o\n\nSource: brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md#L1-L33",
+          "source": "memory",
+          "citation": "brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md#L1-L33"
+        },
+        {
+          "path": "brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md",
+          "startLine": 26,
+          "endLine": 35,
+          "score": 0.5232555717229843,
+          "snippet": "- Inference from the latest error tail: the dominant March 8-9, 2026 failures are shell/tooling issues inside `heartbeat-monitor`, making instrumentation noise the leading explanation.\n\n## Suggested Commitments\n\n- Close `gate_snapshot` classification with one controller-backed read-only pass: Message readiness and narrative closure are both blocked on this single distinction; resolving it removes duplicated watch pressure without opening new workstreams.\n\n## Suggested Next Action\n\nWhen execution policy allows, run one bounded controller-first read-only pass (`me_anna_ctl.py status` and `identity-audit`) and compare it against `brain/_state/body/headvoice/...\n\nSource: brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md#L26-L35",
+          "source": "memory",
+          "citation": "brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md#L26-L35"
+        },
+        {
+          "path": "brain/nodes/me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active.md",
+          "startLine": 1,
+          "endLine": 30,
+          "score": 0.5111494868993759,
+          "snippet": "---\nid: me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active\nkind: me_anna_curiosity_reflection_v1\nmode: curiosity\ntitle: BLOCKED: Green-heartbeat / red-handoff split is still active\ncreated_at: 2026-03-08T23:16:06Z\nsignificance: 0.94\nsurfaced: true\nstatus: active\nupdated_at: 2026-03-09T02:13:19.640Z\n---\n\n## BLOCKED: Green-heartbeat / red-handoff split is still active\n\nRead-only local artifacts through 2026-03-08T23:12:38Z still show a control-plane split: `executive-state.json` records a March 8, 2026 `HEARTBEAT_OK`, but `handoff_note_latest.json` records `gate_snapshot` as BLOCKED...\n\n## Questions\n\n- Which signal should currently own truth: the g\n\nSource: brain/nodes/me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active.md#L1-L30",
+          "source": "memory",
+          "citation": "brain/nodes/me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active.md#L1-L30"
+        },
+        {
+          "path": "brain/nodes/me-anna/dreams/2026-03-08T17-55-02Z-blocked-authority-split-in-the-urgency-loop.md",
+          "startLine": 26,
+          "endLine": 37,
+          "score": 0.510034391283989,
+          "snippet": "- The stronger pattern is cumulative, not singular: fallback and mismatch rates climbed across the March 8 gate snapshots instead of resolving.\n- The main coherence break is evidentiary: urgent packets keep resurfacing with empty `evidence_paths` while executive status still advertises green heartbeat.\n\n## Suggested Commitments\n\n- Bind one authoritative blocker: Main needs one explicit evidence chain for the active blocker before any new rollout, MCP motion, or escalation.\n- Reconcile executive and body status surfaces: `HEARTBEAT_OK` and repeated `BLOCKED` handoffs cannot both remain the effective truth.\n\n## Suggested Next Action\n\nHave main, from a controller-allowed read-only surface, comp\n\nSource: brain/nodes/me-anna/dreams/2026-03-08T17-55-02Z-blocked-authority-split-in-the-urgency-loop.md#L26-L37",
+          "source": "memory",
+          "citation": "brain/nodes/me-anna/dreams/2026-03-08T17-55-02Z-blocked-authority-split-in-the-urgency-loop.md#L26-L37"
+        }
+      ],
+      "provider": "local",
+      "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+      "citations": "auto"
+    },
+    "isError": false,
+    "timestamp": 1773081014226
+  }
+}

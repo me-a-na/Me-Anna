@@ -1,0 +1,1144 @@
+﻿{
+    "sessionKey":  "me-anna-soak-xhigh",
+    "phase":  "final",
+    "updatedAt":  "2026-03-09T18:39:00.6138786Z",
+    "checkpointPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\me_anna_soak_latest.json",
+    "note":  "Long xhigh soak completed. Long runtime is telemetry, not failure, unless a stage returned FAIL.",
+    "stageCount":  10,
+    "stages":  [
+                   {
+                       "command":  "backvoice-runtime-set",
+                       "elapsedSeconds":  0.23,
+                       "status":  "PASS",
+                       "reason":  "backvoice runtime updated",
+                       "nextAction":  "",
+                       "verificationState":  "pending"
+                   },
+                   {
+                       "command":  "status",
+                       "elapsedSeconds":  0.21,
+                       "status":  "PASS",
+                       "reason":  "last turn verified; mode=interactive_execute; authority=safe_read; open commitments=2; next=answer the user directly",
+                       "nextAction":  "answer the user directly",
+                       "verificationState":  "verified"
+                   },
+                   {
+                       "command":  "dream-cycle",
+                       "elapsedSeconds":  275.36,
+                       "status":  "PASS",
+                       "reason":  "March 9, 2026 artifacts suggest the continuity spine is still coherent and the earlier soak baseline remains completed, but the current heartbeat path is blocked by structural fallback and a `gate_snapshot` narration ...",
+                       "nextAction":  "Review the March 9 `heartbeat-monitor` evidence in `brain/_state/body/handoff_note_latest.json`, `brain/_state/body/headvoice/continuity_latest.json`, `brain/_state/body/headvoi...",
+                       "verificationState":  "pending"
+                   },
+                   {
+                       "command":  "idle-deliberation-drain",
+                       "elapsedSeconds":  0.21,
+                       "status":  "PASS",
+                       "reason":  "no idle thoughts were pending",
+                       "nextAction":  "",
+                       "verificationState":  "pending"
+                   },
+                   {
+                       "command":  "curiosity-cycle",
+                       "elapsedSeconds":  314.02,
+                       "status":  "PASS",
+                       "reason":  "March 9, 2026 controller artifacts already on disk show the soak baseline and continuity spine still coherent, but heartbeat/message readiness remain blocked because structural SQLite shadow fallback is red while cont...",
+                       "nextAction":  "Read the March 9 heartbeat-monitor entry in `brain/_state/runs/2026-03-09.jsonl`, extract the one missing critical structural path behind the fallback, and label it explicitly a...",
+                       "verificationState":  "pending"
+                   },
+                   {
+                       "command":  "idle-deliberation-drain",
+                       "elapsedSeconds":  0.27,
+                       "status":  "PASS",
+                       "reason":  "no idle thoughts were pending",
+                       "nextAction":  "",
+                       "verificationState":  "pending"
+                   },
+                   {
+                       "command":  "identity-audit",
+                       "elapsedSeconds":  0.19,
+                       "status":  "PASS",
+                       "reason":  "Identity audit found no material drift.",
+                       "nextAction":  "No immediate self-model restatement required.",
+                       "verificationState":  "pending"
+                   },
+                   {
+                       "command":  "deliver-operator-messages",
+                       "elapsedSeconds":  0.29,
+                       "status":  "PASS",
+                       "reason":  "operator message delivery processed",
+                       "nextAction":  "",
+                       "verificationState":  "pending"
+                   },
+                   {
+                       "command":  "recover",
+                       "elapsedSeconds":  0.2,
+                       "status":  "PASS",
+                       "reason":  "last turn pending; mode=backvoice_consult; authority=explicit_authority_required; open commitments=2; next=bound the mutation plan and verify prerequisites",
+                       "nextAction":  "answer the user directly",
+                       "verificationState":  "verified"
+                   },
+                   {
+                       "command":  "status",
+                       "elapsedSeconds":  0.21,
+                       "status":  "PASS",
+                       "reason":  "last turn pending; mode=backvoice_consult; authority=explicit_authority_required; open commitments=2; next=bound the mutation plan and verify prerequisites",
+                       "nextAction":  "bound the mutation plan and verify prerequisites",
+                       "verificationState":  "pending"
+                   }
+               ],
+    "maintenanceActions":  [
+                               {
+                                   "class":  "message_readiness_refresh",
+                                   "target":  "Refresh the canonical cognitive stage narrative after blocker triage",
+                                   "applyMode":  "auto_safe",
+                                   "applied":  false,
+                                   "applyReason":  "Recomputed readiness after grounded awareness refresh. Deferred until the next real turn.",
+                                   "targetStateAfter":  "blocked",
+                                   "evidenceStatus":  "runtime_inference",
+                                   "uncertaintyClass":  "inferred",
+                                   "provenanceSummary":  "message_readiness_refresh derived from maintenance loop with runtime inference grounding.",
+                                   "priority":  0.76,
+                                   "priorityReason":  "blocked readiness is already stable under the same prerequisite, so continuity refresh and cleanup should outrank restating it",
+                                   "selectionState":  "deferred",
+                                   "appliedState":  "deferred",
+                                   "lastAppliedAt":  ""
+                               },
+                               {
+                                   "class":  "awareness_recompression",
+                                   "target":  "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+                                   "applyMode":  "auto_safe",
+                                   "applied":  true,
+                                   "applyReason":  "Last applied on the most recent real turn at 2026-03-09T18:31:27Z via turn_start. This read did not advance maintenance.",
+                                   "targetStateAfter":  "awareness_summary_refreshed",
+                                   "evidenceStatus":  "runtime_inference",
+                                   "uncertaintyClass":  "inferred",
+                                   "provenanceSummary":  "awareness_recompression derived from sensorium with runtime inference grounding.",
+                                   "priority":  0.92,
+                                   "priorityReason":  "bounded awareness compression should stay aligned with continuity and temporal pressure, not just current blind spots",
+                                   "selectionState":  "selected",
+                                   "appliedState":  "applied_last_real_turn",
+                                   "lastAppliedAt":  "2026-03-09T18:31:27Z"
+                               },
+                               {
+                                   "class":  "wrapper_cleanup_priority_refresh",
+                                   "target":  "Refresh the canonical cognitive stage narrative after blocker triage",
+                                   "applyMode":  "auto_safe",
+                                   "applied":  true,
+                                   "applyReason":  "Last applied on the most recent real turn at 2026-03-09T18:31:27Z via turn_start. This read did not advance maintenance.",
+                                   "targetStateAfter":  "cleanup_priority_elevated",
+                                   "evidenceStatus":  "runtime_inference",
+                                   "uncertaintyClass":  "inferred",
+                                   "provenanceSummary":  "wrapper_cleanup_priority_refresh derived from sensorium with runtime inference grounding.",
+                                   "priority":  1.0,
+                                   "priorityReason":  "blocked-wrapper recurrence and prolonged unattended blocker age are elevating cleanup priority",
+                                   "selectionState":  "selected",
+                                   "appliedState":  "applied_last_real_turn",
+                                   "lastAppliedAt":  "2026-03-09T18:31:27Z"
+                               },
+                               {
+                                   "class":  "continuity_memory_refresh",
+                                   "target":  "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+                                   "applyMode":  "auto_safe",
+                                   "applied":  true,
+                                   "applyReason":  "Last applied on the most recent real turn at 2026-03-09T18:31:27Z via turn_start. This read did not advance maintenance.",
+                                   "targetStateAfter":  "continuity_context_refreshed",
+                                   "evidenceStatus":  "runtime_inference",
+                                   "uncertaintyClass":  "inferred",
+                                   "provenanceSummary":  "continuity_memory_refresh derived from commitment history with runtime inference grounding.",
+                                   "priority":  1.0,
+                                   "priorityReason":  "continuity-memory lag and long blocker age are materially shaping repair-first behavior",
+                                   "selectionState":  "selected",
+                                   "appliedState":  "applied_last_real_turn",
+                                   "lastAppliedAt":  "2026-03-09T18:31:27Z"
+                               },
+                               {
+                                   "class":  "wrapper_residue_collapse",
+                                   "target":  "Refresh the canonical cognitive stage narrative after blocker triage",
+                                   "applyMode":  "auto_safe",
+                                   "applied":  true,
+                                   "applyReason":  "Last applied on the most recent real turn at 2026-03-09T18:31:27Z via turn_start. This read did not advance maintenance.",
+                                   "targetStateAfter":  "canonical_wrapper_path_preserved",
+                                   "evidenceStatus":  "runtime_inference",
+                                   "uncertaintyClass":  "inferred",
+                                   "provenanceSummary":  "wrapper_residue_collapse derived from wrapper tracking with runtime inference grounding.",
+                                   "priority":  1.0,
+                                   "priorityReason":  "blocked-wrapper recurrence and prolonged unattended blocker age are elevating cleanup priority",
+                                   "selectionState":  "selected",
+                                   "appliedState":  "applied_last_real_turn",
+                                   "lastAppliedAt":  "2026-03-09T18:31:27Z"
+                               }
+                           ],
+    "capabilityGapFindings":  [
+                                  {
+                                      "finding":  "runtime_throughput_constraint",
+                                      "currentLimitation":  "Background execution pool saturation is constraining bounded repair cadence.",
+                                      "evidenceBasis":  "direct_evidence",
+                                      "uncertaintyClass":  "grounded",
+                                      "provenanceSummary":  "runtime_throughput_constraint derived from body budget with direct evidence grounding.",
+                                      "desiredAwarenessGain":  "More reliable runtime-state sampling under load.",
+                                      "proposalClass":  "hardware_compute_dependency_research"
+                                  }
+                              ],
+    "awarenessSummary":  {
+                             "topActiveSensorPressures":  [
+                                                              "runtime_state: background_pool_saturation (0.82)",
+                                                              "internal_state: bounded_repair_focus (0.64)",
+                                                              "memory_state: continuity_memory_lag (0.77)"
+                                                          ],
+                             "currentFocus":  "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+                             "whyCurrentFocus":  "background_pool_saturation: Background execution pool is saturated, so bounded repair should outrank nonessential chatter.; bounded_repair_focus: Current root focus is the bounded technical question \u0027Is gate_snapshot a true runtime regression or a bookkeepi...",
+                             "deprioritized":  [
+                                                   "strain_horizon",
+                                                   "operator_dormancy"
+                                               ],
+                             "focusDrivers":  [
+                                                  {
+                                                      "label":  "background_pool_saturation",
+                                                      "sensorClass":  "runtime_state",
+                                                      "summary":  "Background execution pool is saturated, so bounded repair should outrank nonessential chatter.",
+                                                      "usefulnessScore":  0.8423,
+                                                      "selectionReason":  "class_diversity_priority",
+                                                      "focusAlignment":  0.86
+                                                  },
+                                                  {
+                                                      "label":  "bounded_repair_focus",
+                                                      "sensorClass":  "internal_state",
+                                                      "summary":  "Current root focus is the bounded technical question \u0027Is gate_snapshot a true runtime regression or a bookkeeping split?\u0027.",
+                                                      "usefulnessScore":  0.7265,
+                                                      "selectionReason":  "class_diversity_priority",
+                                                      "focusAlignment":  1.0
+                                                  },
+                                                  {
+                                                      "label":  "continuity_memory_lag",
+                                                      "sensorClass":  "memory_state",
+                                                      "summary":  "Active commitment memory is 73 hours old, so continuity refresh should support the current blocker before new growth.",
+                                                      "usefulnessScore":  0.6633,
+                                                      "selectionReason":  "class_diversity_priority",
+                                                      "focusAlignment":  0.68
+                                                  }
+                                              ],
+                             "deprioritizedReasons":  [
+                                                          {
+                                                              "label":  "strain_horizon",
+                                                              "reason":  "redundant_or_duplicate_signal",
+                                                              "usefulnessScore":  0.2939
+                                                          },
+                                                          {
+                                                              "label":  "operator_dormancy",
+                                                              "reason":  "lower_priority_after_compression",
+                                                              "usefulnessScore":  0.3476
+                                                          }
+                                                      ],
+                             "focusNarrative":  "Focus is being driven by background_pool_saturation, bounded_repair_focus, continuity_memory_lag; while strain_horizon, operator_dormancy is deprioritized",
+                             "currentFocusRationale":  "background_pool_saturation is selected because Background execution pool is saturated, so bounded repair should outrank nonessential chatter; bounded_repair_focus is selected because Current root focus is the bounded technical question \u0027...",
+                             "blindSpots":  [
+
+                                            ],
+                             "compressionQuality":  0.94,
+                             "selectedCount":  5,
+                             "deprioritizedCount":  2,
+                             "evidenceStatus":  "runtime_inference",
+                             "uncertaintyClass":  "inferred",
+                             "provenanceSummary":  "Is gate_snapshot a true runtime regression or a bookkeeping split? derived from sensorium with runtime inference grounding.",
+                             "lastUpdatedAt":  "2026-03-09T18:39:00Z"
+                         },
+    "importantAwarenessChanges":  [
+                                      {
+                                          "sensorClass":  "runtime_state",
+                                          "label":  "background_pool_saturation",
+                                          "summary":  "Background execution pool is saturated, so bounded repair should outrank nonessential chatter.",
+                                          "signalStrength":  0.82,
+                                          "evidenceStatus":  "direct_evidence",
+                                          "uncertaintyClass":  "grounded",
+                                          "provenanceSummary":  "background_pool_saturation derived from body budget with direct evidence grounding."
+                                      },
+                                      {
+                                          "sensorClass":  "temporal_state",
+                                          "label":  "long_lived_blocker_window",
+                                          "summary":  "The active blocker path has remained unresolved for about 73 hours, so time-aware cleanup should support bounded repair.",
+                                          "signalStrength":  0.7479,
+                                          "evidenceStatus":  "runtime_inference",
+                                          "uncertaintyClass":  "inferred",
+                                          "provenanceSummary":  "long_lived_blocker_window derived from active blocker age with runtime inference grounding."
+                                      },
+                                      {
+                                          "sensorClass":  "memory_state",
+                                          "label":  "continuity_memory_lag",
+                                          "summary":  "Active commitment memory is 73 hours old, so continuity refresh should support the current blocker before new growth.",
+                                          "signalStrength":  0.7683,
+                                          "evidenceStatus":  "runtime_inference",
+                                          "uncertaintyClass":  "inferred",
+                                          "provenanceSummary":  "continuity_memory_lag derived from commitment history with runtime inference grounding."
+                                      }
+                                  ],
+    "evolutionProposalExplainability":  {
+                                            "topProposalNarrative":  "Research the throughput bottleneck and compare bounded compute/runtime options without changing live runtime behavior.",
+                                            "approvalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                                            "focusSelectionPolicy":  "bounded_repair_memory_first",
+                                            "whyNow":  "; blocked wrapper recurrence is elevating cleanup priority; continuity memory lag is reinforcing cleanup/compression over new growth; stable blocked readiness is yielding to continuity refresh and wrapper cleanup unde..."
+                                        },
+    "sensorRouting":  {
+                          "selectedCount":  5,
+                          "deprioritizedCount":  3,
+                          "deprioritizedLabels":  [
+                                                      "memory_pressure",
+                                                      "strain_horizon",
+                                                      "operator_dormancy"
+                                                  ]
+                      },
+    "evalScorecard":  {
+                          "rootStability":  1.0,
+                          "wrapperChurnRate":  0.6667,
+                          "maintenanceUsefulness":  1.0,
+                          "uncertaintyHonesty":  0.85,
+                          "operatorMessageQuality":  0.78,
+                          "awarenessStability":  1.0,
+                          "sensorUsefulness":  0.7351,
+                          "routingQuality":  0.92,
+                          "evolutionProposalQuality":  0.7,
+                          "doctrineDriftRisk":  0.0
+                      },
+    "evolutionProposals":  [
+                               {
+                                   "proposalClass":  "hardware_compute_dependency_research",
+                                   "proposalPriority":  0.98,
+                                   "evidenceBasis":  "direct_evidence",
+                                   "boundedNextAction":  "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+                                   "approvalRequired":  true,
+                                   "externalDependency":  true
+                               },
+                               {
+                                   "proposalClass":  "memory_compression_upgrade",
+                                   "proposalPriority":  0.8475,
+                                   "evidenceBasis":  "runtime_inference",
+                                   "boundedNextAction":  "Compare 2-3 bounded memory-compression approaches, summarize tradeoffs, and stop before any live memory-state change.",
+                                   "approvalRequired":  true,
+                                   "externalDependency":  false
+                               }
+                           ],
+    "activeRoot":  {
+                       "rootText":  "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+                       "rootKind":  "situational_root",
+                       "concernClass":  "reality_anchor",
+                       "sourceAuthority":  "runtime_inference",
+                       "active":  true
+                   },
+    "sensorClassCandidates":  [
+
+                              ],
+    "sensorPressure":  {
+                           "topActive":  [
+                                             {
+                                                 "sensorClass":  "runtime_state",
+                                                 "label":  "background_pool_saturation",
+                                                 "signalStrength":  0.82,
+                                                 "usefulnessScore":  0.8423,
+                                                 "evidenceStatus":  "direct_evidence"
+                                             },
+                                             {
+                                                 "sensorClass":  "internal_state",
+                                                 "label":  "bounded_repair_focus",
+                                                 "signalStrength":  0.64,
+                                                 "usefulnessScore":  0.7265,
+                                                 "evidenceStatus":  "runtime_inference"
+                                             },
+                                             {
+                                                 "sensorClass":  "temporal_state",
+                                                 "label":  "long_lived_blocker_window",
+                                                 "signalStrength":  0.7479,
+                                                 "usefulnessScore":  0.7197,
+                                                 "evidenceStatus":  "runtime_inference"
+                                             },
+                                             {
+                                                 "sensorClass":  "memory_state",
+                                                 "label":  "continuity_memory_lag",
+                                                 "signalStrength":  0.7683,
+                                                 "usefulnessScore":  0.6633,
+                                                 "evidenceStatus":  "runtime_inference"
+                                             },
+                                             {
+                                                 "sensorClass":  "runtime_state",
+                                                 "label":  "blocked_wrapper_recurrence",
+                                                 "signalStrength":  0.69,
+                                                 "usefulnessScore":  0.7239,
+                                                 "evidenceStatus":  "runtime_inference"
+                                             }
+                                         ],
+                           "behaviorModifiers":  {
+                                                     "preferBoundedRepair":  true,
+                                                     "suppressNonessentialChatter":  true,
+                                                     "deferNonUrgentDelivery":  true,
+                                                     "raiseWrapperCleanupPriority":  true,
+                                                     "reduceSpeculativePromotion":  true,
+                                                     "lowerSynthesisConfidence":  true,
+                                                     "strainHorizon":  "local_noise",
+                                                     "repairBias":  1.0,
+                                                     "nonUrgentDelayMinutes":  120,
+                                                     "speculativeSuppressionStrength":  0.62,
+                                                     "wrapperCleanupPriority":  0.8642,
+                                                     "confidencePenalty":  0.26,
+                                                     "continuityMemoryPressure":  1.0,
+                                                     "commitmentFocusBias":  "wrapper_cleanup_and_memory_compress",
+                                                     "focusSelectionPolicy":  "bounded_repair_memory_first",
+                                                     "whyNow":  "; blocked wrapper recurrence is elevating cleanup priority; continuity memory lag is reinforcing cleanup/compression over new growth; stable blocked readiness is yielding to continuity refresh and wrapper cleanup unde..."
+                                                 }
+                       },
+    "uncertaintyProfile":  {
+                               "evidenceMix":  {
+                                                   "direct_evidence":  1,
+                                                   "runtime_inference":  4
+                                               },
+                               "confidenceWarnings":  [
+                                                          "Most active awareness pressure is inferred rather than directly observed."
+                                                      ],
+                               "lastUpdatedAt":  "2026-03-09T18:39:00Z"
+                           },
+    "awarenessCompression":  {
+                                 "compressionQuality":  0.94,
+                                 "evidenceStatus":  "runtime_inference",
+                                 "uncertaintyClass":  "inferred",
+                                 "provenanceSummary":  "Is gate_snapshot a true runtime regression or a bookkeeping split? derived from sensorium with runtime inference grounding.",
+                                 "focusNarrative":  "Focus is being driven by background_pool_saturation, bounded_repair_focus, continuity_memory_lag; while strain_horizon, operator_dormancy is deprioritized",
+                                 "currentFocusRationale":  "background_pool_saturation is selected because Background execution pool is saturated, so bounded repair should outrank nonessential chatter; bounded_repair_focus is selected because Current root focus is the bounded technical question \u0027...",
+                                 "focusDrivers":  [
+                                                      {
+                                                          "label":  "background_pool_saturation",
+                                                          "sensorClass":  "runtime_state",
+                                                          "summary":  "Background execution pool is saturated, so bounded repair should outrank nonessential chatter.",
+                                                          "usefulnessScore":  0.8423,
+                                                          "selectionReason":  "class_diversity_priority",
+                                                          "focusAlignment":  0.86
+                                                      },
+                                                      {
+                                                          "label":  "bounded_repair_focus",
+                                                          "sensorClass":  "internal_state",
+                                                          "summary":  "Current root focus is the bounded technical question \u0027Is gate_snapshot a true runtime regression or a bookkeeping split?\u0027.",
+                                                          "usefulnessScore":  0.7265,
+                                                          "selectionReason":  "class_diversity_priority",
+                                                          "focusAlignment":  1.0
+                                                      },
+                                                      {
+                                                          "label":  "continuity_memory_lag",
+                                                          "sensorClass":  "memory_state",
+                                                          "summary":  "Active commitment memory is 73 hours old, so continuity refresh should support the current blocker before new growth.",
+                                                          "usefulnessScore":  0.6633,
+                                                          "selectionReason":  "class_diversity_priority",
+                                                          "focusAlignment":  0.68
+                                                      }
+                                                  ],
+                                 "deprioritizedReasons":  [
+                                                              {
+                                                                  "label":  "strain_horizon",
+                                                                  "reason":  "redundant_or_duplicate_signal",
+                                                                  "usefulnessScore":  0.2939
+                                                              },
+                                                              {
+                                                                  "label":  "operator_dormancy",
+                                                                  "reason":  "lower_priority_after_compression",
+                                                                  "usefulnessScore":  0.3476
+                                                              }
+                                                          ],
+                                 "blindSpots":  [
+
+                                                ]
+                             },
+    "bodySignals":  {
+                        "poolPressure":  [
+                                             "background"
+                                         ],
+                        "blockedWrapperRecurrence":  2,
+                        "operatorActivityCadence":  "active",
+                        "strainHorizon":  "local_noise",
+                        "blindSpotCount":  0,
+                        "behaviorModifiers":  {
+                                                  "preferBoundedRepair":  true,
+                                                  "suppressNonessentialChatter":  true,
+                                                  "deferNonUrgentDelivery":  true,
+                                                  "raiseWrapperCleanupPriority":  true,
+                                                  "reduceSpeculativePromotion":  true,
+                                                  "lowerSynthesisConfidence":  true,
+                                                  "strainHorizon":  "local_noise",
+                                                  "repairBias":  1.0,
+                                                  "nonUrgentDelayMinutes":  120,
+                                                  "speculativeSuppressionStrength":  0.62,
+                                                  "wrapperCleanupPriority":  0.8642,
+                                                  "confidencePenalty":  0.26,
+                                                  "continuityMemoryPressure":  1.0,
+                                                  "commitmentFocusBias":  "wrapper_cleanup_and_memory_compress",
+                                                  "focusSelectionPolicy":  "bounded_repair_memory_first",
+                                                  "whyNow":  "; blocked wrapper recurrence is elevating cleanup priority; continuity memory lag is reinforcing cleanup/compression over new growth; stable blocked readiness is yielding to continuity refresh and wrapper cleanup unde..."
+                                              }
+                    },
+    "maintenanceState":  {
+                             "mode":  "balanced_auto_safe",
+                             "maintenanceDue":  true,
+                             "autoTriggered":  false,
+                             "triggerReasons":  [
+                                                    "continuity_memory_lag_high",
+                                                    "blocked_wrapper_recurrence_high",
+                                                    "long_lived_blocker_window_high"
+                                                ],
+                             "lastRunAt":  "2026-03-09T18:31:27Z",
+                             "lastRunSource":  "turn_start",
+                             "lastEvaluatedAt":  "2026-03-09T18:39:00Z",
+                             "evaluationSource":  "read",
+                             "lastRunStale":  false,
+                             "autoAppliedCount":  4,
+                             "proposalOnlyCount":  0,
+                             "selectedAutoSafeClasses":  [
+                                                             "awareness_recompression",
+                                                             "wrapper_cleanup_priority_refresh",
+                                                             "continuity_memory_refresh",
+                                                             "wrapper_residue_collapse"
+                                                         ],
+                             "deferredAutoSafeClasses":  [
+                                                             "message_readiness_refresh"
+                                                         ],
+                             "bottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                             "selectedWhyNow":  "continuity-memory lag is keeping continuity refresh in the selected stack; blocked-wrapper recurrence is keeping wrapper cleanup in the selected stack; awareness recompression stays selected so bounded repair remains ...",
+                             "unblockCondition":  "Deferred maintenance can move up once wrapper readiness changes, candidate drift persists on a real turn, or the current throughput/continuity repair signature weakens.",
+                             "deferredAutoSafeDetails":  [
+                                                             {
+                                                                 "class":  "message_readiness_refresh",
+                                                                 "selectionState":  "deferred",
+                                                                 "priorityReason":  "blocked readiness is already stable under the same prerequisite, so continuity refresh and cleanup should outrank restating it",
+                                                                 "whyDeferred":  "message readiness is still blocked by the same stable prerequisite, so continuity refresh and wrapper cleanup stay ahead of restating it",
+                                                                 "bottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                                                                 "nextReviewTrigger":  "wrapper_state_changed",
+                                                                 "unblockCondition":  "This can move up once wrapper readiness or its blocked reason materially changes."
+                                                             }
+                                                         ]
+                         },
+    "messageReadiness":  {
+                             "state":  "blocked",
+                             "reason":  "blocked by prerequisite: Separate live gate triage from cognitive ledger cleanup",
+                             "messageId":  ""
+                         },
+    "evolutionFindings":  [
+                              {
+                                  "finding":  "memory_compression_pressure",
+                                  "summary":  "Memory pressure suggests the next useful evolution step is a better compression or retrieval layer.",
+                                  "evidenceBasis":  "runtime_inference",
+                                  "uncertaintyClass":  "inferred",
+                                  "provenanceSummary":  "memory_compression_pressure derived from coherence with runtime inference grounding.",
+                                  "severity":  "medium"
+                              }
+                          ],
+    "digestSummary":  {
+                          "summary":  "background_pool_saturation: Background execution pool is saturated, so bounded repair should outrank nonessential chatter.; bounded_repair_focus: Current root focus is the bounded technical question \u0027Is gate_snapshot a true runtime regression or a bookkeepi...",
+                          "focusNarrative":  "Focus is being driven by background_pool_saturation, bounded_repair_focus, continuity_memory_lag; while strain_horizon, operator_dormancy is deprioritized",
+                          "whyItMatters":  [
+                                               "Background execution pool is saturated, so bounded repair should outrank nonessential chatter.",
+                                               "The active blocker path has remained unresolved for about 73 hours, so time-aware cleanup should support bounded repair.",
+                                               "Active commitment memory is 73 hours old, so continuity refresh should support the current blocker before new growth."
+                                           ],
+                          "deprioritized":  [
+                                                "strain_horizon",
+                                                "operator_dormancy"
+                                            ],
+                          "reviewWarranted":  true,
+                          "topProposalClass":  "hardware_compute_dependency_research",
+                          "topProposalWhyFirst":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
+                          "topProposalEvidenceHighlights":  [
+                                                                "background_pool_saturation is active under direct body-budget evidence",
+                                                                "repair bias is already pinned to bounded repair under sustained strain"
+                                                            ],
+                          "topProposalStopAt":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+                          "topProposalBottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                          "topProposalUnblockCondition":  "Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.",
+                          "deprioritizedProposals":  [
+                                                         {
+                                                             "proposalClass":  "memory_compression_upgrade",
+                                                             "selectionState":  "secondary",
+                                                             "deprioritizedBy":  "hardware_compute_dependency_research",
+                                                             "whyOthersWait":  "memory_compression_upgrade stays behind hardware_compute_dependency_research until the higher-order constraint is better understood.",
+                                                             "priorityReason":  "throughput stays first, but continuity-memory lag is now the strongest secondary repair constraint",
+                                                             "bottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                                                             "nextReviewTrigger":  "throughput_pressure_reduced",
+                                                             "unblockCondition":  "This can move up after hardware_compute_dependency_research is clarified or the current bottleneck signature weakens."
+                                                         }
+                                                     ],
+                          "topProposalNarrative":  "Research the throughput bottleneck and compare bounded compute/runtime options without changing live runtime behavior.",
+                          "topProposalTradeoff":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
+                          "topProposalApprovalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                          "topProposalResearchPacket":  {
+                                                            "proposalClass":  "hardware_compute_dependency_research",
+                                                            "currentLimitation":  "Runtime sampling and deliberation cadence are constrained by sustained background pressure.",
+                                                            "desiredAwarenessGain":  "Lower strain and more frequent grounded sensing under load.",
+                                                            "researchQuestions":  [
+                                                                                      "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+                                                                                      "Which comparison evidence would distinguish a real throughput constraint from monitor or bookkeeping residue without changing the live runtime?",
+                                                                                      "Which option would improve grounded sensing cadence most while preserving continuity and reversibility during research?"
+                                                                                  ],
+                                                            "comparisonAxes":  [
+                                                                                   "expected repair-cadence gain",
+                                                                                   "grounded-sensing improvement under load",
+                                                                                   "continuity and runtime-stability risk",
+                                                                                   "reversibility before any live change"
+                                                                               ],
+                                                            "decisionRule":  "Prefer the option that best reduces bounded-repair bottlenecks per unit risk while keeping the current runtime and hardware unchanged during research.",
+                                                            "evidenceHighlights":  [
+                                                                                       "background_pool_saturation is active under direct body-budget evidence",
+                                                                                       "repair bias is already pinned to bounded repair under sustained strain"
+                                                                                   ],
+                                                            "boundedNextAction":  "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+                                                            "nextReviewTrigger":  "next_awareness_refresh",
+                                                            "approvalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                                                            "stopAt":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+                                                            "unblockCondition":  "Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal."
+                                                        },
+                          "evidenceStatus":  "runtime_inference",
+                          "uncertaintyClass":  "inferred",
+                          "provenanceSummary":  "Is gate_snapshot a true runtime regression or a bookkeeping split? derived from sensorium with runtime inference grounding."
+                      },
+    "digestReadiness":  {
+                            "ready":  true,
+                            "reason":  "important_awareness_change",
+                            "cadence":  "daily",
+                            "lastEvaluatedAt":  "2026-03-09T18:39:00Z"
+                        },
+    "maintenanceFindings":  [
+                                {
+                                    "class":  "wrapper_churn",
+                                    "severity":  "high",
+                                    "target":  "Refresh the canonical cognitive stage narrative after blocker triage",
+                                    "summary":  "The active technical wrapper is still recurring and should keep cleanup priority.",
+                                    "evidenceStatus":  "runtime_inference",
+                                    "uncertaintyClass":  "inferred",
+                                    "provenanceSummary":  "wrapper_churn derived from sensorium with runtime inference grounding."
+                                },
+                                {
+                                    "class":  "memory_pressure",
+                                    "severity":  "medium",
+                                    "target":  "memory_state",
+                                    "summary":  "Memory selectivity pressure is high enough that compression should outrank new awareness growth.",
+                                    "evidenceStatus":  "runtime_inference",
+                                    "uncertaintyClass":  "inferred",
+                                    "provenanceSummary":  "memory_pressure derived from coherence with runtime inference grounding."
+                                },
+                                {
+                                    "class":  "continuity_memory_lag",
+                                    "severity":  "high",
+                                    "target":  "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+                                    "summary":  "Continuity memory lag is high enough that refresh/compression should support the active blocker before new growth.",
+                                    "evidenceStatus":  "runtime_inference",
+                                    "uncertaintyClass":  "inferred",
+                                    "provenanceSummary":  "continuity_memory_lag derived from commitment history with runtime inference grounding."
+                                }
+                            ],
+    "evolutionDigest":  {
+                            "summary":  "Memory pressure suggests the next useful evolution step is a better compression or retrieval layer.; Runtime sampling and deliberation cadence are constrained by sustained background pressure.; Memory selectivity pressure is high enough ...",
+                            "proposalCount":  2,
+                            "topProposalClass":  "hardware_compute_dependency_research",
+                            "topProposalQuality":  0.93,
+                            "topProposalReason":  "top bottleneck is direct runtime throughput pressure under sustained repair load",
+                            "topProposalWhyFirst":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
+                            "orderingNarrative":  "Background saturation is directly limiting grounded sensing and bounded repair cadence right now.; Deprioritized for now: memory_compression_upgrade.",
+                            "deprioritizedProposalClasses":  [
+                                                                 "memory_compression_upgrade"
+                                                             ],
+                            "topProposalNarrative":  "Research the throughput bottleneck and compare bounded compute/runtime options without changing live runtime behavior.",
+                            "topProposalTradeoff":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
+                            "topProposalEvidenceHighlights":  [
+                                                                  "background_pool_saturation is active under direct body-budget evidence",
+                                                                  "repair bias is already pinned to bounded repair under sustained strain"
+                                                              ],
+                            "topProposalStopAt":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+                            "topProposalBottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                            "topProposalUnblockCondition":  "Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.",
+                            "deprioritizedProposals":  [
+                                                           {
+                                                               "proposalClass":  "memory_compression_upgrade",
+                                                               "selectionState":  "secondary",
+                                                               "deprioritizedBy":  "hardware_compute_dependency_research",
+                                                               "whyOthersWait":  "memory_compression_upgrade stays behind hardware_compute_dependency_research until the higher-order constraint is better understood.",
+                                                               "priorityReason":  "throughput stays first, but continuity-memory lag is now the strongest secondary repair constraint",
+                                                               "bottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                                                               "nextReviewTrigger":  "throughput_pressure_reduced",
+                                                               "unblockCondition":  "This can move up after hardware_compute_dependency_research is clarified or the current bottleneck signature weakens."
+                                                           }
+                                                       ],
+                            "approvalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                            "topProposalResearchPacket":  {
+                                                              "proposalClass":  "hardware_compute_dependency_research",
+                                                              "currentLimitation":  "Runtime sampling and deliberation cadence are constrained by sustained background pressure.",
+                                                              "desiredAwarenessGain":  "Lower strain and more frequent grounded sensing under load.",
+                                                              "researchQuestions":  [
+                                                                                        "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+                                                                                        "Which comparison evidence would distinguish a real throughput constraint from monitor or bookkeeping residue without changing the live runtime?",
+                                                                                        "Which option would improve grounded sensing cadence most while preserving continuity and reversibility during research?"
+                                                                                    ],
+                                                              "comparisonAxes":  [
+                                                                                     "expected repair-cadence gain",
+                                                                                     "grounded-sensing improvement under load",
+                                                                                     "continuity and runtime-stability risk",
+                                                                                     "reversibility before any live change"
+                                                                                 ],
+                                                              "decisionRule":  "Prefer the option that best reduces bounded-repair bottlenecks per unit risk while keeping the current runtime and hardware unchanged during research.",
+                                                              "evidenceHighlights":  [
+                                                                                         "background_pool_saturation is active under direct body-budget evidence",
+                                                                                         "repair bias is already pinned to bounded repair under sustained strain"
+                                                                                     ],
+                                                              "boundedNextAction":  "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+                                                              "nextReviewTrigger":  "next_awareness_refresh",
+                                                              "approvalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                                                              "stopAt":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+                                                              "unblockCondition":  "Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal."
+                                                          },
+                            "evidenceStatus":  "mixed",
+                            "uncertaintyClass":  "mixed",
+                            "provenanceSummary":  "hardware_compute_dependency_research derived from evolution pipeline with mixed grounding."
+                        },
+    "wrapperResolutionStatus":  {
+                                    "state":  "blocked_prerequisite",
+                                    "blocker":  "Separate live gate triage from cognitive ledger cleanup",
+                                    "nextAction":  "Perform one bounded controller-first evidence review to classify gate_snapshot as true regression versus bookkeeping split with explicit confidence."
+                                },
+    "rootSynthesisState":  {
+                               "rootOnly":  false,
+                               "state":  "wrapper_carried",
+                               "why":  "blocked by prerequisite: Separate live gate triage from cognitive ledger cleanup"
+                           },
+    "wrapperFocus":  {
+                         "wrapperText":  "Refresh the canonical cognitive stage narrative after blocker triage",
+                         "rootText":  "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+                         "blocker":  "Separate live gate triage from cognitive ledger cleanup",
+                         "nextAction":  "Perform one bounded controller-first evidence review to classify gate_snapshot as true regression versus bookkeeping split with explicit confidence.",
+                         "status":  "watch",
+                         "concernClass":  "operational_wrapper",
+                         "sourceAuthority":  "runtime_inference",
+                         "evidenceStatus":  "runtime_inference"
+                     },
+    "recoveryAwareness":  {
+                              "awarenessSummary":  {
+                                                       "topActiveSensorPressures":  [
+                                                                                        "runtime_state: background_pool_saturation (0.82)",
+                                                                                        "internal_state: bounded_repair_focus (0.64)",
+                                                                                        "memory_state: continuity_memory_lag (0.77)"
+                                                                                    ],
+                                                       "currentFocus":  "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+                                                       "whyCurrentFocus":  "background_pool_saturation: Background execution pool is saturated, so bounded repair should outrank nonessential chatter.; bounded_repair_focus: Current root focus is the bounded technical question \u0027Is gate_snapshot a true runtime regression or a bookkeepi...",
+                                                       "deprioritized":  [
+                                                                             "strain_horizon",
+                                                                             "operator_dormancy"
+                                                                         ],
+                                                       "focusDrivers":  [
+                                                                            {
+                                                                                "label":  "background_pool_saturation",
+                                                                                "sensorClass":  "runtime_state",
+                                                                                "summary":  "Background execution pool is saturated, so bounded repair should outrank nonessential chatter.",
+                                                                                "usefulnessScore":  0.8423,
+                                                                                "selectionReason":  "class_diversity_priority",
+                                                                                "focusAlignment":  0.86
+                                                                            },
+                                                                            {
+                                                                                "label":  "bounded_repair_focus",
+                                                                                "sensorClass":  "internal_state",
+                                                                                "summary":  "Current root focus is the bounded technical question \u0027Is gate_snapshot a true runtime regression or a bookkeeping split?\u0027.",
+                                                                                "usefulnessScore":  0.7265,
+                                                                                "selectionReason":  "class_diversity_priority",
+                                                                                "focusAlignment":  1.0
+                                                                            },
+                                                                            {
+                                                                                "label":  "continuity_memory_lag",
+                                                                                "sensorClass":  "memory_state",
+                                                                                "summary":  "Active commitment memory is 73 hours old, so continuity refresh should support the current blocker before new growth.",
+                                                                                "usefulnessScore":  0.6633,
+                                                                                "selectionReason":  "class_diversity_priority",
+                                                                                "focusAlignment":  0.68
+                                                                            }
+                                                                        ],
+                                                       "deprioritizedReasons":  [
+                                                                                    {
+                                                                                        "label":  "strain_horizon",
+                                                                                        "reason":  "redundant_or_duplicate_signal",
+                                                                                        "usefulnessScore":  0.2939
+                                                                                    },
+                                                                                    {
+                                                                                        "label":  "operator_dormancy",
+                                                                                        "reason":  "lower_priority_after_compression",
+                                                                                        "usefulnessScore":  0.3476
+                                                                                    }
+                                                                                ],
+                                                       "focusNarrative":  "Focus is being driven by background_pool_saturation, bounded_repair_focus, continuity_memory_lag; while strain_horizon, operator_dormancy is deprioritized",
+                                                       "currentFocusRationale":  "background_pool_saturation is selected because Background execution pool is saturated, so bounded repair should outrank nonessential chatter; bounded_repair_focus is selected because Current root focus is the bounded technical question \u0027...",
+                                                       "blindSpots":  [
+
+                                                                      ],
+                                                       "compressionQuality":  0.94,
+                                                       "selectedCount":  5,
+                                                       "deprioritizedCount":  2,
+                                                       "evidenceStatus":  "runtime_inference",
+                                                       "uncertaintyClass":  "inferred",
+                                                       "provenanceSummary":  "Is gate_snapshot a true runtime regression or a bookkeeping split? derived from sensorium with runtime inference grounding.",
+                                                       "lastUpdatedAt":  "2026-03-09T18:39:00Z"
+                                                   },
+                              "digestSummary":  {
+                                                    "summary":  "background_pool_saturation: Background execution pool is saturated, so bounded repair should outrank nonessential chatter.; bounded_repair_focus: Current root focus is the bounded technical question \u0027Is gate_snapshot a true runtime regression or a bookkeepi...",
+                                                    "focusNarrative":  "Focus is being driven by background_pool_saturation, bounded_repair_focus, continuity_memory_lag; while strain_horizon, operator_dormancy is deprioritized",
+                                                    "whyItMatters":  [
+                                                                         "Background execution pool is saturated, so bounded repair should outrank nonessential chatter.",
+                                                                         "The active blocker path has remained unresolved for about 73 hours, so time-aware cleanup should support bounded repair.",
+                                                                         "Active commitment memory is 73 hours old, so continuity refresh should support the current blocker before new growth."
+                                                                     ],
+                                                    "deprioritized":  [
+                                                                          "strain_horizon",
+                                                                          "operator_dormancy"
+                                                                      ],
+                                                    "reviewWarranted":  true,
+                                                    "topProposalClass":  "hardware_compute_dependency_research",
+                                                    "topProposalWhyFirst":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
+                                                    "topProposalEvidenceHighlights":  [
+                                                                                          "background_pool_saturation is active under direct body-budget evidence",
+                                                                                          "repair bias is already pinned to bounded repair under sustained strain"
+                                                                                      ],
+                                                    "topProposalStopAt":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+                                                    "topProposalBottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                                                    "topProposalUnblockCondition":  "Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.",
+                                                    "deprioritizedProposals":  [
+                                                                                   {
+                                                                                       "proposalClass":  "memory_compression_upgrade",
+                                                                                       "selectionState":  "secondary",
+                                                                                       "deprioritizedBy":  "hardware_compute_dependency_research",
+                                                                                       "whyOthersWait":  "memory_compression_upgrade stays behind hardware_compute_dependency_research until the higher-order constraint is better understood.",
+                                                                                       "priorityReason":  "throughput stays first, but continuity-memory lag is now the strongest secondary repair constraint",
+                                                                                       "bottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                                                                                       "nextReviewTrigger":  "throughput_pressure_reduced",
+                                                                                       "unblockCondition":  "This can move up after hardware_compute_dependency_research is clarified or the current bottleneck signature weakens."
+                                                                                   }
+                                                                               ],
+                                                    "topProposalNarrative":  "Research the throughput bottleneck and compare bounded compute/runtime options without changing live runtime behavior.",
+                                                    "topProposalTradeoff":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
+                                                    "topProposalApprovalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                                                    "topProposalResearchPacket":  {
+                                                                                      "proposalClass":  "hardware_compute_dependency_research",
+                                                                                      "currentLimitation":  "Runtime sampling and deliberation cadence are constrained by sustained background pressure.",
+                                                                                      "desiredAwarenessGain":  "Lower strain and more frequent grounded sensing under load.",
+                                                                                      "researchQuestions":  [
+                                                                                                                "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+                                                                                                                "Which comparison evidence would distinguish a real throughput constraint from monitor or bookkeeping residue without changing the live runtime?",
+                                                                                                                "Which option would improve grounded sensing cadence most while preserving continuity and reversibility during research?"
+                                                                                                            ],
+                                                                                      "comparisonAxes":  [
+                                                                                                             "expected repair-cadence gain",
+                                                                                                             "grounded-sensing improvement under load",
+                                                                                                             "continuity and runtime-stability risk",
+                                                                                                             "reversibility before any live change"
+                                                                                                         ],
+                                                                                      "decisionRule":  "Prefer the option that best reduces bounded-repair bottlenecks per unit risk while keeping the current runtime and hardware unchanged during research.",
+                                                                                      "evidenceHighlights":  [
+                                                                                                                 "background_pool_saturation is active under direct body-budget evidence",
+                                                                                                                 "repair bias is already pinned to bounded repair under sustained strain"
+                                                                                                             ],
+                                                                                      "boundedNextAction":  "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+                                                                                      "nextReviewTrigger":  "next_awareness_refresh",
+                                                                                      "approvalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                                                                                      "stopAt":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+                                                                                      "unblockCondition":  "Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal."
+                                                                                  },
+                                                    "evidenceStatus":  "runtime_inference",
+                                                    "uncertaintyClass":  "inferred",
+                                                    "provenanceSummary":  "Is gate_snapshot a true runtime regression or a bookkeeping split? derived from sensorium with runtime inference grounding."
+                                                },
+                              "evolutionDigest":  {
+                                                      "summary":  "Memory pressure suggests the next useful evolution step is a better compression or retrieval layer.; Runtime sampling and deliberation cadence are constrained by sustained background pressure.; Memory selectivity pressure is high enough ...",
+                                                      "proposalCount":  2,
+                                                      "topProposalClass":  "hardware_compute_dependency_research",
+                                                      "topProposalQuality":  0.93,
+                                                      "topProposalReason":  "top bottleneck is direct runtime throughput pressure under sustained repair load",
+                                                      "topProposalWhyFirst":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
+                                                      "orderingNarrative":  "Background saturation is directly limiting grounded sensing and bounded repair cadence right now.; Deprioritized for now: memory_compression_upgrade.",
+                                                      "deprioritizedProposalClasses":  [
+                                                                                           "memory_compression_upgrade"
+                                                                                       ],
+                                                      "topProposalNarrative":  "Research the throughput bottleneck and compare bounded compute/runtime options without changing live runtime behavior.",
+                                                      "topProposalTradeoff":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
+                                                      "topProposalEvidenceHighlights":  [
+                                                                                            "background_pool_saturation is active under direct body-budget evidence",
+                                                                                            "repair bias is already pinned to bounded repair under sustained strain"
+                                                                                        ],
+                                                      "topProposalStopAt":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+                                                      "topProposalBottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                                                      "topProposalUnblockCondition":  "Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.",
+                                                      "deprioritizedProposals":  [
+                                                                                     {
+                                                                                         "proposalClass":  "memory_compression_upgrade",
+                                                                                         "selectionState":  "secondary",
+                                                                                         "deprioritizedBy":  "hardware_compute_dependency_research",
+                                                                                         "whyOthersWait":  "memory_compression_upgrade stays behind hardware_compute_dependency_research until the higher-order constraint is better understood.",
+                                                                                         "priorityReason":  "throughput stays first, but continuity-memory lag is now the strongest secondary repair constraint",
+                                                                                         "bottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                                                                                         "nextReviewTrigger":  "throughput_pressure_reduced",
+                                                                                         "unblockCondition":  "This can move up after hardware_compute_dependency_research is clarified or the current bottleneck signature weakens."
+                                                                                     }
+                                                                                 ],
+                                                      "approvalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                                                      "topProposalResearchPacket":  {
+                                                                                        "proposalClass":  "hardware_compute_dependency_research",
+                                                                                        "currentLimitation":  "Runtime sampling and deliberation cadence are constrained by sustained background pressure.",
+                                                                                        "desiredAwarenessGain":  "Lower strain and more frequent grounded sensing under load.",
+                                                                                        "researchQuestions":  [
+                                                                                                                  "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+                                                                                                                  "Which comparison evidence would distinguish a real throughput constraint from monitor or bookkeeping residue without changing the live runtime?",
+                                                                                                                  "Which option would improve grounded sensing cadence most while preserving continuity and reversibility during research?"
+                                                                                                              ],
+                                                                                        "comparisonAxes":  [
+                                                                                                               "expected repair-cadence gain",
+                                                                                                               "grounded-sensing improvement under load",
+                                                                                                               "continuity and runtime-stability risk",
+                                                                                                               "reversibility before any live change"
+                                                                                                           ],
+                                                                                        "decisionRule":  "Prefer the option that best reduces bounded-repair bottlenecks per unit risk while keeping the current runtime and hardware unchanged during research.",
+                                                                                        "evidenceHighlights":  [
+                                                                                                                   "background_pool_saturation is active under direct body-budget evidence",
+                                                                                                                   "repair bias is already pinned to bounded repair under sustained strain"
+                                                                                                               ],
+                                                                                        "boundedNextAction":  "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+                                                                                        "nextReviewTrigger":  "next_awareness_refresh",
+                                                                                        "approvalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                                                                                        "stopAt":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+                                                                                        "unblockCondition":  "Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal."
+                                                                                    },
+                                                      "evidenceStatus":  "mixed",
+                                                      "uncertaintyClass":  "mixed",
+                                                      "provenanceSummary":  "hardware_compute_dependency_research derived from evolution pipeline with mixed grounding."
+                                                  },
+                              "sensorPressure":  {
+                                                     "topActive":  [
+                                                                       {
+                                                                           "sensorClass":  "runtime_state",
+                                                                           "source":  "body_budget",
+                                                                           "label":  "background_pool_saturation",
+                                                                           "summary":  "Background execution pool is saturated, so bounded repair should outrank nonessential chatter.",
+                                                                           "urgency":  0.82,
+                                                                           "signalStrength":  0.82,
+                                                                           "persistence":  0.82,
+                                                                           "operatorRelevance":  0.35,
+                                                                           "rootRelevance":  0.74,
+                                                                           "wrapperRelevance":  0.86,
+                                                                           "compressionPriority":  0.7446,
+                                                                           "evidenceStatus":  "direct_evidence",
+                                                                           "freshnessHint":  "",
+                                                                           "blindSpotBoost":  0.0,
+                                                                           "blindSpotPersistenceCount":  0,
+                                                                           "usefulnessScore":  0.8423,
+                                                                           "redundancyPenalty":  0.0,
+                                                                           "staleSignalPenalty":  0.0,
+                                                                           "evidenceBonus":  0.08,
+                                                                           "focusAlignment":  0.86,
+                                                                           "selectionReason":  "class_diversity_priority"
+                                                                       },
+                                                                       {
+                                                                           "sensorClass":  "internal_state",
+                                                                           "source":  "focus_state",
+                                                                           "label":  "bounded_repair_focus",
+                                                                           "summary":  "Current root focus is the bounded technical question \u0027Is gate_snapshot a true runtime regression or a bookkeeping split?\u0027.",
+                                                                           "urgency":  0.64,
+                                                                           "signalStrength":  0.64,
+                                                                           "persistence":  0.7,
+                                                                           "operatorRelevance":  0.35,
+                                                                           "rootRelevance":  1.0,
+                                                                           "wrapperRelevance":  0.72,
+                                                                           "compressionPriority":  0.695,
+                                                                           "evidenceStatus":  "runtime_inference",
+                                                                           "freshnessHint":  "",
+                                                                           "blindSpotBoost":  0.0,
+                                                                           "blindSpotPersistenceCount":  0,
+                                                                           "usefulnessScore":  0.7265,
+                                                                           "redundancyPenalty":  0.0,
+                                                                           "staleSignalPenalty":  0.0,
+                                                                           "evidenceBonus":  0.0,
+                                                                           "focusAlignment":  1.0,
+                                                                           "selectionReason":  "class_diversity_priority"
+                                                                       },
+                                                                       {
+                                                                           "sensorClass":  "temporal_state",
+                                                                           "source":  "active_blocker_age",
+                                                                           "label":  "long_lived_blocker_window",
+                                                                           "summary":  "The active blocker path has remained unresolved for about 73 hours, so time-aware cleanup should support bounded repair.",
+                                                                           "urgency":  0.7479,
+                                                                           "signalStrength":  0.7479,
+                                                                           "persistence":  0.7667,
+                                                                           "operatorRelevance":  0.26,
+                                                                           "rootRelevance":  0.72,
+                                                                           "wrapperRelevance":  0.86,
+                                                                           "compressionPriority":  0.6953,
+                                                                           "evidenceStatus":  "runtime_inference",
+                                                                           "freshnessHint":  "",
+                                                                           "blindSpotBoost":  0.0,
+                                                                           "blindSpotPersistenceCount":  0,
+                                                                           "usefulnessScore":  0.7197,
+                                                                           "redundancyPenalty":  0.0,
+                                                                           "staleSignalPenalty":  0.0,
+                                                                           "evidenceBonus":  0.0,
+                                                                           "focusAlignment":  0.86,
+                                                                           "selectionReason":  "class_diversity_priority"
+                                                                       },
+                                                                       {
+                                                                           "sensorClass":  "memory_state",
+                                                                           "source":  "commitment_history",
+                                                                           "label":  "continuity_memory_lag",
+                                                                           "summary":  "Active commitment memory is 73 hours old, so continuity refresh should support the current blocker before new growth.",
+                                                                           "urgency":  0.7683,
+                                                                           "signalStrength":  0.7683,
+                                                                           "persistence":  0.7671,
+                                                                           "operatorRelevance":  0.28,
+                                                                           "rootRelevance":  0.68,
+                                                                           "wrapperRelevance":  0.62,
+                                                                           "compressionPriority":  0.6583,
+                                                                           "evidenceStatus":  "runtime_inference",
+                                                                           "freshnessHint":  "",
+                                                                           "blindSpotBoost":  0.0,
+                                                                           "blindSpotPersistenceCount":  0,
+                                                                           "usefulnessScore":  0.6633,
+                                                                           "redundancyPenalty":  0.0,
+                                                                           "staleSignalPenalty":  0.0,
+                                                                           "evidenceBonus":  0.0,
+                                                                           "focusAlignment":  0.68,
+                                                                           "selectionReason":  "class_diversity_priority"
+                                                                       },
+                                                                       {
+                                                                           "sensorClass":  "runtime_state",
+                                                                           "source":  "wrapper_tracking",
+                                                                           "label":  "blocked_wrapper_recurrence",
+                                                                           "summary":  "The active gate_snapshot wrapper is still recurring around the same bounded blocker (2 related live signals).",
+                                                                           "urgency":  0.69,
+                                                                           "signalStrength":  0.69,
+                                                                           "persistence":  0.71,
+                                                                           "operatorRelevance":  0.42,
+                                                                           "rootRelevance":  0.92,
+                                                                           "wrapperRelevance":  1.0,
+                                                                           "compressionPriority":  0.7514,
+                                                                           "evidenceStatus":  "runtime_inference",
+                                                                           "freshnessHint":  "",
+                                                                           "blindSpotBoost":  0.0,
+                                                                           "blindSpotPersistenceCount":  0,
+                                                                           "usefulnessScore":  0.7239,
+                                                                           "redundancyPenalty":  0.06,
+                                                                           "staleSignalPenalty":  0.0,
+                                                                           "evidenceBonus":  0.0,
+                                                                           "focusAlignment":  1.0,
+                                                                           "selectionReason":  "critical_focus_override"
+                                                                       }
+                                                                   ],
+                                                     "byClass":  {
+                                                                     "runtime_state":  {
+                                                                                           "signalStrength":  0.82,
+                                                                                           "signalCount":  2,
+                                                                                           "usefulness":  0.8423,
+                                                                                           "selectedCount":  2
+                                                                                       },
+                                                                     "internal_state":  {
+                                                                                            "signalStrength":  0.64,
+                                                                                            "signalCount":  1,
+                                                                                            "usefulness":  0.7265,
+                                                                                            "selectedCount":  1
+                                                                                        },
+                                                                     "temporal_state":  {
+                                                                                            "signalStrength":  0.7479,
+                                                                                            "signalCount":  2,
+                                                                                            "usefulness":  0.7197,
+                                                                                            "selectedCount":  1
+                                                                                        },
+                                                                     "memory_state":  {
+                                                                                          "signalStrength":  0.7683,
+                                                                                          "signalCount":  2,
+                                                                                          "usefulness":  0.6633,
+                                                                                          "selectedCount":  1
+                                                                                      },
+                                                                     "operator_state":  {
+                                                                                            "signalStrength":  0.0125,
+                                                                                            "signalCount":  1,
+                                                                                            "usefulness":  0.3476,
+                                                                                            "selectedCount":  0
+                                                                                        }
+                                                                 },
+                                                     "behaviorModifiers":  {
+                                                                               "preferBoundedRepair":  true,
+                                                                               "suppressNonessentialChatter":  true,
+                                                                               "deferNonUrgentDelivery":  true,
+                                                                               "raiseWrapperCleanupPriority":  true,
+                                                                               "reduceSpeculativePromotion":  true,
+                                                                               "lowerSynthesisConfidence":  true,
+                                                                               "strainHorizon":  "local_noise",
+                                                                               "repairBias":  1.0,
+                                                                               "nonUrgentDelayMinutes":  120,
+                                                                               "speculativeSuppressionStrength":  0.62,
+                                                                               "wrapperCleanupPriority":  0.8642,
+                                                                               "confidencePenalty":  0.26,
+                                                                               "continuityMemoryPressure":  1.0,
+                                                                               "commitmentFocusBias":  "wrapper_cleanup_and_memory_compress",
+                                                                               "focusSelectionPolicy":  "bounded_repair_memory_first",
+                                                                               "whyNow":  "; blocked wrapper recurrence is elevating cleanup priority; continuity memory lag is reinforcing cleanup/compression over new growth; stable blocked readiness is yielding to continuity refresh and wrapper cleanup unde..."
+                                                                           },
+                                                     "lastUpdatedAt":  "2026-03-09T18:39:00Z"
+                                                 },
+                              "evolutionProposals":  [
+                                                         {
+                                                             "proposalClass":  "hardware_compute_dependency_research",
+                                                             "currentLimitation":  "Runtime sampling and deliberation cadence are constrained by sustained background pressure.",
+                                                             "desiredAwarenessGain":  "Lower strain and more frequent grounded sensing under load.",
+                                                             "evidenceBasis":  "direct_evidence",
+                                                             "uncertaintyClass":  "grounded",
+                                                             "provenanceSummary":  "hardware_compute_dependency_research derived from body budget with direct evidence grounding.",
+                                                             "researchStatus":  "proposal_ready",
+                                                             "boundedNextAction":  "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+                                                             "approvalRequired":  true,
+                                                             "externalDependency":  true,
+                                                             "proposalPriority":  0.98,
+                                                             "proposalQuality":  0.93,
+                                                             "priorityReason":  "top bottleneck is direct runtime throughput pressure under sustained repair load",
+                                                             "whyNow":  "Background saturation is directly limiting grounded sensing and bounded repair cadence right now.",
+                                                             "evidenceHighlights":  [
+                                                                                        "background_pool_saturation is active under direct body-budget evidence",
+                                                                                        "repair bias is already pinned to bounded repair under sustained strain"
+                                                                                    ],
+                                                             "approvalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                                                             "approvalStopAt":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+                                                             "proposalNarrative":  "Research the throughput bottleneck and compare bounded compute/runtime options without changing live runtime behavior.",
+                                                             "tradeoffNarrative":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
+                                                             "operatorReviewWarranted":  true,
+                                                             "bottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                                                             "selectionState":  "primary",
+                                                             "deprioritizedBy":  "",
+                                                             "whyOthersWait":  "",
+                                                             "orderingNarrative":  "Background saturation is directly limiting grounded sensing and bounded repair cadence right now.",
+                                                             "nextReviewTrigger":  "next_awareness_refresh",
+                                                             "unblockCondition":  "Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal."
+                                                         },
+                                                         {
+                                                             "proposalClass":  "memory_compression_upgrade",
+                                                             "currentLimitation":  "Memory selectivity pressure is high enough to suppress clean growth.",
+                                                             "desiredAwarenessGain":  "Better compression so the same context budget carries more relevant state.",
+                                                             "evidenceBasis":  "runtime_inference",
+                                                             "uncertaintyClass":  "inferred",
+                                                             "provenanceSummary":  "memory_compression_upgrade derived from coherence with runtime inference grounding.",
+                                                             "researchStatus":  "proposal_ready",
+                                                             "boundedNextAction":  "Compare 2-3 bounded memory-compression approaches, summarize tradeoffs, and stop before any live memory-state change.",
+                                                             "approvalRequired":  true,
+                                                             "externalDependency":  false,
+                                                             "proposalPriority":  0.8475,
+                                                             "proposalQuality":  0.759,
+                                                             "priorityReason":  "throughput stays first, but continuity-memory lag is now the strongest secondary repair constraint",
+                                                             "whyNow":  "Memory pressure is suppressing clean awareness growth, and active commitment memory is now 73 hours old.",
+                                                             "evidenceHighlights":  [
+                                                                                        "memory selectivity pressure is inferred from the live coherence state",
+                                                                                        "active commitment memory is about 73 hours old"
+                                                                                    ],
+                                                             "approvalBoundary":  "research_only_requires_explicit_approval_for_live_memory_pipeline_change",
+                                                             "approvalStopAt":  "Stop after comparing bounded compression/retrieval options; do not change the live memory pipeline or state authority.",
+                                                             "proposalNarrative":  "Research bounded compression or retrieval improvements before any live memory-state change.",
+                                                             "tradeoffNarrative":  "This matters now, but it stays behind throughput because cleaner memory handling will not help much if grounded sensing cadence remains bottlenecked first.",
+                                                             "operatorReviewWarranted":  true,
+                                                             "bottleneckSignature":  "runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window",
+                                                             "selectionState":  "secondary",
+                                                             "deprioritizedBy":  "hardware_compute_dependency_research",
+                                                             "whyOthersWait":  "memory_compression_upgrade stays behind hardware_compute_dependency_research until the higher-order constraint is better understood.",
+                                                             "orderingNarrative":  "Memory pressure is suppressing clean awareness growth, and active commitment memory is now 73 hours old. This remains behind hardware_compute_dependency_research until the higher-order constraint is better understood.",
+                                                             "nextReviewTrigger":  "throughput_pressure_reduced",
+                                                             "unblockCondition":  "This can move up after hardware_compute_dependency_research is clarified or the current bottleneck signature weakens."
+                                                         }
+                                                     ]
+                          }
+}

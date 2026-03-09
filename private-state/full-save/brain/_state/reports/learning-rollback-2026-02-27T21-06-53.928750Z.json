@@ -1,0 +1,8 @@
+{
+  "generatedAt": "2026-02-27T21:06:53.928750Z",
+  "status": "PASS",
+  "rolledBackCandidate": "cand-9bf227eedf",
+  "rollbackTarget": "baseline-control",
+  "reason": "rollback-drill-a2z",
+  "registryPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\registry.json"
+}

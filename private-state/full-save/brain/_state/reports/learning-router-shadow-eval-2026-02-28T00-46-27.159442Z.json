@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-02-28T00:46:27.159196Z",
+  "status": "FAIL",
+  "recommendation": "keep_shadow",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "activeCandidateId": "cand-8753fee686",
+  "metrics": {
+    "traceCount": 300,
+    "coverage": 0.27,
+    "baselineSuccessRate": 0.6033,
+    "baselineRiskRate": 0.3967,
+    "fastpathPrecision": 0.3457,
+    "fastpathRiskRate": 0.6543,
+    "precisionLift": -0.2576,
+    "riskDrop": -0.2576,
+    "fastpathSampleCount": 81
+  },
+  "thresholds": {
+    "requireTraces": 80,
+    "minCoverage": 0.3,
+    "minPrecisionLift": 0.04,
+    "minRiskDrop": 0.04,
+    "minConfidence": 0.7
+  },
+  "inputs": {
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "registry": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\registry.json",
+    "gates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
+    "evaluations": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\evaluations\\latest.json",
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json"
+  },
+  "failures": [
+    "coverage 0.27 < min 0.3",
+    "precision lift -0.2576 < min 0.04",
+    "risk drop -0.2576 < min 0.04"
+  ]
+}

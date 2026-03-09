@@ -1,0 +1,166 @@
+{
+  "runAt": "2026-03-02T15:07:34.424096Z",
+  "status": "HOLD",
+  "holdReason": "router_shadow_not_ready_keep_shadow",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "activeCandidateBefore": "cand-dab99043b4",
+  "activeCandidateAfter": "cand-dab99043b4",
+  "steps": [
+    {
+      "name": "a2z_pipeline",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_pipeline.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace",
+        "--max-runs",
+        "300",
+        "--min-traces",
+        "6",
+        "--min-samples",
+        "6",
+        "--promote-if-pass",
+        "--reason",
+        "cron-done-done"
+      ],
+      "exitCode": 0,
+      "ok": true,
+      "stdout": "{\"status\": \"PASS\", \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\pipeline\\\\latest.json\", \"batchPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\pipeline\\\\learning-pipeline-2026-03-02T15-07-33.809301Z.json\", \"reportPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\reports\\\\learning-pipeline-report-2026-03-02T15-07-33.809301Z.json\", \"digestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\scratch\\\\openclaw\\\\learning\\\\learning-pipeline-run-2026-03-02.md\", \"gateOk\": true, \"promotionRan\": true, \"promotionSkipped\": false}",
+      "stderr": "",
+      "parsed": {
+        "status": "PASS",
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\pipeline\\latest.json",
+        "batchPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\pipeline\\learning-pipeline-2026-03-02T15-07-33.809301Z.json",
+        "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-pipeline-report-2026-03-02T15-07-33.809301Z.json",
+        "digestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\scratch\\openclaw\\learning\\learning-pipeline-run-2026-03-02.md",
+        "gateOk": true,
+        "promotionRan": true,
+        "promotionSkipped": false
+      }
+    },
+    {
+      "name": "router_shadow_eval",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_router_shadow_eval.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace"
+      ],
+      "exitCode": 1,
+      "ok": false,
+      "stdout": "{\"status\": \"FAIL\", \"recommendation\": \"keep_shadow\", \"activeCandidateId\": \"cand-05fed67941\", \"coverage\": 0.0633, \"fastpathPrecision\": 0.7895, \"fastpathRiskRate\": 0.2105, \"precisionLift\": 0.2328, \"riskDrop\": 0.2328, \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\router-eval\\\\latest.json\", \"reportPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\reports\\\\learning-router-shadow-eval-2026-03-02T15-07-33.909668Z.json\", \"failures\": [\"coverage 0.0633 < min 0.3\"]}",
+      "stderr": "",
+      "parsed": {
+        "status": "FAIL",
+        "recommendation": "keep_shadow",
+        "activeCandidateId": "cand-05fed67941",
+        "coverage": 0.0633,
+        "fastpathPrecision": 0.7895,
+        "fastpathRiskRate": 0.2105,
+        "precisionLift": 0.2328,
+        "riskDrop": 0.2328,
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\router-eval\\latest.json",
+        "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-router-shadow-eval-2026-03-02T15-07-33.909668Z.json",
+        "failures": [
+          "coverage 0.0633 < min 0.3"
+        ]
+      }
+    },
+    {
+      "name": "auto_rollback_to_incumbent",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_rollback.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace",
+        "--candidate-id",
+        "cand-05fed67941",
+        "--rollback-to",
+        "cand-dab99043b4",
+        "--reason",
+        "router-shadow-fail-auto-rollback"
+      ],
+      "exitCode": 0,
+      "ok": true,
+      "stdout": "{\"status\": \"PASS\", \"rolledBackCandidate\": \"cand-05fed67941\", \"rollbackTarget\": \"cand-dab99043b4\", \"registryPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\registry.json\", \"reportPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\reports\\\\learning-rollback-2026-03-02T15-07-33.989769Z.json\"}",
+      "stderr": "",
+      "parsed": {
+        "status": "PASS",
+        "rolledBackCandidate": "cand-05fed67941",
+        "rollbackTarget": "cand-dab99043b4",
+        "registryPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\registry.json",
+        "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-rollback-2026-03-02T15-07-33.989769Z.json"
+      }
+    },
+    {
+      "name": "router_shadow_eval_post_rollback",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_router_shadow_eval.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace"
+      ],
+      "exitCode": 1,
+      "ok": false,
+      "stdout": "{\"status\": \"FAIL\", \"recommendation\": \"keep_shadow\", \"activeCandidateId\": \"cand-dab99043b4\", \"coverage\": 0.6667, \"fastpathPrecision\": 0.5, \"fastpathRiskRate\": 0.5, \"precisionLift\": -0.0567, \"riskDrop\": -0.0567, \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\router-eval\\\\latest.json\", \"reportPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\reports\\\\learning-router-shadow-eval-2026-03-02T15-07-34.230736Z.json\", \"failures\": [\"precision lift -0.0567 < min 0.04\", \"risk drop -0.0567 < min 0.04\"]}",
+      "stderr": "",
+      "parsed": {
+        "status": "FAIL",
+        "recommendation": "keep_shadow",
+        "activeCandidateId": "cand-dab99043b4",
+        "coverage": 0.6667,
+        "fastpathPrecision": 0.5,
+        "fastpathRiskRate": 0.5,
+        "precisionLift": -0.0567,
+        "riskDrop": -0.0567,
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\router-eval\\latest.json",
+        "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-router-shadow-eval-2026-03-02T15-07-34.230736Z.json",
+        "failures": [
+          "precision lift -0.0567 < min 0.04",
+          "risk drop -0.0567 < min 0.04"
+        ]
+      }
+    },
+    {
+      "name": "done_done_report",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_done_done_report.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace"
+      ],
+      "exitCode": 1,
+      "ok": false,
+      "stdout": "{\"status\": \"FAIL\", \"failures\": [\"router_shadow_eval_pass\"], \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\done-done\\\\latest.json\", \"reportPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\reports\\\\learning-done-done-2026-03-02T15-07-34.333817Z.json\"}",
+      "stderr": "",
+      "parsed": {
+        "status": "FAIL",
+        "failures": [
+          "router_shadow_eval_pass"
+        ],
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\done-done\\latest.json",
+        "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-done-done-2026-03-02T15-07-34.333817Z.json"
+      }
+    },
+    {
+      "name": "learning_compare_report",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_compare_report.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace"
+      ],
+      "exitCode": 0,
+      "ok": true,
+      "stdout": "{\"status\": \"PASS\", \"winner\": \"baseline-deliberation\", \"reason\": \"router-eval-not-pass\", \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\compare\\\\latest.json\", \"reportPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\reports\\\\learning-compare-2026-03-02T15-07-34.414765Z.json\"}",
+      "stderr": "",
+      "parsed": {
+        "status": "PASS",
+        "winner": "baseline-deliberation",
+        "reason": "router-eval-not-pass",
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\compare\\latest.json",
+        "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-compare-2026-03-02T15-07-34.414765Z.json"
+      }
+    }
+  ]
+}

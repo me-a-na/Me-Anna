@@ -1,0 +1,98 @@
+{
+  "generatedAt": "2026-02-27T21:38:09.789688Z",
+  "candidate": {
+    "id": "cand-8bfc639309",
+    "generatedAt": "2026-02-27T21:38:09.705270Z",
+    "taskClass": "general_ops",
+    "toolSignature": "continuity_guard,memory_promote,policy_tuner,scratch_write,structural_guard",
+    "traceIds": [
+      "trace-10f4316476e9d6",
+      "trace-16a202d0497e26",
+      "trace-f389cbb5b78a1c",
+      "trace-c1355dd3613fea",
+      "trace-943eecb92da578",
+      "trace-b2206b18fe8218",
+      "trace-b4755867730b95",
+      "trace-2517b7453f38a0",
+      "trace-e505b231a3db74"
+    ],
+    "stats": {
+      "sampleCount": 9,
+      "successRate": 0.2222,
+      "degradedRate": 0.7778,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.5556,
+      "negativeEventRate": 0.7778,
+      "meanConfidence": 0.3467,
+      "score": -1.9418
+    },
+    "preconditions": [
+      "taskClass == general_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "[Fri 2026-02-27 08:23 GMT+2] cool. do we have autonomous work/plans now? i wanna sleep and wake up with you still working autonomously on the animation and everything else we said ",
+      "[Fri 2026-02-27 16:45 GMT+2] \"1) Immediate next (active lane) B11 \u2014 Closeout Comparison (Now vs Improved) Deliver one concise report with: baseline vs current latency/cadence/cover",
+      "[Fri 2026-02-27 16:59 GMT+2] i want everything to be written into a journal, like the voice inside our head, that records everything done already, because i want to see this in rea"
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-8bfc639309",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-8bfc639309",
+    "taskClass": "general_ops",
+    "sampleCount": 9,
+    "holdoutSize": 3,
+    "baselineMetrics": {
+      "sampleCount": 143.0,
+      "successRate": 0.6643,
+      "nonForcedFallbackRate": 0.2168,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.2098
+    },
+    "holdoutMetrics": {
+      "sampleCount": 3.0,
+      "successRate": 0.3333,
+      "nonForcedFallbackRate": 0.3333,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.6667
+    },
+    "deltas": {
+      "successDelta": -0.331,
+      "nonForcedFallbackDelta": 0.1165,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": 0.4569
+    },
+    "candidateScore": -1.9418,
+    "evalScore": -2.5078,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-10f4316476e9d6",
+      "trace-16a202d0497e26",
+      "trace-f389cbb5b78a1c",
+      "trace-c1355dd3613fea",
+      "trace-943eecb92da578",
+      "trace-b2206b18fe8218",
+      "trace-b4755867730b95",
+      "trace-2517b7453f38a0",
+      "trace-e505b231a3db74"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

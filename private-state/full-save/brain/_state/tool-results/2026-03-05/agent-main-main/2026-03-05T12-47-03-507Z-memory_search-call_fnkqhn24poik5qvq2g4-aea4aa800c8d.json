@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T12:47:03.507Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "memory_search",
+  "toolCallId": "call_FnKqHN24pOiK5qvq2G430fu2|fc_0474e4fe0dba68100169a97b46abc08191a86e6fb0b184fdca",
+  "originalChars": 20288,
+  "maxPersistChars": 12000,
+  "messageSha1": "aea4aa800c8d1982ddd308b8b77eae91fd1bf51f",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_FnKqHN24pOiK5qvq2G430fu2|fc_0474e4fe0dba68100169a97b46abc08191a86e6fb0b184fdca",
+    "toolName": "memory_search",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"results\": [\n    {\n      \"path\": \"brain/nodes/capture/a5a10ff0cd90.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.5170018196105957,\n      \"snippet\": \"---\\nid: capture/a5a10ff0cd90\\ntitle: \\\"Preference: \\\\\\\"Contract enforcement: backvoice can only emit advisory packets; no...\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-03-05T03:46:49.574Z\\nupdated_at: 2026-03-05T04:19:17.905Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: \\\"Contract enforcement: backvoice can only emit advisory packets; no...\\n\\n\\\"Contract enforcement: backvoice can only emit advisory packets; no action/tool execution path.\\\" it can execute tools to read, but never write, read only (i repeat,check with opencode's plan mode\\\".\\n\\nSource: brain/nodes/capture/a5a10ff0cd90.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/a5a10ff0cd90.md#L1-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md\",\n      \"startLine\": 1,\n      \"endLine\": 21,\n      \"score\": 0.5025893151760101,\n      \"snippet\": \"---\\nid: user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05\\ntitle: Preference: Backvoice should use separate auth and enforced read-only advisor role\\nkind: Preference\\nstatus: active\\nscope: user\\ntags: [preference, backvoice, auth, read-only, safety]\\ncreated_at: 2026-03-05T03:44:56Z\\nupdated_at: 2026-03-05T03:45:34.341Z\\nconfidence: 0.95\\nsources: [user]\\n---\\n\\n# Preference: Backvoice should use separate auth and enforced read-only advisor role\\n\\nUser preference:\\n- Backvoice should run with separate auth from main.\\n- Backvoice must be enforced read-only/advisory-only.\\n- Main remains the only actor with execution authority.\\n- Backvoice can stay connected to same brain/files/body con\\n\\nSource: brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21\"\n    },\n    {\n      \"path\": \"brain/nodes/user/preferences/headvoice-urgent-now-preemption-direct-send-2026-03-05.md\",\n      \"startLine\": 1,\n      \"endLine\": 22,\n      \"score\": 0.49480763673782346,\n      \"snippet\": \"---\\nid: user/preferences/headvoice-urgent-now-preemption-direct-send-2026-03-05\\ntitle: Preference: main advice to backvoice should be direct and preempt urgent-now\\nkind: Preference\\nstatus: active\\nscope: user\\ntags: [preference, headvoice, backvoice, urgency, routing]\\ncreated_at: 2026-03-05T03:38:14Z\\nupdated_at: 2026-03-05T03:38:54.314Z\\nconfidence: 0.96\\nsources: [user]\\n---\\n\\n# Preference: main advice to backvoice should be direct and preempt urgent-now\\n\\nUser preference confirmed:\\n\\n1. Intentional main->backvoice advice should use direct send path (not mailbox-only waiting).\\n2. If main marks a matter as urgent/\\\"now\\\", backvoice should pause current thought and answer that inquiry first.\\n3. If dire\\n\\nSource: brain/nodes/user/preferences/headvoice-urgent-now-preemption-direct-send-2026-03-05.md#L1-L22\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/user/preferences/headvoice-urgent-now-preemption-direct-send-2026-03-05.md#L1-L22\"\n    },\n    {\n      \"path\": \"brain/scratch/capture/f6ab40c40ffe.md\",\n      \"startLine\": 1,\n      \"endLine\": 19,\n      \"score\": 0.48056409060955046,\n      \"snippet\": \"---\\nid: capture/f6ab40c40ffe\\ntitle: \\\"Preference: Never use write/exec/automation/messaging tools.\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-03-05T12:30:06.564Z\\nupdated_at: 2026-03-05T12:30:48.320Z\\nttl_days: 14\\npromote_hint: false\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: Never use write/exec/automation/messaging tools.\\n\\nNever use write/exec/automation/messaging tools.\\n\\nSource: brain/scratch/capture/f6ab40c40ffe.md#L1-L19\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/scratch/capture/f6ab40c40ffe.md#L1-L19\"\n    },\n    {\n      \"path\": \"brain/nodes/capture/b446931d9456.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.47951516807079314,\n      \"snippet\": \"---\\nid: capture/b446931d9456\\ntitle: \\\"Preference: Do not rewrite it.\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-02-18T19:42:22.852Z\\nupdated_at: 2026-02-20T13:35:18.069Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: Do not rewrite it.\\n\\nDo not rewrite it.\\n\\nSource: brain/nodes/capture/b446931d9456.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/b446931d9456.md#L1-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md\",\n      \"startLine\": 1,\n      \"endLine\": 39,\n      \"score\": 0.4724835067987442,\n      \"snippet\": \"---\\nid: openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27\\ntitle: \\\"Phase-C C2 bounded autonomous envelope + rollback drills PASS\\\"\\nkind: Fact\\nstatus: active\\nscope: project\\ntags: [openclaw, autonomy, phase-c, c2, verifier, rollback]\\ncreated_at: 2026-02-27T19:18:00Z\\nupdated_at: 2026-02-27T19:07:37.866Z\\nconfidence: 0.9\\nsources: [brain/tools/body_v1_hardening_report.py, tool-output]\\n---\\n\\n# Phase-C C2 — Bounded Autonomous Envelope + Rollback Drills (2026-02-27)\\n\\n## Command\\n\\n`python brain/tools/body_v1_hardening_report.py --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\"`\\n\\nReport:\\n- `brain/_state/reports/body-v1-hardening-report-2026-02-27_190319.json`\\n- overall `status=PASS`\\n\\n## C2\\n\\nSource: brain/nodes/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md#L1-L39\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md#L1-L39\"\n    },\n    {\n      \"path\": \"brain/nodes/capture/2a4a7adebcb9.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.46924478113651275,\n      \"snippet\": \"---\\nid: capture/2a4a7adebcb9\\ntitle: \\\"Preference: 4) Keep this analysis-only; never change mutation authority and nev...\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-02-28T13:22:29.955Z\\nupdated_at: 2026-03-05T04:19:17.621Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: 4) Keep this analysis-only; never change mutation authority and nev...\\n\\n4) Keep this analysis-only; never change mutation authority and never touch gateway lifecycle/config.\\n\\nSource: brain/nodes/capture/2a4a7adebcb9.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/2a4a7adebcb9.md#L1-L17\"\n    },\n    {\n      \"path\": \"brain/nodes/capture/035bc1bb8d21.md\",\n      \"startLine\": 1,\n      \"endLine\": 17,\n      \"score\": 0.4689374059438705,\n      \"snippet\": \"---\\nid: capture/035bc1bb8d21\\ntitle: \\\"Preference: ### Phase 1 — Lock “Alive Kernel” as non-negotiable Keep these as i...\\\"\\nkind: Preference\\nstatus: active\\nscope: general\\ntags: [capture, preference]\\ncreated_at: 2026-02-26T23:30:39.126Z\\nupdated_at: 2026-02-27T00:25:43.523Z\\nconfidence: 0.7\\nsources: [auto]\\n---\\n\\n# Preference: ### Phase 1 — Lock “Alive Kernel” as non-negotiable Keep these as i...\\n\\n### Phase 1 — Lock “Alive Kernel” as non-negotiable Keep these as immutable: - always-alive invariant (never empty plan queue) - strong-signal wake - proof-carrying mutation requirement - rollback handle requirement - constitution floors (verifier/forced drill/safety minima) (These are already implemented\\n\\nSource: brain/nodes/capture/035bc1bb8d21.md#L1-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/capture/035bc1bb8d21.md#L1-L17\"\n    },\n    {\n      \"path\": \"memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md\",\n      \"startLine\": 17,\n      \"endLine\": 20,\n      \"score\": 0.46753723621368404,\n      \"snippet\": \"- `2026-02-28T01:51:43.134Z` **user**: Accessed Memory (auto): - brain/nodes/capture/dc7f3bf5c0e5.md:1 (score 0.97): Fact: [Fri 2026-02-27 00:21 GMT+2] \\\"21:54:23 [tools] exec failed: Traceba... [Fri 2026-02-27 00:21 GMT+2] \\\"21:54:23 [tools] exec failed: Traceback (most recent call last): File ... - brain/nodes/openclaw/autonomy/phase-c-c3-window-digest-202…\\r\\n- `2026-02-28T01:56:50.598Z` **assistant**: [[reply_to_current]] Now we’re **green**, with one watchpoint. ### ✅ Done (applied live) - `sqliteStateMirrorJsonWrites=false` is set and restart was applied. - `/restart` is enabled (`commands.restart=true`). - Post-restart supervisor noise was fixed (bad path + wrong write method in cron payl\\n\\nSource: memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md#L17-L20\",\n      \"source\": \"memory\",\n      \"citation\": \"memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md#L17-L20\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md\",\n      \"startLine\": 1,\n      \"endLine\": 55,\n      \"score\": 0.4670362442731857,\n      \"snippet\": \"---\\nid: openclaw/learning/candidates/cand-fef0c19e39\\ntitle: Learning Candidate cand-fef0c19e39\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, learning, candidate]\\ncreated_at: 2026-03-03T09:07:36.357135Z\\nupdated_at: 2026-03-03T18:35:51.138Z\\nconfidence: 0.7\\nsources: [tooling]\\n---\\n\\n# Learning Candidate cand-fef0c19e39\\n\\n- Task class: `general_ops`\\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\\n- Sample count: `36`\\n- Score: `0.4981`\\n\\n## Stats\\n\\n- successRate: `0.6944`\\n- degradedRate: `0.3056`\\n- rollbackRate: `0.0`\\n- nonForcedFallbackRate: `0.0`\\n- negativeEventRate: `0.3056`\\n\\n## Preconditions\\n\\n- taskClass == general_ops\\n- verifier stack available\\n- rollback handle\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55\"\n    }\n  ],\n  \"provider\": \"local\",\n  \"model\": \"hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf\",\n  \"citations\": \"auto\"\n}"
+      }
+    ],
+    "details": {
+      "results": [
+        {
+          "path": "brain/nodes/capture/a5a10ff0cd90.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.5170018196105957,
+          "snippet": "---\nid: capture/a5a10ff0cd90\ntitle: \"Preference: \\\"Contract enforcement: backvoice can only emit advisory packets; no...\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-03-05T03:46:49.574Z\nupdated_at: 2026-03-05T04:19:17.905Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: \"Contract enforcement: backvoice can only emit advisory packets; no...\n\n\"Contract enforcement: backvoice can only emit advisory packets; no action/tool execution path.\" it can execute tools to read, but never write, read only (i repeat,check with opencode's plan mode\".\n\nSource: brain/nodes/capture/a5a10ff0cd90.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/a5a10ff0cd90.md#L1-L17"
+        },
+        {
+          "path": "brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md",
+          "startLine": 1,
+          "endLine": 21,
+          "score": 0.5025893151760101,
+          "snippet": "---\nid: user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05\ntitle: Preference: Backvoice should use separate auth and enforced read-only advisor role\nkind: Preference\nstatus: active\nscope: user\ntags: [preference, backvoice, auth, read-only, safety]\ncreated_at: 2026-03-05T03:44:56Z\nupdated_at: 2026-03-05T03:45:34.341Z\nconfidence: 0.95\nsources: [user]\n---\n\n# Preference: Backvoice should use separate auth and enforced read-only advisor role\n\nUser preference:\n- Backvoice should run with separate auth from main.\n- Backvoice must be enforced read-only/advisory-only.\n- Main remains the only actor with execution authority.\n- Backvoice can stay connected to same brain/files/body con\n\nSource: brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21",
+          "source": "memory",
+          "citation": "brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md#L1-L21"
+        },
+        {
+          "path": "brain/nodes/user/preferences/headvoice-urgent-now-preemption-direct-send-2026-03-05.md",
+          "startLine": 1,
+          "endLine": 22,
+          "score": 0.49480763673782346,
+          "snippet": "---\nid: user/preferences/headvoice-urgent-now-preemption-direct-send-2026-03-05\ntitle: Preference: main advice to backvoice should be direct and preempt urgent-now\nkind: Preference\nstatus: active\nscope: user\ntags: [preference, headvoice, backvoice, urgency, routing]\ncreated_at: 2026-03-05T03:38:14Z\nupdated_at: 2026-03-05T03:38:54.314Z\nconfidence: 0.96\nsources: [user]\n---\n\n# Preference: main advice to backvoice should be direct and preempt urgent-now\n\nUser preference confirmed:\n\n1. Intentional main->backvoice advice should use direct send path (not mailbox-only waiting).\n2. If main marks a matter as urgent/\"now\", backvoice should pause current thought and answer that inquiry first.\n3. If dire\n\nSource: brain/nodes/user/preferences/headvoice-urgent-now-preemption-direct-send-2026-03-05.md#L1-L22",
+          "source": "memory",
+          "citation": "brain/nodes/user/preferences/headvoice-urgent-now-preemption-direct-send-2026-03-05.md#L1-L22"
+        },
+        {
+          "path": "brain/scratch/capture/f6ab40c40ffe.md",
+          "startLine": 1,
+          "endLine": 19,
+          "score": 0.48056409060955046,
+          "snippet": "---\nid: capture/f6ab40c40ffe\ntitle: \"Preference: Never use write/exec/automation/messaging tools.\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-03-05T12:30:06.564Z\nupdated_at: 2026-03-05T12:30:48.320Z\nttl_days: 14\npromote_hint: false\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: Never use write/exec/automation/messaging tools.\n\nNever use write/exec/automation/messaging tools.\n\nSource: brain/scratch/capture/f6ab40c40ffe.md#L1-L19",
+          "source": "memory",
+          "citation": "brain/scratch/capture/f6ab40c40ffe.md#L1-L19"
+        },
+        {
+          "path": "brain/nodes/capture/b446931d9456.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.47951516807079314,
+          "snippet": "---\nid: capture/b446931d9456\ntitle: \"Preference: Do not rewrite it.\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-02-18T19:42:22.852Z\nupdated_at: 2026-02-20T13:35:18.069Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: Do not rewrite it.\n\nDo not rewrite it.\n\nSource: brain/nodes/capture/b446931d9456.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/b446931d9456.md#L1-L17"
+        },
+        {
+          "path": "brain/nodes/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md",
+          "startLine": 1,
+          "endLine": 39,
+          "score": 0.4724835067987442,
+          "snippet": "---\nid: openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27\ntitle: \"Phase-C C2 bounded autonomous envelope + rollback drills PASS\"\nkind: Fact\nstatus: active\nscope: project\ntags: [openclaw, autonomy, phase-c, c2, verifier, rollback]\ncreated_at: 2026-02-27T19:18:00Z\nupdated_at: 2026-02-27T19:07:37.866Z\nconfidence: 0.9\nsources: [brain/tools/body_v1_hardening_report.py, tool-output]\n---\n\n# Phase-C C2 — Bounded Autonomous Envelope + Rollback Drills (2026-02-27)\n\n## Command\n\n`python brain/tools/body_v1_hardening_report.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\"`\n\nReport:\n- `brain/_state/reports/body-v1-hardening-report-2026-02-27_190319.json`\n- overall `status=PASS`\n\n## C2\n\nSource: brain/nodes/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md#L1-L39",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/autonomy/phase-c-c2-bounded-envelope-rollback-2026-02-27.md#L1-L39"
+        },
+        {
+          "path": "brain/nodes/capture/2a4a7adebcb9.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.46924478113651275,
+          "snippet": "---\nid: capture/2a4a7adebcb9\ntitle: \"Preference: 4) Keep this analysis-only; never change mutation authority and nev...\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-02-28T13:22:29.955Z\nupdated_at: 2026-03-05T04:19:17.621Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: 4) Keep this analysis-only; never change mutation authority and nev...\n\n4) Keep this analysis-only; never change mutation authority and never touch gateway lifecycle/config.\n\nSource: brain/nodes/capture/2a4a7adebcb9.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/2a4a7adebcb9.md#L1-L17"
+        },
+        {
+          "path": "brain/nodes/capture/035bc1bb8d21.md",
+          "startLine": 1,
+          "endLine": 17,
+          "score": 0.4689374059438705,
+          "snippet": "---\nid: capture/035bc1bb8d21\ntitle: \"Preference: ### Phase 1 — Lock “Alive Kernel” as non-negotiable Keep these as i...\"\nkind: Preference\nstatus: active\nscope: general\ntags: [capture, preference]\ncreated_at: 2026-02-26T23:30:39.126Z\nupdated_at: 2026-02-27T00:25:43.523Z\nconfidence: 0.7\nsources: [auto]\n---\n\n# Preference: ### Phase 1 — Lock “Alive Kernel” as non-negotiable Keep these as i...\n\n### Phase 1 — Lock “Alive Kernel” as non-negotiable Keep these as immutable: - always-alive invariant (never empty plan queue) - strong-signal wake - proof-carrying mutation requirement - rollback handle requirement - constitution floors (verifier/forced drill/safety minima) (These are already implemented\n\nSource: brain/nodes/capture/035bc1bb8d21.md#L1-L17",
+          "source": "memory",
+          "citation": "brain/nodes/capture/035bc1bb8d21.md#L1-L17"
+        },
+        {
+          "path": "memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md",
+          "startLine": 17,
+          "endLine": 20,
+          "score": 0.46753723621368404,
+          "snippet": "- `2026-02-28T01:51:43.134Z` **user**: Accessed Memory (auto): - brain/nodes/capture/dc7f3bf5c0e5.md:1 (score 0.97): Fact: [Fri 2026-02-27 00:21 GMT+2] \"21:54:23 [tools] exec failed: Traceba... [Fri 2026-02-27 00:21 GMT+2] \"21:54:23 [tools] exec failed: Traceback (most recent call last): File ... - brain/nodes/openclaw/autonomy/phase-c-c3-window-digest-202…\r\n- `2026-02-28T01:56:50.598Z` **assistant**: [[reply_to_current]] Now we’re **green**, with one watchpoint. ### ✅ Done (applied live) - `sqliteStateMirrorJsonWrites=false` is set and restart was applied. - `/restart` is enabled (`commands.restart=true`). - Post-restart supervisor noise was fixed (bad path + wrong write method in cron payl\n\nSource: memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md#L17-L20",
+          "source": "memory",
+          "citation": "memory/session-rollups/2026-02-28/2026-02-28T02-05-15Z-session-rollup.md#L17-L20"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md",
+          "startLine": 1,
+          "endLine": 55,
+          "score": 0.4670362442731857,
+          "snippet": "---\nid: openclaw/learning/candidates/cand-fef0c19e39\ntitle: Learning Candidate cand-fef0c19e39\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, learning, candidate]\ncreated_at: 2026-03-03T09:07:36.357135Z\nupdated_at: 2026-03-03T18:35:51.138Z\nconfidence: 0.7\nsources: [tooling]\n---\n\n# Learning Candidate cand-fef0c19e39\n\n- Task class: `general_ops`\n- Tool signature: `continuity_guard,policy_tuner,structural_guard`\n- Sample count: `36`\n- Score: `0.4981`\n\n## Stats\n\n- successRate: `0.6944`\n- degradedRate: `0.3056`\n- rollbackRate: `0.0`\n- nonForcedFallbackRate: `0.0`\n- negativeEventRate: `0.3056`\n\n## Preconditions\n\n- taskClass == general_ops\n- verifier stack available\n- rollback handle\n\nSource: brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md#L1-L55"
+        }
+      ],
+      "provider": "local",
+      "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+      "citations": "auto"
+    },
+    "isError": false,
+    "timestamp": 1772714823434
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "headvoice_consumed_v1",
+  "last_consumed_id": "hr_20260302T015751Z_27269f",
+  "last_consumed_at": "2026-03-02T10:06:40Z",
+  "last_loader_path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\main_prompt_loader_latest.md",
+  "last_loader_status": "consumed"
+}

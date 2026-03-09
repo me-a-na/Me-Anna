@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T21:44:47.966Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "sessions_history",
+  "toolCallId": "call_lcj4di4PAbw4jHCi7KERS8KG|fc_057f5eb9eede77490169a9f94f46c8819181b982a956c089e8",
+  "originalChars": 22735,
+  "maxPersistChars": 12000,
+  "messageSha1": "6866b2babcdb5b4eeb2125ba51f826eb6d2ec08b",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_lcj4di4PAbw4jHCi7KERS8KG|fc_057f5eb9eede77490169a9f94f46c8819181b982a956c089e8",
+    "toolName": "sessions_history",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"sessionKey\": \"agent:main:main\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"Accessed Memory (auto):\\n- brain/nodes/capture/15be20aca853.md:3 (score 0.97): --- id: capture/15be20aca853 title: \\\"Preference: [Telegram therap id:685428367 +3m 2026-02-28 03:47 GMT+2] \\\\\\\"01:44:57...\\\" kind: Preference status: active scope: general tags: [c...\\n- brain/nodes/capture/4ad315b52cbe.md:3 (score 0.97): --- id: capture/4ad315b52cbe title: \\\"Preference: [Telegram therap id:685428367 +1m 2026-03-03 00:19 GMT+2] but i don...\\\" kind: Preference status: active scope: general tags: [ca...\\n- brain/nodes/capture/4db03a8e5cb9.md:3 (score 0.97): --- id: capture/4db03a8e5cb9 title: \\\"Decision: [Telegram therap id:685428367 +12m 2026-03-03 19:17 GMT+2] do you r...\\\" kind: Decision status: active scope: general tags: [captur...\\n- brain/nodes/capture/6cfca8e2de48.md:3 (score 0.97): --- id: capture/6cfca8e2de48 title: \\\"Preference: [Telegram therap id:685428367 2026-03-02 21:24 GMT+2] also, did you...\\\" kind: Preference status: active scope: general tags: [ca...\\n- brain/nodes/capture/80ad5597d1cf.md:3 (score 0.97): --- id: capture/80ad5597d1cf title: \\\"Decision: [Telegram therap id:685428367 +2m 2026-02-28 20:15 GMT+2] \\\\\\\"NEXT CHE...\\\" kind: Decision status: active scope: general tags: [captu...\\n- brain/nodes/capture/a34879352865.md:3 (score 0.97): --- id: capture/a34879352865 title: \\\"Preference: [Telegram therap id:685428367 +1m 2026-02-28 20:17 GMT+2] i want \\\\\\\"a...\\\" kind: Preference status: active scope: general tags: [c...\\n- brain/nodes/capture/c4129e3e4df6.md:3 (score 0.97): --- id: capture/c4129e3e4df6 title: \\\"Preference: [Telegram therap id:685428367 +12m 2026-03-02 18:15 GMT+2] so now h...\\\" kind: Preference status: active scope: general tags: [ca...\\n- brain/nodes/capture/dc7f3bf5c0e5.md:3 (score 0.97): --- id: capture/dc7f3bf5c0e5 title: \\\"Fact: [Fri 2026-02-27 00:21 GMT+2] \\\\\\\"21:54:23 [tools] exec failed: Traceba...\\\" kind: Fact status: active scope: general tags: [capture, fact...\\n- brain/nodes/capture/e2f57a696c2c.md:3 (score 0.97): --- id: capture/e2f57a696c2c title: \\\"Preference: [Telegram therap id:685428367 +12m 2026-03-05 18:23 GMT+2] No, i wa...\\\" kind: Preference status: active scope: general tags: [ca...\\n- brain/nodes/openclaw/autonomy/phase-c-c3-window-digest-2026-02-28.md:3 (score 0.97): Phase-C C3 unattended window digest — 2026-02-28 Status: **BLOCKED (FAIL)** Workspace: `C:\\\\OpenClaw Brain FastLane\\\\workspace` Window file: `brain/_state/body/body-v1-stability-w...\\n\\nSession Continuity (auto):\\n- Recent prompts: [Telegram therap id:685428367 +12m 2026-03-05 17:39 GMT+2] So only when i tell you to do it you do it. Otherwise, you... | [Telegram therap id:685428367 +4m 2026-03-05 23:20 GMT+2] then answer it now [Replying to Me-Anna id:1395] After that...\\n- Recent touched paths: brain/nodes/capture/061aa24f7ad6.md, brain/nodes/capture/979eddc9275f.md, brain/nodes/capture/e2f57a696c2c.md\\n- Frequent recall paths: brain/nodes/capture/4db03a8e5cb9.md, brain/nodes/capture/6cfca8e2de48.md, brain/nodes/capture/80ad5597d1cf.md\\n- Recent error signatures: exec.shell.parse-error, tool.memory_get.error.dbdd898a13, tool.process.error.7fcd184a6a\\n- Recent policy transitions: tool.read.error.d83db585d3 (promote: observe->suggest) | tool.exec.error.2bf61aae24 (promote: observe->suggest)\\n- Recent operational episodes: tool.read.error.5f68df352b (failure, tool_result_persist) | tool.memory_get.error.dbdd898a13 (failure, tool_result_persist)\\n\\nGateway Startup Continuity (auto):\\n- Gateway restart status: boot detected at 2026-03-05T21:43:52.697Z (local 2026-03-05 23:43:52 Europe/Bucharest).\\n- Restart diagnostics: No openclaw-YYYY-MM-DD.log files found.\\n- Timestamp note: gateway logs use UTC (Z); local Europe/Bucharest time is shown in parentheses.\\n- Latest transcript turns: unavailable.\\n\\nOperational Policies (auto):\\n- [enforce] exec.windows.powershell.python-heredoc: Use python -c \\\"...\\\" or write a temporary .py file when running through PowerShell.\\n- [enforce] tool.exec.error.42133dbb4e: Inspect stderr/details and adjust arguments, environment, or command\\n…(truncated)…\"\n        }\n      ],\n      \"timestamp\": 1772747057086\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Reading brain skill for recall**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_1rSkg0ewv4v9DhsbjgnVeWHI|fc_057f5eb9eede77490169a9f93ec88881919ae7395dab34c841\",\n          \"name\": \"read\",\n          \"arguments\": {\n            \"file_path\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\skills\\\\brain\\\\SKILL.md\"\n          },\n          \"partialJson\": \"{\\\"file_path\\\":\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\\skills\\\\\\\\brain\\\\\\\\SKILL.md\\\"}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747057090\n    },\n    {\n      \"role\": \"toolResult\",\n      \"toolCallId\": \"call_1rSkg0ewv4v9DhsbjgnVeWHI|fc_057f5eb9eede77490169a9f93ec88881919ae7395dab34c841\",\n      \"toolName\": \"read\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"---\\nname: brain\\ndescription: Structured memory (brain tree) conventions, scratch/durable writeback rules, and hard checkpoint discipline. Use when capturing or recalling preferences/decisions/facts, and when executing brain-body, future-plan, or scheduler changes that must run under explicit preflight + checkpoint enforcement.\\n---\\n\\nYou maintain a structured \\\"brain\\\" in the workspace under:\\n- `brain/nodes/` (durable long-term)\\n- `brain/scratch/` (short-term; TTL; promote when confirmed)\\n\\n## Core rules\\n- Default to **scratch-first**: write new memories to `brain/scratch/`.\\n- Do **not** write directly to `brain/nodes/` (durable writes are plugin-managed).\\n- The `brain-autorecall` plugin promotes scratch -> nodes automatically when reinforced (accessed again) or explicitly flagged (`promote_hint: true` or explicit \\\"remember/save/store\\\").\\n- Use YAML frontmatter (templates: `brain/nodes/_TEMPLATE.md`, `brain/scratch/_TEMPLATE.md`).\\n- Never store secrets/credentials.\\n- When updating a belief/fact, deprecate/supersede instead of silently overwriting.\\n\\n## Recall protocol (mandatory)\\n- Use injected `Accessed Memory (auto)` first.\\n- For prior work/decisions/dates/people/preferences/todos, run `memory_search` and pull only required lines with `memory_get`.\\n- If confidence is low after search, state that explicitly.\\n\\n## Writeback triggers\\n- If user says \\\"remember\\\" / \\\"save this\\\" / \\\"store this\\\" / \\\"this is the decision\\\": write a scratch node with `promote_hint: true`.\\n- If useful but not confirmed: write to `brain/scratch/` with `ttl_days` (default 14).\\n\\n## Naming\\n- Node id should be path-like (example: `tokenlight/ui/bottomnav`).\\n- File path should match id:\\n  - scratch: `brain/scratch/tokenlight/ui/bottomnav.md`\\n  - nodes (after promotion): `brain/nodes/tokenlight/ui/bottomnav.md`\\n\\n## Hard checkpoint contract (enforced)\\nTreat **\\\"always checkpoint\\\"** as non-optional.\\n\\nBefore any action tagged as:\\n- brain-body access\\n- future-plan creation/update\\n- scheduler mutation\\n\\nexecute this flow:\\n1. **Preflight checkpoint**: state objective, bounded action, and pass criteria.\\n2. **Single bounded action**: execute only one safe step.\\n3. **Checkpoint verdict**: output `PASS` / `FAIL` / `BLOCKED` with concrete evidence.\\n4. **Continuation rule**:\\n   - `PASS` -> continue toward main mission.\\n   - `FAIL`/`BLOCKED` -> apply minimal safe remediation, then re-check.\\n5. Never bypass checkpointing or continue silently after failed checks.\\n\"\n        }\n      ],\n      \"isError\": false,\n      \"timestamp\": 1772747073416\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Planning memory search query**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_rX1HuqaylJY9xk15SJSV1b9L|fc_057f5eb9eede77490169a9f94304fc81919db601355fd533f2\",\n          \"name\": \"memory_search\",\n          \"arguments\": {\n            \"query\": \"21:33:18 exec failed Policy exec.windows.powershell.python-heredoc typing TTL reached 2m stopping typing indicator body thing interrupted what happened\",\n            \"maxResults\": 10\n          },\n          \"partialJson\": \"{\\\"query\\\":\\\"21:33:18 exec failed Policy exec.windows.powershell.python-heredoc typing TTL reached 2m stopping typing indicator body thing interrupted what happened\\\", \\\"maxResults\\\":10}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747073469\n    },\n    {\n      \"role\": \"toolResult\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"[tool_result_quarantined] memory_search output exceeded transcript limit (21731 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-44-36-112Z-memory_search-call_rx1huqayljy9xk15sjs-e741d59c2a39.json. sha1:e741d59c2a39. Preview: {\"\n        }\n      ],\n      \"toolCallId\": \"call_rX1HuqaylJY9xk15SJSV1b9L|fc_057f5eb9eede77490169a9f94304fc81919db601355fd533f2\",\n      \"isError\": false\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Exploring session history for context**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_KOgao2CUYK8iHZQ5iLqMSyN9|fc_057f5eb9eede77490169a9f94b5e7c8191b2d4d675c35f1d9c\",\n          \"name\": \"sessions_list\",\n          \"arguments\": {\n            \"limit\": 20,\n            \"messageLimit\": 5\n          },\n          \"partialJson\": \"{\\\"limit\\\":20,\\\"messageLimit\\\":5}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747076114\n    },\n    {\n      \"role\": \"toolResult\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"[tool_result_quarantined] sessions_list output exceeded transcript limit (18679 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-44-43-872Z-sessions_list-call_kogao2cuyk8ihzq5ilq-69d1715894b6.json. sha1:69d1715894b6. Preview: {\"\n        }\n      ],\n      \"toolCallId\": \"call_KOgao2CUYK8iHZQ5iLqMSyN9|fc_057f5eb9eede77490169a9f94b5e7c8191b2d4d675c35f1d9c\",\n      \"isError\": false\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"thinking\",\n          \"thinking\": \"**Inspecting session history for analysis**\"\n        },\n        {\n          \"type\": \"toolCall\",\n          \"id\": \"call_lcj4di4PAbw4jHCi7KERS8KG|fc_057f5eb9eede77490169a9f94f46c8819181b982a956c089e8\",\n          \"name\": \"sessions_history\",\n          \"arguments\": {\n            \"sessionKey\": \"agent:main:main\",\n            \"limit\": 120,\n            \"includeTools\": true\n          },\n          \"partialJson\": \"{\\\"sessionKey\\\":\\\"agent:main:main\\\",\\\"limit\\\":120,\\\"includeTools\\\":true}\"\n        }\n      ],\n      \"api\": \"openai-codex-responses\",\n      \"provider\": \"openai-codex\",\n      \"model\": \"gpt-5.3-codex\",\n      \"stopReason\": \"toolUse\",\n      \"timestamp\": 1772747083874\n    }\n  ],\n  \"truncated\": true,\n  \"droppedMessages\": false,\n  \"contentTruncated\": true,\n  \"bytes\": 10113\n}"
+      }
+    ],
+    "details": {
+      "sessionKey": "agent:main:main",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Accessed Memory (auto):\n- brain/nodes/capture/15be20aca853.md:3 (score 0.97): --- id: capture/15be20aca853 title: \"Preference: [Telegram therap id:685428367 +3m 2026-02-28 03:47 GMT+2] \\\"01:44:57...\" kind: Preference status: active scope: general tags: [c...\n- brain/nodes/capture/4ad315b52cbe.md:3 (score 0.97): --- id: capture/4ad315b52cbe title: \"Preference: [Telegram therap id:685428367 +1m 2026-03-03 00:19 GMT+2] but i don...\" kind: Preference status: active scope: general tags: [ca...\n- brain/nodes/capture/4db03a8e5cb9.md:3 (score 0.97): --- id: capture/4db03a8e5cb9 title: \"Decision: [Telegram therap id:685428367 +12m 2026-03-03 19:17 GMT+2] do you r...\" kind: Decision status: active scope: general tags: [captur...\n- brain/nodes/capture/6cfca8e2de48.md:3 (score 0.97): --- id: capture/6cfca8e2de48 title: \"Preference: [Telegram therap id:685428367 2026-03-02 21:24 GMT+2] also, did you...\" kind: Preference status: active scope: general tags: [ca...\n- brain/nodes/capture/80ad5597d1cf.md:3 (score 0.97): --- id: capture/80ad5597d1cf title: \"Decision: [Telegram therap id:685428367 +2m 2026-02-28 20:15 GMT+2] \\\"NEXT CHE...\" kind: Decision status: active scope: general tags: [captu...\n- brain/nodes/capture/a34879352865.md:3 (score 0.97): --- id: capture/a34879352865 title: \"Preference: [Telegram therap id:685428367 +1m 2026-02-28 20:17 GMT+2] i want \\\"a...\" kind: Preference status: active scope: general tags: [c...\n- brain/nodes/capture/c4129e3e4df6.md:3 (score 0.97): --- id: capture/c4129e3e4df6 title: \"Preference: [Telegram therap id:685428367 +12m 2026-03-02 18:15 GMT+2] so now h...\" kind: Preference status: active scope: general tags: [ca...\n- brain/nodes/capture/dc7f3bf5c0e5.md:3 (score 0.97): --- id: capture/dc7f3bf5c0e5 title: \"Fact: [Fri 2026-02-27 00:21 GMT+2] \\\"21:54:23 [tools] exec failed: Traceba...\" kind: Fact status: active scope: general tags: [capture, fact...\n- brain/nodes/capture/e2f57a696c2c.md:3 (score 0.97): --- id: capture/e2f57a696c2c title: \"Preference: [Telegram therap id:685428367 +12m 2026-03-05 18:23 GMT+2] No, i wa...\" kind: Preference status: active scope: general tags: [ca...\n- brain/nodes/openclaw/autonomy/phase-c-c3-window-digest-2026-02-28.md:3 (score 0.97): Phase-C C3 unattended window digest — 2026-02-28 Status: **BLOCKED (FAIL)** Workspace: `C:\\OpenClaw Brain FastLane\\workspace` Window file: `brain/_state/body/body-v1-stability-w...\n\nSession Continuity (auto):\n- Recent prompts: [Telegram therap id:685428367 +12m 2026-03-05 17:39 GMT+2] So only when i tell you to do it you do it. Otherwise, you... | [Telegram therap id:685428367 +4m 2026-03-05 23:20 GMT+2] then answer it now [Replying to Me-Anna id:1395] After that...\n- Recent touched paths: brain/nodes/capture/061aa24f7ad6.md, brain/nodes/capture/979eddc9275f.md, brain/nodes/capture/e2f57a696c2c.md\n- Frequent recall paths: brain/nodes/capture/4db03a8e5cb9.md, brain/nodes/capture/6cfca8e2de48.md, brain/nodes/capture/80ad5597d1cf.md\n- Recent error signatures: exec.shell.parse-error, tool.memory_get.error.dbdd898a13, tool.process.error.7fcd184a6a\n- Recent policy transitions: tool.read.error.d83db585d3 (promote: observe->suggest) | tool.exec.error.2bf61aae24 (promote: observe->suggest)\n- Recent operational episodes: tool.read.error.5f68df352b (failure, tool_result_persist) | tool.memory_get.error.dbdd898a13 (failure, tool_result_persist)\n\nGateway Startup Continuity (auto):\n- Gateway restart status: boot detected at 2026-03-05T21:43:52.697Z (local 2026-03-05 23:43:52 Europe/Bucharest).\n- Restart diagnostics: No openclaw-YYYY-MM-DD.log files found.\n- Timestamp note: gateway logs use UTC (Z); local Europe/Bucharest time is shown in parentheses.\n- Latest transcript turns: unavailable.\n\nOperational Policies (auto):\n- [enforce] exec.windows.powershell.python-heredoc: Use python -c \"...\" or write a temporary .py file when running through PowerShell.\n- [enforce] tool.exec.error.42133dbb4e: Inspect stderr/details and adjust arguments, environment, or command\n…(truncated)…"
+            }
+          ],
+          "timestamp": 1772747057086
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Reading brain skill for recall**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_1rSkg0ewv4v9DhsbjgnVeWHI|fc_057f5eb9eede77490169a9f93ec88881919ae7395dab34c841",
+              "name": "read",
+              "arguments": {
+                "file_path": "C:\\OpenClaw Brain FastLane\\workspace\\skills\\brain\\SKILL.md"
+              },
+              "partialJson": "{\"file_path\":\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\skills\\\\brain\\\\SKILL.md\"}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747057090
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_1rSkg0ewv4v9DhsbjgnVeWHI|fc_057f5eb9eede77490169a9f93ec88881919ae7395dab34c841",
+          "toolName": "read",
+          "content": [
+            {
+              "type": "text",
+              "text": "---\nname: brain\ndescription: Structured memory (brain tree) conventions, scratch/durable writeback rules, and hard checkpoint discipline. Use when capturing or recalling preferences/decisions/facts, and when executing brain-body, future-plan, or scheduler changes that must run under explicit preflight + checkpoint enforcement.\n---\n\nYou maintain a structured \"brain\" in the workspace under:\n- `brain/nodes/` (durable long-term)\n- `brain/scratch/` (short-term; TTL; promote when confirmed)\n\n## Core rules\n- Default to **scratch-first**: write new memories to `brain/scratch/`.\n- Do **not** write directly to `brain/nodes/` (durable writes are plugin-managed).\n- The `brain-autorecall` plugin promotes scratch -> nodes automatically when reinforced (accessed again) or explicitly flagged (`promote_hint: true` or explicit \"remember/save/store\").\n- Use YAML frontmatter (templates: `brain/nodes/_TEMPLATE.md`, `brain/scratch/_TEMPLATE.md`).\n- Never store secrets/credentials.\n- When updating a belief/fact, deprecate/supersede instead of silently overwriting.\n\n## Recall protocol (mandatory)\n- Use injected `Accessed Memory (auto)` first.\n- For prior work/decisions/dates/people/preferences/todos, run `memory_search` and pull only required lines with `memory_get`.\n- If confidence is low after search, state that explicitly.\n\n## Writeback triggers\n- If user says \"remember\" / \"save this\" / \"store this\" / \"this is the decision\": write a scratch node with `promote_hint: true`.\n- If useful but not confirmed: write to `brain/scratch/` with `ttl_days` (default 14).\n\n## Naming\n- Node id should be path-like (example: `tokenlight/ui/bottomnav`).\n- File path should match id:\n  - scratch: `brain/scratch/tokenlight/ui/bottomnav.md`\n  - nodes (after promotion): `brain/nodes/tokenlight/ui/bottomnav.md`\n\n## Hard checkpoint contract (enforced)\nTreat **\"always checkpoint\"** as non-optional.\n\nBefore any action tagged as:\n- brain-body access\n- future-plan creation/update\n- scheduler mutation\n\nexecute this flow:\n1. **Preflight checkpoint**: state objective, bounded action, and pass criteria.\n2. **Single bounded action**: execute only one safe step.\n3. **Checkpoint verdict**: output `PASS` / `FAIL` / `BLOCKED` with concrete evidence.\n4. **Continuation rule**:\n   - `PASS` -> continue toward main mission.\n   - `FAIL`/`BLOCKED` -> apply minimal safe remediation, then re-check.\n5. Never bypass checkpointing or continue silently after failed checks.\n"
+            }
+          ],
+          "isError": false,
+          "timestamp": 1772747073416
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Planning memory search query**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_rX1HuqaylJY9xk15SJSV1b9L|fc_057f5eb9eede77490169a9f94304fc81919db601355fd533f2",
+              "name": "memory_search",
+              "arguments": {
+                "query": "21:33:18 exec failed Policy exec.windows.powershell.python-heredoc typing TTL reached 2m stopping typing indicator body thing interrupted what happened",
+                "maxResults": 10
+              },
+              "partialJson": "{\"query\":\"21:33:18 exec failed Policy exec.windows.powershell.python-heredoc typing TTL reached 2m stopping typing indicator body thing interrupted what happened\", \"maxResults\":10}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747073469
+        },
+        {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "[tool_result_quarantined] memory_search output exceeded transcript limit (21731 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-44-36-112Z-memory_search-call_rx1huqayljy9xk15sjs-e741d59c2a39.json. sha1:e741d59c2a39. Preview: {"
+            }
+          ],
+          "toolCallId": "call_rX1HuqaylJY9xk15SJSV1b9L|fc_057f5eb9eede77490169a9f94304fc81919db601355fd533f2",
+          "isError": false
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Exploring session history for context**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_KOgao2CUYK8iHZQ5iLqMSyN9|fc_057f5eb9eede77490169a9f94b5e7c8191b2d4d675c35f1d9c",
+              "name": "sessions_list",
+              "arguments": {
+                "limit": 20,
+                "messageLimit": 5
+              },
+              "partialJson": "{\"limit\":20,\"messageLimit\":5}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747076114
+        },
+        {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "[tool_result_quarantined] sessions_list output exceeded transcript limit (18679 chars > 12000 chars). Artifact: brain/_state/tool-results/2026-03-05/agent-main-main/2026-03-05T21-44-43-872Z-sessions_list-call_kogao2cuyk8ihzq5ilq-69d1715894b6.json. sha1:69d1715894b6. Preview: {"
+            }
+          ],
+          "toolCallId": "call_KOgao2CUYK8iHZQ5iLqMSyN9|fc_057f5eb9eede77490169a9f94b5e7c8191b2d4d675c35f1d9c",
+          "isError": false
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "**Inspecting session history for analysis**"
+            },
+            {
+              "type": "toolCall",
+              "id": "call_lcj4di4PAbw4jHCi7KERS8KG|fc_057f5eb9eede77490169a9f94f46c8819181b982a956c089e8",
+              "name": "sessions_history",
+              "arguments": {
+                "sessionKey": "agent:main:main",
+                "limit": 120,
+                "includeTools": true
+              },
+              "partialJson": "{\"sessionKey\":\"agent:main:main\",\"limit\":120,\"includeTools\":true}"
+            }
+          ],
+          "api": "openai-codex-responses",
+          "provider": "openai-codex",
+          "model": "gpt-5.3-codex",
+          "stopReason": "toolUse",
+          "timestamp": 1772747083874
+        }
+      ],
+      "truncated": true,
+      "droppedMessages": false,
+      "contentTruncated": true,
+      "bytes": 10113
+    },
+    "isError": false,
+    "timestamp": 1772747087894
+  }
+}

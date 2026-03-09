@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-07T00:18:05.766Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "sessions_list",
+  "toolCallId": "call_LdA3XSnfeCEbSWwGXwoVzKLp|fc_01564938ebed82d50169ab6ebd4cfc8191adbbcf0e39d7e340",
+  "originalChars": 18636,
+  "maxPersistChars": 12000,
+  "messageSha1": "9ab6f1ea79016b856390be3e1d0703d41adcc769",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_LdA3XSnfeCEbSWwGXwoVzKLp|fc_01564938ebed82d50169ab6ebd4cfc8191adbbcf0e39d7e340",
+    "toolName": "sessions_list",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"count\": 17,\n  \"sessions\": [\n    {\n      \"key\": \"agent:main:main\",\n      \"kind\": \"other\",\n      \"channel\": \"whatsapp\",\n      \"displayName\": \"whatsapp:g-agent-main-main\",\n      \"deliveryContext\": {\n        \"channel\": \"telegram\",\n        \"to\": \"telegram:685428367\",\n        \"accountId\": \"default\"\n      },\n      \"updatedAt\": 1772842539070,\n      \"sessionId\": \"e96cd3fd-1ef0-47a1-a23a-c8d5e41c2ba5\",\n      \"model\": \"gpt-5.3-codex\",\n      \"totalTokens\": 0,\n      \"systemSent\": true,\n      \"lastChannel\": \"telegram\",\n      \"lastTo\": \"telegram:685428367\",\n      \"lastAccountId\": \"default\",\n      \"transcriptPath\": \"e96cd3fd-1ef0-47a1-a23a-c8d5e41c2ba5.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:heartbeat-monitor\",\n      \"kind\": \"other\",\n      \"channel\": \"unknown\",\n      \"displayName\": \"heartbeat\",\n      \"deliveryContext\": {\n        \"to\": \"heartbeat\"\n      },\n      \"updatedAt\": 1772841594311,\n      \"sessionId\": \"a9cd612b-b68d-4a2d-8890-e87855dc9905\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 39337,\n      \"systemSent\": true,\n      \"abortedLastRun\": false,\n      \"lastTo\": \"heartbeat\",\n      \"transcriptPath\": \"a9cd612b-b68d-4a2d-8890-e87855dc9905.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:8240c226-f8da-4160-a189-9614fd22e786\",\n      \"kind\": \"other\",\n      \"channel\": \"webchat\",\n      \"label\": \"Cron: headvoice-dreamer-distinct-context-controller\",\n      \"displayName\": \"Cron: headvoice-dreamer-distinct-context-controller\",\n      \"deliveryContext\": {\n        \"channel\": \"webchat\"\n      },\n      \"updatedAt\": 1772680438655,\n      \"sessionId\": \"8b7bb2cc-63f9-4ceb-84a0-5144b7dff5c2\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 13267,\n      \"thinkingLevel\": \"high\",\n      \"systemSent\": true,\n      \"lastChannel\": \"webchat\",\n      \"transcriptPath\": \"8b7bb2cc-63f9-4ceb-84a0-5144b7dff5c2.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7\",\n      \"kind\": \"other\",\n      \"channel\": \"webchat\",\n      \"label\": \"Cron: autonomous-objective-supervisor-loop\",\n      \"displayName\": \"Cron: autonomous-objective-supervisor-loop\",\n      \"deliveryContext\": {\n        \"channel\": \"webchat\"\n      },\n      \"updatedAt\": 1772666646300,\n      \"sessionId\": \"283e0321-935e-43b5-8e76-11d2981a322a\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 81393,\n      \"thinkingLevel\": \"high\",\n      \"systemSent\": true,\n      \"lastChannel\": \"webchat\",\n      \"transcriptPath\": \"283e0321-935e-43b5-8e76-11d2981a322a.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb\",\n      \"kind\": \"other\",\n      \"channel\": \"webchat\",\n      \"label\": \"Cron: full-brain-snapshot-full\",\n      \"displayName\": \"Cron: full-brain-snapshot-full\",\n      \"deliveryContext\": {\n        \"channel\": \"webchat\"\n      },\n      \"updatedAt\": 1772658995248,\n      \"sessionId\": \"f6b8867e-0e63-47a0-bf7c-cd78b26d5bb3\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 14167,\n      \"thinkingLevel\": \"high\",\n      \"systemSent\": true,\n      \"lastChannel\": \"webchat\",\n      \"transcriptPath\": \"f6b8867e-0e63-47a0-bf7c-cd78b26d5bb3.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:7ea853eb-9022-4974-b7f8-bf070679d222\",\n      \"kind\": \"other\",\n      \"channel\": \"webchat\",\n      \"label\": \"Cron: context-drift-autolite-monitor\",\n      \"displayName\": \"Cron: context-drift-autolite-monitor\",\n      \"deliveryContext\": {\n        \"channel\": \"webchat\"\n      },\n      \"updatedAt\": 1772658876922,\n      \"sessionId\": \"eab1e50f-15e2-4685-aab4-e9aaaed65801\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 0,\n      \"systemSent\": true,\n      \"abortedLastRun\": false,\n      \"lastChannel\": \"webchat\",\n      \"transcriptPath\": \"eab1e50f-15e2-4685-aab4-e9aaaed65801.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:9e0cece1-bffe-420b-b209-dfd795e9750e\",\n      \"kind\": \"other\",\n      \"channel\": \"unknown\",\n      \"label\": \"Cron: cognitive-d1-passive-stream-tick\",\n      \"displayName\": \"Cron: cognitive-d1-passive-stream-tick\",\n      \"updatedAt\": 1772634000414,\n      \"sessionId\": \"a2fb754e-add2-427a-a709-11146639ed3c\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 0,\n      \"systemSent\": true,\n      \"transcriptPath\": \"a2fb754e-add2-427a-a709-11146639ed3c.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:26150716-09ee-4528-af29-c57512430b74\",\n      \"kind\": \"other\",\n      \"channel\": \"unknown\",\n      \"label\": \"Cron: learning-a2z-gated-pipeline\",\n      \"displayName\": \"Cron: learning-a2z-gated-pipeline\",\n      \"updatedAt\": 1772615236263,\n      \"sessionId\": \"8d207cf4-bcfd-42bd-889c-ded0b6d525b5\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 0,\n      \"systemSent\": true,\n      \"transcriptPath\": \"8d207cf4-bcfd-42bd-889c-ded0b6d525b5.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913\",\n      \"kind\": \"other\",\n      \"channel\": \"unknown\",\n      \"label\": \"Cron: session-rollup-autosave-fastlane\",\n      \"displayName\": \"Cron: session-rollup-autosave-fastlane\",\n      \"updatedAt\": 1772562367646,\n      \"sessionId\": \"3dd7d78f-8790-42e6-a6b9-6c7365f1e2e0\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 11899,\n      \"systemSent\": true,\n      \"transcriptPath\": \"3dd7d78f-8790-42e6-a6b9-6c7365f1e2e0.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:subagent:a112c524-ce9f-4668-bf22-e5c5c6ee1bb7\",\n      \"kind\": \"other\",\n      \"channel\": \"webchat\",\n      \"deliveryContext\": {\n        \"channel\": \"webchat\"\n      },\n      \"updatedAt\": 1772496359003,\n      \"sessionId\": \"31ccf6b7-5e52-498e-a8b3-0ea02261b40c\",\n      \"model\": \"gpt-5.3-codex\",\n      \"totalTokens\": 0,\n      \"systemSent\": false,\n      \"abortedLastRun\": false,\n      \"lastChannel\": \"webchat\",\n      \"transcriptPath\": \"31ccf6b7-5e52-498e-a8b3-0ea02261b40c.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:eb17d2bf-290d-4ddb-8e31-a5a39726e419\",\n      \"kind\": \"other\",\n      \"channel\": \"unknown\",\n      \"label\": \"Cron: cognitive-d2-advisory-compare-window\",\n      \"displayName\": \"Cron: cognitive-d2-advisory-compare-window\",\n      \"updatedAt\": 1772449777982,\n      \"sessionId\": \"b3bc6fc2-04f6-421d-924a-66ad6f5d9ab6\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 17374,\n      \"systemSent\": true,\n      \"transcriptPath\": \"b3bc6fc2-04f6-421d-924a-66ad6f5d9ab6.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:b012e106-e0a5-4544-b73d-c6bc0de11b21\",\n      \"kind\": \"other\",\n      \"channel\": \"unknown\",\n      \"label\": \"Cron: resume-turn-v2-probe\",\n      \"displayName\": \"Cron: resume-turn-v2-probe\",\n      \"updatedAt\": 1772397544687,\n      \"sessionId\": \"572d7c7e-357f-4429-95a5-66342eade1b1\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 9995,\n      \"systemSent\": true,\n      \"transcriptPath\": \"572d7c7e-357f-4429-95a5-66342eade1b1.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:15a27f50-d110-4047-a66e-49cfd28a29e1\",\n      \"kind\": \"other\",\n      \"channel\": \"unknown\",\n      \"label\": \"Cron: resume-cron-probe\",\n      \"displayName\": \"Cron: resume-cron-probe\",\n      \"updatedAt\": 1772397530415,\n      \"sessionId\": \"e61230ac-41a2-4379-abd7-2f16b73dc934\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 9993,\n      \"systemSent\": true,\n      \"transcriptPath\": \"e61230ac-41a2-4379-abd7-2f16b73dc934.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:5ccadc3a-e433-46d3-9fb0-deafd001327d\",\n      \"kind\": \"other\",\n      \"channel\": \"unknown\",\n      \"label\": \"Cron: phase-c-c3-window-closeout-2026-02-27\",\n      \"displayName\": \"Cron: phase-c-c3-window-closeout-2026-02-27\",\n      \"updatedAt\": 1772241120148,\n      \"sessionId\": \"1b754323-0b3a-4cc0-a0ff-c54d9889b5e2\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 21695,\n      \"systemSent\": true,\n      \"transcriptPath\": \"1b754323-0b3a-4cc0-a0ff-c54d9889b5e2.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:3d6698d2-e9d7-4b77-9a51-223d324bf20a\",\n      \"kind\": \"other\",\n      \"channel\": \"unknown\",\n      \"label\": \"Cron: learning-compare-c3-window\",\n      \"displayName\": \"Cron: learning-compare-c3-window\",\n      \"updatedAt\": 1772240780422,\n      \"sessionId\": \"220dd3ae-a9ae-454a-b046-991d5d970fe0\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 15117,\n      \"systemSent\": true,\n      \"transcriptPath\": \"220dd3ae-a9ae-454a-b046-991d5d970fe0.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:5eef8b9e-93f9-400d-b9c4-195a400ffd4c\",\n      \"kind\": \"other\",\n      \"channel\": \"unknown\",\n      \"label\": \"Cron: phaseb-autonomous-supervisor-loop\",\n      \"displayName\": \"Cron: phaseb-autonomous-supervisor-loop\",\n      \"updatedAt\": 1772175326591,\n      \"sessionId\": \"c87764c0-4cd0-4ca2-a92b-682c9e582411\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 25293,\n      \"systemSent\": true,\n      \"transcriptPath\": \"c87764c0-4cd0-4ca2-a92b-682c9e582411.jsonl\"\n    },\n    {\n      \"key\": \"agent:main:cron:3029f6ad-2d9a-46c9-a2cb-0ef387d7d61b\",\n      \"kind\": \"other\",\n      \"channel\": \"whatsapp\",\n      \"label\": \"Cron: animation-post-soak-closeout-auto\",\n      \"displayName\": \"Cron: animation-post-soak-closeout-auto\",\n      \"deliveryContext\": {\n        \"channel\": \"whatsapp\"\n      },\n      \"updatedAt\": 1772161888064,\n      \"sessionId\": \"779a5bb3-bbfd-4028-a2a9-d70789148dab\",\n      \"model\": \"gpt-5.3-codex\",\n      \"contextTokens\": 272000,\n      \"totalTokens\": 19126,\n      \"systemSent\": true,\n      \"lastChannel\": \"whatsapp\",\n      \"transcriptPath\": \"779a5bb3-bbfd-4028-a2a9-d70789148dab.jsonl\"\n    }\n  ]\n}"
+      }
+    ],
+    "details": {
+      "count": 17,
+      "sessions": [
+        {
+          "key": "agent:main:main",
+          "kind": "other",
+          "channel": "whatsapp",
+          "displayName": "whatsapp:g-agent-main-main",
+          "deliveryContext": {
+            "channel": "telegram",
+            "to": "telegram:685428367",
+            "accountId": "default"
+          },
+          "updatedAt": 1772842539070,
+          "sessionId": "e96cd3fd-1ef0-47a1-a23a-c8d5e41c2ba5",
+          "model": "gpt-5.3-codex",
+          "totalTokens": 0,
+          "systemSent": true,
+          "lastChannel": "telegram",
+          "lastTo": "telegram:685428367",
+          "lastAccountId": "default",
+          "transcriptPath": "e96cd3fd-1ef0-47a1-a23a-c8d5e41c2ba5.jsonl"
+        },
+        {
+          "key": "agent:main:heartbeat-monitor",
+          "kind": "other",
+          "channel": "unknown",
+          "displayName": "heartbeat",
+          "deliveryContext": {
+            "to": "heartbeat"
+          },
+          "updatedAt": 1772841594311,
+          "sessionId": "a9cd612b-b68d-4a2d-8890-e87855dc9905",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 39337,
+          "systemSent": true,
+          "abortedLastRun": false,
+          "lastTo": "heartbeat",
+          "transcriptPath": "a9cd612b-b68d-4a2d-8890-e87855dc9905.jsonl"
+        },
+        {
+          "key": "agent:main:cron:8240c226-f8da-4160-a189-9614fd22e786",
+          "kind": "other",
+          "channel": "webchat",
+          "label": "Cron: headvoice-dreamer-distinct-context-controller",
+          "displayName": "Cron: headvoice-dreamer-distinct-context-controller",
+          "deliveryContext": {
+            "channel": "webchat"
+          },
+          "updatedAt": 1772680438655,
+          "sessionId": "8b7bb2cc-63f9-4ceb-84a0-5144b7dff5c2",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 13267,
+          "thinkingLevel": "high",
+          "systemSent": true,
+          "lastChannel": "webchat",
+          "transcriptPath": "8b7bb2cc-63f9-4ceb-84a0-5144b7dff5c2.jsonl"
+        },
+        {
+          "key": "agent:main:cron:ff23cfed-d4e6-45e0-89b1-36dbe01b41b7",
+          "kind": "other",
+          "channel": "webchat",
+          "label": "Cron: autonomous-objective-supervisor-loop",
+          "displayName": "Cron: autonomous-objective-supervisor-loop",
+          "deliveryContext": {
+            "channel": "webchat"
+          },
+          "updatedAt": 1772666646300,
+          "sessionId": "283e0321-935e-43b5-8e76-11d2981a322a",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 81393,
+          "thinkingLevel": "high",
+          "systemSent": true,
+          "lastChannel": "webchat",
+          "transcriptPath": "283e0321-935e-43b5-8e76-11d2981a322a.jsonl"
+        },
+        {
+          "key": "agent:main:cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb",
+          "kind": "other",
+          "channel": "webchat",
+          "label": "Cron: full-brain-snapshot-full",
+          "displayName": "Cron: full-brain-snapshot-full",
+          "deliveryContext": {
+            "channel": "webchat"
+          },
+          "updatedAt": 1772658995248,
+          "sessionId": "f6b8867e-0e63-47a0-bf7c-cd78b26d5bb3",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 14167,
+          "thinkingLevel": "high",
+          "systemSent": true,
+          "lastChannel": "webchat",
+          "transcriptPath": "f6b8867e-0e63-47a0-bf7c-cd78b26d5bb3.jsonl"
+        },
+        {
+          "key": "agent:main:cron:7ea853eb-9022-4974-b7f8-bf070679d222",
+          "kind": "other",
+          "channel": "webchat",
+          "label": "Cron: context-drift-autolite-monitor",
+          "displayName": "Cron: context-drift-autolite-monitor",
+          "deliveryContext": {
+            "channel": "webchat"
+          },
+          "updatedAt": 1772658876922,
+          "sessionId": "eab1e50f-15e2-4685-aab4-e9aaaed65801",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 0,
+          "systemSent": true,
+          "abortedLastRun": false,
+          "lastChannel": "webchat",
+          "transcriptPath": "eab1e50f-15e2-4685-aab4-e9aaaed65801.jsonl"
+        },
+        {
+          "key": "agent:main:cron:9e0cece1-bffe-420b-b209-dfd795e9750e",
+          "kind": "other",
+          "channel": "unknown",
+          "label": "Cron: cognitive-d1-passive-stream-tick",
+          "displayName": "Cron: cognitive-d1-passive-stream-tick",
+          "updatedAt": 1772634000414,
+          "sessionId": "a2fb754e-add2-427a-a709-11146639ed3c",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 0,
+          "systemSent": true,
+          "transcriptPath": "a2fb754e-add2-427a-a709-11146639ed3c.jsonl"
+        },
+        {
+          "key": "agent:main:cron:26150716-09ee-4528-af29-c57512430b74",
+          "kind": "other",
+          "channel": "unknown",
+          "label": "Cron: learning-a2z-gated-pipeline",
+          "displayName": "Cron: learning-a2z-gated-pipeline",
+          "updatedAt": 1772615236263,
+          "sessionId": "8d207cf4-bcfd-42bd-889c-ded0b6d525b5",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 0,
+          "systemSent": true,
+          "transcriptPath": "8d207cf4-bcfd-42bd-889c-ded0b6d525b5.jsonl"
+        },
+        {
+          "key": "agent:main:cron:023cc38b-a509-46eb-af24-81d521aa3913",
+          "kind": "other",
+          "channel": "unknown",
+          "label": "Cron: session-rollup-autosave-fastlane",
+          "displayName": "Cron: session-rollup-autosave-fastlane",
+          "updatedAt": 1772562367646,
+          "sessionId": "3dd7d78f-8790-42e6-a6b9-6c7365f1e2e0",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 11899,
+          "systemSent": true,
+          "transcriptPath": "3dd7d78f-8790-42e6-a6b9-6c7365f1e2e0.jsonl"
+        },
+        {
+          "key": "agent:main:subagent:a112c524-ce9f-4668-bf22-e5c5c6ee1bb7",
+          "kind": "other",
+          "channel": "webchat",
+          "deliveryContext": {
+            "channel": "webchat"
+          },
+          "updatedAt": 1772496359003,
+          "sessionId": "31ccf6b7-5e52-498e-a8b3-0ea02261b40c",
+          "model": "gpt-5.3-codex",
+          "totalTokens": 0,
+          "systemSent": false,
+          "abortedLastRun": false,
+          "lastChannel": "webchat",
+          "transcriptPath": "31ccf6b7-5e52-498e-a8b3-0ea02261b40c.jsonl"
+        },
+        {
+          "key": "agent:main:cron:eb17d2bf-290d-4ddb-8e31-a5a39726e419",
+          "kind": "other",
+          "channel": "unknown",
+          "label": "Cron: cognitive-d2-advisory-compare-window",
+          "displayName": "Cron: cognitive-d2-advisory-compare-window",
+          "updatedAt": 1772449777982,
+          "sessionId": "b3bc6fc2-04f6-421d-924a-66ad6f5d9ab6",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 17374,
+          "systemSent": true,
+          "transcriptPath": "b3bc6fc2-04f6-421d-924a-66ad6f5d9ab6.jsonl"
+        },
+        {
+          "key": "agent:main:cron:b012e106-e0a5-4544-b73d-c6bc0de11b21",
+          "kind": "other",
+          "channel": "unknown",
+          "label": "Cron: resume-turn-v2-probe",
+          "displayName": "Cron: resume-turn-v2-probe",
+          "updatedAt": 1772397544687,
+          "sessionId": "572d7c7e-357f-4429-95a5-66342eade1b1",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 9995,
+          "systemSent": true,
+          "transcriptPath": "572d7c7e-357f-4429-95a5-66342eade1b1.jsonl"
+        },
+        {
+          "key": "agent:main:cron:15a27f50-d110-4047-a66e-49cfd28a29e1",
+          "kind": "other",
+          "channel": "unknown",
+          "label": "Cron: resume-cron-probe",
+          "displayName": "Cron: resume-cron-probe",
+          "updatedAt": 1772397530415,
+          "sessionId": "e61230ac-41a2-4379-abd7-2f16b73dc934",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 9993,
+          "systemSent": true,
+          "transcriptPath": "e61230ac-41a2-4379-abd7-2f16b73dc934.jsonl"
+        },
+        {
+          "key": "agent:main:cron:5ccadc3a-e433-46d3-9fb0-deafd001327d",
+          "kind": "other",
+          "channel": "unknown",
+          "label": "Cron: phase-c-c3-window-closeout-2026-02-27",
+          "displayName": "Cron: phase-c-c3-window-closeout-2026-02-27",
+          "updatedAt": 1772241120148,
+          "sessionId": "1b754323-0b3a-4cc0-a0ff-c54d9889b5e2",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 21695,
+          "systemSent": true,
+          "transcriptPath": "1b754323-0b3a-4cc0-a0ff-c54d9889b5e2.jsonl"
+        },
+        {
+          "key": "agent:main:cron:3d6698d2-e9d7-4b77-9a51-223d324bf20a",
+          "kind": "other",
+          "channel": "unknown",
+          "label": "Cron: learning-compare-c3-window",
+          "displayName": "Cron: learning-compare-c3-window",
+          "updatedAt": 1772240780422,
+          "sessionId": "220dd3ae-a9ae-454a-b046-991d5d970fe0",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 15117,
+          "systemSent": true,
+          "transcriptPath": "220dd3ae-a9ae-454a-b046-991d5d970fe0.jsonl"
+        },
+        {
+          "key": "agent:main:cron:5eef8b9e-93f9-400d-b9c4-195a400ffd4c",
+          "kind": "other",
+          "channel": "unknown",
+          "label": "Cron: phaseb-autonomous-supervisor-loop",
+          "displayName": "Cron: phaseb-autonomous-supervisor-loop",
+          "updatedAt": 1772175326591,
+          "sessionId": "c87764c0-4cd0-4ca2-a92b-682c9e582411",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 25293,
+          "systemSent": true,
+          "transcriptPath": "c87764c0-4cd0-4ca2-a92b-682c9e582411.jsonl"
+        },
+        {
+          "key": "agent:main:cron:3029f6ad-2d9a-46c9-a2cb-0ef387d7d61b",
+          "kind": "other",
+          "channel": "whatsapp",
+          "label": "Cron: animation-post-soak-closeout-auto",
+          "displayName": "Cron: animation-post-soak-closeout-auto",
+          "deliveryContext": {
+            "channel": "whatsapp"
+          },
+          "updatedAt": 1772161888064,
+          "sessionId": "779a5bb3-bbfd-4028-a2a9-d70789148dab",
+          "model": "gpt-5.3-codex",
+          "contextTokens": 272000,
+          "totalTokens": 19126,
+          "systemSent": true,
+          "lastChannel": "whatsapp",
+          "transcriptPath": "779a5bb3-bbfd-4028-a2a9-d70789148dab.jsonl"
+        }
+      ]
+    },
+    "isError": false,
+    "timestamp": 1772842685685
+  }
+}

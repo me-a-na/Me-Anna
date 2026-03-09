@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "updatedAt": "2026-03-04T05:45:34Z",
+  "stage": "D1",
+  "mode": "shadow",
+  "mutationAllowance": "none",
+  "authority": "advisory_only",
+  "signals": {
+    "doneDone": "FAIL",
+    "continuity": "PASS",
+    "hardening": "PASS",
+    "sqliteIntegrity": "PASS"
+  },
+  "pressures": {
+    "goalPressure": 70,
+    "stabilityPressure": 100,
+    "uncertaintyPressure": 20,
+    "debtPressure": 60,
+    "trustPressure": 65
+  },
+  "telemetry": {
+    "windowRuns": 120,
+    "cronRuns": 88,
+    "interactiveRuns": 32,
+    "nonForcedFallbackCount": 0,
+    "benignMirrorFallbackCount": 2,
+    "rollbackCount": 0,
+    "negativeEventRuns": 52,
+    "benignNegativeEventRuns": 0,
+    "nonBenignNegativeEventRuns": 52,
+    "dominantFallbackReason": "",
+    "fallbackReasonCounts": {}
+  },
+  "rankedActions": [
+    {
+      "id": "advisory-unblock-done-done",
+      "title": "Investigate done-done readiness blockers",
+      "reason": "doneDone=FAIL",
+      "score": 72,
+      "kind": "blocker",
+      "rank": 1
+    },
+    {
+      "id": "advisory-review-negative-event-motifs",
+      "title": "Review negative-event motif concentration",
+      "reason": "nonBenignNegativeEventRuns=52, benignNegativeEventRuns=0",
+      "score": 60,
+      "kind": "analysis",
+      "rank": 2
+    },
+    {
+      "id": "advisory-close-top-open-loop",
+      "title": "Progress highest-priority open loop",
+      "reason": "openLoopCount=4, debtPressure=60",
+      "score": 57,
+      "kind": "planning",
+      "rank": 3
+    },
+    {
+      "id": "advisory-hold-shadow-no-mutation",
+      "title": "Keep mutationAllowance=none and log D2 advisory delta",
+      "reason": "stage=D1, stability=watch",
+      "score": 42,
+      "kind": "safety",
+      "rank": 4
+    },
+    {
+      "id": "advisory-validate-continuity-window",
+      "title": "Run continuity active gate window check",
+      "reason": "nonForcedFallbackCount=0, dominantFallbackReason=none",
+      "score": 40,
+      "kind": "validation",
+      "rank": 5
+    },
+    {
+      "id": "advisory-verify-hardening-and-integrity",
+      "title": "Run hardening + sqlite integrity report refresh",
+      "reason": "hardening=PASS, sqliteIntegrity=PASS",
+      "score": 28,
+      "kind": "validation",
+      "rank": 6
+    }
+  ]
+}

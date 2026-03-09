@@ -1,0 +1,120 @@
+{
+  "generatedAt": "2026-03-01T03:07:23.843880Z",
+  "candidate": {
+    "id": "cand-d60cf754a2",
+    "generatedAt": "2026-03-01T03:07:23.742000Z",
+    "taskClass": "continuity_ops",
+    "toolSignature": "continuity_guard,policy_tuner,scratch_write,structural_guard",
+    "traceIds": [
+      "trace-f3c74d1c5aca7d",
+      "trace-81df95d05c4827",
+      "trace-7bf6a009eb519e",
+      "trace-752147575b0a1d",
+      "trace-31da5fa8fbefd8",
+      "trace-d07026a1e7edb9",
+      "trace-eed6a0f20aafd2",
+      "trace-adcd0da98190a7",
+      "trace-2306d6e5edcf8c",
+      "trace-b31f4b1b529c50",
+      "trace-7fac9a69b4ca36",
+      "trace-472b58b5d90336",
+      "trace-4ba205dd047dee",
+      "trace-c1533c2a61f844",
+      "trace-cf1d6d19415deb",
+      "trace-41e5923cbbdb84",
+      "trace-a050bda359c24b",
+      "trace-24754f4c18bfd8",
+      "trace-64a999f366bfff",
+      "trace-fed8f35609fc42"
+    ],
+    "stats": {
+      "sampleCount": 20,
+      "successRate": 0.8,
+      "degradedRate": 0.2,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.0,
+      "negativeEventRate": 0.2,
+      "meanConfidence": 0.66,
+      "score": 0.792
+    },
+    "preconditions": [
+      "taskClass == continuity_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op",
+      "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op",
+      "[cron:326ea4c2-c2b1-4439-8e8f-c2976b2ed2eb full-brain-snapshot-full] Create FULL_BRAIN snapshot for fastlane continuity including secrets/profiles. Steps: 1) Execute: python \"C:\\Op"
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-d60cf754a2",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-d60cf754a2",
+    "taskClass": "continuity_ops",
+    "sampleCount": 20,
+    "holdoutSize": 6,
+    "baselineMetrics": {
+      "sampleCount": 14.0,
+      "successRate": 0.8571,
+      "nonForcedFallbackRate": 0.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.1429
+    },
+    "holdoutMetrics": {
+      "sampleCount": 6.0,
+      "successRate": 0.6667,
+      "nonForcedFallbackRate": 0.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.3333
+    },
+    "deltas": {
+      "successDelta": -0.1904,
+      "nonForcedFallbackDelta": 0.0,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": 0.1904
+    },
+    "candidateScore": 0.792,
+    "evalScore": -0.524,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-f3c74d1c5aca7d",
+      "trace-81df95d05c4827",
+      "trace-7bf6a009eb519e",
+      "trace-752147575b0a1d",
+      "trace-31da5fa8fbefd8",
+      "trace-d07026a1e7edb9",
+      "trace-eed6a0f20aafd2",
+      "trace-adcd0da98190a7",
+      "trace-2306d6e5edcf8c",
+      "trace-b31f4b1b529c50",
+      "trace-7fac9a69b4ca36",
+      "trace-472b58b5d90336",
+      "trace-4ba205dd047dee",
+      "trace-c1533c2a61f844",
+      "trace-cf1d6d19415deb",
+      "trace-41e5923cbbdb84",
+      "trace-a050bda359c24b",
+      "trace-24754f4c18bfd8",
+      "trace-64a999f366bfff",
+      "trace-fed8f35609fc42"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

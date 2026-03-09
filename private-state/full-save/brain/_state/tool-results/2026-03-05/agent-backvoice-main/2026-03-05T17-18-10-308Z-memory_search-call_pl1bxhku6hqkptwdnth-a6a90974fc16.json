@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T17:18:10.308Z",
+  "sessionKey": "agent:backvoice:main",
+  "toolName": "memory_search",
+  "toolCallId": "call_Pl1bxHKu6hqKPtWdnTHUjJKm|fc_081d35671557e6b60169a9bad1cb048191944eea18416f7575",
+  "originalChars": 21953,
+  "maxPersistChars": 12000,
+  "messageSha1": "a6a90974fc16c1c0fad69c7fb5aa99b0ff0b3aa6",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_Pl1bxHKu6hqKPtWdnTHUjJKm|fc_081d35671557e6b60169a9bad1cb048191944eea18416f7575",
+    "toolName": "memory_search",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"results\": [\n    {\n      \"path\": \"brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md\",\n      \"startLine\": 41,\n      \"endLine\": 69,\n      \"score\": 0.509108155965805,\n      \"snippet\": \"python -m py_compile \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\headvoice_dreamer_tick.py\\\"\\npython -m py_compile \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\headvoice_dreamer_finalize.py\\\"\\npython -m py_compile \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\body_v1_tick_once.py\\\"\\npython -m py_compile \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\body_v1_seed_plans.py\\\"\\n```\\n\\n```powershell\\npython \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\headvoice_query_append.py\\\" --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --question \\\"Distinct-context test: what is your strongest challenge to main's current trajectory?\\\" --max-roundtrip-remaining 2\\npython \\\"C:\\\\OpenClaw Brain FastLa\\n\\nSource: brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L41-L69\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L41-L69\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/autonomy/cognitive-d0-shadow-wiring-2026-02-28.md\",\n      \"startLine\": 1,\n      \"endLine\": 53,\n      \"score\": 0.4947248369455337,\n      \"snippet\": \"---\\nid: openclaw/autonomy/cognitive-d0-shadow-wiring-2026-02-28\\ntitle: Cognitive loop D0 schema + shadow writer cycle wired\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, autonomy, cognitive-loop, d0]\\ncreated_at: 2026-02-28T12:42:00Z\\nupdated_at: 2026-02-28T12:42:23.047Z\\nconfidence: 0.95\\nsources: [tool-output, code]\\n---\\n\\n## Summary\\n\\nImplemented D0 (schema + no-op writer cycle) for persistent cognitive loop.\\n\\n## Changes\\n\\n- Added `brain/tools/cognitive_d0_tick.py`.\\n  - Creates/updates:\\n    - `brain/_state/body/cognitive-core.json`\\n    - `brain/_state/body/cognitive-open-loops.json`\\n    - `brain/_state/body/cognitive-feedback.jsonl`\\n    - `brain/_state/body/cognitive-stream.jsonl`\\n\\nSource: brain/nodes/openclaw/autonomy/cognitive-d0-shadow-wiring-2026-02-28.md#L1-L53\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/autonomy/cognitive-d0-shadow-wiring-2026-02-28.md#L1-L53\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/body/closeout-supervisor-2026-02-27.md\",\n      \"startLine\": 1,\n      \"endLine\": 6,\n      \"score\": 0.48128921985626216,\n      \"snippet\": \"## RETRY_NEEDED\\n- failing command: `python brain/tools/continuity_stage_gate_report.py --workspace C:\\\\OpenClaw Brain FastLane\\\\workspace --stage active --min-runs 40`\\n- reason: overlap min 0.0000 < 1.0; run drift max 3 > 0; missing critical max 2 > 0\\n- action: sleep 20 min then rerun strict gate pack\\n\\nSource: brain/nodes/openclaw/body/closeout-supervisor-2026-02-27.md#L1-L6\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/body/closeout-supervisor-2026-02-27.md#L1-L6\"\n    },\n    {\n      \"path\": \"memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md\",\n      \"startLine\": 17,\n      \"endLine\": 20,\n      \"score\": 0.4677880138158798,\n      \"snippet\": \"- `2026-02-28T01:38:54.057Z` **user**: Accessed Memory (auto): - brain/nodes/capture/061aa24f7ad6.md:3 (score 0.97): --- id: capture/061aa24f7ad6 title: \\\"Fact: System: [2026-02-27 19:13:13 GMT+2] Exec completed (sharp-ze, code ...\\\" kind: Fact status: active scope: general tags: [capture, fact]... - brain/nodes/capture/11352790ee01.md:3 (score 0.97): --- id…\\r\\n- `2026-02-28T01:39:39.137Z` **assistant**: [[reply_to_current]] Done — I already set it for you. `C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\openclaw.json` now has: ```json \\\"commands\\\": { \\\"native\\\": \\\"auto\\\", \\\"nativeSkills\\\": \\\"auto\\\", \\\"restart\\\": true } ``` Now do **one restart** to apply it (this also applies the mirror-write change we staged earli\\n\\nSource: memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md#L17-L20\",\n      \"source\": \"memory\",\n      \"citation\": \"memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md#L17-L20\"\n    },\n    {\n      \"path\": \"memory/session-rollups/2026-02-28/2026-02-28T12-30-10Z-session-rollup.md\",\n      \"startLine\": 1,\n      \"endLine\": 14,\n      \"score\": 0.46755653321743007,\n      \"snippet\": \"# Session Rollup (2026-02-28T12:30:10.709341+00:00)\\r\\n\\r\\n- Source index: `C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\agents\\\\main\\\\sessions\\\\sessions.json`\\r\\n- Sessions included: 1\\r\\n\\r\\n## 1. `agent:main:main`\\r\\n- Session ID: `sovereignty-drill-20260227`\\r\\n- Updated: `2026-02-28T12:28:39.230000+00:00`\\r\\n- Transcript: `C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\agents\\\\main\\\\sessions\\\\sovereignty-drill-20260227.jsonl`\\r\\n\\r\\n### Recent turns\\r\\n- `2026-02-28T12:06:12.968Z` **assistant**: [[reply_to_current]] You move on from **keep_shadow** only when this is true in one run: **`learning_done_done_pipeline -> status: PASS`** Not `HOLD`, not `FAIL`. ### Exact gate to exit shadow 1. At least one real pass candidate exists (`pa\\n\\nSource: memory/session-rollups/2026-02-28/2026-02-28T12-30-10Z-session-rollup.md#L1-L14\",\n      \"source\": \"memory\",\n      \"citation\": \"memory/session-rollups/2026-02-28/2026-02-28T12-30-10Z-session-rollup.md#L1-L14\"\n    },\n    {\n      \"path\": \"memory/session-rollups/2026-02-28/2026-02-28T02-00-09Z-session-rollup.md\",\n      \"startLine\": 20,\n      \"endLine\": 22,\n      \"score\": 0.4633924901485443,\n      \"snippet\": \"- `2026-02-28T01:56:50.598Z` **assistant**: [[reply_to_current]] Now we’re **green**, with one watchpoint. ### ✅ Done (applied live) - `sqliteStateMirrorJsonWrites=false` is set and restart was applied. - `/restart` is enabled (`commands.restart=true`). - Post-restart supervisor noise was fixed (bad path + wrong write method in cron payload). ### ✅ Current chec…\\r\\n- `2026-02-28T01:58:26.852Z` **user**: Accessed Memory (auto): - brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28.md:2 (score 0.97): --- id: openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28 title: Post-restart continuity drift remediation for C3 gate stability kind: Scratch sta\\n\\nSource: memory/session-rollups/2026-02-28/2026-02-28T02-00-09Z-session-rollup.md#L20-L22\",\n      \"source\": \"memory\",\n      \"citation\": \"memory/session-rollups/2026-02-28/2026-02-28T02-00-09Z-session-rollup.md#L20-L22\"\n    },\n    {\n      \"path\": \"memory/session-rollups/2026-02-28/2026-02-28T02-10-10Z-session-rollup.md\",\n      \"startLine\": 14,\n      \"endLine\": 17,\n      \"score\": 0.46288434267044065,\n      \"snippet\": \"- `2026-02-28T01:58:26.852Z` **user**: Accessed Memory (auto): - brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28.md:2 (score 0.97): --- id: openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28 title: Post-restart continuity drift remediation for C3 gate stability kind: Scratch status: activ... - brain/no…\\r\\n- `2026-02-28T02:01:14.865Z` **assistant**: [[reply_to_current]] It’s the **continuity redline counter**. ### What it is The gate checks the **last 120 continuity runs** and counts **non-forced fallbacks**: - fallback = runtime had to read via JSON fallback instead of clean SQLite canary path - non-forced = not a deliberate drill (`force\\n\\nSource: memory/session-rollups/2026-02-28/2026-02-28T02-10-10Z-session-rollup.md#L14-L17\",\n      \"source\": \"memory\",\n      \"citation\": \"memory/session-rollups/2026-02-28/2026-02-28T02-10-10Z-session-rollup.md#L14-L17\"\n    },\n    {\n      \"path\": \"memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md\",\n      \"startLine\": 20,\n      \"endLine\": 22,\n      \"score\": 0.46193528473377227,\n      \"snippet\": \"- `2026-02-28T01:50:21.715Z` **assistant**: [[reply_to_current]] Those were **post-restart supervisor diagnostics** from cron job `ff23cfed-d4e6-45e0-89b1-36dbe01b41b7` (not a gateway crash). What each line meant: 1) `write failed ... Do not write to brain/nodes...` 2) `edit failed ... Do not write to brain/nodes...` → The supervisor tried `write/edit` during t…\\r\\n- `2026-02-28T01:51:43.134Z` **user**: Accessed Memory (auto): - brain/nodes/capture/dc7f3bf5c0e5.md:1 (score 0.97): Fact: [Fri 2026-02-27 00:21 GMT+2] \\\"21:54:23 [tools] exec failed: Traceba... [Fri 2026-02-27 00:21 GMT+2] \\\"21:54:23 [tools] exec failed: Traceback (most recent call last): File ... - brain/nodes/openclaw/autonomy/phas\\n\\nSource: memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md#L20-L22\",\n      \"source\": \"memory\",\n      \"citation\": \"memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md#L20-L22\"\n    },\n    {\n      \"path\": \"brain/nodes/lessons/2026-02-18-config-restart-warning-and-approval.md\",\n      \"startLine\": 1,\n      \"endLine\": 24,\n      \"score\": 0.4614211708307266,\n      \"snippet\": \"---\\nid: lessons/2026-02-18-config-restart-warning-and-approval\\ntitle: Warn before config patch/restart and avoid surprise gateway interruption\\nkind: Scratch\\nstatus: active\\nscope: general\\ntags: [lesson, gateway, restart, config, communication]\\ncreated_at: 2026-02-17T22:05:00Z\\nupdated_at: 2026-02-26T20:14:07.302Z\\nconfidence: 0.97\\nsources: [user]\\n---\\n\\n# Warn before config patch/restart and avoid surprise interruption\\n\\nUser explicitly flagged this mistake:\\n- Applying config changes can restart the gateway and feel like an unexpected shutdown.\\n\\nRule to follow:\\n1. Before `gateway.config.patch` / `config.apply`, explicitly warn: \\\"this will restart gateway for a few seconds\\\".\\n2. Ask for a clear go-a\\n\\nSource: brain/nodes/lessons/2026-02-18-config-restart-warning-and-approval.md#L1-L24\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/lessons/2026-02-18-config-restart-warning-and-approval.md#L1-L24\"\n    },\n    {\n      \"path\": \"MEMORY.md\",\n      \"startLine\": 1,\n      \"endLine\": 22,\n      \"score\": 0.46060068309307095,\n      \"snippet\": \"# MEMORY.md - Curated Long-Term Anchors (ME-ANNA)\\n\\nUse this file for stable, high-value context only.\\n\\n## Durable Facts\\n\\n- ME-ANNA is the fastlane execution branch (`me-anna`).\\n- ADAMU (`jarvis`) is control-lane rollback anchor.\\n- Runtime state is intentionally not in git (`brain/_state/*`, DB/log/jsonl artifacts).\\n\\n## Operational Laws\\n\\n- Strict gate PASS is required before declaration.\\n- Never cross-merge runtime state across lanes.\\n- Preserve active soak/gateway/server processes unless explicit stop is requested.\\n\\n## Source of Truth\\n\\n- Detailed durable memory: `brain/nodes/**`\\n- Short-lived notes: `brain/scratch/**`\\n- Full runbook: `docs/OPERATIONS_A_TO_Z.md`\\n\\nSource: MEMORY.md#L1-L22\",\n      \"source\": \"memory\",\n      \"citation\": \"MEMORY.md#L1-L22\"\n    }\n  ],\n  \"provider\": \"local\",\n  \"model\": \"hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf\",\n  \"citations\": \"auto\"\n}"
+      }
+    ],
+    "details": {
+      "results": [
+        {
+          "path": "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md",
+          "startLine": 41,
+          "endLine": 69,
+          "score": 0.509108155965805,
+          "snippet": "python -m py_compile \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_dreamer_tick.py\"\npython -m py_compile \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_dreamer_finalize.py\"\npython -m py_compile \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\body_v1_tick_once.py\"\npython -m py_compile \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\body_v1_seed_plans.py\"\n```\n\n```powershell\npython \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_query_append.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --question \"Distinct-context test: what is your strongest challenge to main's current trajectory?\" --max-roundtrip-remaining 2\npython \"C:\\OpenClaw Brain FastLa\n\nSource: brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L41-L69",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L41-L69"
+        },
+        {
+          "path": "brain/nodes/openclaw/autonomy/cognitive-d0-shadow-wiring-2026-02-28.md",
+          "startLine": 1,
+          "endLine": 53,
+          "score": 0.4947248369455337,
+          "snippet": "---\nid: openclaw/autonomy/cognitive-d0-shadow-wiring-2026-02-28\ntitle: Cognitive loop D0 schema + shadow writer cycle wired\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, autonomy, cognitive-loop, d0]\ncreated_at: 2026-02-28T12:42:00Z\nupdated_at: 2026-02-28T12:42:23.047Z\nconfidence: 0.95\nsources: [tool-output, code]\n---\n\n## Summary\n\nImplemented D0 (schema + no-op writer cycle) for persistent cognitive loop.\n\n## Changes\n\n- Added `brain/tools/cognitive_d0_tick.py`.\n  - Creates/updates:\n    - `brain/_state/body/cognitive-core.json`\n    - `brain/_state/body/cognitive-open-loops.json`\n    - `brain/_state/body/cognitive-feedback.jsonl`\n    - `brain/_state/body/cognitive-stream.jsonl`\n\nSource: brain/nodes/openclaw/autonomy/cognitive-d0-shadow-wiring-2026-02-28.md#L1-L53",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/autonomy/cognitive-d0-shadow-wiring-2026-02-28.md#L1-L53"
+        },
+        {
+          "path": "brain/nodes/openclaw/body/closeout-supervisor-2026-02-27.md",
+          "startLine": 1,
+          "endLine": 6,
+          "score": 0.48128921985626216,
+          "snippet": "## RETRY_NEEDED\n- failing command: `python brain/tools/continuity_stage_gate_report.py --workspace C:\\OpenClaw Brain FastLane\\workspace --stage active --min-runs 40`\n- reason: overlap min 0.0000 < 1.0; run drift max 3 > 0; missing critical max 2 > 0\n- action: sleep 20 min then rerun strict gate pack\n\nSource: brain/nodes/openclaw/body/closeout-supervisor-2026-02-27.md#L1-L6",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/body/closeout-supervisor-2026-02-27.md#L1-L6"
+        },
+        {
+          "path": "memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md",
+          "startLine": 17,
+          "endLine": 20,
+          "score": 0.4677880138158798,
+          "snippet": "- `2026-02-28T01:38:54.057Z` **user**: Accessed Memory (auto): - brain/nodes/capture/061aa24f7ad6.md:3 (score 0.97): --- id: capture/061aa24f7ad6 title: \"Fact: System: [2026-02-27 19:13:13 GMT+2] Exec completed (sharp-ze, code ...\" kind: Fact status: active scope: general tags: [capture, fact]... - brain/nodes/capture/11352790ee01.md:3 (score 0.97): --- id…\r\n- `2026-02-28T01:39:39.137Z` **assistant**: [[reply_to_current]] Done — I already set it for you. `C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json` now has: ```json \"commands\": { \"native\": \"auto\", \"nativeSkills\": \"auto\", \"restart\": true } ``` Now do **one restart** to apply it (this also applies the mirror-write change we staged earli\n\nSource: memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md#L17-L20",
+          "source": "memory",
+          "citation": "memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md#L17-L20"
+        },
+        {
+          "path": "memory/session-rollups/2026-02-28/2026-02-28T12-30-10Z-session-rollup.md",
+          "startLine": 1,
+          "endLine": 14,
+          "score": 0.46755653321743007,
+          "snippet": "# Session Rollup (2026-02-28T12:30:10.709341+00:00)\r\n\r\n- Source index: `C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\sessions.json`\r\n- Sessions included: 1\r\n\r\n## 1. `agent:main:main`\r\n- Session ID: `sovereignty-drill-20260227`\r\n- Updated: `2026-02-28T12:28:39.230000+00:00`\r\n- Transcript: `C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\sovereignty-drill-20260227.jsonl`\r\n\r\n### Recent turns\r\n- `2026-02-28T12:06:12.968Z` **assistant**: [[reply_to_current]] You move on from **keep_shadow** only when this is true in one run: **`learning_done_done_pipeline -> status: PASS`** Not `HOLD`, not `FAIL`. ### Exact gate to exit shadow 1. At least one real pass candidate exists (`pa\n\nSource: memory/session-rollups/2026-02-28/2026-02-28T12-30-10Z-session-rollup.md#L1-L14",
+          "source": "memory",
+          "citation": "memory/session-rollups/2026-02-28/2026-02-28T12-30-10Z-session-rollup.md#L1-L14"
+        },
+        {
+          "path": "memory/session-rollups/2026-02-28/2026-02-28T02-00-09Z-session-rollup.md",
+          "startLine": 20,
+          "endLine": 22,
+          "score": 0.4633924901485443,
+          "snippet": "- `2026-02-28T01:56:50.598Z` **assistant**: [[reply_to_current]] Now we’re **green**, with one watchpoint. ### ✅ Done (applied live) - `sqliteStateMirrorJsonWrites=false` is set and restart was applied. - `/restart` is enabled (`commands.restart=true`). - Post-restart supervisor noise was fixed (bad path + wrong write method in cron payload). ### ✅ Current chec…\r\n- `2026-02-28T01:58:26.852Z` **user**: Accessed Memory (auto): - brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28.md:2 (score 0.97): --- id: openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28 title: Post-restart continuity drift remediation for C3 gate stability kind: Scratch sta\n\nSource: memory/session-rollups/2026-02-28/2026-02-28T02-00-09Z-session-rollup.md#L20-L22",
+          "source": "memory",
+          "citation": "memory/session-rollups/2026-02-28/2026-02-28T02-00-09Z-session-rollup.md#L20-L22"
+        },
+        {
+          "path": "memory/session-rollups/2026-02-28/2026-02-28T02-10-10Z-session-rollup.md",
+          "startLine": 14,
+          "endLine": 17,
+          "score": 0.46288434267044065,
+          "snippet": "- `2026-02-28T01:58:26.852Z` **user**: Accessed Memory (auto): - brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28.md:2 (score 0.97): --- id: openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28 title: Post-restart continuity drift remediation for C3 gate stability kind: Scratch status: activ... - brain/no…\r\n- `2026-02-28T02:01:14.865Z` **assistant**: [[reply_to_current]] It’s the **continuity redline counter**. ### What it is The gate checks the **last 120 continuity runs** and counts **non-forced fallbacks**: - fallback = runtime had to read via JSON fallback instead of clean SQLite canary path - non-forced = not a deliberate drill (`force\n\nSource: memory/session-rollups/2026-02-28/2026-02-28T02-10-10Z-session-rollup.md#L14-L17",
+          "source": "memory",
+          "citation": "memory/session-rollups/2026-02-28/2026-02-28T02-10-10Z-session-rollup.md#L14-L17"
+        },
+        {
+          "path": "memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md",
+          "startLine": 20,
+          "endLine": 22,
+          "score": 0.46193528473377227,
+          "snippet": "- `2026-02-28T01:50:21.715Z` **assistant**: [[reply_to_current]] Those were **post-restart supervisor diagnostics** from cron job `ff23cfed-d4e6-45e0-89b1-36dbe01b41b7` (not a gateway crash). What each line meant: 1) `write failed ... Do not write to brain/nodes...` 2) `edit failed ... Do not write to brain/nodes...` → The supervisor tried `write/edit` during t…\r\n- `2026-02-28T01:51:43.134Z` **user**: Accessed Memory (auto): - brain/nodes/capture/dc7f3bf5c0e5.md:1 (score 0.97): Fact: [Fri 2026-02-27 00:21 GMT+2] \"21:54:23 [tools] exec failed: Traceba... [Fri 2026-02-27 00:21 GMT+2] \"21:54:23 [tools] exec failed: Traceback (most recent call last): File ... - brain/nodes/openclaw/autonomy/phas\n\nSource: memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md#L20-L22",
+          "source": "memory",
+          "citation": "memory/session-rollups/2026-02-28/2026-02-28T01-55-09Z-session-rollup.md#L20-L22"
+        },
+        {
+          "path": "brain/nodes/lessons/2026-02-18-config-restart-warning-and-approval.md",
+          "startLine": 1,
+          "endLine": 24,
+          "score": 0.4614211708307266,
+          "snippet": "---\nid: lessons/2026-02-18-config-restart-warning-and-approval\ntitle: Warn before config patch/restart and avoid surprise gateway interruption\nkind: Scratch\nstatus: active\nscope: general\ntags: [lesson, gateway, restart, config, communication]\ncreated_at: 2026-02-17T22:05:00Z\nupdated_at: 2026-02-26T20:14:07.302Z\nconfidence: 0.97\nsources: [user]\n---\n\n# Warn before config patch/restart and avoid surprise interruption\n\nUser explicitly flagged this mistake:\n- Applying config changes can restart the gateway and feel like an unexpected shutdown.\n\nRule to follow:\n1. Before `gateway.config.patch` / `config.apply`, explicitly warn: \"this will restart gateway for a few seconds\".\n2. Ask for a clear go-a\n\nSource: brain/nodes/lessons/2026-02-18-config-restart-warning-and-approval.md#L1-L24",
+          "source": "memory",
+          "citation": "brain/nodes/lessons/2026-02-18-config-restart-warning-and-approval.md#L1-L24"
+        },
+        {
+          "path": "MEMORY.md",
+          "startLine": 1,
+          "endLine": 22,
+          "score": 0.46060068309307095,
+          "snippet": "# MEMORY.md - Curated Long-Term Anchors (ME-ANNA)\n\nUse this file for stable, high-value context only.\n\n## Durable Facts\n\n- ME-ANNA is the fastlane execution branch (`me-anna`).\n- ADAMU (`jarvis`) is control-lane rollback anchor.\n- Runtime state is intentionally not in git (`brain/_state/*`, DB/log/jsonl artifacts).\n\n## Operational Laws\n\n- Strict gate PASS is required before declaration.\n- Never cross-merge runtime state across lanes.\n- Preserve active soak/gateway/server processes unless explicit stop is requested.\n\n## Source of Truth\n\n- Detailed durable memory: `brain/nodes/**`\n- Short-lived notes: `brain/scratch/**`\n- Full runbook: `docs/OPERATIONS_A_TO_Z.md`\n\nSource: MEMORY.md#L1-L22",
+          "source": "memory",
+          "citation": "MEMORY.md#L1-L22"
+        }
+      ],
+      "provider": "local",
+      "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+      "citations": "auto"
+    },
+    "isError": false,
+    "timestamp": 1772731090284
+  }
+}

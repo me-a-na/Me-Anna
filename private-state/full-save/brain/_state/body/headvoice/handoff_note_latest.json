@@ -1,0 +1,69 @@
+{
+  "kind": "handoff_note_v1",
+  "id": "hn_20260309T210226Z_aa8a9d",
+  "created_at": "2026-03-09T21:02:26Z",
+  "source": "body_v1_tick_once",
+  "checkpoint": {
+    "objective": "Recompute bounded cadence and schedule only verifier-safe follow-ups.",
+    "boundedAction": "Run exactly one 'internal_voice_tick' plan step. Apply at most 2 verifier-approved plan update(s).",
+    "passCriteria": "Cadence and any scheduler updates remain bounded and verifier-approved.",
+    "verdict": "BLOCKED"
+  },
+  "plan": {
+    "planId": "internal_voice_tick",
+    "kind": "internal_voice_tick",
+    "runId": "d84e9458-918f-4d6c-a864-14453d852a51",
+    "runStatus": "WARN",
+    "summary": "internal voice profile=stabilize; heartbeat=120m(every_2h), gate=30m(every_30m); headvoice=noop(headvoice-distinct-dreamer-enabled); checkpoint=blocked; cadence floor drift 31.0m > 30m; class=rate_limited",
+    "startedAt": "2026-03-09T21:02:25Z",
+    "finishedAt": "2026-03-09T21:02:26Z",
+    "nextDueAt": "2026-03-09T22:02:26Z",
+    "nextStatus": "active",
+    "nextOverallDueAt": "2026-03-09T21:02:26Z"
+  },
+  "signals": [
+    "json_fallback_non_forced",
+    "gate_breach",
+    "rate_limited",
+    "checkpoint_recheck_required",
+    "cadence_floor_drift"
+  ],
+  "evidence": [
+    {
+      "refId": "9cf2a1a3-58b5-4118-98a2-d0b7bfd486bc",
+      "type": "directory",
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs",
+      "hash": ""
+    },
+    {
+      "refId": "203ed9d7-9f62-4a50-8554-4cf4b6df17ca",
+      "type": "file",
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\error-events.jsonl",
+      "hash": "5c445cbfbab34ef352ad5c58217912a9b974d82277cd28d3f703406da171a4f9"
+    },
+    {
+      "refId": "6dd4b55e-e92f-4006-842c-5fad3a33479b",
+      "type": "file",
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-latest.json",
+      "hash": "067b7698377b45127a97dcd00f918723385806902e41e0379532a4e113d8eaf0"
+    },
+    {
+      "refId": "4f8a0b5b-a3f5-4766-bb56-996bfa9c2138",
+      "type": "file",
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-2026-02-27_033148.jsonl",
+      "hash": "f3c2c9c4332dc34194fc9aaeb2e7e09cf22422a2a758f8abd5a7f08387986520"
+    },
+    {
+      "refId": "4be28e2a-b009-4037-a979-a64021b8a0a4",
+      "type": "file",
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\brain.db",
+      "hash": "a9a856828b604265a809f68eeced5391c9b5c9b95eabd6df002568e9ff42b661"
+    },
+    {
+      "refId": "66175b41-c130-4432-b259-9ad4d6027b8d",
+      "type": "file",
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\distinct_mode.json",
+      "hash": "1023b23c87bb83fde88d96f112f60b882a160dd753db97d1656063f07ee8e52a"
+    }
+  ]
+}

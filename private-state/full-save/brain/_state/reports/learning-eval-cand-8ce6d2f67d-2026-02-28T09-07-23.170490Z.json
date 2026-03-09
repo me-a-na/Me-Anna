@@ -1,0 +1,94 @@
+{
+  "generatedAt": "2026-02-28T09:07:23.170634Z",
+  "candidate": {
+    "id": "cand-8ce6d2f67d",
+    "generatedAt": "2026-02-28T09:07:23.088665Z",
+    "taskClass": "general_ops",
+    "toolSignature": "continuity_guard,memory_promote,policy_tuner,structural_guard",
+    "traceIds": [
+      "trace-1a81dd84715c1e",
+      "trace-8f9359349a6e05",
+      "trace-a20dbb9a4f98b5",
+      "trace-f2487f70e10e35",
+      "trace-ccfe17c5fb3fbd",
+      "trace-976e34cbe7169f",
+      "trace-b11c42a25dbbd8"
+    ],
+    "stats": {
+      "sampleCount": 7,
+      "successRate": 0.5714,
+      "degradedRate": 0.4286,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.1429,
+      "negativeEventRate": 0.4286,
+      "meanConfidence": 0.5471,
+      "score": -0.1334
+    },
+    "preconditions": [
+      "taskClass == general_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "[Fri 2026-02-27 23:19 GMT+2] also, rigiht now, each time you do some action you use this brain first, with all it's commands towards you, each consuming api calls, but, by upgradin",
+      "[Fri 2026-02-27 23:52 GMT+2] also on the \"Done. Executed the rollup command successfully on first attempt. Appended one JSONL runlog entry to: C:\\OpenClaw Brain FastLane\\workspace\\",
+      "System: [2026-02-28 00:11:20 GMT+2] Exec failed (calm-sho, code 1) System: [2026-02-28 00:11:43 GMT+2] Exec failed (vivid-gu, code 1) [Sat 2026-02-28 00:23 GMT+2] \"xcludes secrets "
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-8ce6d2f67d",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-8ce6d2f67d",
+    "taskClass": "general_ops",
+    "sampleCount": 7,
+    "holdoutSize": 2,
+    "baselineMetrics": {
+      "sampleCount": 71.0,
+      "successRate": 0.3521,
+      "nonForcedFallbackRate": 0.507,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.2394
+    },
+    "holdoutMetrics": {
+      "sampleCount": 2.0,
+      "successRate": 0.5,
+      "nonForcedFallbackRate": 0.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.5
+    },
+    "deltas": {
+      "successDelta": 0.1479,
+      "nonForcedFallbackDelta": -0.507,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": 0.2606
+    },
+    "candidateScore": -0.1334,
+    "evalScore": 1.2556,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-1a81dd84715c1e",
+      "trace-8f9359349a6e05",
+      "trace-a20dbb9a4f98b5",
+      "trace-f2487f70e10e35",
+      "trace-ccfe17c5fb3fbd",
+      "trace-976e34cbe7169f",
+      "trace-b11c42a25dbbd8"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

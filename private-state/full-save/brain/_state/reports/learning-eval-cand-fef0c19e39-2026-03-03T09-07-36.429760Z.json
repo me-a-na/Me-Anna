@@ -1,0 +1,152 @@
+{
+  "generatedAt": "2026-03-03T09:07:36.430806Z",
+  "candidate": {
+    "id": "cand-fef0c19e39",
+    "generatedAt": "2026-03-03T09:07:36.354885Z",
+    "taskClass": "general_ops",
+    "toolSignature": "continuity_guard,policy_tuner,structural_guard",
+    "traceIds": [
+      "trace-fc5d1bfec8de4c",
+      "trace-f7f43cb19880f3",
+      "trace-88720e538a8e18",
+      "trace-91c84d41346a73",
+      "trace-3f461281ee786d",
+      "trace-d83e3dec9f6e8d",
+      "trace-9d124149b6daf5",
+      "trace-c1ed0736d88acc",
+      "trace-206f590ed5e745",
+      "trace-550d0517ad0c5d",
+      "trace-992be1de7adc04",
+      "trace-91094f79388893",
+      "trace-1091ec796d45d9",
+      "trace-82a6f93ec2dfbf",
+      "trace-71a7f5649fd778",
+      "trace-5dd8f7f3a93d3c",
+      "trace-b6bd65a976260c",
+      "trace-7a8d2dbcd52184",
+      "trace-c9b1bfd2cf292a",
+      "trace-38d75831ea95c6",
+      "trace-a4cc3b2ee7f89a",
+      "trace-8146ac67e99338",
+      "trace-1b0a86e0c5a56b",
+      "trace-e944514e6f99f1",
+      "trace-e7cc9ef3bf5e9c",
+      "trace-cbb20bf9bbd4a5",
+      "trace-9bd9d51be9a6c0",
+      "trace-fe290f61396b6c",
+      "trace-56e0a914c7a883",
+      "trace-30e540e8a5c485",
+      "trace-7f8410f9d83ec2",
+      "trace-99467ff185af12",
+      "trace-e8afc8f0488fd8",
+      "trace-108aaac735c1a1",
+      "trace-7c5f76cb7ccbb9",
+      "trace-df96b755c8191c"
+    ],
+    "stats": {
+      "sampleCount": 36,
+      "successRate": 0.6944,
+      "degradedRate": 0.3056,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.0,
+      "negativeEventRate": 0.3056,
+      "meanConfidence": 0.6153,
+      "score": 0.4981
+    },
+    "preconditions": [
+      "taskClass == general_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "[Tue 2026-03-03 01:23 GMT+2] you here? [message_id: fe7cc90e-3702-47a3-b340-31cc43cb4686]",
+      "[Telegram therap id:685428367 +1m 2026-03-03 01:34 GMT+2] \"Not the direct cause of this specific miss. The immediate issue is the restart-resume success criterion being too permiss",
+      "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-fef0c19e39",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-fef0c19e39",
+    "taskClass": "general_ops",
+    "sampleCount": 36,
+    "holdoutSize": 11,
+    "baselineMetrics": {
+      "sampleCount": 43.0,
+      "successRate": 0.6744,
+      "nonForcedFallbackRate": 0.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.3256
+    },
+    "holdoutMetrics": {
+      "sampleCount": 11.0,
+      "successRate": 1.0,
+      "nonForcedFallbackRate": 0.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.0
+    },
+    "deltas": {
+      "successDelta": 0.3256,
+      "nonForcedFallbackDelta": 0.0,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": -0.3256
+    },
+    "candidateScore": 0.4981,
+    "evalScore": 1.4518,
+    "readyForGate": true,
+    "traceIds": [
+      "trace-fc5d1bfec8de4c",
+      "trace-f7f43cb19880f3",
+      "trace-88720e538a8e18",
+      "trace-91c84d41346a73",
+      "trace-3f461281ee786d",
+      "trace-d83e3dec9f6e8d",
+      "trace-9d124149b6daf5",
+      "trace-c1ed0736d88acc",
+      "trace-206f590ed5e745",
+      "trace-550d0517ad0c5d",
+      "trace-992be1de7adc04",
+      "trace-91094f79388893",
+      "trace-1091ec796d45d9",
+      "trace-82a6f93ec2dfbf",
+      "trace-71a7f5649fd778",
+      "trace-5dd8f7f3a93d3c",
+      "trace-b6bd65a976260c",
+      "trace-7a8d2dbcd52184",
+      "trace-c9b1bfd2cf292a",
+      "trace-38d75831ea95c6",
+      "trace-a4cc3b2ee7f89a",
+      "trace-8146ac67e99338",
+      "trace-1b0a86e0c5a56b",
+      "trace-e944514e6f99f1",
+      "trace-e7cc9ef3bf5e9c",
+      "trace-cbb20bf9bbd4a5",
+      "trace-9bd9d51be9a6c0",
+      "trace-fe290f61396b6c",
+      "trace-56e0a914c7a883",
+      "trace-30e540e8a5c485",
+      "trace-7f8410f9d83ec2",
+      "trace-99467ff185af12",
+      "trace-e8afc8f0488fd8",
+      "trace-108aaac735c1a1",
+      "trace-7c5f76cb7ccbb9",
+      "trace-df96b755c8191c"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

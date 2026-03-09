@@ -1,0 +1,80 @@
+{"ts": "2026-02-28T15:22:26.219949+02:00", "status": "PASS", "sample": 2, "deltaStatus": "neutral", "qualityDelta": 0, "error": null}
+{"ts": "2026-02-28T15:52:17.534747+02:00", "status": "PASS", "sample": 3, "deltaStatus": "neutral", "qualityDelta": 1, "error": null}
+{"ts": "2026-02-28T16:22:18.419949+02:00", "status": "PASS", "sample": 4, "deltaStatus": "neutral", "qualityDelta": 0, "error": null}
+{"ts": "2026-02-28T16:52:16+02:00", "status": "PASS", "sample": 5, "deltaStatus": "neutral", "qualityDelta": 0, "error": null}\n{"ts": "2026-02-28T17:22:18+02:00", "status": "PASS", "sample": 6, "deltaStatus": "regress", "qualityDelta": -3, "error": ""}
+{"ts": "2026-02-28T17:52:16+02:00", "status": "PASS", "sample": 7, "deltaStatus": "neutral", "qualityDelta": -2, "error": ""}
+{"ts": "2026-02-28T16:22:17.702819+00:00", "status": "PASS", "sample": 8, "deltaStatus": "neutral", "qualityDelta": 0, "error": null}\n{"ts": "2026-02-28T18:52:24.129986+02:00", "status": "PASS", "sample": 9, "deltaStatus": "improve", "qualityDelta": 4, "error": null}
+{"ts": "2026-02-28T19:22:20.090905+02:00", "status": "PASS", "sample": 10, "deltaStatus": "improve", "qualityDelta": 3, "error": ""}
+{"ts": "2026-02-28T19:52:16.948184+02:00", "status": "PASS", "sample": 11, "deltaStatus": "improve", "qualityDelta": 5, "error": ""}
+{"ts": "2026-02-28T20:22:17.275040+02:00", "status": "PASS", "sample": 12, "deltaStatus": "improve", "qualityDelta": 7, "error": null}
+{"ts":"2026-02-28T20:52:20.0515472+02:00","status":"PASS","sample":13,"deltaStatus":"improve","qualityDelta":7,"error":null}
+{"ts": "2026-02-28T19:22:19.405126+00:00", "status": "PASS", "sample": 14, "deltaStatus": "regress", "qualityDelta": -4, "error": null}
+{"ts": "2026-02-28T21:52:23.285415+02:00", "status": "PASS", "sample": 15, "deltaStatus": "regress", "qualityDelta": -4, "error": null}
+{"ts": "2026-02-28T22:22:19.421127+02:00", "status": "PASS", "sample": 16, "deltaStatus": "neutral", "qualityDelta": -2, "error": null}
+{"ts": "2026-02-28T22:52:20+02:00", "status": "PASS", "sample": 17, "deltaStatus": "regress", "qualityDelta": -4, "error": null}
+{"ts": "2026-02-28T23:22:16+02:00", "status": "PASS", "sample": 18, "deltaStatus": "regress", "qualityDelta": -5, "error": null}\n{"ts": "2026-02-28T23:52:16.485074+02:00", "status": "PASS", "sample": 19, "deltaStatus": "regress", "qualityDelta": -5, "error": null}
+{"ts":"2026-03-01T00:22:18.4536589+02:00","status":"PASS","sample":20,"deltaStatus":"regress","qualityDelta":-5,"error":null}
+{"ts": "2026-02-28T22:52:17.463809+00:00", "status": "PASS", "sample": 21, "deltaStatus": "regress", "qualityDelta": -7, "error": null}
+{"ts":"2026-03-01T01:22:16.946672+02:00","status":"PASS","sample":22,"deltaStatus":"regress","qualityDelta":-10,"error":null}
+{"ts": "2026-03-01T01:52:19+02:00", "status": "PASS", "sample": 23, "deltaStatus": "neutral", "qualityDelta": 0, "error": ""}
+{"ts": "2026-03-01T02:22:19.038260+02:00", "status": "PASS", "sample": 24, "deltaStatus": "regress", "qualityDelta": -3, "error": null}
+{"ts": "2026-03-01T02:52:16.764697+02:00", "status": "PASS", "sample": 25, "deltaStatus": "regress", "qualityDelta": -6, "error": ""}
+{"ts": "2026-03-01T03:22:16.591317+02:00", "status": "PASS", "sample": 26, "deltaStatus": "regress", "qualityDelta": -11, "error": null}
+{"ts":"2026-03-01T03:52:16.2166284+02:00","qualityDelta":-8,"deltaStatus":"regress","error":null,"sample":27,"status":"success"}
+{"ts": "2026-03-01T04:22:18+02:00", "status": "PASS", "sample": 28, "deltaStatus": "regress", "qualityDelta": -8, "error": null}\n{"ts": "2026-03-01T04:52:18+02:00", "status": "PASS", "sample": 29, "deltaStatus": "regress", "qualityDelta": -8, "error": ""}
+{"ts": "2026-03-01T05:22:16+02:00", "status": "PASS", "sample": 30, "deltaStatus": "regress", "qualityDelta": -6, "error": null}
+{"ts": "2026-03-01T05:52:21.068765+02:00", "status": "PASS", "sample": 31, "deltaStatus": "regress", "qualityDelta": -8, "error": null}
+{"ts":"2026-03-01T06:22:17.8635107+02:00","status":"PASS","sample":32,"deltaStatus":"regress","qualityDelta":-7,"error":null}
+{"ts": "2026-03-01T06:52:19.092019+02:00", "status": "PASS", "sample": 33, "deltaStatus": "regress", "qualityDelta": -7, "error": null}
+{"ts":"2026-03-01T07:22:17.3404897+02:00","status":"PASS","sample":34,"deltaStatus":"regress","qualityDelta":-3,"error":null}
+{"ts": "2026-03-01T07:52:17.870021+02:00", "status": "PASS", "sample": 35, "deltaStatus": "regress", "qualityDelta": -3, "error": null}
+{"ts":"2026-03-01T08:22:15.4271682+02:00","status":"PASS","sample":36,"deltaStatus":"regress","qualityDelta":-8,"error":null}
+{"ts": "2026-03-01T08:52:16+02:00", "status": "PASS", "sample": 37, "deltaStatus": "regress", "qualityDelta": -8, "error": null}\n{"ts": "2026-03-01T09:22:18+02:00", "status": "PASS", "sample": 38, "deltaStatus": "regress", "qualityDelta": -9, "error": null}\n{"ts":"2026-03-01T09:52:17+02:00","status":"PASS","sample":39,"deltaStatus":"regress","qualityDelta":-9,"error":null}
+{"ts": "2026-03-01T10:22:16+02:00", "status": "PASS", "sample": 40, "deltaStatus": "regress", "qualityDelta": -9, "error": null}
+{"ts": "2026-03-01T10:52:18.093036+02:00", "status": "PASS", "sample": 41, "deltaStatus": "regress", "qualityDelta": -9, "error": null}
+{"ts": "2026-03-01T11:22:16.544951+02:00", "status": "PASS", "sample": 42, "deltaStatus": "regress", "qualityDelta": -9, "error": null}
+{"ts": "2026-03-01T11:52:17.955206+02:00", "status": "PASS", "sample": 43, "deltaStatus": "regress", "qualityDelta": -10, "error": null}
+{"ts": "2026-03-01T12:22:18.626496+02:00", "status": "PASS", "sample": 44, "deltaStatus": "regress", "qualityDelta": -10, "error": null}
+{"ts":"2026-03-01T10:52:15.448383+00:00","status":"PASS","sample":45,"deltaStatus":"regress","qualityDelta":-10,"error":""}
+{"ts": "2026-03-01T13:22:16.902026+02:00", "status": "PASS", "sample": 46, "deltaStatus": "regress", "qualityDelta": -7, "error": null}
+{"ts": "2026-03-01T13:52:16+02:00", "status": "PASS", "sample": 47, "deltaStatus": "regress", "qualityDelta": -5, "error": ""}
+{"ts": "2026-03-01T14:22:18.381504+02:00", "status": "PASS", "sample": 48, "deltaStatus": "regress", "qualityDelta": -4, "error": null}\n{"ts": "2026-03-01T14:52:19.514804+02:00", "status": "PASS", "sample": 49, "deltaStatus": "regress", "qualityDelta": -4, "error": null}
+{"ts": "2026-03-01T15:22:23.782393+02:00", "status": "PASS", "sample": 50, "deltaStatus": "neutral", "qualityDelta": -2, "error": null}
+{"ts": "2026-03-01T15:52:17+02:00", "status": "PASS", "sample": 51, "deltaStatus": "neutral", "qualityDelta": -2, "error": null}
+{"ts": "2026-03-01T16:22:18.651301+02:00", "status": "PASS", "sample": 52, "deltaStatus": "neutral", "qualityDelta": 0, "error": ""}
+{"ts": "2026-03-01T16:52:17.814542+02:00", "status": "PASS", "sample": 53, "deltaStatus": "neutral", "qualityDelta": 0, "error": ""}\n{"ts": "2026-03-01T17:22:17.052496+02:00", "status": "PASS", "sample": 54, "deltaStatus": "neutral", "qualityDelta": 2, "error": null}
+{"ts": "2026-03-01T17:52:16.786860+02:00", "status": "PASS", "sample": 55, "deltaStatus": "neutral", "qualityDelta": 1, "error": ""}
+{"ts": "2026-03-01T18:22:19.719487+02:00", "status": "PASS", "sample": 56, "deltaStatus": "neutral", "qualityDelta": 1, "error": null}\n{"ts": "2026-03-01T18:52:18.886600+02:00", "status": "PASS", "sample": 57, "deltaStatus": "neutral", "qualityDelta": 1, "error": null}
+{"ts":"2026-03-01T19:22:17.6100857+02:00","status":"PASS","sample":58,"deltaStatus":"neutral","qualityDelta":-1,"error":null}
+{"ts": "2026-03-01T19:52:19.279488+02:00", "status": "PASS", "sample": 59, "deltaStatus": "neutral", "qualityDelta": 0, "error": null}\n{"ts": "2026-03-01T20:22:18.849146+02:00", "status": "PASS", "sample": 60, "deltaStatus": "neutral", "qualityDelta": 0, "error": ""}
+{"ts": "2026-03-01T18:52:18.205321+00:00", "status": "PASS", "sample": 61, "deltaStatus": "neutral", "qualityDelta": -2, "error": null}
+{"ts": "2026-03-01T21:22:18.775532+02:00", "status": "PASS", "sample": 62, "deltaStatus": "regress", "qualityDelta": -5, "error": null}\n{"ts":"2026-03-01T21:52:24.0979643+02:00","status":"PASS","sample":63,"deltaStatus":"regress","qualityDelta":-7,"error":""}
+{"ts": "2026-03-01T22:22:17+02:00", "status": "PASS", "sample": 64, "deltaStatus": "regress", "qualityDelta": -8, "error": null}\n{"ts": "2026-03-01T20:52:19.884661+00:00", "status": "PASS", "sample": 65, "deltaStatus": "neutral", "qualityDelta": 2, "error": null}
+{"ts": "2026-03-01T23:22:20.278785+02:00", "status": "PASS", "sample": 66, "deltaStatus": "neutral", "qualityDelta": 1, "error": null}
+{"ts": "2026-03-01T21:52:17.520301+00:00", "status": "PASS", "sample": 67, "deltaStatus": "neutral", "qualityDelta": 2, "error": ""}
+{"ts": "2026-03-02T00:22:18.976340+02:00", "status": "PASS", "sample": 68, "deltaStatus": "neutral", "qualityDelta": 1, "error": null}
+{"ts": "2026-03-02T00:52:19+02:00", "status": "PASS", "sample": 69, "deltaStatus": "neutral", "qualityDelta": 1, "error": null}
+{"ts": "2026-03-02T01:22:19.914799+02:00", "status": "PASS", "sample": 70, "deltaStatus": "regress", "qualityDelta": -3, "error": null}
+{"ts": "2026-03-02T01:52:17.965809+02:00", "status": "PASS", "sample": 71, "deltaStatus": "regress", "qualityDelta": -6, "error": null}
+{"ts":"2026-03-02T02:22:18.2109604+02:00","status":"PASS","sample":72,"deltaStatus":"regress","qualityDelta":-14,"error":null}
+{"ts": "2026-03-02T02:52:33+02:00", "status": "PASS", "sample": 73, "deltaStatus": "regress", "qualityDelta": -15, "error": null}\n{"ts": "2026-03-02T03:22:36+02:00", "status": "PASS", "sample": 74, "deltaStatus": "regress", "qualityDelta": -15, "error": null}\n{"ts": "2026-03-02T03:52:27+02:00", "status": "PASS", "sample": 75, "deltaStatus": "regress", "qualityDelta": -18, "error": null}
+{"ts": "2026-03-02T04:22:30+02:00", "status": "PASS", "sample": 76, "deltaStatus": "regress", "qualityDelta": -18, "error": null}
+{"ts": "2026-03-02T02:52:30Z", "status": "PASS", "sample": 77, "deltaStatus": "regress", "qualityDelta": -18, "error": ""}
+{"ts": "2026-03-02T03:22:39Z", "status": "PASS", "sample": 78, "deltaStatus": "regress", "qualityDelta": -17, "error": ""}
+{"ts":"2026-03-02T05:52:27.7287496+02:00","qualityDelta":-20,"deltaStatus":"regress","error":null,"sample":79,"status":"PASS"}
+{"ts": "2026-03-02T04:22:48Z", "status": "PASS", "sample": 80, "deltaStatus": "regress", "qualityDelta": -17, "error": ""}
+{"ts": "2026-03-02T04:52:27.017258+00:00", "status": "PASS", "sample": 81, "deltaStatus": "regress", "qualityDelta": -20, "error": null}
+{"ts": "2026-03-02T05:22:34Z", "status": "PASS", "sample": 82, "deltaStatus": "regress", "qualityDelta": -21, "error": ""}
+{"ts": "2026-03-02T07:52:27.869080+02:00", "status": "PASS", "sample": 83, "deltaStatus": "regress", "qualityDelta": -21, "error": null}
+{"ts": "2026-03-02T06:22:41Z", "status": "PASS", "sample": 84, "deltaStatus": "regress", "qualityDelta": -21, "error": ""}
+{"ts": "2026-03-02T08:52:27.502799+02:00", "status": "PASS", "sample": 85, "deltaStatus": "regress", "qualityDelta": -21, "error": null}
+{"ts": "2026-03-02T07:22:27Z", "status": "PASS", "sample": 86, "deltaStatus": "regress", "qualityDelta": -20, "error": null}
+{"ts": "2026-03-02T09:52:31+02:00", "status": "PASS", "sample": 87, "deltaStatus": "regress", "qualityDelta": -23, "error": null}
+{"ts": "2026-03-02T08:22:47Z", "status": "PASS", "sample": 88, "deltaStatus": "regress", "qualityDelta": -23, "error": null}
+{"ts": "2026-03-02T10:52:34+02:00", "status": "PASS", "sample": 89, "deltaStatus": "regress", "qualityDelta": -22, "error": null}
+{"ts": "2026-03-02T09:22:37Z", "status": "PASS", "sample": 90, "deltaStatus": "regress", "qualityDelta": -21, "error": ""}
+{"ts": "2026-03-02T09:38:27.788463+00:00", "status": "PASS", "sample": 91, "deltaStatus": "regress", "qualityDelta": -21, "error": null}
+{"ts": "2026-03-02T09:52:41Z", "status": "PASS", "sample": 92, "deltaStatus": "regress", "qualityDelta": -19, "error": ""}
+{"ts":"2026-03-02T10:53:01.1000580Z","qualityDelta":0,"deltaStatus":"neutral","error":null,"sample":2,"status":"PASS"}
+{"ts":"2026-03-02T10:54:58.7615913Z","status":"PASS","sample":3,"deltaStatus":"neutral","qualityDelta":0,"error":""}
+{"ts": "2026-03-02T11:09:53Z", "status": "PASS", "sample": 5, "deltaStatus": "neutral", "qualityDelta": 0, "error": ""}

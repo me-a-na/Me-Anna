@@ -1,0 +1,94 @@
+{
+  "runAt": "2026-02-27T21:38:10.034443Z",
+  "status": "FAIL",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "steps": [
+    {
+      "name": "a2z_pipeline",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_pipeline.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace",
+        "--max-runs",
+        "300",
+        "--min-traces",
+        "6",
+        "--min-samples",
+        "6",
+        "--promote-if-pass",
+        "--reason",
+        "lets-go-done-done"
+      ],
+      "exitCode": 1,
+      "ok": false,
+      "stdout": "{\"status\": \"FAIL\", \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\pipeline\\\\latest.json\", \"batchPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\pipeline\\\\learning-pipeline-2026-02-27T21-38-09.870277Z.json\", \"reportPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\reports\\\\learning-pipeline-report-2026-02-27T21-38-09.870277Z.json\", \"digestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\scratch\\\\openclaw\\\\learning\\\\learning-pipeline-run-2026-02-27.md\", \"gateOk\": false, \"promotionRan\": false}",
+      "stderr": "",
+      "parsed": {
+        "status": "FAIL",
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\pipeline\\latest.json",
+        "batchPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\pipeline\\learning-pipeline-2026-02-27T21-38-09.870277Z.json",
+        "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-pipeline-report-2026-02-27T21-38-09.870277Z.json",
+        "digestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\scratch\\openclaw\\learning\\learning-pipeline-run-2026-02-27.md",
+        "gateOk": false,
+        "promotionRan": false
+      }
+    },
+    {
+      "name": "router_shadow_eval",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_router_shadow_eval.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace"
+      ],
+      "exitCode": 1,
+      "ok": false,
+      "stdout": "{\"status\": \"FAIL\", \"recommendation\": \"keep_shadow\", \"activeCandidateId\": \"cand-9bf227eedf\", \"coverage\": 0.0, \"fastpathPrecision\": 0.0, \"fastpathRiskRate\": 0.0, \"precisionLift\": 0.0, \"riskDrop\": 0.0, \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\router-eval\\\\latest.json\", \"reportPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\reports\\\\learning-router-shadow-eval-2026-02-27T21-38-09.947013Z.json\", \"failures\": [\"active candidate not gate-passed: cand-9bf227eedf\", \"active candidate details missing\", \"active candidate evaluation missing\", \"coverage 0.0 < min 0.3\", \"precision lift 0.0 < min 0.05\", \"risk drop 0.0 < min 0.05\"]}",
+      "stderr": "",
+      "parsed": {
+        "status": "FAIL",
+        "recommendation": "keep_shadow",
+        "activeCandidateId": "cand-9bf227eedf",
+        "coverage": 0.0,
+        "fastpathPrecision": 0.0,
+        "fastpathRiskRate": 0.0,
+        "precisionLift": 0.0,
+        "riskDrop": 0.0,
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\router-eval\\latest.json",
+        "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-router-shadow-eval-2026-02-27T21-38-09.947013Z.json",
+        "failures": [
+          "active candidate not gate-passed: cand-9bf227eedf",
+          "active candidate details missing",
+          "active candidate evaluation missing",
+          "coverage 0.0 < min 0.3",
+          "precision lift 0.0 < min 0.05",
+          "risk drop 0.0 < min 0.05"
+        ]
+      }
+    },
+    {
+      "name": "done_done_report",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\learning_done_done_report.py",
+        "--workspace",
+        "C:\\OpenClaw Brain FastLane\\workspace"
+      ],
+      "exitCode": 1,
+      "ok": false,
+      "stdout": "{\"status\": \"FAIL\", \"failures\": [\"a2z_pipeline_pass\", \"gate_pass\", \"router_shadow_eval_pass\"], \"latestPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\learning\\\\done-done\\\\latest.json\", \"reportPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\reports\\\\learning-done-done-2026-02-27T21-38-10.024078Z.json\"}",
+      "stderr": "",
+      "parsed": {
+        "status": "FAIL",
+        "failures": [
+          "a2z_pipeline_pass",
+          "gate_pass",
+          "router_shadow_eval_pass"
+        ],
+        "latestPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\done-done\\latest.json",
+        "reportPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\learning-done-done-2026-02-27T21-38-10.024078Z.json"
+      }
+    }
+  ]
+}

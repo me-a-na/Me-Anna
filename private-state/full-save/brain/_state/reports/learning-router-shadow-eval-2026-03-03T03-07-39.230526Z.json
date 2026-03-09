@@ -1,0 +1,33 @@
+{
+  "generatedAt": "2026-03-03T03:07:39.230259Z",
+  "status": "PASS",
+  "recommendation": "activate_fastpath",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "activeCandidateId": "cand-75fdc6c1f2",
+  "metrics": {
+    "traceCount": 300,
+    "coverage": 0.3267,
+    "baselineSuccessRate": 0.3433,
+    "baselineRiskRate": 0.6567,
+    "fastpathPrecision": 0.5204,
+    "fastpathRiskRate": 0.4796,
+    "precisionLift": 0.1771,
+    "riskDrop": 0.1771,
+    "fastpathSampleCount": 98
+  },
+  "thresholds": {
+    "requireTraces": 80,
+    "minCoverage": 0.3,
+    "minPrecisionLift": 0.04,
+    "minRiskDrop": 0.04,
+    "minConfidence": 0.7
+  },
+  "inputs": {
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "registry": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\registry.json",
+    "gates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
+    "evaluations": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\evaluations\\latest.json",
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json"
+  },
+  "failures": []
+}

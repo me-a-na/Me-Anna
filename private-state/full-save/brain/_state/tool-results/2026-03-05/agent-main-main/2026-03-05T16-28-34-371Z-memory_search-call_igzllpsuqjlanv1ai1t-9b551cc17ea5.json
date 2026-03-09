@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T16:28:34.371Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "memory_search",
+  "toolCallId": "call_igZlLpsUQJLAnV1AI1T8Ja0M|fc_0819f14a3a43c0260169a9af314d48819197519b2e17d5ded4",
+  "originalChars": 12114,
+  "maxPersistChars": 12000,
+  "messageSha1": "9b551cc17ea56feaa6063001c6ef4c6c858df9c0",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_igZlLpsUQJLAnV1AI1T8Ja0M|fc_0819f14a3a43c0260169a9af314d48819197519b2e17d5ded4",
+    "toolName": "memory_search",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"results\": [\n    {\n      \"path\": \"brain/nodes/openclaw/body/headvoice-script-only-router-cutover-2026-03-05.md\",\n      \"startLine\": 1,\n      \"endLine\": 38,\n      \"score\": 0.533573867380619,\n      \"snippet\": \"---\\nid: openclaw/body/headvoice-script-only-router-cutover-2026-03-05\\ntitle: Headvoice script-only router cutover (fastlane)\\nkind: Decision\\nstatus: active\\nscope: project\\ntags: [openclaw, headvoice, backvoice, scheduler, script-only, quota]\\ncreated_at: 2026-03-05T03:38:14Z\\nupdated_at: 2026-03-05T03:38:54.301Z\\nconfidence: 0.92\\nsources: [user, tool-output]\\n---\\n\\n# Headvoice script-only router cutover (fastlane)\\n\\n## Decision\\n\\nCut over backvoice wake/dispatch from cron `agentTurn` orchestration to a script-only router path on Windows fastlane.\\n\\n## Implemented state\\n\\n- Added script-only router: `brain/tools/headvoice_direct_router.py`\\n  - runs `headvoice_dreamer_tick.py`\\n  - `noop` exits without LL\\n\\nSource: brain/nodes/openclaw/body/headvoice-script-only-router-cutover-2026-03-05.md#L1-L38\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/body/headvoice-script-only-router-cutover-2026-03-05.md#L1-L38\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md\",\n      \"startLine\": 50,\n      \"endLine\": 57,\n      \"score\": 0.49810195863246914,\n      \"snippet\": \"- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\\n- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\\n- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\\n\\n## Rollback Handle\\n\\n`python brain/tools/learning_rollback.py --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --candidate-id cand-29e6d1e429`\\n\\nSource: brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md#L50-L57\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md#L50-L57\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md\",\n      \"startLine\": 1,\n      \"endLine\": 44,\n      \"score\": 0.49024624228477476,\n      \"snippet\": \"---\\nid: openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28\\ntitle: Session rollup no-spam trigger + FULL_BRAIN snapshot/restore tooling\\nkind: Scratch\\nstatus: active\\nscope: project\\ntags: [openclaw, ops, autosave, restore, continuity]\\ncreated_at: 2026-02-27T22:18:00Z\\nupdated_at: 2026-02-27T22:19:48.077Z\\nconfidence: 0.9\\nsources: [tool-output, cron, docs]\\n---\\n\\n# Summary\\n\\nImplemented operator-requested continuity hardening:\\n\\n1) Session rollup autosave moved to 5-minute check cadence with no-spam trigger:\\n- save only on new assistant replies (`--trigger-mode assistant`)\\n- no-op when idle (`saved=false` treated OK)\\n- cron `023cc38b-a509-46eb-af24-81d521aa3913` updated.\\n\\n2) FULL_BR\\n\\nSource: brain/nodes/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md#L1-L44\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md#L1-L44\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md\",\n      \"startLine\": 41,\n      \"endLine\": 69,\n      \"score\": 0.4893724739551544,\n      \"snippet\": \"python -m py_compile \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\headvoice_dreamer_tick.py\\\"\\npython -m py_compile \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\headvoice_dreamer_finalize.py\\\"\\npython -m py_compile \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\body_v1_tick_once.py\\\"\\npython -m py_compile \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\body_v1_seed_plans.py\\\"\\n```\\n\\n```powershell\\npython \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\headvoice_query_append.py\\\" --workspace \\\"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\" --question \\\"Distinct-context test: what is your strongest challenge to main's current trajectory?\\\" --max-roundtrip-remaining 2\\npython \\\"C:\\\\OpenClaw Brain FastLa\\n\\nSource: brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L41-L69\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L41-L69\"\n    },\n    {\n      \"path\": \"brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md\",\n      \"startLine\": 60,\n      \"endLine\": 84,\n      \"score\": 0.4869642913341522,\n      \"snippet\": \"- `headvoice=noop(headvoice-distinct-dreamer-enabled)`\\n\\nCron wiring check:\\n- Job persisted in `C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\cron\\\\jobs.json`:\\n  - `8240c226-f8da-4160-a189-9614fd22e786`\\n- Forced `cron run` from tool timed out at gateway RPC layer during this session; manual bridge path verified PASS.\\n\\n## Notes\\n\\n- Authority remains with main (`accept/reject/defer`).\\n- Dreamer writes are constrained to `brain/_state/body/headvoice/**` and `brain/_state/body/last_user_activity.json`.\\n\\n## Post-restart controller verification (2026-03-03)\\n\\nGateway restart recovery was followed by explicit dreamer-controller verification.\\n\\nVerification evidence:\\n\\n- `cron status` now responds (`enabled=true\\n\\nSource: brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L60-L84\",\n      \"source\": \"memory\",\n      \"citation\": \"brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L60-L84\"\n    }\n  ],\n  \"provider\": \"local\",\n  \"model\": \"hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf\",\n  \"citations\": \"auto\"\n}"
+      }
+    ],
+    "details": {
+      "results": [
+        {
+          "path": "brain/nodes/openclaw/body/headvoice-script-only-router-cutover-2026-03-05.md",
+          "startLine": 1,
+          "endLine": 38,
+          "score": 0.533573867380619,
+          "snippet": "---\nid: openclaw/body/headvoice-script-only-router-cutover-2026-03-05\ntitle: Headvoice script-only router cutover (fastlane)\nkind: Decision\nstatus: active\nscope: project\ntags: [openclaw, headvoice, backvoice, scheduler, script-only, quota]\ncreated_at: 2026-03-05T03:38:14Z\nupdated_at: 2026-03-05T03:38:54.301Z\nconfidence: 0.92\nsources: [user, tool-output]\n---\n\n# Headvoice script-only router cutover (fastlane)\n\n## Decision\n\nCut over backvoice wake/dispatch from cron `agentTurn` orchestration to a script-only router path on Windows fastlane.\n\n## Implemented state\n\n- Added script-only router: `brain/tools/headvoice_direct_router.py`\n  - runs `headvoice_dreamer_tick.py`\n  - `noop` exits without LL\n\nSource: brain/nodes/openclaw/body/headvoice-script-only-router-cutover-2026-03-05.md#L1-L38",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/body/headvoice-script-only-router-cutover-2026-03-05.md#L1-L38"
+        },
+        {
+          "path": "brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md",
+          "startLine": 50,
+          "endLine": 57,
+          "score": 0.49810195863246914,
+          "snippet": "- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\n- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\n- [cron:8240c226-f8da-4160-a189-9614fd22e786 headvoice-dreamer-distinct-context-controller] Run one DREAMER distinct-context controller tick for ME-ANNA. Goal: - Bridge headvoice dis\n\n## Rollback Handle\n\n`python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-29e6d1e429`\n\nSource: brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md#L50-L57",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md#L50-L57"
+        },
+        {
+          "path": "brain/nodes/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md",
+          "startLine": 1,
+          "endLine": 44,
+          "score": 0.49024624228477476,
+          "snippet": "---\nid: openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28\ntitle: Session rollup no-spam trigger + FULL_BRAIN snapshot/restore tooling\nkind: Scratch\nstatus: active\nscope: project\ntags: [openclaw, ops, autosave, restore, continuity]\ncreated_at: 2026-02-27T22:18:00Z\nupdated_at: 2026-02-27T22:19:48.077Z\nconfidence: 0.9\nsources: [tool-output, cron, docs]\n---\n\n# Summary\n\nImplemented operator-requested continuity hardening:\n\n1) Session rollup autosave moved to 5-minute check cadence with no-spam trigger:\n- save only on new assistant replies (`--trigger-mode assistant`)\n- no-op when idle (`saved=false` treated OK)\n- cron `023cc38b-a509-46eb-af24-81d521aa3913` updated.\n\n2) FULL_BR\n\nSource: brain/nodes/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md#L1-L44",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md#L1-L44"
+        },
+        {
+          "path": "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md",
+          "startLine": 41,
+          "endLine": 69,
+          "score": 0.4893724739551544,
+          "snippet": "python -m py_compile \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_dreamer_tick.py\"\npython -m py_compile \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_dreamer_finalize.py\"\npython -m py_compile \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\body_v1_tick_once.py\"\npython -m py_compile \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\body_v1_seed_plans.py\"\n```\n\n```powershell\npython \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_query_append.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --question \"Distinct-context test: what is your strongest challenge to main's current trajectory?\" --max-roundtrip-remaining 2\npython \"C:\\OpenClaw Brain FastLa\n\nSource: brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L41-L69",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L41-L69"
+        },
+        {
+          "path": "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md",
+          "startLine": 60,
+          "endLine": 84,
+          "score": 0.4869642913341522,
+          "snippet": "- `headvoice=noop(headvoice-distinct-dreamer-enabled)`\n\nCron wiring check:\n- Job persisted in `C:\\Users\\Ceausexu\\.openclaw-fastlane\\cron\\jobs.json`:\n  - `8240c226-f8da-4160-a189-9614fd22e786`\n- Forced `cron run` from tool timed out at gateway RPC layer during this session; manual bridge path verified PASS.\n\n## Notes\n\n- Authority remains with main (`accept/reject/defer`).\n- Dreamer writes are constrained to `brain/_state/body/headvoice/**` and `brain/_state/body/last_user_activity.json`.\n\n## Post-restart controller verification (2026-03-03)\n\nGateway restart recovery was followed by explicit dreamer-controller verification.\n\nVerification evidence:\n\n- `cron status` now responds (`enabled=true\n\nSource: brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L60-L84",
+          "source": "memory",
+          "citation": "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md#L60-L84"
+        }
+      ],
+      "provider": "local",
+      "model": "hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf",
+      "citations": "auto"
+    },
+    "isError": false,
+    "timestamp": 1772728114286
+  }
+}

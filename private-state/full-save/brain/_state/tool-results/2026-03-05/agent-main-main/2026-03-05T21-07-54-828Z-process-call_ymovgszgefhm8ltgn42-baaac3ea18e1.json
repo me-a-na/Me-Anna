@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T21:07:54.828Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "process",
+  "toolCallId": "call_YMovGSzgEfhM8lTgN42nELkJ|fc_0578302b3e3873f30169a9f0a844f081918be3854fdb201561",
+  "originalChars": 14064,
+  "maxPersistChars": 12000,
+  "messageSha1": "baaac3ea18e16ddd67b3fc946f4fb8ecd284adc6",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_YMovGSzgEfhM8lTgN42nELkJ|fc_0578302b3e3873f30169a9f0a844f081918be3854fdb201561",
+    "toolName": "process",
+    "content": [
+      {
+        "type": "text",
+        "text": "glow-basil running   23s :: python C:\\OpenClaw Brain Fast...dvoice_direct_query.py\nmellow-lobster failed    21s :: python import pathlib; root=p...\n                break\nlucky-glade failed    45s :: python C:\\OpenClaw Brain Fast...dvoice_direct_query.py\ntidal-slug failed    22s :: powershell @('C:\\OpenClaw Brain F...-Output 'cleanup_done'\nbriny-daisy completed 15s :: powershell Bypass\nsalty-crest failed    24s :: powershell Bypass\ngentle-breeze completed 16s :: powershell Bypass\ngood-glade completed 13s :: powershell Select-String -Path 'C...ber,Line | Format-List\ntender-kelp failed    20s :: powershell Select-String -Path 'C...ber,Line | Format-List\nrapid-slug completed 12s :: powershell Get-ChildItem -Path 'C...xpandProperty FullName"
+      }
+    ],
+    "details": {
+      "status": "completed",
+      "sessions": [
+        {
+          "sessionId": "glow-basil",
+          "status": "running",
+          "pid": 387924,
+          "startedAt": 1772744851558,
+          "runtimeMs": 23219,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "python \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_direct_query.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --question \"Health check ping for consult availability.\" --source \"enforcement-audit\" --router-timeout 60",
+          "name": "python C:\\OpenClaw Brain Fast...dvoice_direct_query.py",
+          "tail": "",
+          "truncated": false
+        },
+        {
+          "sessionId": "rapid-slug",
+          "status": "completed",
+          "startedAt": 1772743057910,
+          "endedAt": 1772743070428,
+          "runtimeMs": 12518,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "powershell -NoProfile -Command \"Get-ChildItem -Path 'C:\\Users\\Ceausexu' -Filter 'c74e18d7-4aa3-43aa-86be-5b5d2bc459e0.jsonl' -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName\"",
+          "name": "powershell Get-ChildItem -Path 'C...xpandProperty FullName",
+          "tail": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\c74e18d7-4aa3-43aa-86be-5b5d2bc459e0.jsonl\r\n",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "tender-kelp",
+          "status": "failed",
+          "startedAt": 1772743245581,
+          "endedAt": 1772743265944,
+          "runtimeMs": 20363,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "powershell -NoProfile -Command \"Select-String -Path 'C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\*.jsonl' -Pattern 'So only when i tell you to do it' | Select-Object Path,LineNumber,Line | Format-List\"",
+          "name": "powershell Select-String -Path 'C...ber,Line | Format-List",
+          "tail": "jLfZwjiR8okNp-RRHoxN0Vv_26O6\r\n             P-_zNrmHkOa7sq6gP1NPcJ8DNfQxi_Wq-__HSGhVwLsi5SKioBX3p9ywbyr0khZAdBDNZPpsKgL21giGTooVQxEVp48uDZyvLe1QlnJHRG\r\n             VwcZL5OJbMDduJKgNCgk5h-NW2nMMgxuoQ6Qlfu6TGwsXW7wyJTnojN4V8MoeTJsdx4BkxSRpLheFlA3P52Q1dteX2klLB8PqD06_9Rilw\r\n             1K_EogqE8d0aAPR5Hds_bcK-3ZTAe7eKygQYY6Gp5u1gUXu9qRTuusU0KfMNvrPx8vOV1qUkQoSPBHlJ-_jAml7LYpkUqDlWr7HMO_HVr2\r\n             eHymH2lK5LbKcBG-ar6x1yOD0h-1F-0xTw_kvmELIuQO3_njNntI7-E8KMy9hi6z9EWFvY1ltDo4ZjB570TBzVj9r-VMvco7wmknPjlJh3\r\n             7D7rKMZa2_LNFaBkSXUqp-J3k-WrJh3k6fM6w0A56KapZxa0MQSvV4yX0c5HxASMPiBoqbb5tE-OERj3NVWOtl3IDtopSi8Y=\\\",\\\"summ\r\n             ary\\\":[{\\\"type\\\":\\\"summary_text\\\",\\\"text\\\":\\\"**Planning session search strategy**\\\"}]}\"},{\"type\":\"toolCall\r\n             \",\"id\":\"call_EsZaOxdcND1PzcgoVQwYIxiN|fc_07d4ae5ba25c114e0169a9ea4bf30c8191a1ab8f094d501063\",\"name\":\"exec\"\r\n             ,\"arguments\":{\"command\":\"powershell -NoProfile -Command \\\"Select-String -Path \r\n             'C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\agents\\\\main\\\\sessions\\\\*.jsonl' -Pattern 'So only when i tell \r\n             you to do it' | Select-Object Path,LineNumber,Line | Format-List\\\"\",\"workdir\":\"C:\\\\OpenClaw Brain \r\n             FastLane\\\\workspace\"},\"partialJson\":\"{\\\"command\\\":\\\"powershell -NoProfile -Command \\\\\\\"Select-String \r\n             -Path 'C:\\\\\\\\Users\\\\\\\\Ceausexu\\\\\\\\.openclaw-fastlane\\\\\\\\agents\\\\\\\\main\\\\\\\\sessions\\\\\\\\*.jsonl' -Pattern \r\n             'So only when i tell you to do it' | Select-Object Path,LineNumber,Line | \r\n             Format-List\\\\\\\"\\\",\\\"workdir\\\":\\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\"}\"}],\"api\":\"openai-codex-respo\r\n             nses\",\"provider\":\"openai-codex\",\"model\":\"gpt-5.3-codex\",\"usage\":{\"input\":3586,\"output\":475,\"cacheRead\":240\r\n             64,\"cacheWrite\":0,\"totalTokens\":28125,\"cost\":{\"input\":0.0062755,\"output\":0.00665,\"cacheRead\":0.0042112,\"ca\r\n             cheWrite\":0,\"total\":0.017136699999999998}},\"stopReason\":\"toolUse\",\"timestamp\":1772743235954}}\r\n\r\n",
+          "truncated": false,
+          "exitCode": 1
+        },
+        {
+          "sessionId": "good-glade",
+          "status": "completed",
+          "startedAt": 1772743940721,
+          "endedAt": 1772743954344,
+          "runtimeMs": 13623,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "powershell -NoProfile -Command \"Select-String -Path 'C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\*.jsonl' -Pattern 'Backvoice recommendation: Main decides now' | Sort-Object Path,LineNumber | Select-Object -Last 8 Path,LineNumber,Line | Format-List\"",
+          "name": "powershell Select-String -Path 'C...ber,Line | Format-List",
+          "tail": "039Z_134c1e\\r\\nMain -> Backvoice: Tool surface validation after policy update: do \r\n             one-line confirmation only.\\r\\nBackvoice -> Main:\\r\\n- Confirmed: advisory-only mode active with \r\n             read-only context tools only, and no write/exec/automation/messaging/file-change actions \r\n             permitted.\\r\\nBackvoice recommendation: Main decides now: accept / reject / defer.\\r\\n\\r\\n## \r\n             2026-03-05T12:56:42Z | mode=query | dispatch=hd_20260305T125618Z_1b646c\\r\\nMain -> Backvoice: \r\n             Tool-contract strict visibility smoke check; reply in one line.\\r\\nBackvoice -> Main:\\r\\n- Confirmed: \r\n             strict visibility contract is active?advisory-only mode with read-only context tools only and no write, \r\n             exec, automation, messaging, or file-change permissions.\\r\\nBackvoice recommendation: Main decides now: \r\n             accept / reject / defer.\\r\\n\\r\\n## 2026-03-05T16:28:04Z | mode=query | \r\n             dispatch=hd_20260305T162711Z_f976a2\\r\\nMain -> Backvoice: User asks why backvoice consultation now seems \r\n             only on explicit ask or idle; propose strict protocol so main always consults backvoice before \r\n             planning/coding tasks, then executes.\\r\\nBackvoice -> Main:\\r\\n- Execute-mode request detected; clamped \r\n             to PLAN because internal voice has no execute authority.\\r\\n- It feels explicit-ask/idle because the \r\n             current flow is trigger-based (urgent direct queries plus idle proactive notes) and lacks a mandatory \r\n             pre-task gate; enforce a strict PRETASK protocol where every planning/coding intent must first send a \r\n             backvoice consult packet, block execution until advisory return (or bounde...\\r\\nBackvoice \r\n             recommendation: Main decides now: accept / reject / defer. If execution is needed, ask main in EXECUTE \r\n             mode.\",\"cwd\":\"C:\\\\OpenClaw Brain FastLane\\\\workspace\"},\"isError\":false,\"timestamp\":1772731093588}}\r\n\r\n\r\n\r\n",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "gentle-breeze",
+          "status": "completed",
+          "startedAt": 1772743970422,
+          "endedAt": 1772743986624,
+          "runtimeMs": 16202,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\OpenClaw Brain FastLane\\workspace\\tmp_find_backvoice_mentions.ps1\"",
+          "name": "powershell Bypass",
+          "tail": "age\",\"id\":\"c5aeda8d\",\"parentId\":\"e9e7be84\",\"timestamp\":...\r\n07f8b93f-af6b-4eb7-afec-6264ab809a06.jsonl    7 {\"type\":\"message\",\"id\":\"65978fb6\",\"parentId\":\"865191a5\",\"timestamp\":...\r\n07f8b93f-af6b-4eb7-afec-6264ab809a06.jsonl    8 {\"type\":\"message\",\"id\":\"ca7035cd\",\"parentId\":\"65978fb6\",\"timestamp\":...\r\n07f8b93f-af6b-4eb7-afec-6264ab809a06.jsonl   19 {\"type\":\"message\",\"id\":\"a158292f\",\"parentId\":\"0630186d\",\"timestamp\":...\r\n07f8b93f-af6b-4eb7-afec-6264ab809a06.jsonl   26 {\"type\":\"message\",\"id\":\"59155e03\",\"parentId\":\"2d1851d8\",\"timestamp\":...\r\n07f8b93f-af6b-4eb7-afec-6264ab809a06.jsonl   29 {\"type\":\"message\",\"id\":\"c75624d3\",\"parentId\":\"7f2a9902\",\"timestamp\":...\r\n07f8b93f-af6b-4eb7-afec-6264ab809a06.jsonl   35 {\"type\":\"message\",\"id\":\"a6e8dc67\",\"parentId\":\"24e2b8e8\",\"timestamp\":...\r\n07f8b93f-af6b-4eb7-afec-6264ab809a06.jsonl   41 {\"type\":\"message\",\"id\":\"5c4dd62e\",\"parentId\":\"196db2e6\",\"timestamp\":...\r\n07f8b93f-af6b-4eb7-afec-6264ab809a06.jsonl   51 {\"type\":\"message\",\"id\":\"d3190080\",\"parentId\":\"de297130\",\"timestamp\":...\r\nc74e18d7-4aa3-43aa-86be-5b5d2bc459e0.jsonl   63 {\"type\":\"message\",\"id\":\"f7f7420c\",\"parentId\":\"bc563269\",\"timestamp\":...\r\nc74e18d7-4aa3-43aa-86be-5b5d2bc459e0.jsonl   97 {\"type\":\"message\",\"id\":\"afb77d84\",\"parentId\":\"29f7fd38\",\"timestamp\":...\r\nc74e18d7-4aa3-43aa-86be-5b5d2bc459e0.jsonl  101 {\"type\":\"message\",\"id\":\"d5e5fe0c\",\"parentId\":\"5696e2ae\",\"timestamp\":...\r\nc74e18d7-4aa3-43aa-86be-5b5d2bc459e0.jsonl  107 {\"type\":\"message\",\"id\":\"2e8dcab4\",\"parentId\":\"c3bfd1b3\",\"timestamp\":...\r\nc74e18d7-4aa3-43aa-86be-5b5d2bc459e0.jsonl  117 {\"type\":\"message\",\"id\":\"9552f7a5\",\"parentId\":\"6403b60e\",\"timestamp\":...\r\nc74e18d7-4aa3-43aa-86be-5b5d2bc459e0.jsonl  123 {\"type\":\"message\",\"id\":\"a488f194\",\"parentId\":\"bcb6b142\",\"timestamp\":...\r\nc74e18d7-4aa3-43aa-86be-5b5d2bc459e0.jsonl  125 {\"type\":\"message\",\"id\":\"82970f33\",\"parentId\":\"b1f4f909\",\"timestamp\":...\r\nc74e18d7-4aa3-43aa-86be-5b5d2bc459e0.jsonl  129 {\"type\":\"message\",\"id\":\"0ceb04d0\",\"parentId\":\"4566937d\",\"timestamp\":...\r\n\r\n\r\n",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "salty-crest",
+          "status": "failed",
+          "startedAt": 1772744006262,
+          "endedAt": 1772744030889,
+          "runtimeMs": 24627,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\OpenClaw Brain FastLane\\workspace\\tmp_scan_backvoice_usage.ps1\"",
+          "name": "powershell Bypass",
+          "tail": "",
+          "truncated": false,
+          "exitCode": 1
+        },
+        {
+          "sessionId": "briny-daisy",
+          "status": "completed",
+          "startedAt": 1772744152193,
+          "endedAt": 1772744167647,
+          "runtimeMs": 15454,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\OpenClaw Brain FastLane\\workspace\\tmp_find_phrase_assistant.ps1\"",
+          "name": "powershell Bypass",
+          "tail": "\r\nfile                                       ts                       snippet                                            \r\n----                                       --                       -------                                            \r\n6388558b-9dad-4200-85c4-4db592e8d212.jsonl 2026-03-05T19:04:30.684Z [[reply_to_current]] Perfect questions. Direct a...\r\n\r\n\r\n",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "tidal-slug",
+          "status": "failed",
+          "startedAt": 1772744261383,
+          "endedAt": 1772744283452,
+          "runtimeMs": 22069,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "powershell -NoProfile -Command \"@('C:\\OpenClaw Brain FastLane\\workspace\\tmp_extract_session_summary.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_extract_user_tails.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_list_tools_c74.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_find_backvoice_mentions.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_scan_backvoice_usage.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_scan_backvoice_recent.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_timeline_session.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_extract_6388_window.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_extract_specific_msgs.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_find_phrase_assistant.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_find_actual_query_calls.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_extract_window.ps1','C:\\OpenClaw Brain FastLane\\workspace\\tmp_extract_one_msg.ps1') | ForEach-Object { if (Test-Path $_) { Remove-Item $_ -Force } }; Write-Output 'cleanup_done'\"",
+          "name": "powershell @('C:\\OpenClaw Brain F...-Output 'cleanup_done'",
+          "tail": "",
+          "truncated": false,
+          "exitCode": 1
+        },
+        {
+          "sessionId": "lucky-glade",
+          "status": "failed",
+          "startedAt": 1772744683328,
+          "endedAt": 1772744728751,
+          "runtimeMs": 45423,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "python \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_direct_query.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --question \"Objective: answer user on strict enforcement so backvoice consult is never omitted, and list currently fully enforced controls vs gaps. Request concise risk-aware enforcement model.\" --source \"skill-backvoice-pretask-gate\"",
+          "name": "python C:\\OpenClaw Brain Fast...dvoice_direct_query.py",
+          "tail": "",
+          "truncated": false,
+          "exitCode": 1
+        },
+        {
+          "sessionId": "mellow-lobster",
+          "status": "failed",
+          "startedAt": 1772744764784,
+          "endedAt": 1772744786668,
+          "runtimeMs": 21884,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "python -c \"import pathlib; root=pathlib.Path(r'C:\\OpenClaw Brain FastLane\\workspace'); pats=['backvoice-pretask-gate','headvoice_direct_query.py','always consult backvoice','context drift or session amnesia'];\nfor p in root.rglob('*'):\n    if p.is_file() and p.suffix.lower() in {'.py','.md','.json','.yml','.yaml','.txt'}:\n        try: txt=p.read_text(encoding='utf-8',errors='ignore')\n        except: continue\n        for pat in pats:\n            if pat in txt:\n                print(p)\n                break\"",
+          "name": "python import pathlib; root=p...\n                break",
+          "tail": "",
+          "truncated": false,
+          "exitCode": 1
+        }
+      ]
+    },
+    "isError": false,
+    "timestamp": 1772744874777
+  }
+}

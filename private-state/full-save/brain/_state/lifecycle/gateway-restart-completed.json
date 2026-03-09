@@ -1,0 +1,11 @@
+﻿{
+    "status":  "PASS",
+    "requestId":  "gw-restart-ae13e210-25bc-4e83-b487-8d7bbc32929a",
+    "completedAt":  "2026-03-06T15:40:18.1037048+02:00",
+    "profile":  "fastlane",
+    "port":  18790,
+    "bind":  "loopback",
+    "launcherPid":  84168,
+    "resumeCommand":  "",
+    "resumeResult":  ""
+}

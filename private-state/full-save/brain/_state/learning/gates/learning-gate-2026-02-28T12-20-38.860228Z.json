@@ -1,0 +1,156 @@
+{
+  "generatedAt": "2026-02-28T12:20:38.860242Z",
+  "status": "PASS",
+  "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "inputs": {
+    "evaluations": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\evaluations\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "registry": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\registry.json"
+  },
+  "thresholds": {
+    "minSamples": 6,
+    "minSuccessDelta": 0.0,
+    "maxNonForcedDelta": 0.02,
+    "maxRollbackDelta": 0.0,
+    "maxNegativeDelta": 0.05,
+    "minEvalScore": 0.0,
+    "minPassCandidates": 1,
+    "routerMinCoverage": 0.3,
+    "routerMinPrecisionLift": 0.04,
+    "routerMinRiskDrop": 0.04,
+    "routerMinConfidence": 0.7
+  },
+  "passedCandidates": [
+    {
+      "candidateId": "cand-874c41e7fa",
+      "taskClass": "continuity_ops",
+      "evalScore": 1.4011,
+      "sampleCount": 22,
+      "deltas": {
+        "successDelta": 0.25,
+        "nonForcedFallbackDelta": -0.125,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.125
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": true
+      },
+      "routerGateEstimate": {
+        "status": "FAIL",
+        "taskClassTraceCount": 23,
+        "traceCount": 300,
+        "coverage": 0.0767,
+        "baselineSuccessRate": 0.79,
+        "baselineRiskRate": 0.21,
+        "fastpathPrecision": 0.8261,
+        "fastpathRiskRate": 0.1739,
+        "precisionLift": 0.0361,
+        "riskDrop": 0.0361,
+        "confidence": 0.99,
+        "preconditionsOk": true,
+        "thresholds": {
+          "coverage": 0.3,
+          "precisionLift": 0.04,
+          "riskDrop": 0.04,
+          "confidence": 0.7
+        }
+      }
+    },
+    {
+      "candidateId": "cand-e6998aabb6",
+      "taskClass": "general_ops",
+      "evalScore": 1.2322,
+      "sampleCount": 44,
+      "deltas": {
+        "successDelta": 0.2212,
+        "nonForcedFallbackDelta": -0.15,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.0712
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": true
+      },
+      "routerGateEstimate": {
+        "status": "FAIL",
+        "taskClassTraceCount": 53,
+        "traceCount": 300,
+        "coverage": 0.1767,
+        "baselineSuccessRate": 0.79,
+        "baselineRiskRate": 0.21,
+        "fastpathPrecision": 0.6792,
+        "fastpathRiskRate": 0.3208,
+        "precisionLift": -0.1108,
+        "riskDrop": -0.1108,
+        "confidence": 0.99,
+        "preconditionsOk": true,
+        "thresholds": {
+          "coverage": 0.3,
+          "precisionLift": 0.04,
+          "riskDrop": 0.04,
+          "confidence": 0.7
+        }
+      }
+    },
+    {
+      "candidateId": "cand-dab99043b4",
+      "taskClass": "scheduler_ops",
+      "evalScore": 0.4608,
+      "sampleCount": 211,
+      "deltas": {
+        "successDelta": 0.0429,
+        "nonForcedFallbackDelta": 0.0,
+        "rollbackDelta": 0.0,
+        "negativeEventDelta": -0.0429
+      },
+      "checks": {
+        "samples": true,
+        "successDelta": true,
+        "nonForcedDelta": true,
+        "rollbackDelta": true,
+        "negativeDelta": true,
+        "evalScore": true,
+        "readyForGate": true
+      },
+      "routerGateEstimate": {
+        "status": "PASS",
+        "taskClassTraceCount": 216,
+        "traceCount": 300,
+        "coverage": 0.72,
+        "baselineSuccessRate": 0.79,
+        "baselineRiskRate": 0.21,
+        "fastpathPrecision": 0.8426,
+        "fastpathRiskRate": 0.1574,
+        "precisionLift": 0.0526,
+        "riskDrop": 0.0526,
+        "confidence": 0.7304,
+        "preconditionsOk": true,
+        "thresholds": {
+          "coverage": 0.3,
+          "precisionLift": 0.04,
+          "riskDrop": 0.04,
+          "confidence": 0.7
+        }
+      }
+    }
+  ],
+  "rejectedCandidates": [],
+  "recommendedCandidateId": "cand-dab99043b4",
+  "recommendedCandidateSource": "router_gate_ready",
+  "routerReadyCandidateCount": 1,
+  "incumbentRetained": false,
+  "incumbentCandidateId": "cand-ff3c733b72",
+  "failures": []
+}

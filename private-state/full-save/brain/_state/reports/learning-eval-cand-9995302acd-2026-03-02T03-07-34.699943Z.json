@@ -1,0 +1,118 @@
+{
+  "generatedAt": "2026-03-02T03:07:34.703328Z",
+  "candidate": {
+    "id": "cand-9995302acd",
+    "generatedAt": "2026-03-02T03:07:34.622047Z",
+    "taskClass": "gate_check",
+    "toolSignature": "continuity_guard,policy_tuner,structural_guard",
+    "traceIds": [
+      "trace-e23b5c21b6fff1",
+      "trace-09a48944a107a8",
+      "trace-0a09b45b61777c",
+      "trace-de707927afbea3",
+      "trace-e280c8f55e1b1e",
+      "trace-c8066c9ffdaf83",
+      "trace-928d3999ad8439",
+      "trace-72b6100bfeb6b5",
+      "trace-1dc5a5890e7bde",
+      "trace-f217c9c6407df7",
+      "trace-3aff7835f41451",
+      "trace-9f522eed7ced50",
+      "trace-93c4d5c6bf6dd4",
+      "trace-367e5eaf15cdcb",
+      "trace-4c74b83542645f",
+      "trace-5243ba9b47083c",
+      "trace-6d5c4bf7585816",
+      "trace-08b38f06a04827",
+      "trace-524a988fd6efa7"
+    ],
+    "stats": {
+      "sampleCount": 19,
+      "successRate": 0.2105,
+      "degradedRate": 0.7895,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.0,
+      "negativeEventRate": 0.7895,
+      "meanConfidence": 0.4353,
+      "score": -0.8445
+    },
+    "preconditions": [
+      "taskClass == gate_check",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "[Sun 2026-03-01 21:13 GMT+2] \"Create a handoff script that: finds the currently running fastlane gateway process tree, opens the new visible window immediately, waits 1000ms, kills",
+      "System: [2026-03-01 21:55:35 GMT+2] Reminder: gateway is back. Resume pending task: validate mainpath mission-contract guard so raw 'OK' cannot leak. [Sun 2026-03-01 22:03 GMT+2] i",
+      "System: [2026-03-01 23:10:57 GMT+2] Reminder: gateway is back. Resume pending task: validate mainpath mission-contract guard so raw 'OK' cannot leak. [Sun 2026-03-01 23:13 GMT+2] c"
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-9995302acd",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-9995302acd",
+    "taskClass": "gate_check",
+    "sampleCount": 19,
+    "holdoutSize": 6,
+    "baselineMetrics": {
+      "sampleCount": 20.0,
+      "successRate": 0.3,
+      "nonForcedFallbackRate": 0.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.7
+    },
+    "holdoutMetrics": {
+      "sampleCount": 6.0,
+      "successRate": 0.1667,
+      "nonForcedFallbackRate": 0.0,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.8333
+    },
+    "deltas": {
+      "successDelta": -0.1333,
+      "nonForcedFallbackDelta": 0.0,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": 0.1333
+    },
+    "candidateScore": -0.8445,
+    "evalScore": -0.7866,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-e23b5c21b6fff1",
+      "trace-09a48944a107a8",
+      "trace-0a09b45b61777c",
+      "trace-de707927afbea3",
+      "trace-e280c8f55e1b1e",
+      "trace-c8066c9ffdaf83",
+      "trace-928d3999ad8439",
+      "trace-72b6100bfeb6b5",
+      "trace-1dc5a5890e7bde",
+      "trace-f217c9c6407df7",
+      "trace-3aff7835f41451",
+      "trace-9f522eed7ced50",
+      "trace-93c4d5c6bf6dd4",
+      "trace-367e5eaf15cdcb",
+      "trace-4c74b83542645f",
+      "trace-5243ba9b47083c",
+      "trace-6d5c4bf7585816",
+      "trace-08b38f06a04827",
+      "trace-524a988fd6efa7"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

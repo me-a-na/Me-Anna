@@ -1,0 +1,94 @@
+{
+  "generatedAt": "2026-02-27T21:09:08.881828Z",
+  "candidate": {
+    "id": "cand-0ff4a422c1",
+    "generatedAt": "2026-02-27T21:09:08.798501Z",
+    "taskClass": "general_ops",
+    "toolSignature": "continuity_guard,policy_tuner,scratch_write,structural_guard",
+    "traceIds": [
+      "trace-b87003fcb08043",
+      "trace-e021a7c22e6e44",
+      "trace-9fbd0f59986754",
+      "trace-afca97e3b6cf85",
+      "trace-bfab6d29eef7ec",
+      "trace-16db45da608db8",
+      "trace-0b0aab6439aeb3"
+    ],
+    "stats": {
+      "sampleCount": 7,
+      "successRate": 0.1429,
+      "degradedRate": 0.8571,
+      "rollbackRate": 0.0,
+      "nonForcedFallbackRate": 0.4286,
+      "negativeEventRate": 0.7143,
+      "meanConfidence": 0.3457,
+      "score": -1.688
+    },
+    "preconditions": [
+      "taskClass == general_ops",
+      "verifier stack available",
+      "rollback handle declared"
+    ],
+    "boundedSteps": [
+      "Load latest context and verify the task class precondition.",
+      "Execute only the mapped tool signature inside bounded envelope.",
+      "Record verifier evidence and candidate metrics.",
+      "Abort and rollback immediately on gate breach."
+    ],
+    "failureSignatures": [
+      "non_forced_fallback",
+      "rollback_triggered",
+      "negative_events"
+    ],
+    "testVectors": [
+      "[Fri 2026-02-27 08:05 GMT+2] also we should implement into our autonomous system a safety feature that detects out of api reqs and stalls the current task and resumes when everythi",
+      "[Fri 2026-02-27 08:15 GMT+2] \"06:01:00 [tools] exec failed: Policy (exec.missing-binary.rg) blocked this command: Verify with Get-Command rg (Windows) or which rg (POSIX), then ins",
+      "[Fri 2026-02-27 08:55 GMT+2] no. my question is WHY did it stop so we fix it and never stop [message_id: d745f5fa-6ed2-4416-b006-fa7ed2153ad5]"
+    ],
+    "rollbackHandle": "python brain/tools/learning_rollback.py --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --candidate-id cand-0ff4a422c1",
+    "sourceTracePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json",
+    "status": "candidate"
+  },
+  "evaluation": {
+    "candidateId": "cand-0ff4a422c1",
+    "taskClass": "general_ops",
+    "sampleCount": 7,
+    "holdoutSize": 2,
+    "baselineMetrics": {
+      "sampleCount": 141.0,
+      "successRate": 0.6667,
+      "nonForcedFallbackRate": 0.2199,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.2199
+    },
+    "holdoutMetrics": {
+      "sampleCount": 2.0,
+      "successRate": 0.5,
+      "nonForcedFallbackRate": 0.5,
+      "rollbackRate": 0.0,
+      "negativeEventRate": 0.0
+    },
+    "deltas": {
+      "successDelta": -0.1667,
+      "nonForcedFallbackDelta": 0.2801,
+      "rollbackDelta": 0.0,
+      "negativeEventDelta": -0.2199
+    },
+    "candidateScore": -1.688,
+    "evalScore": -1.2403,
+    "readyForGate": false,
+    "traceIds": [
+      "trace-b87003fcb08043",
+      "trace-e021a7c22e6e44",
+      "trace-9fbd0f59986754",
+      "trace-afca97e3b6cf85",
+      "trace-bfab6d29eef7ec",
+      "trace-16db45da608db8",
+      "trace-0b0aab6439aeb3"
+    ]
+  },
+  "sources": {
+    "candidates": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\candidates\\latest.json",
+    "traces": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\traces\\latest.json"
+  }
+}

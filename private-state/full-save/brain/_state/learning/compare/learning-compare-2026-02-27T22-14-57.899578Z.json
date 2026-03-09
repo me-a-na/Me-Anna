@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-02-27T22:14:57.899172Z",
+  "status": "PASS",
+  "winner": "fastpath-online-candidate",
+  "reason": "precision-and-risk-criteria-met",
+  "thresholds": {
+    "minPrecisionLift": 0.04,
+    "minRiskDrop": 0.04
+  },
+  "routerEval": {
+    "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\router-eval\\latest.json",
+    "status": "PASS",
+    "activeCandidateId": "cand-e1c9e29c66",
+    "coverage": 0.4833,
+    "baselineSuccessRate": 0.61,
+    "baselineRiskRate": 0.39,
+    "fastpathPrecision": 0.6621,
+    "fastpathRiskRate": 0.3379,
+    "precisionLift": 0.0521,
+    "riskDrop": 0.0521
+  }
+}

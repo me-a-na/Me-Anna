@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "capturedAt": "2026-03-05T12:04:08.490Z",
+  "sessionKey": "agent:main:main",
+  "toolName": "process",
+  "toolCallId": "call_CLyZXjiB9YA5wsgh2DElCHEU|fc_0c5447e6fe5e6a8f0169a97138314c81918c20253c907aa5f5",
+  "originalChars": 12408,
+  "maxPersistChars": 12000,
+  "messageSha1": "c9bd200dd9ea009face9f5a9737f7eb1c4d11cf9",
+  "message": {
+    "role": "toolResult",
+    "toolCallId": "call_CLyZXjiB9YA5wsgh2DElCHEU|fc_0c5447e6fe5e6a8f0169a97138314c81918c20253c907aa5f5",
+    "toolName": "process",
+    "content": [
+      {
+        "type": "text",
+        "text": "tidal-canyon completed 18s :: codex exec\ndawn-nudibranch completed 5m39s :: codex login\ngood-prairie completed 30s :: npx @openai/codex\nkind-zephyr failed    22s :: Get-ChildItem docs,brain\nquick-harbor completed 14s :: python C:\\OpenClaw Brain Fast...dvoice_direct_query.py\nfast-slug completed 13s :: openclaw.cmd fastlane\nbriny-summit completed 20s :: python C:\\OpenClaw Brain Fast...dvoice_direct_query.py"
+      }
+    ],
+    "details": {
+      "status": "completed",
+      "sessions": [
+        {
+          "sessionId": "briny-summit",
+          "status": "completed",
+          "startedAt": 1772710470036,
+          "endedAt": 1772710490590,
+          "runtimeMs": 20554,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "python \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_direct_query.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --main-profile fastlane --backvoice-profile fastlane-backvoice --session-id dreamer-headvoice --question \"smoke: reply with one short sentence\"",
+          "name": "python C:\\OpenClaw Brain Fast...dvoice_direct_query.py",
+          "tail": "{\"status\": \"RETRY\", \"stage\": \"router\", \"queryId\": \"hq_7416b3351d\", \"queued\": true, \"error\": \"{\\\"status\\\": \\\"FAIL\\\", \\\"stage\\\": \\\"tool_contract\\\", \\\"mode\\\": \\\"query\\\", \\\"reason\\\": \\\"pending_query\\\", \\\"dispatchId\\\": \\\"hd_20260305T113433Z_97193d\\\", \\\"error\\\": \\\"backvoice tool contract violation\\\", \\\"toolContract\\\": {\\\"ok\\\": false, \\\"visibleTools\\\": [], \\\"allowReadTools\\\": [\\\"read\\\", \\\"glob\\\", \\\"grep\\\", \\\"list\\\"], \\\"denyWriteTools\\\": [\\\"edit\\\", \\\"write\\\", \\\"exec\\\", \\\"bash\\\", \\\"git\\\", \\\"gateway\\\", \\\"cron\\\", \\\"message\\\", \\\"browser\\\", \\\"canvas\\\", \\\"nodes\\\", \\\"sessions_send\\\", \\\"sessions_spawn\\\"], \\\"forbiddenVisible\\\": [], \\\"unexpectedVisible\\\": [], \\\"missingVisibility\\\": true, \\\"strictAllowlist\\\": true, \\\"requireToolVisibility\\\": true}, \\\"toolContractAuditPath\\\": \\\"C:\\\\\\\\OpenClaw Brain FastLane\\\\\\\\workspace\\\\\\\\brain\\\\\\\\_state\\\\\\\\body\\\\\\\\headvoice\\\\\\\\tool_contract_audit.jsonl\\\", \\\"poli\", \"mainProfile\": \"fastlane\", \"backvoiceProfile\": \"fastlane-backvoice\"}\r\n",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "fast-slug",
+          "status": "completed",
+          "startedAt": 1772710502500,
+          "endedAt": 1772710516167,
+          "runtimeMs": 13667,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "openclaw.cmd --profile fastlane agent --agent backvoice --session-id backvoice-smoke --message \"reply with OK\" --timeout 120 --json",
+          "name": "openclaw.cmd fastlane",
+          "tail": "       \"truncated\": false\n          },\n          {\n            \"name\": \"USER.md\",\n            \"path\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\USER.md\",\n            \"missing\": false,\n            \"rawChars\": 941,\n            \"injectedChars\": 941,\n            \"truncated\": false\n          },\n          {\n            \"name\": \"HEARTBEAT.md\",\n            \"path\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\HEARTBEAT.md\",\n            \"missing\": false,\n            \"rawChars\": 537,\n            \"injectedChars\": 537,\n            \"truncated\": false\n          },\n          {\n            \"name\": \"BOOTSTRAP.md\",\n            \"path\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\BOOTSTRAP.md\",\n            \"missing\": false,\n            \"rawChars\": 1096,\n            \"injectedChars\": 1096,\n            \"truncated\": false\n          },\n          {\n            \"name\": \"MEMORY.md\",\n            \"path\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\MEMORY.md\",\n            \"missing\": false,\n            \"rawChars\": 669,\n            \"injectedChars\": 669,\n            \"truncated\": false\n          }\n        ],\n        \"skills\": {\n          \"promptChars\": 3159,\n          \"entries\": [\n            {\n              \"name\": \"coding-agent\",\n              \"blockChars\": 299\n            },\n            {\n              \"name\": \"gemini\",\n              \"blockChars\": 241\n            },\n            {\n              \"name\": \"healthcheck\",\n              \"blockChars\": 511\n            },\n            {\n              \"name\": \"skill-creator\",\n              \"blockChars\": 316\n            },\n            {\n              \"name\": \"brain\",\n              \"blockChars\": 456\n            },\n            {\n              \"name\": \"gateway-restart-autoresume\",\n              \"blockChars\": 485\n            },\n            {\n              \"name\": \"jarvis-desktop\",\n              \"blockChars\": 464\n            }\n          ]\n        },\n        \"tools\": {\n          \"listChars\": 986,\n          \"schemaChars\": 0,\n          \"entries\": []\n        }\n      }\n    }\n  }\n}\n",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "quick-harbor",
+          "status": "completed",
+          "startedAt": 1772710534402,
+          "endedAt": 1772710549104,
+          "runtimeMs": 14702,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "python \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\headvoice_direct_query.py\" --workspace \"C:\\OpenClaw Brain FastLane\\workspace\" --main-profile fastlane --backvoice-profile fastlane-backvoice --session-id dreamer-headvoice --question \"smoke2: one short sentence\"",
+          "name": "python C:\\OpenClaw Brain Fast...dvoice_direct_query.py",
+          "tail": "yId\": \"hq_149731b84e\", \"emittedId\": \"hr_20260305T113549Z_f06e18\", \"sessionId\": \"dreamer-headvoice\", \"routerLogPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\headvoice\\\\script-router-log.jsonl\", \"policyPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\config\\\\headvoice_backvoice_policy.json\", \"policySha256\": \"6410898dac86df05cc11033547ea4aec4283a1fb2d16d52fcf8add4426800c13\", \"policy\": {\"kind\": \"headvoice_backvoice_policy_v1\", \"enabled\": true, \"mode\": \"deny_first\", \"toolsDefault\": \"deny\", \"allowReadTools\": [\"read\", \"glob\", \"grep\", \"list\"], \"denyWriteTools\": [\"edit\", \"write\", \"exec\", \"bash\", \"git\", \"gateway\", \"cron\", \"message\", \"browser\", \"canvas\", \"nodes\", \"sessions_send\", \"sessions_spawn\"], \"toolsEnforcement\": \"enforce\", \"strictAllowlist\": true, \"requireToolVisibility\": false, \"requireSeparateProfile\": true, \"requireSeparateAgent\": true, \"requireSeparateAuthProfile\": true, \"authProvider\": \"openai-codex\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\", \"backvoiceStdoutOnly\": true, \"routerIsMailboxWriter\": true, \"backvoiceCanWriteMailbox\": false, \"authSplit\": {\"ok\": true, \"provider\": \"openai-codex\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\", \"mainAuthProfile\": \"openai-codex:default\", \"backvoiceAuthProfile\": \"openai-codex:profile-romeogmail\", \"missingMainAgent\": false, \"missingBackvoiceAgent\": false}}, \"toolContract\": {\"ok\": true, \"visibleTools\": [], \"allowReadTools\": [\"read\", \"glob\", \"grep\", \"list\"], \"denyWriteTools\": [\"edit\", \"write\", \"exec\", \"bash\", \"git\", \"gateway\", \"cron\", \"message\", \"browser\", \"canvas\", \"nodes\", \"sessions_send\", \"sessions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAllowlist\": true, \"requireToolVisibility\": false}, \"toolContractAuditPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\headvoice\\\\tool_contract_audit.jsonl\", \"mainProfile\": \"fastlane\", \"backvoiceProfile\": \"fastlane-backvoice\", \"mainAgent\": \"main\", \"backvoiceAgent\": \"backvoice\"}}\r\n",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "kind-zephyr",
+          "status": "failed",
+          "startedAt": 1772711504661,
+          "endedAt": 1772711526791,
+          "runtimeMs": 22130,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "Get-ChildItem -Path docs,brain -Recurse -File -Include *.md | Select-String -Pattern 'codex auth','codex login','@openai/codex','codex' | Select-Object -First 40 | ForEach-Object {\"$($_.Path):$($_.LineNumber): $($_.Line.Trim())\"}",
+          "name": "Get-ChildItem docs,brain",
+          "tail": "",
+          "truncated": false,
+          "exitCode": 1
+        },
+        {
+          "sessionId": "good-prairie",
+          "status": "completed",
+          "startedAt": 1772711557661,
+          "endedAt": 1772711588115,
+          "runtimeMs": 30454,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "npx @openai/codex --help",
+          "name": "npx @openai/codex",
+          "tail": " proposes a command that is not in the \"trusted\" set\r\n          - [1mon-failure[22m: DEPRECATED: Run all commands without asking for user approval. Only asks for approval if a      [30;115H\r\n            command fails to execute, in which case it will escalate to the user to ask for un-sandboxed execution.     [30;116H[?25h\r\n            Prefer `on-request` for interactive runs or `never` for non-interactive runs\r\n          - [1mon-request[22m: The model decides when to ask the user for approval[K\r\n          - [1mnever[22m:      Never ask for user approval Execution failures are immediately returned to the model[K\r\n\n      [1m--full-auto[22m[K\r\n          Convenience alias for low-friction sa[?25l[?25l[?25lndboxed automatic execution (-a on-request, --sandbox workspace-write)\r\n\n      [1m--dangerously-bypass-approvals-and-sandbox[22m[K\r\n          Skip all confirmation prompts and execute commands without sandboxing. EXTREMELY DANGEROUS. Intended solely   [30;118H[?25h\r\n          for running in environments that are externally sandboxed\r\n\n  [1m-C[22m, [1m--cd[22m <DIR>[K\r\n          Tell the agent to use the specified directory as its working root\r\n\n      [1m--search[22m[K\r\n          Enable live web search. When enabled, the native Responses `web_search` tool is available to the model (no    [30;117H[?25h\r\n          per‑call approval)\r\n\n      [1m--add-dir[22m <DIR>[K\r\n          Additional directories that should be writable alongside the primary workspace\r\n\n      [1m--no-alt-screen[22m[K\r\n          Disable alternate screen mode\r\n[10C\r\n          Runs the TUI in inline mode, preserving terminal scrollback history. This is useful in terminal multiplexers  [30;119H[?25h\r\n          like Zellij that follow the xterm spec strictly and disable scrollback in alternate screen buffers.\r\n\n  [1m-h[22m, [1m--help[22m[K\r\n          Print help (see a summary with '-h')\r\n\n  [1m-V[22m, [1m--version[22m[K\r\n          Print version\r\n[K]0;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "dawn-nudibranch",
+          "status": "completed",
+          "startedAt": 1772711632265,
+          "endedAt": 1772711972120,
+          "runtimeMs": 339855,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "codex login --device-auth",
+          "name": "codex login",
+          "tail": "[?9001h[?1004h[?25l[2J[m[2;1H]0;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe[?25h[?25lWelcome to Codex [v[90m0.110.0[m][90m\r\nOpenAI's command-line coding agent[m[5;1HFollow these steps to sign in with ChatGPT using device code authorization:[7;1H1. Open this link in your browser and sign in to your account\r\n   [94mhttps://auth.openai.com/codex/device[m[10;1H2. Enter this one-time code [90m(expires in 15 minutes)[m\r\n   [94mFD1T-BAPVP[90m[13;1HDevice codes are a common phishing target. Never share this code.[15;1H[?25h[mSuccessfully logged in\r\n",
+          "truncated": false,
+          "exitCode": 0
+        },
+        {
+          "sessionId": "tidal-canyon",
+          "status": "completed",
+          "startedAt": 1772712224251,
+          "endedAt": 1772712242428,
+          "runtimeMs": 18177,
+          "cwd": "C:\\OpenClaw Brain FastLane\\workspace",
+          "command": "codex exec \"Reply with exactly: AUTH_OK\"",
+          "name": "codex exec",
+          "tail": "[?9001h[?1004h[?25l[2J[m[HOpenAI Codex v]0;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe[?25h0.110.0 (research preview)\r\n--------[1m\r\nworkdir:[22m C:\\OpenClaw Brain FastLane\\workspace[1m\r\nmodel:[22m gpt-5.3-codex[1m\r\nprovider:[22m openai[1m\r\napproval:[22m never[1m\r\nsandbox:[22m read-only[1m\r\nreasoning effort:[22m none[1m\r\nreasoning summaries:[22m none[1m\r\nsession id:[22m 019cbde1-f20e-7c43-b05f-571b4e1fdbd6\r\n--------[36m\r\nuser[m\r\nReply with exactly: AUTH_OK[36m\r\nmcp startup: [mno servers\r\n[35m[3mcodex[m\r\nAUTH_OK[35m[3m\r\ntokens used[m\r\n1,511\r\n",
+          "truncated": false,
+          "exitCode": 0
+        }
+      ]
+    },
+    "isError": false,
+    "timestamp": 1772712248399
+  }
+}

@@ -23,20 +23,47 @@ $resolvedInputRoot = (Resolve-Path -LiteralPath $InputRoot).Path
 $manifestPath = Join-Path $resolvedInputRoot "manifest.json"
 $scheduledTasksPath = Join-Path $resolvedInputRoot "scheduled-tasks.json"
 $manifest = if (Test-Path -LiteralPath $manifestPath) {
-  Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-} else {
+  Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+}
+else {
   $null
 }
 $scheduledTasks = if (Test-Path -LiteralPath $scheduledTasksPath) {
-  @((Get-Content -LiteralPath $scheduledTasksPath -Raw | ConvertFrom-Json))
-} else {
+  @((Get-Content -LiteralPath $scheduledTasksPath -Raw -Encoding UTF8 | ConvertFrom-Json))
+}
+else {
   @()
+}
+
+function Get-CurrentUserPrincipal {
+  $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+  return [ordered]@{
+    name = $identity.Name
+    sid = $identity.User.Value
+  }
+}
+
+function Ensure-ParentDirectory {
+  param([string]$Path)
+
+  $parent = Split-Path -Parent $Path
+  if (-not (Test-Path -LiteralPath $parent)) {
+    New-Item -ItemType Directory -Path $parent -Force | Out-Null
+  }
+}
+
+function Get-NormalizedRelativePath {
+  param([string]$RelativePath)
+
+  return $RelativePath.Replace('/', '\').TrimStart('\').ToLowerInvariant()
 }
 
 function Copy-Tree {
   param(
     [string]$SourceRoot,
     [string]$DestinationRoot,
+    [hashtable]$StoredFilePlan = @{},
+    [switch]$LegacyCompressionFallback,
     [switch]$ApplyCopy
   )
 
@@ -50,48 +77,62 @@ function Copy-Tree {
     }
   }
 
-  if ($ApplyCopy -and -not (Test-Path -LiteralPath $DestinationRoot)) {
-    New-Item -ItemType Directory -Path $DestinationRoot -Force | Out-Null
-  }
-
-  $files = Get-ChildItem -LiteralPath $SourceRoot -Recurse -Force -File
-  foreach ($file in $files) {
-    $relative = $file.FullName.Substring($SourceRoot.Length).TrimStart('\')
-    $targetRelative = $relative
-    $decompress = $false
-    if ($file.Name.ToLowerInvariant().EndsWith(".jsonl.gz")) {
-      $targetRelative = $relative.Substring(0, $relative.Length - 3)
-      $decompress = $true
-    }
-    $target = Join-Path $DestinationRoot $targetRelative
-    if ($ApplyCopy) {
-      $parent = Split-Path -Parent $target
-      if (-not (Test-Path -LiteralPath $parent)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+  $sourceItem = Get-Item -LiteralPath $SourceRoot
+  if ($sourceItem.PSIsContainer) {
+    $files = Get-ChildItem -LiteralPath $SourceRoot -Recurse -Force -File
+    foreach ($file in $files) {
+      $relative = $file.FullName.Substring($SourceRoot.Length).TrimStart('\')
+      $targetRelative = $relative
+      $decompress = $false
+      $planKey = Get-NormalizedRelativePath -RelativePath $relative
+      if ($StoredFilePlan.ContainsKey($planKey)) {
+        $planEntry = $StoredFilePlan[$planKey]
+        $targetRelative = [string]$planEntry.targetRelative
+        $decompress = [bool]$planEntry.decompress
       }
-      if ($decompress) {
-        $sourceStream = [System.IO.File]::OpenRead($file.FullName)
-        try {
-          $gzipStream = New-Object System.IO.Compression.GzipStream($sourceStream, [System.IO.Compression.CompressionMode]::Decompress)
+      elseif ($LegacyCompressionFallback -and $file.Name.ToLowerInvariant().EndsWith(".jsonl.gz")) {
+        $targetRelative = $relative.Substring(0, $relative.Length - 3)
+        $decompress = $true
+      }
+      $target = Join-Path $DestinationRoot $targetRelative
+      if ($ApplyCopy) {
+        Ensure-ParentDirectory -Path $target
+        if ($decompress) {
+          $sourceStream = [System.IO.File]::OpenRead($file.FullName)
           try {
-            $targetStream = [System.IO.File]::Create($target)
+            $gzipStream = New-Object System.IO.Compression.GzipStream($sourceStream, [System.IO.Compression.CompressionMode]::Decompress)
             try {
-              $gzipStream.CopyTo($targetStream)
-            } finally {
-              $targetStream.Dispose()
+              $targetStream = [System.IO.File]::Create($target)
+              try {
+                $gzipStream.CopyTo($targetStream)
+              }
+              finally {
+                $targetStream.Dispose()
+              }
             }
-          } finally {
-            $gzipStream.Dispose()
+            finally {
+              $gzipStream.Dispose()
+            }
           }
-        } finally {
-          $sourceStream.Dispose()
+          finally {
+            $sourceStream.Dispose()
+          }
         }
-      } else {
-        Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+        else {
+          Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+        }
       }
+      $copiedFiles += 1
+      $copiedBytes += [int64]$file.Length
     }
-    $copiedFiles += 1
-    $copiedBytes += [int64]$file.Length
+  }
+  else {
+    if ($ApplyCopy) {
+      Ensure-ParentDirectory -Path $DestinationRoot
+      Copy-Item -LiteralPath $sourceItem.FullName -Destination $DestinationRoot -Force
+    }
+    $copiedFiles = 1
+    $copiedBytes = [int64]$sourceItem.Length
   }
 
   return [ordered]@{
@@ -101,9 +142,388 @@ function Copy-Tree {
   }
 }
 
+function Get-IncludedItems {
+  param($ManifestObject)
+
+  if ($ManifestObject -and $ManifestObject.PSObject.Properties.Name -contains "includedTrees") {
+    $legacyMap = @{
+      ".codex" = [ordered]@{ name = ".codex"; kind = "home"; relative = ".codex" }
+      ".openclaw" = [ordered]@{ name = ".openclaw"; kind = "home"; relative = ".openclaw" }
+      ".openclaw-fastlane" = [ordered]@{ name = ".openclaw-fastlane"; kind = "home"; relative = ".openclaw-fastlane" }
+      ".openclaw-fastlane-backvoice" = [ordered]@{ name = ".openclaw-fastlane-backvoice"; kind = "home"; relative = ".openclaw-fastlane-backvoice" }
+      "MEMORY.md" = [ordered]@{ name = "MEMORY.md"; kind = "workspace"; relative = "MEMORY.md" }
+      "memory" = [ordered]@{ name = "memory"; kind = "workspace"; relative = "memory" }
+      "brain\nodes" = [ordered]@{ name = "brain\nodes"; kind = "workspace"; relative = "brain\nodes" }
+      "brain\scratch" = [ordered]@{ name = "brain\scratch"; kind = "workspace"; relative = "brain\scratch" }
+      "brain\_state" = [ordered]@{ name = "brain\_state"; kind = "workspace"; relative = "brain\_state" }
+    }
+
+    $normalized = @()
+    foreach ($item in @($ManifestObject.includedTrees)) {
+      if ($item.PSObject.Properties.Name -contains "relative") {
+        $normalized += $item
+        continue
+      }
+
+      $name = [string]$item.name
+      if ($legacyMap.ContainsKey($name)) {
+        $normalized += $legacyMap[$name]
+      }
+    }
+    if ($normalized.Count -gt 0) {
+      return $normalized
+    }
+  }
+
+  return @(
+    [ordered]@{ name = ".codex"; kind = "home"; relative = ".codex" },
+    [ordered]@{ name = ".openclaw-fastlane"; kind = "home"; relative = ".openclaw-fastlane" },
+    [ordered]@{ name = ".openclaw-fastlane-backvoice"; kind = "home"; relative = ".openclaw-fastlane-backvoice" }
+  )
+}
+
+function Resolve-DestinationPath {
+  param(
+    $Item,
+    [string]$WorkspaceRoot,
+    [string]$UserHomeRoot
+  )
+
+  if ([string]$Item.kind -eq "workspace") {
+    return Join-Path $WorkspaceRoot ([string]$Item.relative)
+  }
+
+  return Join-Path $UserHomeRoot ([string]$Item.relative)
+}
+
+function Get-PathReplacements {
+  param(
+    $ManifestObject,
+    [string]$WorkspaceRoot,
+    [string]$UserHomeRoot
+  )
+
+  $pairs = New-Object System.Collections.Generic.List[object]
+  if (
+    $null -eq $ManifestObject -or
+    -not ($ManifestObject.PSObject.Properties.Name -contains "sourceEnvironment") -or
+    $null -eq $ManifestObject.sourceEnvironment -or
+    -not ($ManifestObject.sourceEnvironment.PSObject.Properties.Name -contains "pathBindings") -or
+    $null -eq $ManifestObject.sourceEnvironment.pathBindings
+  ) {
+    return @()
+  }
+
+  $bindings = $ManifestObject.sourceEnvironment.pathBindings
+  $map = [ordered]@{
+    workspace = $WorkspaceRoot
+    userHome = $UserHomeRoot
+    codexHome = Join-Path $UserHomeRoot ".codex"
+    openclawHome = Join-Path $UserHomeRoot ".openclaw"
+    openclawFastlaneHome = Join-Path $UserHomeRoot ".openclaw-fastlane"
+    openclawFastlaneBackvoiceHome = Join-Path $UserHomeRoot ".openclaw-fastlane-backvoice"
+  }
+
+  foreach ($key in $bindings.PSObject.Properties.Name) {
+    $source = [string]$bindings.$key
+    if ([string]::IsNullOrWhiteSpace($source)) {
+      continue
+    }
+    $destination = ""
+    if ($map.Contains($key)) {
+      $destination = [string]$map[$key]
+    }
+    if ([string]::IsNullOrWhiteSpace($destination)) {
+      continue
+    }
+    $pairs.Add([ordered]@{
+        source = $source
+        destination = $destination
+      })
+  }
+
+  return @($pairs | Sort-Object { $_.source.Length } -Descending)
+}
+
+function Get-PathRewriteTargets {
+  param(
+    $ManifestObject,
+    [string]$WorkspaceRoot,
+    [string]$UserHomeRoot
+  )
+
+  $targets = New-Object System.Collections.Generic.List[string]
+  if ($ManifestObject -and $ManifestObject.PSObject.Properties.Name -contains "pathRewriteTargets") {
+    foreach ($target in @($ManifestObject.pathRewriteTargets)) {
+      $base = if ([string]$target.kind -eq "workspace") { $WorkspaceRoot } else { $UserHomeRoot }
+      $fullPath = Join-Path $base ([string]$target.relative)
+      if (-not $targets.Contains($fullPath)) {
+        $targets.Add($fullPath)
+      }
+    }
+  }
+
+  return @($targets)
+}
+
+function Get-TreeStoragePlan {
+  param(
+    $ManifestObject,
+    [string]$TreeName
+  )
+
+  $plan = @{}
+  if ($null -eq $ManifestObject) {
+    return $plan
+  }
+
+  if ($ManifestObject.PSObject.Properties.Name -contains "compressedFiles") {
+    foreach ($entry in @($ManifestObject.compressedFiles)) {
+      if ([string]$entry.tree -ne $TreeName) {
+        continue
+      }
+      $storedRelative = if ($entry.PSObject.Properties.Name -contains "storedRelative") {
+        [string]$entry.storedRelative
+      }
+      else {
+        [string]$entry.sourceRelative
+      }
+      $sourceRelative = [string]$entry.sourceRelative
+      $plan[(Get-NormalizedRelativePath -RelativePath $storedRelative)] = [ordered]@{
+        targetRelative = $sourceRelative
+        decompress = $true
+      }
+    }
+  }
+
+  if ($ManifestObject.PSObject.Properties.Name -contains "sqliteArtifacts") {
+    foreach ($artifact in @($ManifestObject.sqliteArtifacts)) {
+      if ([string]$artifact.tree -ne $TreeName) {
+        continue
+      }
+      foreach ($stored in @($artifact.storedFiles)) {
+        $sourceRelative = [string]$stored.relative
+        $storedRelative = if ($stored.PSObject.Properties.Name -contains "storedRelative") {
+          [string]$stored.storedRelative
+        }
+        else {
+          $sourceRelative
+        }
+        $compressed = if ($stored.PSObject.Properties.Name -contains "compressed") {
+          [bool]$stored.compressed
+        }
+        else {
+          $false
+        }
+        $plan[(Get-NormalizedRelativePath -RelativePath $storedRelative)] = [ordered]@{
+          targetRelative = $sourceRelative
+          decompress = [bool]$compressed
+        }
+      }
+    }
+  }
+
+  return $plan
+}
+
+function Rewrite-PathBoundFiles {
+  param(
+    [string[]]$TargetPaths,
+    [object[]]$ReplacementPairs,
+    [switch]$ApplyRewrite
+  )
+
+  $results = @()
+  foreach ($path in $TargetPaths) {
+    $exists = Test-Path -LiteralPath $path
+    $changed = $false
+    if ($ApplyRewrite -and $exists) {
+      $raw = Get-Content -LiteralPath $path -Raw -Encoding UTF8
+      $updated = $raw
+      foreach ($pair in $ReplacementPairs) {
+        if ([string]::IsNullOrWhiteSpace([string]$pair.source)) {
+          continue
+        }
+        $updated = $updated.Replace([string]$pair.source, [string]$pair.destination)
+      }
+      if ($updated -ne $raw) {
+        Set-Content -LiteralPath $path -Value $updated -Encoding UTF8
+        $changed = $true
+      }
+    }
+    $results += [ordered]@{
+      path = $path
+      exists = [bool]$exists
+      changed = [bool]$changed
+    }
+  }
+  return $results
+}
+
+function Rewrite-TaskXml {
+  param(
+    [string]$XmlText,
+    [object[]]$ReplacementPairs,
+    [string]$PrincipalName,
+    [string]$PrincipalSid
+  )
+
+  $updated = $XmlText
+  foreach ($pair in $ReplacementPairs) {
+    $updated = $updated.Replace([string]$pair.source, [string]$pair.destination)
+  }
+
+  $updated = [regex]::Replace($updated, "<UserId>[^<]+</UserId>", "<UserId>$PrincipalSid</UserId>")
+  $updated = [regex]::Replace($updated, "<Author>[^<]+</Author>", "<Author>$PrincipalName</Author>")
+  return $updated
+}
+
+function Restore-TaskFromXml {
+  param(
+    $TaskEntry,
+    [string]$InputRootPath,
+    [object[]]$ReplacementPairs,
+    [switch]$ApplyRestore
+  )
+
+  $principal = Get-CurrentUserPrincipal
+  $xmlRelative = [string]$TaskEntry.xmlRelative
+  $xmlSource = Join-Path $InputRootPath $xmlRelative
+  $taskName = [string]$TaskEntry.taskName
+  $taskPath = [string]$TaskEntry.taskPath
+  $fullTaskName = if ($taskPath -eq "\") { $taskName } else { "{0}{1}" -f $taskPath, $taskName }
+  $restored = $false
+  $error = ""
+
+  if (-not (Test-Path -LiteralPath $xmlSource)) {
+    return [ordered]@{
+      restored = $false
+      error = "task XML missing: $xmlRelative"
+    }
+  }
+
+  if ($ApplyRestore) {
+    $tempXmlPath = Join-Path ([System.IO.Path]::GetTempPath()) ("me-anna-task-{0}.xml" -f ([guid]::NewGuid().ToString("N")))
+    try {
+      $xmlText = Get-Content -LiteralPath $xmlSource -Raw -Encoding Unicode
+      $rewritten = Rewrite-TaskXml -XmlText $xmlText -ReplacementPairs $ReplacementPairs -PrincipalName $principal.name -PrincipalSid $principal.sid
+      Set-Content -LiteralPath $tempXmlPath -Value $rewritten -Encoding Unicode
+      $output = & schtasks /Create /TN $fullTaskName /XML $tempXmlPath /F 2>&1 | Out-String
+      if ($LASTEXITCODE -eq 0) {
+        $restored = $true
+      }
+      else {
+        $error = $output.Trim()
+      }
+    }
+    catch {
+      $error = [string]$_.Exception.Message
+    }
+    finally {
+      if (Test-Path -LiteralPath $tempXmlPath) {
+        Remove-Item -LiteralPath $tempXmlPath -Force
+      }
+    }
+  }
+
+  return [ordered]@{
+    restored = [bool]$restored
+    error = $error
+  }
+}
+
+function Restore-HeadvoiceScriptWaker {
+  param(
+    [string]$WorkspaceRoot,
+    [switch]$ApplyRestore
+  )
+
+  $scriptPath = Join-Path $WorkspaceRoot "brain\tools\headvoice-script-waker.ps1"
+  if (-not (Test-Path -LiteralPath $scriptPath)) {
+    return [ordered]@{
+      restored = $false
+      error = "headvoice-script-waker script missing"
+    }
+  }
+
+  if (-not $ApplyRestore) {
+    return [ordered]@{
+      restored = $false
+      error = ""
+    }
+  }
+
+  try {
+    $output = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath -WorkspaceRoot $WorkspaceRoot -Install 2>&1 | Out-String
+    if ($LASTEXITCODE -eq 0) {
+      return [ordered]@{
+        restored = $true
+        error = ""
+        output = $output.Trim()
+      }
+    }
+    return [ordered]@{
+      restored = $false
+      error = $output.Trim()
+    }
+  }
+  catch {
+    return [ordered]@{
+      restored = $false
+      error = [string]$_.Exception.Message
+    }
+  }
+}
+
+function Restore-GatewayPortGuardian {
+  param(
+    [string]$WorkspaceRoot,
+    [switch]$ApplyRestore
+  )
+
+  $scriptPath = Join-Path $WorkspaceRoot "brain\tools\gateway-port-guardian.ps1"
+  if (-not (Test-Path -LiteralPath $scriptPath)) {
+    return [ordered]@{
+      restored = $false
+      error = "gateway-port-guardian script missing"
+    }
+  }
+
+  if (-not $ApplyRestore) {
+    return [ordered]@{
+      restored = $false
+      error = ""
+    }
+  }
+
+  try {
+    $output = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath -WorkspaceRoot $WorkspaceRoot -InstallStartup 2>&1 | Out-String
+    if ($LASTEXITCODE -eq 0) {
+      return [ordered]@{
+        restored = $true
+        error = ""
+        output = $output.Trim()
+      }
+    }
+    return [ordered]@{
+      restored = $false
+      error = $output.Trim()
+    }
+  }
+  catch {
+    return [ordered]@{
+      restored = $false
+      error = [string]$_.Exception.Message
+    }
+  }
+}
+
 function Apply-ScheduledTaskSnapshot {
   param(
     [object[]]$TaskSnapshot,
+    [string]$InputRootPath,
+    [object[]]$ReplacementPairs,
+    [string]$WorkspaceRoot,
     [switch]$ApplyState
   )
 
@@ -112,18 +532,60 @@ function Apply-ScheduledTaskSnapshot {
     $taskName = [string]$entry.taskName
     $taskPath = [string]$entry.taskPath
     $desiredState = [string]$entry.state
+    $restoreStrategy = if ($entry.PSObject.Properties.Name -contains "restoreStrategy") {
+      [string]$entry.restoreStrategy
+    }
+    else {
+      "task_xml_snapshot"
+    }
+    $enabled = if ($entry.PSObject.Properties.Name -contains "enabled") {
+      [bool]$entry.enabled
+    }
+    else {
+      $desiredState -ne "Disabled"
+    }
     $task = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath -ErrorAction SilentlyContinue
     $found = $null -ne $task
+    $recreated = $false
+    $recreateError = ""
+
+    if (-not $found -and $ApplyState) {
+      $restoreResult = switch ($restoreStrategy) {
+        "headvoice_script_waker" {
+          Restore-HeadvoiceScriptWaker -WorkspaceRoot $WorkspaceRoot -ApplyRestore:$ApplyState
+        }
+        "gateway_port_guardian" {
+          Restore-GatewayPortGuardian -WorkspaceRoot $WorkspaceRoot -ApplyRestore:$ApplyState
+        }
+        default {
+          Restore-TaskFromXml -TaskEntry $entry -InputRootPath $InputRootPath -ReplacementPairs $ReplacementPairs -ApplyRestore:$ApplyState
+        }
+      }
+
+      $recreated = [bool]$restoreResult.restored
+      $recreateError = [string]$restoreResult.error
+      $task = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath -ErrorAction SilentlyContinue
+      $found = $null -ne $task
+    }
+
     $applied = $false
+    $applyError = ""
     if ($ApplyState -and $found) {
-      if ($desiredState -eq "Disabled") {
-        Disable-ScheduledTask -TaskName $taskName -TaskPath $taskPath | Out-Null
-        $applied = $true
-      } else {
-        Enable-ScheduledTask -TaskName $taskName -TaskPath $taskPath | Out-Null
-        $applied = $true
+      try {
+        if ($desiredState -eq "Disabled" -or -not $enabled) {
+          Disable-ScheduledTask -TaskName $taskName -TaskPath $taskPath | Out-Null
+          $applied = $true
+        }
+        else {
+          Enable-ScheduledTask -TaskName $taskName -TaskPath $taskPath | Out-Null
+          $applied = $true
+        }
+      }
+      catch {
+        $applyError = [string]$_.Exception.Message
       }
     }
+
     $currentState = ""
     if ($found) {
       $refreshedTask = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath -ErrorAction SilentlyContinue
@@ -131,29 +593,37 @@ function Apply-ScheduledTaskSnapshot {
         $currentState = [string]$refreshedTask.State
       }
     }
+
     $results += [ordered]@{
       taskName = $taskName
       taskPath = $taskPath
       desiredState = $desiredState
       found = [bool]$found
+      recreated = [bool]$recreated
+      recreateError = $recreateError
       applied = [bool]$applied
+      applyError = $applyError
       currentState = $currentState
+      restoreStrategy = $restoreStrategy
     }
   }
   return $results
 }
 
-$treeNames = @(".codex", ".openclaw-fastlane", ".openclaw-fastlane-backvoice")
+$includedItems = Get-IncludedItems -ManifestObject $manifest
 $results = @()
-foreach ($name in $treeNames) {
-  $source = Join-Path $resolvedInputRoot $name
+foreach ($item in $includedItems) {
+  $source = Join-Path $resolvedInputRoot ([string]$item.relative)
   if (-not (Test-Path -LiteralPath $source)) {
     continue
   }
-  $destination = Join-Path $resolvedUserHome $name
-  $copyResult = Copy-Tree -SourceRoot $source -DestinationRoot $destination -ApplyCopy:$Apply
+
+  $destination = Resolve-DestinationPath -Item $item -WorkspaceRoot $resolvedWorkspace -UserHomeRoot $resolvedUserHome
+  $treeStoragePlan = Get-TreeStoragePlan -ManifestObject $manifest -TreeName ([string]$item.name)
+  $copyResult = Copy-Tree -SourceRoot $source -DestinationRoot $destination -StoredFilePlan $treeStoragePlan -LegacyCompressionFallback:($null -eq $manifest) -ApplyCopy:$Apply
   $results += [ordered]@{
-    name = $name
+    name = [string]$item.name
+    kind = [string]$item.kind
     source = $source
     destination = $destination
     exists = [bool]$copyResult.exists
@@ -162,25 +632,46 @@ foreach ($name in $treeNames) {
   }
 }
 
-$verification = [ordered]@{
-  codexConfig = Test-Path -LiteralPath (Join-Path $resolvedUserHome ".codex\config.toml")
-  codexAutomations = Test-Path -LiteralPath (Join-Path $resolvedUserHome ".codex\automations")
-  openclawConfig = Test-Path -LiteralPath (Join-Path $resolvedUserHome ".openclaw-fastlane\openclaw.json")
-  openclawAgents = Test-Path -LiteralPath (Join-Path $resolvedUserHome ".openclaw-fastlane\agents")
-  openclawSessions = Test-Path -LiteralPath (Join-Path $resolvedUserHome ".openclaw-fastlane\agents\main\sessions\sessions.json")
+$replacementPairs = Get-PathReplacements -ManifestObject $manifest -WorkspaceRoot $resolvedWorkspace -UserHomeRoot $resolvedUserHome
+$rewriteTargets = Get-PathRewriteTargets -ManifestObject $manifest -WorkspaceRoot $resolvedWorkspace -UserHomeRoot $resolvedUserHome
+$rewriteResults = Rewrite-PathBoundFiles -TargetPaths $rewriteTargets -ReplacementPairs $replacementPairs -ApplyRewrite:$Apply
+$scheduledTaskResults = Apply-ScheduledTaskSnapshot -TaskSnapshot @($scheduledTasks) -InputRootPath $resolvedInputRoot -ReplacementPairs $replacementPairs -WorkspaceRoot $resolvedWorkspace -ApplyState:$Apply
+
+$manifestFormat = ""
+$restoreCompatibilityVersion = 0
+if ($manifest -and ($manifest.PSObject.Properties.Name -contains "format")) {
+  $manifestFormat = [string]$manifest.format
+}
+if ($manifest -and ($manifest.PSObject.Properties.Name -contains "restoreCompatibilityVersion")) {
+  $restoreCompatibilityVersion = [int]$manifest.restoreCompatibilityVersion
 }
 
-$scheduledTaskResults = Apply-ScheduledTaskSnapshot -TaskSnapshot @($scheduledTasks) -ApplyState:$Apply
+$verification = [ordered]@{
+  restoreCompatibilityOk = [bool]($restoreCompatibilityVersion -ge 2)
+  codexConfig = Test-Path -LiteralPath (Join-Path $resolvedUserHome ".codex\config.toml")
+  codexAutomations = Test-Path -LiteralPath (Join-Path $resolvedUserHome ".codex\automations")
+  openclawLegacyConfig = Test-Path -LiteralPath (Join-Path $resolvedUserHome ".openclaw\openclaw.json")
+  openclawFastlaneConfig = Test-Path -LiteralPath (Join-Path $resolvedUserHome ".openclaw-fastlane\openclaw.json")
+  openclawFastlaneBackvoiceConfig = Test-Path -LiteralPath (Join-Path $resolvedUserHome ".openclaw-fastlane-backvoice\openclaw.json")
+  workspaceMemory = Test-Path -LiteralPath (Join-Path $resolvedWorkspace "MEMORY.md")
+  workspaceNodes = Test-Path -LiteralPath (Join-Path $resolvedWorkspace "brain\nodes")
+  workspaceScratch = Test-Path -LiteralPath (Join-Path $resolvedWorkspace "brain\scratch")
+  workspaceState = Test-Path -LiteralPath (Join-Path $resolvedWorkspace "brain\_state")
+}
 
 [ordered]@{
   status = "PASS"
   applied = [bool]$Apply
   workspace = $resolvedWorkspace
+  userHome = $resolvedUserHome
   inputRoot = $resolvedInputRoot
   manifestPath = $manifestPath
   scheduledTasksPath = $scheduledTasksPath
   snapshotCreatedAt = if ($manifest) { [string]$manifest.createdAt } else { "" }
+  manifestFormat = $manifestFormat
+  restoreCompatibilityVersion = $restoreCompatibilityVersion
   restoredTrees = $results
+  pathRebindings = $rewriteResults
   restoredScheduledTasks = @($scheduledTaskResults)
   verification = $verification
-} | ConvertTo-Json -Depth 8
+} | ConvertTo-Json -Depth 12
