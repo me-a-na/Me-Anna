@@ -68,6 +68,12 @@ DORMANT_REALITY_ROOT_TEXT = "What about reality or the nature of things is still
 ACTIVE_GATE_MESSAGE_TITLE = "BLOCKED: Is `gate_snapshot` a real regression or a bookkeeping split?"
 FAKE_IDLE_REVIEW_PROMPT_MARKER = "You are ME-ANNA main in bounded PLAN-only idle review mode"
 FAKE_IDLE_REVIEW_PROMPT_FALLBACK = "PLAN-only idle review mode"
+FAKE_DREAMER_PROMPT_MARKERS = (
+    "You are the persistent DREAMER context for ME-ANNA.",
+    "persistent DREAMER context for ME-ANNA",
+    "URGENT NOW from main.",
+    "URGENT NOW from main",
+)
 SYNTHETIC_SESSION_PREFIXES = (
     "me-anna-soak-",
     "me-anna-regression-",
@@ -812,12 +818,18 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
         },
         "idleDeliberation": {
             "activeLockId": "",
+            "lockOwner": "",
+            "lockState": "idle",
             "lockedAt": "",
             "lockExpiresAt": "",
             "lastDrainedAt": "",
             "pendingCount": 0,
             "pendingMainCount": 0,
             "deliveryPendingCount": 0,
+            "staleLock": False,
+            "staleReason": "",
+            "recoveryRecommended": "",
+            "lockRecoveryAvailable": False,
             "lastBypassedAt": "",
         },
         "coherence": {
@@ -881,6 +893,8 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "topProposalTradeoff": "",
             "topProposalEvidenceHighlights": [],
             "topProposalStopAt": "",
+            "topProposalBottleneckSignature": "",
+            "topProposalUnblockCondition": "",
             "deprioritizedProposals": [],
             "evidenceStatus": "runtime_inference",
             "uncertaintyClass": "inferred",
@@ -901,6 +915,8 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "topProposalTradeoff": "",
             "topProposalEvidenceHighlights": [],
             "topProposalStopAt": "",
+            "topProposalBottleneckSignature": "",
+            "topProposalUnblockCondition": "",
             "approvalBoundary": "explicit_approval_required",
             "evidenceStatus": "runtime_inference",
             "uncertaintyClass": "inferred",
@@ -914,11 +930,18 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "autoTriggered": False,
             "triggerReasons": [],
             "lastRunAt": "",
+            "lastRunSource": "",
             "lastEvaluatedAt": "",
             "evaluationSource": "",
             "lastRunStale": False,
             "autoAppliedCount": 0,
             "proposalOnlyCount": 0,
+            "selectedAutoSafeClasses": [],
+            "deferredAutoSafeClasses": [],
+            "bottleneckSignature": "",
+            "selectedWhyNow": "",
+            "unblockCondition": "",
+            "deferredAutoSafeDetails": [],
         },
         "uncertaintyProfile": {
             "evidenceMix": {},
@@ -1042,12 +1065,18 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     idle_deliberation = out.get("idleDeliberation") if isinstance(out.get("idleDeliberation"), dict) else {}
     base_deliberation = base["idleDeliberation"]
     idle_deliberation["activeLockId"] = coerce_text(idle_deliberation.get("activeLockId"))
+    idle_deliberation["lockOwner"] = coerce_text(idle_deliberation.get("lockOwner"))
+    idle_deliberation["lockState"] = coerce_text(idle_deliberation.get("lockState")) or base_deliberation["lockState"]
     idle_deliberation["lockedAt"] = coerce_text(idle_deliberation.get("lockedAt"))
     idle_deliberation["lockExpiresAt"] = coerce_text(idle_deliberation.get("lockExpiresAt"))
     idle_deliberation["lastDrainedAt"] = coerce_text(idle_deliberation.get("lastDrainedAt"))
     idle_deliberation["pendingCount"] = int(idle_deliberation.get("pendingCount") or base_deliberation["pendingCount"])
     idle_deliberation["pendingMainCount"] = int(idle_deliberation.get("pendingMainCount") or base_deliberation["pendingMainCount"])
     idle_deliberation["deliveryPendingCount"] = int(idle_deliberation.get("deliveryPendingCount") or base_deliberation["deliveryPendingCount"])
+    idle_deliberation["staleLock"] = bool(idle_deliberation.get("staleLock"))
+    idle_deliberation["staleReason"] = coerce_text(idle_deliberation.get("staleReason"))
+    idle_deliberation["recoveryRecommended"] = coerce_text(idle_deliberation.get("recoveryRecommended"))
+    idle_deliberation["lockRecoveryAvailable"] = bool(idle_deliberation.get("lockRecoveryAvailable"))
     idle_deliberation["lastBypassedAt"] = coerce_text(idle_deliberation.get("lastBypassedAt"))
     out["idleDeliberation"] = idle_deliberation
 
@@ -1165,11 +1194,31 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     maintenance_state["autoTriggered"] = bool(maintenance_state.get("autoTriggered", base_maintenance_state["autoTriggered"]))
     maintenance_state["triggerReasons"] = coerce_string_list(maintenance_state.get("triggerReasons"), max_items=10)
     maintenance_state["lastRunAt"] = coerce_text(maintenance_state.get("lastRunAt"))
+    maintenance_state["lastRunSource"] = coerce_text(maintenance_state.get("lastRunSource"))
     maintenance_state["lastEvaluatedAt"] = coerce_text(maintenance_state.get("lastEvaluatedAt"))
     maintenance_state["evaluationSource"] = coerce_text(maintenance_state.get("evaluationSource"))
     maintenance_state["lastRunStale"] = bool(maintenance_state.get("lastRunStale", base_maintenance_state["lastRunStale"]))
     maintenance_state["autoAppliedCount"] = int(maintenance_state.get("autoAppliedCount") or base_maintenance_state["autoAppliedCount"])
     maintenance_state["proposalOnlyCount"] = int(maintenance_state.get("proposalOnlyCount") or base_maintenance_state["proposalOnlyCount"])
+    maintenance_state["selectedAutoSafeClasses"] = coerce_string_list(maintenance_state.get("selectedAutoSafeClasses"), max_items=16)
+    maintenance_state["deferredAutoSafeClasses"] = coerce_string_list(maintenance_state.get("deferredAutoSafeClasses"), max_items=16)
+    maintenance_state["bottleneckSignature"] = coerce_text(maintenance_state.get("bottleneckSignature"))
+    maintenance_state["selectedWhyNow"] = coerce_text(maintenance_state.get("selectedWhyNow"))
+    maintenance_state["unblockCondition"] = coerce_text(maintenance_state.get("unblockCondition"))
+    deferred_details = maintenance_state.get("deferredAutoSafeDetails") if isinstance(maintenance_state.get("deferredAutoSafeDetails"), list) else []
+    maintenance_state["deferredAutoSafeDetails"] = [
+        {
+            "class": coerce_text(item.get("class")),
+            "selectionState": coerce_text(item.get("selectionState")) or "deferred",
+            "priorityReason": coerce_text(item.get("priorityReason")),
+            "whyDeferred": coerce_text(item.get("whyDeferred")),
+            "bottleneckSignature": coerce_text(item.get("bottleneckSignature")),
+            "nextReviewTrigger": coerce_text(item.get("nextReviewTrigger")),
+            "unblockCondition": coerce_text(item.get("unblockCondition")),
+        }
+        for item in deferred_details
+        if isinstance(item, dict) and coerce_text(item.get("class"))
+    ][:8]
     out["maintenanceState"] = maintenance_state
 
     uncertainty_profile = out.get("uncertaintyProfile") if isinstance(out.get("uncertaintyProfile"), dict) else {}
@@ -1303,6 +1352,8 @@ def serialize_continuity_packet(row: sqlite3.Row | dict[str, Any] | None) -> dic
     packet = {
         "packetId": coerce_text(raw.get("packet_id") or raw.get("packetId")),
         "sessionKey": coerce_text(raw.get("session_key") or raw.get("sessionKey")),
+        "continuitySessionKey": coerce_text(raw.get("continuity_session_key") or raw.get("continuitySessionKey") or raw.get("session_key") or raw.get("sessionKey")),
+        "continuitySessionScope": coerce_text(raw.get("continuity_session_scope") or raw.get("continuitySessionScope")),
         "packetKind": coerce_text(raw.get("packet_kind") or raw.get("packetKind")) or "continuity_packet_v1",
         "sourceLane": coerce_text(raw.get("source_lane") or raw.get("sourceLane")),
         "sourceRef": coerce_text(raw.get("source_ref") or raw.get("sourceRef")),
@@ -1341,7 +1392,7 @@ def latest_continuity_packet(
     preferred_session_key: str = "",
     source_lane: str = "",
 ) -> dict[str, Any] | None:
-    session_key = continuity_session_key(conn, preferred_session_key)
+    session_key, session_scope = continuity_session_scope(conn, preferred_session_key)
     params: list[Any] = [session_key]
     where = "WHERE session_key = ?"
     lane = coerce_text(source_lane)
@@ -1360,7 +1411,12 @@ def latest_continuity_packet(
         """,
         tuple(params),
     ).fetchone()
-    return serialize_continuity_packet(row) if row else None
+    if not row:
+        return None
+    packet = serialize_continuity_packet(row)
+    packet["continuitySessionKey"] = session_key
+    packet["continuitySessionScope"] = session_scope
+    return packet
 
 
 def build_continuity_freshness(created_at: str, ttl_minutes: int = CONTINUITY_PACKET_TTL_MINUTES) -> dict[str, Any]:
@@ -1537,7 +1593,7 @@ def write_continuity_packet(
     provenance_summary: str,
     uncertainty_class: str,
 ) -> dict[str, Any]:
-    canonical_session = continuity_session_key(conn, session_key)
+    canonical_session, session_scope = continuity_session_scope(conn, session_key)
     created_at = now_iso()
     latest_same_lane = latest_continuity_packet(conn, canonical_session, source_lane)
     previous_packet = latest_continuity_packet(conn, canonical_session)
@@ -1548,6 +1604,8 @@ def write_continuity_packet(
     packet = {
         "packetId": str(uuid.uuid4()),
         "sessionKey": canonical_session,
+        "continuitySessionKey": canonical_session,
+        "continuitySessionScope": session_scope,
         "packetKind": "continuity_packet_v1",
         "sourceLane": source_lane,
         "sourceRef": coerce_text(source_ref),
@@ -1629,7 +1687,7 @@ def build_continuity_runtime_view(
     continuity_session_key_value: str = "",
     continuity_session_scope_value: str = "",
 ) -> dict[str, Any]:
-    latest_packet = packet if isinstance(packet, dict) else {}
+    latest_packet = dict(packet) if isinstance(packet, dict) else {}
     freshness = latest_packet.get("freshness") if isinstance(latest_packet.get("freshness"), dict) else build_continuity_freshness("")
     exact_tail = normalize_continuity_exact_tail(latest_packet.get("exactTail"))
     delta_summary = coerce_text(((latest_packet.get("rollingDelta") or {}) if isinstance(latest_packet.get("rollingDelta"), dict) else {}).get("summary"))
@@ -1645,6 +1703,8 @@ def build_continuity_runtime_view(
     handoff_from_source_ref = coerce_text(consumption_state.get("handoffFromSourceRef"))
     continuity_session_key_value = coerce_text(continuity_session_key_value) or coerce_text(latest_packet.get("sessionKey"))
     continuity_session_scope_value = coerce_text(continuity_session_scope_value) or "no_session_fallback"
+    latest_packet["continuitySessionKey"] = continuity_session_key_value
+    latest_packet["continuitySessionScope"] = continuity_session_scope_value
     available = bool(latest_packet)
     awaiting_handoff = bool(available and freshness.get("fresh") and not fallback_used and required_first and not consumed_by)
     if awaiting_handoff and handoff_acknowledged:
@@ -1975,7 +2035,20 @@ def is_synthetic_session_key(session_key: Any) -> bool:
 
 def is_prompt_derived_fake_commitment_title(title: Any) -> bool:
     normalized = coerce_text(title)
-    return normalized.startswith("[") and FAKE_IDLE_REVIEW_PROMPT_MARKER in normalized
+    if not normalized.startswith("["):
+        return False
+    if FAKE_IDLE_REVIEW_PROMPT_MARKER in normalized:
+        return True
+    return any(marker in normalized for marker in FAKE_DREAMER_PROMPT_MARKERS)
+
+
+def has_synthetic_prompt_marker(text: Any) -> bool:
+    normalized = coerce_text(text)
+    if not normalized:
+        return False
+    if FAKE_IDLE_REVIEW_PROMPT_MARKER in normalized or FAKE_IDLE_REVIEW_PROMPT_FALLBACK in normalized:
+        return True
+    return any(marker in normalized for marker in FAKE_DREAMER_PROMPT_MARKERS)
 
 
 def is_idle_review_prompt_preview(prompt_preview: Any) -> bool:
@@ -2006,16 +2079,19 @@ def canonicalize_live_runtime_records(conn: sqlite3.Connection) -> str:
     changed = False
     current_ts = now_iso()
 
-    fake_commitment_rows = conn.execute(
-        """
-        SELECT commitment_id
-        FROM commitments
-        WHERE status IN ('open', 'blocked', 'deferred', 'watch', 'question')
-          AND instr(title, ?) > 0;
-        """,
-        (FAKE_IDLE_REVIEW_PROMPT_MARKER,),
-    ).fetchall()
-    if fake_commitment_rows:
+    fake_markers = [FAKE_IDLE_REVIEW_PROMPT_MARKER, *list(FAKE_DREAMER_PROMPT_MARKERS)]
+    for marker in fake_markers:
+        fake_commitment_rows = conn.execute(
+            """
+            SELECT commitment_id
+            FROM commitments
+            WHERE status IN ('open', 'blocked', 'deferred', 'watch', 'question')
+              AND instr(title, ?) > 0;
+            """,
+            (marker,),
+        ).fetchall()
+        if not fake_commitment_rows:
+            continue
         conn.execute(
             """
             UPDATE commitments
@@ -2023,7 +2099,7 @@ def canonicalize_live_runtime_records(conn: sqlite3.Connection) -> str:
             WHERE status IN ('open', 'blocked', 'deferred', 'watch', 'question')
               AND instr(title, ?) > 0;
             """,
-            (current_ts, current_ts, FAKE_IDLE_REVIEW_PROMPT_MARKER),
+            (current_ts, current_ts, marker),
         )
         changed = True
 
@@ -2475,6 +2551,108 @@ def dominant_evidence_status(evidence_mix: dict[str, Any]) -> str:
         if second_count > 0 and top_count == second_count:
             return "mixed"
     return ranked[0][0]
+
+
+def build_top_proposal_research_packet(proposal: dict[str, Any]) -> dict[str, Any]:
+    proposal_class = coerce_text(proposal.get("proposalClass"))
+    current_limitation = coerce_text(proposal.get("currentLimitation"))
+    desired_awareness_gain = coerce_text(proposal.get("desiredAwarenessGain"))
+    bounded_next_action = coerce_text(proposal.get("boundedNextAction"))
+    approval_boundary = coerce_text(proposal.get("approvalBoundary"))
+    stop_at = coerce_text(proposal.get("approvalStopAt"))
+    next_review_trigger = coerce_text(proposal.get("nextReviewTrigger"))
+    unblock_condition = coerce_text(proposal.get("unblockCondition"))
+    evidence_highlights = coerce_string_list(proposal.get("evidenceHighlights"), max_items=4)
+
+    if proposal_class == "hardware_compute_dependency_research":
+        research_questions = [
+            "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+            "Which comparison evidence would distinguish a real throughput constraint from monitor or bookkeeping residue without changing the live runtime?",
+            "Which option would improve grounded sensing cadence most while preserving continuity and reversibility during research?",
+        ]
+        comparison_axes = [
+            "expected repair-cadence gain",
+            "grounded-sensing improvement under load",
+            "continuity and runtime-stability risk",
+            "reversibility before any live change",
+        ]
+        decision_rule = (
+            "Prefer the option that best reduces bounded-repair bottlenecks per unit risk while keeping the current runtime and hardware unchanged during research."
+        )
+    elif proposal_class == "memory_compression_upgrade":
+        research_questions = [
+            "Which bounded compression or retrieval options would recover the most relevant state inside the current context budget?",
+            "Which option reduces continuity-memory lag without changing state authority or mutating live memory during research?",
+            "Which evidence would show better memory usefulness without masking the current throughput bottleneck?",
+        ]
+        comparison_axes = [
+            "relevance retention per unit compression",
+            "continuity-memory lag reduction",
+            "risk to current memory authority",
+            "reversibility before live adoption",
+        ]
+        decision_rule = (
+            "Prefer the option that improves relevant-state carry-forward most without changing the live memory pipeline during research."
+        )
+    elif proposal_class == "grounded_sensor_upgrade":
+        research_questions = [
+            "Which grounded blind spot is most persistent on the live floor right now?",
+            "Which bounded sensor improvement would reduce that blind spot without activating a new live sensor class yet?",
+            "What evidence would show the blind spot is real rather than transient read-floor noise?",
+        ]
+        comparison_axes = [
+            "blind-spot persistence",
+            "grounded-awareness gain",
+            "activation risk",
+            "reversibility before promotion",
+        ]
+        decision_rule = (
+            "Prefer the bounded sensor improvement that closes the most persistent blind spot without widening live sensing authority during research."
+        )
+    elif proposal_class == "control_coordination_upgrade":
+        research_questions = [
+            "Which bounded summary-timing improvements would best fit the current operator dormancy pattern?",
+            "What evidence separates useful delayed summaries from avoidable chatter under the current repair-first floor?",
+            "Which option improves coordination without changing delivery authority or speaking rules during research?",
+        ]
+        comparison_axes = [
+            "timing fit under dormancy",
+            "nonessential-chatter reduction",
+            "operator-alignment benefit",
+            "authority-boundary safety",
+        ]
+        decision_rule = (
+            "Prefer the timing change that improves operator-state coordination most while preserving the current delivery and speaking authority boundaries during research."
+        )
+    else:
+        research_questions = [
+            f"What is the smallest bounded research pass that clarifies {proposal_class or 'the active proposal'}?",
+            "What evidence would show this proposal is the right next awareness gain without changing live runtime state?",
+            "What comparison would separate the best bounded next step from nearby alternatives?",
+        ]
+        comparison_axes = [
+            "awareness gain",
+            "continuity risk",
+            "reversibility",
+        ]
+        decision_rule = (
+            "Prefer the bounded option that yields the clearest awareness gain while preserving continuity and avoiding live state changes during research."
+        )
+
+    return {
+        "proposalClass": proposal_class,
+        "currentLimitation": current_limitation,
+        "desiredAwarenessGain": desired_awareness_gain,
+        "researchQuestions": research_questions,
+        "comparisonAxes": comparison_axes,
+        "decisionRule": decision_rule,
+        "evidenceHighlights": evidence_highlights,
+        "boundedNextAction": bounded_next_action,
+        "nextReviewTrigger": next_review_trigger,
+        "approvalBoundary": approval_boundary,
+        "stopAt": stop_at,
+        "unblockCondition": unblock_condition,
+    }
 
 
 def build_active_focus_state(commitments: list[dict[str, Any]], operator_messages: dict[str, Any]) -> dict[str, Any]:
@@ -2997,6 +3175,13 @@ def build_awareness_runtime(
     if persistent_blind_spot_candidates and selected:
         persistent_blind_spot_candidates.sort(
             key=lambda item: (
+                -(
+                    1
+                    if coerce_text(item.get("sensorClass")) == "temporal_state"
+                    and coerce_text(item.get("label")) == "long_lived_blocker_window"
+                    and active_blocker_age_minutes >= 360
+                    else 0
+                ),
                 -int(item.get("blindSpotPersistenceCount") or 0),
                 -float(item.get("blindSpotBoost") or 0.0),
                 -float(item.get("usefulnessScore") or 0.0),
@@ -3151,6 +3336,13 @@ def build_awareness_runtime(
     )
     if continuity_memory_pressure >= 0.75 and wrapper_recurrence >= 2:
         wrapper_cleanup_priority = max(wrapper_cleanup_priority, 0.86)
+    if (
+        continuity_memory_pressure >= 0.75
+        and wrapper_recurrence >= 2
+        and long_blocker_pressure >= 0.5
+        and operator_activity["signalStrength"] >= 0.7
+    ):
+        wrapper_cleanup_priority = max(wrapper_cleanup_priority, 0.9)
     if long_blocker_pressure >= 0.55 and operator_activity["signalStrength"] >= 0.7:
         wrapper_cleanup_priority = max(wrapper_cleanup_priority, 0.9)
     confidence_penalty = clamp01(
@@ -3379,6 +3571,16 @@ def build_awareness_runtime(
         if operator_activity["signalStrength"] >= 0.7
         else ""
     )
+    bottleneck_signature_parts = []
+    if dominant_constraint:
+        bottleneck_signature_parts.append(dominant_constraint)
+    if continuity_memory_pressure >= 0.75:
+        bottleneck_signature_parts.append("continuity_memory_lag")
+    if wrapper_recurrence >= 2:
+        bottleneck_signature_parts.append("blocked_wrapper_recurrence")
+    if active_blocker_age_minutes >= 360:
+        bottleneck_signature_parts.append("long_lived_blocker_window")
+    bottleneck_signature = "|".join(dedupe_strings(bottleneck_signature_parts, max_items=4)) or "bounded_repair_pressure"
     for proposal in evolution_proposals:
         proposal_class = coerce_text(proposal.get("proposalClass"))
         adjusted_priority = float(proposal.get("proposalPriority") or 0.0)
@@ -3390,8 +3592,25 @@ def build_awareness_runtime(
                 adjusted_quality = clamp01(adjusted_quality + 0.03)
                 ordering_reason = "top bottleneck is direct runtime throughput pressure under sustained repair load"
             elif proposal_class == "memory_compression_upgrade":
-                adjusted_priority = clamp01(adjusted_priority - 0.03 + (0.03 if max_commitment_verification_age >= 1440 else 0.0))
-                ordering_reason = "memory pressure is real, but throughput remains the first limiter on cleaner growth"
+                adjusted_priority = clamp01(
+                    adjusted_priority
+                    - 0.01
+                    + (0.05 if max_commitment_verification_age >= 1440 else 0.0)
+                    + (0.05 if commitment_focus_bias == "wrapper_cleanup_and_memory_compress" and continuity_memory_pressure >= 0.75 else 0.0)
+                )
+                adjusted_quality = clamp01(
+                    adjusted_quality
+                    + (0.02 if commitment_focus_bias == "wrapper_cleanup_and_memory_compress" and continuity_memory_pressure >= 0.75 else 0.0)
+                )
+                ordering_reason = (
+                    "throughput stays first, but continuity-memory lag is now the strongest secondary repair constraint"
+                    if commitment_focus_bias == "wrapper_cleanup_and_memory_compress" and continuity_memory_pressure >= 0.75
+                    else "memory pressure is real, but throughput remains the first limiter on cleaner growth"
+                )
+            elif proposal_class == "grounded_sensor_upgrade" and commitment_focus_bias == "wrapper_cleanup_and_memory_compress" and continuity_memory_pressure >= 0.75:
+                adjusted_priority = clamp01(adjusted_priority - 0.05)
+                adjusted_quality = clamp01(adjusted_quality - 0.01)
+                ordering_reason = "grounded blind spots still matter, but continuity-memory repair should outrank new sensing work under the current blocker floor"
             elif proposal_class == "control_coordination_upgrade":
                 adjusted_priority = clamp01(adjusted_priority - 0.06)
                 adjusted_quality = clamp01(adjusted_quality - 0.02)
@@ -3407,6 +3626,7 @@ def build_awareness_runtime(
         proposal["proposalPriority"] = round(adjusted_priority, 4)
         proposal["proposalQuality"] = round(adjusted_quality, 4)
         proposal["priorityReason"] = ordering_reason
+        proposal["bottleneckSignature"] = bottleneck_signature
     evolution_proposals.sort(key=lambda item: (-float(item.get("proposalPriority") or 0.0), coerce_text(item.get("proposalClass"))))
     evolution_proposals = evolution_proposals[:4]
     top_proposal_class = coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("proposalClass"))
@@ -3443,6 +3663,16 @@ def build_awareness_runtime(
             if idx > 0 and top_proposal_class == "memory_compression_upgrade"
             else "next_awareness_refresh"
         )
+        if idx == 0:
+            proposal["unblockCondition"] = (
+                "Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal."
+                if proposal_class == "hardware_compute_dependency_research"
+                else "Complete the current bounded research pass or materially reduce the active top bottleneck before reprioritizing the next proposal."
+            )
+        else:
+            proposal["unblockCondition"] = (
+                f"This can move up after {top_proposal_class or 'the active top proposal'} is clarified or the current bottleneck signature weakens."
+            )
     capability_gaps = capability_gaps[:4]
     sensor_candidates.sort(key=lambda item: (-float(item.get("proposalPriority") or 0.0), coerce_text(item.get("sensorClass"))))
     sensor_candidates = sensor_candidates[:4]
@@ -3477,6 +3707,14 @@ def build_awareness_runtime(
                     else "",
                     "blocked wrapper recurrence is elevating cleanup priority" if wrapper_recurrence >= 2 else "",
                     "continuity memory lag is reinforcing cleanup/compression over new growth" if continuity_memory_pressure >= 0.45 else "",
+                    "stable blocked readiness is yielding to continuity refresh and wrapper cleanup under the same sustained bottleneck"
+                    if (
+                        coerce_text(focus_state["messageReadiness"].get("state")) == "blocked"
+                        and coerce_text(focus_state["wrapperResolutionStatus"].get("state")) == "blocked_prerequisite"
+                        and continuity_memory_pressure >= 0.75
+                        and long_blocker_pressure >= 0.5
+                    )
+                    else "",
                     "memory and contradiction pressure are lowering confidence and suppressing speculative promotion"
                     if memory_pressure >= 0.45 or contradictions_count > 0
                     else "",
@@ -3490,12 +3728,19 @@ def build_awareness_runtime(
     maintenance_actions: list[dict[str, Any]] = []
     previous_wrapper_state = runtime.get("wrapperResolutionStatus") if isinstance(runtime.get("wrapperResolutionStatus"), dict) else {}
     previous_active_root = runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {}
+    previous_message_readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
     previous_blind_spot_names = {coerce_text(item.get("sensorClass")) for item in previous_blind_spots if isinstance(item, dict)}
     current_blind_spot_names = {coerce_text(item.get("sensorClass")) for item in blind_spots}
     previous_candidate_names = {coerce_text(item.get("sensorClass")) for item in previous_sensor_candidates}
     current_candidate_names = {coerce_text(item.get("sensorClass")) for item in sensor_candidates}
     previous_run_at = parse_iso(previous_maintenance_state.get("lastRunAt"))
+    previous_run_at_text = coerce_text(previous_maintenance_state.get("lastRunAt"))
+    previous_run_source = coerce_text(previous_maintenance_state.get("lastRunSource"))
+    previous_selected_auto_safe_classes = set(
+        coerce_string_list(previous_maintenance_state.get("selectedAutoSafeClasses"), max_items=16)
+    )
     maintenance_stale = previous_run_at is None or ((current_dt - previous_run_at.astimezone(timezone.utc)).total_seconds() >= 1800)
+    maintenance_run_allowed = maintenance_context in {"turn_start", "explicit_maintenance"}
     maintenance_trigger_reasons = []
     if maintenance_stale:
         maintenance_trigger_reasons.append("stale_maintenance_window")
@@ -3503,16 +3748,17 @@ def build_awareness_runtime(
         maintenance_trigger_reasons.append("wrapper_state_changed")
     if coerce_text(previous_active_root.get("rootText")) != coerce_text(focus_state["activeRoot"].get("rootText")):
         maintenance_trigger_reasons.append("active_root_changed")
-    if previous_blind_spot_names != current_blind_spot_names:
+    if maintenance_run_allowed and previous_blind_spot_names != current_blind_spot_names:
         maintenance_trigger_reasons.append("blind_spot_set_changed")
-    if previous_candidate_names != current_candidate_names:
+    if maintenance_run_allowed and previous_candidate_names != current_candidate_names:
         maintenance_trigger_reasons.append("sensor_candidate_set_changed")
     if continuity_memory_pressure >= 0.75:
         maintenance_trigger_reasons.append("continuity_memory_lag_high")
     if wrapper_recurrence >= 2:
         maintenance_trigger_reasons.append("blocked_wrapper_recurrence_high")
+    if long_blocker_pressure >= 0.5:
+        maintenance_trigger_reasons.append("long_lived_blocker_window_high")
     maintenance_due = bool(maintenance_trigger_reasons)
-    maintenance_run_allowed = maintenance_context in {"turn_start", "explicit_maintenance"}
     maintenance_run = maintenance_due and maintenance_run_allowed
     maintenance_apply_suffix = "" if maintenance_run else " Deferred until the next real turn."
     if blind_spots:
@@ -3698,8 +3944,19 @@ def build_awareness_runtime(
         priority = auto_safe_priority_map.get(action_class, 0.5)
         priority_reason = "bounded housekeeping priority"
         if action_class == "message_readiness_refresh" and coerce_text(focus_state["messageReadiness"].get("state")) == "blocked":
-            priority = max(priority, 0.96)
-            priority_reason = "blocked message state should stay synchronized with wrapper readiness"
+            stable_blocked_readiness = (
+                coerce_text(focus_state["wrapperResolutionStatus"].get("state")) == "blocked_prerequisite"
+                and coerce_text(previous_wrapper_state.get("state")) == "blocked_prerequisite"
+                and coerce_text(focus_state["messageReadiness"].get("reason")) == coerce_text(previous_message_readiness.get("reason"))
+                and continuity_memory_pressure >= 0.75
+                and long_blocker_pressure >= 0.5
+            )
+            if stable_blocked_readiness:
+                priority = clamp01(0.72 + (0.04 if wrapper_recurrence >= 2 else 0.0))
+                priority_reason = "blocked readiness is already stable under the same prerequisite, so continuity refresh and cleanup should outrank restating it"
+            else:
+                priority = max(priority, 0.96)
+                priority_reason = "blocked message state should stay synchronized with wrapper readiness"
         elif action_class == "continuity_memory_refresh":
             priority = clamp01(priority + (continuity_memory_pressure * 0.18) + (long_blocker_pressure * 0.06))
             priority_reason = "continuity-memory lag and long blocker age are materially shaping repair-first behavior"
@@ -3727,9 +3984,29 @@ def build_awareness_runtime(
         apply_mode = coerce_text(item.get("applyMode")) or "proposal_only"
         if apply_mode != "auto_safe":
             continue
+        action_class = coerce_text(item.get("class"))
         is_selected = id(item) in selected_auto_safe
         item["selectionState"] = "selected" if is_selected else "deferred"
-        item["applied"] = bool(maintenance_run and is_selected)
+        if maintenance_run and is_selected:
+            item["applied"] = True
+            item["appliedState"] = "applied_this_turn"
+            item["lastAppliedAt"] = current_ts
+            item["applyReason"] = normalize_preview(
+                f"{coerce_text(item.get('applyReason')).rstrip()} Applied on this real maintenance turn via {maintenance_context}.",
+                220,
+            )
+        elif (not maintenance_run) and is_selected and action_class in previous_selected_auto_safe_classes and previous_run_at_text:
+            item["applied"] = True
+            item["appliedState"] = "applied_last_real_turn"
+            item["lastAppliedAt"] = previous_run_at_text
+            item["applyReason"] = normalize_preview(
+                f"Last applied on the most recent real turn at {previous_run_at_text} via {previous_run_source or 'turn'}. This read did not advance maintenance.",
+                220,
+            )
+        else:
+            item["applied"] = False
+            item["appliedState"] = "selected_pending_real_turn" if is_selected else "deferred"
+            item["lastAppliedAt"] = ""
         if maintenance_run and not is_selected:
             item["applyReason"] = f"{coerce_text(item.get('applyReason')).rstrip()} Queued behind higher-priority housekeeping on this turn."
     auto_applied_count = sum(1 for item in maintenance_actions if coerce_text(item.get("applyMode")) == "auto_safe" and bool(item.get("applied")))
@@ -3744,12 +4021,67 @@ def build_awareness_runtime(
         for item in maintenance_actions
         if coerce_text(item.get("applyMode")) == "auto_safe" and coerce_text(item.get("selectionState")) == "deferred"
     ]
+    maintenance_bottleneck_signature = coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("bottleneckSignature"))
+    if not maintenance_bottleneck_signature:
+        maintenance_bottleneck_parts: list[str] = []
+        if continuity_memory_pressure >= 0.75:
+            maintenance_bottleneck_parts.append("continuity_memory_lag")
+        if wrapper_recurrence >= 2:
+            maintenance_bottleneck_parts.append("blocked_wrapper_recurrence")
+        if long_blocker_pressure >= 0.5:
+            maintenance_bottleneck_parts.append("long_lived_blocker_window")
+        if not maintenance_bottleneck_parts:
+            maintenance_bottleneck_parts.append("bounded_housekeeping_priority")
+        maintenance_bottleneck_signature = "|".join(maintenance_bottleneck_parts)
+    deferred_detail_items: list[dict[str, Any]] = []
+    for item in maintenance_actions:
+        if coerce_text(item.get("applyMode")) != "auto_safe" or coerce_text(item.get("selectionState")) != "deferred":
+            continue
+        action_class = coerce_text(item.get("class"))
+        if action_class == "message_readiness_refresh":
+            why_deferred = "message readiness is still blocked by the same stable prerequisite, so continuity refresh and wrapper cleanup stay ahead of restating it"
+            next_review_trigger = "wrapper_state_changed"
+            unblock_condition = "This can move up once wrapper readiness or its blocked reason materially changes."
+        elif action_class == "sensor_candidate_downgrade":
+            why_deferred = "candidate drift matters, but it remains below the current throughput and continuity-repair housekeeping stack"
+            next_review_trigger = "sensor_candidate_set_changed"
+            unblock_condition = "This can move up on a real turn if the stale candidate set persists or candidate drift worsens again."
+        else:
+            why_deferred = "higher-priority continuity and wrapper-cleanup housekeeping is still selected first under the current repair floor"
+            next_review_trigger = "next_real_turn"
+            unblock_condition = "This can move up after the current maintenance bottleneck signature weakens."
+        deferred_detail_items.append(
+            {
+                "class": action_class,
+                "selectionState": "deferred",
+                "priorityReason": coerce_text(item.get("priorityReason")),
+                "whyDeferred": why_deferred,
+                "bottleneckSignature": maintenance_bottleneck_signature,
+                "nextReviewTrigger": next_review_trigger,
+                "unblockCondition": unblock_condition,
+            }
+        )
+    selected_narrative_parts: list[str] = []
+    if "continuity_memory_refresh" in selected_auto_safe_classes:
+        selected_narrative_parts.append("continuity-memory lag is keeping continuity refresh in the selected stack")
+    if any(item in selected_auto_safe_classes for item in ("wrapper_cleanup_priority_refresh", "wrapper_residue_collapse")):
+        selected_narrative_parts.append("blocked-wrapper recurrence is keeping wrapper cleanup in the selected stack")
+    if "awareness_recompression" in selected_auto_safe_classes:
+        selected_narrative_parts.append("awareness recompression stays selected so bounded repair remains aligned with the current floor")
+    maintenance_selected_why_now = normalize_preview(
+        "; ".join(selected_narrative_parts) or "bounded housekeeping is staying repair-first under the current continuity and wrapper-cleanup floor",
+        220,
+    )
+    maintenance_unblock_condition = (
+        "Deferred maintenance can move up once wrapper readiness changes, candidate drift persists on a real turn, or the current throughput/continuity repair signature weakens."
+    )
     maintenance_state = {
         "mode": "balanced_auto_safe",
         "maintenanceDue": maintenance_due,
         "autoTriggered": maintenance_run,
         "triggerReasons": maintenance_trigger_reasons,
         "lastRunAt": current_ts if maintenance_run else coerce_text(previous_maintenance_state.get("lastRunAt")),
+        "lastRunSource": maintenance_context if maintenance_run else coerce_text(previous_maintenance_state.get("lastRunSource")),
         "lastEvaluatedAt": current_ts,
         "evaluationSource": maintenance_context,
         "lastRunStale": bool(maintenance_stale),
@@ -3757,6 +4089,10 @@ def build_awareness_runtime(
         "proposalOnlyCount": proposal_only_count if maintenance_run else int(previous_maintenance_state.get("proposalOnlyCount") or 0),
         "selectedAutoSafeClasses": selected_auto_safe_classes,
         "deferredAutoSafeClasses": deferred_auto_safe_classes,
+        "bottleneckSignature": maintenance_bottleneck_signature,
+        "selectedWhyNow": maintenance_selected_why_now,
+        "unblockCondition": maintenance_unblock_condition,
+        "deferredAutoSafeDetails": deferred_detail_items,
     }
 
     evidence_mix: dict[str, int] = {}
@@ -3843,20 +4179,38 @@ def build_awareness_runtime(
         for item in blind_spots
     ) and (continuity_memory_pressure >= 0.55 or memory_pressure >= 0.45)
     if memory_state_focus_needed and not any(coerce_text(item.get("sensorClass")) == "memory_state" for item in focus_driver_items):
-        memory_focus_item = next(
-            (item for item in selected if coerce_text(item.get("sensorClass")) == "memory_state"),
-            None,
+        preferred_memory_focus_label = (
+            "continuity_memory_lag" if continuity_memory_pressure >= 0.55 else "memory_pressure"
         )
-        if not memory_focus_item:
-            memory_focus_item = next(
-                (
-                    {**item, "selectionReason": "memory_state_focus_override"}
-                    for item in deprioritized
-                    if coerce_text(item.get("sensorClass")) == "memory_state"
-                    and coerce_text(item.get("label")) in {"continuity_memory_lag", "memory_pressure"}
-                ),
-                None,
+        memory_focus_candidates = [
+            item for item in selected if coerce_text(item.get("sensorClass")) == "memory_state"
+        ]
+        memory_focus_candidates.sort(
+            key=lambda item: (
+                0 if coerce_text(item.get("label")) == preferred_memory_focus_label else 1,
+                -float(item.get("focusAlignment") or 0.0),
+                -float(item.get("usefulnessScore") or 0.0),
             )
+        )
+        memory_focus_item = memory_focus_candidates[0] if memory_focus_candidates else None
+        if not memory_focus_item:
+            memory_focus_candidates = [
+                {
+                    **item,
+                    "selectionReason": "memory_state_focus_override",
+                }
+                for item in deprioritized
+                if coerce_text(item.get("sensorClass")) == "memory_state"
+                and coerce_text(item.get("label")) in {"continuity_memory_lag", "memory_pressure"}
+            ]
+            memory_focus_candidates.sort(
+                key=lambda item: (
+                    0 if coerce_text(item.get("label")) == preferred_memory_focus_label else 1,
+                    -float(item.get("focusAlignment") or 0.0),
+                    -float(item.get("usefulnessScore") or 0.0),
+                )
+            )
+            memory_focus_item = memory_focus_candidates[0] if memory_focus_candidates else None
         if memory_focus_item:
             if len(focus_driver_items) >= 4:
                 focus_driver_items[-1] = memory_focus_item
@@ -3868,15 +4222,43 @@ def build_awareness_runtime(
         if int(item.get("persistenceCount") or 0) >= 2 or float(item.get("blindSpotScore") or 0.0) >= 0.7
     }
     if strong_blind_spot_classes and not any(coerce_text(item.get("sensorClass")) in strong_blind_spot_classes for item in focus_driver_items):
-        blind_spot_focus_item = next(
-            (
-                item
-                for item in selected
-                if coerce_text(item.get("sensorClass")) in strong_blind_spot_classes
-            ),
-            None,
-        )
+        blind_spot_focus_item = None
+        if "temporal_state" in strong_blind_spot_classes and active_blocker_age_minutes >= 360:
+            blind_spot_focus_item = next(
+                (
+                    item
+                    for item in selected
+                    if coerce_text(item.get("sensorClass")) == "temporal_state"
+                    and coerce_text(item.get("label")) == "long_lived_blocker_window"
+                ),
+                None,
+            )
         if not blind_spot_focus_item:
+            blind_spot_focus_item = next(
+                (
+                    item
+                    for item in selected
+                    if coerce_text(item.get("sensorClass")) in strong_blind_spot_classes
+                ),
+                None,
+            )
+        if not blind_spot_focus_item:
+            blind_spot_focus_item = next(
+                (
+                    {**item, "selectionReason": "persistent_blind_spot_focus_override"}
+                    for item in deprioritized
+                    if (
+                        coerce_text(item.get("sensorClass")) in strong_blind_spot_classes
+                        and (
+                            "temporal_state" not in strong_blind_spot_classes
+                            or active_blocker_age_minutes < 360
+                            or coerce_text(item.get("label")) == "long_lived_blocker_window"
+                        )
+                    )
+                ),
+                None,
+            )
+        if not blind_spot_focus_item and "temporal_state" in strong_blind_spot_classes and active_blocker_age_minutes >= 360:
             blind_spot_focus_item = next(
                 (
                     {**item, "selectionReason": "persistent_blind_spot_focus_override"}
@@ -3891,14 +4273,93 @@ def build_awareness_runtime(
             else:
                 focus_driver_items.append(blind_spot_focus_item)
 
+    repair_first_memory_focus_needed = (
+        commitment_focus_bias == "wrapper_cleanup_and_memory_compress"
+        and continuity_memory_pressure >= 0.75
+        and not any(coerce_text(item.get("sensorClass")) == "memory_state" for item in focus_driver_items)
+    )
+    if repair_first_memory_focus_needed:
+        preferred_memory_focus_label = (
+            "continuity_memory_lag" if continuity_memory_pressure >= 0.75 else "memory_pressure"
+        )
+        repair_memory_focus_candidates = [
+            item for item in selected if coerce_text(item.get("sensorClass")) == "memory_state"
+        ]
+        repair_memory_focus_candidates.sort(
+            key=lambda item: (
+                0 if coerce_text(item.get("label")) == preferred_memory_focus_label else 1,
+                -float(item.get("focusAlignment") or 0.0),
+                -float(item.get("usefulnessScore") or 0.0),
+            )
+        )
+        repair_memory_focus_item = repair_memory_focus_candidates[0] if repair_memory_focus_candidates else None
+        if not repair_memory_focus_item:
+            repair_memory_focus_candidates = [
+                {
+                    **item,
+                    "selectionReason": "repair_first_memory_focus_override",
+                }
+                for item in deprioritized
+                if coerce_text(item.get("sensorClass")) == "memory_state"
+                and coerce_text(item.get("label")) in {"continuity_memory_lag", "memory_pressure"}
+            ]
+            repair_memory_focus_candidates.sort(
+                key=lambda item: (
+                    0 if coerce_text(item.get("label")) == preferred_memory_focus_label else 1,
+                    -float(item.get("focusAlignment") or 0.0),
+                    -float(item.get("usefulnessScore") or 0.0),
+                )
+            )
+            repair_memory_focus_item = repair_memory_focus_candidates[0] if repair_memory_focus_candidates else None
+        if repair_memory_focus_item:
+            replacement_index = next(
+                (
+                    idx
+                    for idx, item in enumerate(focus_driver_items)
+                    if coerce_text(item.get("label")) in {"operator_dormancy", "unattended_duration", "strain_horizon"}
+                ),
+                None,
+            )
+            if replacement_index is None and len(focus_driver_items) >= 4:
+                replacement_index = next(
+                    (
+                        idx
+                        for idx, item in enumerate(focus_driver_items)
+                        if coerce_text(item.get("label")) not in maintenance_focus_labels
+                        and coerce_text(item.get("sensorClass")) != "temporal_state"
+                    ),
+                    len(focus_driver_items) - 1,
+                )
+            if replacement_index is not None and len(focus_driver_items) >= 1:
+                focus_driver_items[replacement_index] = repair_memory_focus_item
+            else:
+                focus_driver_items.append(repair_memory_focus_item)
+
     focus_driver_labels = [coerce_text(item.get("label")) for item in focus_driver_items[:4] if coerce_text(item.get("label"))]
-    deprioritized_labels = [coerce_text(item.get("label")) for item in deprioritized[:2] if coerce_text(item.get("label"))]
+    focus_driver_label_set = {label for label in focus_driver_labels if label}
+    suppress_deprioritized_labels: set[str] = set()
+    if "continuity_memory_lag" in focus_driver_label_set:
+        suppress_deprioritized_labels.add("memory_pressure")
+    elif "memory_pressure" in focus_driver_label_set:
+        suppress_deprioritized_labels.add("continuity_memory_lag")
+    surfaced_deprioritized = [
+        item
+        for item in deprioritized
+        if coerce_text(item.get("label")) not in focus_driver_label_set
+        and coerce_text(item.get("label")) not in suppress_deprioritized_labels
+    ]
+    deprioritized_labels = [coerce_text(item.get("label")) for item in surfaced_deprioritized[:2] if coerce_text(item.get("label"))]
     focus_narrative_parts: list[str] = []
     if focus_driver_labels:
         focus_narrative_parts.append(f"Focus is being driven by {', '.join(focus_driver_labels)}")
     if deprioritized_labels:
         focus_narrative_parts.append(f"while {', '.join(deprioritized_labels)} is deprioritized")
     focus_narrative = normalize_preview("; ".join(focus_narrative_parts), 220)
+
+    surfaced_blind_spot_classes = {coerce_text(item.get("sensorClass")) for item in focus_driver_items}
+    surfaced_blind_spots = [
+        item for item in blind_spots if coerce_text(item.get("sensorClass")) not in surfaced_blind_spot_classes
+    ]
 
     awareness_summary = {
         "topActiveSensorPressures": [
@@ -3915,7 +4376,7 @@ def build_awareness_runtime(
             ),
             260,
         ),
-        "deprioritized": [coerce_text(item.get("label")) for item in deprioritized[:4]],
+        "deprioritized": [coerce_text(item.get("label")) for item in surfaced_deprioritized[:4]],
         "focusDrivers": [
             {
                 "label": coerce_text(item.get("label")),
@@ -3939,7 +4400,7 @@ def build_awareness_runtime(
                 ),
                 "usefulnessScore": float(item.get("usefulnessScore") or 0.0),
             }
-            for item in deprioritized[:4]
+            for item in surfaced_deprioritized[:4]
         ],
         "focusNarrative": focus_narrative,
         "currentFocusRationale": normalize_preview(
@@ -3962,22 +4423,46 @@ def build_awareness_runtime(
             ),
             240,
         ),
-        "blindSpots": blind_spots,
+        "blindSpots": surfaced_blind_spots,
         "compressionQuality": round(
             clamp01(
                 (safe_ratio(len(selected), 5.0) * 0.35)
                 + (safe_ratio(len(selected_class_names), max(1, len(selected))) * 0.3)
-                + (0.35 if not blind_spots else 0.18)
+                + (0.35 if not surfaced_blind_spots else 0.18)
             ),
             4,
         ),
         "selectedCount": len(selected),
-        "deprioritizedCount": len(deprioritized),
+        "deprioritizedCount": len(surfaced_deprioritized),
         "evidenceStatus": awareness_evidence_status,
         "uncertaintyClass": awareness_uncertainty,
         "provenanceSummary": awareness_provenance,
         "lastUpdatedAt": now_iso(),
     }
+
+    deprioritized_proposal_details = [
+        {
+            "proposalClass": coerce_text(item.get("proposalClass")),
+            "selectionState": coerce_text(item.get("selectionState")) or "deferred",
+            "deprioritizedBy": coerce_text(item.get("deprioritizedBy")),
+            "whyOthersWait": coerce_text(item.get("whyOthersWait")),
+            "priorityReason": coerce_text(item.get("priorityReason")),
+            "bottleneckSignature": coerce_text(item.get("bottleneckSignature")),
+            "nextReviewTrigger": coerce_text(item.get("nextReviewTrigger")),
+            "unblockCondition": coerce_text(item.get("unblockCondition")),
+        }
+        for item in evolution_proposals[1:4]
+        if coerce_text(item.get("proposalClass"))
+    ]
+
+    top_evolution_proposal = evolution_proposals[0] if evolution_proposals else {}
+    top_proposal_why_first = (
+        coerce_text(top_evolution_proposal.get("tradeoffNarrative"))
+        or coerce_text(top_evolution_proposal.get("priorityReason"))
+        or coerce_text(top_evolution_proposal.get("orderingNarrative"))
+        or coerce_text(top_evolution_proposal.get("whyNow"))
+    )
+    top_proposal_research_packet = build_top_proposal_research_packet(top_evolution_proposal) if top_evolution_proposal else {}
 
     digest_summary = {
         "summary": awareness_summary["whyCurrentFocus"],
@@ -3985,18 +4470,17 @@ def build_awareness_runtime(
         "whyItMatters": dedupe_strings([coerce_text(item.get("summary")) for item in important_changes], max_items=4),
         "deprioritized": awareness_summary["deprioritized"],
         "reviewWarranted": bool(important_changes) or bool(any(bool(item.get("operatorReviewWarranted")) for item in evolution_proposals[:2])),
-        "topProposalClass": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("proposalClass")),
-        "topProposalWhyFirst": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("priorityReason")),
-        "topProposalEvidenceHighlights": coerce_string_list((evolution_proposals[0] if evolution_proposals else {}).get("evidenceHighlights"), max_items=4),
-        "topProposalStopAt": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("approvalStopAt")),
-        "deprioritizedProposals": [
-            coerce_text(item.get("proposalClass"))
-            for item in evolution_proposals[1:4]
-            if coerce_text(item.get("proposalClass"))
-        ],
-        "topProposalNarrative": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("proposalNarrative")),
-        "topProposalTradeoff": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("tradeoffNarrative")),
-        "topProposalApprovalBoundary": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("approvalBoundary")),
+        "topProposalClass": coerce_text(top_evolution_proposal.get("proposalClass")),
+        "topProposalWhyFirst": top_proposal_why_first,
+        "topProposalEvidenceHighlights": coerce_string_list(top_evolution_proposal.get("evidenceHighlights"), max_items=4),
+        "topProposalStopAt": coerce_text(top_evolution_proposal.get("approvalStopAt")),
+        "topProposalBottleneckSignature": coerce_text(top_evolution_proposal.get("bottleneckSignature")),
+        "topProposalUnblockCondition": coerce_text(top_evolution_proposal.get("unblockCondition")),
+        "deprioritizedProposals": deprioritized_proposal_details,
+        "topProposalNarrative": coerce_text(top_evolution_proposal.get("proposalNarrative")),
+        "topProposalTradeoff": coerce_text(top_evolution_proposal.get("tradeoffNarrative")),
+        "topProposalApprovalBoundary": coerce_text(top_evolution_proposal.get("approvalBoundary")),
+        "topProposalResearchPacket": top_proposal_research_packet,
         "evidenceStatus": awareness_evidence_status,
         "uncertaintyClass": awareness_uncertainty,
         "provenanceSummary": awareness_provenance,
@@ -4016,13 +4500,14 @@ def build_awareness_runtime(
             240,
         ),
         "proposalCount": len(evolution_proposals),
-        "topProposalClass": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("proposalClass")),
-        "topProposalQuality": float((evolution_proposals[0] if evolution_proposals else {}).get("proposalQuality") or 0.0),
-        "topProposalReason": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("priorityReason")),
+        "topProposalClass": coerce_text(top_evolution_proposal.get("proposalClass")),
+        "topProposalQuality": float(top_evolution_proposal.get("proposalQuality") or 0.0),
+        "topProposalReason": coerce_text(top_evolution_proposal.get("priorityReason")),
+        "topProposalWhyFirst": top_proposal_why_first,
         "orderingNarrative": normalize_preview(
             "; ".join(
                 [
-                    coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("orderingNarrative")),
+                    coerce_text(top_evolution_proposal.get("orderingNarrative")),
                     (
                         f"Deprioritized for now: {', '.join(coerce_text(item.get('proposalClass')) for item in evolution_proposals[1:4] if coerce_text(item.get('proposalClass')))}."
                         if len(evolution_proposals) > 1
@@ -4037,11 +4522,15 @@ def build_awareness_runtime(
             for item in evolution_proposals[1:4]
             if coerce_text(item.get("proposalClass"))
         ],
-        "topProposalNarrative": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("proposalNarrative")),
-        "topProposalTradeoff": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("tradeoffNarrative")),
-        "topProposalEvidenceHighlights": coerce_string_list((evolution_proposals[0] if evolution_proposals else {}).get("evidenceHighlights"), max_items=4),
-        "topProposalStopAt": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("approvalStopAt")),
-        "approvalBoundary": coerce_text((evolution_proposals[0] if evolution_proposals else {}).get("approvalBoundary")) or "explicit_approval_required",
+        "topProposalNarrative": coerce_text(top_evolution_proposal.get("proposalNarrative")),
+        "topProposalTradeoff": coerce_text(top_evolution_proposal.get("tradeoffNarrative")),
+        "topProposalEvidenceHighlights": coerce_string_list(top_evolution_proposal.get("evidenceHighlights"), max_items=4),
+        "topProposalStopAt": coerce_text(top_evolution_proposal.get("approvalStopAt")),
+        "topProposalBottleneckSignature": coerce_text(top_evolution_proposal.get("bottleneckSignature")),
+        "topProposalUnblockCondition": coerce_text(top_evolution_proposal.get("unblockCondition")),
+        "deprioritizedProposals": deprioritized_proposal_details,
+        "approvalBoundary": coerce_text(top_evolution_proposal.get("approvalBoundary")) or "explicit_approval_required",
+        "topProposalResearchPacket": top_proposal_research_packet,
         "evidenceStatus": evolution_evidence_status,
         "uncertaintyClass": evolution_uncertainty,
         "provenanceSummary": evolution_provenance,
@@ -5050,6 +5539,43 @@ def release_idle_deliberation_lock(conn: sqlite3.Connection, lock_id: str) -> No
     save_state_json(conn, "me_anna_idle_deliberation_lock", {"lockId": "", "owner": "", "acquiredAt": "", "expiresAt": ""})
 
 
+def classify_idle_deliberation_lock_state(
+    lock_state: dict[str, Any],
+    pending_count: int,
+    pending_main_count: int,
+    delivery_pending_count: int,
+) -> dict[str, Any]:
+    lock_id = coerce_text(lock_state.get("lockId"))
+    owner = coerce_text(lock_state.get("owner"))
+    acquired_at = coerce_text(lock_state.get("acquiredAt"))
+    expires_at_raw = coerce_text(lock_state.get("expiresAt"))
+    expires_at = parse_iso(expires_at_raw)
+    stale_reasons: list[str] = []
+    if lock_id and expires_at and expires_at <= now_utc():
+        stale_reasons.append("lock_expired")
+    if lock_id and pending_count <= 0 and pending_main_count <= 0:
+        stale_reasons.append("no_pending_review_work")
+        if delivery_pending_count > 0:
+            stale_reasons.append("message_delivery_only")
+    stale_reasons = dedupe_strings(stale_reasons, max_items=4)
+    stale = bool(lock_id and stale_reasons)
+    lock_state_value = "idle"
+    if lock_id:
+        lock_state_value = "stale" if stale else "active"
+    recovery_recommended = "clear_stale_lock" if stale else ""
+    return {
+        "activeLockId": lock_id,
+        "lockOwner": owner,
+        "lockState": lock_state_value,
+        "lockedAt": acquired_at,
+        "lockExpiresAt": expires_at_raw,
+        "staleLock": stale,
+        "staleReason": "; ".join(stale_reasons),
+        "recoveryRecommended": recovery_recommended,
+        "lockRecoveryAvailable": bool(stale and lock_id),
+    }
+
+
 def refresh_idle_deliberation_runtime(conn: sqlite3.Connection, runtime: dict[str, Any]) -> dict[str, Any]:
     runtime = ensure_runtime_defaults(runtime)
     idle_state = runtime.get("idleDeliberation") if isinstance(runtime.get("idleDeliberation"), dict) else {}
@@ -5077,12 +5603,24 @@ def refresh_idle_deliberation_runtime(conn: sqlite3.Connection, runtime: dict[st
         (ACTIVE_GATE_MESSAGE_TITLE,),
     ).fetchone()
     lock_state = load_idle_deliberation_lock(conn)
-    idle_state["activeLockId"] = coerce_text(lock_state.get("lockId"))
-    idle_state["lockedAt"] = coerce_text(lock_state.get("acquiredAt"))
-    idle_state["lockExpiresAt"] = coerce_text(lock_state.get("expiresAt"))
+    lock_view = classify_idle_deliberation_lock_state(
+        lock_state,
+        int(pending["pending_count"] or 0) if pending else 0,
+        int(pending["pending_main_count"] or 0) if pending else 0,
+        int(delivery["pending_count"] or 0) if delivery else 0,
+    )
+    idle_state["activeLockId"] = coerce_text(lock_view.get("activeLockId"))
+    idle_state["lockOwner"] = coerce_text(lock_view.get("lockOwner"))
+    idle_state["lockState"] = coerce_text(lock_view.get("lockState")) or "idle"
+    idle_state["lockedAt"] = coerce_text(lock_view.get("lockedAt"))
+    idle_state["lockExpiresAt"] = coerce_text(lock_view.get("lockExpiresAt"))
     idle_state["pendingCount"] = int(pending["pending_count"] or 0) if pending else 0
     idle_state["pendingMainCount"] = int(pending["pending_main_count"] or 0) if pending else 0
     idle_state["deliveryPendingCount"] = int(delivery["pending_count"] or 0) if delivery else 0
+    idle_state["staleLock"] = bool(lock_view.get("staleLock"))
+    idle_state["staleReason"] = coerce_text(lock_view.get("staleReason"))
+    idle_state["recoveryRecommended"] = coerce_text(lock_view.get("recoveryRecommended"))
+    idle_state["lockRecoveryAvailable"] = bool(lock_view.get("lockRecoveryAvailable"))
     runtime["idleDeliberation"] = idle_state
     return runtime
 
@@ -7675,6 +8213,8 @@ def maybe_extract_commitment_updates(prompt: str, assistant_text: str, next_acti
     text = " ".join([coerce_text(prompt), coerce_text(assistant_text)]).strip()
     if not text:
         return []
+    if has_synthetic_prompt_marker(prompt) or has_synthetic_prompt_marker(assistant_text):
+        return []
     lower = text.lower()
     kind = "investigation" if any(token in lower for token in ["trace", "investigate", "debug", "root cause"]) else "task"
     if any(token in lower for token in ["i will", "next", "follow up", "need to", "pending", "later"]):
@@ -8076,7 +8616,11 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
     )
     assistant_text = coerce_text(payload.get("assistantText"))
     prompt_text = coerce_text(payload.get("prompt"))
-    commitment_updates = maybe_extract_commitment_updates(prompt_text, assistant_text, turn_plan.get("nextAction", ""))
+    commitment_updates = (
+        maybe_extract_commitment_updates(prompt_text, assistant_text, turn_plan.get("nextAction", ""))
+        if verification_status != "failed"
+        else []
+    )
     created_commitments = record_commitments(conn, session_key, turn_id, commitment_updates)
     conn.execute(
         "UPDATE turn_verifications SET commitments_json = ? WHERE verification_id = ?;",
@@ -8876,16 +9420,32 @@ def idle_deliberation_drain_internal(args: argparse.Namespace, payload: dict[str
     timeout_seconds = int((idle_cognition_cfg(policy).get("provider_timeout_seconds") or 21600))
     acquired, lock_state = acquire_idle_deliberation_lock(conn, "idle-deliberation-drain", timeout_seconds=timeout_seconds)
     if not acquired:
-        return {
-            "status": "SKIP",
-            "reason": f"deliberation lock active: {coerce_text(lock_state.get('owner'))}",
-            "idleDeliberation": lock_state,
-            "processed": [],
-            "evidencePaths": [],
-            "nextAction": "wait for the active deliberation lock to clear",
-            "authorityClass": AUTHORITY_DEFAULT,
-            "verificationState": VERIFICATION_PENDING,
-        }
+        runtime = refresh_idle_deliberation_runtime(conn, load_runtime_state(conn, policy))
+        idle_deliberation = runtime.get("idleDeliberation") if isinstance(runtime.get("idleDeliberation"), dict) else {}
+        if bool(idle_deliberation.get("staleLock")) and coerce_text(lock_state.get("lockId")):
+            release_idle_deliberation_lock(conn, coerce_text(lock_state.get("lockId")))
+            acquired, lock_state = acquire_idle_deliberation_lock(conn, "idle-deliberation-drain", timeout_seconds=timeout_seconds)
+            if acquired:
+                runtime = refresh_idle_deliberation_runtime(conn, load_runtime_state(conn, policy))
+                save_runtime_state(conn, runtime)
+        if not acquired:
+            idle_deliberation = runtime.get("idleDeliberation") if isinstance(runtime.get("idleDeliberation"), dict) else {}
+            next_action = "clear the stale deliberation lock or rerun the drain" if bool(idle_deliberation.get("staleLock")) else "wait for the active deliberation lock to clear"
+            reason = (
+                f"deliberation lock stale: {coerce_text(idle_deliberation.get('staleReason'))}"
+                if bool(idle_deliberation.get("staleLock"))
+                else f"deliberation lock active: {coerce_text(lock_state.get('owner'))}"
+            )
+            return {
+                "status": "SKIP",
+                "reason": reason,
+                "idleDeliberation": idle_deliberation,
+                "processed": [],
+                "evidencePaths": [],
+                "nextAction": next_action,
+                "authorityClass": AUTHORITY_DEFAULT,
+                "verificationState": VERIFICATION_PENDING,
+            }
     processed: list[dict[str, Any]] = []
     try:
         for _ in range(max_items):
@@ -9190,11 +9750,14 @@ def cmd_idle_deliberation_lock_clear(args: argparse.Namespace) -> dict[str, Any]
         }
     force = bool(payload.get("force"))
     expires_at = parse_iso(current.get("expiresAt"))
-    if not force and expires_at and expires_at > now_utc():
+    runtime = refresh_idle_deliberation_runtime(conn, load_runtime_state(conn, policy))
+    idle_deliberation = runtime.get("idleDeliberation") if isinstance(runtime.get("idleDeliberation"), dict) else {}
+    stale_lock = bool(idle_deliberation.get("staleLock"))
+    if not force and expires_at and expires_at > now_utc() and not stale_lock:
         return {
             "status": "SKIP",
             "reason": "idle deliberation lock is still active; rerun with force to clear it",
-            "idleDeliberation": current,
+            "idleDeliberation": idle_deliberation or current,
             "evidencePaths": [],
             "nextAction": "wait for the active deliberation to finish or rerun with force",
             "authorityClass": AUTHORITY_DEFAULT,
@@ -9205,7 +9768,7 @@ def cmd_idle_deliberation_lock_clear(args: argparse.Namespace) -> dict[str, Any]
     save_runtime_state(conn, runtime)
     return {
         "status": "PASS",
-        "reason": "idle deliberation lock cleared",
+        "reason": "stale idle deliberation lock cleared" if stale_lock else "idle deliberation lock cleared",
         "clearedLock": current,
         "idleDeliberation": runtime.get("idleDeliberation") if isinstance(runtime.get("idleDeliberation"), dict) else {},
         "evidencePaths": [],
@@ -9326,7 +9889,8 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     runtime["selfModel"] = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
     runtime = compute_coherence(conn, runtime, latest_session_key or "__no_session__")
     runtime = refresh_idle_deliberation_runtime(conn, runtime)
-    continuity_view = consume_latest_continuity_packet(conn, latest_session_key or "__no_session__", "main", mutate=False)
+    continuity_session_key = latest_snapshot_session_key(conn) or canonical_live_session or latest_session_key or "__no_session__"
+    continuity_view = consume_latest_continuity_packet(conn, continuity_session_key, "main", mutate=False)
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
     save_runtime_state(conn, runtime)
     self_model = runtime["selfModel"]

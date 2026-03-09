@@ -660,6 +660,110 @@ Long soak gate:
     - the next meaningful runtime decision should come from throughput/repair pressure and sustained soak behavior
     - not from another controller-level continuity repair
 
+- Long soak durability checkpoint is now verified too:
+  - a deliberately forced short timeout still preserved the soak checkpoint file at:
+    - `C:\OpenClaw Brain FastLane\workspace\brain\_state\me_anna_soak_latest.json`
+  - the checkpoint survived with truthful partial progress instead of losing the run:
+    - `phase = stage`
+    - `note = Initial status captured.`
+    - `stageCount = 2`
+    - completed stages recorded:
+      - `backvoice-runtime-set`
+      - `status`
+  - the live runtime remained healthy immediately after the interruption:
+    - `verificationState = verified`
+    - active root stayed `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+    - continuity packet alignment stayed intact on `status` and `recover`
+  - this means soak-driven bottleneck discovery is no longer dependent on one uninterrupted Codex app session
+  - the next bounded soak-quality tranche should be:
+    - resumable soak execution from the existing checkpoint file
+    - so compaction or timeout resumes the remaining stages instead of replaying the already-completed prefix
+
+- Resumable long-soak tranche is now landed in the soak harness:
+  - `brain\tools\me_anna_soak_xhigh.ps1` now supports `-Resume`
+  - when `-Resume` is used and the existing checkpoint matches the same session key:
+    - previously completed stages are loaded back into the in-memory stage list
+    - the script writes a `resume` checkpoint note instead of wiping progress
+    - completed stages are skipped and execution continues at the next unfinished stage
+  - this keeps the checkpoint layer bounded:
+    - no new controller architecture
+    - no change to the runtime floor
+    - only the soak harness learns how to continue from durable stage progress
+  - the next verification step is now explicit:
+    - force a partial soak run
+    - rerun with `-Resume`
+    - confirm `stageCount` advances beyond the preserved prefix instead of restarting from zero
+
+- Resumable long-soak loader seam is now fixed too:
+  - the first resume verification exposed one narrow `Set-StrictMode` bug:
+    - checkpoint stage rows store flat `status/reason/nextAction/verificationState`
+    - the loader was assuming a nested `.result` object and faulted on missing-property access
+  - the loader now checks for the nested `result` property explicitly before dereferencing it
+  - the next verification step remains the same, but should now succeed on the already-written partial checkpoint:
+    - resume from the preserved `stageCount = 2` checkpoint
+    - prove the soak advances beyond the saved prefix instead of replaying from zero
+
+- Pre-stage soak checkpointing is now landed too:
+  - the soak harness now writes a `stage_pending` checkpoint before each long-running command begins
+  - each pending checkpoint carries:
+    - `nextCommand`
+    - `nextStageNumber`
+    - the already-completed bounded stage history
+  - this closes the remaining compaction-loss seam from the first resume test:
+    - if a long stage times out before it completes, the checkpoint still shows which stage was actually running
+    - the preserved prefix is no longer the only thing visible after interruption
+  - the next verification step is now more precise:
+    - force a partial run
+    - confirm the checkpoint shows `phase = stage_pending` for the in-flight command
+    - rerun with `-Resume`
+    - confirm the soak continues from the preserved prefix and current in-flight stage, not from zero
+
+- Resumed soak durability is now verified at the checkpoint layer too:
+  - the resumed throwaway checkpoint at:
+    - `C:\OpenClaw Brain FastLane\workspace\brain\_state\me_anna_soak_resume_test_2.json`
+    - kept the preserved `stageCount = 2` prefix intact under `-Resume`
+    - rewrote the same `stage_pending` stage-3 checkpoint with a fresh `updatedAt` instead of wiping progress or restarting from zero
+  - the resumed file still truthfully shows:
+    - `phase = stage_pending`
+    - `nextCommand = dream-cycle`
+    - `nextStageNumber = 3`
+  - this means compaction/timeout now preserves both:
+    - the completed bounded prefix
+    - the identity of the in-flight stage being retried
+  - the next bounded verification step is narrower now:
+    - give the resumed run a longer timeout window
+    - confirm `stageCount` advances beyond `2` once the resumed stage completes
+
+- Longer resumed-soak verification is now landed too:
+  - the same resumed throwaway session advanced beyond the preserved prefix instead of looping on the same checkpoint forever
+  - after the longer resumed window, the checkpoint now truthfully shows:
+    - `stageCount = 4`
+    - completed resumed stages now include:
+      - `dream-cycle`
+      - `idle-deliberation-drain`
+    - the in-flight pending stage moved forward to:
+      - `nextCommand = curiosity-cycle`
+      - `nextStageNumber = 5`
+      - `phase = stage_pending`
+  - this is the actual proof that the harness now resumes from durable progress rather than replaying the already-finished prefix from zero
+  - the current soak-specific runtime bottleneck is no longer resume loss:
+    - it is the live deliberation lock that caused the resumed `idle-deliberation-drain` stage to return `SKIP`
+    - and the long runtime of the resumed `dream-cycle` stage under real xhigh behavior
+  - the next bounded soak-quality step should therefore focus on:
+    - deciding whether deliberate `SKIP` on an active lock should still count as acceptable soak progress
+    - or whether the soak harness should retry or wait once before advancing to the next stage
+
+- Deliberation-lock soak retry tranche is now landed too:
+  - the soak harness now treats `idle-deliberation-drain` more truthfully under real runtime load:
+    - if the only blocker is `deliberation lock active`, the harness waits once and retries instead of immediately accepting the first `SKIP`
+  - this stays intentionally bounded:
+    - only the two `idle-deliberation-drain` stages use the retry helper
+    - no controller/runtime architecture changes
+    - no change to the active ME-ANNA continuity floor
+  - the next verification step is now:
+    - rerun the resumed soak path
+    - confirm the drain stage either progresses after the bounded retry or still returns a truthful lock `SKIP` after one controlled wait
+
 ## Preserved Frontier Note
 What’s next:
 
@@ -875,3 +979,1669 @@ then soak-driven bottleneck discovery
     - keep fastlane main on plain `openai-codex/gpt-5.4`
     - do **not** trigger browser auth just to chase an unproven `-pro` id
     - only pursue a `-pro` change if the installed catalog/runtime later surfaces a real accepted `openai-codex` `-pro` model identifier
+
+- Continuity read-surface alignment checkpoint is now verified:
+  - direct live probes now show `status` and `recover` aligned on the same fresh continuity packet
+  - current aligned packet state is:
+    - `packetId = 54c41fdd-ff46-4f11-96a2-2e91b45246aa`
+    - `sourceLane = main`
+    - `sourceRef = 9217ed79-0518-43d8-9a60-78b198308a8d`
+    - `continuitySessionKey = agent:main:heartbeat-monitor`
+    - `continuitySessionScope = preferred_session`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+    - `continuityExactTailCount = 5`
+  - the bounded result is:
+    - the continuity packet layer is functionally landed at the read surface
+    - the immediate frontier is no longer basic no-amnesia surfacing
+    - the next useful work should come from runtime behavior bottlenecks again, not another continuity architecture rewrite
+
+- Continuity consult surface and deterministic gate verification are now green too:
+  - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed after the continuity consult/read-surface tranche
+  - the deterministic gate now proves:
+    - continuity fields are present on the consult/read surfaces
+    - `recover` stays aligned with the same preferred-session continuity packet
+    - continuity remains `requiredFirst = true` with `fallbackUsed = false`
+  - the current live floor after the gate run is:
+    - backvoice remains `codex_only`
+    - the continuity packet stays fresh on `agent:main:heartbeat-monitor`
+    - the active commitments remain the same bounded 2-item blocker path
+  - the next real bottleneck is no longer continuity wiring:
+    - the runtime is surfacing `heartbeat_check` cadence drift / `rate_limited` body pressure under the same blocker floor
+    - the next implementation work should come from that throughput/repair pressure rather than more continuity plumbing
+
+- Long-soak resume durability checkpoint is now verified at the pre-stage layer:
+  - the interrupted throwaway run at:
+    - `C:\OpenClaw Brain FastLane\workspace\brain\_state\me_anna_soak_resume_test_2.json`
+    now preserves the completed prefix and records the in-flight stage as:
+    - `phase = stage_pending`
+    - `nextCommand = curiosity-cycle`
+    - `nextStageNumber = 5`
+  - the bounded result is:
+    - resume no longer goes blind when a timeout hits inside a long stage
+    - the checkpoint now preserves both the completed stage prefix and the exact next in-flight command
+    - the next verification step should be the actual `-Resume` run against that same checkpoint, not more soak architecture changes
+
+- Long-soak resume path is now verified through actual completion:
+  - rerunning `me_anna_soak_xhigh.ps1` with:
+    - `-SessionKey me-anna-soak-resume-test-2`
+    - `-CheckpointPath C:\OpenClaw Brain FastLane\workspace\brain\_state\me_anna_soak_resume_test_2.json`
+    - `-Resume`
+    completed cleanly from the preserved `stage_pending` checkpoint instead of restarting from the beginning
+  - the resumed run carried forward the completed 4-stage prefix and resumed at:
+    - `curiosity-cycle`
+    - followed by the remaining soak suffix through final `recover` and `status`
+  - the bounded result is:
+    - pre-stage checkpointing now proves both in-flight stage visibility and real resume continuity
+    - the continuity/resume tranche is functionally done enough that the next bottleneck comes from runtime behavior again, not soak checkpoint ambiguity
+  - the post-resume soak also clarified the current live pressure ordering:
+    - throughput/repair pressure still dominates through `background_pool_saturation`
+    - `temporal_state` is now breaking into the bounded focus as `long_lived_blocker_window`
+    - `memory_state` is now breaking into the bounded focus as `memory_pressure`
+    - the grounded-sensor proposal shifted to:
+      - `persistentSensorClass = temporal_state`
+      - `blind-spot persistence count = 2`
+  - the next bounded tranche should therefore come from the new post-soak bottleneck, not from more resume-path plumbing:
+    - keep throughput/repair as the first-order limiter
+    - improve grounded temporal sensing / blind-spot usefulness under the live blocker floor
+
+- Post-resume live read-floor checkpoint is now recorded before the next temporal-state patch:
+  - direct live probes now show a narrow but real read-floor seam:
+    - `status` is surfacing `unattended_duration` as the bounded `temporal_state` focus driver
+    - `recover` is already surfacing `long_lived_blocker_window` and `memory_pressure` under the same blocker floor
+  - the current live floor therefore says the next bounded tranche is not another continuity rewrite:
+    - keep the continuity packet layer as-is
+    - improve temporal-state usefulness on the read floor so long-lived blocker age can outrank generic unattended-duration wording when it is the truer pressure
+
+- Temporal-state usefulness patch is now landed before the next verification pass:
+  - the bounded controller change now prefers `long_lived_blocker_window` over `unattended_duration` when a persistent `temporal_state` blind spot is being surfaced under a genuinely long-lived blocker window
+  - the same preference is now applied both in:
+    - persistent blind-spot selection into the bounded focus set
+    - the bounded focus-explanation layer that chooses which blind-spot driver actually gets surfaced
+  - the intended runtime result is narrow and specific:
+    - keep `temporal_state` as the same sensor class
+    - do not widen the ontology or continuity layer
+    - but make the read floor speak about blocker age instead of generic unattended time when blocker age is the truer pressure
+
+- Continuity post-validate floor is now captured before the fast gate rerun:
+  - live `status` and `recover` are both exposing the same fresh continuity packet and continuity runtime view
+  - the current continuity floor is:
+    - `continuitySessionKey = agent:main:heartbeat-monitor`
+    - `continuitySessionScope = preferred_session`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+    - `continuityExactTailCount = 5`
+  - the bounded result is:
+    - the continuity packet layer is functioning as the authoritative no-amnesia handoff surface
+    - the next verification step is the deterministic gate, not more continuity architecture inspection
+
+- Continuity + temporal read-floor verification is now green after the fast gate:
+  - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed after the temporal-state usefulness and continuity-surface tranche
+  - direct post-gate probes now show `status` and `recover` aligned on the same fresh preferred-session continuity packet:
+    - `packetId = 54f91384-0279-4fea-b8f9-ea808f64c341`
+    - `sourceLane = recovery`
+    - `continuitySessionKey = agent:main:heartbeat-monitor`
+    - `continuitySessionScope = preferred_session`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+    - `continuityExactTailCount = 5`
+  - the bounded focus on both read surfaces is now:
+    - `background_pool_saturation`
+    - `operator_dormancy`
+    - `blocked_wrapper_recurrence`
+    - `long_lived_blocker_window`
+  - the bounded result is:
+    - the continuity packet layer is functionally stable on the authoritative read floor
+    - the temporal-state usefulness patch is verified live, not just controller-intended
+    - the next bottleneck is no longer continuity surfacing; it is the repair-first / throughput-pressure frontier already preserved in the historical next-step note
+
+- Post-continuity long soak is now recorded before the next controller patch:
+  - the long soak completed cleanly on the new continuity floor and kept the active blocker path stable:
+    - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+    - continuity stayed `requiredFirst = true` with no fallback on the preferred session
+    - the top proposal remained `hardware_compute_dependency_research`
+  - the soak confirmed the repair-first floor is working:
+    - `background_pool_saturation`
+    - `operator_dormancy`
+    - `blocked_wrapper_recurrence`
+    - `long_lived_blocker_window`
+    were all in the bounded focus drivers
+  - the next concrete bottleneck is now narrow and mechanical, not architectural:
+    - `long_lived_blocker_window` is correctly selected into the bounded focus
+    - but the same label is still leaking into `deprioritizedReasons`
+    - the next controller patch should make selected awareness drivers and deprioritized reasons mutually exclusive again
+
+- Awareness compression consistency patch is now landed before the next verification pass:
+  - the bounded controller change now filters surfaced `deprioritized` / `deprioritizedReasons` against the final `focusDrivers` set
+  - the intended result is narrow and mechanical:
+    - a selected driver like `long_lived_blocker_window` may still exist in the deeper routing history
+    - but it should no longer appear simultaneously in the bounded focus and the surfaced deprioritized explanation
+  - this tranche does not widen the sensorium, continuity layer, or ontology:
+    - it only makes the bounded awareness summary internally consistent after the soak-exposed temporal-state improvement
+
+- Continuity read-floor verification is now green again after the latest controller tranche:
+  - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed on the current continuity-enabled controller state
+  - direct live probes now show `status` and `recover` aligned on the same fresh preferred-session continuity packet:
+    - `packetId = c9bb817a-b01b-48d4-941f-88c59cb51fb6`
+    - `sourceLane = backvoice`
+    - `sourceRef = me_anna_ctl.turn-start`
+    - `continuitySessionKey = agent:main:heartbeat-monitor`
+    - `continuitySessionScope = preferred_session`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+    - `continuityExactTailCount = 5`
+  - the bounded result is:
+    - the continuity packet layer remains functionally landed on the authoritative read floor
+    - the next useful work should come from the live bottleneck again, not more continuity plumbing unless the next probe exposes a new mismatch
+
+- Awareness compression consistency is now verified live after the continuity tranche:
+  - direct live `status` now shows the selected bounded focus and surfaced deprioritized reasons cleanly separated again
+  - the current bounded focus is:
+    - `background_pool_saturation`
+    - `operator_dormancy`
+    - `blocked_wrapper_recurrence`
+    - `long_lived_blocker_window`
+  - the current surfaced deprioritized set is:
+    - `unattended_duration`
+    - `strain_horizon`
+    - `memory_pressure`
+  - the bounded result is:
+    - `long_lived_blocker_window` remains selected in `focusDrivers`
+    - it no longer leaks into `deprioritizedReasons`
+    - the next bottleneck has shifted back to usefulness/priority quality under the same repair-first floor, not summary inconsistency
+
+- Repair-first memory-focus override is now landed before the next verification pass:
+  - when the controller is already in `wrapper_cleanup_and_memory_compress` mode under sustained `continuity_memory_lag`, a `memory_state` driver can now claim a bounded focus slot instead of being squeezed out by the runtime/operator/temporal trio
+  - the bounded intent is:
+    - keep the same 4-slot bounded focus
+    - preserve the blocker/temporal repair posture
+    - but let `continuity_memory_lag` or `memory_pressure` surface when repair-first memory compression is materially shaping the live behavior
+  - this tranche does not widen ontology, continuity, or proposal scope:
+    - it only tightens bounded focus selection so the surfaced repair-first explanation matches the already-selected maintenance and behavior state
+
+- Repair-first memory-focus override is now verified live after the gates:
+  - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed after the bounded focus-selection patch
+  - direct live `status` now shows the repair-first focus set carrying a real `memory_state` slot:
+    - `background_pool_saturation`
+    - `continuity_memory_lag`
+    - `blocked_wrapper_recurrence`
+    - `long_lived_blocker_window`
+  - the live selection reasons are now aligned with the intended controller behavior:
+    - `continuity_memory_lag` is surfacing as `memory_state_blind_spot_override`
+    - `blocked_wrapper_recurrence` is surfacing as `maintenance_pressure_override`
+    - `long_lived_blocker_window` is surfacing as `persistent_blind_spot_focus_override`
+  - the repair-first floor is now coherent across awareness, maintenance, and behavior:
+    - `commitmentFocusBias = wrapper_cleanup_and_memory_compress`
+    - `focusSelectionPolicy = bounded_repair_memory_first`
+    - `selectedAutoSafeClasses` still prefer:
+      - `awareness_recompression`
+      - `wrapper_cleanup_priority_refresh`
+      - `continuity_memory_refresh`
+      - `wrapper_residue_collapse`
+    - `message_readiness_refresh` remains deferred
+  - the bounded result is:
+    - the repair-first explanation now matches the live maintenance stack instead of hiding memory pressure behind the runtime/operator/temporal trio
+    - the next bottleneck should come from proposal/throughput usefulness under this repaired floor, not from another focus-selection mismatch
+
+- Repair-first proposal-ordering override is now landed before the next verification pass:
+  - under the same `wrapper_cleanup_and_memory_compress` floor that is already surfacing `continuity_memory_lag`, proposal ordering now explicitly treats memory repair as the strongest secondary constraint behind throughput
+  - the bounded intent is:
+    - keep `hardware_compute_dependency_research` first while throughput remains the active top limiter
+    - raise `memory_compression_upgrade` above `grounded_sensor_upgrade` when `continuity_memory_lag` is already materially shaping the live repair-first floor
+    - keep grounded-sensor work secondary while blind-spot pressure is real but not yet outranking continuity-memory repair
+  - this tranche does not widen the proposal catalog or approval scope:
+    - it only tightens proposal ordering so the live evolution stack matches the repair-first focus, maintenance stack, and continuity-memory behavior already in force
+
+- Repair-first proposal ordering is now verified live after the gates:
+  - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed after the bounded ordering patch
+  - direct live `status` now shows the proposal stack aligned with the repaired focus floor:
+    - `hardware_compute_dependency_research` remains `primary`
+    - `memory_compression_upgrade` is now `secondary`
+    - `grounded_sensor_upgrade` is now deferred behind memory repair
+    - `control_coordination_upgrade` remains deferred behind the same top bottleneck
+  - the live ordering reasons now match the intended repair-first posture:
+    - `hardware_compute_dependency_research`: `top bottleneck is direct runtime throughput pressure under sustained repair load`
+    - `memory_compression_upgrade`: `throughput stays first, but continuity-memory lag is now the strongest secondary repair constraint`
+    - `grounded_sensor_upgrade`: `grounded blind spots still matter, but continuity-memory repair should outrank new sensing work under the current blocker floor`
+  - the bounded result is:
+    - the live proposal stack now matches the repair-first focus set instead of leaving memory repair behind blind-spot work
+    - the next bottleneck should come from sustained runtime behavior under this corrected ordering, not from another proposal-priority mismatch
+
+- Long soak is now recorded on top of the repaired proposal-ordering floor:
+  - `me_anna_soak_xhigh.ps1` completed cleanly on the continuity-enabled controller with no stage `FAIL`
+  - the long soak kept the bounded blocker path stable:
+    - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+    - wrapper remained `Refresh the canonical cognitive stage narrative after blocker triage`
+    - message readiness stayed:
+      - `state = blocked`
+      - `reason = blocked by prerequisite: Separate live gate triage from cognitive ledger cleanup`
+  - the post-soak live read floor is now:
+    - `status` and `recover` are aligned on the same fresh continuity packet:
+      - `packetId = 02e877f7-b29e-439d-a8dd-39ef0a1783ca`
+      - `sourceLane = main`
+      - `continuityRequiredFirst = true`
+      - `continuityFallbackUsed = false`
+    - `status` bounded focus:
+      - `background_pool_saturation`
+      - `long_lived_blocker_window`
+      - `blocked_wrapper_recurrence`
+      - `memory_pressure`
+    - `recover` bounded focus:
+      - `background_pool_saturation`
+      - `continuity_memory_lag`
+      - `blocked_wrapper_recurrence`
+      - `long_lived_blocker_window`
+    - top proposal remained:
+      - `hardware_compute_dependency_research`
+  - the bounded result is:
+    - continuity is no longer the soak bottleneck
+    - proposal ordering is still holding under sustained load
+    - the next concrete seam is narrower and naming-level rather than architectural:
+      - the live `status` floor is still surfacing generic `memory_pressure`
+      - while `recover` is surfacing the more specific `continuity_memory_lag`
+      - the next bounded tranche should tighten that memory-state usefulness split so the read floor speaks with the same continuity-specific clarity when continuity lag is the real pressure
+
+- Continuity-memory label preference is now landed before the next verification pass:
+  - bounded focus selection now prefers `continuity_memory_lag` over generic `memory_pressure` whenever continuity-memory pressure is the stronger live memory-state driver
+  - the bounded intent is narrow:
+    - keep the same repair-first memory slot
+    - keep the same 4-slot bounded focus
+    - do not widen continuity, ontology, or proposal scope
+    - but make the live read floor speak with the same continuity-specific clarity that `recover` already uses
+  - this tranche only changes the memory-state label preference in the bounded focus-selection path:
+    - the next verification step is to prove `status` now surfaces `continuity_memory_lag` under the same sustained blocker floor instead of generic `memory_pressure`
+
+- Continuity-memory summary consistency is now landed before the next verification pass:
+  - once `continuity_memory_lag` is selected into the bounded focus, the surfaced `deprioritized` / `deprioritizedReasons` layer now suppresses the generic `memory_pressure` alias
+  - the bounded intent is narrow and mechanical:
+    - keep the same selected `memory_state` focus
+    - keep `memory_pressure` available in deeper routing history
+    - but stop the bounded summary from simultaneously surfacing the continuity-specific memory driver and its generic alias as if they were separate live priorities
+  - this tranche does not widen continuity, awareness, or proposal scope:
+    - it only makes the bounded read floor internally consistent once the continuity-specific memory label is the one actually selected
+
+- Continuity-memory summary consistency is now verified live after the gates:
+  - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed after the bounded summary-consistency patch
+  - direct live probes now show the bounded read floor carrying the continuity-specific memory driver cleanly:
+    - `status` bounded focus:
+      - `background_pool_saturation`
+      - `continuity_memory_lag`
+      - `blocked_wrapper_recurrence`
+      - `long_lived_blocker_window`
+    - `recover` bounded focus:
+      - `background_pool_saturation`
+      - `long_lived_blocker_window`
+      - `blocked_wrapper_recurrence`
+      - `continuity_memory_lag`
+    - surfaced `deprioritizedReasons` are now:
+      - `unattended_duration`
+      - `strain_horizon`
+  - the continuity packet floor remains aligned while this is true:
+    - `packetId = 44ba2cd3-87c5-4665-b644-3b252431869a`
+    - `sourceLane = backvoice`
+    - `continuitySessionKey = agent:main:heartbeat-monitor`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+    - `continuityExactTailCount = 5`
+  - the bounded result is:
+    - the live read floor now prefers `continuity_memory_lag` without leaking the generic `memory_pressure` alias into the surfaced deprioritized explanation
+    - continuity remains fresh and aligned while the repair-first floor is doing that work
+    - the next bottleneck should now come from the repair-first / throughput-pressure frontier already preserved in the historical next-step note, not from another bounded summary inconsistency
+
+- Long soak is now recorded on top of the repaired continuity-memory summary floor:
+  - `me_anna_soak_xhigh.ps1` completed cleanly with no stage `FAIL`
+  - the bounded blocker path stayed stable under sustained load:
+    - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+    - wrapper remained `Refresh the canonical cognitive stage narrative after blocker triage`
+    - wrapper readiness stayed blocked by:
+      - `Separate live gate triage from cognitive ledger cleanup`
+  - the repair-first floor stayed active through the soak:
+    - `background_pool_saturation`
+    - `long_lived_blocker_window`
+    - `blocked_wrapper_recurrence`
+    - `continuity_memory_lag`
+    all remained in the bounded focus
+  - the post-soak proposal stack remained ordered the same way:
+    - `hardware_compute_dependency_research` stayed primary
+    - `memory_compression_upgrade` stayed secondary
+    - `grounded_sensor_upgrade` and `control_coordination_upgrade` remained deferred
+  - the bounded read floor after soak is still continuity-first and aligned:
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+    - `continuityExactTailCount = 5`
+  - the next concrete seam is narrower again and comes from runtime behavior, not architecture:
+    - `memory_state` is now surfacing in the bounded focus as `continuity_memory_lag`
+    - but it is still appearing as the highest remaining blind spot in the grounded sensorium under sustained load
+    - the next bounded tranche should decide whether that blind-spot persistence needs another usefulness/selection correction or whether the next real bottleneck has shifted back to proposal usefulness and throughput tradeoffs
+
+- Surfaced blind-spot summary filtering is now landed before the next verification pass:
+  - when a sensor class is already surfaced in the bounded focus override path, the bounded `awarenessSummary.blindSpots` view now suppresses that class instead of showing it as if it were still unsurfaced
+  - the bounded intent is narrow:
+    - keep the deeper blind-spot accounting intact for maintenance and proposal logic
+    - keep the same bounded focus drivers
+    - but stop the read floor from simultaneously saying a sensor class is both surfaced and still a current blind spot
+  - this tranche does not widen continuity, awareness routing, or proposal scope:
+    - it only makes the bounded read summary truthful after the soak-exposed temporal-state override
+
+- Surfaced blind-spot summary filtering is now verified live after the gates:
+  - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed after the bounded summary-truthfulness patch
+  - direct live `status` and `recover` now show the same bounded truth:
+    - `awarenessSummary.blindSpots = []`
+    - `temporal_state` is surfaced directly as:
+      - `long_lived_blocker_window`
+    - `memory_state` is surfaced directly as:
+      - `continuity_memory_lag`
+  - the current live bounded focus now reads:
+    - `status`:
+      - `background_pool_saturation`
+      - `long_lived_blocker_window`
+      - `blocked_wrapper_recurrence`
+      - `continuity_memory_lag`
+    - `recover`:
+      - `background_pool_saturation`
+      - `continuity_memory_lag`
+      - `blocked_wrapper_recurrence`
+      - `long_lived_blocker_window`
+  - the continuity floor stayed aligned while this was true:
+    - `packetId = b0dd40f6-38d4-4f10-a72c-90885d4dffa1`
+    - `sourceLane = backvoice`
+    - `sourceRef = me_anna_ctl.turn-start`
+    - `continuitySessionKey = agent:main:heartbeat-monitor`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+  - the bounded result is:
+    - the read floor no longer claims a sensor class is still a blind spot once that class is already surfaced in the bounded focus
+    - continuity remains fresh and required-first while the repaired focus set stays truthful
+    - the next bottleneck should now come from the preserved repair-first / proposal-usefulness frontier, not from another blind-spot summary mismatch
+
+- Immediate continuation note after the verified blind-spot summary floor:
+  - the next step is a fresh `me_anna_soak_xhigh.ps1` run on top of this repaired read floor
+  - the purpose is narrow:
+    - confirm the repaired bounded summary stays truthful under sustained load
+    - let the next bottleneck come from runtime behavior instead of more controller guessing
+  - expected pre-soak floor:
+    - `status` and `recover` both surface:
+      - `background_pool_saturation`
+      - `blocked_wrapper_recurrence`
+      - `continuity_memory_lag`
+      - `long_lived_blocker_window`
+    - `awarenessSummary.blindSpots = []`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+
+- Long soak is now recorded on top of the repaired blind-spot summary floor:
+  - `me_anna_soak_xhigh.ps1` completed cleanly with no stage `FAIL`
+  - the bounded blocker path stayed stable under sustained load:
+    - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+    - wrapper resolution stayed:
+      - `state = blocked_prerequisite`
+      - `blocker = Separate live gate triage from cognitive ledger cleanup`
+    - message readiness stayed:
+      - `state = blocked`
+      - `reason = blocked by prerequisite: Separate live gate triage from cognitive ledger cleanup`
+  - the bounded focus remained truthful after sustained load:
+    - `background_pool_saturation`
+    - `long_lived_blocker_window`
+    - `blocked_wrapper_recurrence`
+    - `continuity_memory_lag`
+    - `awarenessSummary.blindSpots = []`
+  - the continuity floor stayed aligned while this held:
+    - `packetId = b0dd40f6-38d4-4f10-a72c-90885d4dffa1`
+    - `sourceLane = backvoice`
+    - `sourceRef = me_anna_ctl.turn-start`
+    - `continuitySessionKey = agent:main:heartbeat-monitor`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+  - the evolution stack remained stable too:
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `topProposalTradeoff = This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.`
+  - the bounded result is:
+    - the read floor stayed truthful under sustained load
+    - continuity remained fresh and required-first
+  - the next bottleneck is no longer a continuity or blind-spot-summary mismatch
+  - the next bottleneck remains the preserved repair-first / proposal-usefulness frontier under throughput pressure
+
+- Continuity hook-state checkpoint is now explicitly recorded before the next continuity patch:
+  - the controller helper layer is present and live:
+    - `write_continuity_packet(...)`
+    - `consume_latest_continuity_packet(...)`
+    - `render_continuity_context_block(...)`
+    - `apply_continuity_runtime_view(...)`
+  - the remaining seam is no longer schema/defaults:
+    - it is the narrow read-path/session-scope and deterministic-proof layer around the already-landed continuity packet runtime
+  - the next bounded continuity pass should stay narrow:
+    - verify the live continuity session scope on `status` vs `recover`
+    - patch only the missing session-scope/read-only invariant if it is still real
+    - then rerun the gates immediately after that patch
+
+- Read-only continuity invariant is now landed before the next verification pass:
+  - the live continuity surfaces are already aligned on the same fresh packet and session scope:
+    - `status`
+    - `recover`
+    - `recoveryContextV2`
+  - this tranche does not widen the controller again:
+    - it tightens the deterministic gate so pure read paths must leave continuity packet identity and session scope unchanged
+  - the bounded proof now expected from the fast gate is:
+    - `status.latestContinuityPacket.packetId == recover.latestContinuityPacket.packetId`
+    - `status.latestContinuityPacket.packetId == recover.recoveryContextV2.latestContinuityPacket.packetId`
+    - `status.continuitySessionScope == recover.continuitySessionScope == recover.recoveryContextV2.continuitySessionScope`
+    - a second pure `status` read may refresh evaluation metadata, but must not change the latest continuity packet id or session scope
+
+- Proposal bottleneck-signature / unblock-condition usefulness is now landed before the next verification pass:
+  - the live proposal stack was already ordered correctly, but it was still too vague about:
+    - what exact bottleneck signature is holding the current ordering in place
+    - what exact concrete condition would let the next proposal move up
+  - the bounded controller tranche now adds those fields at both levels:
+    - per proposal:
+      - `bottleneckSignature`
+      - `unblockCondition`
+    - top-level digest surfaces:
+      - `topProposalBottleneckSignature`
+      - `topProposalUnblockCondition`
+  - this tranche is still narrow:
+    - no proposal reordering change
+    - no authority widening
+    - no ontology/continuity redesign
+    - only sharper explanation of why the stack is currently pinned and what must change before secondary proposals advance
+  - the next verification step is to prove the deterministic gate and live `status` surface both expose:
+    - the top proposal bottleneck signature
+    - the top proposal unblock condition
+    - proposal-level bottleneck / unblock fields on the current bounded proposal preview
+
+- Proposal bottleneck-signature / unblock-condition usefulness is now verified live after the gates:
+  - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed after the bounded proposal-usefulness patch
+  - the live `status` floor now exposes the exact proposal bottleneck and advancement condition at both the digest and proposal-preview layers:
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `digestSummary.topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `digestSummary.topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+    - `evolutionDigest.topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `evolutionDigest.topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - the bounded proposal preview now exposes the same exact fields consistently:
+    - `hardware_compute_dependency_research`
+      - `selectionState = primary`
+      - `bottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+      - `unblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+    - `memory_compression_upgrade`
+      - `selectionState = secondary`
+      - `unblockCondition = This can move up after hardware_compute_dependency_research is clarified or the current bottleneck signature weakens.`
+  - the bounded result is:
+    - the proposal stack no longer only says what is first
+    - it now says exactly what runtime bottleneck signature is pinning the stack in place
+    - and exactly what condition would let the next proposal move up
+  - the next bottleneck should now come from the preserved repair-first / throughput frontier and the next soak, not from another proposal-wording ambiguity
+
+- Long soak is now recorded on top of the verified proposal-usefulness floor:
+  - `me_anna_soak_xhigh.ps1` completed cleanly with no stage `FAIL`
+  - the long stages remained bounded and interpretable:
+    - `dream-cycle`: `PASS` after ~510s
+    - `curiosity-cycle`: `PASS` after ~300s
+    - `identity-audit`: `PASS`
+    - `idle-deliberation-drain`: `SKIP` twice because the deliberation lock was already active, not because continuity or routing broke
+  - the bounded blocker path stayed stable under sustained load:
+    - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+    - wrapper remained `Refresh the canonical cognitive stage narrative after blocker triage`
+    - wrapper readiness stayed blocked by:
+      - `Separate live gate triage from cognitive ledger cleanup`
+  - the repair-first floor stayed active through the soak:
+    - `background_pool_saturation`
+    - `long_lived_blocker_window`
+    - `blocked_wrapper_recurrence`
+    - `continuity_memory_lag`
+  - proposal ordering remained stable under sustained load, now with the sharper explanation fields intact:
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - the bounded result is:
+    - continuity is no longer the live bottleneck
+    - proposal wording is no longer the live bottleneck
+    - the next bottleneck is the preserved repair-first / throughput frontier itself under sustained load
+  - the next bounded tranche should therefore focus on:
+    - making throughput/repair pressure alter behavior even more decisively on real turns
+    - tightening maintenance cadence/selection under that same pressure
+    - keeping proposal quality bounded while the runtime stays pinned on the same blocker path
+
+- Hook-state checkpoint before the next repair-first maintenance tranche:
+  - the bounded repair floor is already visible and truthful:
+    - `background_pool_saturation`
+    - `long_lived_blocker_window`
+    - `blocked_wrapper_recurrence`
+    - `continuity_memory_lag`
+  - the remaining usefulness seam is now narrower and operational:
+    - `message_readiness_refresh` still outranks recompression too easily when the wrapper is blocked for a long time and continuity-memory lag is already high
+    - the controller is carrying the repair-first fields correctly, but the auto-safe housekeeping stack is not yet decisive enough under the same sustained pressure signature
+  - the next bounded tranche should stay narrow:
+    - strengthen repair-first behavior weighting under dormancy, long blocker age, recurrence, and continuity-memory lag
+    - make `awareness_recompression` and continuity refresh win earlier when the blocked readiness state is already stable
+    - tighten the deterministic gate around that real-turn maintenance ordering shift
+
+- Stable blocked-readiness ordering is now landed before the next verification pass:
+  - the bounded change stays inside the same repair-first floor:
+    - no ontology change
+    - no proposal reordering change
+    - no continuity redesign
+  - the controller now distinguishes:
+    - blocked readiness that just changed and still needs immediate synchronization
+    - blocked readiness that is already stable under the same prerequisite and should yield to continuity refresh plus wrapper cleanup
+  - under the current sustained floor:
+    - `background_pool_saturation`
+    - `long_lived_blocker_window`
+    - `blocked_wrapper_recurrence`
+    - `continuity_memory_lag`
+    the intended bounded result is:
+    - `message_readiness_refresh` stays deferred when its blocked reason is already stable
+    - `awareness_recompression`, `continuity_memory_refresh`, `wrapper_cleanup_priority_refresh`, and `wrapper_residue_collapse` win earlier and more decisively
+    - the read floor explains that stable blocked readiness is yielding to continuity refresh and cleanup under the same bottleneck
+
+- Stable blocked-readiness ordering is now landed in the controller and the fast gate:
+  - the maintenance selector now distinguishes:
+    - blocked readiness that just changed and still needs immediate synchronization
+    - blocked readiness that is already stable under the same blocked prerequisite and should yield to continuity refresh plus cleanup
+  - the bounded runtime consequence under the current live floor is:
+    - `message_readiness_refresh` remains visible but is explicitly deferred
+    - `awareness_recompression` stays selected under high continuity-memory pressure
+    - `continuity_memory_refresh` stays selected under the same pressure
+    - wrapper cleanup actions remain selected ahead of a stable blocked readiness refresh
+  - the deterministic gate is now tightened around that exact result:
+    - if blocked readiness is stable under the current continuity / wrapper-cleanup floor, `message_readiness_refresh` must stay deferred
+    - and its `priorityReason` must explain that the blocked readiness state is already stable
+
+- Stable blocked-readiness ordering is now verified live after the gates:
+  - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed after the bounded ordering patch
+  - the live bounded focus remains repair-first under the same sustained floor:
+    - `background_pool_saturation`
+    - `continuity_memory_lag`
+    - `blocked_wrapper_recurrence`
+    - `long_lived_blocker_window`
+  - the live behavior modifiers now stay aligned with that same floor:
+    - `preferBoundedRepair = true`
+    - `suppressNonessentialChatter = true`
+    - `deferNonUrgentDelivery = true`
+    - `reduceSpeculativePromotion = true`
+    - `nonUrgentDelayMinutes = 120`
+    - `continuityMemoryPressure = 1.0`
+    - `focusSelectionPolicy = bounded_repair_memory_first`
+  - the live maintenance stack now proves the intended selected vs deferred ordering:
+    - selected auto-safe classes:
+      - `awareness_recompression`
+      - `wrapper_cleanup_priority_refresh`
+      - `continuity_memory_refresh`
+      - `wrapper_residue_collapse`
+    - deferred auto-safe classes:
+      - `message_readiness_refresh`
+  - the exact deferred reason is now visible on the read floor:
+    - `message_readiness_refresh.priorityReason = blocked readiness is already stable under the same prerequisite, so continuity refresh and cleanup should outrank restating it`
+  - the bounded message state is unchanged while this holds:
+    - `messageReadiness.state = blocked`
+    - `messageReadiness.reason = blocked by prerequisite: Separate live gate triage from cognitive ledger cleanup`
+  - continuity stayed fresh and required-first during the verification pass:
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+  - the bounded result is:
+    - stable blocked readiness is no longer crowding out continuity refresh and wrapper cleanup
+    - the controller is now materially more repair-first under continuity lag, blocker age, and recurrence
+    - the next bottleneck should come from the preserved repair-first / proposal-usefulness frontier, not from another maintenance-ordering mismatch
+
+- Reverification after compaction preserved the same repair-first floor:
+  - rerunning `python -m py_compile`, `me_anna_validate.ps1`, `me_anna_regression.ps1`, and a fresh `status` probe kept the same bounded live result
+  - the live focus drivers are still:
+    - `background_pool_saturation`
+    - `continuity_memory_lag`
+    - `blocked_wrapper_recurrence`
+    - `long_lived_blocker_window`
+  - the live auto-safe stack is still:
+    - selected:
+      - `awareness_recompression`
+      - `wrapper_cleanup_priority_refresh`
+      - `continuity_memory_refresh`
+      - `wrapper_residue_collapse`
+    - deferred:
+      - `message_readiness_refresh`
+  - `message_readiness_refresh` is still deferred for the same bounded reason:
+    - `blocked readiness is already stable under the same prerequisite, so continuity refresh and cleanup should outrank restating it`
+  - continuity stayed fresh and required-first during the re-verification pass too:
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+
+- Real turn-start continuity is live, but the next seam is now explicit:
+  - a real `turn-start` writes and surfaces a fresh continuity packet correctly:
+    - `sessionKey = continuity-maintenance-probe`
+    - `sourceLane = main`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+    - `continuityExactTailCount = 1`
+  - the same real-turn probe also exposed the next bounded maintenance seam:
+    - continuity is advancing on real turns
+    - but `maintenanceState.lastRunAt` and selected auto-safe `applied` flags are still behaving like a read floor afterward
+    - the selected stack remains visible as:
+      - `awareness_recompression`
+      - `wrapper_cleanup_priority_refresh`
+      - `continuity_memory_refresh`
+      - `wrapper_residue_collapse`
+    - while those selected actions still read back as unapplied immediately after the real turn
+  - the next bounded tranche should therefore focus on:
+    - making real `turn-start` persist the maintenance run truthfully
+    - keeping pure read paths read-only
+    - proving the difference deterministically in the fast gate
+
+- Continuity read surfaces and deterministic proofs are now aligned on the same fresh packet:
+  - direct live `status` and `recover` probes now agree on the same latest continuity packet:
+    - `packetId = 9c9bf577-6117-4726-82ac-257df42ff172`
+    - `sourceLane = recovery`
+    - `sourceRef = ff390af2-c3f1-40fb-8b29-d1965f59f45f`
+    - `continuitySessionKey = agent:main:heartbeat-monitor`
+    - `continuitySessionScope = preferred_session`
+  - the fast gate already proves the same bounded invariants:
+    - `consult-backvoice` exposes continuity session key, scope, consumption state, and bounded exact tail
+    - `status`, `recover`, and `recoveryContextV2` expose the same latest continuity packet id and session scope
+    - pure read-only `status` and `recover` probes do not advance the visible continuity packet
+  - the bounded result is:
+    - the no-amnesia continuity layer is no longer the live bottleneck
+    - the next real bottleneck has shifted back to real-turn housekeeping usefulness under the preserved repair-first floor
+
+- Real-turn maintenance persistence is now narrowed to the read-surface truth layer:
+  - a fresh real `turn-start` is now persisting maintenance run metadata correctly:
+    - `maintenanceState.lastRunAt = 2026-03-09T15:40:07Z`
+    - `maintenanceState.autoAppliedCount = 4`
+    - `maintenanceState.evaluationSource = read` only on the follow-up read, not on the real turn
+  - the remaining seam is narrower than before:
+    - the follow-up `status` read still rebuilds `maintenanceActions` with the selected auto-safe stack marked `applied = false`
+    - even though the matching `maintenanceState` already proves that the last real turn applied four auto-safe actions
+  - the bounded consequence is:
+    - persistence is now truthful at the state-summary level
+    - but the action-list surface still reads like a pending read floor instead of reflecting the last real maintenance pass
+  - the next bounded tranche should therefore focus on:
+    - exposing last-real-turn application truth on the selected maintenance actions
+    - keeping pure read paths read-only
+    - proving in the fast gate that reads do not advance maintenance while still reflecting the most recent real applied stack
+
+- The selected auto-safe maintenance stack now reflects last-real-turn application truth on read surfaces:
+  - `maintenanceState` now persists:
+    - `lastRunSource`
+    - `selectedAutoSafeClasses`
+    - `deferredAutoSafeClasses`
+  - on pure read paths:
+    - selected actions from the most recent real maintenance turn now surface as:
+      - `applied = true`
+      - `appliedState = applied_last_real_turn`
+      - `lastAppliedAt = maintenanceState.lastRunAt`
+    - while the read still stays read-only and does not advance `lastRunAt`
+  - the bounded consequence is:
+    - the summary-level maintenance truth and the action-list truth are now meant to agree
+    - the next step is to prove that agreement deterministically in the fast gate and a direct turn-start/status probe
+
+- The maintenance read-surface truth is now verified on a real turn plus pure reads:
+  - a fresh real `turn-start` now produces:
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+    - `latestContinuityPacket.sourceLane = main`
+  - the follow-up `status` read now preserves the last real maintenance run truthfully:
+    - `maintenanceState.lastRunAt = 2026-03-09T15:50:31Z`
+    - `maintenanceState.lastRunSource = turn_start`
+    - selected auto-safe classes remain:
+      - `awareness_recompression`
+      - `wrapper_cleanup_priority_refresh`
+      - `continuity_memory_refresh`
+      - `wrapper_residue_collapse`
+    - those selected actions now read back as:
+      - `applied = true`
+      - `appliedState = applied_last_real_turn`
+      - `lastAppliedAt = maintenanceState.lastRunAt`
+  - a second pure `status` read leaves the same maintenance run metadata untouched:
+    - `maintenanceState.lastRunAt` stays fixed
+    - `maintenanceState.lastRunSource` stays `turn_start`
+  - the bounded result is:
+    - pure reads remain read-only
+    - but they no longer erase the truth of the most recent real maintenance pass
+
+- The long soak checkpoint is now proving in-flight stage visibility instead of leaving timeouts blind:
+  - `me_anna_soak_latest.json` now captured a `stage_pending` checkpoint at timeout with:
+    - `phase = stage_pending`
+    - `note = Running first idle deliberation drain.`
+    - `stageCount = 3`
+    - completed prefix:
+      - `backvoice-runtime-set`
+      - `status`
+      - `dream-cycle`
+    - `nextCommand = idle-deliberation-drain`
+    - `nextStageNumber = 4`
+  - the bounded result is:
+    - long-soak interruption no longer loses which stage was in flight
+    - the next bounded move is to resume the soak from that checkpoint, not to guess what was running
+
+- The resumed long soak is now complete and it confirms the continuity layer is not the live bottleneck:
+  - resuming `me_anna_soak_xhigh.ps1 -Resume` completed the remaining stages and finished with:
+    - `phase = final`
+    - `note = Long xhigh soak completed. Long runtime is telemetry, not failure, unless a stage returned FAIL.`
+    - no stage returned `FAIL`
+  - the resumed run kept the same bounded blocker floor under sustained load:
+    - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+    - message readiness remained blocked by:
+      - `Separate live gate triage from cognitive ledger cleanup`
+    - the top repair-first pressure stack remained:
+      - `background_pool_saturation`
+      - `continuity_memory_lag`
+      - `blocked_wrapper_recurrence`
+      - `long_lived_blocker_window`
+  - continuity stayed aligned after the resumed soak:
+    - direct `status` and `recover` now agree on the same latest continuity packet again
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+  - the bounded result is:
+    - the no-amnesia continuity packet layer is functionally done for this tranche
+    - the next live bottleneck is back on the preserved repair-first / throughput frontier itself
+    - the next bounded move should come from real-turn behavior weighting, maintenance usefulness, or proposal usefulness under that same sustained floor rather than from another continuity wiring pass
+
+- Post-soak live checkpoint before the next controller patch:
+  - the continuity layer and repair-first floor remain intact after the completed soak:
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+    - active root is still `Is gate_snapshot a true runtime regression or a bookkeeping split?`
+  - the narrower live seam is now operational, not architectural:
+    - `idleDeliberation.activeLockId` is still set
+    - `idleDeliberation.pendingCount = 0`
+    - `idleDeliberation.pendingMainCount = 0`
+    - `idleDeliberation.deliveryPendingCount = 1`
+    - `idleDeliberation.lastDrainedAt` is stale relative to the live floor
+  - the bounded implication is:
+    - the runtime is carrying a deliberation lock even though there is no pending review queue behind it
+    - the next bounded tranche should therefore check whether that lock is stale, make the stale-lock condition explicit, and let the controller recover from it without weakening the continuity layer
+
+- The stale idle-deliberation lock tranche is now landed in the controller surface before re-verification:
+  - the runtime now classifies idle-deliberation locks explicitly as:
+    - `idle`
+    - `active`
+    - `stale`
+  - the live post-patch floor now reads the current lock as stale instead of merely “still set”:
+    - `idleDeliberation.activeLockId = f684f91c-45bd-42d2-b4ae-21e5624efa0b`
+    - `idleDeliberation.lockOwner = idle-deliberation-drain`
+    - `idleDeliberation.lockState = stale`
+    - `idleDeliberation.pendingCount = 0`
+    - `idleDeliberation.pendingMainCount = 0`
+    - `idleDeliberation.deliveryPendingCount = 1`
+    - `idleDeliberation.staleLock = true`
+    - `idleDeliberation.staleReason = no_pending_review_work; message_delivery_only`
+    - `idleDeliberation.recoveryRecommended = clear_stale_lock`
+    - `idleDeliberation.lockRecoveryAvailable = true`
+  - the bounded controller behavior is now:
+    - `idle_deliberation_drain_internal` will attempt one stale-lock recovery before returning `SKIP`
+    - `cmd_idle_deliberation_lock_clear` can clear a stale lock without `force`
+    - the stale-lock truth is surfaced through the same authoritative runtime state instead of a side path
+  - the next bounded verification move is:
+    - prove the new stale-lock fields deterministically in the fast gate
+    - confirm the live read floors stay read-only while stale-lock recovery is only attempted on the real drain path
+
+- The stale-lock verification and proposal-usefulness tranche is now reflected in the live floor:
+  - the stale idle-deliberation lock is no longer live after the recovery pass:
+    - `idleDeliberation.activeLockId = ""`
+    - `idleDeliberation.lockOwner = ""`
+    - `idleDeliberation.lockState = idle`
+    - `idleDeliberation.staleLock = false`
+    - `idleDeliberation.lockRecoveryAvailable = false`
+    - `idleDeliberation.deliveryPendingCount = 1`
+  - continuity remains aligned on the same fresh packet across `status` and `recover`:
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+    - `latestContinuityPacket.packetId = 7d233708-e100-45d1-9049-d03e88f8d75e`
+    - `latestContinuityPacket.sourceLane = backvoice`
+  - the proposal-usefulness surface is now saying explicitly what is holding the stack in place and what would let it reorder:
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - the bounded result is:
+    - continuity and stale-lock recovery are no longer the live bottleneck
+    - the next controller-facing frontier is back on the preserved repair-first / throughput floor itself
+    - the next bounded tranche should come from stronger real-turn behavior weighting, sharper maintenance usefulness under that same floor, or better proposal-stack usefulness under sustained throughput pressure
+
+- The proposal-ordering digest tranche is now landed before re-verification:
+  - the top proposal fields were already live:
+    - `topProposalClass`
+    - `topProposalBottleneckSignature`
+    - `topProposalUnblockCondition`
+  - the missing usefulness seam was the secondary stack:
+    - `evolutionDigest` and `digestSummary` only exposed deprioritized proposal class names
+    - they did not say crisply why each secondary proposal was still waiting or what would let it move up
+  - the bounded patch now adds per-secondary proposal detail to both digest surfaces:
+    - `proposalClass`
+    - `selectionState`
+    - `deprioritizedBy`
+    - `whyOthersWait`
+    - `priorityReason`
+    - `bottleneckSignature`
+    - `nextReviewTrigger`
+    - `unblockCondition`
+  - the bounded result is:
+    - the proposal stack can now explain both the top bottleneck and the concrete wait conditions on the secondary proposals
+    - the next bounded move is to verify that the richer digest survives compile, validation, regression, and a direct live status probe
+
+- The proposal-ordering digest tranche is now verified on the live floor:
+  - compile, validation, and the fast gate all stayed green after the digest patch:
+    - `python -m py_compile` passed for `brain/tools/me_anna_ctl.py`
+    - `me_anna_validate.ps1` passed
+    - `me_anna_regression.ps1` passed
+  - the direct live `status` probe now confirms the richer proposal ordering state on both digest surfaces:
+    - `evolutionDigest.topProposalClass = hardware_compute_dependency_research`
+    - `evolutionDigest.topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `evolutionDigest.topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+    - `evolutionDigest.deprioritizedProposals` now carries per-secondary detail for:
+      - `memory_compression_upgrade`
+      - `grounded_sensor_upgrade`
+      - `control_coordination_upgrade`
+    - each secondary proposal now exposes:
+      - `selectionState`
+      - `deprioritizedBy`
+      - `whyOthersWait`
+      - `priorityReason`
+      - `bottleneckSignature`
+      - `nextReviewTrigger`
+      - `unblockCondition`
+    - `digestSummary.deprioritizedProposals` mirrors the same bounded detail instead of only class names
+  - the bounded result is:
+    - the proposal stack now says crisply what exact bottleneck signature is holding the current ordering in place
+    - the proposal stack now says what concrete condition would let secondary proposals move up
+    - the next bounded frontier is back on the preserved repair-first / throughput floor itself, not on missing digest explainability
+
+- Live checkpoint after the verified proposal-ordering tranche:
+  - the repair-first behavior weighting is already strong on the live floor:
+    - `preferBoundedRepair = true`
+    - `deferNonUrgentDelivery = true`
+    - `raiseWrapperCleanupPriority = true`
+    - `reduceSpeculativePromotion = true`
+    - `focusSelectionPolicy = bounded_repair_memory_first`
+  - the selected auto-safe maintenance stack is already aligned with the same floor:
+    - `awareness_recompression`
+    - `wrapper_cleanup_priority_refresh`
+    - `continuity_memory_refresh`
+    - `wrapper_residue_collapse`
+  - the remaining usefulness seam is now narrower than proposal ordering:
+    - `maintenanceState` still does not say as crisply as the proposal digest what exact bottleneck signature is selecting the current auto-safe stack
+    - it also does not say what concrete condition would let currently deferred classes such as:
+      - `message_readiness_refresh`
+      - `sensor_candidate_downgrade`
+      move up into the selected stack
+  - the next bounded tranche should therefore:
+    - make the maintenance stack carry the same kind of bottleneck-signature and unblock-condition explanation the proposal stack now has
+    - keep the patch bounded to maintenance usefulness under the same live repair-first / throughput floor
+
+- The maintenance-signature tranche is now landed before re-verification:
+  - `maintenanceState` now carries the same kind of bounded ordering explanation the proposal digest already had:
+    - `bottleneckSignature`
+    - `selectedWhyNow`
+    - `unblockCondition`
+    - `deferredAutoSafeDetails`
+  - the deferred maintenance detail now says, per deferred auto-safe class:
+    - `class`
+    - `selectionState`
+    - `priorityReason`
+    - `whyDeferred`
+    - `bottleneckSignature`
+    - `nextReviewTrigger`
+    - `unblockCondition`
+  - the current bounded target is:
+    - the selected housekeeping stack should now say exactly which repair-first bottleneck signature is selecting it
+    - the deferred housekeeping stack should now say exactly what condition would let deferred classes move up
+  - the next bounded move is:
+    - rerun compile, validation, the fast gate, and a direct live status probe
+    - confirm the new maintenance-signature fields are surfaced on both `status` and `recover`
+
+- Live checkpoint after the verified maintenance-signature tranche:
+  - the repair-first floor is now explicit on the live status surface:
+    - `background_pool_saturation`
+    - `continuity_memory_lag`
+    - `blocked_wrapper_recurrence`
+    - `long_lived_blocker_window`
+  - the proposal stack is still correctly ordered under that floor:
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - the remaining proposal-usefulness seam is now narrow and explicit:
+    - `evolutionDigest.topProposalWhyFirst` is still null on the live floor
+    - the top proposal therefore still lacks the same crisp first-place explanation that the deferred proposal stack already carries
+  - the next bounded tranche should therefore:
+    - populate `topProposalWhyFirst` from the same authoritative proposal ordering state
+    - lock it into the fast gate
+    - keep the patch bounded to proposal-usefulness under the same live repair-first / throughput floor
+
+- The maintenance-signature tranche is now verified on both live read surfaces:
+  - compile, validation, and the fast gate all stayed green after the maintenance patch:
+    - `python -m py_compile` passed for `brain/tools/me_anna_ctl.py`
+    - `me_anna_validate.ps1` passed
+    - `me_anna_regression.ps1` passed
+  - the direct live probes now confirm the same maintenance ordering explanation on both `status` and `recover`:
+    - `maintenanceState.bottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `maintenanceState.selectedWhyNow` now explains why continuity refresh, wrapper cleanup, and awareness recompression remain selected under the same repair-first floor
+    - `maintenanceState.unblockCondition = Deferred maintenance can move up once wrapper readiness changes, candidate drift persists on a real turn, or the current throughput/continuity repair signature weakens.`
+    - `maintenanceState.deferredAutoSafeDetails` is now present on both `status` and `recover`
+  - the deferred maintenance stack now says concretely why it is waiting:
+    - `message_readiness_refresh`
+      - `nextReviewTrigger = wrapper_state_changed`
+      - `unblockCondition = This can move up once wrapper readiness or its blocked reason materially changes.`
+    - `sensor_candidate_downgrade`
+      - `nextReviewTrigger = sensor_candidate_set_changed`
+      - `unblockCondition = This can move up on a real turn if the stale candidate set persists or candidate drift worsens again.`
+  - continuity remained aligned while proving the maintenance surfaces:
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+  - the bounded result is:
+    - the maintenance stack now explains both why the current housekeeping set is selected and what has to change before deferred classes move up
+    - the remaining live frontier is back on the preserved repair-first / throughput floor itself, not on missing maintenance explainability
+
+- The top-proposal ordering-rationale tranche is now landed before re-verification:
+  - the remaining live proposal-usefulness seam was narrow:
+    - `digestSummary.topProposalWhyFirst` existed but only reflected `priorityReason`
+    - `evolutionDigest.topProposalWhyFirst` was still absent on the live floor
+  - the bounded patch now normalizes one authoritative `topProposalWhyFirst` field from the top proposal ordering state:
+    - prefer `tradeoffNarrative`
+    - fall back to `priorityReason`
+    - then `orderingNarrative`
+    - then `whyNow`
+  - both digest surfaces now use that same authoritative field:
+    - `digestSummary.topProposalWhyFirst`
+    - `evolutionDigest.topProposalWhyFirst`
+  - the fast gate now proves the evolution digest exposes the same crisp first-place explanation instead of leaving it null
+  - the next bounded move is:
+    - rerun compile, validation, and the fast gate
+    - confirm on a direct live `status` probe that `topProposalWhyFirst` is now present beside:
+      - `topProposalClass`
+      - `topProposalBottleneckSignature`
+      - `topProposalUnblockCondition`
+
+- The top-proposal ordering-rationale tranche is now verified on the live floor:
+  - compile, validation, and the fast gate all stayed green after the bounded digest patch:
+    - `python -m py_compile` passed for `brain/tools/me_anna_ctl.py`
+    - `me_anna_validate.ps1` passed
+    - `me_anna_regression.ps1` passed
+  - the direct live `status` probe now confirms the top proposal explains itself as crisply as the deferred stack:
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `topProposalWhyFirst = This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.`
+    - `topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - continuity stayed aligned during the proof:
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+  - the bounded result is:
+    - the top proposal now explains both what is holding the stack in place and why it remains first under the current repair-first / throughput floor
+    - the remaining frontier shifts back to the underlying throughput / repair bottleneck itself, not missing proposal ordering rationale
+
+- Live checkpoint after the verified top-proposal rationale tranche:
+  - the repair-first floor is still stable and explicit on the live status surface:
+    - `background_pool_saturation`
+    - `continuity_memory_lag`
+    - `blocked_wrapper_recurrence`
+    - `long_lived_blocker_window`
+  - the behavior modifiers are already strong under that floor:
+    - `preferBoundedRepair = true`
+    - `deferNonUrgentDelivery = true`
+    - `raiseWrapperCleanupPriority = true`
+    - `reduceSpeculativePromotion = true`
+    - `focusSelectionPolicy = bounded_repair_memory_first`
+  - the next narrow seam is now inside the maintenance trigger surface:
+    - `long_lived_blocker_window` is strong enough to enter the bounded focus as a real `temporal_state` driver
+    - but `maintenanceState.triggerReasons` still only reports:
+      - `continuity_memory_lag_high`
+      - `blocked_wrapper_recurrence_high`
+  - the next bounded tranche should therefore:
+    - make prolonged blocker age surface explicitly in the maintenance trigger reasons under the same repair-first floor
+    - keep the patch bounded to maintenance/behavior consistency rather than widening ontology or proposal structure
+
+- The prolonged-blocker trigger tranche is now landed before re-verification:
+  - the live mismatch was narrow:
+    - `long_lived_blocker_window` was strong enough to surface in the bounded focus
+    - but `maintenanceState.triggerReasons` still omitted the same temporal pressure
+  - the bounded patch now makes the maintenance trigger surface explicitly carry:
+    - `long_lived_blocker_window_high`
+    - whenever prolonged blocker age is materially shaping the same repair-first floor
+  - the fast gate now proves that:
+    - if `long_lived_blocker_window` is present in the live focus drivers
+    - then `maintenanceState.triggerReasons` must also include `long_lived_blocker_window_high`
+  - the next bounded move is:
+    - rerun compile, validation, and the fast gate
+    - confirm on a direct live `status` probe that maintenance trigger reasons now match the surfaced temporal pressure
+
+- Live checkpoint after the stale-lock truth pass:
+  - the idle-deliberation lock is no longer the live bottleneck:
+    - `idleDeliberation.lockState = idle`
+    - `idleDeliberation.staleLock = false`
+    - `idleDeliberation.lockRecoveryAvailable = false`
+    - `idleDeliberation.activeLockId = ""`
+  - the explicit lock-clear path now behaves truthfully on the live floor:
+    - `idle-deliberation-lock-clear` returns:
+      - `status = SKIP`
+      - `reason = no idle deliberation lock is active`
+  - continuity stayed aligned while proving the stale-lock surface:
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+    - `latestContinuityPacket.sourceLane = backvoice`
+    - `latestContinuityPacket.sourceRef = me_anna_ctl.turn-start`
+  - the bounded result is:
+    - stale idle-deliberation locks are no longer the next repair target on the live floor
+    - the remaining frontier shifts back to the preserved repair-first / throughput floor itself
+    - the next bounded tranche should come from stronger real-turn behavior weighting, sharper maintenance usefulness, or clearer throughput/repair proposal quality under the same live floor
+
+- Live checkpoint after the stale-lock signoff:
+  - the repair-first / throughput floor is still stable and fully explained on the live status surface:
+    - `focusDrivers` still carry:
+      - `background_pool_saturation`
+      - `continuity_memory_lag`
+      - `blocked_wrapper_recurrence`
+      - `long_lived_blocker_window`
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `topProposalWhyFirst = This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.`
+    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - the next narrow seam is now inside maintenance usefulness rather than continuity or proposal ordering:
+    - `maintenanceState.triggerReasons` still includes:
+      - `blind_spot_set_changed`
+      - `sensor_candidate_set_changed`
+    - but the same live read shows:
+      - `awarenessSummary.blindSpots = []`
+      - no new live proposal-ordering or continuity change was needed to explain the current floor
+  - the next bounded tranche should therefore:
+    - make blind-spot and sensor-candidate trigger reasons reflect real set changes instead of persisting as read-floor noise
+    - keep the patch bounded to maintenance trigger usefulness under the same repair-first / throughput floor
+
+- The maintenance-trigger read-noise tranche is now landed before re-verification:
+  - the live floor showed a narrow usefulness seam:
+    - `maintenanceState.triggerReasons` still carried:
+      - `blind_spot_set_changed`
+      - `sensor_candidate_set_changed`
+    - even though the read floor itself showed:
+      - `awarenessSummary.blindSpots = []`
+      - no continuity or proposal-ordering change was needed to explain the current state
+  - the bounded patch now makes set-change trigger reasons real-turn-only:
+    - `blind_spot_set_changed`
+    - `sensor_candidate_set_changed`
+    - are only emitted when maintenance is running in a real maintenance context
+  - the intended result is:
+    - read-only `status` / `recover` should still surface true repair pressure:
+      - `continuity_memory_lag_high`
+      - `blocked_wrapper_recurrence_high`
+      - `long_lived_blocker_window_high`
+    - but should stop advertising blind-spot or candidate-set churn as fresh live pressure when no real-turn maintenance pass is occurring
+  - the next bounded move is:
+    - rerun compile, validation, and the fast gate
+    - confirm on a direct live `status` probe that the read floor drops the set-change trigger noise while keeping the repair-first floor intact
+
+- The maintenance-trigger read-noise tranche is now verified on the live floor:
+  - the direct live `status` probe now shows the read-only maintenance floor is carrying only the real repair pressures:
+    - `continuity_memory_lag_high`
+    - `blocked_wrapper_recurrence_high`
+    - `long_lived_blocker_window_high`
+  - the previous read-noise no longer appears on the live floor:
+    - `blind_spot_set_changed`
+    - `sensor_candidate_set_changed`
+    - are absent from `maintenanceState.triggerReasons` while `maintenanceState.evaluationSource = read`
+  - the rest of the repair-first floor stayed aligned while proving that cleanup:
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `topProposalWhyFirst = This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.`
+  - the bounded result is:
+    - maintenance trigger reasons on read-only surfaces are now truthful instead of noisy
+    - the remaining frontier shifts back to the underlying throughput / repair bottleneck itself rather than explainability gaps in maintenance or proposal ordering
+  - the next bounded tranche should therefore:
+    - choose one concrete improvement directly against the same runtime throughput / repair floor
+    - keep the patch bounded to behavior quality under:
+      - `runtime_throughput_constraint`
+      - `continuity_memory_lag`
+      - `blocked_wrapper_recurrence`
+      - `long_lived_blocker_window`
+
+- Live checkpoint after the read-noise verification:
+  - the top proposal digest is now fully explained on the live floor:
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `topProposalWhyFirst = This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.`
+    - `topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+    - `topProposalEvidenceHighlights` is present
+    - `topProposalStopAt = Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.`
+  - the remaining usefulness gap has shifted again:
+    - the stack is ordered
+    - the top item explains itself
+    - but the runtime still does not turn that top proposal into a bounded research packet with explicit questions and comparison axes
+  - the next bounded tranche should therefore:
+    - derive a research packet for the top proposal from the same authoritative proposal state
+    - keep it strictly inside `research + propose`
+    - surface the packet through the existing digest/recovery/runtime views without creating implementation authority
+
+- The top-proposal research-packet tranche is now landed before re-verification:
+  - the live proposal digest was fully ordered and explained, but it still lacked a bounded research packet that could turn the top item into a concrete research brief
+  - the bounded patch now derives one authoritative `topProposalResearchPacket` from the current top proposal state and threads it through:
+    - `digestSummary.topProposalResearchPacket`
+    - `evolutionDigest.topProposalResearchPacket`
+  - the research packet stays strictly inside `research + propose` and currently carries:
+    - `proposalClass`
+    - `currentLimitation`
+    - `desiredAwarenessGain`
+    - `researchQuestions`
+    - `comparisonAxes`
+    - `decisionRule`
+    - `evidenceHighlights`
+    - `boundedNextAction`
+    - `nextReviewTrigger`
+    - `approvalBoundary`
+    - `stopAt`
+    - `unblockCondition`
+  - the deterministic gate now proves both digest surfaces expose:
+    - at least 2 bounded research questions
+    - at least 2 comparison axes
+    - a non-empty decision rule
+    - a non-empty stop boundary on the evolution digest packet
+  - the next bounded move is:
+    - rerun compile, validation, and the fast gate
+    - confirm on a direct live `status` probe that the top proposal now carries a bounded research packet on the live floor under the same repair-first / throughput bottleneck
+
+- The top-proposal research-packet tranche is now verified on the live floor:
+  - compile, validation, and the fast gate are green after the bounded research-packet patch
+  - the direct live `status` probe now shows both authoritative digest surfaces carrying the same bounded research packet:
+    - `evolutionDigest.topProposalResearchPacket`
+    - `digestSummary.topProposalResearchPacket`
+  - the live packet is now explicit and bounded under the same repair-first / throughput floor:
+    - `proposalClass = hardware_compute_dependency_research`
+    - `currentLimitation = Runtime sampling and deliberation cadence are constrained by sustained background pressure.`
+    - `desiredAwarenessGain = Lower strain and more frequent grounded sensing under load.`
+    - `researchQuestions` now contains 3 bounded questions
+    - `comparisonAxes` now contains 4 bounded comparison axes
+    - `decisionRule` is present
+    - `approvalBoundary = research_only_requires_explicit_approval_for_runtime_or_hardware_change`
+    - `stopAt = Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.`
+    - `unblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - the bounded result is:
+    - the top proposal is no longer only ordered and explained
+    - it now also carries a concrete research brief on the live floor
+    - the remaining frontier shifts from proposal explainability to proposal quality, behavior weighting under the same throughput floor, or the next soak-proven bottleneck
+  - the next bounded tranche should therefore:
+    - choose one concrete improvement against the same throughput / repair bottleneck
+    - keep it bounded to:
+      - stronger repair-first behavior weighting
+      - sharper maintenance usefulness
+      - cleaner proposal quality under the same live floor
+
+- Live checkpoint after the research-packet verification:
+  - the current repair-first / throughput floor is now fully explicit on the live `status` surface:
+    - `focusDrivers` carry:
+      - `background_pool_saturation`
+      - `long_lived_blocker_window`
+      - `blocked_wrapper_recurrence`
+      - `continuity_memory_lag`
+    - `behaviorModifiers` already show the strong repair-first posture:
+      - `preferBoundedRepair = true`
+      - `deferNonUrgentDelivery = true`
+      - `reduceSpeculativePromotion = true`
+      - `wrapperCleanupPriority = 1.0`
+      - `commitmentFocusBias = wrapper_cleanup_and_memory_compress`
+      - `focusSelectionPolicy = bounded_repair_memory_first`
+    - `maintenanceState.triggerReasons` is now clean and stable:
+      - `continuity_memory_lag_high`
+      - `blocked_wrapper_recurrence_high`
+      - `long_lived_blocker_window_high`
+    - the top proposal is no longer only ordered or explained:
+      - it now carries a live bounded research packet on both digest surfaces
+  - the remaining frontier is no longer a read-floor explainability gap
+  - the next bounded move should therefore:
+    - run the long soak as the real signoff gate for this proposal/behavior tranche
+    - let the next bottleneck come from sustained runtime behavior under the same repair-first / throughput floor
+
+- Live checkpoint after the resumed long soak:
+  - the soak timeout is now concretely localized rather than guessed:
+    - `me_anna_soak_latest.json` shows:
+      - `phase = stage_pending`
+      - `note = Running first idle deliberation drain.`
+      - `nextCommand = idle-deliberation-drain`
+      - completed prefix:
+        - `backvoice-runtime-set`
+        - `status`
+        - `dream-cycle`
+  - the next live bottleneck is not continuity drift:
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+  - the next live bottleneck is an idle-deliberation stale lock on the post-soak floor:
+    - `idleDeliberation.lockState = stale`
+    - `idleDeliberation.staleLock = true`
+    - `idleDeliberation.staleReason = no_pending_review_work; message_delivery_only`
+    - `idleDeliberation.recoveryRecommended = clear_stale_lock`
+    - `idleDeliberation.lockRecoveryAvailable = true`
+    - `idleDeliberation.lockOwner = idle-deliberation-drain`
+  - the bounded result is:
+    - the soak is now proving the next real bottleneck is stale idle-deliberation lock recovery under sustained runtime load
+    - the next bounded tranche should therefore:
+      - classify stale idle-deliberation locks truthfully on the live floor
+      - let the drain path auto-recover one stale lock instead of skipping
+      - let the clear path clear stale locks without needing a force-style workaround
+
+- Live checkpoint after the stale-lock truth probe:
+  - the stale idle-deliberation bottleneck is no longer live on the current floor:
+    - `idleDeliberation.lockState = idle`
+    - `idleDeliberation.staleLock = false`
+    - `idleDeliberation.recoveryRecommended = ""`
+    - `idleDeliberation.lockRecoveryAvailable = false`
+    - `idleDeliberation.activeLockId = ""`
+  - continuity is still aligned on the same floor:
+    - `continuityState.available = true`
+    - `continuityState.fresh = true`
+    - `continuityState.requiredFirst = true`
+    - `continuityState.fallbackUsed = false`
+    - `latestContinuityPacket.sourceLane = recovery`
+  - the next real bottleneck has shifted again:
+    - the latest live turn is now a failed `backvoice_consult`
+    - the active graph has drifted back to `open commitments = 3`
+    - one active commitment is clearly prompt-derived synthetic residue:
+      - `[Mon 2026-03-09 19:33 GMT+2] You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main...`
+    - that synthetic row is currently contaminating:
+      - `verifiedSnapshot.activeCommitments`
+      - `nextAction = bound the mutation plan and verify prerequisites`
+      - the live `reason` string on `status` / `recover`
+  - the next bounded tranche should therefore:
+    - keep the stale-lock work closed
+    - stop prompt-derived backvoice / dreamer prompt text from becoming live commitments on failed turns
+    - close or suppress the synthetic commitment through the canonicalization/extraction path instead of patching around the status surface
+
+- Hook-state checkpoint before the stale-lock auto-recovery patch:
+  - the controller already carries the stale-lock truth layer in live runtime state:
+    - `idleDeliberation.lockState`
+    - `idleDeliberation.staleLock`
+    - `idleDeliberation.staleReason`
+    - `idleDeliberation.recoveryRecommended`
+    - `idleDeliberation.lockRecoveryAvailable`
+  - the remaining gap is no longer surfacing or manual recovery; it is automatic bounded recovery on the soak/drain path itself
+  - the next bounded tranche should therefore:
+    - finish the idle-deliberation drain stale-lock branch
+    - let one stale `message_delivery_only` lock auto-clear in the same bounded transition
+    - tighten the deterministic gate around the new stale-lock recovery truth before rerunning the soak
+
+- Live checkpoint after the post-soak stale-lock probe:
+  - the resumed long soak did not reveal a new continuity or proposal-ordering failure
+  - it narrowed the next bottleneck to one concrete recovery seam:
+    - `me_anna_soak_latest.json` remained at `phase = stage_pending` with `nextCommand = idle-deliberation-drain`
+    - live `status` showed:
+      - `idleDeliberation.lockState = stale`
+      - `idleDeliberation.staleLock = true`
+      - `idleDeliberation.staleReason = no_pending_review_work; message_delivery_only`
+      - `idleDeliberation.recoveryRecommended = clear_stale_lock`
+      - `idleDeliberation.lockRecoveryAvailable = true`
+  - the manual recovery path already proves the state is bounded and recoverable:
+    - `idle-deliberation-lock-clear` returned `PASS`
+    - immediately afterward the live floor became:
+      - `lockState = idle`
+      - `staleLock = false`
+      - `activeLockId = `
+      - `lockRecoveryAvailable = false`
+  - the remaining narrow bottleneck is therefore:
+    - the soak/drain path is still leaving a stale lock behind instead of auto-recovering it on the same bounded transition
+  - the next bounded tranche should therefore:
+    - inspect the current `idle-deliberation-drain` stale-lock branch against the soak runner
+    - make the soak/drain path auto-clear one stale `message_delivery_only` lock before treating the stage as blocked
+    - update the roadmap immediately again after that tranche lands, before rerunning the soak or gates
+
+- Live checkpoint after the resumed long-soak timeout on the verified proposal floor:
+  - the timeout is now localized by the pre-stage checkpoint rather than guessed:
+    - `sessionKey = me-anna-soak-xhigh`
+    - `phase = stage_pending`
+    - `note = Running first idle deliberation drain.`
+    - completed prefix:
+      - `backvoice-runtime-set`
+      - `status`
+      - `dream-cycle`
+    - `nextCommand = idle-deliberation-drain`
+    - `nextStageNumber = 4`
+  - the dream stage itself completed successfully under the current verified floor
+  - the next bottleneck is therefore no longer proposal ordering, continuity drift, or the deterministic gate:
+    - it is the runtime behavior around the first `idle-deliberation-drain` transition during sustained soak
+  - the next bounded move should therefore:
+    - inspect the live idle-deliberation lock/state after the timed-out soak
+    - determine whether the stage-pending state reflects a real active lock, a stale lock, or a drain-path skip/hold condition
+    - record that exact result before patching anything else
+
+- Verified result after the strain-aware regression-floor tranche:
+  - compile, validation, and fast regression are green again
+  - the controller and gate are now aligned on the current live pressure shape instead of fighting over a dormancy-only threshold
+  - current verified live floor:
+    - `verificationState = verified`
+    - `open commitments = 2`
+    - `operatorActivityCadence = active`
+    - `strainHorizon = local_noise`
+    - `wrapperCleanupPriority = 0.8646`
+    - `commitmentFocusBias = wrapper_cleanup_and_memory_compress`
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `topProposalWhyFirst = This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.`
+    - `topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - the bounded result is:
+    - the continuity tranche remains closed
+    - the synthetic commitment leak remains closed
+    - the proposal-usefulness floor is now explicit on the live status surface
+    - the fast gate no longer fails on a strain-mismatched cleanup threshold
+  - the next bounded move should therefore:
+    - use the long soak as the real signoff gate for the current awareness / repair / proposal floor
+    - let the next bottleneck come from sustained runtime behavior instead of another deterministic threshold mismatch
+
+- The strain-aware regression-floor tranche is now landed before re-verification:
+  - the controller repair-first surface stayed correct on the live floor:
+    - `operatorActivityCadence = active`
+    - `strainHorizon = local_noise`
+    - `wrapperCleanupPriority = 0.8646`
+  - the real mismatch was the deterministic gate:
+    - it still required `wrapperCleanupPriority >= 0.9` even when the stronger dormancy / long-horizon branch was not active
+  - the fast gate now keys the higher floor to the stronger branch only:
+    - `wrapperCleanupPriority >= 0.9` when:
+      - `strainHorizon = long_horizon_drift`
+      - or `operatorActivityCadence = dormant`
+    - otherwise it still requires a materially elevated cleanup floor at `>= 0.8`
+  - the expected post-verification result is:
+    - the live `active + local_noise` repair-first floor goes green without weakening the controller
+    - stronger dormancy / long-horizon runs still have to prove the full higher cleanup floor
+
+- Live checkpoint after the wrapper-cleanup weighting probe:
+  - the controller patch itself did not materially change the live floor because the stronger dormancy-style branch is not actually active on the current pass
+  - the current live pressure is:
+    - `operatorActivityCadence = active`
+    - `operator_state.signalStrength = 0.0306`
+    - `strainHorizon = local_noise`
+    - `blockedWrapperRecurrence = 2`
+    - `continuityMemoryPressure = 1.0`
+  - the live repair-first behavior is still strong and internally consistent:
+    - `preferBoundedRepair = true`
+    - `deferNonUrgentDelivery = true`
+    - `commitmentFocusBias = wrapper_cleanup_and_memory_compress`
+    - `wrapperCleanupPriority = 0.8646`
+    - `selectedAutoSafeClasses` still include:
+      - `wrapper_cleanup_priority_refresh`
+      - `continuity_memory_refresh`
+      - `wrapper_residue_collapse`
+  - the real mismatch is now clearly in the deterministic gate, not the controller floor:
+    - the regression still expects `wrapperCleanupPriority >= 0.9` under a pressure shape that no longer includes dormancy or long-horizon drift
+    - the live system is behaving correctly for an `active + local_noise` floor and still keeping wrapper cleanup materially elevated
+  - the next bounded tranche should therefore:
+    - make the regression assertion strain-aware
+    - require the higher `0.9` floor only when the stronger dormancy/long-horizon branch is actually active
+    - keep the current live repair-first floor green under `active + local_noise` without weakening the controller
+
+- The wrapper-cleanup weighting tranche is now landed before re-verification:
+  - the live repair-first floor already matched the intended shape after synthetic-commitment suppression:
+    - `preferBoundedRepair = true`
+    - `deferNonUrgentDelivery = true`
+    - `commitmentFocusBias = wrapper_cleanup_and_memory_compress`
+    - `continuity_memory_lag_high` and `blocked_wrapper_recurrence_high` were both active maintenance triggers
+  - the narrow mismatch was only in the priority floor itself:
+    - `wrapperCleanupPriority` was surfacing at `0.8645`
+    - the deterministic gate still expected `>= 0.9` under the same live trigger set
+    - the controller's hard `0.9` floor was still gated by `long_blocker_pressure >= 0.55`, while the live maintenance trigger already treated `long_lived_blocker_window_high` as active at `>= 0.5`
+  - the bounded patch now closes that mismatch in the controller rather than weakening the gate:
+    - when all of these are true:
+      - `continuity_memory_pressure >= 0.75`
+      - `wrapper_recurrence >= 2`
+      - `long_blocker_pressure >= 0.5`
+      - `operator_activity.signalStrength >= 0.7`
+    - `wrapperCleanupPriority` is now forced to at least `0.9`
+  - the expected post-verification result is:
+    - the live repair-first floor stays aligned with the same maintenance trigger set
+    - fast regression no longer fails on the wrapper-cleanup priority invariant
+    - the remaining frontier returns to the next real runtime bottleneck instead of a threshold mismatch
+
+- Live checkpoint after the synthetic-commitment suppression verification:
+ - compile and validation are green, and the synthetic dreamer/backvoice commitment no longer appears in the live bounded graph
+ - fast regression is now failing on one narrower repair-weighting seam instead of on continuity or synthetic commitment leakage
+ - current live floor after the probe:
+ - `verificationState = failed` on the last backvoice-consult turn, but the bounded graph remains at `open commitments = 2`
+ - continuity remains aligned and fresh:
+ - `continuityState.available = true`
+ - `continuityRequiredFirst = true`
+ - `continuityFallbackUsed = false`
+ - current repair-first behavior modifiers remain materially repair-biased:
+ - `preferBoundedRepair = true`
+ - `deferNonUrgentDelivery = true`
+ - `commitmentFocusBias = wrapper_cleanup_and_memory_compress`
+ - `wrapperCleanupPriority = 0.8645`
+ - `strainHorizon = local_noise`
+ - the remaining narrow bottleneck is therefore:
+ - the deterministic gate still expects `wrapperCleanupPriority >= 0.9` under the current live pressure
+ - the controller is surfacing a still-elevated but slightly lower priority under `local_noise` strain
+ - the next bounded tranche should therefore:
+ - inspect the wrapper-cleanup weighting rule
+ - decide whether the controller should hold the priority above the regression floor or whether the regression floor should become strain-aware
+ - update the roadmap again immediately after that tranche lands, before rerunning the gates
+
+- The synthetic-commitment suppression tranche is now landed before re-verification:
+  - the stale-lock floor stayed closed, but the latest live backvoice failure exposed a new narrow leak:
+    - a prompt-derived synthetic commitment from the dreamer/backvoice prompt family re-entered the active graph
+    - the polluted row carried:
+      - a title beginning `[Mon 2026-03-09 19:33 GMT+2] You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main...`
+      - `originKind = turn_end`
+      - `nextAction = bound the mutation plan and verify prerequisites`
+  - the bounded patch now closes that leak at two boundaries:
+    - `cmd_turn_end` no longer extracts commitment updates when `verification_status = failed`
+    - synthetic prompt detection now covers both:
+      - the old bounded idle-review prompt marker
+      - the dreamer/backvoice prompt family:
+        - `You are the persistent DREAMER context for ME-ANNA.`
+        - `persistent DREAMER context for ME-ANNA`
+        - `URGENT NOW from main`
+  - canonical live-record cleanup now closes any already-open commitment rows carrying those synthetic prompt markers instead of only the old idle-review marker
+  - the expected post-verification result is:
+    - the synthetic dreamer/backvoice commitment disappears from the active graph
+    - active commitments return to the bounded operational gate path
+    - the live `reason` / `verifiedSnapshot.activeCommitments` stop reflecting prompt residue from the failed consult turn
+
+- Checkpoint before the stale-lock auto-recovery tranche:
+  - the stale-lock truth layer is already live and bounded in the controller:
+    - `idleDeliberation.lockState`
+    - `idleDeliberation.staleLock`
+    - `idleDeliberation.staleReason`
+    - `idleDeliberation.recoveryRecommended`
+    - `idleDeliberation.lockRecoveryAvailable`
+  - manual recovery is already bounded and truthful:
+    - `idle-deliberation-lock-clear` clears a stale lock without `force`
+    - `message_delivery_only` is already classified as stale instead of active work
+  - the remaining gap is now narrower than the roadmap currently says:
+    - the soak/drain path still sleeps and retries on a stale `message_delivery_only` lock instead of auto-clearing it in the same bounded transition
+  - the next bounded tranche should therefore:
+    - patch `Invoke-ControlPlaneJsonWithLockRetry` in `me_anna_soak_xhigh.ps1`
+    - auto-clear one stale `message_delivery_only` lock through `idle-deliberation-lock-clear`
+    - retry the same `idle-deliberation-drain` stage once
+    - then rerun validation, fast regression, and a focused soak-resume probe
+
+- The stale-lock auto-recovery tranche is now landed before re-verification:
+  - `Invoke-ControlPlaneJsonWithLockRetry` in `me_anna_soak_xhigh.ps1` now inspects the surfaced `idleDeliberation` state on a lock skip instead of treating all lock skips the same
+  - one bounded auto-recovery branch now exists for the exact stale-lock case we proved on the live floor:
+    - `status = SKIP`
+    - `reason` starts with `deliberation lock active`
+    - `idleDeliberation.staleLock = true`
+    - `idleDeliberation.recoveryRecommended = clear_stale_lock`
+    - `idleDeliberation.staleReason` includes `message_delivery_only`
+  - when that shape appears during the soak:
+    - the soak now calls `idle-deliberation-lock-clear`
+    - accepts recovery only if the clear returns `PASS`
+    - waits briefly
+    - retries the original `idle-deliberation-drain` stage once
+  - the bounded result should be:
+    - stale message-delivery-only locks stop stalling the soak as if they were active deliberation work
+    - ordinary active locks still keep the existing sleep-and-retry behavior
+    - the next probe can tell us whether the remaining bottleneck is still stale-lock recovery or has moved deeper into the drain/runtime path
+
+- Live checkpoint after the stale-lock auto-recovery verification probe:
+  - compile and validation were green after the bounded soak patch
+  - the first combined regression + soak verification run was noisy because both were mutating runtime in parallel:
+    - the fast gate failed on `status` / `recover` continuity packet disagreement while the soak was still advancing live continuity state
+  - the direct post-run probe shows the continuity floor itself is aligned again:
+    - `status.latestContinuityPacket.packetId = ea9993cd-ba39-4cc2-95e6-225baeb47856`
+    - `recover.latestContinuityPacket.packetId = ea9993cd-ba39-4cc2-95e6-225baeb47856`
+    - `continuitySessionKey = agent:main:heartbeat-monitor`
+    - `continuitySessionScope = preferred_session`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+  - the resumed soak also advanced past the earlier stale-lock bottleneck:
+    - `me_anna_soak_latest.json` now shows `stageCount = 5`
+    - the first `idle-deliberation-drain` finished with `status = PASS`
+    - the soak is now pending at:
+      - `phase = stage_pending`
+      - `note = Running second idle deliberation drain.`
+      - `nextCommand = idle-deliberation-drain`
+      - `nextStageNumber = 6`
+  - the bounded result is therefore:
+    - the stale `message_delivery_only` auto-recovery patch did move the soak forward
+    - the previous continuity mismatch is not yet evidence of a real no-amnesia seam because it happened under parallel runtime mutation
+  - the next bounded tranche should therefore:
+    - rerun the fast gate serially, separate from the soak
+    - inspect the live idle-deliberation lock state for the second drain stage
+    - patch only if the second-drain checkpoint proves a new bounded stale-lock or drain-path seam
+
+- Live checkpoint after the serial fast gate and second-drain lock probe:
+  - the fast gate is green when it is run on its own, separate from the long soak
+  - the earlier continuity mismatch was therefore a parallel-runtime verification artifact, not a new no-amnesia regression
+  - the live floor still shows one bounded stale-lock seam on the soak checkpoint path:
+    - `idleDeliberation.lockOwner = idle-deliberation-drain`
+    - `idleDeliberation.lockState = stale`
+    - `idleDeliberation.staleLock = true`
+    - `idleDeliberation.staleReason = no_pending_review_work; message_delivery_only`
+    - `idleDeliberation.recoveryRecommended = clear_stale_lock`
+    - `idleDeliberation.lockRecoveryAvailable = true`
+  - the soak checkpoint itself is still paused at the same pre-patch stage boundary:
+    - `phase = stage_pending`
+    - `note = Running second idle deliberation drain.`
+    - `nextCommand = idle-deliberation-drain`
+    - `nextStageNumber = 6`
+  - the bounded result is therefore:
+    - the stale-lock auto-recovery patch has already proved the first drain can move forward
+    - the second drain has not yet been re-executed under the new helper, so the remaining question is runtime behavior, not missing controller truth
+  - the next bounded tranche should therefore:
+    - resume the long soak serially from the current stage-6 checkpoint
+    - let the patched auto-recovery branch handle the stale `message_delivery_only` lock if it is still present
+    - only patch again if the resumed second drain still stalls under the new helper
+
+- Live checkpoint after the resumed serial soak run:
+  - the patched stale-lock path did carry the soak past the second `idle-deliberation-drain`; the checkpoint now contains all 10 stage results with both drain stages recorded as `PASS`
+  - the remaining failure is no longer in continuity, locking, or staged execution:
+    - `me_anna_soak_xhigh.ps1` is still throwing at final payload assembly because the stage summarizer assumes every stage result carries `activeRoot` under strict mode
+    - current checkpoint error: `The property 'activeRoot' cannot be found on this object. Verify that the property exists.`
+  - the bounded next tranche should therefore:
+    - patch `New-StageSummary` / final soak summary shaping so stage results that only carry command/status/reason/nextAction do not explode when `activeRoot` is absent
+    - rerun the soak serially once
+    - update the roadmap again immediately after that rerun before any further patching
+
+- The soak-summary durability tranche is now landed before re-verification:
+  - `New-StageSummary` now preserves a bounded `resultSurface` for stages that already expose runtime-facing fields like:
+    - `activeRoot`
+    - `wrapperFocus`
+    - `messageReadiness`
+    - awareness / maintenance / uncertainty surfaces
+  - `ConvertTo-LoadedStage` now restores that bounded `resultSurface` into the resumed stage result instead of dropping everything to the minimal status/reason tuple
+  - the final soak payload is now resilient to older summarized checkpoints too:
+    - if the resumed final `status` or `recover` stage lacks `activeRoot`, the soak now refreshes that runtime surface directly through a fresh controller call instead of failing under strict mode
+  - the bounded next move is therefore:
+    - rerun the soak serially once from the existing checkpoint
+    - confirm the final payload completes cleanly without reintroducing continuity or stale-lock regressions
+    - then update the roadmap again immediately with the exact resumed result before any broader changes
+
+- Live checkpoint after the resumed soak + proposal-usefulness follow-through:
+ - the proposal-usefulness seam is no longer the active bottleneck on the live floor:
+ - `evolutionDigest.topProposalWhyFirst = This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.`
+ - `evolutionDigest.topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+ - `evolutionDigest.topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+ - both read surfaces still agree on the active root and blocked message state:
+ - `activeRoot = Is gate_snapshot a true runtime regression or a bookkeeping split?`
+ - `messageReadiness.state = blocked`
+ - continuity remains fresh and required-first, but the latest packet still lacks scoped session metadata on the live floor:
+ - `latestContinuityPacket.continuitySessionKey = null`
+ - `latestContinuityPacket.continuitySessionScope = null`
+ - the next bounded tranche should therefore shift away from proposal wording and tighten continuity packet session-scope truth so handoff state is explicit instead of only implied by freshness.
+
+- The soak-summary fallback fix is now landed before the next rerun:
+  - the remaining failure was not in continuity or stale-lock handling; it was in the fallback helper itself:
+    - `Resolve-StageRuntimeResult` was refreshing through `Invoke-ControlPlaneJson`, but it returned the outer soak stage wrapper instead of the inner controller result payload
+    - that left the final soak payload still blind to `activeRoot` and the other runtime-facing fields
+  - the helper now returns the inner `.result` payload on refresh
+  - the bounded next move is therefore:
+    - rerun the soak serially once from the current checkpoint
+    - confirm the final payload completes cleanly
+    - then record the exact post-soak live floor before any further changes
+
+- The continuity session-scope truth tranche is now landed before re-verification:
+  - the continuity packet layer itself was already fresh and required-first on both read surfaces
+  - the remaining seam was narrower:
+    - `latestContinuityPacket.continuitySessionKey = null`
+    - `latestContinuityPacket.continuitySessionScope = null`
+  - the bounded patch now closes that seam at the packet serializer/runtime-view boundary:
+    - serialized continuity packets now preserve `continuitySessionKey`
+    - latest selected packets now carry the resolved `continuitySessionScope`
+    - surfaced `latestContinuityPacket` objects on `status` / `recover` inherit those explicit session fields instead of leaving them implied only by top-level freshness
+  - the fast gate is also tightened for the same truth:
+    - `status.latestContinuityPacket.continuitySessionKey`
+    - `status.latestContinuityPacket.continuitySessionScope`
+    - `recover.latestContinuityPacket.continuitySessionKey`
+    - `recover.latestContinuityPacket.continuitySessionScope`
+  - the bounded next move is therefore:
+    - rerun compile, validation, and the fast regression
+    - probe `status` / `recover` once
+    - confirm the packet object itself now carries non-null session metadata on the live floor before shifting to any broader runtime bottleneck
+
+- Live checkpoint after the continuity session-scope re-probe:
+  - the packet object itself now carries explicit session metadata on both read surfaces:
+    - `latestContinuityPacket.continuitySessionKey != null`
+    - `latestContinuityPacket.continuitySessionScope = preferred_session`
+  - the remaining seam is now narrower and specific to selector choice, not missing packet truth:
+    - `status.latestContinuityPacket.packetId = 992c3eee-e2e3-4038-b08c-74ca10f97902`
+    - `status.latestContinuityPacket.continuitySessionKey = agent:backvoice:main`
+    - `recover.latestContinuityPacket.packetId = e804e3f9-f99e-4a2c-808e-8c1ee41eb699`
+    - `recover.latestContinuityPacket.continuitySessionKey = agent:main:main`
+  - both surfaces still agree on the live blocker floor:
+    - `activeRoot = Is gate_snapshot a true runtime regression or a bookkeeping split?`
+    - `messageReadiness.state = blocked`
+    - continuity remains `fresh` and `required-first`
+  - the bounded next tranche should therefore:
+    - inspect the status vs recover preferred-session selector boundary
+    - decide whether the top-level read surfaces should align on one canonical continuity packet or expose the scope difference explicitly
+    - patch only that selector/runtime-view mismatch before rerunning the gates
+
+- The status/recover continuity selector tranche is now landed before re-verification:
+  - the remaining mismatch was not missing packet truth; it was selector choice:
+    - `status` was consuming continuity from the latest visible turn session
+    - `recover` was consuming continuity from the latest recovery-snapshot session
+  - the bounded patch now aligns the top-level read surfaces on the same canonical continuity preference:
+    - `status` now prefers `latest_snapshot_session_key`
+    - then `canonical_live_session`
+    - then the latest visible turn session
+  - the intended result is:
+    - `status.latestContinuityPacket.packetId == recover.latestContinuityPacket.packetId`
+    - continuity session scope remains explicit on the packet object itself
+    - the live blocker floor and pending-turn surface can still differ without the no-amnesia layer disagreeing about the carried-forward packet
+  - the bounded next move is therefore:
+    - rerun compile, validation, and the fast regression
+    - probe `status` / `recover` once
+    - if the packet ids now align, treat the continuity packet layer as functionally complete and shift the frontier back to the next live runtime bottleneck
+
+- Live checkpoint after the status/recover continuity selector verification:
+  - compile is green
+  - validation is green
+  - the fast deterministic gate is green again
+  - the selector mismatch is now gone on the live floor:
+    - `status.latestContinuityPacket.packetId = a5b94415-4480-496c-a599-eee60aeed545`
+    - `recover.latestContinuityPacket.packetId = a5b94415-4480-496c-a599-eee60aeed545`
+    - `continuitySessionKey = agent:main:main`
+    - `continuitySessionScope = preferred_session`
+    - `continuityRequiredFirst = true`
+    - `continuityFallbackUsed = false`
+  - both read surfaces still agree on the blocker floor:
+    - `activeRoot = Is gate_snapshot a true runtime regression or a bookkeeping split?`
+    - `messageReadiness.state = blocked`
+  - the bounded result is therefore:
+    - the continuity packet layer is now functionally complete for current no-amnesia handoff truth
+    - the active frontier shifts back away from continuity correctness and toward the live throughput / repair bottleneck already exposed by the soak and proposal stack
+

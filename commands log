@@ -113,3 +113,7 @@ for ln in p.read_text(encoding='utf-8', errors='replace').splitlines():
   print(txt)
   break"
 [2026-03-06 00:23:31 +0200] EXIT 0
+[2026-03-09 20:31:16 +0200] powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath 'C:\OpenClaw Brain FastLane\workspace\brain\_state\error-events.jsonl' -Tail 20"
+[2026-03-09 20:31:17 +0200] EXIT 0
+[2026-03-09 20:31:19 +0200] powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath 'C:\OpenClaw Brain FastLane\workspace\brain\_state\body\headvoice\conversation_clean.md' -Tail 80"
+[2026-03-09 20:31:20 +0200] EXIT 0
