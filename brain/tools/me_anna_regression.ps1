@@ -133,6 +133,36 @@ if ([string]$openclawConsult.status -ne "SKIP") {
 if ([string]$openclawConsult.provider -and [string]$openclawConsult.provider -eq "openclaw") {
   throw "Explicit OpenClaw consult still executed under codex-only routing."
 }
+if ([string]::IsNullOrWhiteSpace([string]$openclawConsult.continuitySessionKey)) {
+  throw "Consult-backvoice did not expose continuity session key."
+}
+if ([string]::IsNullOrWhiteSpace([string]$openclawConsult.continuitySessionScope)) {
+  throw "Consult-backvoice did not expose continuity session scope."
+}
+if ($null -eq $openclawConsult.continuityConsumptionState) {
+  throw "Consult-backvoice did not expose continuity consumption state."
+}
+
+$artifacts += Invoke-ControlPlaneJson -CommandArgs @("consult-backvoice") -Payload @{
+  prompt = "read the current continuity state only"
+  provider = "auto"
+} -AcceptStatus @("SKIP")
+$noConsultBackvoice = $artifacts[-1].result
+if ([string]$noConsultBackvoice.status -ne "SKIP") {
+  throw "Non-required consult-backvoice should skip cleanly."
+}
+if ([string]::IsNullOrWhiteSpace([string]$noConsultBackvoice.continuitySessionKey)) {
+  throw "No-consult backvoice path did not expose continuity session key."
+}
+if ([string]::IsNullOrWhiteSpace([string]$noConsultBackvoice.continuitySessionScope)) {
+  throw "No-consult backvoice path did not expose continuity session scope."
+}
+if ($null -eq $noConsultBackvoice.continuityConsumptionState) {
+  throw "No-consult backvoice path did not expose continuity consumption state."
+}
+if (@($noConsultBackvoice.continuityExactTail).Count -lt 1) {
+  throw "No-consult backvoice path did not expose bounded continuity exact tail."
+}
 
 $artifacts += Invoke-ControlPlaneJson -CommandArgs @("turn-start") -Payload @{
   sessionKey = $SessionKey
@@ -516,6 +546,57 @@ if (-not $recoverResult.coherence) {
 if (-not $recoverResult.idleDeliberation) {
   throw "Recover did not return idle deliberation state."
 }
+if (-not $recoverResult.sensorium) {
+  throw "Recover did not return sensorium state."
+}
+if (-not $recoverResult.sensorPressure) {
+  throw "Recover did not return sensor pressure."
+}
+if (-not $recoverResult.awarenessSummary) {
+  throw "Recover did not return awareness summary."
+}
+if ([string]::IsNullOrWhiteSpace([string]$recoverResult.awarenessSummary.focusNarrative)) {
+  throw "Recover did not return awareness focus narrative."
+}
+if (-not $recoverResult.evolutionProposals) {
+  throw "Recover did not return evolution proposals."
+}
+if (-not $recoverResult.digestSummary) {
+  throw "Recover did not return digest summary."
+}
+if ($null -eq $recoverResult.digestSummary.reviewWarranted) {
+  throw "Recover did not return digest review-warranted state."
+}
+if (-not $recoverResult.evolutionDigest) {
+  throw "Recover did not return evolution digest."
+}
+if ([string]::IsNullOrWhiteSpace([string]$recoverResult.evolutionDigest.approvalBoundary)) {
+  throw "Recover did not return evolution approval boundary."
+}
+if (-not $recoverResult.maintenanceState) {
+  throw "Recover did not return maintenance state."
+}
+if (-not $recoverResult.continuityState) {
+  throw "Recover did not return continuity state."
+}
+if ($null -eq $recoverResult.latestContinuityPacket) {
+  throw "Recover did not return latest continuity packet."
+}
+if ($null -eq $recoverResult.continuityFreshness) {
+  throw "Recover did not return continuity freshness."
+}
+if ([string]::IsNullOrWhiteSpace([string]$recoverResult.continuitySessionKey)) {
+  throw "Recover did not return continuity session key."
+}
+if ([string]::IsNullOrWhiteSpace([string]$recoverResult.continuitySessionScope)) {
+  throw "Recover did not return continuity session scope."
+}
+if ($null -eq $recoverResult.continuityRequiredFirst) {
+  throw "Recover did not return continuity required-first state."
+}
+if ($null -eq $recoverResult.continuityFallbackUsed) {
+  throw "Recover did not return continuity fallback state."
+}
 
 $artifacts += Invoke-ControlPlaneJson -CommandArgs @("status")
 $finalStatus = $artifacts[-1].result
@@ -542,6 +623,368 @@ if (@($finalStatus.recentMainReviews).Count -lt 1) {
 }
 if (($finalStatus.operatorMessages.pendingCount + $finalStatus.operatorMessages.sentCount + $finalStatus.operatorMessages.bypassedCount) -lt 1) {
   throw "Final status did not report operator message activity."
+}
+if (-not $finalStatus.sensorium -or [string]$finalStatus.sensorium.mode -ne "grounded_core") {
+  throw "Final status did not expose grounded sensorium mode."
+}
+if (@($finalStatus.sensorPressure.topActive).Count -lt 1) {
+  throw "Final status did not expose active sensor pressure."
+}
+if (@($finalStatus.sensorRouting.selected).Count -lt 1) {
+  throw "Final status did not expose selected sensor routing."
+}
+if (@($finalStatus.awarenessSummary.topActiveSensorPressures).Count -lt 1) {
+  throw "Final status did not expose bounded awareness summary pressures."
+}
+if (-not $finalStatus.digestReadiness) {
+  throw "Final status did not expose digest readiness."
+}
+if (-not $finalStatus.digestSummary) {
+  throw "Final status did not expose digest summary."
+}
+if (-not $finalStatus.evolutionDigest) {
+  throw "Final status did not expose evolution digest."
+}
+if (-not $finalStatus.evolutionFindings) {
+  throw "Final status did not expose evolution findings."
+}
+if (-not $finalStatus.evolutionProposals -or @($finalStatus.evolutionProposals).Count -lt 1) {
+  throw "Final status did not expose bounded evolution proposals."
+}
+if ($null -eq $finalStatus.sensorClassCandidates) {
+  throw "Final status did not expose sensor class candidates."
+}
+if (-not $finalStatus.maintenanceFindings) {
+  throw "Final status did not expose maintenance findings."
+}
+if (-not $finalStatus.maintenanceActions) {
+  throw "Final status did not expose maintenance actions."
+}
+if (-not $finalStatus.maintenanceState) {
+  throw "Final status did not expose maintenance state."
+}
+if (-not $finalStatus.uncertaintyProfile) {
+  throw "Final status did not expose uncertainty profile."
+}
+if (-not $finalStatus.evalScorecard) {
+  throw "Final status did not expose evaluation scorecard."
+}
+if (-not $finalStatus.continuityState) {
+  throw "Final status did not expose continuity state."
+}
+if ($null -eq $finalStatus.latestContinuityPacket) {
+  throw "Final status did not expose the latest continuity packet."
+}
+if ($null -eq $finalStatus.continuityFreshness) {
+  throw "Final status did not expose continuity freshness."
+}
+if ($null -eq $finalStatus.continuityRequiredFirst) {
+  throw "Final status did not expose continuity required-first state."
+}
+if ($null -eq $finalStatus.continuityFallbackUsed) {
+  throw "Final status did not expose continuity fallback state."
+}
+if (@($finalStatus.continuityExactTail).Count -gt 5) {
+  throw "Final status exposed an oversized continuity exact tail."
+}
+if (-not $finalStatus.awarenessSummary.focusDrivers -or @($finalStatus.awarenessSummary.focusDrivers).Count -lt 1) {
+  throw "Final status did not expose awareness focus drivers."
+}
+if ($null -eq $finalStatus.awarenessSummary.compressionQuality -or [double]$finalStatus.awarenessSummary.compressionQuality -le 0) {
+  throw "Final status did not expose a positive awareness compression quality."
+}
+if ($null -eq $finalStatus.awarenessSummary.deprioritizedReasons) {
+  throw "Final status did not expose deprioritized awareness reasons."
+}
+if ($null -eq $finalStatus.awarenessSummary.selectedCount -or [int]$finalStatus.awarenessSummary.selectedCount -lt 1) {
+  throw "Final status did not expose a positive selected awareness count."
+}
+if ($null -eq $finalStatus.awarenessSummary.deprioritizedCount -or [int]$finalStatus.awarenessSummary.deprioritizedCount -lt 0) {
+  throw "Final status did not expose awareness deprioritized count."
+}
+if (-not $finalStatus.sensorPressure.behaviorModifiers) {
+  throw "Final status did not expose awareness behavior modifiers."
+}
+if ($null -eq $finalStatus.sensorPressure.behaviorModifiers.repairBias) {
+  throw "Final status did not expose repair bias."
+}
+if ([string]$finalStatus.sensorPressure.behaviorModifiers.commitmentFocusBias -eq "") {
+  throw "Final status did not expose commitment focus bias."
+}
+if ($null -eq $finalStatus.awarenessSummary.blindSpots) {
+  throw "Final status did not expose awareness blind spots."
+}
+if ([string]$finalStatus.awarenessSummary.evidenceStatus -eq "") {
+  throw "Final status did not expose awareness summary evidence status."
+}
+if ([string]$finalStatus.awarenessSummary.uncertaintyClass -eq "") {
+  throw "Final status did not expose awareness summary uncertainty class."
+}
+if ([string]$finalStatus.awarenessSummary.provenanceSummary -eq "") {
+  throw "Final status did not expose awareness summary provenance."
+}
+if ([string]$finalStatus.awarenessSummary.focusNarrative -eq "") {
+  throw "Final status did not expose awareness focus narrative."
+}
+if ([string]$finalStatus.awarenessSummary.currentFocusRationale -eq "") {
+  throw "Final status did not expose awareness current-focus rationale."
+}
+if ([string]$finalStatus.digestSummary.evidenceStatus -eq "") {
+  throw "Final status did not expose digest summary evidence status."
+}
+if ($null -eq $finalStatus.digestSummary.reviewWarranted) {
+  throw "Final status did not expose digest review-warranted state."
+}
+if ([string]$finalStatus.digestSummary.topProposalClass -eq "") {
+  throw "Final status did not expose digest top proposal class."
+}
+if ([string]$finalStatus.digestSummary.topProposalWhyFirst -eq "") {
+  throw "Final status did not expose digest top proposal ordering reason."
+}
+if ([string]$finalStatus.digestSummary.topProposalNarrative -eq "") {
+  throw "Final status did not expose digest top proposal narrative."
+}
+if ([string]$finalStatus.digestSummary.topProposalTradeoff -eq "") {
+  throw "Final status did not expose digest top proposal tradeoff."
+}
+if (@($finalStatus.digestSummary.topProposalEvidenceHighlights).Count -lt 1) {
+  throw "Final status did not expose digest top proposal evidence highlights."
+}
+if ([string]$finalStatus.digestSummary.topProposalStopAt -eq "") {
+  throw "Final status did not expose digest top proposal stop-at boundary."
+}
+if ([string]$finalStatus.digestSummary.topProposalApprovalBoundary -eq "") {
+  throw "Final status did not expose digest top proposal approval boundary."
+}
+if ($null -eq $finalStatus.digestSummary.deprioritizedProposals) {
+  throw "Final status did not expose digest deprioritized proposal list."
+}
+if ([string]$finalStatus.evolutionDigest.evidenceStatus -eq "") {
+  throw "Final status did not expose evolution digest evidence status."
+}
+if ($null -eq $finalStatus.evolutionDigest.topProposalQuality) {
+  throw "Final status did not expose evolution digest proposal quality."
+}
+if ([string]$finalStatus.evolutionDigest.topProposalReason -eq "") {
+  throw "Final status did not expose evolution digest proposal reason."
+}
+if ([string]$finalStatus.evolutionDigest.orderingNarrative -eq "") {
+  throw "Final status did not expose evolution digest ordering narrative."
+}
+if ([string]$finalStatus.evolutionDigest.approvalBoundary -eq "") {
+  throw "Final status did not expose evolution digest approval boundary."
+}
+if ([string]$finalStatus.evolutionDigest.topProposalNarrative -eq "") {
+  throw "Final status did not expose evolution digest proposal narrative."
+}
+if ([string]$finalStatus.evolutionDigest.topProposalTradeoff -eq "") {
+  throw "Final status did not expose evolution digest proposal tradeoff."
+}
+if (@($finalStatus.evolutionDigest.topProposalEvidenceHighlights).Count -lt 1) {
+  throw "Final status did not expose evolution digest evidence highlights."
+}
+if ([string]$finalStatus.evolutionDigest.topProposalStopAt -eq "") {
+  throw "Final status did not expose evolution digest stop-at boundary."
+}
+if ($null -eq $finalStatus.evolutionDigest.deprioritizedProposalClasses) {
+  throw "Final status did not expose evolution digest deprioritized proposal classes."
+}
+if ([string]::IsNullOrWhiteSpace([string]$finalStatus.continuitySessionKey)) {
+  throw "Final status did not expose continuity session key."
+}
+if ([string]::IsNullOrWhiteSpace([string]$finalStatus.continuitySessionScope)) {
+  throw "Final status did not expose continuity session scope."
+}
+if ($null -eq $finalStatus.continuityConsumptionState) {
+  throw "Final status did not expose continuity consumption state."
+}
+if ($null -eq $finalStatus.continuityConsumptionState.requiredFirst) {
+  throw "Final status continuity consumption state did not expose requiredFirst."
+}
+if ($null -eq $finalStatus.continuityConsumptionState.handoffAcknowledged) {
+  throw "Final status continuity consumption state did not expose handoffAcknowledged."
+}
+if ($null -eq $finalStatus.continuityConsumptionState.handoffAcknowledgedAt) {
+  throw "Final status continuity consumption state did not expose handoffAcknowledgedAt."
+}
+if ($null -eq $finalStatus.continuityConsumptionState.handoffFromPacketId) {
+  throw "Final status continuity consumption state did not expose handoffFromPacketId."
+}
+if ($null -eq $finalStatus.continuityConsumptionState.handoffFromLane) {
+  throw "Final status continuity consumption state did not expose handoffFromLane."
+}
+if ($null -eq $finalStatus.continuityConsumptionState.handoffFromSourceRef) {
+  throw "Final status continuity consumption state did not expose handoffFromSourceRef."
+}
+if ($finalStatus.continuityConsumptionState.handoffAcknowledged) {
+  if ([string]::IsNullOrWhiteSpace([string]$finalStatus.continuityConsumptionState.handoffAcknowledgedAt)) {
+    throw "Final status continuity handoff acknowledgement did not expose handoffAcknowledgedAt."
+  }
+  if ([string]::IsNullOrWhiteSpace([string]$finalStatus.continuityConsumptionState.handoffFromPacketId)) {
+    throw "Final status continuity handoff acknowledgement did not expose handoffFromPacketId."
+  }
+  if ([string]::IsNullOrWhiteSpace([string]$finalStatus.continuityConsumptionState.handoffFromLane)) {
+    throw "Final status continuity handoff acknowledgement did not expose handoffFromLane."
+  }
+}
+if ([string]$finalStatus.sensorPressure.behaviorModifiers.focusSelectionPolicy -eq "") {
+  throw "Final status did not expose awareness focus-selection policy."
+}
+if ([string]$finalStatus.sensorPressure.behaviorModifiers.whyNow -eq "") {
+  throw "Final status did not expose awareness why-now behavior narrative."
+}
+if ($null -eq $finalStatus.sensorPressure.behaviorModifiers.continuityMemoryPressure) {
+  throw "Final status did not expose continuity-memory pressure."
+}
+if (-not $finalStatus.sensorPressure.behaviorModifiers.deferNonUrgentDelivery) {
+  throw "Final status did not keep nonurgent delivery deferred under the current repair-first floor."
+}
+if ([string]$finalStatus.sensorPressure.behaviorModifiers.commitmentFocusBias -notin @("wrapper_cleanup_and_memory_compress","cleanup_and_compress")) {
+  throw "Final status did not keep commitment focus biased toward cleanup/compression under the current live pressure."
+}
+if ([double]$finalStatus.sensorPressure.behaviorModifiers.wrapperCleanupPriority -lt 0.9) {
+  throw "Final status did not keep wrapper cleanup priority materially elevated under the current live pressure."
+}
+if (([double]$finalStatus.sensorPressure.behaviorModifiers.continuityMemoryPressure -ge 0.75 -or [int]$finalStatus.bodySignals.blockedWrapperRecurrence -ge 2) -and @($finalStatus.awarenessSummary.focusDrivers | Where-Object { [string]$_.label -in @("blocked_wrapper_recurrence","continuity_memory_lag","memory_pressure") }).Count -lt 1) {
+  throw "Awareness focus drivers did not surface a maintenance-critical pressure under high continuity or wrapper-recurring load."
+}
+if (@($finalStatus.awarenessSummary.blindSpots | Where-Object { [string]$_.sensorClass -eq "memory_state" -and (([int]$_.persistenceCount -ge 1) -or ([double]$_.blindSpotScore -ge 0.6)) }).Count -gt 0 -and (([double]$finalStatus.sensorPressure.behaviorModifiers.continuityMemoryPressure -ge 0.55) -or @($finalStatus.maintenanceState.triggerReasons | Where-Object { [string]$_ -eq "continuity_memory_lag_high" }).Count -gt 0) -and @($finalStatus.awarenessSummary.focusDrivers | Where-Object { [string]$_.label -in @("continuity_memory_lag","memory_pressure") }).Count -lt 1) {
+  throw "Persistent memory-state blind spot did not break into the surfaced awareness focus under continuity pressure."
+}
+if (@($finalStatus.awarenessSummary.blindSpots | Where-Object { ([int]$_.persistenceCount -ge 2) -or ([double]$_.blindSpotScore -ge 0.7) }).Count -gt 0 -and @($finalStatus.awarenessSummary.focusDrivers | Where-Object { @($finalStatus.awarenessSummary.blindSpots | ForEach-Object { [string]$_.sensorClass }) -contains [string]$_.sensorClass }).Count -lt 1) {
+  throw "Persistent blind-spot pressure did not surface any matching sensor class in the bounded focus drivers."
+}
+if ($null -eq $finalStatus.maintenanceState.autoTriggered) {
+  throw "Final status did not expose maintenance auto-trigger state."
+}
+if ($null -eq $finalStatus.maintenanceState.maintenanceDue) {
+  throw "Final status did not expose maintenance due state."
+}
+if ($null -eq $finalStatus.maintenanceState.triggerReasons) {
+  throw "Final status did not expose maintenance trigger reasons."
+}
+if ($null -eq $finalStatus.maintenanceState.selectedAutoSafeClasses) {
+  throw "Final status did not expose selected auto-safe maintenance classes."
+}
+if ($null -eq $finalStatus.maintenanceState.deferredAutoSafeClasses) {
+  throw "Final status did not expose deferred auto-safe maintenance classes."
+}
+if ([string]$finalStatus.maintenanceState.lastEvaluatedAt -eq "") {
+  throw "Final status did not expose maintenance last-evaluated time."
+}
+if ([string]$finalStatus.maintenanceState.evaluationSource -eq "") {
+  throw "Final status did not expose maintenance evaluation source."
+}
+if ([string]$finalStatus.activeRoot.rootText -ne "Is gate_snapshot a true runtime regression or a bookkeeping split?") {
+  throw "Final status lost the bounded gate_snapshot technical root."
+}
+if ($null -eq $recoverResult.recoveryContextV2 -or -not $recoverResult.recoveryContextV2.awarenessSummary) {
+  throw "Recover did not expose awareness summary inside recoveryContextV2."
+}
+if ($null -eq $recoverResult.recoveryContextV2.digestSummary) {
+  throw "Recover did not expose digest summary inside recoveryContextV2."
+}
+if ($null -eq $recoverResult.recoveryContextV2.maintenanceState) {
+  throw "Recover did not expose maintenance state inside recoveryContextV2."
+}
+if ([string]$recoverResult.recoveryContextV2.maintenanceState.lastEvaluatedAt -eq "") {
+  throw "Recover did not expose maintenance last-evaluated time inside recoveryContextV2."
+}
+if ([string]$recoverResult.recoveryContextV2.maintenanceState.evaluationSource -eq "") {
+  throw "Recover did not expose maintenance evaluation source inside recoveryContextV2."
+}
+if ($null -eq $recoverResult.recoveryContextV2.uncertaintyProfile) {
+  throw "Recover did not expose uncertainty profile inside recoveryContextV2."
+}
+if ($null -eq $recoverResult.recoveryContextV2.capabilityGapFindings) {
+  throw "Recover did not expose capability gap findings inside recoveryContextV2."
+}
+if ($null -eq $recoverResult.recoveryContextV2.continuityState) {
+  throw "Recover did not expose continuity state inside recoveryContextV2."
+}
+if ($null -eq $recoverResult.recoveryContextV2.latestContinuityPacket) {
+  throw "Recover did not expose latest continuity packet inside recoveryContextV2."
+}
+if ($null -eq $recoverResult.recoveryContextV2.continuityFreshness) {
+  throw "Recover did not expose continuity freshness inside recoveryContextV2."
+}
+if ([string]::IsNullOrWhiteSpace([string]$recoverResult.recoveryContextV2.continuitySessionKey)) {
+  throw "Recover did not expose continuity session key inside recoveryContextV2."
+}
+if ([string]::IsNullOrWhiteSpace([string]$recoverResult.recoveryContextV2.continuitySessionScope)) {
+  throw "Recover did not expose continuity session scope inside recoveryContextV2."
+}
+if ($null -eq $recoverResult.recoveryContextV2.continuityRequiredFirst) {
+  throw "Recover did not expose continuity required-first state inside recoveryContextV2."
+}
+if ($null -eq $recoverResult.recoveryContextV2.continuityFallbackUsed) {
+  throw "Recover did not expose continuity fallback state inside recoveryContextV2."
+}
+if (-not $finalStatus.evolutionProposals -or @($finalStatus.evolutionProposals | Where-Object { -not $_.boundedNextAction -or $null -eq $_.approvalRequired }).Count -gt 0) {
+  throw "Evolution proposals are missing bounded next actions or approval flags."
+}
+if (@($finalStatus.evolutionProposals | Where-Object { [string]$_.whyNow -eq "" -or [string]$_.proposalNarrative -eq "" -or [string]$_.approvalBoundary -eq "" -or [string]$_.tradeoffNarrative -eq "" }).Count -gt 0) {
+  throw "Evolution proposals are missing bounded explanation, tradeoff, or approval-boundary fields."
+}
+if (@($finalStatus.evolutionProposals | Where-Object { @($_.evidenceHighlights).Count -lt 1 -or [string]$_.approvalStopAt -eq "" }).Count -gt 0) {
+  throw "Evolution proposals are missing evidence highlights or stop-at wording."
+}
+if (@($finalStatus.evolutionProposals | Where-Object { [string]$_.selectionState -eq "" -or [string]$_.orderingNarrative -eq "" -or [string]$_.nextReviewTrigger -eq "" }).Count -gt 0) {
+  throw "Evolution proposals are missing ordering-state fields."
+}
+if (@($finalStatus.evolutionProposals | Where-Object { [string]$_.selectionState -ne "primary" -and [string]$_.whyOthersWait -eq "" }).Count -gt 0) {
+  throw "Deferred evolution proposals are missing why-others-wait explanations."
+}
+if (([double]$finalStatus.sensorPressure.behaviorModifiers.continuityMemoryPressure -ge 0.75) -and @($finalStatus.maintenanceActions | Where-Object { [string]$_.class -eq "continuity_memory_refresh" }).Count -lt 1) {
+  throw "Maintenance actions did not surface continuity-memory refresh under high continuity lag."
+}
+if (([int]$finalStatus.bodySignals.blockedWrapperRecurrence -ge 2) -and @($finalStatus.maintenanceActions | Where-Object { [string]$_.class -eq "wrapper_residue_collapse" }).Count -lt 1) {
+  throw "Maintenance actions did not surface wrapper residue collapse under repeated blocked wrapper recurrence."
+}
+if (@($finalStatus.maintenanceActions | Where-Object { [string]$_.applyMode -eq "auto_safe" -and [string]$_.selectionState -eq "" }).Count -gt 0) {
+  throw "Auto-safe maintenance actions are missing selectionState."
+}
+if (@($finalStatus.maintenanceActions | Where-Object { [string]$_.applyMode -eq "auto_safe" -and [string]$_.priorityReason -eq "" }).Count -gt 0) {
+  throw "Auto-safe maintenance actions are missing priority reasons."
+}
+if ($finalStatus.maintenanceState.maintenanceDue -and @($finalStatus.maintenanceState.selectedAutoSafeClasses).Count -lt 1) {
+  throw "Maintenance due state did not select any auto-safe maintenance classes."
+}
+if (([double]$finalStatus.sensorPressure.behaviorModifiers.continuityMemoryPressure -ge 0.75) -and -not (@($finalStatus.maintenanceState.selectedAutoSafeClasses) -contains "continuity_memory_refresh")) {
+  throw "High continuity-memory pressure did not prioritize continuity_memory_refresh."
+}
+
+$maintenanceLastRunAt = [string]$finalStatus.maintenanceState.lastRunAt
+$maintenanceReadProbe = Invoke-ControlPlaneJson -CommandArgs @("status")
+if ([string]$maintenanceReadProbe.result.maintenanceState.evaluationSource -ne "read") {
+  throw "Status read path did not mark maintenance evaluation as read-sourced."
+}
+if ([string]$maintenanceReadProbe.result.maintenanceState.lastRunAt -ne $maintenanceLastRunAt) {
+  throw "Status read path advanced maintenance lastRunAt without a real turn."
+}
+if (@($maintenanceReadProbe.result.maintenanceActions | Where-Object { [string]$_.applyMode -eq "auto_safe" -and $_.applied }).Count -gt 0) {
+  throw "Status read path reported auto-safe maintenance actions as applied."
+}
+
+$recoverReadProbe1 = Invoke-ControlPlaneJson -CommandArgs @("recover") -Payload @{ sessionKey = $SessionKey }
+$recoverReadProbe2 = Invoke-ControlPlaneJson -CommandArgs @("recover") -Payload @{ sessionKey = $SessionKey }
+if ([string]::IsNullOrWhiteSpace([string]$recoverReadProbe1.result.continuitySessionKey) -or [string]::IsNullOrWhiteSpace([string]$recoverReadProbe2.result.continuitySessionKey)) {
+  throw "Recover read probe did not expose continuity session key."
+}
+if ([string]::IsNullOrWhiteSpace([string]$recoverReadProbe1.result.continuitySessionScope) -or [string]::IsNullOrWhiteSpace([string]$recoverReadProbe2.result.continuitySessionScope)) {
+  throw "Recover read probe did not expose continuity session scope."
+}
+if ([string]$recoverReadProbe1.result.continuitySessionKey -ne [string]$recoverReadProbe2.result.continuitySessionKey) {
+  throw "Recover read probe changed continuity session key across pure reads."
+}
+if ([string]$recoverReadProbe1.result.continuitySessionScope -ne [string]$recoverReadProbe2.result.continuitySessionScope) {
+  throw "Recover read probe changed continuity session scope across pure reads."
+}
+if ([string](($recoverReadProbe1.result.latestContinuityPacket).packetId) -ne [string](($recoverReadProbe2.result.latestContinuityPacket).packetId)) {
+  throw "Recover read probe changed visible continuity packet across pure reads."
+}
+if ([string](($recoverReadProbe1.result.latestContinuityPacket).createdAt) -ne [string](($recoverReadProbe2.result.latestContinuityPacket).createdAt)) {
+  throw "Recover read probe changed visible continuity packet timestamp across pure reads."
 }
 
 $messageDryRun = python $notifyHelper --workspace $Workspace --message-id ([string](@($deliveryResult.deliveries)[0].messageId)) --dry-run

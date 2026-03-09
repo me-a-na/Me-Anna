@@ -83,6 +83,9 @@ $stages += Invoke-ControlPlaneJson -CommandArgs @("recover") -Payload @{
 
 $stages += Invoke-ControlPlaneJson -CommandArgs @("status")
 
+$recoverResult = $stages[-2].result
+$finalStatus = $stages[-1].result
+
 [ordered]@{
   sessionKey = $SessionKey
   note = "Long xhigh soak completed. Long runtime is telemetry, not failure, unless a stage returned FAIL."
@@ -98,4 +101,80 @@ $stages += Invoke-ControlPlaneJson -CommandArgs @("status")
       }
     }
   )
+  activeRoot = $finalStatus.activeRoot
+  wrapperFocus = $finalStatus.wrapperFocus
+  rootSynthesisState = $finalStatus.rootSynthesisState
+  wrapperResolutionStatus = $finalStatus.wrapperResolutionStatus
+  messageReadiness = $finalStatus.messageReadiness
+  bodySignals = $finalStatus.bodySignals
+  awarenessSummary = $finalStatus.awarenessSummary
+  sensorPressure = [ordered]@{
+    topActive = @(
+      @($finalStatus.sensorPressure.topActive) | ForEach-Object {
+        [ordered]@{
+          sensorClass = $_.sensorClass
+          label = $_.label
+          signalStrength = $_.signalStrength
+          usefulnessScore = $_.usefulnessScore
+          evidenceStatus = $_.evidenceStatus
+        }
+      }
+    )
+    behaviorModifiers = $finalStatus.sensorPressure.behaviorModifiers
+  }
+  sensorRouting = [ordered]@{
+    selectedCount = @($finalStatus.sensorRouting.selected).Count
+    deprioritizedCount = @($finalStatus.sensorRouting.deprioritized).Count
+    deprioritizedLabels = @(
+      @($finalStatus.sensorRouting.deprioritized) | Select-Object -First 5 | ForEach-Object { $_.label }
+    )
+  }
+  awarenessCompression = [ordered]@{
+    compressionQuality = $finalStatus.awarenessSummary.compressionQuality
+    evidenceStatus = $finalStatus.awarenessSummary.evidenceStatus
+    uncertaintyClass = $finalStatus.awarenessSummary.uncertaintyClass
+    provenanceSummary = $finalStatus.awarenessSummary.provenanceSummary
+    focusNarrative = $finalStatus.awarenessSummary.focusNarrative
+    currentFocusRationale = $finalStatus.awarenessSummary.currentFocusRationale
+    focusDrivers = $finalStatus.awarenessSummary.focusDrivers
+    deprioritizedReasons = $finalStatus.awarenessSummary.deprioritizedReasons
+    blindSpots = $finalStatus.awarenessSummary.blindSpots
+  }
+  importantAwarenessChanges = $finalStatus.importantAwarenessChanges
+  digestReadiness = $finalStatus.digestReadiness
+  digestSummary = $finalStatus.digestSummary
+  evolutionFindings = $finalStatus.evolutionFindings
+  evolutionProposals = @(
+    @($finalStatus.evolutionProposals) | ForEach-Object {
+      [ordered]@{
+        proposalClass = $_.proposalClass
+        proposalPriority = $_.proposalPriority
+        evidenceBasis = $_.evidenceBasis
+        boundedNextAction = $_.boundedNextAction
+        approvalRequired = $_.approvalRequired
+        externalDependency = $_.externalDependency
+      }
+    }
+  )
+  capabilityGapFindings = $finalStatus.capabilityGapFindings
+  sensorClassCandidates = $finalStatus.sensorClassCandidates
+  evolutionDigest = $finalStatus.evolutionDigest
+  evolutionProposalExplainability = [ordered]@{
+    topProposalNarrative = $finalStatus.evolutionDigest.topProposalNarrative
+    approvalBoundary = $finalStatus.evolutionDigest.approvalBoundary
+    focusSelectionPolicy = $finalStatus.sensorPressure.behaviorModifiers.focusSelectionPolicy
+    whyNow = $finalStatus.sensorPressure.behaviorModifiers.whyNow
+  }
+  maintenanceFindings = $finalStatus.maintenanceFindings
+  maintenanceActions = $finalStatus.maintenanceActions
+  maintenanceState = $finalStatus.maintenanceState
+  uncertaintyProfile = $finalStatus.uncertaintyProfile
+  evalScorecard = $finalStatus.evalScorecard
+  recoveryAwareness = [ordered]@{
+    awarenessSummary = $recoverResult.awarenessSummary
+    digestSummary = $recoverResult.digestSummary
+    evolutionDigest = $recoverResult.evolutionDigest
+    sensorPressure = $recoverResult.sensorPressure
+    evolutionProposals = $recoverResult.evolutionProposals
+  }
 } | ConvertTo-Json -Depth 8
