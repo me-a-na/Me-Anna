@@ -2,7 +2,7 @@
 
 ### Saved branch
 - Branch: `codex/me-anna-private-save-2026-03-08`
-- Commit: `fabdc1a`
+- Commit: `2409288`
 
 ### What was just saved
 - `brain/tools/me_anna_ctl.py`
@@ -67,6 +67,7 @@
 - The proposal-usefulness seam around `topProposalWhyFirst` was already closed on the live floor by the time of the last probes.
 
 ### What the next thread should do first
+0. Read `docs/CODEX_NEW_THREAD_BOOTSTRAP_2026-03-09.md` and use it as the starting prompt.
 1. Read `docs/ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md` tail.
 2. Read this file.
 3. Run `git status` in `C:\OpenClaw Brain FastLane\workspace`.
@@ -94,7 +95,7 @@
 - It does not guarantee every transient thought from the compacted Codex context.
 - The authoritative truth is:
   - current code on disk
-  - the saved commit `fabdc1a`
+  - the saved commit `2409288`
   - the roadmap
   - direct live controller probes
 
