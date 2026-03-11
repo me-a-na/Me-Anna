@@ -135,11 +135,12 @@ The live controller floor now also shows:
 
 ## Remaining Frontier Under Architect Supervision
 
-The architect mind now supervises a partly-proven convergence layer. Remaining residue is:
+The architect mind now supervises a controller-proven convergence layer. Remaining residue is:
 
-1. repo-backed `restore_sameness_gate.ps1` rerun on committed `HEAD`
-2. long soak plus canonical closeout rerun for the convergence tranche
-3. longer-horizon reciprocity memory beyond the bounded v2 seed
+1. long soak plus canonical closeout rerun for the convergence tranche
+2. longer-horizon reciprocity memory beyond the bounded v2 seed
+
+Repo-backed restore proof now passes on the committed convergence code path.
 
 The later roadmap still continues through:
 

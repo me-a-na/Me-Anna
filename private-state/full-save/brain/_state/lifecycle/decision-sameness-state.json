@@ -1,0 +1,19 @@
+{
+  "kind": "me_anna_decision_sameness_state_v1",
+  "available": true,
+  "status": "drift",
+  "comparisonReady": true,
+  "scenarioPackId": "decision-continuity:agent:main:heartbeat-monitor",
+  "expectedWinningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
+  "expectedStopBoundary": "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+  "expectedBoundedNextAction": "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+  "policyFingerprint": "be21d8268b6ad40bc4a3ebec6344ec097259b66c",
+  "summary": "Decision sameness drifted against the canonical restore snapshot and needs explicit review.",
+  "evidencePaths": [
+    "private-state\\full-save\\manifest.json",
+    "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
+  ],
+  "statePath": "brain\\_state\\lifecycle\\decision-sameness-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\decision-sameness-events.jsonl",
+  "lastUpdatedAt": "2026-03-11T15:39:37Z"
+}

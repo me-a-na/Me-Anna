@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T14:02:26.867Z",
+  "updatedAt": "2026-03-11T15:32:15.800Z",
   "stage": "active",
   "baselineThresholds": {
     "suggestAfter": 1,
@@ -19,54 +19,6 @@
   },
   "canaryPercent": 100,
   "history": [
-    {
-      "at": "2026-03-06T16:29:21.792Z",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "variant": "active",
-      "negativeEvents": 0,
-      "blockedEvents": 0,
-      "failureEvents": 0,
-      "successEvents": 0,
-      "unmatchedResults": 0,
-      "flapRate": 0,
-      "transitionRate": 0,
-      "creditContractVersion": 1,
-      "successCredit": 0,
-      "inhibitoryCredit": 0,
-      "netCredit": 0
-    },
-    {
-      "at": "2026-03-06T16:56:32.220Z",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "variant": "active",
-      "negativeEvents": 0,
-      "blockedEvents": 0,
-      "failureEvents": 0,
-      "successEvents": 0,
-      "unmatchedResults": 0,
-      "flapRate": 0,
-      "transitionRate": 0,
-      "creditContractVersion": 1,
-      "successCredit": 0,
-      "inhibitoryCredit": 0,
-      "netCredit": 0
-    },
-    {
-      "at": "2026-03-06T17:26:46.385Z",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "variant": "control",
-      "negativeEvents": 0,
-      "blockedEvents": 0,
-      "failureEvents": 0,
-      "successEvents": 0,
-      "unmatchedResults": 0,
-      "flapRate": 0,
-      "transitionRate": 0,
-      "creditContractVersion": 1,
-      "successCredit": 0,
-      "inhibitoryCredit": 0,
-      "netCredit": 0
-    },
     {
       "at": "2026-03-06T17:30:10.491Z",
       "sessionKey": "agent:main:heartbeat-monitor",
@@ -5138,6 +5090,54 @@
       "successCredit": 0,
       "inhibitoryCredit": 0,
       "netCredit": 0
+    },
+    {
+      "at": "2026-03-11T14:32:15.163Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "variant": "active",
+      "negativeEvents": 0,
+      "blockedEvents": 0,
+      "failureEvents": 0,
+      "successEvents": 0,
+      "unmatchedResults": 0,
+      "flapRate": 0,
+      "transitionRate": 0,
+      "creditContractVersion": 1,
+      "successCredit": 0,
+      "inhibitoryCredit": 0,
+      "netCredit": 0
+    },
+    {
+      "at": "2026-03-11T15:02:30.954Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "variant": "active",
+      "negativeEvents": 0,
+      "blockedEvents": 0,
+      "failureEvents": 0,
+      "successEvents": 0,
+      "unmatchedResults": 0,
+      "flapRate": 0,
+      "transitionRate": 0,
+      "creditContractVersion": 1,
+      "successCredit": 0,
+      "inhibitoryCredit": 0,
+      "netCredit": 0
+    },
+    {
+      "at": "2026-03-11T15:32:15.796Z",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "variant": "active",
+      "negativeEvents": 0,
+      "blockedEvents": 0,
+      "failureEvents": 0,
+      "successEvents": 0,
+      "unmatchedResults": 0,
+      "flapRate": 0,
+      "transitionRate": 0,
+      "creditContractVersion": 1,
+      "successCredit": 0,
+      "inhibitoryCredit": 0,
+      "netCredit": 0
     }
   ],
   "recommendation": {
@@ -5149,10 +5149,10 @@
     "confidence": 0.67,
     "reason": "signals stable; keep thresholds",
     "basedOnRuns": 24,
-    "generatedAt": "2026-03-11T14:02:26.867Z"
+    "generatedAt": "2026-03-11T15:32:15.799Z"
   },
   "lastDecision": "steady",
-  "lastDecisionAt": "2026-03-11T14:02:26.864Z",
+  "lastDecisionAt": "2026-03-11T15:32:15.796Z",
   "kpi": {
     "totalNegativeEvents": 4239,
     "recurrentNegativeEvents": 2890,

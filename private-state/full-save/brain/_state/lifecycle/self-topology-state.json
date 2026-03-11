@@ -37,7 +37,7 @@
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -69,7 +69,7 @@
       "evidencePaths": [
         "brain\\tools\\codex_backvoice_query.py"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -103,7 +103,7 @@
         "brain\\tools\\headvoice_direct_query.py",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -129,7 +129,7 @@
       ],
       "summary": "Continuity spine preserves required-first sameness across turns.",
       "evidencePaths": [],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -159,7 +159,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -190,7 +190,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -224,7 +224,7 @@
         "brain\\_state\\lifecycle\\subjective-state.json",
         "brain\\_state\\lifecycle\\subjective-state-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -264,7 +264,7 @@
         "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
         "docs\\ME_ANNA_ARCHITECT_TRAIT_MAP.md"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -294,7 +294,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -327,7 +327,7 @@
         "MEMORY.md",
         "memory/"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "mixed_masked"
     },
     {
@@ -359,7 +359,7 @@
       "evidencePaths": [
         "brain\\tools\\codex_idle_query.py"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -390,7 +390,7 @@
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -423,7 +423,7 @@
         "brain/tools/gateway-handoff-visible.ps1",
         "brain/tools/gateway-port-guardian.ps1"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -455,7 +455,7 @@
         "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
         "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -486,7 +486,7 @@
         "brain\\_state\\brain.db",
         "brain/tools/me_anna_notify.py"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -517,7 +517,7 @@
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json",
         "brain/tools/me_anna_notify.py"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -548,7 +548,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "none"
     },
     {
@@ -577,7 +577,7 @@
       "evidencePaths": [
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "lastVerifiedAt": "2026-03-11T15:32:15Z",
       "secretPolicy": "token_presence_only"
     }
   ],
@@ -815,5 +815,5 @@
   "registryPath": "brain\\config\\me_anna_self_topology_registry.json",
   "statePath": "brain\\_state\\lifecycle\\self-topology-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\self-topology-events.jsonl",
-  "lastUpdatedAt": "2026-03-11T14:02:26Z"
+  "lastUpdatedAt": "2026-03-11T15:32:15Z"
 }

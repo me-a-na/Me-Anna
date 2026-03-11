@@ -1,7 +1,7 @@
 {
   "kind": "handoff_note_v1",
-  "id": "hn_20260311T141124Z_5c5629",
-  "created_at": "2026-03-11T14:11:24Z",
+  "id": "hn_20260311T151131Z_babd77",
+  "created_at": "2026-03-11T15:11:31Z",
   "source": "body_v1_tick_once",
   "checkpoint": {
     "objective": "Assess runtime, soak, and integrity health without side effects.",
@@ -12,14 +12,14 @@
   "plan": {
     "planId": "heartbeat_check",
     "kind": "heartbeat_check",
-    "runId": "4b318565-81e6-4d8f-a182-919f51096879",
+    "runId": "78daa14d-01d3-497a-a921-94f85e12af10",
     "runStatus": "WARN",
     "summary": "heartbeat signals=3; checkpoint=blocked; cadence floor drift 30.1m > 30m; class=rate_limited",
-    "startedAt": "2026-03-11T14:11:22Z",
-    "finishedAt": "2026-03-11T14:11:24Z",
-    "nextDueAt": "2026-03-11T15:11:24Z",
+    "startedAt": "2026-03-11T15:11:30Z",
+    "finishedAt": "2026-03-11T15:11:31Z",
+    "nextDueAt": "2026-03-11T16:11:31Z",
     "nextStatus": "active",
-    "nextOverallDueAt": "2026-03-11T15:05:01Z"
+    "nextOverallDueAt": "2026-03-11T16:05:09Z"
   },
   "signals": [
     "json_fallback_non_forced",
@@ -30,34 +30,34 @@
   ],
   "evidence": [
     {
-      "refId": "82ac1190-3a5d-434f-8603-3e3bb4e5b681",
+      "refId": "5a6a0a27-1b00-4b24-b361-50f329929726",
       "type": "directory",
       "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs",
       "hash": ""
     },
     {
-      "refId": "caca1a22-f48f-485a-9459-ec61fcec5b2a",
+      "refId": "77fd05ee-006e-4ec2-b2af-f889607bd2ce",
       "type": "file",
       "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\error-events.jsonl",
       "hash": "1cfa01b7991316582dce3540a4d067f4f7ad168fc01897e46abf866616972557"
     },
     {
-      "refId": "31324e0c-5e47-4cf6-9fe5-39f0dc3b002f",
+      "refId": "d9f387da-8323-49c0-8ae5-3b1a08e64d87",
       "type": "file",
       "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-latest.json",
       "hash": "067b7698377b45127a97dcd00f918723385806902e41e0379532a4e113d8eaf0"
     },
     {
-      "refId": "1b35be3a-d8ad-4e0c-a052-33e00a893f94",
+      "refId": "eb3bfd5f-ef90-4054-a328-c58687ea72d5",
       "type": "file",
       "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-2026-02-27_033148.jsonl",
       "hash": "f3c2c9c4332dc34194fc9aaeb2e7e09cf22422a2a758f8abd5a7f08387986520"
     },
     {
-      "refId": "8deec022-5681-45e1-abb3-705c4c280dbb",
+      "refId": "548a18ef-2a9f-4ea3-b2a0-fd2e5b94140a",
       "type": "file",
       "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\brain.db",
-      "hash": "0f79e76629642fddc97f6acbd01e4b36330c25f3d8016492097138e88e45bffa"
+      "hash": "9552d7b1a5b622c429fa369d5b8813f59c8a81fffa969e1d038a6c1beaf51cc4"
     }
   ]
 }

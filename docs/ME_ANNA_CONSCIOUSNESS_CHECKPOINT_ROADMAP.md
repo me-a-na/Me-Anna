@@ -722,7 +722,7 @@ Current non-guarantees:
   - `docs/ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_2026-03-11.md`
   - `docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md`
 - Remaining residue:
-  - repo-backed `restore_sameness_gate.ps1` still needs rerun on committed `HEAD` for this tranche
+  - repo-backed `restore_sameness_gate.ps1` now passes on committed `HEAD` after the March 11, 2026 convergence refresh
   - long soak plus canonical closeout still need a convergence-specific rerun
   - reciprocity v2 is seeded, but long-horizon disagreement memory remains future work
 - `Embodiment organs`
@@ -836,13 +836,13 @@ Next C11 residue:
   - manual read-only architect review is now available:
     - `python brain/tools/me_anna_ctl.py architect-review`
   - the architect-mediated convergence tranche is now live on the working floor:
-    - blocked-message disposition is explicit instead of placeholder-empty
-    - decision continuity is stable on the live controller floor
-    - one accepted consequence-integrated self-update path is live
-    - decision sameness now matches the refreshed canonical save
-    - reciprocity v2 seed is live with disagreement memory and proposal-ordering pressure
+  - blocked-message disposition is explicit instead of placeholder-empty
+  - decision continuity is stable on the live controller floor
+  - one accepted consequence-integrated self-update path is live
+  - decision sameness now matches the refreshed canonical save
+  - reciprocity v2 seed is live with disagreement memory and proposal-ordering pressure
   - remaining acceptance steps for this tranche:
-    - rerun `restore_sameness_gate.ps1` against committed `HEAD`
+    - keep the committed-head restore pass green while the tranche-specific soak rerun is prepared
     - rerun long soak plus canonical closeout for the convergence tranche
     - then continue into longer-horizon reciprocity memory
 - The bounded `gate_snapshot` classification tranche is now landed:

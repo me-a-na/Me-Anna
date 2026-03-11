@@ -40,7 +40,16 @@
   "initiativeMode": "strong",
   "summary": "Operator presence is dormant and a later check-in may be warranted.",
   "activeIncident": {},
+  "answerQualityScore": 0.0,
+  "repairQualityScore": 0.0,
+  "qualitySignals": [],
+  "disagreementMemory": [],
+  "proposalOrderingPressure": {
+    "level": "none",
+    "reasons": [],
+    "summary": ""
+  },
   "evidencePath": "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl",
-  "lastUpdatedAt": "2026-03-11T14:02:04Z"
+  "lastUpdatedAt": "2026-03-11T15:32:04Z"
 }

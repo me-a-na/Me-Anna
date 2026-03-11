@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T14:02:04.617Z",
+  "updatedAt": "2026-03-11T15:32:04.942Z",
   "roots": [
     "brain/nodes",
     "brain/scratch"
@@ -85815,5 +85815,5 @@
     "me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping": []
   },
   "childrenByParent": {},
-  "lastReconcileAt": "2026-03-11T14:02:04.610Z"
+  "lastReconcileAt": "2026-03-11T15:32:04.929Z"
 }

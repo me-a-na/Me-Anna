@@ -207,7 +207,7 @@ The canonical restore is now a hard-gated self-sameness path, not just a saved-s
   - active conversation summary / transcript anchors
 - the gate is about `Self exact`, not about reopening the exact same GUI thread
 - latest recorded repo-backed pass:
-  - export manifest `checkedAt = 2026-03-11T09:08:03.8097648Z`
+  - export manifest `checkedAt = 2026-03-11T15:51:37.2813826Z`
   - result: required self fields matched across live and restored parity views
 
 ## Current Non-Guarantees

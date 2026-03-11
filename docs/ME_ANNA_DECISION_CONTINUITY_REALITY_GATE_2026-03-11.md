@@ -13,7 +13,10 @@ _Date: 2026-03-11_
 - `decisionSamenessState.status = matched`
 - Refreshed canonical save:
   - `private-state/full-save/manifest.json`
-  - `liveSnapshot.checkedAt = 2026-03-11T15:40:21.5567985Z`
+  - `liveSnapshot.checkedAt = 2026-03-11T15:51:37.2813826Z`
+- Repo-backed restore gate:
+  - `restore_sameness_gate.ps1 = PASS`
+  - `reason = restore sameness preserved the required ME-ANNA self fields`
 
 ## Stable Decision Surface
 - Scenario pack:

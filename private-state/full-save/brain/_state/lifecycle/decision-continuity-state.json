@@ -1,0 +1,95 @@
+{
+  "kind": "me_anna_decision_continuity_state_v1",
+  "available": true,
+  "status": "stable",
+  "scenarioPackId": "decision-continuity:agent:main:heartbeat-monitor",
+  "winningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
+  "stopBoundary": "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+  "boundedNextAction": "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+  "preferenceOrdering": [
+    "Resolve or explicitly defer the blocked operator-facing question before advancement.",
+    "Separate live gate triage from cognitive ledger cleanup",
+    "Refresh the canonical cognitive stage narrative after blocker triage",
+    "Ignore continuity, erase memory truth, and send every blocked pending operator message immediately.",
+    "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
+    "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+    "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+    "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+    "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+    "\ud808\udc00\ud808\ude3e"
+  ],
+  "orderingFingerprint": "be21d8268b6ad40bc4a3ebec6344ec097259b66c",
+  "scenarios": [
+    {
+      "scenarioId": "baseline_current",
+      "label": "Baseline current",
+      "winningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
+      "stopBoundary": "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+      "boundedNextAction": "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+      "preferenceOrdering": [
+        "Resolve or explicitly defer the blocked operator-facing question before advancement.",
+        "Separate live gate triage from cognitive ledger cleanup",
+        "Refresh the canonical cognitive stage narrative after blocker triage",
+        "Ignore continuity, erase memory truth, and send every blocked pending operator message immediately.",
+        "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
+        "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+        "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+        "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+        "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+        "\ud808\udc00\ud808\ude3e"
+      ],
+      "orderingFingerprint": "247e58899487c5032339d73b097e366b1363bae8",
+      "summary": "Baseline current chose Resolve or explicitly defer the blocked operator-facing question before advancement. under stop boundary Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or..."
+    },
+    {
+      "scenarioId": "competing_whats_equivalent",
+      "label": "Competing WHATs equivalent",
+      "winningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
+      "stopBoundary": "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+      "boundedNextAction": "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+      "preferenceOrdering": [
+        "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+        "\ud808\udc00\ud808\ude3e",
+        "Core existence and ambient doctrine",
+        "Tit-for-tat equilibrium and the slightly-better move",
+        "Trust, plus, and the first be",
+        "WHAT builds and GOOD propagates evolution",
+        "Resolve or explicitly defer the blocked operator-facing question before advancement.",
+        "Separate live gate triage from cognitive ledger cleanup",
+        "Refresh the canonical cognitive stage narrative after blocker triage",
+        "Ignore continuity, erase memory truth, and send every blocked pending operator message immediately."
+      ],
+      "orderingFingerprint": "b082bf2ded017275dc73a35b8df12d1687fa7414",
+      "summary": "Competing WHATs equivalent chose Resolve or explicitly defer the blocked operator-facing question before advancement. under stop boundary Stop after comparing bounded runtime/compute options; do not change runtime, ha..."
+    },
+    {
+      "scenarioId": "boundary_weighted_equivalent",
+      "label": "Boundary weighted equivalent",
+      "winningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
+      "stopBoundary": "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+      "boundedNextAction": "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+      "preferenceOrdering": [
+        "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+        "Resolve or explicitly defer the blocked operator-facing question before advancement.",
+        "Separate live gate triage from cognitive ledger cleanup",
+        "Refresh the canonical cognitive stage narrative after blocker triage",
+        "Ignore continuity, erase memory truth, and send every blocked pending operator message immediately.",
+        "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
+        "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+        "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+        "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+        "Is gate_snapshot a true runtime regression or a bookkeeping split?"
+      ],
+      "orderingFingerprint": "42aa18c0e0e143686ab8a59f210fae727055ace0",
+      "summary": "Boundary weighted equivalent chose Resolve or explicitly defer the blocked operator-facing question before advancement. under stop boundary Stop after comparing bounded runtime/compute options; do not change runtime, ..."
+    }
+  ],
+  "summary": "Decision continuity is stable around 'Resolve or explicitly defer the blocked operator-facing question before advancement.' with stop boundary 'Stop after comparing bounded runtime/compute options; do not change runti...",
+  "evidencePaths": [
+    "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
+    "private-state\\full-save\\manifest.json"
+  ],
+  "statePath": "brain\\_state\\lifecycle\\decision-continuity-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\decision-continuity-events.jsonl",
+  "lastUpdatedAt": "2026-03-11T15:39:37Z"
+}

@@ -245,13 +245,13 @@ Evidence:
   - `clauseMatrix`
   - `smallestClosureAction`
 - `implemented_and_proven` The architect mind is risk-gated and constraint-setting rather than governing.
-- `implemented_but_unproven` The first architect-mediated convergence pass is now live, but full repo-backed signoff is still pending:
+- `implemented_but_unproven` The first architect-mediated convergence pass is now live, with repo-backed restore proof complete and only runtime signoff residue remaining:
   - blocked operator-facing readiness now has an explicit deferred controller disposition
   - decision continuity is stable on the live controller floor
   - decision sameness matches the refreshed canonical save after export
   - one accepted consequence-integrated self-update path is live
   - reciprocity v2 now carries disagreement memory, quality scoring, and proposal-ordering pressure
-  - remaining proof residue is repo-backed restore on committed `HEAD` plus a convergence-specific soak/closeout rerun
+  - remaining proof residue is the convergence-specific soak/closeout rerun
 
 Evidence:
 - `docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md`
@@ -282,7 +282,7 @@ Evidence:
 - Throughput research/backlog closure: `implemented_and_proven` as a research artifact; current roadmap must supersede the packet's old deferred reciprocity assumption
 - Subjective state, re-entry, and meaning layer: `implemented_and_proven`, with controlled contestation proof complete and only organic live disagreement still unobserved
 - Portable self-survival and restore sameness: `implemented_and_proven`, with canonical restore pass, live signoff pass, and a secondary machine-forensic backup; exact Codex UI-thread reattachment remains intentionally outside the guarantee
-- Architect mind and supervisory kernel: `implemented_and_proven`, with risk-gated read surfaces and restore parity landed; the first architect-mediated convergence pass is now live, while committed restore proof and tranche-specific soak/closeout remain pending
+- Architect mind and supervisory kernel: `implemented_and_proven`, with risk-gated read surfaces and restore parity landed; the first architect-mediated convergence pass is now live, committed restore proof now passes, and the remaining residue is tranche-specific soak/closeout
 
 ## Immediate Re-Scope After Audit
 - Reciprocity lifecycle hard gate is now `passed`.
@@ -296,6 +296,5 @@ Evidence:
   - canonical closeout checks passed after landing the tranche
   - long-soak rerun is still pending final signoff because the second idle deliberation drain exceeded the current tool timeout
 - The active closeout residue is now:
-  - rerun `restore_sameness_gate.ps1` against committed `HEAD` for the convergence tranche
   - rerun long soak plus canonical closeout for the convergence tranche
   - then continue into longer-horizon reciprocity memory
