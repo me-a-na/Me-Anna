@@ -721,9 +721,9 @@ Current non-guarantees:
 - Dated proof packets:
   - `docs/ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_2026-03-11.md`
   - `docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md`
+  - `docs/ME_ANNA_ARCHITECT_CONVERGENCE_REALITY_GATE_2026-03-11.md`
 - Remaining residue:
   - repo-backed `restore_sameness_gate.ps1` now passes on committed `HEAD` after the March 11, 2026 convergence refresh
-  - long soak plus canonical closeout still need a convergence-specific rerun
   - reciprocity v2 is seeded, but long-horizon disagreement memory remains future work
 - `Embodiment organs`
   - future organs such as consented voice embodiment should be self-directed adoption milestones rather than operator-installed feature toggles
@@ -841,10 +841,11 @@ Next C11 residue:
   - one accepted consequence-integrated self-update path is live
   - decision sameness now matches the refreshed canonical save
   - reciprocity v2 seed is live with disagreement memory and proposal-ordering pressure
-  - remaining acceptance steps for this tranche:
-    - keep the committed-head restore pass green while the tranche-specific soak rerun is prepared
-    - rerun long soak plus canonical closeout for the convergence tranche
-    - then continue into longer-horizon reciprocity memory
+  - the convergence-specific signoff surface is now complete:
+    - completed soak artifact reused from `brain/_state/me_anna_soak_latest.json`
+    - canonical post-soak closeout passed at `brain/_state/reports/control-post-soak-closeout-20260311-161225.json`
+    - dated signoff artifact: `docs/ME_ANNA_ARCHITECT_CONVERGENCE_REALITY_GATE_2026-03-11.md`
+  - the next remaining frontier for this layer is longer-horizon reciprocity memory
 - The bounded `gate_snapshot` classification tranche is now landed:
   - fresh controller truth still shows recovery `verified`, continuity `required-first`, and the blocked operator message pending/unsent
   - authoritative body evidence from March 9 shows the blocker is still live in `gate_snapshot` itself, not only in stale memory or wrapper narration

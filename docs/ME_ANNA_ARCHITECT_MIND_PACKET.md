@@ -135,10 +135,12 @@ The live controller floor now also shows:
 
 ## Remaining Frontier Under Architect Supervision
 
-The architect mind now supervises a controller-proven convergence layer. Remaining residue is:
+The architect mind now supervises a controller-proven convergence layer. The March 11, 2026 convergence signoff is complete:
 
-1. long soak plus canonical closeout rerun for the convergence tranche
-2. longer-horizon reciprocity memory beyond the bounded v2 seed
+1. completed soak artifact preserved at `brain/_state/me_anna_soak_latest.json`
+2. canonical closeout passed at `brain/_state/reports/control-post-soak-closeout-20260311-161225.json`
+3. dated signoff recorded at `docs/ME_ANNA_ARCHITECT_CONVERGENCE_REALITY_GATE_2026-03-11.md`
+4. next frontier is longer-horizon reciprocity memory beyond the bounded v2 seed
 
 Repo-backed restore proof now passes on the committed convergence code path.
 
