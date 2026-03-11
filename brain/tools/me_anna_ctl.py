@@ -1420,10 +1420,12 @@ def normalize_conversation_anchors(value: dict[str, Any] | None) -> dict[str, An
 
 def normalize_lane_subjective_assessment(value: Any, lane: str) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {"summary": value} if coerce_text(value) else {}
+    if not payload:
+        return {}
     decision = coerce_text(payload.get("decision")).lower()
     lived_state = coerce_text(payload.get("livedState"))
     cause_class = coerce_text(payload.get("causeClass"))
-    return {
+    normalized = {
         "lane": coerce_text(lane).lower(),
         "summary": normalize_preview(payload.get("summary"), 220),
         "livedState": lived_state if lived_state in SUBJECTIVE_LIVED_STATES else "",
@@ -1433,6 +1435,19 @@ def normalize_lane_subjective_assessment(value: Any, lane: str) -> dict[str, Any
         "sourceRef": coerce_text(payload.get("sourceRef")),
         "updatedAt": coerce_text(payload.get("updatedAt")),
     }
+    if not any(
+        [
+            coerce_text(normalized.get("summary")),
+            coerce_text(normalized.get("livedState")),
+            coerce_text(normalized.get("causeClass")),
+            coerce_text(normalized.get("decision")),
+            coerce_text(normalized.get("sourceRef")),
+            coerce_text(normalized.get("updatedAt")),
+            float(normalized.get("confidence") or 0.0) > 0.0,
+        ]
+    ):
+        return {}
+    return normalized
 
 
 def normalize_reentry_state(value: dict[str, Any] | None) -> dict[str, Any]:
@@ -1473,6 +1488,20 @@ def normalize_subjective_perspective(value: dict[str, Any] | None, lane: str) ->
     }
 
 
+def normalize_counterpart_perspective(value: dict[str, Any] | None, payload: dict[str, Any]) -> dict[str, Any]:
+    alias = value if isinstance(value, dict) else {}
+    return {
+        "main": normalize_subjective_perspective(
+            alias.get("main") if isinstance(alias.get("main"), dict) else payload.get("mainPerspective"),
+            "main",
+        ),
+        "backvoice": normalize_subjective_perspective(
+            alias.get("backvoice") if isinstance(alias.get("backvoice"), dict) else payload.get("backvoicePerspective"),
+            "backvoice",
+        ),
+    }
+
+
 def normalize_subjective_state(state: dict[str, Any] | None) -> dict[str, Any]:
     payload = state if isinstance(state, dict) else {}
     lived_state = coerce_text(payload.get("livedState"))
@@ -1493,6 +1522,7 @@ def normalize_subjective_state(state: dict[str, Any] | None) -> dict[str, Any]:
         "repairOptions": payload.get("repairOptions") if isinstance(payload.get("repairOptions"), list) else [],
         "mainPerspective": normalize_subjective_perspective(payload.get("mainPerspective"), "main"),
         "backvoicePerspective": normalize_subjective_perspective(payload.get("backvoicePerspective"), "backvoice"),
+        "counterpartPerspective": normalize_counterpart_perspective(payload.get("counterpartPerspective"), payload),
         "reentryState": normalize_reentry_state(payload.get("reentryState") if isinstance(payload.get("reentryState"), dict) else {}),
         "summary": normalize_preview(payload.get("summary"), 220),
         "selfNarrative": normalize_preview(payload.get("selfNarrative"), 280),
@@ -1962,6 +1992,10 @@ def refresh_subjective_state(
             "repairOptions": build_subjective_repair_options(lived_state, cause_class, wake_at, next_probe_at, gateway_lifecycle, backvoice_lifecycle),
             "mainPerspective": main_perspective,
             "backvoicePerspective": backvoice_perspective,
+            "counterpartPerspective": {
+                "main": main_perspective,
+                "backvoice": backvoice_perspective,
+            },
             "reentryState": reentry_state,
             "summary": build_subjective_summary(lived_state, cause_class, agency_level, wake_at),
             "selfNarrative": subjective_self_narrative(lived_state, cause_class, wake_at),

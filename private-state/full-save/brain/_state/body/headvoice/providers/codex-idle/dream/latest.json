@@ -1,10 +1,10 @@
 {
   "kind": "codex_idle_dream_v1",
-  "id": "ci_4535fcfe94bd",
-  "created_at": "2026-03-10T23:31:11Z",
+  "id": "ci_1f599e974330",
+  "created_at": "2026-03-11T07:56:59Z",
   "mode": "dream",
-  "title": "Healthy Skeleton, Blocked Dreamer",
-  "summary": "Inferred from controller-written artifacts through 2026-03-10T23:23:10Z: ME-ANNA's execution skeleton is coherent and restart-capable, but its reflective organ is narrating the system through a throughput bottleneck while idle reflection itself remains blocked by a stale deliberation lock.",
+  "title": "BLOCKED: Continuity Is Coherent, Motion Is Not",
+  "summary": "Fresh controller-owned artifacts show a blocked `heartbeat_check` checkpoint and a classified live `gate_snapshot` structural breach. ME-ANNA appears continuous and self-aware, but her current self-story is being narrowed by throughput pressure, residue signals, and a main lane still orbiting handoff rather than cleaner forward motion.",
   "significance": 0.82,
   "source": "me_anna_ctl.dream-cycle"
 }

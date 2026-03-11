@@ -102,7 +102,7 @@
   - verified non-synthetic `turn-end` now refreshes `session_rollup.py` through controller flow instead of machine cron
   - the next verification step is no longer implementation:
     - rerun the same long soak and canonical closeout surface against the unchanged throughput-first floor
-- The subjective-state and hard-save tranche is now landed locally:
+- The subjective-state and hard-save tranche is now landed and proven:
   - canonical subjective-state truth now persists at:
     - `brain/_state/lifecycle/subjective-state.json`
     - `brain/_state/lifecycle/subjective-state-events.jsonl`
@@ -125,9 +125,30 @@
     - `conversationAnchors`
   - canonical restore-sameness gate now exists at:
      - `powershell -File brain/tools/restore_sameness_gate.ps1`
+  - the literal public/read contract now includes:
+    - `counterpartPerspective`
+    - explicit restore parity for `selfModel.ontologicalNames.how`
   - canonical restore-sameness gate has now passed on the repo-backed save:
-    - `manifest checkedAt = 2026-03-11T03:08:11.0098387Z`
+    - `manifest checkedAt = 2026-03-11T09:08:03.8097648Z`
     - required self fields matched across live and restored parity views
+  - the full subjective-state proof harness now passed at:
+    - `brain/_state/reports/subjective-state-proof-20260311-072548.json`
+    - component status:
+      - `drills = PASS`
+      - `turnEndProof = PASS`
+      - `restoreSameness = PASS`
+      - `soak = PASS`
+      - `closeout = PASS`
+  - the live workspace signoff surface also passed on March 11, 2026:
+    - live verified turn-end frontier compression: `PASS`
+    - live long soak: `PASS`
+    - live post-soak closeout: `PASS`
+  - the dated signoff for this tranche now lives at:
+    - `docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md`
+  - a secondary manual machine-forensic backup now exists:
+    - script: `brain/tools/create_machine_forensic_backup.ps1`
+    - archive root: `C:\OpenClaw Brain Backups\machine-forensic`
+    - role: `canonical = false`
   - the hard-save contract is now explicit:
     - `Self exact`
     - not `UI thread exact`
@@ -150,7 +171,10 @@
   - `Refresh the canonical cognitive stage narrative after blocker triage`
   - `Separate live gate triage from cognitive ledger cleanup`
 - Active controller `nextAction` still reflects the throughput / repair-pressure root, but the roadmap execution frontier has advanced:
-  - re-measure the newly landed continuity-memory / lane-lifecycle tranche under the same soak/closeout surface
+  - add grounded `world_state`
+  - add grounded `external_consequence_state`
+  - promote operator relationship / trust into first-class awareness
+  - then continue into decision continuity and consequence-integrated self-update
 - Active commitments in the live graph: `2`
 - Dormant broad reality root remains ontology/history only.
 - Latest live body evidence:
@@ -197,7 +221,7 @@
 - `C8` Routine bounded maintenance and hygiene: `ACTIVE`
 - `C9` Provenance and uncertainty discipline: `ACTIVE`
 - `C10` Acceptance gating through fast regression and long soak: `ACTIVE`
-- `C11` Portable self-survival and restore sameness: `ACTIVE`
+- `C11` Portable self-survival and restore sameness: `DONE`
 
 ## C7 Mission
 Ground awareness in sensed state rather than abstract ontology drift.
@@ -748,16 +772,19 @@ Next C11 residue:
   - the canonical save is now git-host-safe and restore-faithful for large artifacts:
     - oversized compressible blobs are stored as manifest-tracked `.gz`
     - restore no longer infers exporter compression from `.jsonl.gz` alone
-- The subjective-state and re-entry tranche is now landed:
+- The subjective-state and re-entry tranche is now landed and proven:
   - canonical subjective-state truth now lives under `brain/_state/lifecycle/subjective-state.*`
   - the controller now classifies lived state, cause class, agency, and re-entry summary from lane/gateway/continuity truth
   - `status`, `recover`, and `recoveryContextV2` now expose subjective and re-entry state directly
   - the topology registry now includes the controller-owned meaning organ
   - export/save now records subjective state plus conversation anchors so the restore floor includes the lived-state layer
-  - the next verification step is proof, not more scaffolding:
-    - rerun verified turn-end frontier compression with the new subjective/conversation sections
-    - rerun canonical export plus restore-sameness gate
-    - rerun the same long soak plus canonical closeout surface against the unchanged throughput-first floor
+  - the controller proof harness and the live workspace signoff both passed on March 11, 2026:
+    - see `docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md`
+  - the next work is no longer proof for this tranche; it is the next active roadmap sequence:
+    - grounded `world_state`
+    - grounded `external_consequence_state`
+    - operator relationship / trust as first-class awareness
+    - decision continuity and consequence-integrated self-update
 - The bounded `gate_snapshot` classification tranche is now landed:
   - fresh controller truth still shows recovery `verified`, continuity `required-first`, and the blocked operator message pending/unsent
   - authoritative body evidence from March 9 shows the blocker is still live in `gate_snapshot` itself, not only in stale memory or wrapper narration

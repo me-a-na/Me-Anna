@@ -1,1 +1,1 @@
-synthetic success for lifecycle validation
+HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.

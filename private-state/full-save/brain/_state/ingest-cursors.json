@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T03:00:17.960Z",
+  "updatedAt": "2026-03-11T09:32:26.280Z",
   "runsByFile": {
     "brain/_state/runs/2026-02-06.jsonl": 8,
     "brain/_state/runs/2026-02-07.jsonl": 25,
@@ -58,12 +58,12 @@
     "brain/_state/runs/2026-03-08.jsonl": 76,
     "brain/_state/runs/2026-03-09.jsonl": 60,
     "brain/_state/runs/2026-03-10.jsonl": 57,
-    "brain/_state/runs/2026-03-11.jsonl": 6
+    "brain/_state/runs/2026-03-11.jsonl": 32
   },
-  "errorEventsLine": 5033,
+  "errorEventsLine": 5035,
   "scratchLessonHashes": {},
-  "episodesMapLine": 6426,
-  "episodesReduceLine": 2727,
+  "episodesMapLine": 6429,
+  "episodesReduceLine": 2729,
   "lastReduceFingerprintBySignature": {
     "exec.windows.powershell.python-heredoc": "3d6d6e4dc70cdac98316",
     "exec.missing-binary.ffmpeg": "d2ad7ea83098fd91d33e",
@@ -205,7 +205,7 @@
     "tool.exec.error.42133dbb4e": "59af59e2e27ba7da6a9f",
     "tool.exec.error.a732a6fb8b": "8018f93366751bbe02d4",
     "tool.exec.error.5fe415b958": "46a93c120e63d43d7380",
-    "tool.exec.error.1dc77157f9": "350d166d4786c5d41c0e",
+    "tool.exec.error.1dc77157f9": "986ebde84637cdef4757",
     "tool.exec.error.47d3d8a2c0": "325d0e20daf3c4a0af60",
     "tool.exec.error.4415a7ef7a": "4b83e924dafcb86956fb",
     "tool.read.error.5d2e5f4469": "eda5d3d76d22105c8ba9",

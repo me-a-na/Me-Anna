@@ -943,6 +943,30 @@ function Get-PathRewriteTargets {
   return $targets.ToArray()
 }
 
+function Remove-ExistingOutputEntry {
+  param(
+    [string]$LiteralPath,
+    [int]$RetryCount = 3,
+    [int]$RetryDelaySeconds = 2
+  )
+
+  for ($attempt = 0; $attempt -le $RetryCount; $attempt++) {
+    if (-not (Test-Path -LiteralPath $LiteralPath)) {
+      return
+    }
+    try {
+      Remove-Item -LiteralPath $LiteralPath -Recurse -Force -ErrorAction Stop
+      return
+    }
+    catch {
+      if ($attempt -ge $RetryCount) {
+        throw ("Unable to clear existing export entry '{0}': {1}" -f $LiteralPath, $_.Exception.Message)
+      }
+      Start-Sleep -Seconds $RetryDelaySeconds
+    }
+  }
+}
+
 $principal = Get-CurrentUserPrincipal
 $liveSnapshot = Get-LiveRuntimeSnapshot -WorkspaceRoot $resolvedWorkspace -UserHomeRoot $resolvedUserHome
 $gitMetadata = Get-GitMetadata -WorkspaceRoot $resolvedWorkspace
@@ -964,7 +988,7 @@ if (-not $DryRun) {
     New-Item -ItemType Directory -Path $OutputRoot -Force | Out-Null
   }
   foreach ($existing in Get-ChildItem -LiteralPath $OutputRoot -Force -ErrorAction SilentlyContinue) {
-    Remove-Item -LiteralPath $existing.FullName -Recurse -Force
+    Remove-ExistingOutputEntry -LiteralPath $existing.FullName
   }
 }
 

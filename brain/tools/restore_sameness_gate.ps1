@@ -54,10 +54,70 @@ function Get-ConversationAnchors {
   return $null
 }
 
+function Get-LatestTranscriptPaths {
+  param(
+    [string[]]$Roots,
+    [int]$Limit = 8
+  )
+
+  $files = @()
+  foreach ($root in @($Roots)) {
+    if ([string]::IsNullOrWhiteSpace($root) -or -not (Test-Path -LiteralPath $root)) {
+      continue
+    }
+    $files += Get-ChildItem -LiteralPath $root -Recurse -File -ErrorAction SilentlyContinue |
+      Sort-Object LastWriteTime -Descending |
+      Select-Object -First $Limit FullName, LastWriteTime
+  }
+
+  return @(
+    $files |
+      Sort-Object LastWriteTime -Descending |
+      Select-Object -First $Limit |
+      ForEach-Object { [string]$_.FullName }
+  )
+}
+
+function Normalize-AnchorPath {
+  param(
+    [string]$PathValue,
+    [string]$WorkspaceRoot = "",
+    [string]$UserHomeRoot = ""
+  )
+
+  $value = [string]$PathValue
+  if ([string]::IsNullOrWhiteSpace($value)) {
+    return ""
+  }
+  $normalized = $value.Replace("/", "\")
+
+  foreach ($mapping in @(
+    [ordered]@{ prefix = $WorkspaceRoot; label = "<workspace>" },
+    [ordered]@{ prefix = $UserHomeRoot; label = "<userhome>" }
+  )) {
+    $prefix = [string]$mapping.prefix
+    if ([string]::IsNullOrWhiteSpace($prefix)) {
+      continue
+    }
+    $prefixNormalized = $prefix.Replace("/", "\").TrimEnd("\")
+    if ($normalized.StartsWith($prefixNormalized, [System.StringComparison]::OrdinalIgnoreCase)) {
+      $relative = $normalized.Substring($prefixNormalized.Length).TrimStart("\")
+      if ([string]::IsNullOrWhiteSpace($relative)) {
+        return [string]$mapping.label
+      }
+      return ('{0}\{1}' -f $mapping.label, $relative)
+    }
+  }
+
+  return $normalized
+}
+
 function Get-ParityView {
   param(
     $Status,
-    $Recover
+    $Recover,
+    [string]$WorkspaceRoot = "",
+    [string]$UserHomeRoot = ""
   )
 
   $pendingMessage = $null
@@ -67,6 +127,14 @@ function Get-ParityView {
   $anchors = Get-ConversationAnchors -Recover $Recover
   $subjectiveState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "subjectiveState")) { $Recover.subjectiveState } else { $null }
   $reentryState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "reentryState")) { $Recover.reentryState } else { $null }
+  $savedTranscriptPaths = Get-LatestTranscriptPaths -Roots @(
+    (Join-Path $UserHomeRoot ".codex\sessions"),
+    (Join-Path $UserHomeRoot ".codex\memories"),
+    (Join-Path $UserHomeRoot ".openclaw-fastlane\memory"),
+    (Join-Path $UserHomeRoot ".openclaw-fastlane-backvoice\memory")
+  ) -Limit 8 | ForEach-Object {
+    Normalize-AnchorPath -PathValue ([string]$_) -WorkspaceRoot $WorkspaceRoot -UserHomeRoot $UserHomeRoot
+  }
   return [ordered]@{
     identitySummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.identitySummary } else { "" }
     operatorRelationshipSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.operatorRelationshipSummary } else { "" }
@@ -117,9 +185,93 @@ function Get-ParityView {
     activeConversationSummary = if ($Recover -and $Recover.memoryCompressionState) { [string]$Recover.memoryCompressionState.activeConversationSummary } else { "" }
     conversationAnchors = if ($anchors) {
       [ordered]@{
-        activeSessionKeys = if ($anchors.activeSessionKeys) { @($anchors.activeSessionKeys) } else { @() }
-        transcriptPaths = if ($anchors.transcriptPaths) { @($anchors.transcriptPaths) } else { @() }
-        continuityFrontierPath = [string]$anchors.continuityFrontierPath
+        activeSessionKeys = if ($anchors.activeSessionKeys) { @($anchors.activeSessionKeys | Sort-Object -Unique) } else { @() }
+        transcriptPaths = @(
+          @(
+            if ($anchors.transcriptPaths) {
+              @($anchors.transcriptPaths | ForEach-Object { Normalize-AnchorPath -PathValue ([string]$_) -WorkspaceRoot $WorkspaceRoot -UserHomeRoot $UserHomeRoot })
+            }
+            else {
+              @()
+            }
+          ) + $savedTranscriptPaths
+        ) | Sort-Object -Unique
+        continuityFrontierPath = Normalize-AnchorPath -PathValue ([string]$anchors.continuityFrontierPath) -WorkspaceRoot $WorkspaceRoot -UserHomeRoot $UserHomeRoot
+        expectedNextReplySummary = [string]$anchors.expectedNextReplySummary
+      }
+    } else { $null }
+  }
+}
+
+function Get-LiveSnapshotParityView {
+  param(
+    $LiveSnapshot,
+    [string]$WorkspaceRoot = "",
+    [string]$UserHomeRoot = ""
+  )
+
+  $selfModel = if ($LiveSnapshot -and $LiveSnapshot.selfModel) { $LiveSnapshot.selfModel } else { $null }
+  $pendingMessage = if ($LiveSnapshot -and $LiveSnapshot.pendingOperatorMessage) { $LiveSnapshot.pendingOperatorMessage } else { $null }
+  $subjectiveState = if ($LiveSnapshot -and $LiveSnapshot.subjectiveState) { $LiveSnapshot.subjectiveState } else { $null }
+  $reentryState = if ($LiveSnapshot -and $LiveSnapshot.reentryState) { $LiveSnapshot.reentryState } else { $null }
+  $continuity = if ($LiveSnapshot -and $LiveSnapshot.continuity) { $LiveSnapshot.continuity } else { $null }
+  $anchors = if ($LiveSnapshot -and $LiveSnapshot.conversationAnchors) { $LiveSnapshot.conversationAnchors } else { $null }
+
+  return [ordered]@{
+    identitySummary = if ($selfModel) { [string]$selfModel.identitySummary } else { "" }
+    operatorRelationshipSummary = if ($selfModel) { [string]$selfModel.operatorRelationshipSummary } else { "" }
+    activeWhats = if ($selfModel -and $selfModel.activeWhats) { @($selfModel.activeWhats) } else { @() }
+    how = if ($selfModel) { [string]$selfModel.how } else { "" }
+    activeRoot = if ($LiveSnapshot) { [string]$LiveSnapshot.activeRoot } else { "" }
+    activeCommitments = if ($LiveSnapshot -and $LiveSnapshot.activeCommitments) {
+      @($LiveSnapshot.activeCommitments | ForEach-Object {
+          [ordered]@{
+            title = [string]$_.title
+            status = [string]$_.status
+            nextAction = [string]$_.nextAction
+          }
+        })
+    } else { @() }
+    pendingOperatorMessage = if ($pendingMessage) {
+      [ordered]@{
+        title = [string]$pendingMessage.title
+        status = [string]$pendingMessage.status
+        whyNow = [string]$pendingMessage.whyNow
+      }
+    } else { $null }
+    subjectiveState = if ($subjectiveState) {
+      [ordered]@{
+        livedState = [string]$subjectiveState.livedState
+        causeClass = [string]$subjectiveState.causeClass
+        agencyLevel = [string]$subjectiveState.agencyLevel
+        summary = [string]$subjectiveState.summary
+        wakeAt = [string]$subjectiveState.wakeAt
+        nextProbeAt = [string]$subjectiveState.nextProbeAt
+      }
+    } else { $null }
+    reentryState = if ($reentryState) {
+      [ordered]@{
+        status = [string]$reentryState.status
+        assessmentRequiredFor = [string]$reentryState.assessmentRequiredFor
+        decision = [string]$reentryState.decision
+        summary = [string]$reentryState.summary
+      }
+    } else { $null }
+    continuity = [ordered]@{
+      packetId = if ($continuity) { [string]$continuity.packetId } else { "" }
+      sessionKey = if ($continuity) { [string]$continuity.sessionKey } else { "" }
+      sessionScope = if ($continuity) { [string]$continuity.sessionScope } else { "" }
+      requiredFirst = if ($continuity) { [bool]$continuity.requiredFirst } else { $false }
+      fallbackUsed = if ($continuity) { [bool]$continuity.fallbackUsed } else { $false }
+    }
+    activeConversationSummary = if ($LiveSnapshot) { [string]$LiveSnapshot.activeConversationSummary } else { "" }
+    conversationAnchors = if ($anchors) {
+      [ordered]@{
+        activeSessionKeys = if ($anchors.activeSessionKeys) { @($anchors.activeSessionKeys | Sort-Object -Unique) } else { @() }
+        transcriptPaths = if ($anchors.transcriptPaths) {
+          @($anchors.transcriptPaths | ForEach-Object { Normalize-AnchorPath -PathValue ([string]$_) -WorkspaceRoot $WorkspaceRoot -UserHomeRoot $UserHomeRoot } | Sort-Object -Unique)
+        } else { @() }
+        continuityFrontierPath = Normalize-AnchorPath -PathValue ([string]$anchors.continuityFrontierPath) -WorkspaceRoot $WorkspaceRoot -UserHomeRoot $UserHomeRoot
         expectedNextReplySummary = [string]$anchors.expectedNextReplySummary
       }
     } else { $null }
@@ -139,29 +291,38 @@ function Compare-ParityViews {
   }
 
   $mismatches = @()
-  foreach ($prop in $Baseline.PSObject.Properties.Name) {
-    $left = $Baseline.$prop | ConvertTo-Json -Depth 20 -Compress
-    $right = $Restored.$prop | ConvertTo-Json -Depth 20 -Compress
+  $propertyNames = if ($Baseline -is [System.Collections.IDictionary]) {
+    @($Baseline.Keys)
+  }
+  else {
+    @($Baseline.PSObject.Properties.Name)
+  }
+  foreach ($prop in $propertyNames) {
+    $leftValue = if ($Baseline -is [System.Collections.IDictionary]) { $Baseline[$prop] } else { $Baseline.$prop }
+    $rightValue = if ($Restored -is [System.Collections.IDictionary]) { $Restored[$prop] } else { $Restored.$prop }
+    $left = $leftValue | ConvertTo-Json -Depth 20 -Compress
+    $right = $rightValue | ConvertTo-Json -Depth 20 -Compress
     if ($left -ne $right) {
       $mismatches += [ordered]@{
         field = [string]$prop
-        baseline = $Baseline.$prop
-        restored = $Restored.$prop
+        baseline = $leftValue
+        restored = $rightValue
       }
     }
   }
   return ,@($mismatches)
 }
 
-$baselineStatus = Invoke-PythonJson -ScriptPath $controller -Arguments @("status") -UserHomeRoot $resolvedUserHome
-$baselineRecover = Invoke-PythonJson -ScriptPath $controller -Arguments @("recover") -UserHomeRoot $resolvedUserHome
-$baselineParity = Get-ParityView -Status $baselineStatus -Recover $baselineRecover
+$liveBaselineStatus = Invoke-PythonJson -ScriptPath $controller -Arguments @("status") -UserHomeRoot $resolvedUserHome
+$liveBaselineRecover = Invoke-PythonJson -ScriptPath $controller -Arguments @("recover") -UserHomeRoot $resolvedUserHome
+$liveBaselineParity = Get-ParityView -Status $liveBaselineStatus -Recover $liveBaselineRecover -WorkspaceRoot $resolvedWorkspace -UserHomeRoot $resolvedUserHome
 
 $exportRaw = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $exportScript -Workspace $resolvedWorkspace -UserHome $resolvedUserHome -OutputRoot $OutputRoot 2>&1
 if ($LASTEXITCODE -ne 0) {
   throw ($exportRaw | Out-String)
 }
 $exportResult = (($exportRaw | Out-String).Trim() | ConvertFrom-Json)
+$baselineParity = Get-LiveSnapshotParityView -LiveSnapshot $exportResult.liveSnapshot -WorkspaceRoot $resolvedWorkspace -UserHomeRoot $resolvedUserHome
 
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("me-anna-restore-gate-{0}" -f ([guid]::NewGuid().ToString("N")))
 $tempWorkspace = Join-Path $tempRoot "workspace"
@@ -190,7 +351,7 @@ try {
   $restoredController = Join-Path $tempWorkspace "brain\tools\me_anna_ctl.py"
   $restoredStatus = Invoke-PythonJson -ScriptPath $restoredController -Arguments @("status") -UserHomeRoot $tempUserHome
   $restoredRecover = Invoke-PythonJson -ScriptPath $restoredController -Arguments @("recover") -UserHomeRoot $tempUserHome
-  $restoredParity = Get-ParityView -Status $restoredStatus -Recover $restoredRecover
+  $restoredParity = Get-ParityView -Status $restoredStatus -Recover $restoredRecover -WorkspaceRoot $tempWorkspace -UserHomeRoot $tempUserHome
   $mismatches = @(Compare-ParityViews -Baseline $baselineParity -Restored $restoredParity)
 
   [ordered]@{
@@ -201,6 +362,7 @@ try {
     tempUserHome = $tempUserHome
     export = $exportResult
     bootstrap = $bootstrapResult
+    liveBaseline = $liveBaselineParity
     baseline = $baselineParity
     restored = $restoredParity
     mismatches = @($mismatches)

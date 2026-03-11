@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T02:29:28.955Z",
+  "updatedAt": "2026-03-11T04:31:25.139Z",
   "entries": {
     "exec.shell.parse-error": {
       "signature": "exec.shell.parse-error",
@@ -5549,27 +5549,27 @@
       "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
       "action": "none",
       "policyLevel": "observe",
-      "policyReason": "stable:observe; confidence=0.27; fails=1; succ=0; thresholds=20/30/45",
+      "policyReason": "stable:observe; confidence=0.31; fails=3; succ=0; thresholds=20/30/44",
       "policy": {
         "version": 1,
         "level": "observe",
-        "confidence": 0.27
+        "confidence": 0.31000000000000005
       },
       "sample": "The system cannot find the path specified.",
       "stats": {
         "firstSeenAt": "2026-03-06T09:14:28.800Z",
-        "lastSeenAt": "2026-03-06T09:14:28.800Z",
-        "totalHits": 1,
-        "failureHits": 1,
+        "lastSeenAt": "2026-03-11T04:31:25.132Z",
+        "totalHits": 3,
+        "failureHits": 3,
         "blockedHits": 0,
         "successHits": 0,
-        "consecutiveFailures": 1,
+        "consecutiveFailures": 3,
         "consecutiveSuccesses": 0,
         "uniqueSessionKeys": [
           "agent:main:heartbeat-monitor"
         ]
       },
-      "updatedAt": "2026-03-06T09:14:28.800Z"
+      "updatedAt": "2026-03-11T04:31:25.132Z"
     },
     "tool.exec.error.799b4450dd": {
       "signature": "tool.exec.error.799b4450dd",

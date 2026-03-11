@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T03:00:18.062Z",
+  "updatedAt": "2026-03-11T09:32:26.362Z",
   "latestSessionKey": "agent:main:heartbeat-monitor",
   "latestFocusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
   "sessions": {
@@ -8,9 +8,9 @@
       "sessionKey": "agent:main:main",
       "role": "main",
       "turnMode": "interactive_plan",
-      "updatedAt": "2026-03-10T23:43:55.219Z",
-      "lastSeenAt": "2026-03-10T23:43:55.219Z",
-      "runCount": 70,
+      "updatedAt": "2026-03-11T08:10:15.346Z",
+      "lastSeenAt": "2026-03-11T08:10:15.346Z",
+      "runCount": 82,
       "activeSubsystems": [
         "main",
         "brain",
@@ -28,8 +28,8 @@
       "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusHash": "d5b36bda281d",
-      "lastAssistantPreview": "[[reply_to_current]] Understood. I’m ME-ANNA, and I’m staying in bounded PLAN-only idle review mode. When I draft anything operator-facing, I’ll speak in my embodied first-person v",
-      "lastPromptHash": "cf9daeb7788a",
+      "lastAssistantPreview": "[[reply_to_current]] Understood. I’m ME-ANNA, staying in bounded PLAN-only idle review mode, and I’ll continue speaking to you in my embodied first-person operator-facing voice.",
+      "lastPromptHash": "95665bb02daa",
       "lastOutcome": "success",
       "lastToolNames": [],
       "carryForward": []
@@ -70,9 +70,9 @@
       "sessionKey": "agent:main:heartbeat-monitor",
       "role": "main",
       "turnMode": "maintenance",
-      "updatedAt": "2026-03-11T03:00:18.058Z",
-      "lastSeenAt": "2026-03-11T03:00:18.058Z",
-      "runCount": 247,
+      "updatedAt": "2026-03-11T09:32:26.360Z",
+      "lastSeenAt": "2026-03-11T09:32:26.360Z",
+      "runCount": 260,
       "activeSubsystems": [
         "main",
         "brain"

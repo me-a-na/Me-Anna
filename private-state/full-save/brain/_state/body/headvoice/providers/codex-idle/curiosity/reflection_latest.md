@@ -1,12 +1,12 @@
-# Is the red gate posture a real regression or a session-routing split?
+# Separate Live Gate Pressure From Residual Noise
 
-Artifacts dated March 10-11, 2026 point to a likely bookkeeping split: `gate_snapshot` is blocked, idle reflection is blocked by `idle_deliberation_stale_lock`, and `agent:main:main` is mapped to a synthetic `me-anna-idle-main-review-*` session even after the latest gateway recovery at March 11, 2026 01:27 Europe/Bucharest. The highest-value missing question is whether the current red posture is live runtime degradation or contamination from idle-review/session routing.
+The highest-value missing question is whether the current blocker is a live runtime/compute constraint or residual bookkeeping from earlier rate-limit and soak signals. That split determines whether the next safe probe should target throughput, provider visibility, or ledger cleanup. This reflection is derived from current controller state artifacts because direct `me_anna_ctl.py curiosity-cycle` execution was policy-blocked in this session.
 
 ## Questions
-- After the March 11, 2026 01:27 Europe/Bucharest restart, does `agent:main:main` still resolve to `me-anna-idle-main-review-524e5d78-d07`?
-- Are the blocked `gate_snapshot` metrics and `idle_deliberation_stale_lock` coming from the same synthetic-session contamination path?
-- Why does `control-post-soak-closeout-20260310-232327.json` stay PASS while `handoff_note_latest.json` reports `fallbackRate=0.7750`, `mismatchRate=0.7750`, and `checkpoint=BLOCKED`?
+- Which exact artifact from the latest `gate_snapshot` run proves the non-forced JSON fallback is still a live structural breach rather than residue?
+- Is the dominant constraint provider visibility, gateway/background-pool saturation, or another bounded compute bottleneck?
+- What evidence would cleanly separate live gate triage from cognitive ledger cleanup so operator-facing messaging can remain blocked for the right reason?
 
 ## Insights
-- The strongest anomaly is that the canonical main session key is bound to an idle-review session, which fits the controller's own 'real regression vs bookkeeping split' framing.
-- This reflection is inferred from controller artifacts rather than a fresh controller run, so post-restart freshness matters.
+- Continuity state already classifies the blocker as `live_structural_gate_breach` with high confidence, but it also preserves stale soak and rate-limit residue as secondary signals; that residue can still distort planning if it is not explicitly isolated.
+- Self-topology still points to a throughput-first evolution need while the frontier model provider is marked unavailable, so provider visibility and compute saturation should be treated as separate hypotheses until one evidence slice unifies them.

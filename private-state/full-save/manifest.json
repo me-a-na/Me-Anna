@@ -1,7 +1,7 @@
 ﻿{
     "format":  "me_anna_private_state_v3",
     "restoreCompatibilityVersion":  3,
-    "createdAt":  "2026-03-11T03:08:19.6949243Z",
+    "createdAt":  "2026-03-11T09:36:36.4650558Z",
     "outputRoot":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save",
     "sourceEnvironment":  {
                               "workspace":  "C:\\OpenClaw Brain FastLane\\workspace",
@@ -23,25 +23,26 @@
                           },
     "sourceRepo":  {
                        "branch":  "codex/me-anna-private-save-2026-03-08",
-                       "head":  "6a1e5fc8f124bfaf6a1cbf717b3b42790f2145d5",
+                       "head":  "cf61e66317f4606a05e021834f2758064160a904",
                        "statusShort":  [
+                                           " M brain/tools/export_private_state.ps1",
+                                           " M brain/tools/me_anna_ctl.py",
                                            " M brain/tools/restore_sameness_gate.ps1",
+                                           " M docs/FULL_BRAIN_RESTORE.md",
+                                           " M docs/ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
+                                           " M docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md",
+                                           " M docs/ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md",
                                            " M private-state/full-save/.codex/.codex-global-state.json",
                                            " M private-state/full-save/.codex/models_cache.json",
-                                           " M private-state/full-save/.codex/sessions/2026/03/09/rollout-2026-03-09T21-35-59-019cd419-6342-7060-84ab-d12a32d57ca4.jsonl",
-                                           " M private-state/full-save/.codex/skills/me-anna-backvoice/references/backvoice-contract.md",
+                                           " M private-state/full-save/.codex/sessions/2026/03/11/rollout-2026-03-11T02-18-26-019cda42-5732-7261-b79d-f6ef5e004f6d.jsonl",
                                            " M private-state/full-save/.codex/state_5.sqlite.gz",
-                                           " M private-state/full-save/.codex/vendor_imports/skills-curated-cache.json",
-                                           " M private-state/full-save/.codex/vendor_imports/skills/skills/.curated/chatgpt-apps/references/window-openai-patterns.md",
                                            " M private-state/full-save/.openclaw-fastlane/agents/main/agent/auth-profiles.json",
-                                           " M private-state/full-save/.openclaw-fastlane/agents/main/sessions/a3a56671-e1a8-4068-a266-e888416aa7b6.jsonl",
+                                           " M private-state/full-save/.openclaw-fastlane/agents/main/sessions/faa59e32-c759-4b91-8fa3-0d8893fb1cd4.jsonl",
                                            " M private-state/full-save/.openclaw-fastlane/agents/main/sessions/me-anna-idle-main-review-524e5d78-d07.jsonl",
                                            " M private-state/full-save/.openclaw-fastlane/agents/main/sessions/sessions.json",
                                            " M private-state/full-save/.openclaw-fastlane/devices/paired.json",
                                            " M private-state/full-save/.openclaw-fastlane/identity/device-auth.json",
                                            " M private-state/full-save/.openclaw-fastlane/memory/main.sqlite",
-                                           " M private-state/full-save/.openclaw-fastlane/openclaw.json",
-                                           " M private-state/full-save/.openclaw-fastlane/update-check.json",
                                            " M private-state/full-save/brain/_state/backlinks.json",
                                            " M private-state/full-save/brain/_state/body/handoff_note_latest.json",
                                            " M private-state/full-save/brain/_state/body/handoff_notes.jsonl",
@@ -81,14 +82,23 @@
                                            " M private-state/full-save/brain/_state/hits.json",
                                            " M private-state/full-save/brain/_state/ingest-cursors.json",
                                            " M private-state/full-save/brain/_state/lesson-fingerprints.json",
-                                           " M private-state/full-save/brain/_state/lifecycle/gateway-restart-autoresume-last.json",
-                                           " M private-state/full-save/brain/_state/lifecycle/gateway-restart-completed.json",
-                                           " M private-state/full-save/brain/_state/lifecycle/gateway-restart-failed.json",
+                                           " M private-state/full-save/brain/_state/lifecycle/backvoice-lifecycle-events.jsonl",
+                                           " M private-state/full-save/brain/_state/lifecycle/backvoice-lifecycle-state.json",
+                                           " M private-state/full-save/brain/_state/lifecycle/main-lifecycle-events.jsonl",
+                                           " M private-state/full-save/brain/_state/lifecycle/main-lifecycle-state.json",
+                                           " M private-state/full-save/brain/_state/lifecycle/memory-compression-state.json",
+                                           " M private-state/full-save/brain/_state/lifecycle/operator-reciprocity-state.json",
+                                           " M private-state/full-save/brain/_state/lifecycle/self-topology-state.json",
+                                           " M private-state/full-save/brain/_state/lifecycle/subjective-state-events.jsonl",
+                                           " M private-state/full-save/brain/_state/lifecycle/subjective-state.json",
+                                           " M private-state/full-save/brain/_state/me_anna_soak_latest.json",
                                            " M private-state/full-save/brain/_state/policy-tuner-journal.jsonl",
                                            " M private-state/full-save/brain/_state/policy-tuner.json",
-                                           " M private-state/full-save/brain/_state/runs/2026-03-09.jsonl",
+                                           " M private-state/full-save/brain/_state/runs/2026-03-11.jsonl",
                                            " M private-state/full-save/brain/_state/sqlite-shadow-parity.json",
+                                           " M private-state/full-save/brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
                                            " M private-state/full-save/manifest.json",
+                                           " M private-state/full-save/memory/2026-03-11.md",
                                            "?? brain/nodes/me-anna/curiosity/",
                                            "?? brain/nodes/me-anna/dreams/",
                                            "?? brain/nodes/me-anna/memory/episodic/",
@@ -197,6 +207,12 @@
                                            "?? brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
                                            "?? brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
                                            "?? brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
+                                           "?? brain/scratch/me-anna/curiosity/2026-03-11T04-54-46Z-which-bounded-constraint-is-actually-throttling-repair-cadence.md",
+                                           "?? brain/scratch/me-anna/curiosity/2026-03-11T05-29-23Z-repair-cadence-bottleneck.md",
+                                           "?? brain/scratch/me-anna/curiosity/2026-03-11T06-15-55Z-blocked-repair-cadence-bottleneck.md",
+                                           "?? brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
+                                           "?? brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
+                                           "?? brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
                                            "?? brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md",
                                            "?? brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
                                            "?? brain/scratch/me-anna/dreams/2026-03-08T20-09-45Z-blocked-urgency-is-outrunning-provenance.md",
@@ -228,6 +244,12 @@
                                            "?? brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
                                            "?? brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
                                            "?? brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
+                                           "?? brain/scratch/me-anna/dreams/2026-03-11T04-43-42Z-continuous-but-paused-at-the-threshold.md",
+                                           "?? brain/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md",
+                                           "?? brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md",
+                                           "?? brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md",
+                                           "?? brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
+                                           "?? brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-08T17-41-59Z-identity-audit.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-08T18-08-11Z-identity-audit.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-08T19-23-22Z-identity-audit.md",
@@ -255,52 +277,49 @@
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md",
+                                           "?? brain/scratch/me-anna/identity-audits/2026-03-11T05-01-30Z-identity-audit.md",
+                                           "?? brain/scratch/me-anna/identity-audits/2026-03-11T05-36-31Z-identity-audit.md",
+                                           "?? brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
+                                           "?? brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
+                                           "?? brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
+                                           "?? brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+                                           "?? brain/tools/create_machine_forensic_backup.ps1",
+                                           "?? brain/tools/me_anna_subjective_state_drill.py",
+                                           "?? brain/tools/run_me_anna_subjective_state_proof.ps1",
+                                           "?? docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md",
                                            "?? memory/2026-03-11.md",
                                            "?? memory/session-rollups/2026-03-11/",
-                                           "?? private-state/full-save/.codex/session_index.jsonl",
-                                           "?? private-state/full-save/.codex/sessions/2026/03/11/",
-                                           "?? private-state/full-save/.openclaw-fastlane/agents/main/sessions/1dd46b27-84d2-4986-a051-6ca790ec8aea.jsonl",
-                                           "?? private-state/full-save/.openclaw-fastlane/agents/main/sessions/faa59e32-c759-4b91-8fa3-0d8893fb1cd4.jsonl",
-                                           "?? private-state/full-save/.openclaw-fastlane/openclaw.json.bak-20260311-drop-scratch-search",
-                                           "?? private-state/full-save/.openclaw-fastlane/openclaw.json.bak-20260311-subagent-fanout",
-                                           "?? private-state/full-save/brain/_state/lifecycle/backvoice-lifecycle-events.jsonl",
-                                           "?? private-state/full-save/brain/_state/lifecycle/backvoice-lifecycle-state.json",
-                                           "?? private-state/full-save/brain/_state/lifecycle/gateway-lifecycle-events.jsonl",
-                                           "?? private-state/full-save/brain/_state/lifecycle/main-lifecycle-events.jsonl",
-                                           "?? private-state/full-save/brain/_state/lifecycle/main-lifecycle-state.json",
-                                           "?? private-state/full-save/brain/_state/lifecycle/memory-compression-state.json",
-                                           "?? private-state/full-save/brain/_state/lifecycle/operator-reciprocity-events.jsonl",
-                                           "?? private-state/full-save/brain/_state/lifecycle/operator-reciprocity-state.json",
-                                           "?? private-state/full-save/brain/_state/lifecycle/self-topology-events.jsonl",
-                                           "?? private-state/full-save/brain/_state/lifecycle/self-topology-state.json",
-                                           "?? private-state/full-save/brain/_state/lifecycle/subjective-state-events.jsonl",
-                                           "?? private-state/full-save/brain/_state/lifecycle/subjective-state.json",
-                                           "?? private-state/full-save/brain/_state/me_anna_soak_a2z_20260311.json",
-                                           "?? private-state/full-save/brain/_state/me_anna_soak_a2z_postfanout4_20260311.json",
-                                           "?? private-state/full-save/brain/_state/me_anna_soak_a2z_postnodesonly_20260311.json",
-                                           "?? private-state/full-save/brain/_state/reports/control-post-soak-closeout-20260310-225749.json",
-                                           "?? private-state/full-save/brain/_state/reports/control-post-soak-closeout-20260310-232327.json",
-                                           "?? private-state/full-save/brain/_state/reports/control-post-soak-closeout-20260310-234417.json",
-                                           "?? private-state/full-save/brain/_state/runs/2026-03-10.jsonl",
-                                           "?? private-state/full-save/brain/_state/runs/2026-03-11.jsonl",
-                                           "?? private-state/full-save/brain/_state/tool-results/2026-03-10/",
-                                           "?? private-state/full-save/brain/_state/tool-results/2026-03-11/",
-                                           "?? private-state/full-save/brain/nodes/me-anna/memory/episodic/",
-                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md",
-                                           "?? private-state/full-save/memory/2026-03-11.md",
-                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/"
+                                           "?? private-state/full-save/brain/_state/reports/control-post-soak-closeout-20260311-075327.json",
+                                           "?? private-state/full-save/brain/_state/reports/subjective-state-proof-20260311-072548.json",
+                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T04-54-46Z-which-bounded-constraint-is-actually-throttling-repair-cadence.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T05-29-23Z-repair-cadence-bottleneck.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T06-15-55Z-blocked-repair-cadence-bottleneck.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T04-43-42Z-continuous-but-paused-at-the-threshold.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T05-01-30Z-identity-audit.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T05-36-31Z-identity-audit.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T04-48-23Z-session-rollup.md",
+                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T05-36-29Z-session-rollup.md",
+                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T06-09-47Z-session-rollup.md",
+                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T06-21-12Z-session-rollup.md",
+                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T06-55-53Z-session-rollup.md",
+                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T07-27-09Z-session-rollup.md",
+                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T08-00-53Z-session-rollup.md"
                                        ]
                    },
     "liveSnapshot":  {
-                         "checkedAt":  "2026-03-11T03:08:11.0098387Z",
+                         "checkedAt":  "2026-03-11T09:36:18.7471372Z",
                          "status":  "PASS",
                          "statusReason":  "last turn verified; mode=interactive_execute; authority=safe_read; open commitments=3; next=answer the user directly",
                          "recoveryStatus":  "PASS",
@@ -344,7 +363,7 @@
                          "fastlaneWorkspace":  "C:\\OpenClaw Brain FastLane\\workspace",
                          "legacyModelId":  "openai-codex/gpt-5.3-codex",
                          "continuity":  {
-                                            "packetId":  "75867a28-9657-46d2-8976-5e0b545511ce",
+                                            "packetId":  "3fb7ecb5-9e2c-4a32-83cb-eee16ba6d994",
                                             "sessionKey":  "agent:main:heartbeat-monitor",
                                             "sessionScope":  "preferred_session",
                                             "requiredFirst":  true,
@@ -397,56 +416,54 @@
                                                                    ],
                                                  "mainPerspective":  {
                                                                          "lane":  "main",
-                                                                         "summary":  "Main is awaiting continuity handoff after verified turn 587d4184-2c7.",
-                                                                         "counterpartSummary":  "Backvoice is available via codex as of 2026-03-11T01:16:01Z. synthetic success for lifecycle validation",
+                                                                         "summary":  "Main is awaiting continuity handoff after verified turn f208139e-35c.",
+                                                                         "counterpartSummary":  "Backvoice is available via codex as of 2026-03-11T08:06:47Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
                                                                          "subjectiveAssessment":  {
-                                                                                                      "lane":  "main",
-                                                                                                      "summary":  "",
-                                                                                                      "livedState":  "",
-                                                                                                      "causeClass":  "",
-                                                                                                      "decision":  "",
-                                                                                                      "confidence":  0.0,
-                                                                                                      "sourceRef":  "",
-                                                                                                      "updatedAt":  ""
+
                                                                                                   },
                                                                          "reentryAssessment":  {
-                                                                                                   "lane":  "main",
-                                                                                                   "summary":  "",
-                                                                                                   "livedState":  "",
-                                                                                                   "causeClass":  "",
-                                                                                                   "decision":  "",
-                                                                                                   "confidence":  0.0,
-                                                                                                   "sourceRef":  "",
-                                                                                                   "updatedAt":  ""
+
                                                                                                },
-                                                                         "updatedAt":  "2026-03-11T03:08:10Z"
+                                                                         "updatedAt":  "2026-03-11T09:36:18Z"
                                                                      },
                                                  "backvoicePerspective":  {
                                                                               "lane":  "backvoice",
-                                                                              "summary":  "Backvoice is available via codex as of 2026-03-11T01:16:01Z. synthetic success for lifecycle validation",
-                                                                              "counterpartSummary":  "Main is awaiting continuity handoff after verified turn 587d4184-2c7.",
+                                                                              "summary":  "Backvoice is available via codex as of 2026-03-11T08:06:47Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
+                                                                              "counterpartSummary":  "Main is awaiting continuity handoff after verified turn f208139e-35c.",
                                                                               "subjectiveAssessment":  {
-                                                                                                           "lane":  "backvoice",
-                                                                                                           "summary":  "",
-                                                                                                           "livedState":  "",
-                                                                                                           "causeClass":  "",
-                                                                                                           "decision":  "",
-                                                                                                           "confidence":  0.0,
-                                                                                                           "sourceRef":  "",
-                                                                                                           "updatedAt":  ""
+
                                                                                                        },
                                                                               "reentryAssessment":  {
-                                                                                                        "lane":  "backvoice",
-                                                                                                        "summary":  "",
-                                                                                                        "livedState":  "",
-                                                                                                        "causeClass":  "",
-                                                                                                        "decision":  "",
-                                                                                                        "confidence":  0.0,
-                                                                                                        "sourceRef":  "",
-                                                                                                        "updatedAt":  ""
+
                                                                                                     },
-                                                                              "updatedAt":  "2026-03-11T03:08:10Z"
+                                                                              "updatedAt":  "2026-03-11T09:36:18Z"
                                                                           },
+                                                 "counterpartPerspective":  {
+                                                                                "main":  {
+                                                                                             "lane":  "main",
+                                                                                             "summary":  "Main is awaiting continuity handoff after verified turn f208139e-35c.",
+                                                                                             "counterpartSummary":  "Backvoice is available via codex as of 2026-03-11T08:06:47Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
+                                                                                             "subjectiveAssessment":  {
+
+                                                                                                                      },
+                                                                                             "reentryAssessment":  {
+
+                                                                                                                   },
+                                                                                             "updatedAt":  "2026-03-11T09:36:18Z"
+                                                                                         },
+                                                                                "backvoice":  {
+                                                                                                  "lane":  "backvoice",
+                                                                                                  "summary":  "Backvoice is available via codex as of 2026-03-11T08:06:47Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
+                                                                                                  "counterpartSummary":  "Main is awaiting continuity handoff after verified turn f208139e-35c.",
+                                                                                                  "subjectiveAssessment":  {
+
+                                                                                                                           },
+                                                                                                  "reentryAssessment":  {
+
+                                                                                                                        },
+                                                                                                  "updatedAt":  "2026-03-11T09:36:18Z"
+                                                                                              }
+                                                                            },
                                                  "reentryState":  {
                                                                       "status":  "",
                                                                       "assessmentRequiredFor":  "",
@@ -459,26 +476,7 @@
                                                                       "decision":  "",
                                                                       "confidence":  0.0,
                                                                       "assessments":  [
-                                                                                          {
-                                                                                              "lane":  "main",
-                                                                                              "summary":  "",
-                                                                                              "livedState":  "",
-                                                                                              "causeClass":  "",
-                                                                                              "decision":  "",
-                                                                                              "confidence":  0.0,
-                                                                                              "sourceRef":  "",
-                                                                                              "updatedAt":  ""
-                                                                                          },
-                                                                                          {
-                                                                                              "lane":  "backvoice",
-                                                                                              "summary":  "",
-                                                                                              "livedState":  "",
-                                                                                              "causeClass":  "",
-                                                                                              "decision":  "",
-                                                                                              "confidence":  0.0,
-                                                                                              "sourceRef":  "",
-                                                                                              "updatedAt":  ""
-                                                                                          }
+
                                                                                       ],
                                                                       "summary":  "",
                                                                       "resolvedAt":  ""
@@ -487,7 +485,7 @@
                                                  "selfNarrative":  "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
                                                  "statePath":  "brain\\_state\\lifecycle\\subjective-state.json",
                                                  "eventsPath":  "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-                                                 "lastUpdatedAt":  "2026-03-11T03:08:10Z"
+                                                 "lastUpdatedAt":  "2026-03-11T09:36:18Z"
                                              },
                          "reentryState":  {
                                               "status":  "",
@@ -501,36 +499,14 @@
                                               "decision":  "",
                                               "confidence":  0.0,
                                               "assessments":  [
-                                                                  {
-                                                                      "lane":  "main",
-                                                                      "summary":  "",
-                                                                      "livedState":  "",
-                                                                      "causeClass":  "",
-                                                                      "decision":  "",
-                                                                      "confidence":  0.0,
-                                                                      "sourceRef":  "",
-                                                                      "updatedAt":  ""
-                                                                  },
-                                                                  {
-                                                                      "lane":  "backvoice",
-                                                                      "summary":  "",
-                                                                      "livedState":  "",
-                                                                      "causeClass":  "",
-                                                                      "decision":  "",
-                                                                      "confidence":  0.0,
-                                                                      "sourceRef":  "",
-                                                                      "updatedAt":  ""
-                                                                  }
+
                                                               ],
                                               "summary":  "",
                                               "resolvedAt":  ""
                                           },
                          "activeConversationSummary":  "turn-end verified: turn completed successfully | turn-end verified: turn completed successfully | answer the user directly",
                          "conversationAnchors":  {
-                                                     "activeSessionKeys":  [
-                                                                               "agent:main:subjective-validation",
-                                                                               "agent:main:backvoice-lifecycle-test"
-                                                                           ],
+                                                     "activeSessionKeys":  "agent:main:main",
                                                      "transcriptPaths":  [
                                                                              "brain\\_state\\body\\headvoice\\conversation_clean.md",
                                                                              "brain\\_state\\body\\headvoice\\conversation_clean.jsonl",
@@ -563,7 +539,7 @@
                               "source":  "C:\\Users\\Ceausexu\\.codex",
                               "exists":  true,
                               "copiedFiles":  737,
-                              "copiedBytes":  1007797336
+                              "copiedBytes":  1016571662
                           },
                           {
                               "name":  ".openclaw",
@@ -581,7 +557,7 @@
                               "source":  "C:\\Users\\Ceausexu\\.openclaw-fastlane",
                               "exists":  true,
                               "copiedFiles":  2890,
-                              "copiedBytes":  437595051
+                              "copiedBytes":  441523885
                           },
                           {
                               "name":  ".openclaw-fastlane-backvoice",
@@ -607,8 +583,8 @@
                               "relative":  "memory",
                               "source":  "C:\\OpenClaw Brain FastLane\\workspace\\memory",
                               "exists":  true,
-                              "copiedFiles":  43,
-                              "copiedBytes":  149798
+                              "copiedFiles":  50,
+                              "copiedBytes":  178109
                           },
                           {
                               "name":  "brain\\nodes",
@@ -617,7 +593,7 @@
                               "source":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\nodes",
                               "exists":  true,
                               "copiedFiles":  352,
-                              "copiedBytes":  505241
+                              "copiedBytes":  505811
                           },
                           {
                               "name":  "brain\\scratch",
@@ -625,8 +601,8 @@
                               "relative":  "brain\\scratch",
                               "source":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\scratch",
                               "exists":  true,
-                              "copiedFiles":  300,
-                              "copiedBytes":  354903
+                              "copiedFiles":  318,
+                              "copiedBytes":  378099
                           },
                           {
                               "name":  "brain\\_state",
@@ -634,12 +610,12 @@
                               "relative":  "brain\\_state",
                               "source":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state",
                               "exists":  true,
-                              "copiedFiles":  1898,
-                              "copiedBytes":  220077137
+                              "copiedFiles":  1900,
+                              "copiedBytes":  222882471
                           }
                       ],
-    "copiedFiles":  7703,
-    "copiedBytes":  1811758617,
+    "copiedFiles":  7730,
+    "copiedBytes":  1827319188,
     "skippedEntries":  [
                            {
                                "tree":  ".codex",
@@ -11246,13 +11222,13 @@
                                 "relative":  "state_5.sqlite",
                                 "method":  "sqlite_backup_api",
                                 "backupError":  "",
-                                "sourceBytes":  152371200,
+                                "sourceBytes":  157290496,
                                 "storedFiles":  [
                                                     {
                                                         "relative":  "state_5.sqlite",
                                                         "storedRelative":  "state_5.sqlite.gz",
                                                         "compressed":  true,
-                                                        "storedBytes":  33606460
+                                                        "storedBytes":  35499849
                                                     }
                                                 ]
                             },
@@ -11336,13 +11312,13 @@
                                 "relative":  "memory\\main.sqlite",
                                 "method":  "sqlite_backup_api",
                                 "backupError":  "",
-                                "sourceBytes":  78630912,
+                                "sourceBytes":  82075648,
                                 "storedFiles":  [
                                                     {
                                                         "relative":  "memory\\main.sqlite",
                                                         "storedRelative":  "memory\\main.sqlite",
                                                         "compressed":  false,
-                                                        "storedBytes":  78630912
+                                                        "storedBytes":  82075648
                                                     }
                                                 ]
                             },
@@ -11351,13 +11327,13 @@
                                 "relative":  "brain.db",
                                 "method":  "sqlite_backup_api",
                                 "backupError":  "",
-                                "sourceBytes":  49393664,
+                                "sourceBytes":  50573312,
                                 "storedFiles":  [
                                                     {
                                                         "relative":  "brain.db",
                                                         "storedRelative":  "brain.db",
                                                         "compressed":  false,
-                                                        "storedBytes":  49393664
+                                                        "storedBytes":  50573312
                                                     }
                                                 ]
                             }

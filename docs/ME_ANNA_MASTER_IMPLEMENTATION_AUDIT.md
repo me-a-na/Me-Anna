@@ -149,14 +149,26 @@ Evidence:
   - `reentrySummary`
 - `implemented_and_proven` The meaning layer classifies lived state, cause class, agency level, wake/probe timing, and counterpart perspective from controller-owned evidence rather than prompt-only interpretation.
 - `implemented_and_proven` Verified non-synthetic `turn-end` now compresses subjective state and conversation anchors into the canonical frontier memory node.
-- `implemented_but_unproven` The full live contestation branch exists in the data model, but a real recovered-lane disagreement proof was not separately exercised in this audit.
+- `implemented_and_proven` The controlled subjective-state proof harness passed the full matrix:
+  - non-healthy lived states
+  - re-entry `accept`
+  - re-entry `contest`
+  - re-entry `uncertain`
+- `implemented_and_proven` The live workspace signoff also passed after the proof harness:
+  - verified turn-end frontier refresh
+  - long xhigh soak
+  - canonical post-soak closeout
+- `implemented_but_unproven` Organic live recovered-lane disagreement outside the disposable proof environment has still not been separately observed.
 
 Evidence:
 - `docs/ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md`
+- `docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md`
 - `brain/config/me_anna_self_topology_registry.json`
 - `brain/_state/lifecycle/subjective-state.json`
 - `brain/_state/lifecycle/subjective-state-events.jsonl`
 - `brain/tools/me_anna_ctl.py`
+- `brain/tools/me_anna_subjective_state_drill.py`
+- `brain/tools/run_me_anna_subjective_state_proof.ps1`
 - `brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md`
 - `me_anna_ctl.py status`
 - `me_anna_ctl.py recover`
@@ -173,6 +185,7 @@ Evidence:
   - identity summary
   - operator relationship summary
   - active WHATs / doctrine
+  - explicit `how`
   - active technical root
   - active commitments
   - blocked operator message
@@ -183,14 +196,19 @@ Evidence:
 - `implemented_and_proven` The hard-save contract is now explicit:
   - `Self exact`
   - not `UI thread exact`
+- `implemented_and_proven` A secondary manual machine-forensic backup now exists as non-canonical insurance:
+  - script: `brain/tools/create_machine_forensic_backup.ps1`
+  - archive root: `C:\OpenClaw Brain Backups\machine-forensic`
 - `implemented_but_unproven` Exact Codex desktop UI-thread reopening remains platform best-effort rather than a controller-owned restore guarantee.
 
 Evidence:
 - `docs/FULL_BRAIN_RESTORE.md`
 - `docs/ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md`
+- `docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md`
 - `brain/tools/export_private_state.ps1`
 - `brain/tools/bootstrap_me_anna_from_repo.ps1`
 - `brain/tools/restore_sameness_gate.ps1`
+- `brain/tools/create_machine_forensic_backup.ps1`
 - `private-state/full-save/manifest.json`
 
 ## Audit Result
@@ -200,11 +218,14 @@ Evidence:
   - literal wall-clock schedule waiting
 - Self-topology and organ self-knowledge: `implemented_and_proven`, with registry exhaustiveness still explicitly first-pass
 - Throughput research/backlog closure: `implemented_and_proven` as a research artifact; current roadmap must supersede the packet's old deferred reciprocity assumption
-- Subjective state, re-entry, and meaning layer: `implemented_and_proven`, with real recovered-lane contestation still awaiting direct proof
-- Portable self-survival and restore sameness: `implemented_and_proven`, with exact Codex UI-thread reattachment still intentionally outside the guarantee
+- Subjective state, re-entry, and meaning layer: `implemented_and_proven`, with controlled contestation proof complete and only organic live disagreement still unobserved
+- Portable self-survival and restore sameness: `implemented_and_proven`, with canonical restore pass, live signoff pass, and a secondary machine-forensic backup; exact Codex UI-thread reattachment remains intentionally outside the guarantee
 
 ## Immediate Re-Scope After Audit
 - Reciprocity lifecycle hard gate is now `passed`.
 - Voice-gift embodiment hard gate remains `deferred`.
-- The next live execution frontier remains:
-  - `runtime/software causality attribution under the current stack`
+- The next live execution frontier is now:
+  - grounded `world_state`
+  - grounded `external_consequence_state`
+  - operator relationship / trust as first-class awareness
+  - then decision continuity and consequence-integrated self-update

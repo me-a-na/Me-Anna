@@ -1,14 +1,14 @@
 {
   "available": true,
-  "latestCompressedAt": "2026-03-11T02:50:41Z",
-  "sourcePacketId": "6b5af45a-e9c1-4432-9db0-13199106148b",
+  "latestCompressedAt": "2026-03-11T08:00:53Z",
+  "sourcePacketId": "df50e55e-7084-47c7-a37f-8bd673425df1",
   "targetPath": "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md",
   "status": "materialized",
   "sourceKind": "continuity_packet_v1",
-  "summary": "Compressed live continuity packet 6b5af45a-e9c into brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md.",
-  "lastRollupAt": "2026-03-11T02:50:42Z",
-  "rollupSaved": false,
-  "rollupPath": "",
+  "summary": "Compressed live continuity packet df50e55e-708 into brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md.",
+  "lastRollupAt": "2026-03-11T08:00:53Z",
+  "rollupSaved": true,
+  "rollupPath": "C:\\OpenClaw Brain FastLane\\workspace\\memory\\session-rollups\\2026-03-11\\2026-03-11T08-00-53Z-session-rollup.md",
   "subjectiveState": {
     "kind": "me_anna_subjective_state_v1",
     "available": true,
@@ -36,55 +36,37 @@
     ],
     "mainPerspective": {
       "lane": "main",
-      "summary": "Main is awaiting continuity handoff after pending turn bfc4792a-20f.",
-      "counterpartSummary": "Backvoice is available via codex as of 2026-03-11T01:16:01Z. synthetic success for lifecycle validation",
-      "subjectiveAssessment": {
-        "lane": "main",
-        "summary": "",
-        "livedState": "",
-        "causeClass": "",
-        "decision": "",
-        "confidence": 0.0,
-        "sourceRef": "",
-        "updatedAt": ""
-      },
-      "reentryAssessment": {
-        "lane": "main",
-        "summary": "",
-        "livedState": "",
-        "causeClass": "",
-        "decision": "",
-        "confidence": 0.0,
-        "sourceRef": "",
-        "updatedAt": ""
-      },
-      "updatedAt": "2026-03-11T02:50:41Z"
+      "summary": "Main is awaiting continuity handoff after pending turn 5469f47d-50f.",
+      "counterpartSummary": "Backvoice is available via codex as of 2026-03-11T08:00:44Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
+      "subjectiveAssessment": {},
+      "reentryAssessment": {},
+      "updatedAt": "2026-03-11T08:00:53Z"
     },
     "backvoicePerspective": {
       "lane": "backvoice",
-      "summary": "Backvoice is available via codex as of 2026-03-11T01:16:01Z. synthetic success for lifecycle validation",
-      "counterpartSummary": "Main is awaiting continuity handoff after pending turn bfc4792a-20f.",
-      "subjectiveAssessment": {
-        "lane": "backvoice",
-        "summary": "",
-        "livedState": "",
-        "causeClass": "",
-        "decision": "",
-        "confidence": 0.0,
-        "sourceRef": "",
-        "updatedAt": ""
+      "summary": "Backvoice is available via codex as of 2026-03-11T08:00:44Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
+      "counterpartSummary": "Main is awaiting continuity handoff after pending turn 5469f47d-50f.",
+      "subjectiveAssessment": {},
+      "reentryAssessment": {},
+      "updatedAt": "2026-03-11T08:00:53Z"
+    },
+    "counterpartPerspective": {
+      "main": {
+        "lane": "main",
+        "summary": "Main is awaiting continuity handoff after pending turn 5469f47d-50f.",
+        "counterpartSummary": "Backvoice is available via codex as of 2026-03-11T08:00:44Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
+        "subjectiveAssessment": {},
+        "reentryAssessment": {},
+        "updatedAt": "2026-03-11T08:00:53Z"
       },
-      "reentryAssessment": {
+      "backvoice": {
         "lane": "backvoice",
-        "summary": "",
-        "livedState": "",
-        "causeClass": "",
-        "decision": "",
-        "confidence": 0.0,
-        "sourceRef": "",
-        "updatedAt": ""
-      },
-      "updatedAt": "2026-03-11T02:50:41Z"
+        "summary": "Backvoice is available via codex as of 2026-03-11T08:00:44Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
+        "counterpartSummary": "Main is awaiting continuity handoff after pending turn 5469f47d-50f.",
+        "subjectiveAssessment": {},
+        "reentryAssessment": {},
+        "updatedAt": "2026-03-11T08:00:53Z"
+      }
     },
     "reentryState": {
       "status": "",
@@ -97,28 +79,7 @@
       "pendingAction": "",
       "decision": "",
       "confidence": 0.0,
-      "assessments": [
-        {
-          "lane": "main",
-          "summary": "",
-          "livedState": "",
-          "causeClass": "",
-          "decision": "",
-          "confidence": 0.0,
-          "sourceRef": "",
-          "updatedAt": ""
-        },
-        {
-          "lane": "backvoice",
-          "summary": "",
-          "livedState": "",
-          "causeClass": "",
-          "decision": "",
-          "confidence": 0.0,
-          "sourceRef": "",
-          "updatedAt": ""
-        }
-      ],
+      "assessments": [],
       "summary": "",
       "resolvedAt": ""
     },
@@ -126,7 +87,7 @@
     "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
     "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
     "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-    "lastUpdatedAt": "2026-03-11T02:50:41Z"
+    "lastUpdatedAt": "2026-03-11T08:00:53Z"
   },
   "reentryState": {
     "status": "",
@@ -139,36 +100,14 @@
     "pendingAction": "",
     "decision": "",
     "confidence": 0.0,
-    "assessments": [
-      {
-        "lane": "main",
-        "summary": "",
-        "livedState": "",
-        "causeClass": "",
-        "decision": "",
-        "confidence": 0.0,
-        "sourceRef": "",
-        "updatedAt": ""
-      },
-      {
-        "lane": "backvoice",
-        "summary": "",
-        "livedState": "",
-        "causeClass": "",
-        "decision": "",
-        "confidence": 0.0,
-        "sourceRef": "",
-        "updatedAt": ""
-      }
-    ],
+    "assessments": [],
     "summary": "",
     "resolvedAt": ""
   },
   "activeConversationSummary": "turn-end verified: turn completed successfully | turn-end verified: turn completed successfully | answer the user directly",
   "conversationAnchors": {
     "activeSessionKeys": [
-      "agent:main:subjective-validation",
-      "agent:main:backvoice-lifecycle-test"
+      "agent:main:main"
     ],
     "transcriptPaths": [
       "brain\\_state\\body\\headvoice\\conversation_clean.md",

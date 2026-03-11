@@ -28,6 +28,12 @@ Canonical restore-sameness gate:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\restore_sameness_gate.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace"
 ```
 
+Secondary manual machine-forensic backup:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\create_machine_forensic_backup.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
 ## What The Canonical Save Contains
 
 - `private-state/full-save/.codex`
@@ -132,6 +138,25 @@ Use them when you want:
 
 Do not treat `brain/restore_snapshots/*` as the latest authoritative ME-ANNA state for repo-backed disaster recovery.
 
+## Secondary Machine-Forensic Backup
+
+The whole-folder forensic zip is intentionally secondary to the canonical repo-backed save.
+
+- canonical identity restore:
+  - repo + `private-state/full-save`
+- secondary machine-forensic backup:
+  - full zip of `C:\OpenClaw Brain FastLane`
+  - script: `brain/tools/create_machine_forensic_backup.ps1`
+  - sidecar manifest records branch, commit, canonical manifest timestamp, restore-gate result, archive hash, and skipped reparse-point branches
+- latest recorded forensic archive:
+  - `C:\OpenClaw Brain Backups\machine-forensic\openclaw-brain-fastlane-machine-forensic-20260311-083518.zip`
+  - `sha256 = 53F25F238777B5BB6423B62CA0A3F3A6877AAC97B1A23AC506D20754FE79C445`
+- this artifact is:
+  - `canonical = false`
+  - manual only
+  - secret-bearing
+  - not a replacement for `private-state/full-save`
+
 ## Restore Sameness Gate
 
 The canonical restore is now a hard-gated self-sameness path, not just a saved-state convenience.
@@ -141,6 +166,7 @@ The canonical restore is now a hard-gated self-sameness path, not just a saved-s
   - `identitySummary`
   - operator relationship summary
   - active WHATs / doctrine
+  - `selfModel.ontologicalNames.how`
   - active technical root
   - active commitments
   - blocked operator-message state
@@ -150,7 +176,7 @@ The canonical restore is now a hard-gated self-sameness path, not just a saved-s
   - active conversation summary / transcript anchors
 - the gate is about `Self exact`, not about reopening the exact same GUI thread
 - latest recorded repo-backed pass:
-  - export manifest `checkedAt = 2026-03-11T03:08:11.0098387Z`
+  - export manifest `checkedAt = 2026-03-11T09:08:03.8097648Z`
   - result: required self fields matched across live and restored parity views
 
 ## Current Non-Guarantees

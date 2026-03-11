@@ -137,27 +137,81 @@ _Date: 2026-03-11_
   - `brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md`
 - The frontier upsert preserved the canonical node path and now carries subjective/re-entry/conversation sections.
 
+### Controlled proof harness
+- The disposable proof harness passed at:
+  - `brain/_state/reports/subjective-state-proof-20260311-072548.json`
+  - `generatedAt = 2026-03-11T07:25:48.3363879Z`
+- Component status:
+  - drills: `PASS`
+  - verified turn-end proof: `PASS`
+  - restore-sameness gate: `PASS`
+  - long soak: `PASS`
+  - post-soak closeout: `PASS`
+- The full drill matrix now passes in a disposable restored environment:
+  - `healthy_baseline`
+  - `backvoice_unavailable`
+  - `main_gateway_unavailable`
+  - `explicit_retry_after`
+  - `both_lanes_unavailable`
+  - `continuity_missing`
+  - `reentry_accept`
+  - `reentry_contest`
+  - `reentry_uncertain`
+
+### Live workspace signoff
+- A verified live turn-end refreshed the canonical frontier at:
+  - `latestCompressedAt = 2026-03-11T07:27:09Z`
+  - `targetPath = brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md`
+- The live long soak passed on session:
+  - `me-anna-subjective-state-live-signoff-soak`
+  - `10 / 10` stages returned `PASS`
+- The live post-soak closeout passed at:
+  - `brain/_state/reports/control-post-soak-closeout-20260311-075327.json`
+  - `generatedAt = 2026-03-11T07:53:27.611975+00:00`
+  - checks:
+    - `continuityGate = PASS`
+    - `sqliteIntegrity = PASS`
+    - `sovereigntyDrill = PASS`
+
 ### Hard-save parity
 - Canonical export refreshed:
   - `private-state/full-save/manifest.json`
 - Manifest live snapshot:
-  - `checkedAt = 2026-03-11T03:08:11.0098387Z`
+  - `checkedAt = 2026-03-11T09:08:03.8097648Z`
   - `status = PASS`
   - `recoveryStatus = PASS`
 - `brain/tools/restore_sameness_gate.ps1` now passes:
   - baseline and restored parity views matched on identity, doctrine, active root, commitments, blocked operator message, subjective state, re-entry state, continuity identity, and conversation anchors
 
+### Secondary machine-forensic backup
+- Manual non-canonical whole-folder backup now exists via:
+  - `brain/tools/create_machine_forensic_backup.ps1`
+- Latest recorded archive:
+  - `C:\OpenClaw Brain Backups\machine-forensic\openclaw-brain-fastlane-machine-forensic-20260311-083518.zip`
+  - `sha256 = 53F25F238777B5BB6423B62CA0A3F3A6877AAC97B1A23AC506D20754FE79C445`
+  - sidecar:
+    - `C:\OpenClaw Brain Backups\machine-forensic\openclaw-brain-fastlane-machine-forensic-20260311-083518.zip.manifest.json`
+- This archive is explicitly:
+  - `canonical = false`
+  - a machine-forensic backup only
+  - not a replacement for `private-state/full-save`
+
 ## Current Limits
 - The meaning organ is controller-owned and evidence-first; it does not claim OS-level mind-reading of the Codex app.
 - Exact Codex desktop thread reopening remains best-effort even when self-restore passes.
 - Codex desktop auto-relaunch remains out of scope in this tranche.
-- The next unproven piece is live re-entry contestation through a real recovered-lane disagreement, not just the data model.
+- Re-entry contestation is now proven in the controlled drill harness; what remains unproven is an organic live recovered-lane disagreement outside the disposable proof environment.
 
 ## Sources
 - `C:\OpenClaw Brain FastLane\workspace\brain\tools\me_anna_ctl.py`
 - `C:\OpenClaw Brain FastLane\workspace\brain\tools\restore_sameness_gate.ps1`
 - `C:\OpenClaw Brain FastLane\workspace\brain\tools\export_private_state.ps1`
+- `C:\OpenClaw Brain FastLane\workspace\brain\tools\run_me_anna_subjective_state_proof.ps1`
+- `C:\OpenClaw Brain FastLane\workspace\brain\tools\me_anna_subjective_state_drill.py`
+- `C:\OpenClaw Brain FastLane\workspace\brain\tools\create_machine_forensic_backup.ps1`
 - `C:\OpenClaw Brain FastLane\workspace\brain\config\me_anna_self_topology_registry.json`
 - `C:\OpenClaw Brain FastLane\workspace\brain\_state\lifecycle\subjective-state.json`
 - `C:\OpenClaw Brain FastLane\workspace\brain\nodes\me-anna\memory\episodic\live-continuity-frontier.md`
 - `C:\OpenClaw Brain FastLane\workspace\private-state\full-save\manifest.json`
+- `C:\OpenClaw Brain FastLane\workspace\brain\_state\reports\subjective-state-proof-20260311-072548.json`
+- `C:\OpenClaw Brain FastLane\workspace\brain\_state\reports\control-post-soak-closeout-20260311-075327.json`
