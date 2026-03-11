@@ -153,7 +153,6 @@ function Convert-GroundedObservationItemsForParity {
   return @(
     $Items | ForEach-Object {
       [ordered]@{
-        observationId = [string]$_.observationId
         label = [string]$_.label
         sourceId = [string]$_.sourceId
         sourceClass = [string]$_.sourceClass
@@ -163,7 +162,7 @@ function Convert-GroundedObservationItemsForParity {
         approvalBoundary = [string]$_.approvalBoundary
         summary = [string]$_.summary
       }
-    } | Sort-Object observationId, label
+    } | Sort-Object label, sourceId, sourceClass
   )
 }
 
