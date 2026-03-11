@@ -58,6 +58,10 @@ The manifest records:
 - active root and blocked operator-message state
 - continuity packet / session identity
 - subjective state and re-entry state
+- approved external source registry
+- `worldState`
+- `externalConsequenceState`
+- `operatorRelationshipState`
 - active conversation summary and transcript anchors
 - SQLite capture method per database
 - scheduled task definitions plus desired enabled/disabled state
@@ -172,6 +176,10 @@ The canonical restore is now a hard-gated self-sameness path, not just a saved-s
   - blocked operator-message state
   - `subjectiveState`
   - `reentryState`
+  - approved external source registry
+  - `worldState`
+  - `externalConsequenceState`
+  - `operatorRelationshipState`
   - continuity packet / session identity
   - active conversation summary / transcript anchors
 - the gate is about `Self exact`, not about reopening the exact same GUI thread

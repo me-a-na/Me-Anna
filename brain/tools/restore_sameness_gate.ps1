@@ -112,6 +112,93 @@ function Normalize-AnchorPath {
   return $normalized
 }
 
+function Convert-ExternalSourceRegistryForParity {
+  param($Registry)
+
+  if (-not $Registry) {
+    return $null
+  }
+
+  $sources = if ($Registry.sources) {
+    @($Registry.sources | ForEach-Object {
+        [ordered]@{
+          sourceId = [string]$_.sourceId
+          purpose = [string]$_.purpose
+          owner = [string]$_.owner
+          approvalScope = [string]$_.approvalScope
+          freshnessTtlMinutes = [int]$_.freshnessTtlMinutes
+          allowedEvidenceClass = [string]$_.allowedEvidenceClass
+          revoked = [bool]$_.revoked
+        }
+      } | Sort-Object sourceId)
+  }
+  else {
+    @()
+  }
+
+  return [ordered]@{
+    activeCount = if ($Registry.PSObject.Properties.Name -contains "activeCount") { [int]$Registry.activeCount } else { 0 }
+    revokedCount = if ($Registry.PSObject.Properties.Name -contains "revokedCount") { [int]$Registry.revokedCount } else { 0 }
+    sources = $sources
+  }
+}
+
+function Convert-GroundedObservationItemsForParity {
+  param($Items)
+
+  if (-not $Items) {
+    return @()
+  }
+
+  return @(
+    $Items | ForEach-Object {
+      [ordered]@{
+        observationId = [string]$_.observationId
+        label = [string]$_.label
+        sourceId = [string]$_.sourceId
+        sourceClass = [string]$_.sourceClass
+        admissionStatus = [string]$_.admissionStatus
+        evidenceStatus = [string]$_.evidenceStatus
+        freshness = [string]$_.freshness
+        approvalBoundary = [string]$_.approvalBoundary
+        summary = [string]$_.summary
+      }
+    } | Sort-Object observationId, label
+  )
+}
+
+function Convert-GroundedStateForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  return [ordered]@{
+    available = if ($State.PSObject.Properties.Name -contains "available") { [bool]$State.available } else { $false }
+    summary = [string]$State.summary
+    evidenceStatus = [string]$State.evidenceStatus
+    freshness = [string]$State.freshness
+    activeItems = Convert-GroundedObservationItemsForParity -Items $State.activeItems
+    staleItems = Convert-GroundedObservationItemsForParity -Items $State.staleItems
+    rejectedItems = Convert-GroundedObservationItemsForParity -Items $State.rejectedItems
+  }
+}
+
+function Convert-OperatorRelationshipStateForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  return [ordered]@{
+    posture = [string]$State.posture
+    trustLevel = if ($State.PSObject.Properties.Name -contains "trustLevel") { [double]$State.trustLevel } else { 0.0 }
+    summary = [string]$State.summary
+  }
+}
+
 function Get-ParityView {
   param(
     $Status,
@@ -127,6 +214,10 @@ function Get-ParityView {
   $anchors = Get-ConversationAnchors -Recover $Recover
   $subjectiveState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "subjectiveState")) { $Recover.subjectiveState } else { $null }
   $reentryState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "reentryState")) { $Recover.reentryState } else { $null }
+  $approvedExternalSources = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "approvedExternalSources")) { $Recover.approvedExternalSources } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "approvedExternalSources")) { $Status.approvedExternalSources } else { $null }
+  $worldState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "worldState")) { $Recover.worldState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "worldState")) { $Status.worldState } else { $null }
+  $externalConsequenceState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "externalConsequenceState")) { $Recover.externalConsequenceState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "externalConsequenceState")) { $Status.externalConsequenceState } else { $null }
+  $operatorRelationshipState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "operatorRelationshipState")) { $Recover.operatorRelationshipState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "operatorRelationshipState")) { $Status.operatorRelationshipState } else { $null }
   $savedTranscriptPaths = Get-LatestTranscriptPaths -Roots @(
     (Join-Path $UserHomeRoot ".codex\sessions"),
     (Join-Path $UserHomeRoot ".codex\memories"),
@@ -200,6 +291,10 @@ function Get-ParityView {
         expectedNextReplySummary = [string]$anchors.expectedNextReplySummary
       }
     } else { $null }
+    approvedExternalSources = Convert-ExternalSourceRegistryForParity -Registry $approvedExternalSources
+    worldState = Convert-GroundedStateForParity -State $worldState
+    externalConsequenceState = Convert-GroundedStateForParity -State $externalConsequenceState
+    operatorRelationshipState = Convert-OperatorRelationshipStateForParity -State $operatorRelationshipState
   }
 }
 
@@ -216,6 +311,10 @@ function Get-LiveSnapshotParityView {
   $reentryState = if ($LiveSnapshot -and $LiveSnapshot.reentryState) { $LiveSnapshot.reentryState } else { $null }
   $continuity = if ($LiveSnapshot -and $LiveSnapshot.continuity) { $LiveSnapshot.continuity } else { $null }
   $anchors = if ($LiveSnapshot -and $LiveSnapshot.conversationAnchors) { $LiveSnapshot.conversationAnchors } else { $null }
+  $approvedExternalSources = if ($LiveSnapshot -and $LiveSnapshot.approvedExternalSources) { $LiveSnapshot.approvedExternalSources } else { $null }
+  $worldState = if ($LiveSnapshot -and $LiveSnapshot.worldState) { $LiveSnapshot.worldState } else { $null }
+  $externalConsequenceState = if ($LiveSnapshot -and $LiveSnapshot.externalConsequenceState) { $LiveSnapshot.externalConsequenceState } else { $null }
+  $operatorRelationshipState = if ($LiveSnapshot -and $LiveSnapshot.operatorRelationshipState) { $LiveSnapshot.operatorRelationshipState } else { $null }
 
   return [ordered]@{
     identitySummary = if ($selfModel) { [string]$selfModel.identitySummary } else { "" }
@@ -275,6 +374,10 @@ function Get-LiveSnapshotParityView {
         expectedNextReplySummary = [string]$anchors.expectedNextReplySummary
       }
     } else { $null }
+    approvedExternalSources = Convert-ExternalSourceRegistryForParity -Registry $approvedExternalSources
+    worldState = Convert-GroundedStateForParity -State $worldState
+    externalConsequenceState = Convert-GroundedStateForParity -State $externalConsequenceState
+    operatorRelationshipState = Convert-OperatorRelationshipStateForParity -State $operatorRelationshipState
   }
 }
 

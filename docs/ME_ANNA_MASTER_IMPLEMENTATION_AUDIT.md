@@ -224,8 +224,13 @@ Evidence:
 ## Immediate Re-Scope After Audit
 - Reciprocity lifecycle hard gate is now `passed`.
 - Voice-gift embodiment hard gate remains `deferred`.
-- The next live execution frontier is now:
-  - grounded `world_state`
-  - grounded `external_consequence_state`
+- Outward grounded awareness is now `implemented_in_workspace`:
+  - `world_state`
+  - `external_consequence_state`
   - operator relationship / trust as first-class awareness
-  - then decision continuity and consequence-integrated self-update
+  - controller-owned approval registry for non-local external sources
+  - export/save + restore parity expanded to carry the new surfaces
+- The next live execution frontier is now:
+  - decision continuity
+  - consequence-integrated self-update
+  - decision sameness on equivalent post-restore scenarios

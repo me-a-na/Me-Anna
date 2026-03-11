@@ -258,6 +258,42 @@ function Get-LiveRuntimeSnapshot {
   else {
     $null
   }
+  $approvedExternalSources = if ($recover -and ($recover.PSObject.Properties.Name -contains "approvedExternalSources")) {
+    $recover.approvedExternalSources
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "approvedExternalSources")) {
+    $status.approvedExternalSources
+  }
+  else {
+    $null
+  }
+  $worldState = if ($recover -and ($recover.PSObject.Properties.Name -contains "worldState")) {
+    $recover.worldState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "worldState")) {
+    $status.worldState
+  }
+  else {
+    $null
+  }
+  $externalConsequenceState = if ($recover -and ($recover.PSObject.Properties.Name -contains "externalConsequenceState")) {
+    $recover.externalConsequenceState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "externalConsequenceState")) {
+    $status.externalConsequenceState
+  }
+  else {
+    $null
+  }
+  $operatorRelationshipState = if ($recover -and ($recover.PSObject.Properties.Name -contains "operatorRelationshipState")) {
+    $recover.operatorRelationshipState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "operatorRelationshipState")) {
+    $status.operatorRelationshipState
+  }
+  else {
+    $null
+  }
   $savedTranscriptPaths = Get-LatestTranscriptPaths -Roots @(
     (Join-Path $UserHomeRoot ".codex\sessions"),
     (Join-Path $UserHomeRoot ".codex\memories"),
@@ -320,9 +356,16 @@ function Get-LiveRuntimeSnapshot {
       subjectiveStateSummary = if ($selfModel) { [string]$selfModel.subjectiveStateSummary } else { "" }
       agencySummary = if ($selfModel) { [string]$selfModel.agencySummary } else { "" }
       reentrySummary = if ($selfModel) { [string]$selfModel.reentrySummary } else { "" }
+      worldStateSummary = if ($selfModel) { [string]$selfModel.worldStateSummary } else { "" }
+      externalConsequenceSummary = if ($selfModel) { [string]$selfModel.externalConsequenceSummary } else { "" }
+      approvedExternalSourcesSummary = if ($selfModel) { [string]$selfModel.approvedExternalSourcesSummary } else { "" }
     }
     subjectiveState = if ($recover -and ($recover.PSObject.Properties.Name -contains "subjectiveState")) { $recover.subjectiveState } elseif ($status) { $status.subjectiveState } else { $null }
     reentryState = if ($recover -and ($recover.PSObject.Properties.Name -contains "reentryState")) { $recover.reentryState } elseif ($status) { $status.reentryState } else { $null }
+    approvedExternalSources = $approvedExternalSources
+    worldState = $worldState
+    externalConsequenceState = $externalConsequenceState
+    operatorRelationshipState = $operatorRelationshipState
     activeConversationSummary = if ($memoryCompressionState) { [string]$memoryCompressionState.activeConversationSummary } else { "" }
     conversationAnchors = [ordered]@{
       activeSessionKeys = if ($conversationAnchors -and ($conversationAnchors.PSObject.Properties.Name -contains "activeSessionKeys")) {

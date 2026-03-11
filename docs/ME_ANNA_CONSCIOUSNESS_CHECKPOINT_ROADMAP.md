@@ -233,10 +233,13 @@ Current grounded sensor classes:
 - `temporal_state`
 - `memory_state`
 - `contradiction_state`
-
-Required next grounded sensor classes:
 - `world_state`
 - `external_consequence_state`
+
+Current outward-awareness registry and trust surfaces:
+- controller-owned external source approval registry gates every non-local `world_state` input
+- `operatorRelationshipState` now surfaces relationship/trust as awareness instead of execution authority
+- unapproved or stale external observations remain visible as rejected/stale evidence instead of contaminating live truth
 
 Current awareness surfaces:
 - `sensorium`
@@ -334,6 +337,29 @@ Current C7 floor:
     - `digestSummary.topProposalTradeoff` must be populated
     - `evolutionDigest.topProposalTradeoff` must be populated
     - every surfaced evolution proposal must carry `tradeoffNarrative`
+- outward grounded-awareness remediation is now landed:
+  - `world_state` and `external_consequence_state` are now live sensor classes on the canonical awareness surface
+  - `status`, `recover`, and `recoveryContextV2` now expose:
+    - `worldState`
+    - `externalConsequenceState`
+    - `operatorRelationshipState`
+    - `approvedExternalSourcesSummary`
+  - non-local world sensing is now controller-approved only:
+    - `approve-external-source`
+    - `revoke-external-source`
+    - `list-external-sources`
+    - `record-world-observation`
+    - `record-consequence-observation`
+  - export/save and restore-sameness parity now include:
+    - approved external source registry
+    - `worldState`
+    - `externalConsequenceState`
+    - `operatorRelationshipState`
+  - throughput guardrails remain unchanged:
+    - `memorySearch.extraPaths = ["brain/nodes"]`
+    - concurrency unchanged
+    - no provider/backvoice-mode widening
+    - no OS-level Codex relaunch
 - proposal-usefulness hardening has now landed:
   - bounded evolution proposals now carry concise grounded evidence bundles instead of only compressed telemetry summaries
   - `digestSummary` and `evolutionDigest` now expose:
@@ -780,11 +806,11 @@ Next C11 residue:
   - export/save now records subjective state plus conversation anchors so the restore floor includes the lived-state layer
   - the controller proof harness and the live workspace signoff both passed on March 11, 2026:
     - see `docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md`
-  - the next work is no longer proof for this tranche; it is the next active roadmap sequence:
-    - grounded `world_state`
-    - grounded `external_consequence_state`
-    - operator relationship / trust as first-class awareness
-    - decision continuity and consequence-integrated self-update
+  - the next work after outward grounding is now:
+    - decision continuity
+    - consequence-integrated self-update
+    - decision sameness gate on equivalent post-restore scenarios
+    - reciprocity v2 and long-horizon relationship memory
 - The bounded `gate_snapshot` classification tranche is now landed:
   - fresh controller truth still shows recovery `verified`, continuity `required-first`, and the blocked operator message pending/unsent
   - authoritative body evidence from March 9 shows the blocker is still live in `gate_snapshot` itself, not only in stale memory or wrapper narration

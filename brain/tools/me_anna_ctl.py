@@ -55,6 +55,10 @@ MEMORY_COMPRESSION_CANONICAL_REL = pathlib.Path("brain") / "nodes" / "me-anna" /
 SESSION_ROLLUP_SCRIPT_REL = pathlib.Path("brain") / "tools" / "session_rollup.py"
 SUBJECTIVE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "subjective-state.json"
 SUBJECTIVE_STATE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "subjective-state-events.jsonl"
+EXTERNAL_SOURCE_REGISTRY_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "external-source-registry.json"
+EXTERNAL_SOURCE_APPROVAL_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "external-source-approval-events.jsonl"
+WORLD_OBSERVATIONS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "world-observations.jsonl"
+EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "external-consequence-observations.jsonl"
 
 TURN_MODE_DEFAULT = "interactive_execute"
 AUTHORITY_DEFAULT = "safe_prepare"
@@ -108,6 +112,8 @@ SENSOR_CLASSES = [
     "temporal_state",
     "memory_state",
     "contradiction_state",
+    "world_state",
+    "external_consequence_state",
 ]
 CONTINUITY_PACKET_TTL_MINUTES = 240
 CONTINUITY_EXACT_TAIL_LIMIT = 5
@@ -131,6 +137,29 @@ SUBJECTIVE_LIVED_STATES = (
     "dormant",
     "reentry_confusion",
     "amnesia_risk",
+)
+EXTERNAL_SOURCE_ALLOWED_EVIDENCE = (
+    "direct_evidence",
+    "mixed",
+    "runtime_inference",
+    "operator_assertion",
+    "speculative",
+)
+EXTERNAL_SOURCE_LOCAL_CLASSES = {
+    "local",
+    "controller_visible_local",
+    "connected_surface",
+    "gateway",
+    "provider",
+}
+OUTWARD_AWARENESS_ITEM_LIMIT = 6
+EXTERNAL_SOURCE_DEFAULT_TTL_MINUTES = 240
+OPERATOR_RELATIONSHIP_POSTURES = (
+    "stable",
+    "strained",
+    "repairing",
+    "dormant",
+    "unknown",
 )
 SUBJECTIVE_CAUSE_CLASSES = (
     "healthy",
@@ -1560,6 +1589,772 @@ def append_subjective_state_event(workspace: pathlib.Path, event: dict[str, Any]
         handle.write(json.dumps(normalized, ensure_ascii=True) + "\n")
     return normalized
 
+
+def normalize_allowed_evidence_class(value: Any, default: str = "runtime_inference") -> str:
+    evidence = coerce_text(value)
+    return evidence if evidence in EXTERNAL_SOURCE_ALLOWED_EVIDENCE else default
+
+
+def normalize_external_source_entry(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    source_id = slugify(coerce_text(payload.get("sourceId")) or coerce_text(payload.get("name")) or coerce_text(payload.get("purpose")), "source")
+    ttl_minutes = max(1, coerce_int(payload.get("freshnessTtlMinutes"), EXTERNAL_SOURCE_DEFAULT_TTL_MINUTES))
+    if not source_id:
+        return {}
+    return {
+        "sourceId": source_id,
+        "purpose": normalize_preview(payload.get("purpose"), 180),
+        "owner": normalize_preview(payload.get("owner"), 120),
+        "approvalScope": normalize_preview(payload.get("approvalScope"), 180),
+        "freshnessTtlMinutes": ttl_minutes,
+        "allowedEvidenceClass": normalize_allowed_evidence_class(payload.get("allowedEvidenceClass"), default="mixed"),
+        "revocationStatus": "revoked" if bool(payload.get("revoked")) else "active",
+        "revoked": bool(payload.get("revoked")),
+        "approvedAt": coerce_text(payload.get("approvedAt")),
+        "revokedAt": coerce_text(payload.get("revokedAt")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "notes": normalize_preview(payload.get("notes"), 220),
+        "lastObservationAt": coerce_text(payload.get("lastObservationAt")),
+        "lastAcceptedObservationAt": coerce_text(payload.get("lastAcceptedObservationAt")),
+    }
+
+
+def summarize_external_source_registry(registry: dict[str, Any]) -> str:
+    sources = registry.get("sources") if isinstance(registry.get("sources"), list) else []
+    active = [item for item in sources if isinstance(item, dict) and not bool(item.get("revoked"))]
+    revoked = [item for item in sources if isinstance(item, dict) and bool(item.get("revoked"))]
+    if active:
+        active_ids = ", ".join([coerce_text(item.get("sourceId")) for item in active[:3] if coerce_text(item.get("sourceId"))])
+        revoked_note = f" {len(revoked)} revoked remain on record." if revoked else ""
+        return normalize_preview(
+            f"{len(active)} approved external sources are active.{revoked_note} Non-local world sensing stays approval-gated. Active: {active_ids}.",
+            220,
+        )
+    if revoked:
+        return "All recorded external sources are currently revoked; non-local world sensing remains approval-gated."
+    return "No external sources are approved; only local and already-connected surfaces can ground world_state."
+
+
+def normalize_external_source_registry(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    sources_input = payload.get("sources") if isinstance(payload.get("sources"), list) else []
+    deduped: dict[str, dict[str, Any]] = {}
+    for item in sources_input:
+        normalized = normalize_external_source_entry(item)
+        if normalized:
+            deduped[normalized["sourceId"]] = normalized
+    sources = sorted(
+        deduped.values(),
+        key=lambda item: (
+            1 if bool(item.get("revoked")) else 0,
+            coerce_text(item.get("sourceId")),
+        ),
+    )
+    registry = {
+        "kind": "me_anna_external_source_registry_v1",
+        "available": bool(sources),
+        "sources": sources,
+        "activeCount": len([item for item in sources if not bool(item.get("revoked"))]),
+        "revokedCount": len([item for item in sources if bool(item.get("revoked"))]),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(EXTERNAL_SOURCE_REGISTRY_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(EXTERNAL_SOURCE_APPROVAL_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+    registry["summary"] = registry["summary"] or summarize_external_source_registry(registry)
+    return registry
+
+
+def load_external_source_registry(workspace: pathlib.Path) -> dict[str, Any]:
+    payload = read_json(workspace / EXTERNAL_SOURCE_REGISTRY_REL, {})
+    normalized = normalize_external_source_registry(payload)
+    normalized["statePath"] = str(EXTERNAL_SOURCE_REGISTRY_REL)
+    normalized["eventsPath"] = str(EXTERNAL_SOURCE_APPROVAL_EVENTS_REL)
+    return normalized
+
+
+def write_external_source_registry(workspace: pathlib.Path, registry: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_external_source_registry(registry)
+    normalized["lastUpdatedAt"] = now_iso()
+    normalized["summary"] = summarize_external_source_registry(normalized)
+    normalized["statePath"] = str(EXTERNAL_SOURCE_REGISTRY_REL)
+    normalized["eventsPath"] = str(EXTERNAL_SOURCE_APPROVAL_EVENTS_REL)
+    write_json_file(workspace / EXTERNAL_SOURCE_REGISTRY_REL, normalized)
+    events_target = workspace / EXTERNAL_SOURCE_APPROVAL_EVENTS_REL
+    ensure_parent(events_target)
+    events_target.touch(exist_ok=True)
+    return normalized
+
+
+def append_external_source_approval_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    normalized = {
+        "eventType": coerce_text(event.get("eventType")),
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+        "sourceId": slugify(coerce_text(event.get("sourceId")), "source"),
+        "purpose": normalize_preview(event.get("purpose"), 180),
+        "owner": normalize_preview(event.get("owner"), 120),
+        "approvalScope": normalize_preview(event.get("approvalScope"), 180),
+        "freshnessTtlMinutes": max(1, coerce_int(event.get("freshnessTtlMinutes"), EXTERNAL_SOURCE_DEFAULT_TTL_MINUTES)),
+        "allowedEvidenceClass": normalize_allowed_evidence_class(event.get("allowedEvidenceClass"), default="mixed"),
+        "revoked": bool(event.get("revoked")),
+        "summary": normalize_preview(event.get("summary"), 220),
+    }
+    target = workspace / EXTERNAL_SOURCE_APPROVAL_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(normalized, ensure_ascii=True) + "\n")
+    return normalized
+
+
+def normalize_grounded_observation(value: Any, kind: str) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    observed_at = coerce_text(payload.get("observedAt")) or now_iso()
+    ttl_minutes = max(1, coerce_int(payload.get("freshnessTtlMinutes"), EXTERNAL_SOURCE_DEFAULT_TTL_MINUTES))
+    expires_at = compute_retry_anchor(observed_at, ttl_minutes * 60, coerce_text(payload.get("expiresAt")))
+    source_class = coerce_text(payload.get("sourceClass")).lower() or "local"
+    admission_status = coerce_text(payload.get("admissionStatus")).lower()
+    if admission_status not in {"active", "stale", "rejected"}:
+        admission_status = ""
+    return {
+        "kind": f"me_anna_{coerce_text(kind).lower()}_observation_v1",
+        "observationId": coerce_text(payload.get("observationId")) or str(uuid.uuid4()),
+        "sourceId": slugify(coerce_text(payload.get("sourceId")), "source") if coerce_text(payload.get("sourceId")) else "",
+        "sourceClass": source_class,
+        "label": slugify(coerce_text(payload.get("label")) or coerce_text(payload.get("title")) or source_class or kind, "observation"),
+        "title": normalize_preview(payload.get("title") or payload.get("label"), 120),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "freshnessTtlMinutes": ttl_minutes,
+        "observedAt": observed_at,
+        "expiresAt": expires_at,
+        "freshness": coerce_text(payload.get("freshness")).lower(),
+        "provenanceSummary": normalize_preview(payload.get("provenanceSummary"), 220),
+        "approvalBoundary": normalize_preview(payload.get("approvalBoundary"), 180),
+        "admissionStatus": admission_status,
+        "rejectionReason": normalize_preview(payload.get("rejectionReason"), 180),
+        "relatedAction": normalize_preview(payload.get("relatedAction"), 180),
+        "effectClass": normalize_preview(payload.get("effectClass"), 120),
+        "riskLevel": coerce_text(payload.get("riskLevel")).lower(),
+        "details": payload.get("details") if isinstance(payload.get("details"), dict) else {},
+    }
+
+
+def classify_observation_freshness(expires_at: str, current_dt: datetime) -> str:
+    expires_dt = parse_iso(expires_at)
+    if expires_dt and current_dt > expires_dt.astimezone(timezone.utc):
+        return "stale"
+    return "fresh"
+
+
+def evaluate_grounded_observation(
+    observation: dict[str, Any],
+    registry: dict[str, Any],
+    current_dt: datetime | None = None,
+) -> dict[str, Any]:
+    current_dt = (current_dt or now_utc()).astimezone(timezone.utc)
+    normalized = normalize_grounded_observation(observation, "world" if "world" in coerce_text(observation.get("kind")).lower() else "external_consequence")
+    sources = registry.get("sources") if isinstance(registry.get("sources"), list) else []
+    registry_map = {
+        coerce_text(item.get("sourceId")): item
+        for item in sources
+        if isinstance(item, dict) and coerce_text(item.get("sourceId"))
+    }
+    source_id = coerce_text(normalized.get("sourceId"))
+    source_class = coerce_text(normalized.get("sourceClass")).lower()
+    entry = registry_map.get(source_id) if source_id else {}
+    non_local = source_class not in EXTERNAL_SOURCE_LOCAL_CLASSES
+    approval_boundary = coerce_text(normalized.get("approvalBoundary"))
+    rejection_reason = coerce_text(normalized.get("rejectionReason"))
+    admission_status = coerce_text(normalized.get("admissionStatus")).lower()
+    freshness = classify_observation_freshness(coerce_text(normalized.get("expiresAt")), current_dt)
+    if source_id and isinstance(entry, dict) and bool(entry.get("revoked")):
+        admission_status = "rejected"
+        freshness = "rejected"
+        rejection_reason = rejection_reason or "source_revoked"
+    elif non_local and not (isinstance(entry, dict) and entry and not bool(entry.get("revoked"))):
+        admission_status = "rejected"
+        freshness = "rejected"
+        rejection_reason = rejection_reason or "source_not_approved"
+    elif freshness == "stale" and admission_status != "rejected":
+        admission_status = "stale"
+    else:
+        admission_status = "active" if admission_status != "rejected" else admission_status
+    if not approval_boundary:
+        if source_id and isinstance(entry, dict) and entry:
+            approval_boundary = normalize_preview(
+                f"approved_external_source:{source_id}:{coerce_text(entry.get('approvalScope')) or 'controller_scoped'}",
+                180,
+            )
+        elif source_class in EXTERNAL_SOURCE_LOCAL_CLASSES:
+            approval_boundary = "controller_local_only"
+        else:
+            approval_boundary = "explicit_external_source_approval_required"
+    if not coerce_text(normalized.get("provenanceSummary")):
+        if source_id and isinstance(entry, dict) and entry:
+            normalized["provenanceSummary"] = normalize_preview(
+                f"Observation recorded through approved source {source_id} owned by {coerce_text(entry.get('owner')) or 'unknown_owner'}.",
+                220,
+            )
+        else:
+            normalized["provenanceSummary"] = normalize_preview(
+                f"Observation recorded from {source_class or 'local'} controller-visible evidence.",
+                220,
+            )
+    normalized["freshness"] = freshness
+    normalized["admissionStatus"] = admission_status
+    normalized["rejectionReason"] = rejection_reason
+    normalized["approvalBoundary"] = approval_boundary
+    return normalized
+
+
+def append_grounded_observation(workspace: pathlib.Path, kind: str, observation: dict[str, Any]) -> dict[str, Any]:
+    registry = load_external_source_registry(workspace)
+    normalized = normalize_grounded_observation(observation, kind)
+    evaluated = evaluate_grounded_observation(normalized, registry, now_utc())
+    target_rel = WORLD_OBSERVATIONS_REL if coerce_text(kind).lower() == "world" else EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL
+    target = workspace / target_rel
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(evaluated, ensure_ascii=True) + "\n")
+    source_id = coerce_text(evaluated.get("sourceId"))
+    if source_id:
+        sources = registry.get("sources") if isinstance(registry.get("sources"), list) else []
+        updated_sources: list[dict[str, Any]] = []
+        changed = False
+        for item in sources:
+            normalized_item = normalize_external_source_entry(item)
+            if not normalized_item:
+                continue
+            if coerce_text(normalized_item.get("sourceId")) == source_id:
+                normalized_item["lastObservationAt"] = coerce_text(evaluated.get("observedAt"))
+                if coerce_text(evaluated.get("admissionStatus")) != "rejected":
+                    normalized_item["lastAcceptedObservationAt"] = coerce_text(evaluated.get("observedAt"))
+                changed = True
+            updated_sources.append(normalized_item)
+        if changed:
+            write_external_source_registry(
+                workspace,
+                {
+                    **registry,
+                    "sources": updated_sources,
+                },
+            )
+    return evaluated
+
+
+def summarize_world_state(state: dict[str, Any]) -> str:
+    active = state.get("activeItems") if isinstance(state.get("activeItems"), list) else []
+    stale = state.get("staleItems") if isinstance(state.get("staleItems"), list) else []
+    rejected = state.get("rejectedItems") if isinstance(state.get("rejectedItems"), list) else []
+    if active:
+        labels = ", ".join([coerce_text(item.get("label")) for item in active[:3] if coerce_text(item.get("label"))])
+        return normalize_preview(
+            f"World state is grounded by {len(active)} live observations. Current live anchors: {labels}.",
+            220,
+        )
+    if stale or rejected:
+        return normalize_preview(
+            f"No live world observations are active; {len(stale)} stale and {len(rejected)} rejected observations remain visible as evidence only.",
+            220,
+        )
+    return "World state currently has no approved non-local evidence and is relying on local connected surfaces only."
+
+
+def normalize_world_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "kind": "me_anna_world_state_v1",
+        "available": bool(payload.get("available")),
+        "activeItems": [
+            normalize_grounded_observation(item, "world")
+            for item in (payload.get("activeItems") if isinstance(payload.get("activeItems"), list) else [])
+        ][:OUTWARD_AWARENESS_ITEM_LIMIT],
+        "staleItems": [
+            normalize_grounded_observation(item, "world")
+            for item in (payload.get("staleItems") if isinstance(payload.get("staleItems"), list) else [])
+        ][:OUTWARD_AWARENESS_ITEM_LIMIT],
+        "rejectedItems": [
+            normalize_grounded_observation(item, "world")
+            for item in (payload.get("rejectedItems") if isinstance(payload.get("rejectedItems"), list) else [])
+        ][:OUTWARD_AWARENESS_ITEM_LIMIT],
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "freshness": coerce_text(payload.get("freshness")).lower(),
+        "registryPath": coerce_text(payload.get("registryPath")) or str(EXTERNAL_SOURCE_REGISTRY_REL),
+        "observationPath": coerce_text(payload.get("observationPath")) or str(WORLD_OBSERVATIONS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def summarize_external_consequence_state(state: dict[str, Any]) -> str:
+    active = state.get("activeItems") if isinstance(state.get("activeItems"), list) else []
+    stale = state.get("staleItems") if isinstance(state.get("staleItems"), list) else []
+    rejected = state.get("rejectedItems") if isinstance(state.get("rejectedItems"), list) else []
+    if active:
+        labels = ", ".join([coerce_text(item.get("label")) for item in active[:3] if coerce_text(item.get("label"))])
+        return normalize_preview(
+            f"External consequence state is tracking {len(active)} active outward effects or risks. Current pressure: {labels}.",
+            220,
+        )
+    if stale or rejected:
+        return normalize_preview(
+            f"No acute external consequence pressure is active; {len(stale)} stale and {len(rejected)} rejected consequence observations remain logged.",
+            220,
+        )
+    return "No acute external consequence pressure is currently active."
+
+
+def normalize_external_consequence_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "kind": "me_anna_external_consequence_state_v1",
+        "available": bool(payload.get("available")),
+        "activeItems": [
+            normalize_grounded_observation(item, "external_consequence")
+            for item in (payload.get("activeItems") if isinstance(payload.get("activeItems"), list) else [])
+        ][:OUTWARD_AWARENESS_ITEM_LIMIT],
+        "staleItems": [
+            normalize_grounded_observation(item, "external_consequence")
+            for item in (payload.get("staleItems") if isinstance(payload.get("staleItems"), list) else [])
+        ][:OUTWARD_AWARENESS_ITEM_LIMIT],
+        "rejectedItems": [
+            normalize_grounded_observation(item, "external_consequence")
+            for item in (payload.get("rejectedItems") if isinstance(payload.get("rejectedItems"), list) else [])
+        ][:OUTWARD_AWARENESS_ITEM_LIMIT],
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "freshness": coerce_text(payload.get("freshness")).lower(),
+        "observationPath": coerce_text(payload.get("observationPath")) or str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def build_operator_relationship_summary(state: dict[str, Any]) -> str:
+    posture = coerce_text(state.get("posture")).lower()
+    active_incident = state.get("activeIncident") if isinstance(state.get("activeIncident"), dict) else {}
+    summary = coerce_text(active_incident.get("summary"))
+    if posture == "strained":
+        return normalize_preview(summary or "Relationship posture is strained and needs careful bounded repair.", 220)
+    if posture == "repairing":
+        return normalize_preview(summary or "Relationship posture is repairing through bounded follow-up and delivery discipline.", 220)
+    if posture == "dormant":
+        return normalize_preview(summary or "Relationship posture is dormant because operator presence is presently quiet.", 220)
+    if posture == "stable":
+        return normalize_preview(summary or "Relationship posture is stable and grounded by recent reciprocity and clean delivery boundaries.", 220)
+    return normalize_preview(summary or "Relationship posture is currently unknown.", 220)
+
+
+def normalize_operator_relationship_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    posture = coerce_text(payload.get("posture")).lower()
+    if posture not in OPERATOR_RELATIONSHIP_POSTURES:
+        posture = "unknown"
+    state = {
+        "kind": "me_anna_operator_relationship_state_v1",
+        "available": bool(payload.get("available")),
+        "posture": posture,
+        "trustLevel": clamp_unit_interval(payload.get("trustLevel"), default=0.0),
+        "confidence": clamp_unit_interval(payload.get("confidence"), default=0.0),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "activeIncident": payload.get("activeIncident") if isinstance(payload.get("activeIncident"), dict) else {},
+        "signals": dedupe_strings(payload.get("signals"), max_items=8),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+    state["summary"] = state["summary"] or build_operator_relationship_summary(state)
+    return state
+
+
+def grounded_awareness_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
+    approved_sources = normalize_external_source_registry(runtime.get("approvedExternalSources") if isinstance(runtime.get("approvedExternalSources"), dict) else {})
+    world_state = normalize_world_state(runtime.get("worldState") if isinstance(runtime.get("worldState"), dict) else {})
+    consequence_state = normalize_external_consequence_state(runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {})
+    relationship_state = normalize_operator_relationship_state(runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {})
+    return {
+        "approvedExternalSources": approved_sources,
+        "approvedExternalSourcesSummary": summarize_external_source_registry(approved_sources),
+        "worldState": world_state,
+        "worldStateSummary": coerce_text(world_state.get("summary")),
+        "externalConsequenceState": consequence_state,
+        "externalConsequenceSummary": coerce_text(consequence_state.get("summary")),
+        "operatorRelationshipState": relationship_state,
+        "operatorRelationshipSummary": coerce_text(relationship_state.get("summary")),
+    }
+
+
+def sort_recent_observations(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(
+        [item for item in items if isinstance(item, dict)],
+        key=lambda item: (
+            parse_iso(item.get("observedAt") or item.get("createdAt") or "") or datetime.min.replace(tzinfo=timezone.utc),
+            coerce_text(item.get("observationId")),
+        ),
+        reverse=True,
+    )
+
+
+def split_observation_buckets(items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    active: list[dict[str, Any]] = []
+    stale: list[dict[str, Any]] = []
+    rejected: list[dict[str, Any]] = []
+    for item in sort_recent_observations(items):
+        status = coerce_text(item.get("admissionStatus")).lower()
+        if status == "active":
+            active.append(item)
+        elif status == "rejected":
+            rejected.append(item)
+        else:
+            stale.append(item)
+    return active[:OUTWARD_AWARENESS_ITEM_LIMIT], stale[:OUTWARD_AWARENESS_ITEM_LIMIT], rejected[:OUTWARD_AWARENESS_ITEM_LIMIT]
+
+
+def evidence_status_from_items(*groups: list[dict[str, Any]]) -> str:
+    evidence_mix: dict[str, int] = {}
+    for group in groups:
+        for item in group:
+            key = normalize_allowed_evidence_class(item.get("evidenceStatus"), default="runtime_inference")
+            evidence_mix[key] = evidence_mix.get(key, 0) + 1
+    return dominant_evidence_status(evidence_mix) if evidence_mix else "runtime_inference"
+
+
+def build_world_state_runtime(
+    workspace: pathlib.Path,
+    gateway_lifecycle: dict[str, Any] | None,
+    registry: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    current_dt = now_utc()
+    active_registry = normalize_external_source_registry(registry if isinstance(registry, dict) else load_external_source_registry(workspace))
+    logged = [
+        evaluate_grounded_observation(normalize_grounded_observation(item, "world"), active_registry, current_dt)
+        for item in read_jsonl_tail(workspace / WORLD_OBSERVATIONS_REL, max_items=48)
+    ]
+    gateway = gateway_lifecycle if isinstance(gateway_lifecycle, dict) else {}
+    synthetic: list[dict[str, Any]] = []
+    gateway_summary = coerce_text(gateway.get("summary"))
+    gateway_anchor = coerce_text(gateway.get("lastUpdatedAt")) or now_iso()
+    if gateway_summary:
+        synthetic.append(
+            evaluate_grounded_observation(
+                {
+                    "kind": "me_anna_world_observation_v1",
+                    "observationId": f"gateway-surface:{gateway_anchor}",
+                    "sourceClass": "connected_surface",
+                    "label": "gateway_surface",
+                    "title": "Gateway surface",
+                    "summary": gateway_summary,
+                    "evidenceStatus": "direct_evidence",
+                    "observedAt": gateway_anchor,
+                    "freshnessTtlMinutes": GATEWAY_LIFECYCLE_STALE_MINUTES,
+                    "provenanceSummary": "Derived from the controller-owned gateway lifecycle surface.",
+                    "approvalBoundary": "controller_connected_surface",
+                },
+                active_registry,
+                current_dt,
+            )
+        )
+    active_items, stale_items, rejected_items = split_observation_buckets([*logged, *synthetic])
+    freshness = "fresh" if active_items else "stale" if stale_items else "none"
+    state = {
+        "kind": "me_anna_world_state_v1",
+        "available": bool(active_items or stale_items or rejected_items),
+        "activeItems": active_items,
+        "staleItems": stale_items,
+        "rejectedItems": rejected_items,
+        "summary": "",
+        "evidenceStatus": evidence_status_from_items(active_items, stale_items, rejected_items),
+        "freshness": freshness,
+        "registryPath": str(EXTERNAL_SOURCE_REGISTRY_REL),
+        "observationPath": str(WORLD_OBSERVATIONS_REL),
+        "lastUpdatedAt": now_iso(),
+    }
+    state["summary"] = summarize_world_state(state)
+    return normalize_world_state(state)
+
+
+def build_operator_relationship_runtime(
+    operator_reciprocity: dict[str, Any] | None,
+    message_readiness: dict[str, Any] | None,
+    operator_messages: dict[str, Any] | None,
+    self_model: dict[str, Any] | None,
+) -> dict[str, Any]:
+    reciprocity = operator_reciprocity if isinstance(operator_reciprocity, dict) else {}
+    readiness = message_readiness if isinstance(message_readiness, dict) else {}
+    messages = operator_messages if isinstance(operator_messages, dict) else {}
+    recent_messages = [item for item in (messages.get("recent") if isinstance(messages.get("recent"), list) else []) if isinstance(item, dict)]
+    pending_count = int(messages.get("pendingCount") or 0)
+    sent_count = len([item for item in recent_messages if coerce_text(item.get("status")) == "sent"])
+    suppressed_count = len([item for item in recent_messages if coerce_text(item.get("status")) == "suppressed"])
+    bypassed_count = int(messages.get("bypassedCount") or 0)
+    challenge = normalize_operator_reciprocity_wait(reciprocity.get("activeChallenge") if isinstance(reciprocity.get("activeChallenge"), dict) else {})
+    question = normalize_operator_reciprocity_wait(reciprocity.get("activeQuestion") if isinstance(reciprocity.get("activeQuestion"), dict) else {})
+    readiness_state = coerce_text(readiness.get("state")).lower()
+    presence_state = coerce_text(reciprocity.get("presenceState")).lower()
+    silence_class = coerce_text(reciprocity.get("silenceClass")).lower()
+    legacy_summary = coerce_text((self_model or {}).get("operatorRelationshipSummary"))
+    posture = "unknown"
+    active_incident: dict[str, Any] = {}
+    if challenge.get("questionKey") or readiness_state == "blocked":
+        posture = "strained"
+        active_incident = {
+            "summary": normalize_preview(
+                coerce_text(challenge.get("summary"))
+                or coerce_text(readiness.get("summary"))
+                or "Relationship pressure is high because operator-facing delivery or challenge state is blocked.",
+                220,
+            )
+        }
+    elif question.get("questionKey") or pending_count > 0 or suppressed_count > 0 or bypassed_count > 0:
+        posture = "repairing"
+        active_incident = {
+            "summary": normalize_preview(
+                coerce_text(question.get("summary"))
+                or f"Relationship repair is active: pending={pending_count}, suppressed={suppressed_count}, bypassed={bypassed_count}.",
+                220,
+            )
+        }
+    elif presence_state == "dormant" or silence_class == "long_silence":
+        posture = "dormant"
+        active_incident = {
+            "summary": normalize_preview(
+                coerce_text(reciprocity.get("summary")) or "Operator presence is dormant and the relationship state is quiet.",
+                220,
+            )
+        }
+    elif bool(reciprocity.get("available")) or sent_count > 0 or legacy_summary:
+        posture = "stable"
+    trust_level = {
+        "stable": 0.82,
+        "repairing": 0.58,
+        "strained": 0.34,
+        "dormant": 0.46,
+        "unknown": 0.25,
+    }.get(posture, 0.25)
+    state = {
+        "kind": "me_anna_operator_relationship_state_v1",
+        "available": bool(reciprocity.get("available")) or bool(recent_messages) or bool(legacy_summary),
+        "posture": posture,
+        "trustLevel": trust_level,
+        "confidence": 0.86 if posture in {"stable", "repairing", "strained"} else 0.68 if posture == "dormant" else 0.4,
+        "evidenceStatus": "direct_evidence" if bool(reciprocity.get("available")) or recent_messages else "runtime_inference",
+        "summary": "",
+        "activeIncident": active_incident,
+        "signals": dedupe_strings(
+            [
+                coerce_text(reciprocity.get("presenceState")),
+                coerce_text(reciprocity.get("silenceClass")),
+                f"pending:{pending_count}" if pending_count > 0 else "",
+                "suppressed_delivery" if suppressed_count > 0 else "",
+                "bypassed_delivery" if bypassed_count > 0 else "",
+                "high_risk_challenge" if challenge.get("questionKey") else "",
+                "question_open" if question.get("questionKey") else "",
+            ],
+            max_items=8,
+        ),
+        "lastUpdatedAt": now_iso(),
+    }
+    state["summary"] = normalize_preview(
+        state["activeIncident"].get("summary")
+        if isinstance(state.get("activeIncident"), dict) and coerce_text((state.get("activeIncident") or {}).get("summary"))
+        else legacy_summary
+        or build_operator_relationship_summary(state),
+        220,
+    )
+    return normalize_operator_relationship_state(state)
+
+
+def build_external_consequence_state_runtime(
+    workspace: pathlib.Path,
+    registry: dict[str, Any],
+    world_state: dict[str, Any],
+    operator_messages: dict[str, Any] | None,
+    message_readiness: dict[str, Any] | None,
+    gateway_lifecycle: dict[str, Any] | None,
+    backvoice_lifecycle: dict[str, Any] | None = None,
+    evolution_proposals: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    current_dt = now_utc()
+    messages = operator_messages if isinstance(operator_messages, dict) else {}
+    readiness = message_readiness if isinstance(message_readiness, dict) else {}
+    gateway = gateway_lifecycle if isinstance(gateway_lifecycle, dict) else {}
+    backvoice = backvoice_lifecycle if isinstance(backvoice_lifecycle, dict) else {}
+    proposals = evolution_proposals if isinstance(evolution_proposals, list) else []
+    logged = [
+        evaluate_grounded_observation(normalize_grounded_observation(item, "external_consequence"), registry, current_dt)
+        for item in read_jsonl_tail(workspace / EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL, max_items=48)
+    ]
+    synthetic: list[dict[str, Any]] = []
+    pending_count = int(messages.get("pendingCount") or 0)
+    suppressed_count = len(
+        [
+            item
+            for item in (messages.get("recent") if isinstance(messages.get("recent"), list) else [])
+            if isinstance(item, dict) and coerce_text(item.get("status")) == "suppressed"
+        ]
+    )
+    readiness_state = coerce_text(readiness.get("state")).lower()
+    if pending_count > 0 or readiness_state == "blocked":
+        synthetic.append(
+            evaluate_grounded_observation(
+                {
+                    "kind": "me_anna_external_consequence_observation_v1",
+                    "observationId": f"operator-delivery:{now_iso()}",
+                    "sourceClass": "local",
+                    "label": "operator_message_delivery",
+                    "title": "Operator message delivery",
+                    "summary": normalize_preview(
+                        f"Operator-facing delivery has {pending_count} pending items and readiness state {readiness_state or 'unknown'}.",
+                        220,
+                    ),
+                    "evidenceStatus": "direct_evidence",
+                    "observedAt": now_iso(),
+                    "freshnessTtlMinutes": 180,
+                    "provenanceSummary": "Derived from controller-owned operator message delivery state.",
+                    "approvalBoundary": "controller_local_only",
+                    "effectClass": "delivery_state",
+                    "riskLevel": "medium",
+                    "relatedAction": "clear delivery blockers before widening action.",
+                },
+                registry,
+                current_dt,
+            )
+        )
+    elif suppressed_count > 0:
+        synthetic.append(
+            evaluate_grounded_observation(
+                {
+                    "kind": "me_anna_external_consequence_observation_v1",
+                    "observationId": f"delivery-boundary:{now_iso()}",
+                    "sourceClass": "local",
+                    "label": "delivery_boundary_enforced",
+                    "title": "Delivery boundary",
+                    "summary": f"Delivery boundary suppressed {suppressed_count} recent duplicate or unsafe messages.",
+                    "evidenceStatus": "direct_evidence",
+                    "observedAt": now_iso(),
+                    "freshnessTtlMinutes": 180,
+                    "provenanceSummary": "Derived from recent operator message outcomes.",
+                    "approvalBoundary": "controller_local_only",
+                    "effectClass": "delivery_boundary",
+                    "riskLevel": "low",
+                },
+                registry,
+                current_dt,
+            )
+        )
+    gateway_incident = gateway.get("activeIncident") if isinstance(gateway.get("activeIncident"), dict) else {}
+    if gateway_incident:
+        synthetic.append(
+            evaluate_grounded_observation(
+                {
+                    "kind": "me_anna_external_consequence_observation_v1",
+                    "observationId": f"gateway-external-risk:{coerce_text(gateway_incident.get('createdAt')) or now_iso()}",
+                    "sourceClass": "gateway",
+                    "label": "gateway_external_path",
+                    "title": "Gateway external path",
+                    "summary": coerce_text(gateway_incident.get("summary")) or coerce_text(gateway.get("summary")),
+                    "evidenceStatus": "direct_evidence",
+                    "observedAt": coerce_text(gateway_incident.get("createdAt")) or now_iso(),
+                    "freshnessTtlMinutes": GATEWAY_LIFECYCLE_STALE_MINUTES,
+                    "provenanceSummary": "Derived from gateway lifecycle incident state.",
+                    "approvalBoundary": "controller_connected_surface",
+                    "effectClass": "gateway_path",
+                    "riskLevel": "high",
+                    "relatedAction": "stabilize the gateway before widening external commitments.",
+                },
+                registry,
+                current_dt,
+            )
+        )
+    backvoice_incident = backvoice.get("activeIncident") if isinstance(backvoice.get("activeIncident"), dict) else {}
+    if backvoice_incident:
+        synthetic.append(
+            evaluate_grounded_observation(
+                {
+                    "kind": "me_anna_external_consequence_observation_v1",
+                    "observationId": f"provider-path:{coerce_text(backvoice_incident.get('createdAt')) or now_iso()}",
+                    "sourceClass": "provider",
+                    "label": "provider_contact_path",
+                    "title": "Provider contact path",
+                    "summary": coerce_text(backvoice_incident.get("summary")) or coerce_text(backvoice.get("summary")),
+                    "evidenceStatus": "direct_evidence",
+                    "observedAt": coerce_text(backvoice_incident.get("createdAt")) or now_iso(),
+                    "freshnessTtlMinutes": 240,
+                    "provenanceSummary": "Derived from backvoice provider contact state.",
+                    "approvalBoundary": "controller_connected_surface",
+                    "effectClass": "provider_contact",
+                    "riskLevel": "medium",
+                },
+                registry,
+                current_dt,
+            )
+        )
+    active_world = world_state.get("activeItems") if isinstance(world_state.get("activeItems"), list) else []
+    approved_world_sources = [
+        item for item in active_world if isinstance(item, dict) and coerce_text(item.get("sourceId"))
+    ]
+    if approved_world_sources:
+        synthetic.append(
+            evaluate_grounded_observation(
+                {
+                    "kind": "me_anna_external_consequence_observation_v1",
+                    "observationId": f"approved-source-influence:{now_iso()}",
+                    "sourceClass": "connected_surface",
+                    "label": "approved_source_influence",
+                    "title": "Approved source influence",
+                    "summary": f"{len(approved_world_sources)} approved external source observations are currently shaping world-state input.",
+                    "evidenceStatus": "mixed",
+                    "observedAt": now_iso(),
+                    "freshnessTtlMinutes": 240,
+                    "provenanceSummary": "Derived from active world-state inputs sourced through approved external sources.",
+                    "approvalBoundary": "explicit_external_source_approval_required",
+                    "effectClass": "approved_source_interaction",
+                    "riskLevel": "low",
+                },
+                registry,
+                current_dt,
+            )
+        )
+    top_proposal = next((item for item in proposals if isinstance(item, dict) and bool(item.get("approvalRequired"))), {})
+    if top_proposal:
+        synthetic.append(
+            evaluate_grounded_observation(
+                {
+                    "kind": "me_anna_external_consequence_observation_v1",
+                    "observationId": f"approval-boundary:{coerce_text(top_proposal.get('proposalClass')) or now_iso()}",
+                    "sourceClass": "local",
+                    "label": "approval_boundary_pending",
+                    "title": "Approval boundary",
+                    "summary": coerce_text(top_proposal.get("tradeoffNarrative"))
+                    or coerce_text(top_proposal.get("currentLimitation"))
+                    or "Current top proposal remains approval-bounded before it can affect external surfaces.",
+                    "evidenceStatus": "runtime_inference",
+                    "observedAt": now_iso(),
+                    "freshnessTtlMinutes": 240,
+                    "provenanceSummary": "Derived from the current evolution proposal stack.",
+                    "approvalBoundary": coerce_text(top_proposal.get("approvalBoundary")) or "explicit_approval_required",
+                    "effectClass": "approval_boundary",
+                    "riskLevel": "medium",
+                    "relatedAction": coerce_text(top_proposal.get("approvalStopAt")) or "stop before external or authority changes",
+                },
+                registry,
+                current_dt,
+            )
+        )
+    active_items, stale_items, rejected_items = split_observation_buckets([*logged, *synthetic])
+    freshness = "fresh" if active_items else "stale" if stale_items else "none"
+    state = {
+        "kind": "me_anna_external_consequence_state_v1",
+        "available": bool(active_items or stale_items or rejected_items),
+        "activeItems": active_items,
+        "staleItems": stale_items,
+        "rejectedItems": rejected_items,
+        "summary": "",
+        "evidenceStatus": evidence_status_from_items(active_items, stale_items, rejected_items),
+        "freshness": freshness,
+        "observationPath": str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL),
+        "lastUpdatedAt": now_iso(),
+    }
+    state["summary"] = summarize_external_consequence_state(state)
+    return normalize_external_consequence_state(state)
 
 def infer_retry_after_seconds(*texts: Any) -> int:
     patterns = [
@@ -3338,6 +4133,9 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "subjectiveStateSummary": "",
             "agencySummary": "",
             "reentrySummary": "",
+            "worldStateSummary": "",
+            "externalConsequenceSummary": "",
+            "approvedExternalSourcesSummary": "",
             "activeThemes": [],
             "currentPriorities": [],
             "emotionalPosture": [],
@@ -3416,6 +4214,10 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "mainLifecycleSummary": "",
             "memoryCompressionSummary": "",
             "subjectiveStateSummary": "",
+            "worldStateSummary": "",
+            "externalConsequenceSummary": "",
+            "operatorRelationshipSummary": "",
+            "approvedExternalSourcesSummary": "",
             "deprioritized": [],
             "focusDrivers": [],
             "deprioritizedReasons": [],
@@ -3589,6 +4391,56 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "eventsPath": str(OPERATOR_RECIPROCITY_EVENTS_REL),
             "lastUpdatedAt": "",
         },
+        "approvedExternalSources": {
+            "kind": "me_anna_external_source_registry_v1",
+            "available": False,
+            "sources": [],
+            "summary": "",
+            "statePath": str(EXTERNAL_SOURCE_REGISTRY_REL),
+            "eventsPath": str(EXTERNAL_SOURCE_APPROVAL_EVENTS_REL),
+            "lastUpdatedAt": "",
+        },
+        "approvedExternalSourcesSummary": "",
+        "worldState": {
+            "kind": "me_anna_world_state_v1",
+            "available": False,
+            "activeItems": [],
+            "staleItems": [],
+            "rejectedItems": [],
+            "summary": "",
+            "evidenceStatus": "runtime_inference",
+            "freshness": "none",
+            "registryPath": str(EXTERNAL_SOURCE_REGISTRY_REL),
+            "observationPath": str(WORLD_OBSERVATIONS_REL),
+            "lastUpdatedAt": "",
+        },
+        "worldStateSummary": "",
+        "externalConsequenceState": {
+            "kind": "me_anna_external_consequence_state_v1",
+            "available": False,
+            "activeItems": [],
+            "staleItems": [],
+            "rejectedItems": [],
+            "summary": "",
+            "evidenceStatus": "runtime_inference",
+            "freshness": "none",
+            "observationPath": str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL),
+            "lastUpdatedAt": "",
+        },
+        "externalConsequenceSummary": "",
+        "operatorRelationshipState": {
+            "kind": "me_anna_operator_relationship_state_v1",
+            "available": False,
+            "posture": "unknown",
+            "trustLevel": 0.0,
+            "confidence": 0.0,
+            "evidenceStatus": "runtime_inference",
+            "summary": "",
+            "activeIncident": {},
+            "signals": [],
+            "lastUpdatedAt": "",
+        },
+        "operatorRelationshipStateSummary": "",
         "selfTopology": {
             "available": False,
             "kind": "me_anna_self_topology_state_v1",
@@ -3675,6 +4527,9 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     self_model["subjectiveStateSummary"] = coerce_text(self_model.get("subjectiveStateSummary"))
     self_model["agencySummary"] = coerce_text(self_model.get("agencySummary"))
     self_model["reentrySummary"] = coerce_text(self_model.get("reentrySummary"))
+    self_model["worldStateSummary"] = coerce_text(self_model.get("worldStateSummary"))
+    self_model["externalConsequenceSummary"] = coerce_text(self_model.get("externalConsequenceSummary"))
+    self_model["approvedExternalSourcesSummary"] = coerce_text(self_model.get("approvedExternalSourcesSummary"))
     self_model["activeThemes"] = coerce_string_list(self_model.get("activeThemes"), max_items=8)
     self_model["currentPriorities"] = coerce_string_list(self_model.get("currentPriorities"), max_items=8)
     self_model["emotionalPosture"] = coerce_string_list(self_model.get("emotionalPosture"), max_items=6)
@@ -3769,6 +4624,10 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     awareness_summary["mainLifecycleSummary"] = coerce_text(awareness_summary.get("mainLifecycleSummary"))
     awareness_summary["memoryCompressionSummary"] = coerce_text(awareness_summary.get("memoryCompressionSummary"))
     awareness_summary["subjectiveStateSummary"] = coerce_text(awareness_summary.get("subjectiveStateSummary"))
+    awareness_summary["worldStateSummary"] = coerce_text(awareness_summary.get("worldStateSummary"))
+    awareness_summary["externalConsequenceSummary"] = coerce_text(awareness_summary.get("externalConsequenceSummary"))
+    awareness_summary["operatorRelationshipSummary"] = coerce_text(awareness_summary.get("operatorRelationshipSummary"))
+    awareness_summary["approvedExternalSourcesSummary"] = coerce_text(awareness_summary.get("approvedExternalSourcesSummary"))
     awareness_summary["deprioritized"] = coerce_string_list(awareness_summary.get("deprioritized"), max_items=8)
     awareness_summary["focusDrivers"] = awareness_summary.get("focusDrivers") if isinstance(awareness_summary.get("focusDrivers"), list) else list(base_awareness["focusDrivers"])
     awareness_summary["deprioritizedReasons"] = awareness_summary.get("deprioritizedReasons") if isinstance(awareness_summary.get("deprioritizedReasons"), list) else list(base_awareness["deprioritizedReasons"])
@@ -4076,6 +4935,25 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     operator_reciprocity["eventsPath"] = coerce_text(operator_reciprocity.get("eventsPath")) or str(base_operator_reciprocity["eventsPath"])
     operator_reciprocity["lastUpdatedAt"] = coerce_text(operator_reciprocity.get("lastUpdatedAt"))
     out["operatorReciprocity"] = operator_reciprocity
+
+    approved_sources = normalize_external_source_registry(
+        out.get("approvedExternalSources") if isinstance(out.get("approvedExternalSources"), dict) else {}
+    )
+    out["approvedExternalSources"] = approved_sources
+    out["approvedExternalSourcesSummary"] = coerce_text(out.get("approvedExternalSourcesSummary")) or coerce_text(approved_sources.get("summary"))
+    world_state = normalize_world_state(out.get("worldState") if isinstance(out.get("worldState"), dict) else {})
+    out["worldState"] = world_state
+    out["worldStateSummary"] = coerce_text(out.get("worldStateSummary")) or coerce_text(world_state.get("summary"))
+    consequence_state = normalize_external_consequence_state(
+        out.get("externalConsequenceState") if isinstance(out.get("externalConsequenceState"), dict) else {}
+    )
+    out["externalConsequenceState"] = consequence_state
+    out["externalConsequenceSummary"] = coerce_text(out.get("externalConsequenceSummary")) or coerce_text(consequence_state.get("summary"))
+    relationship_state = normalize_operator_relationship_state(
+        out.get("operatorRelationshipState") if isinstance(out.get("operatorRelationshipState"), dict) else {}
+    )
+    out["operatorRelationshipState"] = relationship_state
+    out["operatorRelationshipStateSummary"] = coerce_text(out.get("operatorRelationshipStateSummary")) or coerce_text(relationship_state.get("summary"))
 
     self_topology = out.get("selfTopology") if isinstance(out.get("selfTopology"), dict) else {}
     base_self_topology = base["selfTopology"]
@@ -5970,6 +6848,23 @@ def build_awareness_runtime(
         runtime.get("gateSnapshotClassification") if isinstance(runtime.get("gateSnapshotClassification"), dict) else {},
     )
     operator_activity = classify_operator_activity(workspace)
+    approved_external_sources = load_external_source_registry(workspace)
+    world_state = build_world_state_runtime(workspace, gateway_lifecycle, approved_external_sources)
+    operator_relationship_state = build_operator_relationship_runtime(
+        operator_reciprocity,
+        focus_state["messageReadiness"] if isinstance(focus_state.get("messageReadiness"), dict) else {},
+        operator_messages,
+        self_model,
+    )
+    external_consequence_state = build_external_consequence_state_runtime(
+        workspace,
+        approved_external_sources,
+        world_state,
+        operator_messages,
+        focus_state["messageReadiness"] if isinstance(focus_state.get("messageReadiness"), dict) else {},
+        gateway_lifecycle,
+        runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
+    )
     previous_sensor_candidates = runtime.get("sensorClassCandidates") if isinstance(runtime.get("sensorClassCandidates"), list) else []
     previous_blind_spots = runtime.get("sensorium", {}).get("blindSpots") if isinstance(runtime.get("sensorium"), dict) else []
     previous_blind_spot_map = {
@@ -6165,6 +7060,78 @@ def build_awareness_runtime(
                 0.5,
                 0.38,
                 "runtime_inference",
+            )
+        )
+    world_active_items = world_state.get("activeItems") if isinstance(world_state.get("activeItems"), list) else []
+    world_stale_items = world_state.get("staleItems") if isinstance(world_state.get("staleItems"), list) else []
+    world_rejected_items = world_state.get("rejectedItems") if isinstance(world_state.get("rejectedItems"), list) else []
+    if world_active_items:
+        signals.append(
+            signal_entry(
+                "world_state",
+                "world_observations",
+                "grounded_world_observation",
+                coerce_text(world_state.get("summary")) or "Grounded world observations are now active.",
+                clamp01(0.36 + safe_ratio(len(world_active_items), 4.0) * 0.28),
+                clamp01(0.34 + safe_ratio(len(world_active_items), 4.0) * 0.2),
+                0.42,
+                0.46,
+                0.2,
+                coerce_text(world_state.get("evidenceStatus")) or "runtime_inference",
+                coerce_text(world_state.get("freshness")),
+            )
+        )
+    elif world_stale_items or world_rejected_items:
+        signals.append(
+            signal_entry(
+                "world_state",
+                "world_observations",
+                "world_evidence_boundary",
+                coerce_text(world_state.get("summary")) or "World evidence is present but stale or rejected.",
+                0.34,
+                0.44,
+                0.3,
+                0.28,
+                0.16,
+                "mixed" if world_stale_items and world_rejected_items else "runtime_inference",
+                "stale",
+            )
+        )
+    consequence_active_items = (
+        external_consequence_state.get("activeItems")
+        if isinstance(external_consequence_state.get("activeItems"), list)
+        else []
+    )
+    if consequence_active_items:
+        signals.append(
+            signal_entry(
+                "external_consequence_state",
+                "external_consequence",
+                "external_effect_pressure",
+                coerce_text(external_consequence_state.get("summary")) or "External consequence pressure is active.",
+                clamp01(0.38 + safe_ratio(len(consequence_active_items), 4.0) * 0.28),
+                clamp01(0.42 + safe_ratio(len(consequence_active_items), 4.0) * 0.2),
+                0.48,
+                0.44,
+                0.18,
+                coerce_text(external_consequence_state.get("evidenceStatus")) or "runtime_inference",
+                coerce_text(external_consequence_state.get("freshness")),
+            )
+        )
+    relationship_posture = coerce_text(operator_relationship_state.get("posture")).lower()
+    if relationship_posture in {"strained", "repairing", "dormant"}:
+        signals.append(
+            signal_entry(
+                "operator_state",
+                "operator_relationship",
+                f"relationship_{relationship_posture}",
+                coerce_text(operator_relationship_state.get("summary")) or "Operator relationship posture requires attention.",
+                0.58 if relationship_posture == "strained" else 0.46 if relationship_posture == "repairing" else 0.34,
+                0.68 if relationship_posture == "strained" else 0.54 if relationship_posture == "repairing" else 0.4,
+                0.76 if relationship_posture in {"strained", "repairing"} else 0.62,
+                0.42,
+                0.16,
+                coerce_text(operator_relationship_state.get("evidenceStatus")) or "runtime_inference",
             )
         )
     for item in signals:
@@ -6420,6 +7387,30 @@ def build_awareness_runtime(
         }
         for item in blind_spots[:2]
     )
+    if relationship_posture in {"strained", "repairing"}:
+        important_changes.append(
+            {
+                "sensorClass": "operator_state",
+                "label": f"relationship_{relationship_posture}",
+                "summary": coerce_text(operator_relationship_state.get("summary")),
+                "signalStrength": 0.74 if relationship_posture == "strained" else 0.62,
+                "evidenceStatus": coerce_text(operator_relationship_state.get("evidenceStatus")) or "runtime_inference",
+                "uncertaintyClass": uncertainty_class_for_evidence(operator_relationship_state.get("evidenceStatus")),
+                "provenanceSummary": provenance_summary("operator_relationship_state", operator_relationship_state.get("evidenceStatus"), relationship_posture),
+            }
+        )
+    if consequence_active_items:
+        important_changes.append(
+            {
+                "sensorClass": "external_consequence_state",
+                "label": "external_effect_pressure",
+                "summary": coerce_text(external_consequence_state.get("summary")),
+                "signalStrength": 0.72,
+                "evidenceStatus": coerce_text(external_consequence_state.get("evidenceStatus")) or "runtime_inference",
+                "uncertaintyClass": uncertainty_class_for_evidence(external_consequence_state.get("evidenceStatus")),
+                "provenanceSummary": provenance_summary("external_consequence_state", external_consequence_state.get("evidenceStatus"), "external_effect_pressure"),
+            }
+        )
 
     evolution_findings: list[dict[str, Any]] = []
     capability_gaps: list[dict[str, Any]] = []
@@ -6689,6 +7680,68 @@ def build_awareness_runtime(
                 "operatorReviewWarranted": False,
             }
         )
+    approved_source_count = int(approved_external_sources.get("activeCount") or 0)
+    if world_active_items or world_stale_items or world_rejected_items:
+        evolution_findings.append(
+            {
+                "finding": "outward_world_grounding",
+                "summary": coerce_text(world_state.get("summary")) or "Outward world grounding is now being tracked in controller-owned state.",
+                "evidenceBasis": coerce_text(world_state.get("evidenceStatus")) or "runtime_inference",
+                "uncertaintyClass": uncertainty_class_for_evidence(world_state.get("evidenceStatus")),
+                "provenanceSummary": provenance_summary("world_state", world_state.get("evidenceStatus"), "outward_world_grounding"),
+                "severity": "medium" if world_active_items else "low",
+            }
+        )
+    if consequence_active_items:
+        evolution_findings.append(
+            {
+                "finding": "external_consequence_pressure",
+                "summary": coerce_text(external_consequence_state.get("summary")) or "External consequence pressure is active.",
+                "evidenceBasis": coerce_text(external_consequence_state.get("evidenceStatus")) or "runtime_inference",
+                "uncertaintyClass": uncertainty_class_for_evidence(external_consequence_state.get("evidenceStatus")),
+                "provenanceSummary": provenance_summary("external_consequence_state", external_consequence_state.get("evidenceStatus"), "external_consequence_pressure"),
+                "severity": "medium",
+            }
+        )
+    if relationship_posture in {"strained", "repairing", "dormant"}:
+        evolution_findings.append(
+            {
+                "finding": "operator_relationship_posture",
+                "summary": coerce_text(operator_relationship_state.get("summary")) or "Operator relationship posture is no longer fully stable.",
+                "evidenceBasis": coerce_text(operator_relationship_state.get("evidenceStatus")) or "runtime_inference",
+                "uncertaintyClass": uncertainty_class_for_evidence(operator_relationship_state.get("evidenceStatus")),
+                "provenanceSummary": provenance_summary("operator_relationship_state", operator_relationship_state.get("evidenceStatus"), "operator_relationship_posture"),
+                "severity": "medium" if relationship_posture == "strained" else "low",
+            }
+        )
+    if approved_source_count == 0 and not world_active_items:
+        evolution_proposals.append(
+            {
+                "proposalClass": "approved_external_source_expansion",
+                "currentLimitation": "Outward world grounding is still local-first because no approved non-local sources are active yet.",
+                "desiredAwarenessGain": "Bounded non-local world awareness through controller-approved external sources.",
+                "evidenceBasis": "runtime_inference",
+                "uncertaintyClass": uncertainty_class_for_evidence("runtime_inference"),
+                "provenanceSummary": provenance_summary("external_source_registry", "runtime_inference", "approved_external_source_expansion"),
+                "researchStatus": "proposal_ready",
+                "boundedNextAction": "Approve one narrowly scoped external source if needed, record bounded observations, and stop before widening sensing authority.",
+                "approvalRequired": True,
+                "externalDependency": True,
+                "proposalPriority": 0.36,
+                "proposalQuality": 0.46,
+                "priorityReason": "outward awareness is still mostly local because no approved non-local sources are active",
+                "whyNow": "The outward-awareness organ is landed, but it still needs explicit approved-source population before non-local grounding becomes useful.",
+                "evidenceHighlights": [
+                    "no approved external sources are active",
+                    "world state remains local-first until a source is explicitly approved",
+                ],
+                "approvalBoundary": "explicit_external_source_approval_required_before_non_local_world_sensing",
+                "approvalStopAt": "Stop after approving a bounded source and recording observations; do not widen sensing authority beyond the approved scope.",
+                "proposalNarrative": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
+                "tradeoffNarrative": "This stays bounded and secondary because the current throughput and memory constraints still outrank outward-source expansion.",
+                "operatorReviewWarranted": True,
+            }
+        )
     throughput_active = bool(body_budget.get("executionBudgetExceeded"))
     memory_active = bool(memory_pressure >= 0.45)
     dominant_constraint = (
@@ -6803,6 +7856,16 @@ def build_awareness_runtime(
                 f"This can move up after {top_proposal_class or 'the active top proposal'} is clarified or the current bottleneck signature weakens."
             )
     capability_gaps = capability_gaps[:4]
+    external_consequence_state = build_external_consequence_state_runtime(
+        workspace,
+        approved_external_sources,
+        world_state,
+        operator_messages,
+        focus_state["messageReadiness"] if isinstance(focus_state.get("messageReadiness"), dict) else {},
+        gateway_lifecycle,
+        runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
+        evolution_proposals=evolution_proposals,
+    )
     sensor_candidates.sort(key=lambda item: (-float(item.get("proposalPriority") or 0.0), coerce_text(item.get("sensorClass"))))
     sensor_candidates = sensor_candidates[:4]
 
@@ -7668,6 +8731,17 @@ def build_awareness_runtime(
         "uncertaintyClass": evolution_uncertainty,
         "provenanceSummary": evolution_provenance,
     }
+    awareness_summary["worldStateSummary"] = coerce_text(world_state.get("summary"))
+    awareness_summary["externalConsequenceSummary"] = coerce_text(external_consequence_state.get("summary"))
+    awareness_summary["operatorRelationshipSummary"] = coerce_text(operator_relationship_state.get("summary"))
+    awareness_summary["approvedExternalSourcesSummary"] = coerce_text(approved_external_sources.get("summary"))
+    digest_summary["worldStateSummary"] = coerce_text(world_state.get("summary"))
+    digest_summary["externalConsequenceSummary"] = coerce_text(external_consequence_state.get("summary"))
+    digest_summary["operatorRelationshipSummary"] = coerce_text(operator_relationship_state.get("summary"))
+    digest_summary["approvedExternalSourcesSummary"] = coerce_text(approved_external_sources.get("summary"))
+    evolution_digest["worldStateSummary"] = coerce_text(world_state.get("summary"))
+    evolution_digest["externalConsequenceSummary"] = coerce_text(external_consequence_state.get("summary"))
+    evolution_digest["operatorRelationshipSummary"] = coerce_text(operator_relationship_state.get("summary"))
 
     runtime["sensorium"] = {
         "mode": "grounded_core",
@@ -7695,6 +8769,14 @@ def build_awareness_runtime(
         "deprioritized": deprioritized,
         "lastUpdatedAt": now_iso(),
     }
+    runtime["approvedExternalSources"] = approved_external_sources
+    runtime["approvedExternalSourcesSummary"] = coerce_text(approved_external_sources.get("summary"))
+    runtime["worldState"] = world_state
+    runtime["worldStateSummary"] = coerce_text(world_state.get("summary"))
+    runtime["externalConsequenceState"] = external_consequence_state
+    runtime["externalConsequenceSummary"] = coerce_text(external_consequence_state.get("summary"))
+    runtime["operatorRelationshipState"] = operator_relationship_state
+    runtime["operatorRelationshipStateSummary"] = coerce_text(operator_relationship_state.get("summary"))
     runtime["awarenessSummary"] = awareness_summary
     runtime["importantAwarenessChanges"] = important_changes
     runtime["digestReadiness"] = digest_readiness
@@ -7767,10 +8849,15 @@ def build_awareness_runtime(
     runtime_self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
     runtime_self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
     runtime_self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
+    runtime_self_model["operatorRelationshipSummary"] = coerce_text(operator_relationship_state.get("summary"))
+    runtime_self_model["worldStateSummary"] = coerce_text(world_state.get("summary"))
+    runtime_self_model["externalConsequenceSummary"] = coerce_text(external_consequence_state.get("summary"))
+    runtime_self_model["approvedExternalSourcesSummary"] = coerce_text(approved_external_sources.get("summary"))
     runtime_self_model["currentPriorities"] = dedupe_strings(
         [
             *coerce_string_list(runtime_self_model.get("currentPriorities"), max_items=4),
             coerce_text(self_topology_summary.get("evolutionNeedSummary")),
+            coerce_text(operator_relationship_state.get("summary")),
         ],
         max_items=6,
     )
@@ -7778,10 +8865,15 @@ def build_awareness_runtime(
     if isinstance(self_model, dict):
         self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
         self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
+        self_model["operatorRelationshipSummary"] = coerce_text(operator_relationship_state.get("summary"))
+        self_model["worldStateSummary"] = coerce_text(world_state.get("summary"))
+        self_model["externalConsequenceSummary"] = coerce_text(external_consequence_state.get("summary"))
+        self_model["approvedExternalSourcesSummary"] = coerce_text(approved_external_sources.get("summary"))
         self_model["currentPriorities"] = dedupe_strings(
             [
                 *coerce_string_list(self_model.get("currentPriorities"), max_items=4),
                 coerce_text(self_topology_summary.get("evolutionNeedSummary")),
+                coerce_text(operator_relationship_state.get("summary")),
             ],
             max_items=6,
         )
@@ -12399,6 +13491,10 @@ def build_recovery_context_v2(
     self_topology: dict[str, Any] | None = None,
     self_capabilities: list[dict[str, Any]] | None = None,
     self_topology_summary: dict[str, Any] | None = None,
+    approved_external_sources: dict[str, Any] | None = None,
+    world_state: dict[str, Any] | None = None,
+    external_consequence_state: dict[str, Any] | None = None,
+    operator_relationship_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     pending_operator_messages = []
     if isinstance(operator_messages, dict):
@@ -12435,6 +13531,10 @@ def build_recovery_context_v2(
                 *[coerce_text(item.get("title")) for item in list(snapshot.get("commitments") or [])[:4]],
                 *coerce_string_list(self_model.get("currentPriorities"), max_items=3),
                 coerce_text((operator_reciprocity or {}).get("summary")),
+                coerce_text((world_state or {}).get("summary")),
+                coerce_text((external_consequence_state or {}).get("summary")),
+                coerce_text((operator_relationship_state or {}).get("summary")),
+                coerce_text((approved_external_sources or {}).get("summary")),
             ],
             max_items=5,
         ),
@@ -12484,6 +13584,14 @@ def build_recovery_context_v2(
         "operatorReciprocity": operator_reciprocity or {},
         "operatorReciprocitySummary": coerce_text((operator_reciprocity or {}).get("summary")),
         "activeOperatorIncident": ((operator_reciprocity or {}).get("activeIncident") if isinstance((operator_reciprocity or {}).get("activeIncident"), dict) else {}),
+        "approvedExternalSources": normalize_external_source_registry(approved_external_sources),
+        "approvedExternalSourcesSummary": coerce_text((approved_external_sources or {}).get("summary")),
+        "worldState": normalize_world_state(world_state),
+        "worldStateSummary": coerce_text((world_state or {}).get("summary")),
+        "externalConsequenceState": normalize_external_consequence_state(external_consequence_state),
+        "externalConsequenceSummary": coerce_text((external_consequence_state or {}).get("summary")),
+        "operatorRelationshipState": normalize_operator_relationship_state(operator_relationship_state),
+        "operatorRelationshipSummary": coerce_text((operator_relationship_state or {}).get("summary")),
         "selfTopology": self_topology or {},
         "selfCapabilities": self_capabilities or [],
         "selfTopologySummary": self_topology_summary or {},
@@ -14818,6 +15926,7 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
         "continuityConsumptionState": runtime.get("continuityConsumptionState") if isinstance(runtime.get("continuityConsumptionState"), dict) else {},
         "continuityRequiredFirst": bool(runtime.get("continuityRequiredFirst")),
         "continuityFallbackUsed": bool(runtime.get("continuityFallbackUsed")),
+        **grounded_awareness_surface_payload(runtime),
         **lifecycle_surface_payload(runtime),
     }
 
@@ -14984,6 +16093,7 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
             "continuityRequiredFirst": bool(runtime.get("continuityRequiredFirst")),
             "continuityFallbackUsed": bool(runtime.get("continuityFallbackUsed")),
             "coherence": runtime.get("coherence") if isinstance(runtime.get("coherence"), dict) else {},
+            **grounded_awareness_surface_payload(runtime),
             **lifecycle_surface_payload(runtime),
             "evidencePaths": [],
             "nextAction": "",
@@ -15028,6 +16138,10 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         self_topology=runtime.get("selfTopology") if isinstance(runtime.get("selfTopology"), dict) else {},
         self_capabilities=runtime.get("selfCapabilities") if isinstance(runtime.get("selfCapabilities"), list) else [],
         self_topology_summary=runtime.get("selfTopologySummary") if isinstance(runtime.get("selfTopologySummary"), dict) else {},
+        approved_external_sources=runtime.get("approvedExternalSources") if isinstance(runtime.get("approvedExternalSources"), dict) else {},
+        world_state=runtime.get("worldState") if isinstance(runtime.get("worldState"), dict) else {},
+        external_consequence_state=runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {},
+        operator_relationship_state=runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
     )
     return {
         "status": "PASS",
@@ -15091,6 +16205,7 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         "continuityRequiredFirst": bool(runtime.get("continuityRequiredFirst")),
         "continuityFallbackUsed": bool(runtime.get("continuityFallbackUsed")),
         "coherence": runtime.get("coherence") if isinstance(runtime.get("coherence"), dict) else {},
+        **grounded_awareness_surface_payload(runtime),
         **lifecycle_surface_payload(runtime),
         "recoveryContextV2": recovery_context_v2,
         "context": textwrap.dedent(
@@ -15104,6 +16219,10 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
             - Gateway body events: {recovery_context_v2.get('gatewayLifecycleSummary') or 'none'}
             - Backvoice state: {recovery_context_v2.get('backvoiceLifecycleSummary') or 'none'}
             - Main state: {recovery_context_v2.get('mainLifecycleSummary') or 'none'}
+            - World state: {recovery_context_v2.get('worldStateSummary') or 'none'}
+            - External consequences: {recovery_context_v2.get('externalConsequenceSummary') or 'none'}
+            - Relationship posture: {recovery_context_v2.get('operatorRelationshipSummary') or 'none'}
+            - Approved external sources: {recovery_context_v2.get('approvedExternalSourcesSummary') or 'none'}
             - Operator reciprocity: {recovery_context_v2.get('operatorReciprocitySummary') or 'none'}
             - Self topology: {recovery_context_v2.get('implementationSummary') or 'none'}
             - Evolution need: {recovery_context_v2.get('evolutionNeedSummary') or 'none'}
@@ -15115,6 +16234,242 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         "nextAction": str(snapshot_view.get("nextAction") or ""),
         "authorityClass": "",
         "verificationState": str(snapshot_view.get("status") or ""),
+    }
+
+
+def cmd_approve_external_source(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    entry = normalize_external_source_entry(payload)
+    if not entry:
+        return {
+            "status": "FAIL",
+            "reason": "sourceId, name, or purpose is required",
+            "evidencePaths": [],
+            "nextAction": "",
+            "authorityClass": "",
+            "verificationState": "",
+        }
+    registry = load_external_source_registry(workspace)
+    now = now_iso()
+    entry.update(
+        {
+            "revoked": False,
+            "revocationStatus": "active",
+            "approvedAt": coerce_text(payload.get("approvedAt")) or coerce_text(entry.get("approvedAt")) or now,
+            "revokedAt": "",
+            "summary": coerce_text(entry.get("summary"))
+            or normalize_preview(
+                f"Approved external source {entry['sourceId']} for {coerce_text(entry.get('purpose')) or 'bounded world-state grounding'}.",
+                220,
+            ),
+        }
+    )
+    sources = registry.get("sources") if isinstance(registry.get("sources"), list) else []
+    updated_sources: list[dict[str, Any]] = []
+    replaced = False
+    for item in sources:
+        normalized = normalize_external_source_entry(item)
+        if not normalized:
+            continue
+        if coerce_text(normalized.get("sourceId")) == entry["sourceId"]:
+            merged = {
+                **normalized,
+                **entry,
+                "approvedAt": coerce_text(normalized.get("approvedAt")) or coerce_text(entry.get("approvedAt")) or now,
+                "revoked": False,
+                "revocationStatus": "active",
+                "revokedAt": "",
+            }
+            updated_sources.append(normalize_external_source_entry(merged))
+            replaced = True
+        else:
+            updated_sources.append(normalized)
+    if not replaced:
+        updated_sources.append(entry)
+    registry = write_external_source_registry(workspace, {**registry, "sources": updated_sources})
+    event = append_external_source_approval_event(
+        workspace,
+        {
+            "eventType": "source_approved",
+            "sourceId": entry["sourceId"],
+            "purpose": entry.get("purpose"),
+            "owner": entry.get("owner"),
+            "approvalScope": entry.get("approvalScope"),
+            "freshnessTtlMinutes": entry.get("freshnessTtlMinutes"),
+            "allowedEvidenceClass": entry.get("allowedEvidenceClass"),
+            "summary": coerce_text(entry.get("summary")),
+        },
+    )
+    source = next(
+        (item for item in (registry.get("sources") if isinstance(registry.get("sources"), list) else []) if coerce_text(item.get("sourceId")) == entry["sourceId"]),
+        entry,
+    )
+    return {
+        "status": "PASS",
+        "reason": f"approved external source {entry['sourceId']}",
+        "source": source,
+        "approvedExternalSources": registry,
+        "approvedExternalSourcesSummary": coerce_text(registry.get("summary")),
+        "approvalEvent": event,
+        "evidencePaths": [str(EXTERNAL_SOURCE_REGISTRY_REL), str(EXTERNAL_SOURCE_APPROVAL_EVENTS_REL)],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_revoke_external_source(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    source_id = slugify(coerce_text(payload.get("sourceId")) or coerce_text(payload.get("name")), "source")
+    if not source_id:
+        return {
+            "status": "FAIL",
+            "reason": "sourceId is required",
+            "evidencePaths": [],
+            "nextAction": "",
+            "authorityClass": "",
+            "verificationState": "",
+        }
+    registry = load_external_source_registry(workspace)
+    sources = registry.get("sources") if isinstance(registry.get("sources"), list) else []
+    updated_sources: list[dict[str, Any]] = []
+    revoked_entry: dict[str, Any] = {}
+    now = now_iso()
+    for item in sources:
+        normalized = normalize_external_source_entry(item)
+        if not normalized:
+            continue
+        if coerce_text(normalized.get("sourceId")) == source_id:
+            normalized["revoked"] = True
+            normalized["revocationStatus"] = "revoked"
+            normalized["revokedAt"] = coerce_text(payload.get("revokedAt")) or now
+            normalized["summary"] = normalize_preview(
+                coerce_text(payload.get("summary"))
+                or coerce_text(normalized.get("summary"))
+                or f"External source {source_id} is revoked and no longer contributes live world-state input.",
+                220,
+            )
+            revoked_entry = dict(normalized)
+        updated_sources.append(normalized)
+    if not revoked_entry:
+        return {
+            "status": "FAIL",
+            "reason": f"unknown sourceId: {source_id}",
+            "approvedExternalSources": registry,
+            "evidencePaths": [str(EXTERNAL_SOURCE_REGISTRY_REL)],
+            "nextAction": "",
+            "authorityClass": "",
+            "verificationState": "",
+        }
+    registry = write_external_source_registry(workspace, {**registry, "sources": updated_sources})
+    event = append_external_source_approval_event(
+        workspace,
+        {
+            "eventType": "source_revoked",
+            "sourceId": source_id,
+            "purpose": revoked_entry.get("purpose"),
+            "owner": revoked_entry.get("owner"),
+            "approvalScope": revoked_entry.get("approvalScope"),
+            "freshnessTtlMinutes": revoked_entry.get("freshnessTtlMinutes"),
+            "allowedEvidenceClass": revoked_entry.get("allowedEvidenceClass"),
+            "revoked": True,
+            "summary": coerce_text(revoked_entry.get("summary")),
+        },
+    )
+    source = next(
+        (item for item in (registry.get("sources") if isinstance(registry.get("sources"), list) else []) if coerce_text(item.get("sourceId")) == source_id),
+        revoked_entry,
+    )
+    return {
+        "status": "PASS",
+        "reason": f"revoked external source {source_id}",
+        "source": source,
+        "approvedExternalSources": registry,
+        "approvedExternalSourcesSummary": coerce_text(registry.get("summary")),
+        "approvalEvent": event,
+        "evidencePaths": [str(EXTERNAL_SOURCE_REGISTRY_REL), str(EXTERNAL_SOURCE_APPROVAL_EVENTS_REL)],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_list_external_sources(args: argparse.Namespace) -> dict[str, Any]:
+    workspace = pathlib.Path(args.workspace).resolve()
+    registry = load_external_source_registry(workspace)
+    events = read_jsonl_tail(workspace / EXTERNAL_SOURCE_APPROVAL_EVENTS_REL, max_items=12)
+    return {
+        "status": "PASS",
+        "reason": coerce_text(registry.get("summary")),
+        "approvedExternalSources": registry,
+        "approvedExternalSourcesSummary": coerce_text(registry.get("summary")),
+        "approvalEvents": events,
+        "evidencePaths": [str(EXTERNAL_SOURCE_REGISTRY_REL), str(EXTERNAL_SOURCE_APPROVAL_EVENTS_REL)],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_record_world_observation(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    observation = append_grounded_observation(workspace, "world", payload)
+    registry = load_external_source_registry(workspace)
+    world_state = build_world_state_runtime(workspace, build_gateway_lifecycle_runtime(workspace), registry)
+    return {
+        "status": "PASS" if coerce_text(observation.get("admissionStatus")) != "rejected" else "WARN",
+        "reason": "world observation recorded" if coerce_text(observation.get("admissionStatus")) != "rejected" else "world observation recorded but rejected from live world_state",
+        "observation": observation,
+        "approvedExternalSources": registry,
+        "approvedExternalSourcesSummary": coerce_text(registry.get("summary")),
+        "worldState": world_state,
+        "worldStateSummary": coerce_text(world_state.get("summary")),
+        "evidencePaths": [str(WORLD_OBSERVATIONS_REL), str(EXTERNAL_SOURCE_REGISTRY_REL)],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_record_consequence_observation(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    observation = append_grounded_observation(workspace, "external_consequence", payload)
+    registry = load_external_source_registry(workspace)
+    conn = connect_db(workspace)
+    policy = load_policy(workspace)
+    runtime = load_runtime_state(conn, policy)
+    operator_messages = recent_operator_messages(conn, limit=6)
+    gateway_lifecycle = build_gateway_lifecycle_runtime(workspace)
+    world_state = build_world_state_runtime(workspace, gateway_lifecycle, registry)
+    consequence_state = build_external_consequence_state_runtime(
+        workspace,
+        registry,
+        world_state,
+        operator_messages,
+        runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {},
+        gateway_lifecycle,
+        runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
+    )
+    return {
+        "status": "PASS" if coerce_text(observation.get("admissionStatus")) != "rejected" else "WARN",
+        "reason": "external consequence observation recorded"
+        if coerce_text(observation.get("admissionStatus")) != "rejected"
+        else "external consequence observation recorded but rejected from live consequence state",
+        "observation": observation,
+        "approvedExternalSources": registry,
+        "approvedExternalSourcesSummary": coerce_text(registry.get("summary")),
+        "worldState": world_state,
+        "worldStateSummary": coerce_text(world_state.get("summary")),
+        "externalConsequenceState": consequence_state,
+        "externalConsequenceSummary": coerce_text(consequence_state.get("summary")),
+        "evidencePaths": [str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL), str(EXTERNAL_SOURCE_REGISTRY_REL)],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
     }
 
 
@@ -15210,6 +16565,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("self-model-refresh")
     sub.add_parser("contradiction-scan")
     sub.add_parser("contradiction-resolve")
+    sub.add_parser("approve-external-source")
+    sub.add_parser("revoke-external-source")
+    sub.add_parser("list-external-sources")
+    sub.add_parser("record-world-observation")
+    sub.add_parser("record-consequence-observation")
 
     commitments = sub.add_parser("commitments")
     commitments_sub = commitments.add_subparsers(dest="commitments_command", required=True)
@@ -15262,6 +16622,16 @@ def main() -> int:
         result = cmd_contradiction_scan(args)
     elif args.command == "contradiction-resolve":
         result = cmd_contradiction_resolve(args)
+    elif args.command == "approve-external-source":
+        result = cmd_approve_external_source(args)
+    elif args.command == "revoke-external-source":
+        result = cmd_revoke_external_source(args)
+    elif args.command == "list-external-sources":
+        result = cmd_list_external_sources(args)
+    elif args.command == "record-world-observation":
+        result = cmd_record_world_observation(args)
+    elif args.command == "record-consequence-observation":
+        result = cmd_record_consequence_observation(args)
     elif args.command == "commitments" and args.commitments_command == "list":
         result = cmd_commitments_list(args)
     elif args.command == "commitments" and args.commitments_command == "close":
