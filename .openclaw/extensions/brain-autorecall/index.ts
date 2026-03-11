@@ -203,12 +203,22 @@ type RunLogDraft = {
     structuralGraphSeedCount?: number;
     structuralQuerySeedCount?: number;
     structuralSeedCount?: number;
+    structuralSqliteSeedCount?: number;
+    structuralSqliteQuerySeedCount?: number;
     structuralCandidateCount?: number;
+    structuralSqliteCandidateCount?: number;
     structuralOutgoingHopCount?: number;
+    structuralSqliteOutgoingHopCount?: number;
     structuralIncomingHopCount?: number;
+    structuralSqliteIncomingHopCount?: number;
     structuralDroppedAsSeedCount?: number;
+    structuralSqliteDroppedAsSeedCount?: number;
     structuralDroppedMissingCount?: number;
     structuralZeroReason?: string;
+    structuralSqliteZeroReason?: string;
+    structuralSqliteSeedPaths?: string[];
+    structuralSqliteStateNodeCount?: number;
+    structuralSqliteStateEdgeCount?: number;
     structuralSqliteShadowCompared?: boolean;
     structuralSqliteShadowTopK?: number;
     structuralSqliteShadowOverlap?: number;
@@ -216,6 +226,9 @@ type RunLogDraft = {
     structuralSqliteShadowMissingCriticalCount?: number;
     structuralSqliteShadowJsonCount?: number;
     structuralSqliteShadowSqliteCount?: number;
+    structuralSqliteShadowJsonTopPaths?: string[];
+    structuralSqliteShadowSqliteTopPaths?: string[];
+    structuralSqliteShadowMissingCriticalPaths?: string[];
     structuralSqliteShadowError?: string;
     structuralReadMode?: string;
     structuralReadFallbackReason?: string;
@@ -719,6 +732,19 @@ type StructuralShadowParityMetrics = {
   missingCriticalCount: number;
   jsonCount: number;
   sqliteCount: number;
+  jsonTopPaths: string[];
+  sqliteTopPaths: string[];
+  missingCriticalPaths: string[];
+  error?: string;
+};
+
+type StructuralSqliteShadowLoad = {
+  state: StructuralStateV1 | null;
+  loadedNodeCount: number;
+  loadedEdgeCount: number;
+  dbNodeCount: number;
+  dbEdgeCount: number;
+  partial: boolean;
   error?: string;
 };
 
@@ -2858,6 +2884,12 @@ async function recordSqliteShadowParityPatch(
 
 async function runSqliteCliScript(dbAbsPath: string, sqlScript: string) {
   await fs.mkdir(path.dirname(dbAbsPath), { recursive: true });
+  const busyTimeoutMs = Math.max(1_000, SQLITE_SHADOW_TIMEOUT_MS - 1_000);
+  const wrappedSqlScript = [
+    `.timeout ${busyTimeoutMs}`,
+    `PRAGMA busy_timeout=${busyTimeoutMs};`,
+    sqlScript,
+  ].join("\n");
   return await new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     const child = spawn("sqlite3", ["-batch", dbAbsPath], {
       windowsHide: true,
@@ -2890,7 +2922,7 @@ async function runSqliteCliScript(dbAbsPath: string, sqlScript: string) {
       reject(new Error(`sqlite3 exited ${code}: ${stderr.trim() || "unknown error"}`));
     });
 
-    child.stdin.end(sqlScript.endsWith("\n") ? sqlScript : `${sqlScript}\n`);
+    child.stdin.end(wrappedSqlScript.endsWith("\n") ? wrappedSqlScript : `${wrappedSqlScript}\n`);
   });
 }
 
@@ -2939,6 +2971,26 @@ function parseSqliteJsonRows(stdout: string) {
   return [] as Array<Record<string, unknown>>;
 }
 
+function parseSqliteJsonSections(stdout: string, markers: string[]) {
+  const sections = new Map<string, string[]>();
+  const markerSet = new Set(markers);
+  let current: string | null = null;
+  for (const rawLine of stdout.replace(/\r\n/g, "\n").split("\n")) {
+    const line = rawLine.trim();
+    if (markerSet.has(line)) {
+      current = line;
+      if (!sections.has(line)) {
+        sections.set(line, []);
+      }
+      continue;
+    }
+    if (current) {
+      sections.get(current)!.push(rawLine);
+    }
+  }
+  return sections;
+}
+
 function defaultStructuralShadowParityMetrics(): StructuralShadowParityMetrics {
   return {
     compared: false,
@@ -2948,6 +3000,20 @@ function defaultStructuralShadowParityMetrics(): StructuralShadowParityMetrics {
     missingCriticalCount: 0,
     jsonCount: 0,
     sqliteCount: 0,
+    jsonTopPaths: [] as string[],
+    sqliteTopPaths: [] as string[],
+    missingCriticalPaths: [] as string[],
+  };
+}
+
+function defaultStructuralSqliteShadowLoad(): StructuralSqliteShadowLoad {
+  return {
+    state: null,
+    loadedNodeCount: 0,
+    loadedEdgeCount: 0,
+    dbNodeCount: 0,
+    dbEdgeCount: 0,
+    partial: false,
   };
 }
 
@@ -3013,6 +3079,24 @@ function normalizeTopRecallPaths(results: SearchResult[], topK: number) {
   return out;
 }
 
+function normalizeTrackableRecallPaths(results: SearchResult[], limit: number) {
+  const max = clampInt(limit, 1, 64, 5);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const r of results) {
+    const p = normalizeRelPath(r?.path).trim();
+    if (!p || !isStructuralPathTrackable(p) || seen.has(p)) {
+      continue;
+    }
+    seen.add(p);
+    out.push(p);
+    if (out.length >= max) {
+      break;
+    }
+  }
+  return out;
+}
+
 function compareStructuralRecallParity(jsonResults: SearchResult[], sqliteResults: SearchResult[], topK: number) {
   const normalizedTopK = clampInt(topK, 1, 64, 10);
   const jsonTop = normalizeTopRecallPaths(jsonResults, normalizedTopK);
@@ -3039,7 +3123,8 @@ function compareStructuralRecallParity(jsonResults: SearchResult[], sqliteResult
 
   const denominator = Math.max(1, Math.min(normalizedTopK, jsonTop.length, sqliteTop.length));
   const critical = jsonTop.slice(0, Math.min(3, jsonTop.length));
-  const missingCriticalCount = critical.filter((p) => !sqliteRank.has(p)).length;
+  const missingCriticalPaths = critical.filter((p) => !sqliteRank.has(p));
+  const missingCriticalCount = missingCriticalPaths.length;
 
   return {
     compared: true,
@@ -3049,91 +3134,144 @@ function compareStructuralRecallParity(jsonResults: SearchResult[], sqliteResult
     missingCriticalCount,
     jsonCount: jsonTop.length,
     sqliteCount: sqliteTop.length,
+    jsonTopPaths: jsonTop,
+    sqliteTopPaths: sqliteTop,
+    missingCriticalPaths,
   } as StructuralShadowParityMetrics;
 }
 
-async function loadStructuralStateFromSqliteShadow(workspaceDir: string) {
+async function loadStructuralStateFromSqliteShadow(workspaceDir: string): Promise<StructuralSqliteShadowLoad> {
+  const empty = defaultStructuralSqliteShadowLoad();
   if (!isCommandAvailableCached("sqlite3")) {
-    return null as StructuralStateV1 | null;
+    return { ...empty, error: "sqlite3_cli_unavailable" };
   }
 
   const dbAbsPath = toAbsPath(workspaceDir, SQLITE_SHADOW_DB_REL);
   if (!fsSync.existsSync(dbAbsPath)) {
-    return null as StructuralStateV1 | null;
+    return empty;
   }
 
-  try {
-    const nodesOut = await runSqliteCliScript(
-      dbAbsPath,
-      [
-        ".mode json",
-        "SELECT path, hits, last_seen_at, lang FROM structural_nodes ORDER BY path;",
-      ].join("\n"),
-    );
-    const edgesOut = await runSqliteCliScript(
-      dbAbsPath,
-      [
-        ".mode json",
-        "SELECT src_path, dst_path, kind, weight, short_weight, long_weight, edge_count, last_seen_at FROM structural_edges ORDER BY src_path, dst_path, kind;",
-      ].join("\n"),
-    );
-
-    const nodesRows = parseSqliteJsonRows(nodesOut.stdout);
-    const edgesRows = parseSqliteJsonRows(edgesOut.stdout);
-
-    const state: StructuralStateV1 = {
-      version: 1,
-      updatedAt: nowIso(),
-      nodes: {},
-      edgesByFrom: {},
-    };
-
-    for (const row of nodesRows) {
-      const relPath = normalizeRelPath(typeof row.path === "string" ? row.path : "").trim();
-      if (!relPath || !isStructuralPathTrackable(relPath)) {
-        continue;
-      }
-      const hits = clampNumber(typeof row.hits === "number" ? row.hits : Number.NaN, 0, 1_000_000, 0);
-      const lastSeenAt =
-        typeof row.last_seen_at === "string" && row.last_seen_at.trim() ? row.last_seen_at : nowIso();
-      const lang = typeof row.lang === "string" && row.lang.trim() ? row.lang.trim() : undefined;
-      state.nodes[relPath] = { hits, lastSeenAt, lang };
-    }
-
-    for (const row of edgesRows) {
-      const from = normalizeRelPath(typeof row.src_path === "string" ? row.src_path : "").trim();
-      const to = normalizeRelPath(typeof row.dst_path === "string" ? row.dst_path : "").trim();
-      if (!from || !to || !isStructuralPathTrackable(from) || !isStructuralPathTrackable(to)) {
-        continue;
-      }
-      const kindRaw = typeof row.kind === "string" ? row.kind.trim() : "";
-      const kind: StructuralEdgeKind = kindRaw === "symbol" || kindRaw === "call" ? kindRaw : "import";
-      const weight = clampNumber(typeof row.weight === "number" ? row.weight : Number.NaN, 0, 1, 0);
-      const shortWeight = clampNumber(
-        typeof row.short_weight === "number" ? row.short_weight : weight,
-        0,
-        1,
-        weight,
+  const countsMarker = "__ME_ANNA_STRUCTURAL_COUNTS__";
+  const nodesMarker = "__ME_ANNA_STRUCTURAL_NODES__";
+  const edgesMarker = "__ME_ANNA_STRUCTURAL_EDGES__";
+  const readOnce = async (): Promise<StructuralSqliteShadowLoad> => {
+    try {
+      const out = await runSqliteCliScript(
+        dbAbsPath,
+        [
+          ".mode json",
+          "BEGIN;",
+          `.print ${countsMarker}`,
+          "SELECT (SELECT COUNT(*) FROM structural_nodes) AS node_count, (SELECT COUNT(*) FROM structural_edges) AS edge_count;",
+          `.print ${nodesMarker}`,
+          "SELECT path, hits, last_seen_at, lang FROM structural_nodes ORDER BY path;",
+          `.print ${edgesMarker}`,
+          "SELECT src_path, dst_path, kind, weight, short_weight, long_weight, edge_count, last_seen_at FROM structural_edges ORDER BY src_path, dst_path, kind;",
+          "COMMIT;",
+        ].join("\n"),
       );
-      const longWeight = clampNumber(
-        typeof row.long_weight === "number" ? row.long_weight : weight,
+      const sections = parseSqliteJsonSections(out.stdout, [countsMarker, nodesMarker, edgesMarker]);
+      const countRows = parseSqliteJsonRows((sections.get(countsMarker) ?? []).join("\n"));
+      const nodesRows = parseSqliteJsonRows((sections.get(nodesMarker) ?? []).join("\n"));
+      const edgesRows = parseSqliteJsonRows((sections.get(edgesMarker) ?? []).join("\n"));
+      const countRow = countRows[0] ?? {};
+      const dbNodeCount = clampInt(
+        typeof countRow.node_count === "number" ? countRow.node_count : Number(countRow.node_count),
         0,
-        1,
-        weight,
+        20_000_000,
+        0,
       );
-      const count = clampInt(typeof row.edge_count === "number" ? row.edge_count : Number.NaN, 1, 1_000_000, 1);
-      const lastSeenAt =
-        typeof row.last_seen_at === "string" && row.last_seen_at.trim() ? row.last_seen_at : nowIso();
+      const dbEdgeCount = clampInt(
+        typeof countRow.edge_count === "number" ? countRow.edge_count : Number(countRow.edge_count),
+        0,
+        20_000_000,
+        0,
+      );
+      const loadedNodeCount = nodesRows.length;
+      const loadedEdgeCount = edgesRows.length;
+      const partialNodes = dbNodeCount > 0 && loadedNodeCount <= 0;
+      const partialEdges = dbEdgeCount > 0 && loadedEdgeCount <= 0;
+      const partialReason = partialNodes && partialEdges
+        ? "sqlite_shadow_partial_nodes_and_edges"
+        : partialNodes
+          ? "sqlite_shadow_partial_nodes"
+          : partialEdges
+            ? "sqlite_shadow_partial_edges"
+            : "";
 
-      const bucket = state.edgesByFrom[from] ?? {};
-      bucket[to] = { kind, weight, shortWeight, longWeight, count, lastSeenAt };
-      state.edgesByFrom[from] = bucket;
+      const state: StructuralStateV1 = {
+        version: 1,
+        updatedAt: nowIso(),
+        nodes: {},
+        edgesByFrom: {},
+      };
+
+      for (const row of nodesRows) {
+        const relPath = normalizeRelPath(typeof row.path === "string" ? row.path : "").trim();
+        if (!relPath || !isStructuralPathTrackable(relPath)) {
+          continue;
+        }
+        const hits = clampNumber(typeof row.hits === "number" ? row.hits : Number.NaN, 0, 1_000_000, 0);
+        const lastSeenAt =
+          typeof row.last_seen_at === "string" && row.last_seen_at.trim() ? row.last_seen_at : nowIso();
+        const lang = typeof row.lang === "string" && row.lang.trim() ? row.lang.trim() : undefined;
+        state.nodes[relPath] = { hits, lastSeenAt, lang };
+      }
+
+      for (const row of edgesRows) {
+        const from = normalizeRelPath(typeof row.src_path === "string" ? row.src_path : "").trim();
+        const to = normalizeRelPath(typeof row.dst_path === "string" ? row.dst_path : "").trim();
+        if (!from || !to || !isStructuralPathTrackable(from) || !isStructuralPathTrackable(to)) {
+          continue;
+        }
+        const kindRaw = typeof row.kind === "string" ? row.kind.trim() : "";
+        const kind: StructuralEdgeKind = kindRaw === "symbol" || kindRaw === "call" ? kindRaw : "import";
+        const weight = clampNumber(typeof row.weight === "number" ? row.weight : Number.NaN, 0, 1, 0);
+        const shortWeight = clampNumber(
+          typeof row.short_weight === "number" ? row.short_weight : weight,
+          0,
+          1,
+          weight,
+        );
+        const longWeight = clampNumber(
+          typeof row.long_weight === "number" ? row.long_weight : weight,
+          0,
+          1,
+          weight,
+        );
+        const count = clampInt(typeof row.edge_count === "number" ? row.edge_count : Number.NaN, 1, 1_000_000, 1);
+        const lastSeenAt =
+          typeof row.last_seen_at === "string" && row.last_seen_at.trim() ? row.last_seen_at : nowIso();
+
+        const bucket = state.edgesByFrom[from] ?? {};
+        bucket[to] = { kind, weight, shortWeight, longWeight, count, lastSeenAt };
+        state.edgesByFrom[from] = bucket;
+      }
+
+      return {
+        state,
+        loadedNodeCount,
+        loadedEdgeCount,
+        dbNodeCount,
+        dbEdgeCount,
+        partial: Boolean(partialReason),
+        error: partialReason || undefined,
+      };
+    } catch (err) {
+      return { ...empty, error: String(err) };
     }
+  };
 
-    return state;
-  } catch {
-    return null as StructuralStateV1 | null;
+  const first = await readOnce();
+  if (!first.partial && (first.state || !first.error)) {
+    return first;
   }
+  await sleep(75);
+  const second = await readOnce();
+  if (second.partial || !second.state) {
+    return second.error ? second : { ...second, error: "sqlite_shadow_state_unavailable" };
+  }
+  return second;
 }
 
 function parseSqliteJsonStringArray(value: unknown) {
@@ -9769,6 +9907,17 @@ function defaultStructuralState(): StructuralStateV1 {
   };
 }
 
+function isStructuralStateEmpty(state: StructuralStateV1 | null | undefined) {
+  if (!state || typeof state !== "object") {
+    return true;
+  }
+  const nodeCount = Object.keys(state.nodes ?? {}).length;
+  if (nodeCount > 0) {
+    return false;
+  }
+  return countStructuralEdges(state) <= 0;
+}
+
 async function loadStructuralState(
   workspaceDir: string,
   options?: SqliteStateIoOptions,
@@ -9780,14 +9929,21 @@ async function loadStructuralState(
       : DEFAULT_SQLITE_STATE_READ_FALLBACK_TO_JSON;
 
   if (authorityMode === "sqlite") {
-    const sqliteState = await loadStructuralStateFromSqliteShadow(workspaceDir);
-    if (sqliteState) {
+    const sqliteLoad = await loadStructuralStateFromSqliteShadow(workspaceDir);
+    const sqliteState = !sqliteLoad.partial ? sqliteLoad.state : null;
+    if (sqliteState && !isStructuralStateEmpty(sqliteState)) {
       return sqliteState;
     }
     if (!readFallbackToJson) {
-      return defaultStructuralState();
+      return sqliteState ?? defaultStructuralState();
     }
-    options?.logger?.debug?.("[brain-autorecall] sqlite structural authority unavailable; falling back to JSON state");
+    options?.logger?.debug?.(
+      sqliteLoad.error
+        ? `[brain-autorecall] sqlite structural authority unavailable (${sqliteLoad.error}); falling back to JSON state`
+        : sqliteState
+          ? "[brain-autorecall] sqlite structural authority empty; falling back to JSON state"
+          : "[brain-autorecall] sqlite structural authority unavailable; falling back to JSON state",
+    );
   }
 
   const abs = toAbsPath(workspaceDir, STRUCTURAL_GRAPH_REL);
@@ -10490,6 +10646,24 @@ async function updateStructuralGraphFromAccesses(params: {
         readFallbackToJson: sqliteStateReadFallbackToJson,
         logger: params.logger,
       });
+
+      if (extractedRows.length === 0) {
+        if (sqliteStateAuthority === "sqlite") {
+          const sqliteShadowLoad = await loadStructuralStateFromSqliteShadow(params.workspaceDir);
+          const sqliteShadowState = !sqliteShadowLoad.partial ? sqliteShadowLoad.state : null;
+          if (isStructuralStateEmpty(sqliteShadowState) && !isStructuralStateEmpty(state)) {
+            await writeStructuralState(params.workspaceDir, state, {
+              authorityMode: sqliteStateAuthority,
+              mirrorJsonWrites: sqliteStateMirrorJsonWrites,
+              writeFallbackToJsonOnError: sqliteStateWriteFallbackToJsonOnError,
+              logger: params.logger,
+            });
+          }
+        }
+        summary.nodeCount = Object.keys(state.nodes).length;
+        summary.edgeCount = countStructuralEdges(state);
+        return summary;
+      }
 
       for (const row of extractedRows) {
         const sourceNode = state.nodes[row.fromPath] ?? { hits: 0, lastSeenAt: now, lang: row.language };
@@ -12778,7 +12952,11 @@ export default function register(api: any) {
       let structuralState: StructuralStateV1 | null = null;
       if (structuralEnabled) {
         try {
-          structuralState = await loadStructuralState(workspaceDir);
+          structuralState = await loadStructuralState(workspaceDir, {
+            authorityMode: sqliteStateAuthority,
+            readFallbackToJson: sqliteStateReadFallbackToJson,
+            logger: api.logger,
+          });
         } catch (err) {
           api.logger?.debug?.(`[brain-autorecall] structural state load failed: ${String(err)}`);
         }
@@ -12823,6 +13001,12 @@ export default function register(api: any) {
           };
       const structuralJsonExpandMs = Date.now() - structuralJsonExpandStartedMs;
       let structuralSqliteExpandMs = 0;
+      let structuralSqliteSeedCount = 0;
+      let structuralSqliteQuerySeedCount = 0;
+      let structuralSqliteDiagnostics = defaultStructuralRecallDiagnostics("not_run");
+      let structuralSqliteSeedPaths = [] as string[];
+      let structuralSqliteStateNodeCount = 0;
+      let structuralSqliteStateEdgeCount = 0;
 
       let structuralResults = structuralExpanded.results;
       let structuralDiagnostics = structuralExpanded.diagnostics;
@@ -12844,22 +13028,41 @@ export default function register(api: any) {
         try {
           if (!isCommandAvailableCached("sqlite3")) {
             structuralShadowParity.error = "sqlite3_cli_unavailable";
+            structuralSqliteDiagnostics = defaultStructuralRecallDiagnostics("sqlite3_cli_unavailable");
             if (structuralReadCanarySelected) {
               structuralReadMode = "json_fallback";
               structuralReadFallbackReason = "sqlite3_cli_unavailable";
             }
           } else {
-            const sqliteStructuralState = await loadStructuralStateFromSqliteShadow(workspaceDir);
+            const sqliteStructuralLoad = await loadStructuralStateFromSqliteShadow(workspaceDir);
+            structuralSqliteStateNodeCount = sqliteStructuralLoad.loadedNodeCount;
+            structuralSqliteStateEdgeCount = sqliteStructuralLoad.loadedEdgeCount;
+            const sqliteStructuralState =
+              !sqliteStructuralLoad.partial && sqliteStructuralLoad.state ? sqliteStructuralLoad.state : null;
             if (!sqliteStructuralState) {
-              structuralShadowParity.error = "sqlite_shadow_state_unavailable";
+              structuralShadowParity.error = sqliteStructuralLoad.error ?? "sqlite_shadow_state_unavailable";
+              structuralSqliteDiagnostics = defaultStructuralRecallDiagnostics(structuralShadowParity.error);
               if (structuralReadCanarySelected) {
                 structuralReadMode = "json_fallback";
-                structuralReadFallbackReason = "sqlite_shadow_state_unavailable";
+                structuralReadFallbackReason = structuralShadowParity.error;
               }
             } else {
               const sqliteExpandStartedMs = Date.now();
+              const sqliteStructuralQuerySeedSelection = selectStructuralSeedPathsFromQuery({
+                query,
+                state: sqliteStructuralState,
+                maxSeeds: Math.max(1, Math.min(2, structuralMaxNodes)),
+                halfLifeDays: structuralHalfLifeDays,
+                hubGamma: structuralHubGamma,
+                hubPenaltyMin: structuralHubPenaltyMin,
+              });
+              const sqliteStructuralExplicitPathSet = new Set(sqliteStructuralQuerySeedSelection.explicitPaths);
+              const sqliteStructuralSeeds = mergeResults(graphSeeds, sqliteStructuralQuerySeedSelection.seeds);
+              structuralSqliteQuerySeedCount = countUniqueTrackableStructuralPaths(sqliteStructuralQuerySeedSelection.seeds);
+              structuralSqliteSeedCount = countUniqueTrackableStructuralPaths(sqliteStructuralSeeds);
+              structuralSqliteSeedPaths = normalizeTrackableRecallPaths(sqliteStructuralSeeds, 5);
               const sqliteExpanded = structuralExpand({
-                seeds: structuralSeeds,
+                seeds: sqliteStructuralSeeds,
                 state: sqliteStructuralState,
                 hops: structuralHops,
                 maxNodes: structuralMaxNodes,
@@ -12870,9 +13073,10 @@ export default function register(api: any) {
                 hubGamma: structuralHubGamma,
                 hubPenaltyMin: structuralHubPenaltyMin,
                 hubDominanceDegreeThreshold: structuralHubDominanceDegreeThreshold,
-                explicitPathSet: structuralExplicitPathSet,
+                explicitPathSet: sqliteStructuralExplicitPathSet,
               });
               structuralSqliteExpandMs = Date.now() - sqliteExpandStartedMs;
+              structuralSqliteDiagnostics = sqliteExpanded.diagnostics;
 
               structuralShadowParity = compareStructuralRecallParity(
                 structuralExpanded.results,
@@ -12911,6 +13115,7 @@ export default function register(api: any) {
           }
         } catch (err) {
           structuralShadowParity.error = String(err);
+          structuralSqliteDiagnostics = defaultStructuralRecallDiagnostics("sqlite_compare_error");
           if (structuralReadCanarySelected) {
             structuralReadMode = "json_fallback";
             structuralReadFallbackReason = "sqlite_compare_error";
@@ -13268,10 +13473,16 @@ export default function register(api: any) {
             structuralGraphSeedCount,
             structuralQuerySeedCount,
             structuralSeedCount,
+            structuralSqliteSeedCount,
+            structuralSqliteQuerySeedCount,
             structuralCandidateCount: structuralDiagnostics.candidateCount,
+            structuralSqliteCandidateCount: structuralSqliteDiagnostics.candidateCount,
             structuralOutgoingHopCount: structuralDiagnostics.outgoingHopCount,
+            structuralSqliteOutgoingHopCount: structuralSqliteDiagnostics.outgoingHopCount,
             structuralIncomingHopCount: structuralDiagnostics.incomingHopCount,
+            structuralSqliteIncomingHopCount: structuralSqliteDiagnostics.incomingHopCount,
             structuralDroppedAsSeedCount: structuralDiagnostics.droppedAsSeedCount,
+            structuralSqliteDroppedAsSeedCount: structuralSqliteDiagnostics.droppedAsSeedCount,
             structuralDroppedMissingCount,
             structuralHubTopKRatio: structuralDiagnostics.hubTopKRatio,
             structuralHubTop3Hits: structuralDiagnostics.hubTop3Hits,
@@ -13284,6 +13495,10 @@ export default function register(api: any) {
             structuralLongHalfLifeDays,
             structuralDecayBlendLongWeight,
             structuralZeroReason: structuralDiagnostics.zeroReason,
+            structuralSqliteZeroReason: structuralSqliteDiagnostics.zeroReason,
+            structuralSqliteSeedPaths,
+            structuralSqliteStateNodeCount,
+            structuralSqliteStateEdgeCount,
             structuralSqliteShadowCompared: structuralShadowParity.compared,
             structuralSqliteShadowTopK: structuralShadowParity.topK,
             structuralSqliteShadowOverlap: structuralShadowParity.overlap,
@@ -13291,6 +13506,9 @@ export default function register(api: any) {
             structuralSqliteShadowMissingCriticalCount: structuralShadowParity.missingCriticalCount,
             structuralSqliteShadowJsonCount: structuralShadowParity.jsonCount,
             structuralSqliteShadowSqliteCount: structuralShadowParity.sqliteCount,
+            structuralSqliteShadowJsonTopPaths: structuralShadowParity.jsonTopPaths,
+            structuralSqliteShadowSqliteTopPaths: structuralShadowParity.sqliteTopPaths,
+            structuralSqliteShadowMissingCriticalPaths: structuralShadowParity.missingCriticalPaths,
             structuralSqliteShadowError: structuralShadowParity.error,
             structuralReadMode,
             structuralReadFallbackReason: structuralReadFallbackReason || undefined,
@@ -14263,6 +14481,34 @@ export default function register(api: any) {
         const accessedList = accessed ? Array.from(accessed) : [];
         const wroteScratchList = Array.from(wroteScratchSet);
         const sqliteShadowParity = sqliteShadowParityByWorkspace.get(workspaceDir) ?? defaultSqliteShadowParityState();
+        const structuralShadowErrorRaw =
+          typeof sqliteShadowParity.structural.error === "string" ? sqliteShadowParity.structural.error.trim() : "";
+        const structuralShadowCurrentHealthy = structuralShadowErrorRaw.length === 0;
+        const structuralRecallCompared = draft?.recall?.structuralSqliteShadowCompared === true;
+        const structuralReadFallbackMinOverlap =
+          draft?.recall?.structuralReadFallbackMinOverlap ?? DEFAULT_SQLITE_READ_FALLBACK_MIN_OVERLAP;
+        const structuralReadFallbackMaxRankDrift =
+          draft?.recall?.structuralReadFallbackMaxRankDrift ?? DEFAULT_SQLITE_READ_FALLBACK_MAX_RANK_DRIFT;
+        const structuralReadFallbackMaxMissingCritical =
+          draft?.recall?.structuralReadFallbackMaxMissingCritical ?? DEFAULT_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL;
+        const structuralOverlapPass = structuralRecallCompared
+          ? structuralShadowCurrentHealthy &&
+            (draft?.recall?.structuralSqliteShadowOverlap ?? 0) >= structuralReadFallbackMinOverlap
+          : null;
+        const structuralRankDriftPass = structuralRecallCompared
+          ? structuralShadowCurrentHealthy &&
+            (draft?.recall?.structuralSqliteShadowRankDrift ?? 999) <= structuralReadFallbackMaxRankDrift
+          : null;
+        const structuralMissingCriticalPass = structuralRecallCompared
+          ? structuralShadowCurrentHealthy &&
+            (draft?.recall?.structuralSqliteShadowMissingCriticalCount ?? 999) <= structuralReadFallbackMaxMissingCritical
+          : null;
+        const structuralCurrentRowParity = structuralRecallCompared
+          ? structuralShadowCurrentHealthy &&
+            structuralOverlapPass === true &&
+            structuralRankDriftPass === true &&
+            structuralMissingCriticalPass === true
+          : sqliteShadowParity.structural.parity && structuralShadowCurrentHealthy;
         const entry = {
           at: nowIso(),
           sessionKey,
@@ -14308,10 +14554,16 @@ export default function register(api: any) {
             structuralGraphSeedCount: draft?.recall?.structuralGraphSeedCount ?? 0,
             structuralQuerySeedCount: draft?.recall?.structuralQuerySeedCount ?? 0,
             structuralSeedCount: draft?.recall?.structuralSeedCount ?? 0,
+            structuralSqliteSeedCount: draft?.recall?.structuralSqliteSeedCount ?? 0,
+            structuralSqliteQuerySeedCount: draft?.recall?.structuralSqliteQuerySeedCount ?? 0,
             structuralCandidateCount: draft?.recall?.structuralCandidateCount ?? 0,
+            structuralSqliteCandidateCount: draft?.recall?.structuralSqliteCandidateCount ?? 0,
             structuralOutgoingHopCount: draft?.recall?.structuralOutgoingHopCount ?? 0,
+            structuralSqliteOutgoingHopCount: draft?.recall?.structuralSqliteOutgoingHopCount ?? 0,
             structuralIncomingHopCount: draft?.recall?.structuralIncomingHopCount ?? 0,
+            structuralSqliteIncomingHopCount: draft?.recall?.structuralSqliteIncomingHopCount ?? 0,
             structuralDroppedAsSeedCount: draft?.recall?.structuralDroppedAsSeedCount ?? 0,
+            structuralSqliteDroppedAsSeedCount: draft?.recall?.structuralSqliteDroppedAsSeedCount ?? 0,
             structuralDroppedMissingCount: draft?.recall?.structuralDroppedMissingCount ?? 0,
             structuralHubTopKRatio: draft?.recall?.structuralHubTopKRatio ?? 0,
             structuralHubTop3Hits: draft?.recall?.structuralHubTop3Hits ?? 0,
@@ -14326,6 +14578,10 @@ export default function register(api: any) {
             structuralDecayBlendLongWeight:
               draft?.recall?.structuralDecayBlendLongWeight ?? DEFAULT_STRUCTURAL_DECAY_BLEND_LONG_WEIGHT,
             structuralZeroReason: draft?.recall?.structuralZeroReason ?? "unknown",
+            structuralSqliteZeroReason: draft?.recall?.structuralSqliteZeroReason ?? "unknown",
+            structuralSqliteSeedPaths: draft?.recall?.structuralSqliteSeedPaths ?? [],
+            structuralSqliteStateNodeCount: draft?.recall?.structuralSqliteStateNodeCount ?? 0,
+            structuralSqliteStateEdgeCount: draft?.recall?.structuralSqliteStateEdgeCount ?? 0,
             structuralReadMode: draft?.recall?.structuralReadMode ?? "unknown",
             structuralReadFallbackReason: draft?.recall?.structuralReadFallbackReason,
             structuralReadCanarySelected: draft?.recall?.structuralReadCanarySelected ?? false,
@@ -14346,22 +14602,13 @@ export default function register(api: any) {
             structuralSqliteShadowMissingCriticalCount: draft?.recall?.structuralSqliteShadowMissingCriticalCount ?? 0,
             structuralSqliteShadowJsonCount: draft?.recall?.structuralSqliteShadowJsonCount ?? 0,
             structuralSqliteShadowSqliteCount: draft?.recall?.structuralSqliteShadowSqliteCount ?? 0,
+            structuralSqliteShadowJsonTopPaths: draft?.recall?.structuralSqliteShadowJsonTopPaths ?? [],
+            structuralSqliteShadowSqliteTopPaths: draft?.recall?.structuralSqliteShadowSqliteTopPaths ?? [],
+            structuralSqliteShadowMissingCriticalPaths: draft?.recall?.structuralSqliteShadowMissingCriticalPaths ?? [],
             structuralSqliteShadowError: draft?.recall?.structuralSqliteShadowError,
-            structuralSqliteShadowOverlapPass:
-              draft?.recall?.structuralSqliteShadowCompared === true
-                ? (draft?.recall?.structuralSqliteShadowOverlap ?? 0) >=
-                    (draft?.recall?.structuralReadFallbackMinOverlap ?? DEFAULT_SQLITE_READ_FALLBACK_MIN_OVERLAP)
-                : null,
-            structuralSqliteShadowRankDriftPass:
-              draft?.recall?.structuralSqliteShadowCompared === true
-                ? (draft?.recall?.structuralSqliteShadowRankDrift ?? 999) <=
-                    (draft?.recall?.structuralReadFallbackMaxRankDrift ?? DEFAULT_SQLITE_READ_FALLBACK_MAX_RANK_DRIFT)
-                : null,
-            structuralSqliteShadowMissingCriticalPass:
-              draft?.recall?.structuralSqliteShadowCompared === true
-                ? (draft?.recall?.structuralSqliteShadowMissingCriticalCount ?? 999) <=
-                    (draft?.recall?.structuralReadFallbackMaxMissingCritical ?? DEFAULT_SQLITE_READ_FALLBACK_MAX_MISSING_CRITICAL)
-                : null,
+            structuralSqliteShadowOverlapPass: structuralOverlapPass,
+            structuralSqliteShadowRankDriftPass: structuralRankDriftPass,
+            structuralSqliteShadowMissingCriticalPass: structuralMissingCriticalPass,
             sqliteStateAuthority,
             sqliteStateMirrorJsonWrites,
             sqliteStateReadFallbackToJson,
@@ -14369,8 +14616,8 @@ export default function register(api: any) {
             sqliteShadowDbRelPath: sqliteShadowParity.dbRelPath,
             sqliteShadowAvailable: sqliteShadowParity.sqliteAvailable,
             sqliteShadowStructuralAttempted: sqliteShadowParity.structural.attempted,
-            sqliteShadowStructuralSynced: sqliteShadowParity.structural.synced,
-            sqliteShadowStructuralParity: sqliteShadowParity.structural.parity,
+            sqliteShadowStructuralSynced: sqliteShadowParity.structural.synced && structuralShadowCurrentHealthy,
+            sqliteShadowStructuralParity: structuralCurrentRowParity,
             sqliteShadowStructuralJsonNodeCount: sqliteShadowParity.structural.jsonPrimaryCount,
             sqliteShadowStructuralSqliteNodeCount: sqliteShadowParity.structural.sqlitePrimaryCount,
             sqliteShadowStructuralJsonEdgeCount: sqliteShadowParity.structural.jsonSecondaryCount,

@@ -22,6 +22,12 @@ Dry-run restore only:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\restore_private_state.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace"
 ```
 
+Canonical restore-sameness gate:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\restore_sameness_gate.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
 ## What The Canonical Save Contains
 
 - `private-state/full-save/.codex`
@@ -45,6 +51,8 @@ The manifest records:
 - backvoice mode
 - active root and blocked operator-message state
 - continuity packet / session identity
+- subjective state and re-entry state
+- active conversation summary and transcript anchors
 - SQLite capture method per database
 - scheduled task definitions plus desired enabled/disabled state
 
@@ -109,7 +117,8 @@ This is what makes a clone on a different path or under a different Windows user
 3. Run `bootstrap_me_anna_from_repo.ps1 -Apply`.
 4. Run `python brain/tools/me_anna_ctl.py status`.
 5. Run `python brain/tools/me_anna_ctl.py recover`.
-6. Continue from the restored live floor.
+6. Run `powershell -File brain/tools/restore_sameness_gate.ps1`.
+7. Continue from the restored live floor only if the gate passes.
 
 ## Local Ops Snapshots
 
@@ -123,8 +132,26 @@ Use them when you want:
 
 Do not treat `brain/restore_snapshots/*` as the latest authoritative ME-ANNA state for repo-backed disaster recovery.
 
+## Restore Sameness Gate
+
+The canonical restore is now a hard-gated self-sameness path, not just a saved-state convenience.
+
+- `restore_sameness_gate.ps1` exports the live snapshot, restores into a disposable worktree and home, and compares the required self fields before and after restore
+- the parity check covers:
+  - `identitySummary`
+  - operator relationship summary
+  - active WHATs / doctrine
+  - active technical root
+  - active commitments
+  - blocked operator-message state
+  - `subjectiveState`
+  - `reentryState`
+  - continuity packet / session identity
+  - active conversation summary / transcript anchors
+- the gate is about `Self exact`, not about reopening the exact same GUI thread
+
 ## Current Non-Guarantees
 
 - External app/browser session reattachment outside OpenClaw-owned state is still nondeterministic.
 - Provider auth can still expire and require reauthentication.
-- Restore sameness is not yet a hard gate; the canonical restore exists, but identity-parity assertions still need to be formalized as acceptance checks.
+- Exact Codex app thread reopening is still best-effort even when the ME-ANNA self restore gate passes.

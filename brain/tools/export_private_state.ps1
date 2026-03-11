@@ -199,6 +199,30 @@ function Get-PendingOperatorMessage {
   return $null
 }
 
+function Get-LatestTranscriptPaths {
+  param(
+    [string[]]$Roots,
+    [int]$Limit = 6
+  )
+
+  $files = @()
+  foreach ($root in @($Roots)) {
+    if ([string]::IsNullOrWhiteSpace($root) -or -not (Test-Path -LiteralPath $root)) {
+      continue
+    }
+    $files += Get-ChildItem -LiteralPath $root -Recurse -File -ErrorAction SilentlyContinue |
+      Sort-Object LastWriteTime -Descending |
+      Select-Object -First $Limit FullName, LastWriteTime
+  }
+
+  return @(
+    $files |
+      Sort-Object LastWriteTime -Descending |
+      Select-Object -First $Limit |
+      ForEach-Object { [string]$_.FullName }
+  )
+}
+
 function Get-LiveRuntimeSnapshot {
   param(
     [string]$WorkspaceRoot,
@@ -219,6 +243,27 @@ function Get-LiveRuntimeSnapshot {
   $verifiedSnapshot = if ($latestPacket) { $latestPacket.verifiedSnapshot } else { $null }
   $selfModel = if ($recover -and $recover.recovery) { $recover.recovery.selfModel } else { $null }
   $pendingOperatorMessage = Get-PendingOperatorMessage -Recover $recover
+  $memoryCompressionState = if ($recover -and ($recover.PSObject.Properties.Name -contains "memoryCompressionState")) {
+    $recover.memoryCompressionState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "memoryCompressionState")) {
+    $status.memoryCompressionState
+  }
+  else {
+    $null
+  }
+  $conversationAnchors = if ($memoryCompressionState -and ($memoryCompressionState.PSObject.Properties.Name -contains "conversationAnchors")) {
+    $memoryCompressionState.conversationAnchors
+  }
+  else {
+    $null
+  }
+  $savedTranscriptPaths = Get-LatestTranscriptPaths -Roots @(
+    (Join-Path $UserHomeRoot ".codex\sessions"),
+    (Join-Path $UserHomeRoot ".codex\memories"),
+    (Join-Path $UserHomeRoot ".openclaw-fastlane\memory"),
+    (Join-Path $UserHomeRoot ".openclaw-fastlane-backvoice\memory")
+  ) -Limit 8
   $backvoiceMode = ""
   if ($status -and ($status.PSObject.Properties.Name -contains "backvoice") -and $status.backvoice) {
     $backvoiceMode = [string]$status.backvoice.mode
@@ -272,6 +317,32 @@ function Get-LiveRuntimeSnapshot {
       operatorRelationshipSummary = if ($selfModel) { [string]$selfModel.operatorRelationshipSummary } else { "" }
       activeWhats = if ($selfModel -and $selfModel.activeWhats) { @($selfModel.activeWhats) } else { @() }
       how = if ($selfModel -and $selfModel.ontologicalNames) { [string]$selfModel.ontologicalNames.how } else { "" }
+      subjectiveStateSummary = if ($selfModel) { [string]$selfModel.subjectiveStateSummary } else { "" }
+      agencySummary = if ($selfModel) { [string]$selfModel.agencySummary } else { "" }
+      reentrySummary = if ($selfModel) { [string]$selfModel.reentrySummary } else { "" }
+    }
+    subjectiveState = if ($recover -and ($recover.PSObject.Properties.Name -contains "subjectiveState")) { $recover.subjectiveState } elseif ($status) { $status.subjectiveState } else { $null }
+    reentryState = if ($recover -and ($recover.PSObject.Properties.Name -contains "reentryState")) { $recover.reentryState } elseif ($status) { $status.reentryState } else { $null }
+    activeConversationSummary = if ($memoryCompressionState) { [string]$memoryCompressionState.activeConversationSummary } else { "" }
+    conversationAnchors = [ordered]@{
+      activeSessionKeys = if ($conversationAnchors -and ($conversationAnchors.PSObject.Properties.Name -contains "activeSessionKeys")) {
+        @($conversationAnchors.activeSessionKeys | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+      }
+      else {
+        @()
+      }
+      transcriptPaths = @(
+        @(
+          if ($conversationAnchors -and ($conversationAnchors.PSObject.Properties.Name -contains "transcriptPaths")) {
+            @($conversationAnchors.transcriptPaths | ForEach-Object { [string]$_ })
+          }
+          else {
+            @()
+          }
+        ) + $savedTranscriptPaths
+      ) | Select-Object -Unique
+      continuityFrontierPath = if ($conversationAnchors) { [string]$conversationAnchors.continuityFrontierPath } else { "" }
+      expectedNextReplySummary = if ($conversationAnchors) { [string]$conversationAnchors.expectedNextReplySummary } else { "" }
     }
     topEvolutionProposal = if ($recover -and $recover.evolutionDigest) {
       [ordered]@{

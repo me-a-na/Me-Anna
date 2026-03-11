@@ -20,7 +20,13 @@ $stateDir = Join-Path $WorkspaceRoot "brain\_state\lifecycle"
 $statePath = Join-Path $stateDir "gateway-port-guardian-state.json"
 $logPath = Join-Path $stateDir "gateway-port-guardian.log"
 $resumeRequestPath = Join-Path $stateDir "gateway-resume-request.json"
+$restartRequestPath = Join-Path $stateDir "gateway-restart-request.json"
+$restartInProgressPath = Join-Path $stateDir "gateway-restart-in-progress.json"
+$restartCompletedPath = Join-Path $stateDir "gateway-restart-completed.json"
+$restartFailedPath = Join-Path $stateDir "gateway-restart-failed.json"
 $resumeDispatchPath = Join-Path $stateDir "gateway-resume-dispatch-last.json"
+$restartProcessorScriptPath = Join-Path $PSScriptRoot "process_gateway_restart_request.ps1"
+$fastlaneCliScriptPath = Join-Path $PSScriptRoot "openclaw-fastlane-cli.ps1"
 
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 
@@ -111,6 +117,11 @@ function Write-JsonFile {
   Set-Content -Path $Path -Value $json -Encoding UTF8
 }
 
+function Write-RestartRequest {
+  param([Parameter(Mandatory = $true)]$Request)
+  Write-JsonFile -Path $restartRequestPath -Object $Request
+}
+
 function Read-ResumeRequest {
   return Read-JsonFile -Path $resumeRequestPath
 }
@@ -131,16 +142,87 @@ function Write-ResumeDispatchArtifact {
   Write-JsonFile -Path $resumeDispatchPath -Object $Object
 }
 
+function Get-FastlaneCliScriptPath {
+  if (-not (Test-Path -LiteralPath $fastlaneCliScriptPath)) {
+    throw "Fastlane CLI wrapper missing: $fastlaneCliScriptPath"
+  }
+
+  return $fastlaneCliScriptPath
+}
+
+function Get-FastlaneCliProcessArgumentList {
+  param([Parameter(Mandatory = $true)][string[]]$OpenClawArguments)
+
+  return @(
+    "-NoProfile",
+    "-ExecutionPolicy", "Bypass",
+    "-File", ('"{0}"' -f (Get-FastlaneCliScriptPath))
+  ) + $OpenClawArguments
+}
+
+function Invoke-FastlaneCli {
+  param([Parameter(Mandatory = $true)][string[]]$OpenClawArguments)
+
+  $raw = & powershell.exe @(Get-FastlaneCliProcessArgumentList -OpenClawArguments $OpenClawArguments) 2>&1
+  $exitCode = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } else { 0 }
+
+  return [ordered]@{
+    raw = $raw
+    exitCode = $exitCode
+  }
+}
+
+function Start-FastlaneCliProcess {
+  param([Parameter(Mandatory = $true)][string[]]$OpenClawArguments)
+
+  return Start-Process -FilePath "powershell.exe" -ArgumentList (Get-FastlaneCliProcessArgumentList -OpenClawArguments $OpenClawArguments) -PassThru -WindowStyle Hidden
+}
+
+function Get-GatewayPortOwnerSnapshot {
+  param([Parameter(Mandatory = $true)][int]$PortNumber)
+
+  $conn = Get-NetTCPConnection -LocalPort $PortNumber -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($null -eq $conn) {
+    return [ordered]@{
+      listening = $false
+      port = $PortNumber
+      processId = 0
+      processName = ""
+      processStart = ""
+    }
+  }
+
+  $ownerProcessId = [int]$conn.OwningProcess
+  $proc = Get-Process -Id $ownerProcessId -ErrorAction SilentlyContinue
+  return [ordered]@{
+    listening = $true
+    port = $PortNumber
+    processId = $ownerProcessId
+    processName = if ($proc) { [string]$proc.ProcessName } else { "" }
+    processStart = if ($proc) { $proc.StartTime.ToString("o") } else { "" }
+  }
+}
+
 function Test-GatewayHealthy {
   param([Parameter(Mandatory = $true)][string]$ProfileName)
 
   try {
-    $raw = & openclaw.cmd --profile $ProfileName status --json 2>$null
+    $cliResult = Invoke-FastlaneCli -OpenClawArguments @("status", "--json")
+    if ($cliResult.exitCode -ne 0) {
+      return $false
+    }
+
+    $raw = $cliResult.raw
     if (-not $raw) {
       return $false
     }
 
-    $obj = $raw | ConvertFrom-Json
+    $parsed = Try-ParseJsonAny -RawText ([string]$raw)
+    if (-not [bool]$parsed.ok -or $null -eq $parsed.value) {
+      return $false
+    }
+
+    $obj = $parsed.value
     if ($null -eq $obj.gateway) {
       return $false
     }
@@ -335,14 +417,15 @@ function Invoke-ResumeAgentCommand {
   $result.stdoutPath = $stdoutPath
   $result.stderrPath = $stderrPath
 
-  $escapedProfile = $ProfileName.Replace('"', '""')
-  $escapedSession = $SessionId.Replace('"', '""')
-  $escapedMessage = $Message.Replace('"', '""')
-  $argLine = "--profile `"$escapedProfile`" agent --session-id `"$escapedSession`" --message `"$escapedMessage`" --timeout $AgentTimeoutSeconds --json"
-
   $proc = $null
   try {
-    $proc = Start-Process -FilePath "openclaw.cmd" -ArgumentList $argLine -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+    $proc = Start-Process -FilePath "powershell.exe" -ArgumentList (Get-FastlaneCliProcessArgumentList -OpenClawArguments @(
+        "agent",
+        "--session-id", $SessionId,
+        "--message", $Message,
+        "--timeout", "$AgentTimeoutSeconds",
+        "--json"
+      )) -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
   }
   catch {
     $result.reason = "start-failed"
@@ -483,18 +566,30 @@ function Get-GatewayProcessSnapshot {
 
   $profileRx = "--profile\s+$([regex]::Escape($ProfileName))"
   $portRx = "--port\s+$PortNumber"
-  $bindRx = "--bind\s+$([regex]::Escape($BindMode))"
-  $gatewayRx = "gateway\s+run"
+  $gatewayRx = "gateway(\s+run)?\s+"
+  $launcherRx = "\\.openclaw-fastlane\\gateway\.cmd"
 
   Get-CimInstance Win32_Process |
     Where-Object {
       $cmd = $_.CommandLine
-      $cmd -and
-      $cmd -match $gatewayRx -and
-      $cmd -match $profileRx -and
-      $cmd -match $portRx -and
-      $cmd -match $bindRx -and
-      $cmd -match "openclaw(\\.cmd)?|openclaw\\.mjs"
+      if (-not $cmd) {
+        return $false
+      }
+
+      $matchesProfiledRun = (
+        $cmd -match $gatewayRx -and
+        $cmd -match $profileRx -and
+        $cmd -match $portRx -and
+        $cmd -match "openclaw(\\.cmd)?|openclaw\\.mjs"
+      )
+      $matchesCanonicalNode = (
+        $cmd -match "dist\\index\.js" -and
+        $cmd -match $gatewayRx -and
+        $cmd -match $portRx
+      )
+      $matchesGatewayWrapper = ($cmd -match $launcherRx)
+
+      return ($matchesProfiledRun -or $matchesCanonicalNode -or $matchesGatewayWrapper)
     } |
     Select-Object ProcessId, ParentProcessId, Name, CreationDate, CommandLine
 }
@@ -527,13 +622,18 @@ function Test-PortListening {
 function Resolve-LauncherAlive {
   param([hashtable]$State)
 
-  if (-not $State.Contains("launcherWindowPid")) {
+  if (-not $State.Contains("restartProcessorPid") -and -not $State.Contains("launcherWindowPid")) {
     return $false
   }
 
   $launcherPid = 0
   try {
-    $launcherPid = [int]$State.launcherWindowPid
+    if ($State.Contains("restartProcessorPid") -and $null -ne $State.restartProcessorPid) {
+      $launcherPid = [int]$State.restartProcessorPid
+    }
+    else {
+      $launcherPid = [int]$State.launcherWindowPid
+    }
   }
   catch {
     return $false
@@ -546,48 +646,56 @@ function Resolve-LauncherAlive {
   return [bool](Get-Process -Id $launcherPid -ErrorAction SilentlyContinue)
 }
 
-function Start-VisibleGatewayWindow {
+function Start-GatewayLauncherProcess {
   param(
     [Parameter(Mandatory = $true)][string]$ProfileName,
     [Parameter(Mandatory = $true)][int]$PortNumber,
     [Parameter(Mandatory = $true)][string]$BindMode,
-    [Parameter(Mandatory = $true)][int]$RetryMilliseconds
+    [Parameter(Mandatory = $true)][string]$Reason
   )
 
-  $openclawCmd = (Get-Command openclaw.cmd -ErrorAction Stop).Source
-  $openclawEsc = Escape-SingleQuoted -Value $openclawCmd
-  $profileEsc = Escape-SingleQuoted -Value $ProfileName
-  $bindEsc = Escape-SingleQuoted -Value $BindMode
-
-  $launcherScript = @"
-`$ErrorActionPreference = 'Continue'
-try {
-  `$Host.UI.RawUI.WindowTitle = 'OpenClaw Fastlane Gateway (auto-retry)'
-} catch {}
-Write-Host '[port-guardian] visible gateway launcher started.'
-Write-Host '[port-guardian] command: openclaw.cmd --profile $ProfileName gateway run --port $PortNumber --bind $BindMode'
-while (`$true) {
-  & '$openclawEsc' --profile '$profileEsc' gateway run --port $PortNumber --bind '$bindEsc'
-  `$code = `$LASTEXITCODE
-  Write-Host "[port-guardian] gateway exited code `$code; retrying in $RetryMilliseconds ms..."
-  Start-Sleep -Milliseconds $RetryMilliseconds
-}
-"@
-
-  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($launcherScript))
-  $proc = Start-Process -FilePath "powershell.exe" -ArgumentList @(
-      "-NoExit",
-      "-NoProfile",
-      "-ExecutionPolicy", "Bypass",
-      "-EncodedCommand", $encoded
-    ) -PassThru
-
-  Start-Sleep -Milliseconds 250
-  if (-not (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue)) {
-    throw "Failed to spawn visible gateway launcher window."
+  if (-not (Test-Path -LiteralPath $restartProcessorScriptPath)) {
+    throw "Restart processor missing: $restartProcessorScriptPath"
   }
 
-  return $proc.Id
+  $oldOwner = Get-GatewayPortOwnerSnapshot -PortNumber $PortNumber
+  $restartRequest = [ordered]@{
+    requestId = [guid]::NewGuid().ToString()
+    requestedAt = (Get-Date).ToString("o")
+    requestedBy = "guardian"
+    source = "gateway-port-guardian"
+    reason = $Reason
+    profile = $ProfileName
+    port = $PortNumber
+    bind = $BindMode
+    oldPid = if ([bool]$oldOwner.listening) { [int]$oldOwner.processId } else { 0 }
+    oldStartedAt = if ([bool]$oldOwner.listening) { [string]$oldOwner.processStart } else { "" }
+    activeRoot = ""
+    continuitySessionKey = ""
+  }
+
+  Write-RestartRequest -Request $restartRequest
+  $proc = Start-Process -FilePath "powershell.exe" -ArgumentList @(
+    "-NoProfile",
+    "-ExecutionPolicy", "Bypass",
+    "-File", ('"{0}"' -f $restartProcessorScriptPath),
+    "-WorkspaceRoot", ('"{0}"' -f $WorkspaceRoot),
+    "-Profile", $ProfileName
+  ) -PassThru -WindowStyle Hidden
+  Start-Sleep -Milliseconds 250
+  $liveProc = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+  if ($null -eq $liveProc) {
+    $proc.Refresh()
+    if ($proc.HasExited -and $proc.ExitCode -ne 0) {
+      throw "Failed to request gateway restart (exitCode=$($proc.ExitCode))."
+    }
+  }
+
+  return [ordered]@{
+    launcherPid = [int]$proc.Id
+    requestId = [string]$restartRequest.requestId
+    reason = $Reason
+  }
 }
 
 function Get-GuardianRunnerArgLine {
@@ -657,7 +765,7 @@ function Install-StartupTask {
 
     Register-ScheduledTask `
       -TaskName $TaskLabel `
-      -Description "Keeps OpenClaw fastlane gateway window alive by launching visible gateway run when port is free" `
+      -Description "Keeps OpenClaw fastlane gateway alive by requesting a hidden fastlane gateway restart when needed" `
       -Action $action `
       -Trigger $trigger `
       -Settings $settings `
@@ -757,6 +865,8 @@ function Show-Status {
   $gatewayProcs = @(Get-GatewayProcessSnapshot -ProfileName $Profile -PortNumber $Port -BindMode $Bind)
   $portListening = Test-PortListening -PortNumber $Port
   $launcherAlive = Resolve-LauncherAlive -State $state
+  $restartRequestPending = [bool](Test-Path $restartRequestPath)
+  $restartInProgress = [bool](Test-Path $restartInProgressPath)
 
   [ordered]@{
     status = "OK"
@@ -778,6 +888,12 @@ function Show-Status {
       launcherAlive = $launcherAlive
       resumeRequestPending = [bool](Test-Path $resumeRequestPath)
       resumeRequestPath = $resumeRequestPath
+      restartRequestPending = $restartRequestPending
+      restartInProgress = $restartInProgress
+      restartRequestPath = $restartRequestPath
+      restartInProgressPath = $restartInProgressPath
+      restartCompletedPath = $restartCompletedPath
+      restartFailedPath = $restartFailedPath
       resumeDispatchPath = $resumeDispatchPath
       lastResumeRequestId = if ($state.Contains("lastResumeRequestId")) { $state.lastResumeRequestId } else { $null }
       lastResumeDispatchAt = if ($state.Contains("lastResumeDispatchAt")) { $state.lastResumeDispatchAt } else { $null }
@@ -830,9 +946,18 @@ try {
     $gatewayProcs = @(Get-GatewayProcessSnapshot -ProfileName $Profile -PortNumber $Port -BindMode $Bind)
     $portListening = Test-PortListening -PortNumber $Port
     $launcherAlive = Resolve-LauncherAlive -State $state
+    $restartRequestPending = [bool](Test-Path $restartRequestPath)
+    $restartInProgress = [bool](Test-Path $restartInProgressPath)
+    $gatewayHealthy = $false
+    if ($portListening) {
+      $gatewayHealthy = Test-GatewayHealthy -ProfileName $Profile
+    }
 
     if (-not $launcherAlive -and $state.Contains("launcherWindowPid")) {
       $state["launcherWindowPid"] = $null
+    }
+    if (-not $launcherAlive -and $state.Contains("restartProcessorPid")) {
+      $state["restartProcessorPid"] = $null
     }
 
     $lastLaunchAt = $null
@@ -851,24 +976,43 @@ try {
       $cooldownReady = ($elapsedSec -ge $LaunchCooldownSeconds)
     }
 
-    $shouldLaunch = (-not $portListening) -and ($gatewayProcs.Count -eq 0) -and (-not $launcherAlive) -and $cooldownReady
+    $missingGateway = (-not $portListening)
+    $hardHealthFailure = $portListening -and (-not $gatewayHealthy)
+    $shouldLaunch = (
+      ($missingGateway -or $hardHealthFailure) -and
+      (-not $launcherAlive) -and
+      (-not $restartRequestPending) -and
+      (-not $restartInProgress) -and
+      $cooldownReady
+    )
 
     if ($shouldLaunch) {
       try {
-        $newWindowPid = Start-VisibleGatewayWindow -ProfileName $Profile -PortNumber $Port -BindMode $Bind -RetryMilliseconds $RetryDelayMs
+        $launchReason = if ($hardHealthFailure) {
+          "guardian_detected_unhealthy_live_gateway"
+        }
+        else {
+          "guardian_detected_missing_gateway"
+        }
+        $restartRequest = Start-GatewayLauncherProcess -ProfileName $Profile -PortNumber $Port -BindMode $Bind -Reason $launchReason
         $launchCount = 0
         if ($state.Contains("launchCount") -and $null -ne $state.launchCount) {
           $launchCount = [int]$state.launchCount
         }
 
-        $state["launcherWindowPid"] = $newWindowPid
+        $state["restartProcessorPid"] = [int]$restartRequest.launcherPid
+        $state["launcherWindowPid"] = $null
         $state["lastLaunchAt"] = (Get-Date).ToString("o")
         $state["launchCount"] = ($launchCount + 1)
+        $state["restartRequestPending"] = $true
+        $state["restartRequestStatus"] = "requested"
+        $state["restartRequestId"] = [string]$restartRequest.requestId
+        $state["lastRestartRequestId"] = [string]$restartRequest.requestId
 
-        Write-Log -Message "Launched visible gateway window pid=$newWindowPid (profile=$Profile port=$Port bind=$Bind)"
+        Write-Log -Message "Requested hidden gateway restart launcherPid=$($restartRequest.launcherPid) requestId=$($restartRequest.requestId) reason=$launchReason (profile=$Profile port=$Port bind=$Bind)"
       }
       catch {
-        Write-Log -Level "ERROR" -Message "Launch failed: $($_.Exception.Message)"
+        Write-Log -Level "ERROR" -Message "Gateway restart request failed: $($_.Exception.Message)"
       }
     }
 
@@ -925,11 +1069,6 @@ try {
           $state["lastResumeRequestId"] = $requestId
         }
         else {
-          $gatewayHealthy = $false
-          if ($portListening -and $gatewayProcs.Count -gt 0) {
-            $gatewayHealthy = Test-GatewayHealthy -ProfileName $Profile
-          }
-
           if ($gatewayHealthy -and $nextAttemptReady) {
             $sessionId = if ($resumeRequest.Contains("sessionId") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.sessionId)) { [string]$resumeRequest.sessionId } else { "agent:main:main" }
             $resumeText = if ($resumeRequest.Contains("resumeText") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.resumeText)) { [string]$resumeRequest.resumeText } else { "Gateway restart complete. Resume pending task." }
@@ -1094,7 +1233,22 @@ try {
     $state["lastCheckAt"] = (Get-Date).ToString("o")
     $state["gatewayProcessCount"] = $gatewayProcs.Count
     $state["portListening"] = $portListening
+    $state["gatewayHealthy"] = $gatewayHealthy
     $state["launcherAlive"] = Resolve-LauncherAlive -State $state
+    $state["restartRequestPending"] = $restartRequestPending
+    $state["restartInProgress"] = $restartInProgress
+    if (-not [bool]$state["restartRequestPending"] -and -not [bool]$state["restartInProgress"] -and (-not $state.Contains("restartRequestStatus") -or [string]$state["restartRequestStatus"] -eq "requested")) {
+      $state["restartRequestStatus"] = if ($portListening -and $gatewayHealthy) { "none" } elseif ($portListening) { "waiting-health" } else { "none" }
+      if (-not [bool]$state["restartRequestPending"]) {
+        $state["restartRequestId"] = $null
+      }
+    }
+    elseif ([bool]$state["restartInProgress"]) {
+      $state["restartRequestStatus"] = "in-progress"
+    }
+    elseif ([bool]$state["restartRequestPending"]) {
+      $state["restartRequestStatus"] = "requested"
+    }
     $state["profile"] = $Profile
     $state["port"] = $Port
     $state["bind"] = $Bind
@@ -1109,8 +1263,14 @@ try {
         bind = $Bind
         gatewayProcessCount = $gatewayProcs.Count
         portListening = $portListening
+        gatewayHealthy = $gatewayHealthy
         launcherAlive = [bool]$state.launcherAlive
         launcherWindowPid = $state.launcherWindowPid
+        restartProcessorPid = $state.restartProcessorPid
+        restartRequestPending = $restartRequestPending
+        restartInProgress = $restartInProgress
+        restartRequestPath = $restartRequestPath
+        restartInProgressPath = $restartInProgressPath
         at = (Get-Date).ToString("o")
       } | ConvertTo-Json -Depth 10
       return

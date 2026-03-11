@@ -68,6 +68,8 @@ SURFACE_SIGNAL_MAP = {
     "soak": {"process_timeout", "process_nonzero_exit", "rate_limited", "soak_process_died", "soak_state_abnormal"},
     "integrity": {"integrity_check_failed"},
 }
+GATE_STRUCTURAL_NEXT_ACTION = "Isolate the exact structural shadow / critical-path mismatch keeping gate_snapshot in json_fallback_non_forced, and separate it from stale soak / inherited rate_limited residue."
+GATE_MESSAGE_DISPOSITION = "keep_pending_preclassification_message_unsent"
 STARVATION_FORCE_AGE_MINUTES = {
     "runtime": 90,
     "soak": 120,
@@ -1175,7 +1177,7 @@ def is_benign_structural_fallback(actions: dict[str, Any], recall: dict[str, Any
         return False
 
     tokens = {part.strip() for part in reason_raw.split(",") if part.strip()}
-    allowed_tokens = {"low_overlap", "high_rank_drift", "missing_critical_lines"}
+    allowed_tokens = {"low_overlap", "high_rank_drift", "missing_critical_lines", "missing_critical_paths"}
     if not tokens or not tokens.issubset(allowed_tokens):
         return False
 
@@ -1185,6 +1187,44 @@ def is_benign_structural_fallback(actions: dict[str, Any], recall: dict[str, Any
 
     force_flag = safe_bool(recall.get("structuralReadForceFallback"), safe_bool(actions.get("structuralReadForceFallback"), False))
     if force_flag:
+        return False
+
+    compared = safe_bool(
+        recall.get("structuralSqliteShadowCompared"),
+        safe_bool(actions.get("structuralSqliteShadowCompared"), False),
+    )
+    if not compared:
+        return False
+
+    shadow_error = str(actions.get("sqliteShadowStructuralError") or "").strip()
+    if shadow_error:
+        return False
+
+    min_overlap = safe_float(
+        actions.get("structuralReadFallbackMinOverlap"),
+        safe_float(recall.get("structuralReadFallbackMinOverlap"), 0.8),
+    )
+    max_rank_drift = safe_float(
+        actions.get("structuralReadFallbackMaxRankDrift"),
+        safe_float(recall.get("structuralReadFallbackMaxRankDrift"), 2.0),
+    )
+    max_missing_critical = safe_int(
+        actions.get("structuralReadFallbackMaxMissingCritical"),
+        safe_int(recall.get("structuralReadFallbackMaxMissingCritical"), 0),
+    )
+    overlap = safe_float(
+        actions.get("structuralSqliteShadowOverlap"),
+        safe_float(recall.get("structuralSqliteShadowOverlap"), 0.0),
+    )
+    rank_drift = safe_float(
+        actions.get("structuralSqliteShadowRankDrift"),
+        safe_float(recall.get("structuralSqliteShadowRankDrift"), 999.0),
+    )
+    missing_critical = safe_int(
+        actions.get("structuralSqliteShadowMissingCriticalCount"),
+        safe_int(recall.get("structuralSqliteShadowMissingCriticalCount"), 999),
+    )
+    if overlap < min_overlap or rank_drift > max_rank_drift or missing_critical > max_missing_critical:
         return False
 
     parity = safe_bool(
@@ -1720,6 +1760,91 @@ def build_strong_signals(
     for sig in transition_signals:
         signals.append(sig)
     return dedupe_strings(signals)
+
+
+def classify_primary_fault(
+    runtime_snapshot: dict[str, Any],
+    soak_snapshot: dict[str, Any],
+    integrity_snapshot: dict[str, Any],
+    strong_signals: list[str],
+) -> dict[str, Any]:
+    runtime_snapshot = dict(runtime_snapshot or {})
+    soak_snapshot = dict(soak_snapshot or {})
+    integrity_snapshot = dict(integrity_snapshot or {})
+    strong_signals = dedupe_strings(list(strong_signals or []))
+
+    runtime_rate_limited = safe_bool(runtime_snapshot.get("apiBudgetRateLimitDetected"), False)
+    soak_rate_limited = safe_bool(soak_snapshot.get("rateLimitDetected"), False)
+    soak_completed = str(soak_snapshot.get("state") or "").strip().lower() == "completed"
+    soak_process_alive = safe_bool(soak_snapshot.get("processAlive"), False)
+    structural_gate_breach = (
+        safe_int(runtime_snapshot.get("nonForcedFallbackCount"), 0) > 0
+        or safe_int(runtime_snapshot.get("gateBreachRows"), 0) > 0
+        or safe_int(runtime_snapshot.get("structuralGateBreachCount"), 0) > 0
+    )
+    continuity_gate_breach = safe_int(runtime_snapshot.get("continuityGateBreachCount"), 0) > 0
+    integrity_failed = integrity_snapshot.get("ok") is False
+
+    residue_signals: list[str] = []
+    if soak_rate_limited and not runtime_rate_limited:
+        residue_signals.append(
+            "historical_soak_rate_limited"
+            if soak_completed and not soak_process_alive
+            else "active_soak_rate_limited_residue"
+        )
+    if soak_completed and not soak_process_alive and not safe_bool(soak_snapshot.get("statusReconciled"), True):
+        residue_signals.append("unreconciled_completed_soak_status")
+    if "rate_limited" in strong_signals and not runtime_rate_limited:
+        residue_signals.append("inherited_rate_limited_signal")
+
+    primary_fault = ""
+    confidence = 0.0
+    blocking_impact = ""
+    summary = ""
+    uncertainty_class = "inferred"
+    if structural_gate_breach:
+        primary_fault = "live_structural_gate_breach"
+        confidence = 0.97 if not continuity_gate_breach else 0.91
+        blocking_impact = "message_readiness_blocked_until_structural_shadow_isolated"
+        summary = (
+            "Primary fault is live structural gate breach from non-forced JSON fallback; stale soak/rate-limit signals remain secondary."
+            if residue_signals
+            else "Primary fault is live structural gate breach from non-forced JSON fallback."
+        )
+        uncertainty_class = "grounded"
+    elif runtime_rate_limited:
+        primary_fault = "runtime_rate_limited"
+        confidence = 0.9
+        blocking_impact = "message_readiness_blocked_by_live_rate_limit_backoff"
+        summary = "Primary fault is live runtime/API rate limiting."
+        uncertainty_class = "grounded"
+    elif soak_rate_limited and not soak_completed:
+        primary_fault = "active_soak_rate_limited"
+        confidence = 0.78
+        blocking_impact = "message_readiness_blocked_by_active_soak_rate_limit"
+        summary = "Primary fault is active soak-side rate limiting."
+    elif integrity_failed:
+        primary_fault = "integrity_check_failed"
+        confidence = 0.85
+        blocking_impact = "message_readiness_blocked_by_integrity_failure"
+        summary = "Primary fault is integrity failure."
+        uncertainty_class = "grounded"
+
+    return {
+        "status": "classified" if primary_fault else "unknown",
+        "primaryFault": primary_fault,
+        "residueSignals": dedupe_strings(residue_signals),
+        "confidence": round(confidence, 4),
+        "blockingImpact": blocking_impact,
+        "messageDisposition": GATE_MESSAGE_DISPOSITION,
+        "nextAction": GATE_STRUCTURAL_NEXT_ACTION,
+        "summary": summary,
+        "strongSignals": strong_signals,
+        "runClass": primary_fault,
+        "runReason": primary_fault,
+        "evidenceStatus": "direct_evidence" if primary_fault else "runtime_inference",
+        "uncertaintyClass": uncertainty_class,
+    }
 
 
 def row_to_plan(row: sqlite3.Row | None) -> dict[str, Any] | None:
@@ -4739,8 +4864,20 @@ def run_tick_once(
             strong_signals = dedupe_strings(strong_signals + ["cadence_floor_drift"])
             summary = f"{summary}; cadence floor drift {cadence_drift_minutes:.1f}m > {cadence_allowed_drift_minutes}m" if summary else f"cadence floor drift {cadence_drift_minutes:.1f}m > {cadence_allowed_drift_minutes}m"
 
+        classification = classify_primary_fault(
+            result_payload.get("runtime") if isinstance(result_payload.get("runtime"), dict) else {},
+            result_payload.get("soak") if isinstance(result_payload.get("soak"), dict) else {},
+            result_payload.get("integrity") if isinstance(result_payload.get("integrity"), dict) else {},
+            strong_signals,
+        )
+        result_payload["classification"] = classification
+
         rate_limit_detected = "rate_limited" in strong_signals
-        if rate_limit_detected:
+        rate_limit_primary = str(classification.get("primaryFault") or "").strip() in {
+            "runtime_rate_limited",
+            "active_soak_rate_limited",
+        }
+        if rate_limit_detected and rate_limit_primary:
             rate_event_at = rate_limit_event_at_from_result(result_payload, finished_iso)
             rate_limit_state = update_rate_limit_state(
                 rate_limit_state,
@@ -4760,6 +4897,15 @@ def run_tick_once(
                 summary = f"{summary}; class=rate_limited" if summary else "class=rate_limited"
         else:
             rate_limit_state = cool_rate_limit_state(rate_limit_state, now_iso=finished_iso, has_rate_limit=False)
+            primary_fault = str(classification.get("primaryFault") or "").strip()
+            if primary_fault:
+                result_payload["runClass"] = primary_fault
+                result_payload["runReason"] = primary_fault
+                if f"class={primary_fault}" not in summary:
+                    summary = f"{summary}; class={primary_fault}" if summary else f"class={primary_fault}"
+            residue_signals = list(classification.get("residueSignals") or [])
+            if residue_signals and "residue=" not in summary:
+                summary = f"{summary}; residue={','.join(residue_signals)}" if summary else f"residue={','.join(residue_signals)}"
 
         run_id = str(uuid.uuid4())
 

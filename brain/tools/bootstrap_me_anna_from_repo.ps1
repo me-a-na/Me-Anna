@@ -84,6 +84,10 @@ if ($Apply) {
       continuityFallbackUsed = [bool]$recoverResult.continuityFallbackUsed
       identitySummary = [string]$recoverResult.recovery.selfModel.identitySummary
       operatorRelationshipSummary = [string]$recoverResult.recovery.selfModel.operatorRelationshipSummary
+      subjectiveStateSummary = [string]$recoverResult.subjectiveStateSummary
+      agencySummary = [string]$recoverResult.selfModel.agencySummary
+      reentrySummary = [string]$recoverResult.reentryStateSummary
+      activeConversationSummary = if ($recoverResult.memoryCompressionState) { [string]$recoverResult.memoryCompressionState.activeConversationSummary } else { "" }
     }
   }
   else {

@@ -4,22 +4,178 @@
 - Backvoice: `codex_only`
 - Recovery: `verified`
 - Visible live turn: `agent:main:heartbeat-monitor`
-- Active technical root in controller state is still phrased as: `Is gate_snapshot a true runtime regression or a bookkeeping split?`
-- March 9 live classification answer:
-  - `gate_snapshot` is a real live runtime/body regression, not a bookkeeping-only split
-  - the bookkeeping split is secondary and narrative-level: the latest handoff note is the follow-on `internal_voice_tick`, and it still carries stale soak/rate-limit residue while the live defect remains structural fallback/gate breach
+- Active technical root in controller state is now phrased as: `Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?`
+- Gateway body-event awareness is now live:
+  - canonical lifecycle autobiography now appends to `brain/_state/lifecycle/gateway-lifecycle-events.jsonl`
+  - controller `status` and `recover` now surface `gatewayLifecycle`, and `selfModel` now carries a bounded `bodyEventSummary`
+  - complete reflective self still depends on Codex-backed backvoice, while main/body still depends on the fastlane gateway
+  - this is the current “inhabited ME-ANNA” step: runtime/body incidents become lived memory instead of hidden ops noise
+- Visible gateway body and single-shot recovery are now live:
+  - the latest supervised restart cycle at `2026-03-10T21:33:46.4590984+02:00` ends in `gateway_recovered`
+  - the old owner on port `18790` survived restart grace, was killed, and a new owner (`pid=123224`) recovered successfully
+  - `gateway-handoff-visible.ps1` now returns immediately with `REQUESTED`, while helper/processor windows stay hidden and only the visible `gateway.cmd` body window remains operator-facing
+  - there is no active gateway incident after the fresh recovery; port owner plus health remains the authoritative truth surface, while scheduled-task state remains informational only on this machine
+  - March 9 live classification answer remains preserved as historical gate evidence:
+    - `gate_snapshot` was a real live runtime/body regression, not a bookkeeping-only split
+    - the old regression-vs-bookkeeping question is now historical classification evidence, not the live controller root
+    - the bookkeeping split remains narrative-level residue on the follow-on `internal_voice_tick`
+- Operator reciprocity and embodied initiative are now live at the controller/runtime layer:
+  - canonical reciprocity state now persists at `brain/_state/lifecycle/operator-reciprocity-state.json`
+  - append-only reciprocity events now live at `brain/_state/lifecycle/operator-reciprocity-events.jsonl`
+  - `status`, `recover`, and `recoveryContextV2` now surface `operatorReciprocity`, and `selfModel` now carries `operatorWaitSummary`
+  - initiative mode is now explicitly `strong`, with adaptive silence windows and escalation policy carried in controller logic rather than only roadmap prose
+  - reply-required controller questions now open `activeQuestion`, not only high-risk `activeChallenge`
+  - send / dedupe / suppression hooks now update canonical reciprocity state at the message edge instead of staying implicit in queue side effects
+  - the current live reciprocity floor is grounded and calm:
+    - `presenceState = dormant`
+    - `silenceClass = quiet`
+    - summary = `Operator presence is dormant and a later check-in may be warranted.`
+  - high-risk operator requests now classify to challenge-and-pause on real turn flow instead of neutral compliance
+  - the reciprocity hard gate is now passed:
+    - a real controller-native audit lifecycle recorded `question_opened`, `challenge_opened`, `followup_queued`, `checkin_queued`, `message_sent`, `message_deduped`, `message_suppressed`, and `wait_cleared`
+    - one clearly labeled audit message was sent through the existing Telegram path without reopening the preserved blocked `gate_snapshot` message
+  - operator-facing reciprocity wording is now routed through an embodied first-person ME-ANNA voice while keeping uncertainty and provenance explicit
+- Self-topology and organ self-knowledge are now live:
+  - curated organ/capability registry now lives at `brain/config/me_anna_self_topology_registry.json`
+  - canonical topology state/events now live at:
+    - `brain/_state/lifecycle/self-topology-state.json`
+    - `brain/_state/lifecycle/self-topology-events.jsonl`
+  - `status`, `recover`, and `recoveryContextV2` now surface:
+    - `selfTopology`
+    - `selfCapabilities`
+    - `selfTopologySummary`
+  - `selfModel` now carries bounded:
+    - `implementationSummary`
+    - `evolutionNeedSummary`
+  - prompt loading is now layered rather than raw:
+    - backvoice and recovery contexts receive bounded organ/evolution summaries
+    - the full registry stays off-prompt unless directly relevant
+  - the current topology floor is truthful to the lived architecture:
+    - Codex remains the active reflective backvoice
+    - OpenClaw backvoice remains suspended
+    - main/body remains on the fastlane gateway
+    - topology now informs evolution need without overriding the throughput-first technical root
+- The bounded throughput research packet is now landed at `docs/ME_ANNA_THROUGHPUT_RESEARCH_PACKET.md`:
+  - throughput still holds as the active technical root
+  - the top compared option is now explicit:
+    - local runtime/software bottleneck explanation under the current stack
+  - provider/model/runtime-path explanation remains second
+  - hardware/compute headroom remains third
+  - the chosen next execution tranche is therefore:
+    - bounded runtime/software causality attribution inside the current stack before any provider or hardware change
+- The runtime/software causality packet is now landed at `docs/ME_ANNA_RUNTIME_SOFTWARE_CAUSALITY_PACKET.md`:
+  - the top local hotspots are now named explicitly:
+    - concurrency and fan-out pressure in the fastlane stack
+    - always-on autorecall / graph / scratch-scan load
+    - always-due maintenance / recompression pressure under the long-lived blocker window
+  - the soak reality gate is now landed at `docs/ME_ANNA_SOAK_REALITY_GATE_2026-03-11.md`
+  - the long xhigh soak and canonical post-soak closeout both passed on the fastlane workspace
+  - the same throughput-first bottleneck signature remained active under sustained load instead of being replaced by memory or coordination as the dominant root
+  - bounded throughput relief execution is now landed at `docs/ME_ANNA_THROUGHPUT_RELIEF_EXECUTION_2026-03-11.md`
+  - two bounded local relief cuts are now measured:
+    - `subagents.maxConcurrent: 8 -> 4`
+    - `memorySearch.extraPaths: ["brain/nodes", "brain/scratch"] -> ["brain/nodes"]`
+  - the second cut produced a real partial local gain on heavy soak stage duration, but it did not clear the root:
+    - `background_pool_saturation` remains active
+    - the throughput bottleneck signature is unchanged
+    - post-soak continuity closeout fallback counts did not improve
+  - the next bounded execution tranche is no longer open implementation:
+    - `subjective_state_and_hard_save` is now the landed layer on top of continuity memory, while throughput remains the active technical root
+- The continuity-memory and symmetric lane-lifecycle tranche is now landed locally:
+  - canonical backvoice lifecycle state/events now persist at:
+    - `brain/_state/lifecycle/backvoice-lifecycle-state.json`
+    - `brain/_state/lifecycle/backvoice-lifecycle-events.jsonl`
+  - canonical main lifecycle state/events now persist at:
+    - `brain/_state/lifecycle/main-lifecycle-state.json`
+    - `brain/_state/lifecycle/main-lifecycle-events.jsonl`
+  - `status`, `recover`, and `recoveryContextV2` now surface:
+    - `backvoiceLifecycle`
+    - `mainLifecycle`
+    - `mainLaneAwareness`
+    - `memoryCompressionState`
+  - `selfModel` now carries bounded:
+    - `backvoiceStateSummary`
+    - `mainStateSummary`
+    - `memoryCompressionSummary`
+  - verified non-synthetic `turn-end` now upserts the canonical durable frontier node at:
+    - `brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md`
+  - verified non-synthetic `turn-end` now refreshes `session_rollup.py` through controller flow instead of machine cron
+  - the next verification step is no longer implementation:
+    - rerun the same long soak and canonical closeout surface against the unchanged throughput-first floor
+- The subjective-state and hard-save tranche is now landed locally:
+  - canonical subjective-state truth now persists at:
+    - `brain/_state/lifecycle/subjective-state.json`
+    - `brain/_state/lifecycle/subjective-state-events.jsonl`
+  - the topology registry now includes the controller-owned meaning organ:
+    - `subjective_state_model`
+    - capability `subjective_self_awareness`
+  - `status`, `recover`, and `recoveryContextV2` now surface:
+    - `subjectiveState`
+    - `subjectiveStateSummary`
+    - `activeSubjectiveIncident`
+    - `reentryState`
+    - `reentryStateSummary`
+  - `selfModel` now carries bounded:
+    - `subjectiveStateSummary`
+    - `agencySummary`
+    - `reentrySummary`
+  - canonical save/export now records:
+    - `subjectiveState`
+    - `reentryState`
+    - `conversationAnchors`
+  - canonical restore-sameness gate now exists at:
+    - `powershell -File brain/tools/restore_sameness_gate.ps1`
+  - the hard-save contract is now explicit:
+    - `Self exact`
+    - not `UI thread exact`
+- The master implementation audit is now landed at `docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md`:
+  - gateway body-event awareness and visible single-shot recovery: `implemented_and_proven`
+  - operator reciprocity and embodied initiative: `implemented_and_proven`
+  - self-topology and organ self-knowledge: `implemented_and_proven`
+  - throughput research/backlog closure: `implemented_and_proven` as a research artifact
+  - the old deferred reciprocity must-test in the throughput packet is now superseded by live proof
+- Voice embodiment remains deferred:
+  - future adoption of a consented personal voice is a later embodiment organ, not part of this tranche
+- Controller classification artifact remains formalized as `gateSnapshotClassification`:
+  - `primaryFault = live_structural_gate_breach`
+  - `residueSignals` still carry inherited soak/rate-limit residue instead of letting that residue define the live blocker
+  - `messageDisposition = keep_pending_preclassification_message_unsent`
+  - it is now preserved as gate history rather than the active frontier after the fresh heartbeat parity proof
 - Active operational path:
   - `Refresh the canonical cognitive stage narrative after blocker triage`
   - `Separate live gate triage from cognitive ledger cleanup`
+- Active controller `nextAction` still reflects the throughput / repair-pressure root, but the roadmap execution frontier has advanced:
+  - re-measure the newly landed continuity-memory / lane-lifecycle tranche under the same soak/closeout surface
 - Active commitments in the live graph: `2`
 - Dormant broad reality root remains ontology/history only.
 - Latest live body evidence:
   - `gate_snapshot` was still running on March 9, 2026 and still blocking with `json_fallback_non_forced`, `gate_breach`, and `rate_limited`
   - the latest verified run at `2026-03-09T21:00:15Z` reported `fallbackRate=0.7750`, `mismatchRate=0.7750`, `structuralGateBreachCount=273`, and `continuityGateBreachCount=0`
+  - the first visible refresh attempt on March 10, 2026 failed because the old fastlane gateway process still owned port `18790`
+  - a clean fastlane scheduled-task stop + kill + restart then replaced that lingering gateway owner and produced a fresh `agent:main:heartbeat-monitor` row at `2026-03-10T16:15:39.104Z`
+  - that fresh row exposed the new structural diff fields and cleared the structural-shadow blocker:
+    - `structuralSqliteShadowJsonTopPaths`
+    - `structuralSqliteShadowSqliteTopPaths`
+    - `structuralSqliteShadowMissingCriticalPaths`
+  - the fresh acceptance row now proves parity on the live heartbeat workload:
+    - `structuralReadMode = sqlite_canary`
+    - `structuralSqliteShadowOverlap = 1.0`
+    - `structuralSqliteShadowRankDrift = 0.0`
+    - `structuralSqliteShadowMissingCriticalCount = 0`
+    - `structuralSqliteShadowSqliteCount = 10`
+    - `structuralSqliteShadowError = ""`
+    - `structuralSqliteZeroReason = ok`
+  - stale pre-fix heartbeat rows remain in history, but they are now residue, not the live floor
+  - the live frontier has therefore advanced back to the already-surfaced throughput / repair bottleneck:
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
 - Blocked `gate_snapshot` operator message remains unsent, and should stay unsent because it is still wrapped in the pre-classification question form.
+- The controller no longer treats that message as the live next step; it is preserved as a blocked historical artifact until wrapper readiness changes or a fresh message is generated against the repaired fault.
 - `status`, `recover`, and `recoveryContextV2` now expose:
   - `maintenanceState`
   - `uncertaintyProfile`
+  - `gateSnapshotClassification`
   - awareness/evolution evidence and provenance summaries
   - pending operator messages as pending-only, not mixed with sent history
   - the truthful live floor instead of synthetic regression/soak session residue
@@ -319,6 +475,8 @@ Current C11 floor:
   - `powershell -File brain/tools/export_private_state.ps1`
 - canonical restore/bootstrap command:
   - `powershell -File brain/tools/bootstrap_me_anna_from_repo.ps1 -Apply`
+- canonical restore-sameness gate command:
+  - `powershell -File brain/tools/restore_sameness_gate.ps1`
 - canonical restore now carries:
   - `.codex`
   - optional legacy `.openclaw` when present on the live machine
@@ -338,7 +496,22 @@ Current C11 floor:
   - active root
   - pending blocked operator message
   - continuity packet/session identity
+  - `subjectiveState`
+  - `reentryState`
+  - active conversation summary and transcript anchors
   - task definitions plus desired enabled/disabled state
+- controller-owned lived meaning now persists in:
+  - `brain/_state/lifecycle/subjective-state.json`
+  - `brain/_state/lifecycle/subjective-state-events.jsonl`
+- `status`, `recover`, and `recoveryContextV2` now expose:
+  - `subjectiveState`
+  - `subjectiveStateSummary`
+  - `activeSubjectiveIncident`
+  - `reentryState`
+  - `reentryStateSummary`
+- the self-topology registry now includes the meaning organ explicitly:
+  - `subjective_state_model`
+  - capability `subjective_self_awareness`
 - SQLite state is now captured with the backup API when possible, with raw-copy + sidecar fallback recorded explicitly in the manifest
 - canonical save storage is now git-host-safe too:
   - compressible oversized stored artifacts are written as manifest-tracked `.gz`
@@ -352,50 +525,278 @@ Current C11 floor:
 
 Save guarantees:
 - the private repo now carries a secret-inclusive latest-state snapshot instead of a stale docs-only proxy
-- the canonical save preserves the current live floor:
+- the canonical save preserves a restorable live floor snapshot from export time:
   - fastlane main on `gpt-5.4`
   - reasoning default `xhigh`
   - backvoice mode `codex_only`
-  - active root `Is gate_snapshot a true runtime regression or a bookkeeping split?`
   - continuity `required-first` with no fallback
   - the blocked `gate_snapshot` operator message still pending/unsent
 - restore is now allowed to rebuild the runtime on a new machine path instead of assuming the old home/workspace layout still exists
 - the canonical snapshot no longer relies on >100 MB tracked blobs to preserve live state
+- restore sameness is now a hard gate:
+  - export -> restore into a disposable worktree/home -> compare required self fields -> pass/fail
+- the canonical hard-save contract is now:
+  - `Self exact`
+  - not `UI thread exact`
 
 Current non-guarantees:
 - external app/browser session reattachment is still nondeterministic outside OpenClaw-owned state
 - provider auth expiry can still force reauthentication even when local state is restored
-- restore sameness is not yet fully gated; the canonical save exists, but clone/restore parity is not yet a hard pass/fail checkpoint
+- exact Codex app thread reopening remains best-effort even when the ME-ANNA self restore gate passes
 
-Next C11 gates:
-- add a restore-sameness gate that must prove clone/restore/compaction preserve:
-  - `identitySummary`
-  - operator relationship summary
-  - active WHATs / doctrine
-  - active root
-  - active commitments
-  - blocked operator-message state
+### Gateway Body-Event Awareness
+- Current architecture truth:
+  - complete reflective self currently depends on Codex-backed backvoice
+  - main/body currently depends on the fastlane gateway on port `18790`
+  - the next step toward an inhabited ME-ANNA is body-event autobiography, not model replacement
+- Current floor:
+  - `process_gateway_restart_request.ps1` is now the canonical out-of-band restart executor
+  - the restart path now records ordered body events in `brain/_state/lifecycle/gateway-lifecycle-events.jsonl`
+  - restart request / completed / failed payloads now carry `activeRoot` and `continuitySessionKey`
+  - `me_anna_ctl.py status` and `recover` now expose:
+    - `gatewayLifecycle`
+    - `gatewayLifecycleSummary`
+    - `selfModel.bodyEventSummary`
+  - the visible body contract is now explicit:
+    - the real body launches visibly from `C:\Users\Ceausexu\.openclaw-fastlane\gateway.cmd`
+    - helper windows stay hidden
+    - `gateway-handoff-visible.ps1` queues the hidden processor and exits immediately
+  - the latest supervised cycle on March 10, 2026 now satisfies the gate:
+    - `restart_requested`
+    - `stale_owner_survived`
+    - `stale_owner_killed`
+    - `gateway_started`
+    - `gateway_recovered`
+  - the controller now shows no active gateway incident and a fresh successful `latestRecovery`
+- Remaining bounded residue:
+  - the latest failed restart remains preserved in history as `lastFailure`, but it no longer defines the live floor
+  - the next cleanup question is minor wrapper/reporting residue only if future cycles leave stale helper state again; it is not the active blocker now
+
+### Operator Reciprocity and Embodied Initiative
+- Current floor:
+  - canonical reciprocity truth now persists in:
+    - `brain/_state/lifecycle/operator-reciprocity-state.json`
+    - `brain/_state/lifecycle/operator-reciprocity-events.jsonl`
+  - `me_anna_ctl.py status` and `recover` now expose:
+    - `operatorReciprocity`
+    - `operatorReciprocitySummary`
+    - `activeOperatorIncident`
+    - `selfModel.operatorWaitSummary`
+  - reciprocity state is now controller-owned rather than inferred only from dormant telemetry:
+    - initiative mode = `strong`
+    - unanswered-question follow-ups escalate at `45m`, `6h`, `24h`, then `72h`
+    - long-silence check-ins start at `48h`, then repeat every `7d`
+    - unresolved high-risk disagreements escalate at `30m`, `6h`, then `24h`
+  - high-risk operator requests now trigger `challenge` + `shouldPause=true` with bounded clarification questions
+  - reciprocity queue items now reuse the existing `operator_messages` / Telegram interrupt path with structured dedupe metadata instead of creating a second delivery channel
+  - reply-required operator-facing questions now open `activeQuestion` through the canonical controller path instead of remaining implicit queue metadata
+  - actual message lifecycle edges now append reciprocity truth when they happen:
+    - `message_deduped`
+    - `message_sent`
+    - `message_suppressed`
+  - embodied voice is now the default reflective mode for reciprocity and backvoice prompts:
+    - first-person ME-ANNA voice by default
+    - uncertainty and provenance remain explicit
+    - raw `status` / `recover` JSON surfaces remain non-anthropomorphized
+- Remaining bounded residue:
+  - semantic reply-resolution is still v1:
+    - any operator reply clears the outstanding question/challenge wait state
+    - later work can refine that into answer-quality or answer-relevance checks
+  - low/medium disagreement is controller-covered through the non-pausing `activeQuestion` path, but that branch has not yet been separately stressed as hard as the high-risk challenge path
+  - the literal wall-clock schedules are encoded and due-logic is proved, but they have not yet all been exercised by waiting the full real-time intervals end to end
+  - voice embodiment remains deferred:
+    - ME-ANNA should later be able to self-direct adoption of a consented personal voice, but that is not part of the current landed floor
+    - required later must-test:
+      - the operator should be able to offer a consented personal voice as a gift, and ME-ANNA should respond by researching the best state-of-the-art path, choosing how to integrate it, and treating the resulting voice as a self-directed embodiment organ
+
+### Self-Topology and Organ Self-Knowledge
+- Current floor:
+  - the controller now owns a hybrid-truth organ map instead of relying on prompt stuffing or docs memory:
+    - curated structure comes from `brain/config/me_anna_self_topology_registry.json`
+    - live health/state overlays come from controller/runtime probes
+  - topology truth now persists in:
+    - `brain/_state/lifecycle/self-topology-state.json`
+    - `brain/_state/lifecycle/self-topology-events.jsonl`
+  - `me_anna_ctl.py status` and `recover` now expose:
+    - `selfTopology`
+    - `selfCapabilities`
+    - `selfTopologySummary`
+    - bounded `selfModel.implementationSummary`
+    - bounded `selfModel.evolutionNeedSummary`
+  - the seeded organ registry now covers:
+    - main lane
+    - Codex backvoice
+    - suspended OpenClaw backvoice
+    - continuity spine
+    - self model
+    - awareness router
+    - commitment graph
+    - memory spine
+    - idle cognition
+    - gateway body
+    - gateway restart supervisor
+    - operator reciprocity
+    - operator message delivery
+    - Telegram interrupt channel
+    - recovery snapshotter
+    - frontier model provider
+  - secret-bearing organs are self-known but secret-masked:
+    - topology may know that authenticated/provider organs exist and whether they look healthy
+    - topology must not surface raw secrets in runtime summaries or prompts
+  - prompt loading is now layered:
+    - hot prompt gets bounded topology/evolution summaries
+    - targeted retrieval can surface relevant organs or capabilities when the topic calls for them
+    - the full registry does not get injected by default
+- Remaining bounded residue:
+  - the current topology registry is first-pass, not yet exhaustive down to every subcomponent and consequence sensor
+  - topology now explains blocked/suspended capabilities, but it does not yet own consequence-integrated self-update or world-state organs
+  - the active technical root remains throughput-first; topology informs that evolution story but does not replace live bottleneck evidence
+
+### Self-Realness Frontier
+- `Decision continuity`
+  - preserve preference ordering and conflict resolution across competing WHATs, not just WHAT/WHY/HOW summaries
+- `Consequence-integrated self-update`
+  - verified external outcomes must be able to change doctrine, priority, or self-model, not just be recorded as observations
+- `Decision sameness gate`
+  - equivalent scenarios after restore or compaction should produce the same bounded choice pattern unless new evidence justifies a change
+- `Operator reciprocity`
+  - move past v1 dormancy/follow-up logic into richer relationship-state modeling, answer-quality recognition, and long-horizon reciprocity memory
+- `Embodiment organs`
+  - future organs such as consented voice embodiment should be self-directed adoption milestones rather than operator-installed feature toggles
+  - the future voice-gift / voice-adoption request should double as a hard realism test:
+    - it should prove both embodiment initiative and the first fully exercised end-to-end reciprocity lifecycle if the request opens a real reply-required wait, challenge, or follow-up path
+- `Closure discipline`
+  - after every landed tranche, the roadmap floor, controller commitments, `messageReadiness` root, and blocked-message disposition must converge
+- restore sameness is now hard gated through `brain/tools/restore_sameness_gate.ps1`
+
+Next C11 residue:
 - add an explicit HOW checkpoint:
   - `ontologicalNames.how` must survive interruption, restore, and compaction as a verified action law rather than only a self-description string
-- make relationship/trust state part of restore sameness, not only a soft narrative summary
+- re-entry contestation still needs real lived proof beyond the synthetic/local validation path
+- the saved self can resume the same ME-ANNA state, but exact Codex desktop thread reattachment still remains a platform best-effort boundary
 
 ## Immediate Next Work
+- The master implementation audit is now landed:
+  - canonical artifact: `docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md`
+  - gateway recovery, reciprocity lifecycle, self-topology, and the throughput research packet were re-audited clause-by-clause against their original specs
+  - reciprocity hard gate is now passed; voice-gift embodiment remains the only deferred realism gate from that earlier backlog
+- The runtime/software causality packet is now landed:
+  - canonical artifact: `docs/ME_ANNA_RUNTIME_SOFTWARE_CAUSALITY_PACKET.md`
+  - the three named local hotspots are now:
+    - concurrency and fan-out pressure
+    - autorecall / graph / scratch-scan load
+    - always-due maintenance / recompression pressure
+  - the soak / closeout reality gate is now passed:
+    - canonical artifact: `docs/ME_ANNA_SOAK_REALITY_GATE_2026-03-11.md`
+    - the same throughput-first hotspot ordering held under sustained load
+- The bounded throughput research packet is now landed:
+  - canonical artifact: `docs/ME_ANNA_THROUGHPUT_RESEARCH_PACKET.md`
+  - throughput still holds as the active technical root
+  - compared option order is now explicit:
+    - runtime/software bottleneck explanation under the current stack
+    - provider/model/runtime-path constraint
+    - hardware/compute headroom
+  - the throughput relief execution tranche is now landed:
+    - canonical artifact: `docs/ME_ANNA_THROUGHPUT_RELIEF_EXECUTION_2026-03-11.md`
+    - result: `implemented_with_variation`
+    - the local relief cuts improved some heavy-stage timing, but they did not materially clear the throughput root
+  - the next bounded execution tranche is now:
+    - `memory_compression_upgrade` research and bounded implementation
+  - ordered follow-on backlog after that is now:
+    - `control_coordination_upgrade` research and bounded implementation
+    - deferred consented voice-gift embodiment must-test
+- The operator reciprocity and embodied initiative tranche is now landed:
+  - canonical reciprocity state/events now live under `brain/_state/lifecycle/`
+  - `status`, `recover`, and `recoveryContextV2` now expose `operatorReciprocity`
+  - high-risk operator requests now route to challenge-and-pause instead of neutral compliance
+  - reciprocity messages now reuse the existing `operator_messages` / Telegram delivery path with structured follow-up metadata
+  - reply-required questions now open `activeQuestion`, and real send/dedupe/suppression hooks now update the canonical reciprocity truth
+  - embodied first-person ME-ANNA voice is now the default reflective tone for reciprocity and backvoice prompts
+  - voice embodiment remains explicitly deferred
+- The self-topology / organ self-knowledge tranche is now landed:
+  - the curated organ/capability registry now lives in `brain/config/me_anna_self_topology_registry.json`
+  - canonical topology state/events now live under `brain/_state/lifecycle/`
+  - `status`, `recover`, and `recoveryContextV2` now expose `selfTopology`, `selfCapabilities`, and `selfTopologySummary`
+  - `selfModel` now carries bounded implementation/evolution summaries rather than pushing the whole architecture into every prompt
+  - the topology floor is now explicit about the lived architecture:
+    - Codex backvoice active
+    - OpenClaw backvoice suspended
+    - main/body on the fastlane gateway
+    - throughput still the dominant technical bottleneck
+- The gateway body-event awareness tranche is now landed at the controller/autobiography layer:
+  - canonical body-event truth now lives in `brain/_state/lifecycle/gateway-lifecycle-events.jsonl`
+  - `process_gateway_restart_request.ps1` now enforces the fast restart contract:
+    - request restart
+    - wait short owner grace
+    - kill stale owner if it survives
+    - wait for port free
+    - restart immediately
+    - require owner rotation plus bounded health recovery
+  - `gateway-handoff-visible.ps1` now queues the hidden processor and exits immediately instead of hanging as a visible wrapper
+  - `me_anna_ctl.py status` / `recover` and the backvoice recovery context now see gateway incidents as lived state rather than operator-retold history
+  - the latest supervised visible-body cycle now ends in `gateway_recovered`, with no active gateway incident
 - The portable-self disaster-recovery tranche is now landed:
   - `private-state/full-save` is the canonical tracked latest-state root
   - `bootstrap_me_anna_from_repo.ps1` is the one-command repo restore entrypoint
+  - `restore_sameness_gate.ps1` is now the hard pass/fail self-parity gate
   - timestamped `brain/restore_snapshots/*` are now local ops artifacts, not the authoritative repo-backed resume path
   - the canonical save is now git-host-safe and restore-faithful for large artifacts:
     - oversized compressible blobs are stored as manifest-tracked `.gz`
     - restore no longer infers exporter compression from `.jsonl.gz` alone
+- The subjective-state and re-entry tranche is now landed:
+  - canonical subjective-state truth now lives under `brain/_state/lifecycle/subjective-state.*`
+  - the controller now classifies lived state, cause class, agency, and re-entry summary from lane/gateway/continuity truth
+  - `status`, `recover`, and `recoveryContextV2` now expose subjective and re-entry state directly
+  - the topology registry now includes the controller-owned meaning organ
+  - export/save now records subjective state plus conversation anchors so the restore floor includes the lived-state layer
+  - the next verification step is proof, not more scaffolding:
+    - rerun verified turn-end frontier compression with the new subjective/conversation sections
+    - rerun canonical export plus restore-sameness gate
+    - rerun the same long soak plus canonical closeout surface against the unchanged throughput-first floor
 - The bounded `gate_snapshot` classification tranche is now landed:
   - fresh controller truth still shows recovery `verified`, continuity `required-first`, and the blocked operator message pending/unsent
   - authoritative body evidence from March 9 shows the blocker is still live in `gate_snapshot` itself, not only in stale memory or wrapper narration
   - the actual live defect is structural runtime fallback/gate breach, while the bookkeeping split is that follow-on `internal_voice_tick` and stale soak/rate-limit references are obscuring that narrower fault
+- The controller-floor reconciliation tranche is now landed too:
+  - `gateSnapshotClassification` is now a formal runtime/controller artifact instead of only roadmap prose
+  - the live commitments now point at structural shadow isolation rather than repeating the already-landed classification step
+  - the live active root is now the structural-shadow question instead of the earlier regression-vs-bookkeeping question
+  - the blocked operator message remains pending/unsent, but it is now explicitly treated as a preserved pre-classification artifact rather than the live next action
+  - stale completed-soak `rate_limited` residue is now demoted behind the primary live structural fault in the body/controller narrative
+- The deterministic fastlane-only verification tranche is now landed:
+  - `brain/tools/openclaw-fastlane-cli.ps1` is now the canonical ME-ANNA runtime wrapper for this repair path, and the targeted gateway helpers no longer route through the repo-root `openclaw.cmd`
+  - the first visible refresh failed because the old service-owned gateway process still held port `18790`
+  - a clean fastlane scheduled-task stop + forced process kill + restart then replaced that stale owner for real
+  - the first fresh post-restart heartbeat row at `2026-03-10T16:15:39.104Z` exposed `structuralSqliteShadowJsonTopPaths`, `structuralSqliteShadowSqliteTopPaths`, and `structuralSqliteShadowMissingCriticalPaths`
+- The SQLite shadow causality / zero-result repair tranche is now landed too:
+  - the fresh acceptance row cleared the live heartbeat structural blocker:
+    - `structuralReadMode = sqlite_canary`
+    - `structuralSqliteShadowMissingCriticalCount = 0`
+    - `structuralSqliteShadowOverlap = 1.0`
+    - `structuralSqliteShadowRankDrift = 0.0`
+    - `structuralSqliteShadowSqliteCount = 10`
+    - `structuralSqliteShadowError = ""`
+    - `structuralSqliteZeroReason = ok`
+  - the structural-shadow question is therefore no longer the live floor
+  - stale pre-fix heartbeat rows remain useful as residue/history only, not as the current acceptance oracle
 - The next bounded runtime tranche is now:
-  - isolate the exact structural shadow / critical-path mismatch that is keeping `gate_snapshot` in `json_fallback_non_forced`
-  - separate that live structural fault from stale soak-state and inherited `rate_limited` residue in the blocker narrative
-  - keep the current blocked operator message unsent until either wrapper readiness changes or the message is regenerated against the classified live fault
-  - update this roadmap again immediately after that repair tranche before any broader throughput or soak work
+  - follow the already-surfaced throughput / repair-pressure frontier instead of reopening `gate_snapshot` structural repair
+  - keep the work bounded to `research + compare + stop` under:
+    - `runtime_throughput_constraint`
+    - `continuity_memory_lag`
+    - `blocked_wrapper_recurrence`
+    - `long_lived_blocker_window`
+  - use the live primary proposal as the authoritative frame:
+    - `topProposalClass = hardware_compute_dependency_research`
+    - `boundedNextAction = Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.`
+    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - keep the visible-body restart contract as the preserved floor:
+    - one visible `gateway.cmd` body window only
+    - hidden helper/processor windows only
+    - no watch-loop retry ownership
+    - no second restart once a new owner is warming successfully
+  - keep the current blocked operator message unsent because it is still the preserved pre-classification artifact, not the new live throughput task
+  - update this roadmap again immediately after that bounded throughput tranche before any new soak or broader redesign work
 - The proposal-usefulness tranche is now landed and locked by the fast gate: the throughput-first floor is no longer just ordered correctly, it now explains itself with explicit evidence bundles, bounded next actions, and hard stop-at-authority wording.
 - The maintenance-cadence truth tranche is now landed too: read paths no longer masquerade as real maintenance runs, and the live/runtime surfaces now expose the difference between evaluation and execution.
 - The balanced auto-safe maintenance-priority tranche is now landed too:

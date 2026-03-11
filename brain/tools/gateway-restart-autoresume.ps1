@@ -10,7 +10,7 @@ param(
   [switch]$DisableResumeContextRecap,
   [int]$ResumeContextPreviewChars = 120,
   [ValidateSet("now", "next-heartbeat")][string]$WakeMode = "now",
-  [int]$HealthTimeoutSeconds = 75,
+  [int]$HealthTimeoutSeconds = 120,
   [int]$HealthPollMilliseconds = 750,
   [int]$EventTimeoutMs = 30000,
   [int]$ResumeObserveTimeoutSeconds = 180,
@@ -27,13 +27,110 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($PSVersionTable.PSVersion.Major -ge 7) {
+  $PSNativeCommandUseErrorActionPreference = $false
+}
 
 $lifecycleDir = Join-Path $WorkspaceRoot "brain\_state\lifecycle"
 $artifactPath = Join-Path $lifecycleDir "gateway-restart-autoresume-last.json"
 $resumeRequestPath = Join-Path $lifecycleDir "gateway-resume-request.json"
+$restartRequestPath = Join-Path $lifecycleDir "gateway-restart-request.json"
 $guardianScriptPath = Join-Path $WorkspaceRoot "brain\tools\gateway-port-guardian.ps1"
+$restartProcessorScriptPath = Join-Path $WorkspaceRoot "brain\tools\process_gateway_restart_request.ps1"
+$fastlaneCliScriptPath = Join-Path $PSScriptRoot "openclaw-fastlane-cli.ps1"
 
 New-Item -ItemType Directory -Path $lifecycleDir -Force | Out-Null
+
+function Assert-FastlaneProfileName {
+  param([Parameter(Mandatory = $true)][string]$ProfileName)
+
+  if ($ProfileName -ne "fastlane") {
+    throw "gateway-restart-autoresume.ps1 is fastlane-only for ME-ANNA runtime; profile '$ProfileName' is not supported in this path."
+  }
+}
+
+function Get-FastlaneCliScriptPath {
+  if (-not (Test-Path -LiteralPath $fastlaneCliScriptPath)) {
+    throw "Fastlane CLI wrapper missing: $fastlaneCliScriptPath"
+  }
+
+  return $fastlaneCliScriptPath
+}
+
+function Get-FastlaneCliProcessArgumentList {
+  param([Parameter(Mandatory = $true)][string[]]$OpenClawArguments)
+
+  return @(
+    "-NoProfile",
+    "-ExecutionPolicy", "Bypass",
+    "-File", ('"{0}"' -f (Get-FastlaneCliScriptPath))
+  ) + $OpenClawArguments
+}
+
+function Invoke-FastlaneCli {
+  param(
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][string[]]$OpenClawArguments
+  )
+
+  Assert-FastlaneProfileName -ProfileName $ProfileName
+
+  $stdoutPath = [System.IO.Path]::GetTempFileName()
+  $stderrPath = [System.IO.Path]::GetTempFileName()
+  try {
+    $proc = Start-Process -FilePath "powershell.exe" `
+      -ArgumentList (Get-FastlaneCliProcessArgumentList -OpenClawArguments $OpenClawArguments) `
+      -PassThru `
+      -Wait `
+      -WindowStyle Hidden `
+      -RedirectStandardOutput $stdoutPath `
+      -RedirectStandardError $stderrPath
+
+    $stdout = if (Test-Path $stdoutPath) { Get-Content -Path $stdoutPath -Raw -ErrorAction SilentlyContinue } else { "" }
+    $stderr = if (Test-Path $stderrPath) { Get-Content -Path $stderrPath -Raw -ErrorAction SilentlyContinue } else { "" }
+    $raw = (@($stdout, $stderr) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join [Environment]::NewLine
+    $exitCode = [int]$proc.ExitCode
+  }
+  finally {
+    Remove-Item -Path $stdoutPath -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path $stderrPath -Force -ErrorAction SilentlyContinue
+  }
+
+  return [ordered]@{
+    raw = $raw
+    exitCode = $exitCode
+  }
+}
+
+function Start-FastlaneCliProcess {
+  param(
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][string[]]$OpenClawArguments,
+    [string]$WorkingDirectory,
+    [string]$RedirectStandardOutput,
+    [string]$RedirectStandardError
+  )
+
+  Assert-FastlaneProfileName -ProfileName $ProfileName
+
+  $startParams = @{
+    FilePath = "powershell.exe"
+    ArgumentList = (Get-FastlaneCliProcessArgumentList -OpenClawArguments $OpenClawArguments)
+    PassThru = $true
+  }
+
+  if (-not [string]::IsNullOrWhiteSpace($WorkingDirectory)) {
+    $startParams.WorkingDirectory = $WorkingDirectory
+  }
+  if (-not [string]::IsNullOrWhiteSpace($RedirectStandardOutput)) {
+    $startParams.RedirectStandardOutput = $RedirectStandardOutput
+  }
+  if (-not [string]::IsNullOrWhiteSpace($RedirectStandardError)) {
+    $startParams.RedirectStandardError = $RedirectStandardError
+  }
+
+  return Start-Process @startParams
+}
 
 function Write-Artifact {
   param([Parameter(Mandatory = $true)]$Object)
@@ -49,6 +146,13 @@ function Write-ResumeRequest {
   Set-Content -Path $resumeRequestPath -Value $json -Encoding UTF8
 }
 
+function Write-RestartRequest {
+  param([Parameter(Mandatory = $true)]$Object)
+
+  $json = $Object | ConvertTo-Json -Depth 12
+  Set-Content -Path $restartRequestPath -Value $json -Encoding UTF8
+}
+
 function Get-GatewayRunProcessSnapshot {
   param(
     [Parameter(Mandatory = $true)][string]$ProfileName,
@@ -58,18 +162,30 @@ function Get-GatewayRunProcessSnapshot {
 
   $profileRx = "--profile\s+$([regex]::Escape($ProfileName))"
   $portRx = "--port\s+$PortNumber"
-  $bindRx = "--bind\s+$([regex]::Escape($BindMode))"
-  $gatewayRx = "gateway\s+run"
+  $gatewayRx = "gateway(\s+run)?\s+"
+  $launcherRx = "\\.openclaw-fastlane\\gateway\.cmd"
 
   Get-CimInstance Win32_Process |
     Where-Object {
       $cmd = $_.CommandLine
-      $cmd -and
-      $cmd -match $gatewayRx -and
-      $cmd -match $profileRx -and
-      $cmd -match $portRx -and
-      $cmd -match $bindRx -and
-      $cmd -match "openclaw(\\.cmd)?|openclaw\\.mjs"
+      if (-not $cmd) {
+        return $false
+      }
+
+      $matchesProfiledRun = (
+        $cmd -match $gatewayRx -and
+        $cmd -match $profileRx -and
+        $cmd -match $portRx -and
+        $cmd -match "openclaw(\\.cmd)?|openclaw\\.mjs"
+      )
+      $matchesCanonicalNode = (
+        $cmd -match "dist\\index\.js" -and
+        $cmd -match $gatewayRx -and
+        $cmd -match $portRx
+      )
+      $matchesGatewayWrapper = ($cmd -match $launcherRx)
+
+      return ($matchesProfiledRun -or $matchesCanonicalNode -or $matchesGatewayWrapper)
     } |
     Select-Object ProcessId, ParentProcessId, Name, CreationDate, CommandLine
 }
@@ -124,7 +240,11 @@ function Test-GatewayHealthy {
   param([Parameter(Mandatory = $true)][string]$ProfileName)
 
   try {
-    $raw = & openclaw.cmd --profile $ProfileName status --json 2>$null
+    $cliResult = Invoke-FastlaneCli -ProfileName $ProfileName -OpenClawArguments @("status", "--json")
+    if ($cliResult.exitCode -ne 0) {
+      return $false
+    }
+    $raw = $cliResult.raw
     if (-not $raw) {
       return $false
     }
@@ -139,6 +259,76 @@ function Test-GatewayHealthy {
   catch {
     return $false
   }
+}
+
+function Wait-ForGatewayHealth {
+  param(
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][int]$TimeoutSeconds,
+    [Parameter(Mandatory = $true)][int]$PollMilliseconds
+  )
+
+  $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+  $healthy = Test-GatewayHealthy -ProfileName $ProfileName
+  while (-not $healthy -and (Get-Date) -lt $deadline) {
+    Start-Sleep -Milliseconds $PollMilliseconds
+    $healthy = Test-GatewayHealthy -ProfileName $ProfileName
+  }
+
+  return $healthy
+}
+
+function Wait-ForGatewayHealthGrace {
+  param(
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][int]$PollMilliseconds
+  )
+
+  return (Wait-ForGatewayHealth -ProfileName $ProfileName -TimeoutSeconds 12 -PollMilliseconds $PollMilliseconds)
+}
+
+function Get-GatewayPortOwnerSnapshot {
+  param([Parameter(Mandatory = $true)][int]$PortNumber)
+
+  $conn = Get-NetTCPConnection -LocalPort $PortNumber -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($null -eq $conn) {
+    return [ordered]@{
+      listening = $false
+      port = $PortNumber
+      processId = 0
+      processName = ""
+      processStart = ""
+    }
+  }
+
+  $ownerProcessId = [int]$conn.OwningProcess
+  $proc = Get-Process -Id $ownerProcessId -ErrorAction SilentlyContinue
+  return [ordered]@{
+    listening = $true
+    port = $PortNumber
+    processId = $ownerProcessId
+    processName = if ($proc) { [string]$proc.ProcessName } else { "" }
+    processStart = if ($proc) { $proc.StartTime.ToString("o") } else { "" }
+  }
+}
+
+function Test-GatewayOwnerRotated {
+  param(
+    [Parameter(Mandatory = $true)]$BeforeOwner,
+    [Parameter(Mandatory = $true)]$AfterOwner
+  )
+
+  if ($null -eq $BeforeOwner -or -not [bool]$BeforeOwner.listening -or [int]$BeforeOwner.processId -le 0) {
+    return $true
+  }
+  if ($null -eq $AfterOwner -or -not [bool]$AfterOwner.listening -or [int]$AfterOwner.processId -le 0) {
+    return $false
+  }
+  if ([int]$BeforeOwner.processId -ne [int]$AfterOwner.processId) {
+    return $true
+  }
+
+  return ([string]$BeforeOwner.processStart -ne [string]$AfterOwner.processStart)
 }
 
 function Try-ParseJsonAny {
@@ -162,6 +352,60 @@ function Try-ParseJsonAny {
     }
 
     return [ordered]@{ ok = $false; value = $null }
+  }
+}
+
+function Invoke-RestartProcessor {
+  param(
+    [Parameter(Mandatory = $true)][string]$WorkspacePath,
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][int]$TimeoutSeconds,
+    [Parameter(Mandatory = $true)][int]$PollMilliseconds
+  )
+
+  if (-not (Test-Path -LiteralPath $restartProcessorScriptPath)) {
+    throw "Restart processor missing: $restartProcessorScriptPath"
+  }
+
+  $stdoutPath = [System.IO.Path]::GetTempFileName()
+  $stderrPath = [System.IO.Path]::GetTempFileName()
+  try {
+    $proc = Start-Process -FilePath "powershell.exe" `
+      -ArgumentList @(
+        "-NoProfile",
+        "-ExecutionPolicy", "Bypass",
+        "-File", ('"{0}"' -f $restartProcessorScriptPath),
+        "-WorkspaceRoot", ('"{0}"' -f $WorkspacePath),
+        "-Profile", $ProfileName,
+        "-HealthTimeoutSeconds", "$TimeoutSeconds",
+        "-PollMilliseconds", "$PollMilliseconds"
+      ) `
+      -PassThru `
+      -Wait `
+      -RedirectStandardOutput $stdoutPath `
+      -RedirectStandardError $stderrPath
+
+    $stdout = if (Test-Path $stdoutPath) { Get-Content -Path $stdoutPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue } else { "" }
+    $stderr = if (Test-Path $stderrPath) { Get-Content -Path $stderrPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue } else { "" }
+    $raw = (@($stdout, $stderr) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join [Environment]::NewLine
+    $parsed = $null
+    $parsedOk = $false
+    if (-not [string]::IsNullOrWhiteSpace($raw)) {
+      $attempt = Try-ParseJsonAny -RawText $raw
+      $parsedOk = [bool]$attempt.ok
+      $parsed = $attempt.value
+    }
+
+    return [ordered]@{
+      exitCode = [int]$proc.ExitCode
+      raw = $raw
+      parsedOk = $parsedOk
+      parsed = $parsed
+    }
+  }
+  finally {
+    Remove-Item -Path $stdoutPath -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path $stderrPath -Force -ErrorAction SilentlyContinue
   }
 }
 
@@ -510,7 +754,6 @@ function Send-ResumeSystemEvent {
   )
 
   $args = @(
-    "--profile", $ProfileName,
     "system", "event",
     "--mode", $Mode,
     "--text", $Text,
@@ -522,8 +765,9 @@ function Send-ResumeSystemEvent {
     $args += "--expect-final"
   }
 
-  $raw = & openclaw.cmd @args 2>&1
-  $exitCode = $LASTEXITCODE
+  $cliResult = Invoke-FastlaneCli -ProfileName $ProfileName -OpenClawArguments $args
+  $raw = $cliResult.raw
+  $exitCode = $cliResult.exitCode
   $combined = (($raw | Out-String).Trim())
 
   $parsed = Try-ParseJsonAny -RawText $combined
@@ -585,14 +829,19 @@ function Invoke-AgentResumeFallback {
   $result.stdoutPath = $stdoutPath
   $result.stderrPath = $stderrPath
 
-  $escapedProfile = $ProfileName.Replace('"', '""')
   $escapedSession = $SessionId.Replace('"', '""')
   $escapedText = $Text.Replace('"', '""')
-  $argLine = "--profile `"$escapedProfile`" agent --session-id `"$escapedSession`" --message `"$escapedText`" --timeout $SoftTimeoutSeconds --json"
+  $fallbackArgs = @(
+    "agent",
+    "--session-id", $SessionId,
+    "--message", $Text,
+    "--timeout", "$SoftTimeoutSeconds",
+    "--json"
+  )
 
   $proc = $null
   try {
-    $proc = Start-Process -FilePath "openclaw.cmd" -ArgumentList $argLine -PassThru -WorkingDirectory $Workdir -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+    $proc = Start-FastlaneCliProcess -ProfileName $ProfileName -OpenClawArguments $fallbackArgs -WorkingDirectory $Workdir -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
   }
   catch {
     $result.reason = "start-failed"
@@ -764,6 +1013,7 @@ if ($beforeSnapshot.Count -gt 0) {
   $oldRootPids = @(Get-RootPidsFromSnapshot -Snapshot $beforeSnapshot)
 }
 $killTargetPids = @($beforeSnapshot | ForEach-Object { [int]$_.ProcessId } | Sort-Object -Unique)
+$oldPortOwner = Get-GatewayPortOwnerSnapshot -PortNumber $Port
 
 $mainSession = Get-MainSessionInfo -ProfileName $Profile
 $mainSessionFilePath = [string]$mainSession.filePath
@@ -819,6 +1069,21 @@ $resumeRequest = [ordered]@{
   hardTimeoutSeconds = $FallbackHardTimeoutSeconds
 }
 
+$restartRequest = [ordered]@{
+  requestId = [guid]::NewGuid().ToString()
+  requestedAt = (Get-Date).ToString("o")
+  requestedBy = "operator"
+  source = "gateway-restart-autoresume"
+  reason = $Reason
+  profile = $Profile
+  port = $Port
+  bind = $Bind
+  oldPid = if ([bool]$oldPortOwner.listening) { [int]$oldPortOwner.processId } else { 0 }
+  oldStartedAt = if ([bool]$oldPortOwner.listening) { [string]$oldPortOwner.processStart } else { "" }
+  activeRoot = ""
+  continuitySessionKey = [string]$mainSession.sessionKey
+}
+
 if ($DryRun.IsPresent) {
   $dry = [ordered]@{
     status = if ($guardian.ok) { "DRY_RUN" } else { "DRY_RUN_BLOCKED" }
@@ -830,6 +1095,9 @@ if ($DryRun.IsPresent) {
     oldMatchCount = $beforeSnapshot.Count
     oldRootPids = $oldRootPids
     killTargetPids = $killTargetPids
+    oldPortOwner = $oldPortOwner
+    primaryRestart = "gateway restart"
+    fallbackRecovery = "kill_old_gateway_owner_then_retry_gateway_restart"
     mainSession = $mainSession
     mainSessionFilePath = $mainSessionFilePath
     fallbackSessionId = $fallbackSessionId
@@ -856,6 +1124,8 @@ if ($DryRun.IsPresent) {
     }
     resumeRequestPath = $resumeRequestPath
     resumeRequest = $resumeRequest
+    restartRequestPath = $restartRequestPath
+    restartRequest = $restartRequest
     at = (Get-Date).ToString("o")
   }
   Write-Artifact -Object $dry
@@ -881,17 +1151,19 @@ if (-not $guardian.ok) {
 
 try {
   Write-ResumeRequest -Object $resumeRequest
+  Write-RestartRequest -Object $restartRequest
 }
 catch {
   $blocked = [ordered]@{
     status = "BLOCKED"
-    reason = "resume_request_write_failed"
+    reason = "restart_or_resume_request_write_failed"
     detail = [string]$_.Exception.Message
     profile = $Profile
     port = $Port
     bind = $Bind
     guardian = $guardian
     resumeRequestPath = $resumeRequestPath
+    restartRequestPath = $restartRequestPath
     at = (Get-Date).ToString("o")
   }
   Write-Artifact -Object $blocked
@@ -899,34 +1171,68 @@ catch {
   exit 5
 }
 
-$killedTargetPids = @()
-foreach ($targetPid in $killTargetPids) {
-  if (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) {
-    & taskkill /PID $targetPid /F | Out-Null
-    $killedTargetPids += $targetPid
-  }
-}
+$restartExecutor = Invoke-RestartProcessor `
+  -WorkspacePath $WorkspaceRoot `
+  -ProfileName $Profile `
+  -TimeoutSeconds $HealthTimeoutSeconds `
+  -PollMilliseconds $HealthPollMilliseconds
 
-$deadline = (Get-Date).AddSeconds($HealthTimeoutSeconds)
-$healthy = Test-GatewayHealthy -ProfileName $Profile
-while (-not $healthy -and (Get-Date) -lt $deadline) {
-  Start-Sleep -Milliseconds $HealthPollMilliseconds
-  $healthy = Test-GatewayHealthy -ProfileName $Profile
+$usedForcedRecovery = $false
+$killedTargetPids = @()
+$killedPortOwnerPids = @()
+$ownerRotated = $false
+$healthy = $false
+$restartEffectReason = ""
+$finalPortOwner = $null
+$primaryRestartExitCode = $null
+$primaryRestartRaw = ""
+$fallbackRestartExitCode = $null
+$fallbackRestartRaw = ""
+
+if ($restartExecutor.parsedOk -and $null -ne $restartExecutor.parsed) {
+  $executorPayload = $restartExecutor.parsed
+  $healthy = ([string]$executorPayload.status -eq "PASS")
+  $usedForcedRecovery = [bool]$executorPayload.forcedRecoveryUsed
+  $killedTargetPids = @($executorPayload.killedTargetPids)
+  $killedPortOwnerPids = @($executorPayload.killedPortOwnerPids)
+  $ownerRotated = [bool]$executorPayload.ownerRotated
+  $restartEffectReason = [string]$executorPayload.reason
+  $finalPortOwner = $executorPayload.finalPortOwner
+  $primaryRestartExitCode = if ($executorPayload.PSObject.Properties.Name -contains "primaryRestartExitCode") { $executorPayload.primaryRestartExitCode } else { $null }
+  $primaryRestartRaw = if ($executorPayload.PSObject.Properties.Name -contains "primaryRestartRaw") { [string]$executorPayload.primaryRestartRaw } else { "" }
+  $fallbackRestartExitCode = if ($executorPayload.PSObject.Properties.Name -contains "fallbackRestartExitCode") { $executorPayload.fallbackRestartExitCode } else { $null }
+  $fallbackRestartRaw = if ($executorPayload.PSObject.Properties.Name -contains "fallbackRestartRaw") { [string]$executorPayload.fallbackRestartRaw } else { "" }
+}
+else {
+  $restartEffectReason = "restart_executor_invalid_output"
 }
 
 if (-not $healthy) {
   $fail = [ordered]@{
     status = "FAIL"
-    reason = "gateway_health_timeout"
+    reason = if ([string]::IsNullOrWhiteSpace($restartEffectReason)) { "gateway_health_timeout" } else { $restartEffectReason }
     profile = $Profile
     port = $Port
     bind = $Bind
     guardian = $guardian
     oldMatchCount = $beforeSnapshot.Count
+    usedForcedRecovery = $usedForcedRecovery
+    oldPortOwner = $oldPortOwner
     killedTargetPids = $killedTargetPids
+    killedPortOwnerPids = $killedPortOwnerPids
+    ownerRotated = $ownerRotated
+    finalPortOwner = $finalPortOwner
+    primaryRestartExitCode = $primaryRestartExitCode
+    primaryRestartRaw = $primaryRestartRaw
+    fallbackRestartExitCode = $fallbackRestartExitCode
+    fallbackRestartRaw = $fallbackRestartRaw
     healthTimeoutSeconds = $HealthTimeoutSeconds
     resumeRequestPath = $resumeRequestPath
     resumeRequestId = [string]$resumeRequest.requestId
+    restartRequestPath = $restartRequestPath
+    restartRequestId = [string]$restartRequest.requestId
+    restartExecutorExitCode = [int]$restartExecutor.exitCode
+    restartExecutorRaw = [string]$restartExecutor.raw
     at = (Get-Date).ToString("o")
   }
   Write-Artifact -Object $fail
@@ -1164,7 +1470,16 @@ $result = [ordered]@{
   bind = $Bind
   guardian = $guardian
   oldMatchCount = $beforeSnapshot.Count
+  usedForcedRecovery = $usedForcedRecovery
+  oldPortOwner = $oldPortOwner
   killedTargetPids = $killedTargetPids
+  killedPortOwnerPids = $killedPortOwnerPids
+  ownerRotated = $ownerRotated
+  finalPortOwner = $finalPortOwner
+  primaryRestartExitCode = $primaryRestartExitCode
+  primaryRestartRaw = $primaryRestartRaw
+  fallbackRestartExitCode = $fallbackRestartExitCode
+  fallbackRestartRaw = $fallbackRestartRaw
   gatewayHealthy = $healthy
   wakeMode = $WakeMode
   resumeContextRecap = $resumeContextRecap
@@ -1178,6 +1493,9 @@ $result = [ordered]@{
   fallbackSessionId = $fallbackSessionId
   resumeRequestPath = $resumeRequestPath
   resumeRequestId = [string]$resumeRequest.requestId
+  restartRequestPath = $restartRequestPath
+  restartRequestId = [string]$restartRequest.requestId
+  restartExecutorExitCode = [int]$restartExecutor.exitCode
   resumeRequestCleared = $resumeRequestCleared
   event = $event
   resumeObservation = $resumeObservation
