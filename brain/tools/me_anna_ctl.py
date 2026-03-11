@@ -43,6 +43,8 @@ GUARDIAN_RESUME_DISPATCH_REL = pathlib.Path("brain") / "_state" / "lifecycle" / 
 GATEWAY_LIFECYCLE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-lifecycle-events.jsonl"
 OPERATOR_RECIPROCITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-reciprocity-state.json"
 OPERATOR_RECIPROCITY_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-reciprocity-events.jsonl"
+OPERATOR_RECIPROCITY_MEMORY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-reciprocity-memory-state.json"
+OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-reciprocity-memory-events.jsonl"
 BACKVOICE_LIFECYCLE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-lifecycle-state.json"
 BACKVOICE_LIFECYCLE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-lifecycle-events.jsonl"
 MAIN_LIFECYCLE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "main-lifecycle-state.json"
@@ -77,6 +79,7 @@ AUDIT_DOC_REL = pathlib.Path("docs") / "ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md"
 SUBJECTIVE_PACKET_REL = pathlib.Path("docs") / "ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md"
 DECISION_CONTINUITY_GATE_DOC_GLOB = "docs/ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_*.md"
 CONSEQUENCE_RECIPROCITY_GATE_DOC_GLOB = "docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_*.md"
+RECIPROCITY_MEMORY_GATE_DOC_GLOB = "docs/ME_ANNA_RECIPROCITY_MEMORY_REALITY_GATE_*.md"
 
 TURN_MODE_DEFAULT = "interactive_execute"
 AUTHORITY_DEFAULT = "safe_prepare"
@@ -241,6 +244,76 @@ SELF_UPDATE_ACCEPTANCE_STATUSES = ("proposed", "accepted", "rejected", "deferred
 RECIPROCITY_QUALITY_CLASSES = ("strong", "mixed", "weak")
 RECIPROCITY_DISAGREEMENT_CLASSES = ("none", "bounded", "active", "resolved")
 RECIPROCITY_PROPOSAL_PRESSURE_LEVELS = ("none", "low", "medium", "high")
+RECIPROCITY_SEMANTIC_RESOLUTION_CLASSES = ("unknown", "resolve", "partially_resolve", "contest", "not_resolve")
+RECIPROCITY_PATTERN_IDS = (
+    "answer_relevance",
+    "repair_followthrough",
+    "disagreement_resolution",
+    "silence_reliability",
+    "boundary_respect",
+)
+RECIPROCITY_LONG_HORIZON_WINDOWS_DAYS = (
+    ("7d", 7),
+    ("30d", 30),
+    ("90d", 90),
+    ("lifetime", 0),
+)
+RECIPROCITY_RESOLUTION_REPAIR_HINTS = (
+    "yes",
+    "done",
+    "fixed",
+    "resolved",
+    "clear",
+    "cleared",
+    "will",
+    "sent",
+    "agree",
+    "understood",
+    "okay",
+    "ok",
+)
+RECIPROCITY_RESOLUTION_CONTEST_HINTS = (
+    "no",
+    "not",
+    "wrong",
+    "disagree",
+    "cant",
+    "can't",
+    "cannot",
+    "wont",
+    "won't",
+    "refuse",
+    "but",
+)
+RECIPROCITY_TOKEN_STOPWORDS = {
+    "about",
+    "after",
+    "again",
+    "already",
+    "also",
+    "because",
+    "before",
+    "being",
+    "between",
+    "could",
+    "from",
+    "have",
+    "just",
+    "need",
+    "still",
+    "that",
+    "their",
+    "there",
+    "these",
+    "this",
+    "those",
+    "what",
+    "when",
+    "which",
+    "with",
+    "would",
+    "your",
+}
 
 
 SCHEMA_SQL = [
@@ -782,6 +855,39 @@ def read_jsonl_tail(path: pathlib.Path, max_items: int = 20) -> list[dict[str, A
             break
     items.reverse()
     return items
+
+
+def read_jsonl_all(path: pathlib.Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except Exception:
+        return []
+    items: list[dict[str, Any]] = []
+    for line in lines:
+        text = str(line or "").strip()
+        if not text:
+            continue
+        try:
+            value = json.loads(text)
+        except Exception:
+            continue
+        if isinstance(value, dict):
+            items.append(value)
+    return items
+
+
+def read_text_tail(path: pathlib.Path, max_chars: int = 4000) -> str:
+    if not path.exists() or max_chars <= 0:
+        return ""
+    try:
+        text = path.read_text(encoding="utf-8-sig", errors="ignore")
+    except Exception:
+        return ""
+    if len(text) <= max_chars:
+        return text
+    return text[-max_chars:]
 
 
 def coerce_text(value: Any) -> str:
@@ -2471,6 +2577,10 @@ def normalize_operator_relationship_state(value: Any) -> dict[str, Any]:
         "proposalOrderingPressure": (
             payload.get("proposalOrderingPressure") if isinstance(payload.get("proposalOrderingPressure"), dict) else {}
         ),
+        "policyAdjustments": normalize_reciprocity_policy_adjustments(payload.get("policyAdjustments")),
+        "relationshipPatternSummaries": normalize_relationship_pattern_summaries(payload.get("relationshipPatternSummaries")),
+        "scheduleSummary": normalize_preview(payload.get("scheduleSummary"), 220),
+        "persistenceSummary": normalize_preview(payload.get("persistenceSummary"), 220),
         "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
     }
     state["summary"] = state["summary"] or build_operator_relationship_summary(state)
@@ -2604,6 +2714,9 @@ def build_operator_relationship_runtime(
     silence_class = coerce_text(reciprocity.get("silenceClass")).lower()
     proposal_pressure = reciprocity.get("proposalOrderingPressure") if isinstance(reciprocity.get("proposalOrderingPressure"), dict) else {}
     proposal_pressure_level = coerce_text(proposal_pressure.get("level")).lower()
+    policy_adjustments = normalize_reciprocity_policy_adjustments(reciprocity.get("policyAdjustments"))
+    relationship_pattern_summaries = normalize_relationship_pattern_summaries(reciprocity.get("relationshipPatternSummaries"))
+    long_horizon_memory = normalize_operator_reciprocity_memory_state(reciprocity.get("longHorizonMemory"))
     answer_quality_score = float(reciprocity.get("answerQualityScore") or 0.0)
     repair_quality_score = float(reciprocity.get("repairQualityScore") or 0.0)
     disagreement_memory = reciprocity.get("disagreementMemory") if isinstance(reciprocity.get("disagreementMemory"), list) else []
@@ -2675,6 +2788,36 @@ def build_operator_relationship_runtime(
         trust_level = (trust_level * 0.6) + (answer_quality_score * 0.2) + ((repair_quality_score or trust_level) * 0.2)
     if unresolved_disagreements:
         trust_level = max(0.0, trust_level - 0.12)
+    pattern_scores = {
+        pattern_id: float(((long_horizon_memory.get("relationshipPatterns") or {}).get(pattern_id) or {}).get("score") or 0.0)
+        for pattern_id in RECIPROCITY_PATTERN_IDS
+    }
+    strong_patterns = [pattern_id for pattern_id, score in pattern_scores.items() if score >= 0.75]
+    weak_patterns = [pattern_id for pattern_id, score in pattern_scores.items() if score and score < 0.5]
+    if strong_patterns:
+        trust_level = min(1.0, trust_level + (0.03 * min(len(strong_patterns), 3)))
+    if weak_patterns:
+        trust_level = max(0.0, trust_level - (0.04 * min(len(weak_patterns), 3)))
+    schedule_summary = normalize_preview(
+        " / ".join(
+            [
+                f"question cadence x{float(policy_adjustments.get('questionIntervalMultiplier') or 1.0):.2f}",
+                f"challenge cadence x{float(policy_adjustments.get('challengeIntervalMultiplier') or 1.0):.2f}",
+                f"check-in cadence x{float(policy_adjustments.get('checkinIntervalMultiplier') or 1.0):.2f}",
+            ]
+        ),
+        220,
+    )
+    persistence_summary = normalize_preview(
+        " / ".join(
+            [
+                coerce_text(relationship_pattern_summaries.get("disagreement_resolution")),
+                coerce_text(relationship_pattern_summaries.get("repair_followthrough")),
+                f"challenge persistence {coerce_text(policy_adjustments.get('challengePersistence')) or 'standard'}",
+            ]
+        ),
+        220,
+    )
     state = {
         "kind": "me_anna_operator_relationship_state_v1",
         "available": bool(reciprocity.get("available")) or bool(recent_messages) or bool(legacy_summary),
@@ -2708,6 +2851,10 @@ def build_operator_relationship_runtime(
             "reasons": dedupe_strings(proposal_pressure.get("reasons"), max_items=8),
             "summary": normalize_preview(proposal_pressure.get("summary"), 220),
         },
+        "policyAdjustments": policy_adjustments,
+        "relationshipPatternSummaries": relationship_pattern_summaries,
+        "scheduleSummary": schedule_summary,
+        "persistenceSummary": persistence_summary,
         "lastUpdatedAt": now_iso(),
     }
     state["summary"] = normalize_preview(
@@ -3286,6 +3433,15 @@ def apply_convergence_runtime_state(
     self_model["reciprocityMemorySummary"] = summarize_reciprocity_memory(
         runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
     )
+    self_model["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(
+        runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    )
+    self_model["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(
+        runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    )
+    self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(
+        runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    )
     runtime["selfModel"] = self_model
     awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
     awareness_summary["decisionContinuitySummary"] = coerce_text(decision_continuity.get("summary"))
@@ -3412,6 +3568,9 @@ def refresh_runtime_after_convergence_mutation(
     runtime["selfTopologySummary"] = self_topology_summary
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
     self_model["operatorWaitSummary"] = coerce_text(operator_reciprocity.get("summary"))
+    self_model["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(operator_reciprocity)
+    self_model["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(operator_reciprocity)
+    self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(operator_reciprocity)
     self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
     self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
     runtime["selfModel"] = self_model
@@ -4687,6 +4846,7 @@ def normalize_operator_reciprocity_event(event: dict[str, Any]) -> dict[str, Any
     repair_quality = coerce_text(payload.get("repairQualityClass")).lower()
     disagreement_class = coerce_text(payload.get("disagreementClass")).lower()
     proposal_pressure = coerce_text(payload.get("proposalPressure")).lower()
+    semantic_resolution = coerce_text(payload.get("semanticResolutionClass")).lower()
     return {
         "eventType": coerce_text(payload.get("eventType")),
         "createdAt": coerce_text(payload.get("createdAt")),
@@ -4705,6 +4865,11 @@ def normalize_operator_reciprocity_event(event: dict[str, Any]) -> dict[str, Any
         "disagreementClass": disagreement_class if disagreement_class in RECIPROCITY_DISAGREEMENT_CLASSES else "",
         "proposalPressure": proposal_pressure if proposal_pressure in RECIPROCITY_PROPOSAL_PRESSURE_LEVELS else "",
         "memoryKey": coerce_text(payload.get("memoryKey")),
+        "semanticResolutionClass": semantic_resolution if semantic_resolution in RECIPROCITY_SEMANTIC_RESOLUTION_CLASSES else "",
+        "replySource": coerce_text(payload.get("replySource")),
+        "replyOverlapScore": clamp_unit_interval(payload.get("replyOverlapScore"), default=0.0),
+        "transcriptOverlapScore": clamp_unit_interval(payload.get("transcriptOverlapScore"), default=0.0),
+        "evidencePaths": coerce_string_list(payload.get("evidencePaths"), max_items=12),
     }
 
 
@@ -4732,6 +4897,10 @@ def load_operator_reciprocity_state(workspace: pathlib.Path) -> dict[str, Any]:
         "qualitySignals": dedupe_strings(payload.get("qualitySignals"), max_items=12) if isinstance(payload, dict) else [],
         "disagreementMemory": payload.get("disagreementMemory") if isinstance(payload.get("disagreementMemory"), list) else [],
         "proposalOrderingPressure": payload.get("proposalOrderingPressure") if isinstance(payload.get("proposalOrderingPressure"), dict) else {},
+        "longHorizonMemory": normalize_operator_reciprocity_memory_state(payload.get("longHorizonMemory") if isinstance(payload, dict) else {}),
+        "semanticResolutionState": normalize_semantic_resolution_state(payload.get("semanticResolutionState") if isinstance(payload, dict) else {}),
+        "policyAdjustments": normalize_reciprocity_policy_adjustments(payload.get("policyAdjustments") if isinstance(payload, dict) else {}),
+        "relationshipPatternSummaries": normalize_relationship_pattern_summaries(payload.get("relationshipPatternSummaries") if isinstance(payload, dict) else {}),
         "evidencePath": str(OPERATOR_RECIPROCITY_STATE_REL),
         "eventsPath": str(OPERATOR_RECIPROCITY_EVENTS_REL),
         "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")) if isinstance(payload, dict) else "",
@@ -4781,6 +4950,16 @@ def write_operator_reciprocity_state(workspace: pathlib.Path, state: dict[str, A
         "reasons": dedupe_strings(((payload.get("proposalOrderingPressure") or {}) if isinstance(payload.get("proposalOrderingPressure"), dict) else {}).get("reasons"), max_items=8),
         "summary": normalize_preview(((payload.get("proposalOrderingPressure") or {}) if isinstance(payload.get("proposalOrderingPressure"), dict) else {}).get("summary"), 220),
     }
+    payload["longHorizonMemory"] = normalize_operator_reciprocity_memory_state(
+        payload.get("longHorizonMemory") if isinstance(payload.get("longHorizonMemory"), dict) else {}
+    )
+    payload["semanticResolutionState"] = normalize_semantic_resolution_state(
+        payload.get("semanticResolutionState") if isinstance(payload.get("semanticResolutionState"), dict) else {}
+    )
+    payload["policyAdjustments"] = normalize_reciprocity_policy_adjustments(
+        payload.get("policyAdjustments") if isinstance(payload.get("policyAdjustments"), dict) else {}
+    )
+    payload["relationshipPatternSummaries"] = normalize_relationship_pattern_summaries(payload.get("relationshipPatternSummaries"))
     payload["lastUpdatedAt"] = now_iso()
     payload["evidencePath"] = str(OPERATOR_RECIPROCITY_STATE_REL)
     payload["eventsPath"] = str(OPERATOR_RECIPROCITY_EVENTS_REL)
@@ -4826,25 +5005,880 @@ def normalize_reciprocity_memory_item(value: Any) -> dict[str, Any]:
     }
 
 
-def operator_reciprocity_interval_minutes(reason_class: str, followup_level: int) -> int:
+def reciprocity_keyword_tokens(*texts: Any, max_items: int = 24) -> list[str]:
+    tokens: list[str] = []
+    for text in texts:
+        normalized = coerce_text(text).replace("_", " ").replace("-", " ")
+        for token in re.findall(r"[a-z0-9']+", normalized.lower()):
+            if len(token) < 3 or token in RECIPROCITY_TOKEN_STOPWORDS:
+                continue
+            tokens.append(token)
+    return dedupe_strings(tokens, max_items=max_items)
+
+
+def reciprocity_wait_terms(wait_state: dict[str, Any] | None) -> list[str]:
+    wait = wait_state if isinstance(wait_state, dict) else {}
+    return reciprocity_keyword_tokens(
+        wait.get("questionKey"),
+        wait.get("title"),
+        wait.get("summary"),
+        *coerce_string_list(wait.get("boundedQuestions"), max_items=6),
+        max_items=32,
+    )
+
+
+def reciprocity_overlap_score(left_tokens: list[str], right_tokens: list[str]) -> float:
+    if not left_tokens or not right_tokens:
+        return 0.0
+    left = {item for item in left_tokens if item}
+    right = {item for item in right_tokens if item}
+    if not left or not right:
+        return 0.0
+    return round(len(left.intersection(right)) / float(max(1, len(right))), 4)
+
+
+def normalize_semantic_resolution_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    status = coerce_text(payload.get("status") or payload.get("resolutionClass")).lower()
+    return {
+        "available": bool(payload.get("available")),
+        "questionKey": coerce_text(payload.get("questionKey")),
+        "initiativeClass": coerce_text(payload.get("initiativeClass")),
+        "status": status if status in RECIPROCITY_SEMANTIC_RESOLUTION_CLASSES else "unknown",
+        "clearWait": bool(payload.get("clearWait")),
+        "replySource": coerce_text(payload.get("replySource")) or "unknown",
+        "confidence": clamp_unit_interval(payload.get("confidence"), default=0.0),
+        "replyOverlapScore": clamp_unit_interval(payload.get("replyOverlapScore"), default=0.0),
+        "transcriptOverlapScore": clamp_unit_interval(payload.get("transcriptOverlapScore"), default=0.0),
+        "signals": dedupe_strings(payload.get("signals"), max_items=8),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidencePaths": coerce_string_list(payload.get("evidencePaths"), max_items=12),
+        "lastEvaluatedAt": coerce_text(payload.get("lastEvaluatedAt")),
+    }
+
+
+def normalize_reciprocity_policy_adjustments(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "questionIntervalMultiplier": max(0.5, min(2.5, float(payload.get("questionIntervalMultiplier") or 1.0))),
+        "challengeIntervalMultiplier": max(0.5, min(2.5, float(payload.get("challengeIntervalMultiplier") or 1.0))),
+        "checkinIntervalMultiplier": max(0.5, min(3.0, float(payload.get("checkinIntervalMultiplier") or 1.0))),
+        "replyResolutionThreshold": clamp_unit_interval(payload.get("replyResolutionThreshold"), default=0.55),
+        "challengePersistence": coerce_text(payload.get("challengePersistence")) or "standard",
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def normalize_reciprocity_pattern_summary(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    pattern_id = coerce_text(payload.get("patternId"))
+    if pattern_id not in RECIPROCITY_PATTERN_IDS:
+        pattern_id = ""
+    return {
+        "patternId": pattern_id,
+        "score": clamp_unit_interval(payload.get("score"), default=0.0),
+        "confidence": clamp_unit_interval(payload.get("confidence"), default=0.0),
+        "trend": coerce_text(payload.get("trend")) or "stable",
+        "evidenceCount": coerce_int(payload.get("evidenceCount"), default=0),
+        "strongestWindow": coerce_text(payload.get("strongestWindow")),
+        "windowScores": {
+            str(key): clamp_unit_interval(item, default=0.0)
+            for key, item in (((payload.get("windowScores") or {}) if isinstance(payload.get("windowScores"), dict) else {}).items())
+            if str(key)
+        },
+        "summary": normalize_preview(payload.get("summary"), 220),
+    }
+
+
+def normalize_reciprocity_window_summary(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    resolution_counts = (payload.get("resolutionCounts") if isinstance(payload.get("resolutionCounts"), dict) else {})
+    pattern_scores = (payload.get("patternScores") if isinstance(payload.get("patternScores"), dict) else {})
+    return {
+        "label": coerce_text(payload.get("label")),
+        "days": coerce_int(payload.get("days"), default=0),
+        "eventCount": coerce_int(payload.get("eventCount"), default=0),
+        "messageCount": coerce_int(payload.get("messageCount"), default=0),
+        "unresolvedDisagreementCount": coerce_int(payload.get("unresolvedDisagreementCount"), default=0),
+        "resolutionCounts": {
+            label: coerce_int(resolution_counts.get(label), default=0)
+            for label in RECIPROCITY_SEMANTIC_RESOLUTION_CLASSES
+        },
+        "patternScores": {
+            pattern_id: clamp_unit_interval(pattern_scores.get(pattern_id), default=0.0)
+            for pattern_id in RECIPROCITY_PATTERN_IDS
+        },
+        "summary": normalize_preview(payload.get("summary"), 220),
+    }
+
+
+def normalize_relationship_pattern_summaries(value: Any) -> dict[str, str]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        pattern_id: normalize_preview(payload.get(pattern_id), 220)
+        for pattern_id in RECIPROCITY_PATTERN_IDS
+    }
+
+
+def normalize_operator_reciprocity_memory_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    windows = payload.get("windows") if isinstance(payload.get("windows"), dict) else {}
+    patterns = payload.get("relationshipPatterns") if isinstance(payload.get("relationshipPatterns"), dict) else {}
+    transcript_evidence = payload.get("transcriptEvidence") if isinstance(payload.get("transcriptEvidence"), dict) else {}
+    return {
+        "kind": coerce_text(payload.get("kind")) or "me_anna_reciprocity_memory_state_v1",
+        "available": bool(payload.get("available")),
+        "windows": {
+            label: normalize_reciprocity_window_summary(windows.get(label))
+            for label, _ in RECIPROCITY_LONG_HORIZON_WINDOWS_DAYS
+        },
+        "relationshipPatterns": {
+            pattern_id: normalize_reciprocity_pattern_summary(patterns.get(pattern_id))
+            for pattern_id in RECIPROCITY_PATTERN_IDS
+        },
+        "relationshipPatternSummaries": normalize_relationship_pattern_summaries(payload.get("relationshipPatternSummaries")),
+        "semanticResolutionState": normalize_semantic_resolution_state(payload.get("semanticResolutionState")),
+        "policyAdjustments": normalize_reciprocity_policy_adjustments(payload.get("policyAdjustments")),
+        "transcriptEvidence": {
+            "activeSessionKeys": dedupe_strings(transcript_evidence.get("activeSessionKeys"), max_items=8),
+            "transcriptPaths": dedupe_strings(transcript_evidence.get("transcriptPaths"), max_items=12),
+            "matchedPaths": dedupe_strings(transcript_evidence.get("matchedPaths"), max_items=8),
+            "promptOverlapScore": clamp_unit_interval(transcript_evidence.get("promptOverlapScore"), default=0.0),
+            "transcriptOverlapScore": clamp_unit_interval(transcript_evidence.get("transcriptOverlapScore"), default=0.0),
+            "summary": normalize_preview(transcript_evidence.get("summary"), 220),
+        },
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(OPERATOR_RECIPROCITY_MEMORY_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def reciprocity_pressure_rank(level: Any) -> int:
+    normalized = coerce_text(level).lower()
+    if normalized not in RECIPROCITY_PROPOSAL_PRESSURE_LEVELS:
+        normalized = "none"
+    return RECIPROCITY_PROPOSAL_PRESSURE_LEVELS.index(normalized)
+
+
+def stronger_reciprocity_pressure_level(*levels: Any) -> str:
+    best = "none"
+    for level in levels:
+        normalized = coerce_text(level).lower()
+        if normalized not in RECIPROCITY_PROPOSAL_PRESSURE_LEVELS:
+            continue
+        if reciprocity_pressure_rank(normalized) > reciprocity_pressure_rank(best):
+            best = normalized
+    return best
+
+
+def resolve_workspace_anchor_path(workspace: pathlib.Path, path_text: Any) -> pathlib.Path | None:
+    text = coerce_text(path_text)
+    if not text:
+        return None
+    candidate = pathlib.Path(text)
+    if not candidate.is_absolute():
+        candidate = workspace / candidate
+    return candidate if candidate.exists() else None
+
+
+def load_reciprocity_conversation_anchors(workspace: pathlib.Path) -> dict[str, Any]:
+    payload = read_json(workspace / MEMORY_COMPRESSION_STATE_REL, {})
+    anchors = (
+        payload.get("conversationAnchors")
+        if isinstance(payload, dict) and isinstance(payload.get("conversationAnchors"), dict)
+        else {}
+    )
+    return normalize_conversation_anchors(anchors)
+
+
+def collect_reciprocity_transcript_evidence(
+    workspace: pathlib.Path,
+    wait_state: dict[str, Any] | None = None,
+    prompt_text: str = "",
+    anchors: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    normalized_anchors = normalize_conversation_anchors(
+        anchors if isinstance(anchors, dict) else load_reciprocity_conversation_anchors(workspace)
+    )
+    transcript_paths = dedupe_strings(normalized_anchors.get("transcriptPaths"), max_items=12)
+    prompt_tokens = reciprocity_keyword_tokens(prompt_text, max_items=48)
+    wait_tokens = reciprocity_wait_terms(wait_state)
+    matched_paths: list[str] = []
+    prompt_overlap_scores: list[float] = []
+    transcript_overlap_scores: list[float] = []
+    for raw_path in transcript_paths:
+        resolved = resolve_workspace_anchor_path(workspace, raw_path)
+        if not resolved:
+            continue
+        transcript_tail = read_text_tail(resolved, max_chars=4000)
+        transcript_tokens = reciprocity_keyword_tokens(transcript_tail, max_items=96)
+        prompt_overlap = reciprocity_overlap_score(prompt_tokens, transcript_tokens)
+        transcript_overlap = reciprocity_overlap_score(wait_tokens, transcript_tokens)
+        if prompt_overlap > 0.0:
+            prompt_overlap_scores.append(prompt_overlap)
+        if transcript_overlap > 0.0:
+            transcript_overlap_scores.append(transcript_overlap)
+        if prompt_overlap >= 0.12 or transcript_overlap >= 0.12:
+            matched_paths.append(raw_path)
+    prompt_overlap_score = round(max(prompt_overlap_scores) if prompt_overlap_scores else 0.0, 4)
+    transcript_overlap_score = round(max(transcript_overlap_scores) if transcript_overlap_scores else 0.0, 4)
+    summary = ""
+    if matched_paths:
+        summary = normalize_preview(
+            f"Transcript anchors matched {len(matched_paths)} path(s) against the active reciprocity context.",
+            220,
+        )
+    elif transcript_paths:
+        summary = normalize_preview(
+            f"Transcript anchors are available across {len(transcript_paths)} path(s), but they did not materially overlap the current reciprocity context.",
+            220,
+        )
+    return {
+        "activeSessionKeys": dedupe_strings(normalized_anchors.get("activeSessionKeys"), max_items=8),
+        "transcriptPaths": transcript_paths,
+        "matchedPaths": dedupe_strings(matched_paths, max_items=8),
+        "promptOverlapScore": prompt_overlap_score,
+        "transcriptOverlapScore": transcript_overlap_score,
+        "summary": summary,
+    }
+
+
+def load_operator_reciprocity_memory_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / OPERATOR_RECIPROCITY_MEMORY_STATE_REL, {})
+    normalized = normalize_operator_reciprocity_memory_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(OPERATOR_RECIPROCITY_MEMORY_STATE_REL)
+    normalized["eventsPath"] = str(OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL)
+    return normalized
+
+
+def write_operator_reciprocity_memory_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
+    payload = normalize_operator_reciprocity_memory_state(state)
+    payload["lastUpdatedAt"] = now_iso()
+    payload["statePath"] = str(OPERATOR_RECIPROCITY_MEMORY_STATE_REL)
+    payload["eventsPath"] = str(OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL)
+    target = workspace / OPERATOR_RECIPROCITY_MEMORY_STATE_REL
+    ensure_parent(target)
+    write_json_file(target, payload)
+    events_target = workspace / OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL
+    ensure_parent(events_target)
+    events_target.touch(exist_ok=True)
+    return payload
+
+
+def append_operator_reciprocity_memory_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    payload = {
+        "eventType": coerce_text(event.get("eventType")) or "reciprocity_memory_rebuilt",
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+        "sourceRef": coerce_text(event.get("sourceRef")),
+        "questionKey": coerce_text(event.get("questionKey")),
+        "semanticResolutionClass": coerce_text(event.get("semanticResolutionClass")).lower(),
+        "summary": normalize_preview(event.get("summary"), 220),
+        "policySummary": normalize_preview(event.get("policySummary"), 220),
+    }
+    target = workspace / OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    return payload
+
+
+def load_operator_reciprocity_message_history(
+    workspace: pathlib.Path,
+    conn: sqlite3.Connection | None = None,
+) -> list[dict[str, Any]]:
+    owns_conn = conn is None
+    active_conn = conn or connect_db(workspace)
+    try:
+        rows = active_conn.execute(
+            """
+            SELECT message_id, queue_id, reflection_id, session_key, source_mode, severity, delivery_class, title, message, why_now, bounded_next_action, main_review_id, backvoice_review_id, bypassed_main, channel, dedupe_key, status, deliver_after, created_at, sent_at
+            FROM operator_messages
+            WHERE (
+                (session_key NOT LIKE 'me-anna-soak-%' AND session_key NOT LIKE 'me-anna-regression-%')
+                OR title = ?
+                OR source_mode = 'manual_symbol'
+            )
+            ORDER BY created_at DESC;
+            """,
+            (ACTIVE_GATE_MESSAGE_TITLE,),
+        ).fetchall()
+        queue_cache: dict[str, dict[str, Any] | None] = {}
+        history: list[dict[str, Any]] = []
+        for row in rows:
+            queue_id = str(row["queue_id"])
+            if queue_id and queue_id not in queue_cache:
+                queue_cache[queue_id] = fetch_idle_queue_item(active_conn, queue_id)
+            queue_item = queue_cache.get(queue_id) or {}
+            reciprocity = normalize_operator_reciprocity_detail(
+                queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {}
+            )
+            history.append(
+                {
+                    "messageId": str(row["message_id"]),
+                    "queueId": queue_id,
+                    "sessionKey": str(row["session_key"]),
+                    "sourceMode": str(row["source_mode"]),
+                    "title": str(row["title"]),
+                    "message": str(row["message"]),
+                    "whyNow": str(row["why_now"]),
+                    "boundedNextAction": str(row["bounded_next_action"]),
+                    "status": str(row["status"]),
+                    "deliveryClass": str(row["delivery_class"]),
+                    "createdAt": str(row["created_at"]),
+                    "sentAt": str(row["sent_at"]),
+                    "deliverAfter": str(row["deliver_after"]),
+                    "bypassedMain": bool(int(row["bypassed_main"] or 0)),
+                    "reciprocity": reciprocity,
+                }
+            )
+        return history
+    finally:
+        if owns_conn:
+            active_conn.close()
+
+
+def load_reciprocity_relevant_self_update_records(workspace: pathlib.Path) -> list[dict[str, Any]]:
+    state = load_self_update_acceptance_state(workspace)
+    records: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    recent_items = state.get("recentRecords") if isinstance(state.get("recentRecords"), list) else []
+    for item in [state.get("latestRecord"), *recent_items]:
+        normalized = normalize_self_update_acceptance_record(item)
+        record_id = coerce_text(normalized.get("recordId"))
+        if not record_id or record_id in seen_ids:
+            continue
+        seen_ids.add(record_id)
+        if coerce_text(normalized.get("status")) != "accepted":
+            continue
+        tokens = reciprocity_keyword_tokens(
+            normalized.get("label"),
+            normalized.get("summary"),
+            normalized.get("rationale"),
+            *coerce_string_list(normalized.get("priorityUpdates"), max_items=8),
+            *coerce_string_list(normalized.get("doctrineUpdates"), max_items=8),
+            *coerce_string_list(normalized.get("selfModelUpdates"), max_items=8),
+            max_items=48,
+        )
+        if not set(tokens).intersection({"operator", "message", "delivery", "trust", "relationship", "repair", "boundary", "readiness", "disagreement"}):
+            continue
+        records.append(normalized)
+    return records
+
+
+def reciprocity_resolution_score(label: Any) -> float:
+    return {
+        "resolve": 1.0,
+        "partially_resolve": 0.65,
+        "contest": 0.25,
+        "not_resolve": 0.1,
+        "unknown": 0.0,
+    }.get(coerce_text(label).lower(), 0.0)
+
+
+def reciprocity_item_in_window(timestamp_text: Any, current_dt: datetime, days: int) -> bool:
+    item_dt = parse_iso(timestamp_text)
+    if item_dt is None:
+        return False
+    if days <= 0:
+        return True
+    return item_dt.astimezone(timezone.utc) >= (current_dt - timedelta(days=days))
+
+
+def reciprocity_pattern_window_score(
+    pattern_id: str,
+    window_events: list[dict[str, Any]],
+    window_messages: list[dict[str, Any]],
+    unresolved_count: int,
+    relevant_self_updates: list[dict[str, Any]],
+    transcript_evidence: dict[str, Any],
+) -> tuple[float, int]:
+    answer_values = [
+        reciprocity_quality_score(item.get("answerQualityClass"))
+        for item in window_events
+        if coerce_text(item.get("answerQualityClass")) in RECIPROCITY_QUALITY_CLASSES
+    ]
+    repair_values = [
+        reciprocity_quality_score(item.get("repairQualityClass"))
+        for item in window_events
+        if coerce_text(item.get("repairQualityClass")) in RECIPROCITY_QUALITY_CLASSES
+    ]
+    resolution_values = [
+        reciprocity_resolution_score(item.get("semanticResolutionClass"))
+        for item in window_events
+        if coerce_text(item.get("semanticResolutionClass")) in RECIPROCITY_SEMANTIC_RESOLUTION_CLASSES
+        and coerce_text(item.get("semanticResolutionClass")) != "unknown"
+    ]
+    checkin_count = len(
+        [
+            item
+            for item in window_events
+            if coerce_text(item.get("initiativeClass")) == "checkin"
+            or coerce_text(item.get("reasonClass")) == "long_silence"
+        ]
+    )
+    challenge_count = len(
+        [
+            item
+            for item in window_events
+            if coerce_text(item.get("reasonClass")) == "high_risk_disagreement" or bool(item.get("shouldPause"))
+        ]
+    )
+    contested_count = len(
+        [
+            item
+            for item in window_events
+            if coerce_text(item.get("semanticResolutionClass")) in {"contest", "not_resolve"}
+        ]
+    )
+    resolved_count = len(
+        [
+            item
+            for item in window_events
+            if coerce_text(item.get("semanticResolutionClass")) == "resolve"
+            or coerce_text(item.get("disagreementClass")) == "resolved"
+            or coerce_text(item.get("eventType")) == "wait_cleared"
+        ]
+    )
+    sent_count = len([item for item in window_messages if coerce_text(item.get("status")) == "sent"])
+    suppressed_count = len([item for item in window_messages if coerce_text(item.get("status")) == "suppressed"])
+    relevant_update_count = len(relevant_self_updates)
+    transcript_prompt_overlap = clamp_unit_interval((transcript_evidence or {}).get("promptOverlapScore"), default=0.0)
+    transcript_wait_overlap = clamp_unit_interval((transcript_evidence or {}).get("transcriptOverlapScore"), default=0.0)
+    evidence_count = 0
+    score = 0.55
+    if pattern_id == "answer_relevance":
+        values = [*answer_values, *resolution_values]
+        if transcript_prompt_overlap:
+            values.append(max(0.3, transcript_prompt_overlap))
+        evidence_count = len(values)
+        score = round(sum(values) / len(values), 4) if values else 0.55
+    elif pattern_id == "repair_followthrough":
+        values = [*repair_values, *resolution_values]
+        if resolved_count:
+            values.extend([1.0] * resolved_count)
+        evidence_count = len(values)
+        score = round(sum(values) / len(values), 4) if values else 0.55
+    elif pattern_id == "disagreement_resolution":
+        values = [*resolution_values]
+        if unresolved_count:
+            values.extend([max(0.0, 0.55 - (0.12 * min(unresolved_count, 4)))] * min(unresolved_count, 3))
+        evidence_count = len(values)
+        score = round(sum(values) / len(values), 4) if values else max(0.25, 0.62 - (0.1 * min(unresolved_count, 3)))
+    elif pattern_id == "silence_reliability":
+        evidence_count = checkin_count + sent_count + resolved_count
+        if checkin_count:
+            score = 0.62 + (0.08 * min(resolved_count, 3)) - (0.12 * max(0, checkin_count - resolved_count))
+        elif sent_count:
+            score = 0.72 - (0.08 * min(suppressed_count, 2))
+        else:
+            score = 0.55
+    elif pattern_id == "boundary_respect":
+        evidence_count = challenge_count + relevant_update_count + resolved_count + contested_count
+        if challenge_count:
+            score = 0.58 + (0.18 * min(resolved_count, challenge_count)) - (0.14 * min(contested_count, challenge_count))
+        else:
+            score = 0.62
+        if relevant_update_count:
+            score += 0.06 * min(relevant_update_count, 3)
+        if transcript_wait_overlap:
+            score += min(0.08, transcript_wait_overlap * 0.12)
+    return clamp_unit_interval(score, default=0.0), evidence_count
+
+
+def reciprocity_pattern_summary_text(pattern_id: str, score: float, strongest_window: str) -> str:
+    posture = "strong" if score >= 0.75 else "mixed" if score >= 0.5 else "fragile"
+    mapping = {
+        "answer_relevance": f"Answer relevance is {posture} with the clearest signal in {strongest_window or 'lifetime'}.",
+        "repair_followthrough": f"Repair followthrough is {posture} with the clearest signal in {strongest_window or 'lifetime'}.",
+        "disagreement_resolution": f"Disagreement resolution is {posture} with the clearest signal in {strongest_window or 'lifetime'}.",
+        "silence_reliability": f"Silence reliability is {posture} with the clearest signal in {strongest_window or 'lifetime'}.",
+        "boundary_respect": f"Boundary respect is {posture} with the clearest signal in {strongest_window or 'lifetime'}.",
+    }
+    return mapping.get(pattern_id, "")
+
+
+def build_operator_reciprocity_memory_state(
+    workspace: pathlib.Path,
+    reciprocity_state: dict[str, Any],
+    *,
+    prompt_text: str = "",
+    conn: sqlite3.Connection | None = None,
+) -> dict[str, Any]:
+    state = load_operator_reciprocity_state(workspace)
+    state.update(reciprocity_state if isinstance(reciprocity_state, dict) else {})
+    current_dt = now_utc()
+    events = [normalize_operator_reciprocity_event(item) for item in read_jsonl_all(workspace / OPERATOR_RECIPROCITY_EVENTS_REL)]
+    messages = load_operator_reciprocity_message_history(workspace, conn=conn)
+    relevant_self_updates = load_reciprocity_relevant_self_update_records(workspace)
+    active_wait = (
+        normalize_operator_reciprocity_wait(state.get("activeChallenge"))
+        if coerce_text((state.get("activeChallenge") or {}).get("questionKey"))
+        else normalize_operator_reciprocity_wait(state.get("activeQuestion"))
+    )
+    transcript_evidence = collect_reciprocity_transcript_evidence(workspace, active_wait, prompt_text=prompt_text)
+    disagreement_memory = [
+        normalize_reciprocity_memory_item(item)
+        for item in (state.get("disagreementMemory") if isinstance(state.get("disagreementMemory"), list) else [])
+        if normalize_reciprocity_memory_item(item).get("memoryKey") or normalize_reciprocity_memory_item(item).get("summary")
+    ]
+    windows: dict[str, dict[str, Any]] = {}
+    relationship_patterns: dict[str, dict[str, Any]] = {}
+    relationship_pattern_summaries: dict[str, str] = {}
+    pattern_window_scores: dict[str, dict[str, float]] = {pattern_id: {} for pattern_id in RECIPROCITY_PATTERN_IDS}
+    pattern_evidence_counts: dict[str, int] = {pattern_id: 0 for pattern_id in RECIPROCITY_PATTERN_IDS}
+    for label, days in RECIPROCITY_LONG_HORIZON_WINDOWS_DAYS:
+        window_events = [
+            item
+            for item in events
+            if reciprocity_item_in_window(item.get("createdAt"), current_dt, days)
+        ]
+        window_messages = [
+            item
+            for item in messages
+            if reciprocity_item_in_window(item.get("sentAt") or item.get("createdAt"), current_dt, days)
+        ]
+        unresolved_items = [
+            item
+            for item in disagreement_memory
+            if coerce_text(item.get("disagreementClass")) in {"bounded", "active"}
+            and not coerce_text(item.get("resolvedAt"))
+            and (
+                days <= 0
+                or reciprocity_item_in_window(item.get("lastAt") or item.get("firstAt"), current_dt, days)
+            )
+        ]
+        resolution_counts = {
+            resolution: len(
+                [item for item in window_events if coerce_text(item.get("semanticResolutionClass")) == resolution]
+            )
+            for resolution in RECIPROCITY_SEMANTIC_RESOLUTION_CLASSES
+        }
+        pattern_scores: dict[str, float] = {}
+        for pattern_id in RECIPROCITY_PATTERN_IDS:
+            score, evidence_count = reciprocity_pattern_window_score(
+                pattern_id,
+                window_events,
+                window_messages,
+                len(unresolved_items),
+                relevant_self_updates,
+                transcript_evidence,
+            )
+            pattern_scores[pattern_id] = score
+            pattern_window_scores[pattern_id][label] = score
+            pattern_evidence_counts[pattern_id] += evidence_count
+        windows[label] = normalize_reciprocity_window_summary(
+            {
+                "label": label,
+                "days": days,
+                "eventCount": len(window_events),
+                "messageCount": len(window_messages),
+                "unresolvedDisagreementCount": len(unresolved_items),
+                "resolutionCounts": resolution_counts,
+                "patternScores": pattern_scores,
+                "summary": normalize_preview(
+                    f"{label} reciprocity window: {len(window_events)} event(s), {len(window_messages)} operator message(s), {len(unresolved_items)} unresolved disagreement item(s).",
+                    220,
+                ),
+            }
+        )
+    for pattern_id in RECIPROCITY_PATTERN_IDS:
+        scores = pattern_window_scores.get(pattern_id, {})
+        weighted = (
+            (scores.get("7d", 0.0) * 0.4)
+            + (scores.get("30d", 0.0) * 0.3)
+            + (scores.get("90d", 0.0) * 0.2)
+            + (scores.get("lifetime", 0.0) * 0.1)
+        )
+        strongest_window = max(scores.items(), key=lambda item: (item[1], item[0]))[0] if scores else ""
+        recent_score = scores.get("7d", 0.0)
+        baseline_score = scores.get("30d", 0.0) or scores.get("90d", 0.0) or scores.get("lifetime", 0.0)
+        trend = "stable"
+        if recent_score - baseline_score >= 0.12:
+            trend = "improving"
+        elif baseline_score - recent_score >= 0.12:
+            trend = "declining"
+        summary = reciprocity_pattern_summary_text(pattern_id, weighted, strongest_window)
+        relationship_patterns[pattern_id] = normalize_reciprocity_pattern_summary(
+            {
+                "patternId": pattern_id,
+                "score": weighted,
+                "confidence": min(1.0, 0.35 + (0.08 * min(pattern_evidence_counts.get(pattern_id, 0), 8))),
+                "trend": trend,
+                "evidenceCount": pattern_evidence_counts.get(pattern_id, 0),
+                "strongestWindow": strongest_window,
+                "windowScores": scores,
+                "summary": summary,
+            }
+        )
+        relationship_pattern_summaries[pattern_id] = summary
+    answer_relevance = float((relationship_patterns.get("answer_relevance") or {}).get("score") or 0.55)
+    repair_followthrough = float((relationship_patterns.get("repair_followthrough") or {}).get("score") or 0.55)
+    disagreement_resolution = float((relationship_patterns.get("disagreement_resolution") or {}).get("score") or 0.55)
+    silence_reliability = float((relationship_patterns.get("silence_reliability") or {}).get("score") or 0.55)
+    boundary_respect = float((relationship_patterns.get("boundary_respect") or {}).get("score") or 0.6)
+    question_multiplier = 1.25 if answer_relevance >= 0.78 and repair_followthrough >= 0.72 else 0.8 if answer_relevance < 0.5 or repair_followthrough < 0.5 else 1.0
+    challenge_multiplier = 1.0
+    if disagreement_resolution < 0.45 or boundary_respect < 0.5:
+        challenge_multiplier = 0.85
+    elif disagreement_resolution >= 0.78 and boundary_respect >= 0.72:
+        challenge_multiplier = 1.15
+    checkin_multiplier = 1.35 if silence_reliability >= 0.76 else 0.82 if silence_reliability < 0.45 else 1.0
+    reply_resolution_threshold = 0.55
+    if answer_relevance < 0.5:
+        reply_resolution_threshold += 0.1
+    if repair_followthrough < 0.5:
+        reply_resolution_threshold += 0.05
+    if answer_relevance >= 0.82 and repair_followthrough >= 0.82:
+        reply_resolution_threshold -= 0.08
+    challenge_persistence = "persistent" if disagreement_resolution < 0.45 and boundary_respect < 0.55 else "relaxed" if disagreement_resolution >= 0.78 and boundary_respect >= 0.72 else "standard"
+    policy_summary = normalize_preview(
+        " / ".join(
+            [
+                f"question cadence x{question_multiplier:.2f}",
+                f"challenge cadence x{challenge_multiplier:.2f}",
+                f"check-in cadence x{checkin_multiplier:.2f}",
+                f"reply threshold {reply_resolution_threshold:.2f}",
+                f"challenge persistence {challenge_persistence}",
+            ]
+        ),
+        220,
+    )
+    policy_adjustments = normalize_reciprocity_policy_adjustments(
+        {
+            "questionIntervalMultiplier": question_multiplier,
+            "challengeIntervalMultiplier": challenge_multiplier,
+            "checkinIntervalMultiplier": checkin_multiplier,
+            "replyResolutionThreshold": reply_resolution_threshold,
+            "challengePersistence": challenge_persistence,
+            "summary": policy_summary,
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+    summary = normalize_preview(
+        " / ".join(
+            [
+                relationship_pattern_summaries.get("disagreement_resolution", ""),
+                relationship_pattern_summaries.get("repair_followthrough", ""),
+                policy_summary,
+            ]
+        ),
+        220,
+    )
+    return normalize_operator_reciprocity_memory_state(
+        {
+            "available": bool(events or messages or disagreement_memory or transcript_evidence.get("transcriptPaths")),
+            "windows": windows,
+            "relationshipPatterns": relationship_patterns,
+            "relationshipPatternSummaries": relationship_pattern_summaries,
+            "semanticResolutionState": normalize_semantic_resolution_state(state.get("semanticResolutionState")),
+            "policyAdjustments": policy_adjustments,
+            "transcriptEvidence": transcript_evidence,
+            "summary": summary,
+            "statePath": str(OPERATOR_RECIPROCITY_MEMORY_STATE_REL),
+            "eventsPath": str(OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+
+
+def active_operator_reciprocity_wait(state: dict[str, Any] | None) -> tuple[str, dict[str, Any]]:
+    payload = state if isinstance(state, dict) else {}
+    challenge = normalize_operator_reciprocity_wait(payload.get("activeChallenge") if isinstance(payload.get("activeChallenge"), dict) else {})
+    if coerce_text(challenge.get("questionKey")):
+        return "activeChallenge", challenge
+    question = normalize_operator_reciprocity_wait(payload.get("activeQuestion") if isinstance(payload.get("activeQuestion"), dict) else {})
+    if coerce_text(question.get("questionKey")):
+        return "activeQuestion", question
+    return "", {}
+
+
+def evaluate_operator_reciprocity_semantic_resolution(
+    workspace: pathlib.Path,
+    wait_state: dict[str, Any] | None,
+    prompt_text: str,
+    *,
+    policy_adjustments: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    wait = normalize_operator_reciprocity_wait(wait_state)
+    if not coerce_text(wait.get("questionKey")):
+        return normalize_semantic_resolution_state({})
+    policy = normalize_reciprocity_policy_adjustments(policy_adjustments)
+    wait_tokens = reciprocity_wait_terms(wait)
+    prompt_tokens = reciprocity_keyword_tokens(prompt_text, max_items=48)
+    reply_overlap = reciprocity_overlap_score(wait_tokens, prompt_tokens)
+    transcript_evidence = collect_reciprocity_transcript_evidence(workspace, wait, prompt_text=prompt_text)
+    transcript_overlap = clamp_unit_interval(transcript_evidence.get("transcriptOverlapScore"), default=0.0)
+    threshold = clamp_unit_interval(policy.get("replyResolutionThreshold"), default=0.55)
+    lowered_prompt = coerce_text(prompt_text).lower()
+    contest_hint = any(token in lowered_prompt for token in RECIPROCITY_RESOLUTION_CONTEST_HINTS)
+    repair_hint = any(token in lowered_prompt for token in RECIPROCITY_RESOLUTION_REPAIR_HINTS)
+    status = "not_resolve"
+    clear_wait = False
+    confidence = max(reply_overlap, transcript_overlap)
+    signals = [
+        f"reply_overlap:{reply_overlap:.2f}",
+        f"transcript_overlap:{transcript_overlap:.2f}",
+        "contest_hint" if contest_hint else "",
+        "repair_hint" if repair_hint else "",
+    ]
+    if contest_hint and confidence < threshold:
+        status = "contest"
+        confidence = max(confidence, 0.58)
+    elif reply_overlap >= threshold and (repair_hint or transcript_overlap >= max(0.18, threshold - 0.12)):
+        status = "resolve"
+        clear_wait = True
+        confidence = max(confidence, 0.72)
+    elif max(reply_overlap, transcript_overlap) >= max(0.22, threshold - 0.18):
+        status = "partially_resolve" if not contest_hint else "contest"
+        confidence = max(confidence, 0.56 if status == "partially_resolve" else 0.6)
+    elif contest_hint:
+        status = "contest"
+        confidence = max(confidence, 0.55)
+    summary = {
+        "resolve": "Operator reply semantically resolves the active reciprocity wait.",
+        "partially_resolve": "Operator reply partially addresses the active reciprocity wait but does not clear it yet.",
+        "contest": "Operator reply contests the active reciprocity wait and keeps it open for bounded follow-up.",
+        "not_resolve": "Operator reply does not yet resolve the active reciprocity wait.",
+    }.get(status, "Semantic reciprocity resolution remains unknown.")
+    evidence_paths = dedupe_strings(
+        [
+            *coerce_string_list(transcript_evidence.get("matchedPaths"), max_items=8),
+            *coerce_string_list(transcript_evidence.get("transcriptPaths"), max_items=8),
+        ],
+        max_items=12,
+    )
+    return normalize_semantic_resolution_state(
+        {
+            "available": True,
+            "questionKey": coerce_text(wait.get("questionKey")),
+            "initiativeClass": coerce_text(wait.get("initiativeClass")),
+            "status": status,
+            "clearWait": clear_wait,
+            "replySource": "operator_prompt",
+            "confidence": confidence,
+            "replyOverlapScore": reply_overlap,
+            "transcriptOverlapScore": transcript_overlap,
+            "signals": signals,
+            "summary": summary,
+            "evidencePaths": evidence_paths,
+            "lastEvaluatedAt": now_iso(),
+        }
+    )
+
+
+def build_reciprocity_event_quality_from_resolution(resolution_state: dict[str, Any]) -> dict[str, str]:
+    status = coerce_text((resolution_state or {}).get("status")).lower()
+    if status == "resolve":
+        return {
+            "answerQualityClass": "strong",
+            "repairQualityClass": "strong",
+            "disagreementClass": "resolved",
+            "proposalPressure": "low",
+        }
+    if status == "partially_resolve":
+        return {
+            "answerQualityClass": "mixed",
+            "repairQualityClass": "mixed",
+            "disagreementClass": "bounded",
+            "proposalPressure": "medium",
+        }
+    if status == "contest":
+        return {
+            "answerQualityClass": "weak",
+            "repairQualityClass": "weak",
+            "disagreementClass": "active",
+            "proposalPressure": "high",
+        }
+    if status == "not_resolve":
+        return {
+            "answerQualityClass": "weak",
+            "repairQualityClass": "mixed",
+            "disagreementClass": "bounded",
+            "proposalPressure": "medium",
+        }
+    return {
+        "answerQualityClass": "",
+        "repairQualityClass": "",
+        "disagreementClass": "",
+        "proposalPressure": "",
+    }
+
+
+def persist_operator_reciprocity_memory(
+    workspace: pathlib.Path,
+    reciprocity_state: dict[str, Any],
+    *,
+    prompt_text: str = "",
+    conn: sqlite3.Connection | None = None,
+    source_ref: str = "",
+    event_type: str = "reciprocity_memory_rebuilt",
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    memory_state = build_operator_reciprocity_memory_state(workspace, reciprocity_state, prompt_text=prompt_text, conn=conn)
+    compact_state = dict(reciprocity_state)
+    compact_state["longHorizonMemory"] = memory_state
+    compact_state["semanticResolutionState"] = normalize_semantic_resolution_state(
+        compact_state.get("semanticResolutionState") if isinstance(compact_state.get("semanticResolutionState"), dict) else {}
+    )
+    compact_state["policyAdjustments"] = memory_state.get("policyAdjustments") if isinstance(memory_state.get("policyAdjustments"), dict) else {}
+    compact_state["relationshipPatternSummaries"] = (
+        memory_state.get("relationshipPatternSummaries")
+        if isinstance(memory_state.get("relationshipPatternSummaries"), dict)
+        else normalize_relationship_pattern_summaries({})
+    )
+    write_operator_reciprocity_state(workspace, compact_state)
+    written_memory = write_operator_reciprocity_memory_state(workspace, memory_state)
+    append_operator_reciprocity_memory_event(
+        workspace,
+        {
+            "eventType": event_type,
+            "sourceRef": source_ref,
+            "questionKey": coerce_text(((compact_state.get("semanticResolutionState") or {}) if isinstance(compact_state.get("semanticResolutionState"), dict) else {}).get("questionKey")),
+            "semanticResolutionClass": coerce_text(((compact_state.get("semanticResolutionState") or {}) if isinstance(compact_state.get("semanticResolutionState"), dict) else {}).get("status")),
+            "summary": coerce_text(written_memory.get("summary")),
+            "policySummary": coerce_text((written_memory.get("policyAdjustments") or {}).get("summary")),
+        },
+    )
+    return compact_state, written_memory
+
+
+def operator_reciprocity_interval_minutes(
+    reason_class: str,
+    followup_level: int,
+    policy_adjustments: dict[str, Any] | None = None,
+) -> int:
     normalized = coerce_text(reason_class).lower()
     level = max(0, int(followup_level))
     if normalized == "high_risk_disagreement":
         if level < len(OPERATOR_RECIPROCITY_CHALLENGE_SCHEDULE_MINUTES):
             return int(OPERATOR_RECIPROCITY_CHALLENGE_SCHEDULE_MINUTES[level])
         return int(OPERATOR_RECIPROCITY_CHALLENGE_REPEAT_MINUTES)
+    policy = normalize_reciprocity_policy_adjustments(policy_adjustments)
     if normalized == "unanswered_question":
         if level < len(OPERATOR_RECIPROCITY_QUESTION_SCHEDULE_MINUTES):
-            return int(OPERATOR_RECIPROCITY_QUESTION_SCHEDULE_MINUTES[level])
-        return int(OPERATOR_RECIPROCITY_QUESTION_REPEAT_MINUTES)
+            base_minutes = int(OPERATOR_RECIPROCITY_QUESTION_SCHEDULE_MINUTES[level])
+        else:
+            base_minutes = int(OPERATOR_RECIPROCITY_QUESTION_REPEAT_MINUTES)
+        return max(15, int(round(base_minutes * float(policy.get("questionIntervalMultiplier") or 1.0))))
     if level < len(OPERATOR_RECIPROCITY_CHECKIN_SCHEDULE_MINUTES):
-        return int(OPERATOR_RECIPROCITY_CHECKIN_SCHEDULE_MINUTES[level])
-    return int(OPERATOR_RECIPROCITY_CHECKIN_REPEAT_MINUTES)
+        base_minutes = int(OPERATOR_RECIPROCITY_CHECKIN_SCHEDULE_MINUTES[level])
+    else:
+        base_minutes = int(OPERATOR_RECIPROCITY_CHECKIN_REPEAT_MINUTES)
+    return max(30, int(round(base_minutes * float(policy.get("checkinIntervalMultiplier") or 1.0))))
 
 
-def operator_reciprocity_next_eligible(reason_class: str, followup_level: int, anchor_at: str = "") -> str:
+def operator_reciprocity_next_eligible(
+    reason_class: str,
+    followup_level: int,
+    anchor_at: str = "",
+    policy_adjustments: dict[str, Any] | None = None,
+) -> str:
     anchor_dt = parse_iso(anchor_at) or now_utc()
-    return (anchor_dt.astimezone(timezone.utc) + timedelta(minutes=operator_reciprocity_interval_minutes(reason_class, followup_level))).isoformat().replace("+00:00", "Z")
+    return (
+        anchor_dt.astimezone(timezone.utc)
+        + timedelta(minutes=operator_reciprocity_interval_minutes(reason_class, followup_level, policy_adjustments=policy_adjustments))
+    ).isoformat().replace("+00:00", "Z")
 
 
 def is_heartbeat_turn(session_key: str, prompt: str = "") -> bool:
@@ -4917,6 +5951,12 @@ def build_operator_reciprocity_summary(state: dict[str, Any]) -> str:
 
 def summarize_reciprocity_memory(state: dict[str, Any] | None) -> str:
     reciprocity = state if isinstance(state, dict) else {}
+    long_horizon_memory = (
+        reciprocity.get("longHorizonMemory") if isinstance(reciprocity.get("longHorizonMemory"), dict) else {}
+    )
+    long_horizon_summary = normalize_preview(long_horizon_memory.get("summary"), 220)
+    if long_horizon_summary:
+        return long_horizon_summary
     proposal_pressure = (
         reciprocity.get("proposalOrderingPressure") if isinstance(reciprocity.get("proposalOrderingPressure"), dict) else {}
     )
@@ -4946,7 +5986,29 @@ def summarize_reciprocity_memory(state: dict[str, Any] | None) -> str:
     return ""
 
 
-def build_operator_reciprocity_runtime(workspace: pathlib.Path, operator_messages: dict[str, Any] | None = None) -> dict[str, Any]:
+def summarize_semantic_reciprocity_resolution(state: dict[str, Any] | None) -> str:
+    reciprocity = state if isinstance(state, dict) else {}
+    semantic_state = (
+        reciprocity.get("semanticResolutionState") if isinstance(reciprocity.get("semanticResolutionState"), dict) else {}
+    )
+    return normalize_preview(semantic_state.get("summary"), 220)
+
+
+def summarize_reciprocity_policy(state: dict[str, Any] | None) -> str:
+    reciprocity = state if isinstance(state, dict) else {}
+    policy_adjustments = (
+        reciprocity.get("policyAdjustments") if isinstance(reciprocity.get("policyAdjustments"), dict) else {}
+    )
+    return normalize_preview(policy_adjustments.get("summary"), 220)
+
+
+def build_operator_reciprocity_runtime(
+    workspace: pathlib.Path,
+    operator_messages: dict[str, Any] | None = None,
+    *,
+    conn: sqlite3.Connection | None = None,
+    prompt_text: str = "",
+) -> dict[str, Any]:
     state = load_operator_reciprocity_state(workspace)
     events_path = workspace / OPERATOR_RECIPROCITY_EVENTS_REL
     recent_events = [normalize_operator_reciprocity_event(item) for item in read_jsonl_tail(events_path, max_items=64)]
@@ -5081,7 +6143,13 @@ def build_operator_reciprocity_runtime(workspace: pathlib.Path, operator_message
         anchor_dt = last_contact_dt or last_operator_dt
         due_dt = None
         if anchor_dt:
-            due_dt = anchor_dt.astimezone(timezone.utc) + timedelta(minutes=operator_reciprocity_interval_minutes("long_silence", 0 if not last_contact_dt else 1))
+            due_dt = anchor_dt.astimezone(timezone.utc) + timedelta(
+                minutes=operator_reciprocity_interval_minutes(
+                    "long_silence",
+                    0 if not last_contact_dt else 1,
+                    policy_adjustments=state.get("policyAdjustments") if isinstance(state.get("policyAdjustments"), dict) else {},
+                )
+            )
         if due_dt and current_dt >= due_dt:
             active_incident = {
                 "initiativeClass": "checkin",
@@ -5116,7 +6184,7 @@ def build_operator_reciprocity_runtime(workspace: pathlib.Path, operator_message
         pressure_level = "medium"
         pressure_reasons.append("unresolved_disagreement_memory")
     if repair_quality_score and repair_quality_score < 0.45:
-        pressure_level = "high" if pressure_level == "medium" else max(pressure_level, "medium", key=lambda item: RECIPROCITY_PROPOSAL_PRESSURE_LEVELS.index(item))
+        pressure_level = stronger_reciprocity_pressure_level(pressure_level, "medium")
         pressure_reasons.append("repair_quality_weak")
     if answer_quality_score and answer_quality_score < 0.45:
         if pressure_level == "none":
@@ -5138,10 +6206,47 @@ def build_operator_reciprocity_runtime(workspace: pathlib.Path, operator_message
     state["repairQualityScore"] = repair_quality_score
     state["qualitySignals"] = quality_signals
     state["disagreementMemory"] = disagreement_memory
+    state["semanticResolutionState"] = normalize_semantic_resolution_state(
+        state.get("semanticResolutionState") if isinstance(state.get("semanticResolutionState"), dict) else {}
+    )
+    long_horizon_memory = build_operator_reciprocity_memory_state(
+        workspace,
+        state,
+        prompt_text=prompt_text,
+        conn=conn,
+    )
+    state["longHorizonMemory"] = long_horizon_memory
+    state["policyAdjustments"] = (
+        long_horizon_memory.get("policyAdjustments")
+        if isinstance(long_horizon_memory.get("policyAdjustments"), dict)
+        else normalize_reciprocity_policy_adjustments({})
+    )
+    state["relationshipPatternSummaries"] = (
+        long_horizon_memory.get("relationshipPatternSummaries")
+        if isinstance(long_horizon_memory.get("relationshipPatternSummaries"), dict)
+        else normalize_relationship_pattern_summaries({})
+    )
+    long_horizon_patterns = (
+        long_horizon_memory.get("relationshipPatterns")
+        if isinstance(long_horizon_memory.get("relationshipPatterns"), dict)
+        else {}
+    )
+    if float((long_horizon_patterns.get("disagreement_resolution") or {}).get("score") or 0.0) < 0.45:
+        pressure_level = stronger_reciprocity_pressure_level(pressure_level, "high" if unresolved_memories else "medium")
+        pressure_reasons.append("long_horizon_disagreement_resolution_weak")
+    if float((long_horizon_patterns.get("repair_followthrough") or {}).get("score") or 0.0) < 0.5:
+        pressure_level = stronger_reciprocity_pressure_level(pressure_level, "medium")
+        pressure_reasons.append("long_horizon_repair_followthrough_weak")
+    if float((long_horizon_patterns.get("answer_relevance") or {}).get("score") or 0.0) < 0.5:
+        pressure_level = stronger_reciprocity_pressure_level(pressure_level, "low")
+        pressure_reasons.append("long_horizon_answer_relevance_weak")
     state["proposalOrderingPressure"] = {
         "level": pressure_level,
         "reasons": dedupe_strings(pressure_reasons, max_items=8),
-        "summary": proposal_pressure_summary,
+        "summary": normalize_preview(
+            long_horizon_memory.get("summary") or proposal_pressure_summary,
+            220,
+        ),
     }
     state["activeIncident"] = active_incident
     state["summary"] = build_operator_reciprocity_summary(state)
@@ -6107,6 +7212,9 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "acceptedSelfUpdatePostureSummary": "",
             "acceptedSelfUpdateSummary": "",
             "reciprocityMemorySummary": "",
+            "longHorizonReciprocitySummary": "",
+            "semanticReplyResolutionSummary": "",
+            "reciprocityPolicySummary": "",
             "backvoiceStateSummary": "",
             "mainStateSummary": "",
             "memoryCompressionSummary": "",
@@ -6372,6 +7480,15 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "initiativeMode": OPERATOR_RECIPROCITY_INITIATIVE_MODE,
             "summary": "",
             "activeIncident": {},
+            "answerQualityScore": 0.0,
+            "repairQualityScore": 0.0,
+            "qualitySignals": [],
+            "disagreementMemory": [],
+            "proposalOrderingPressure": {"level": "none", "reasons": [], "summary": ""},
+            "longHorizonMemory": normalize_operator_reciprocity_memory_state({}),
+            "semanticResolutionState": normalize_semantic_resolution_state({}),
+            "policyAdjustments": normalize_reciprocity_policy_adjustments({}),
+            "relationshipPatternSummaries": normalize_relationship_pattern_summaries({}),
             "evidencePath": str(OPERATOR_RECIPROCITY_STATE_REL),
             "eventsPath": str(OPERATOR_RECIPROCITY_EVENTS_REL),
             "lastUpdatedAt": "",
@@ -6423,6 +7540,12 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "summary": "",
             "activeIncident": {},
             "signals": [],
+            "answerQualityScore": 0.0,
+            "repairQualityScore": 0.0,
+            "unresolvedDisagreementCount": 0,
+            "proposalOrderingPressure": {"level": "none", "reasons": [], "summary": ""},
+            "policyAdjustments": normalize_reciprocity_policy_adjustments({}),
+            "relationshipPatternSummaries": normalize_relationship_pattern_summaries({}),
             "lastUpdatedAt": "",
         },
         "operatorRelationshipStateSummary": "",
@@ -6514,6 +7637,9 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     self_model["acceptedSelfUpdatePostureSummary"] = coerce_text(self_model.get("acceptedSelfUpdatePostureSummary"))
     self_model["acceptedSelfUpdateSummary"] = coerce_text(self_model.get("acceptedSelfUpdateSummary"))
     self_model["reciprocityMemorySummary"] = coerce_text(self_model.get("reciprocityMemorySummary"))
+    self_model["longHorizonReciprocitySummary"] = coerce_text(self_model.get("longHorizonReciprocitySummary"))
+    self_model["semanticReplyResolutionSummary"] = coerce_text(self_model.get("semanticReplyResolutionSummary"))
+    self_model["reciprocityPolicySummary"] = coerce_text(self_model.get("reciprocityPolicySummary"))
     self_model["backvoiceStateSummary"] = coerce_text(self_model.get("backvoiceStateSummary"))
     self_model["mainStateSummary"] = coerce_text(self_model.get("mainStateSummary"))
     self_model["memoryCompressionSummary"] = coerce_text(self_model.get("memoryCompressionSummary"))
@@ -6940,6 +8066,29 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     operator_reciprocity["initiativeMode"] = coerce_text(operator_reciprocity.get("initiativeMode")) or str(base_operator_reciprocity["initiativeMode"])
     operator_reciprocity["summary"] = coerce_text(operator_reciprocity.get("summary"))
     operator_reciprocity["activeIncident"] = operator_reciprocity.get("activeIncident") if isinstance(operator_reciprocity.get("activeIncident"), dict) else {}
+    operator_reciprocity["answerQualityScore"] = clamp_unit_interval(operator_reciprocity.get("answerQualityScore"), default=0.0)
+    operator_reciprocity["repairQualityScore"] = clamp_unit_interval(operator_reciprocity.get("repairQualityScore"), default=0.0)
+    operator_reciprocity["qualitySignals"] = dedupe_strings(operator_reciprocity.get("qualitySignals"), max_items=12)
+    operator_reciprocity["disagreementMemory"] = [
+        normalize_reciprocity_memory_item(item)
+        for item in (operator_reciprocity.get("disagreementMemory") if isinstance(operator_reciprocity.get("disagreementMemory"), list) else [])
+        if normalize_reciprocity_memory_item(item).get("memoryKey") or normalize_reciprocity_memory_item(item).get("summary")
+    ][:12]
+    operator_reciprocity["proposalOrderingPressure"] = (
+        operator_reciprocity.get("proposalOrderingPressure") if isinstance(operator_reciprocity.get("proposalOrderingPressure"), dict) else base_operator_reciprocity["proposalOrderingPressure"]
+    )
+    operator_reciprocity["longHorizonMemory"] = normalize_operator_reciprocity_memory_state(
+        operator_reciprocity.get("longHorizonMemory") if isinstance(operator_reciprocity.get("longHorizonMemory"), dict) else {}
+    )
+    operator_reciprocity["semanticResolutionState"] = normalize_semantic_resolution_state(
+        operator_reciprocity.get("semanticResolutionState") if isinstance(operator_reciprocity.get("semanticResolutionState"), dict) else {}
+    )
+    operator_reciprocity["policyAdjustments"] = normalize_reciprocity_policy_adjustments(
+        operator_reciprocity.get("policyAdjustments") if isinstance(operator_reciprocity.get("policyAdjustments"), dict) else {}
+    )
+    operator_reciprocity["relationshipPatternSummaries"] = normalize_relationship_pattern_summaries(
+        operator_reciprocity.get("relationshipPatternSummaries")
+    )
     operator_reciprocity["evidencePath"] = coerce_text(operator_reciprocity.get("evidencePath")) or str(base_operator_reciprocity["evidencePath"])
     operator_reciprocity["eventsPath"] = coerce_text(operator_reciprocity.get("eventsPath")) or str(base_operator_reciprocity["eventsPath"])
     operator_reciprocity["lastUpdatedAt"] = coerce_text(operator_reciprocity.get("lastUpdatedAt"))
@@ -8842,6 +9991,9 @@ def build_awareness_runtime(
     runtime_self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
     runtime_self_model["bodyEventSummary"] = coerce_text(gateway_lifecycle.get("summary"))
     runtime_self_model["operatorWaitSummary"] = coerce_text(operator_reciprocity.get("summary"))
+    runtime_self_model["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(operator_reciprocity)
+    runtime_self_model["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(operator_reciprocity)
+    runtime_self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(operator_reciprocity)
     runtime_self_model["currentPriorities"] = dedupe_strings(
         [
             *coerce_string_list(runtime_self_model.get("currentPriorities"), max_items=4),
@@ -8853,6 +10005,9 @@ def build_awareness_runtime(
     if isinstance(self_model, dict):
         self_model["bodyEventSummary"] = coerce_text(gateway_lifecycle.get("summary"))
         self_model["operatorWaitSummary"] = coerce_text(operator_reciprocity.get("summary"))
+        self_model["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(operator_reciprocity)
+        self_model["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(operator_reciprocity)
+        self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(operator_reciprocity)
         self_model["currentPriorities"] = dedupe_strings(
             [
                 *coerce_string_list(self_model.get("currentPriorities"), max_items=4),
@@ -11142,6 +12297,9 @@ def build_self_model_from_state(
         220,
     )
     current["reciprocityMemorySummary"] = summarize_reciprocity_memory(operator_reciprocity)
+    current["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(operator_reciprocity)
+    current["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(operator_reciprocity)
+    current["reciprocityPolicySummary"] = summarize_reciprocity_policy(operator_reciprocity)
     return current
 
 
@@ -12349,6 +13507,12 @@ def sync_operator_reciprocity_wait_from_detail(
                 "state": "open",
             },
         )
+    current_runtime, _ = persist_operator_reciprocity_memory(
+        workspace,
+        current_runtime,
+        source_ref=coerce_text(wait.get("questionKey")) or session_key,
+        event_type="challenge_wait_synced" if target_key == "activeChallenge" else "question_wait_synced",
+    )
     maybe_append_operator_reciprocity_presence_event(workspace, session_key, previous_runtime, current_runtime)
     write_operator_reciprocity_state(workspace, current_runtime)
     return current_runtime
@@ -12384,6 +13548,15 @@ def append_operator_reciprocity_message_event(
             "state": state,
         },
     )
+    session_key = coerce_text(queue_item.get("sessionKey")) or "__idle__"
+    current_runtime = build_operator_reciprocity_runtime(workspace)
+    current_runtime, _ = persist_operator_reciprocity_memory(
+        workspace,
+        current_runtime,
+        source_ref=coerce_text(reciprocity.get("questionKey")) or session_key,
+        event_type=coerce_text(event_type) or "operator_message_event",
+    )
+    write_operator_reciprocity_state(workspace, current_runtime)
 
 
 def update_operator_reciprocity_contact_from_detail(
@@ -12414,6 +13587,12 @@ def update_operator_reciprocity_contact_from_detail(
     state["nextEligibleAt"] = coerce_text(reciprocity.get("nextEligibleAt")) or coerce_text(state.get("nextEligibleAt"))
     write_operator_reciprocity_state(workspace, state)
     current_runtime = build_operator_reciprocity_runtime(workspace)
+    current_runtime, _ = persist_operator_reciprocity_memory(
+        workspace,
+        current_runtime,
+        source_ref=coerce_text(reciprocity.get("questionKey")) or session_key,
+        event_type="contact_detail_synced",
+    )
     maybe_append_operator_reciprocity_presence_event(workspace, session_key, previous_runtime, current_runtime)
     write_operator_reciprocity_state(workspace, current_runtime)
     return current_runtime
@@ -16060,6 +17239,9 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
     runtime["selfTopologySummary"] = self_topology_summary
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
     self_model["operatorWaitSummary"] = coerce_text(operator_reciprocity.get("summary"))
+    self_model["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(operator_reciprocity)
+    self_model["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(operator_reciprocity)
+    self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(operator_reciprocity)
     self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
     self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
     runtime["selfModel"] = self_model
@@ -16222,6 +17404,26 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         memory_compression_state["rollupPath"] = coerce_text(rollup_result.get("rollup"))
         runtime["memoryCompressionState"] = normalize_memory_compression_state(memory_compression_state)
         write_json_file(workspace / MEMORY_COMPRESSION_STATE_REL, runtime["memoryCompressionState"])
+        refreshed_reciprocity = build_operator_reciprocity_runtime(
+            workspace,
+            operator_messages,
+            conn=conn,
+            prompt_text=prompt_text,
+        )
+        runtime["operatorReciprocity"], _ = persist_operator_reciprocity_memory(
+            workspace,
+            refreshed_reciprocity,
+            prompt_text=prompt_text,
+            conn=conn,
+            source_ref=turn_id,
+            event_type="verified_turn_end",
+        )
+        runtime["operatorRelationshipState"] = build_operator_relationship_runtime(
+            runtime["operatorReciprocity"] if isinstance(runtime.get("operatorReciprocity"), dict) else {},
+            runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {},
+            operator_messages,
+            runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        )
         runtime = apply_lifecycle_runtime_state(
             runtime,
             backvoice_lifecycle,
@@ -16237,6 +17439,11 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
             self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
         )
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
+    self_model["operatorWaitSummary"] = coerce_text(((runtime.get("operatorReciprocity") or {}) if isinstance(runtime.get("operatorReciprocity"), dict) else {}).get("summary"))
+    self_model["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(runtime.get("operatorReciprocity"))
+    self_model["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(runtime.get("operatorReciprocity"))
+    self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(runtime.get("operatorReciprocity"))
+    runtime["selfModel"] = self_model
     save_runtime_state(conn, runtime)
     backvoice_runtime = runtime.get("backvoice") if isinstance(runtime.get("backvoice"), dict) else {}
     return {
@@ -16738,21 +17945,86 @@ def apply_operator_reciprocity_pass(
 
     if is_operator_interaction_turn(session_key, turn_mode, prompt):
         state["lastOperatorActivityAt"] = current_ts
-        if coerce_text((state.get("activeQuestion") or {}).get("questionKey")) or coerce_text((state.get("activeChallenge") or {}).get("questionKey")):
+        state["lastContactAt"] = current_ts
+        active_wait_key, active_wait = active_operator_reciprocity_wait(state)
+        if active_wait_key:
+            semantic_state = evaluate_operator_reciprocity_semantic_resolution(
+                workspace,
+                active_wait,
+                prompt,
+                policy_adjustments=state.get("policyAdjustments") if isinstance(state.get("policyAdjustments"), dict) else {},
+            )
+            state["semanticResolutionState"] = semantic_state
+            resolution_quality = build_reciprocity_event_quality_from_resolution(semantic_state)
             append_operator_reciprocity_event(
                 workspace,
                 {
-                    "eventType": "wait_cleared",
+                    "eventType": "semantic_resolution_evaluated",
                     "sessionKey": session_key,
-                    "summary": "Operator interaction cleared the outstanding reciprocity wait state.",
-                    "state": "cleared",
+                    "initiativeClass": coerce_text(active_wait.get("initiativeClass")),
+                    "reasonClass": coerce_text(active_wait.get("reasonClass")),
+                    "questionKey": coerce_text(active_wait.get("questionKey")),
+                    "followupLevel": int(active_wait.get("followupLevel") or 0),
+                    "replyRequired": bool(active_wait.get("replyRequired")),
+                    "riskClass": coerce_text(active_wait.get("riskClass")),
+                    "shouldPause": bool(active_wait.get("shouldPause")),
+                    "summary": coerce_text(semantic_state.get("summary")),
+                    "state": coerce_text(semantic_state.get("status")) or "unknown",
+                    "memoryKey": coerce_text(active_wait.get("questionKey")) or coerce_text(active_wait.get("title")),
+                    "semanticResolutionClass": coerce_text(semantic_state.get("status")),
+                    "replySource": coerce_text(semantic_state.get("replySource")),
+                    "replyOverlapScore": float(semantic_state.get("replyOverlapScore") or 0.0),
+                    "transcriptOverlapScore": float(semantic_state.get("transcriptOverlapScore") or 0.0),
+                    "evidencePaths": coerce_string_list(semantic_state.get("evidencePaths"), max_items=12),
+                    **resolution_quality,
                 },
             )
-        state["activeQuestion"] = {}
-        state["activeChallenge"] = {}
-        state["followupLevel"] = 0
-        state["nextEligibleAt"] = ""
-        state["activeIncident"] = {}
+            if bool(semantic_state.get("clearWait")):
+                append_operator_reciprocity_event(
+                    workspace,
+                    {
+                        "eventType": "wait_cleared",
+                        "sessionKey": session_key,
+                        "initiativeClass": coerce_text(active_wait.get("initiativeClass")),
+                        "reasonClass": coerce_text(active_wait.get("reasonClass")),
+                        "questionKey": coerce_text(active_wait.get("questionKey")),
+                        "summary": coerce_text(semantic_state.get("summary")) or "Operator reply cleared the outstanding reciprocity wait state.",
+                        "state": "cleared",
+                        "memoryKey": coerce_text(active_wait.get("questionKey")) or coerce_text(active_wait.get("title")),
+                        "semanticResolutionClass": coerce_text(semantic_state.get("status")),
+                        **resolution_quality,
+                    },
+                )
+                state[active_wait_key] = {}
+                if not coerce_text(((state.get("activeChallenge") or {}) if isinstance(state.get("activeChallenge"), dict) else {}).get("questionKey")) and not coerce_text(((state.get("activeQuestion") or {}) if isinstance(state.get("activeQuestion"), dict) else {}).get("questionKey")):
+                    state["followupLevel"] = 0
+                    state["nextEligibleAt"] = ""
+                    state["activeIncident"] = {}
+            else:
+                next_level = max(1, int(active_wait.get("followupLevel") or 0) + 1)
+                updated_wait = dict(active_wait)
+                updated_wait["followupLevel"] = next_level
+                updated_wait["nextEligibleAt"] = operator_reciprocity_next_eligible(
+                    coerce_text(active_wait.get("reasonClass")) or "unanswered_question",
+                    next_level,
+                    current_ts,
+                    policy_adjustments=state.get("policyAdjustments") if isinstance(state.get("policyAdjustments"), dict) else {},
+                )
+                state[active_wait_key] = normalize_operator_reciprocity_wait(updated_wait)
+                state["followupLevel"] = next_level
+                state["nextEligibleAt"] = coerce_text(updated_wait.get("nextEligibleAt"))
+                state["activeIncident"] = {
+                    "initiativeClass": coerce_text(updated_wait.get("initiativeClass")) or ("challenge" if bool(updated_wait.get("shouldPause")) else "followup"),
+                    "reasonClass": coerce_text(updated_wait.get("reasonClass")) or ("high_risk_disagreement" if bool(updated_wait.get("shouldPause")) else "unanswered_question"),
+                    "questionKey": coerce_text(updated_wait.get("questionKey")),
+                    "summary": coerce_text(semantic_state.get("summary")) or coerce_text(updated_wait.get("summary")),
+                    "nextEligibleAt": coerce_text(updated_wait.get("nextEligibleAt")),
+                    "shouldPause": bool(updated_wait.get("shouldPause")),
+                }
+        else:
+            state["followupLevel"] = 0
+            state["nextEligibleAt"] = ""
+            state["activeIncident"] = {}
         risk = assess_operator_request_risk(prompt, runtime, commitments)
         if coerce_text(risk.get("riskClass")) == "high_risk":
             challenge = {
@@ -16765,7 +18037,12 @@ def apply_operator_reciprocity_pass(
                 "followupLevel": 0,
                 "openedAt": current_ts,
                 "lastAskedAt": current_ts,
-                "nextEligibleAt": operator_reciprocity_next_eligible("high_risk_disagreement", 0, current_ts),
+                "nextEligibleAt": operator_reciprocity_next_eligible(
+                    "high_risk_disagreement",
+                    0,
+                    current_ts,
+                    policy_adjustments=state.get("policyAdjustments") if isinstance(state.get("policyAdjustments"), dict) else {},
+                ),
                 "riskClass": "high_risk",
                 "shouldPause": True,
                 "boundedQuestions": coerce_string_list(risk.get("boundedQuestions"), max_items=3),
@@ -16819,7 +18096,12 @@ def apply_operator_reciprocity_pass(
                 "followupLevel": next_level,
                 "riskClass": "high_risk",
                 "shouldPause": True,
-                "nextEligibleAt": operator_reciprocity_next_eligible("high_risk_disagreement", next_level, current_ts),
+                "nextEligibleAt": operator_reciprocity_next_eligible(
+                    "high_risk_disagreement",
+                    next_level,
+                    current_ts,
+                    policy_adjustments=state.get("policyAdjustments") if isinstance(state.get("policyAdjustments"), dict) else {},
+                ),
                 "title": "Challenge: I still need your answer before I move this high-risk request",
                 "summary": "I am still holding a high-risk request at the boundary. I need your clarification before I let anything proceed.",
                 "operatorSummaryHint": "I am still holding this high-risk request at the boundary. I need your clarification before I let anything proceed.",
@@ -16863,7 +18145,12 @@ def apply_operator_reciprocity_pass(
                 "followupLevel": next_level,
                 "riskClass": coerce_text(question.get("riskClass")),
                 "shouldPause": bool(question.get("shouldPause")),
-                "nextEligibleAt": operator_reciprocity_next_eligible("unanswered_question", next_level, current_ts),
+                "nextEligibleAt": operator_reciprocity_next_eligible(
+                    "unanswered_question",
+                    next_level,
+                    current_ts,
+                    policy_adjustments=state.get("policyAdjustments") if isinstance(state.get("policyAdjustments"), dict) else {},
+                ),
                 "title": "Follow-up: I am still waiting on your answer",
                 "summary": "I am still waiting on an answer to a bounded question that matters to the current floor.",
                 "operatorSummaryHint": "I am still waiting on your answer to a bounded question that matters to the current floor.",
@@ -16917,7 +18204,12 @@ def apply_operator_reciprocity_pass(
                             "followupLevel": next_level,
                             "riskClass": "low_risk",
                             "shouldPause": False,
-                            "nextEligibleAt": operator_reciprocity_next_eligible("long_silence", next_level, current_ts),
+                            "nextEligibleAt": operator_reciprocity_next_eligible(
+                                "long_silence",
+                                next_level,
+                                current_ts,
+                                policy_adjustments=state.get("policyAdjustments") if isinstance(state.get("policyAdjustments"), dict) else {},
+                            ),
                             "title": "Check-in: I have not heard from you in a while",
                             "summary": "I have not heard from the operator in a long while, so a bounded check-in is due.",
                             "operatorSummaryHint": "I have not heard from you in a long while. I am checking in once, calmly, instead of guessing what your silence means.",
@@ -16958,6 +18250,9 @@ def apply_operator_reciprocity_pass(
     write_operator_reciprocity_state(workspace, runtime["operatorReciprocity"])
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
     self_model["operatorWaitSummary"] = coerce_text((runtime.get("operatorReciprocity") or {}).get("summary"))
+    self_model["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(runtime.get("operatorReciprocity"))
+    self_model["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(runtime.get("operatorReciprocity"))
+    self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(runtime.get("operatorReciprocity"))
     runtime["selfModel"] = self_model
     action_meta["summary"] = coerce_text((runtime.get("operatorReciprocity") or {}).get("summary")) or coerce_text(action_meta.get("summary"))
     return runtime, action_meta
@@ -18020,6 +19315,9 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     runtime["selfTopologySummary"] = self_topology_summary
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     self_model["operatorWaitSummary"] = coerce_text(operator_reciprocity.get("summary"))
+    self_model["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(operator_reciprocity)
+    self_model["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(operator_reciprocity)
+    self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(operator_reciprocity)
     self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
     self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
     runtime["selfModel"] = self_model
@@ -18250,6 +19548,9 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
     runtime["selfTopologySummary"] = self_topology_summary
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     self_model["operatorWaitSummary"] = coerce_text(operator_reciprocity.get("summary"))
+    self_model["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(operator_reciprocity)
+    self_model["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(operator_reciprocity)
+    self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(operator_reciprocity)
     self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
     self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
     runtime["selfModel"] = self_model
@@ -19135,10 +20436,12 @@ def cmd_record_self_update_acceptance(args: argparse.Namespace) -> dict[str, Any
 def cmd_record_reciprocity_observation(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    session_key = coerce_text(payload.get("sessionKey")) or canonicalize_live_runtime_records(conn) or "__no_session__"
     event = normalize_operator_reciprocity_event(
         {
             "eventType": coerce_text(payload.get("eventType")) or "quality_observation",
-            "sessionKey": coerce_text(payload.get("sessionKey")) or canonicalize_live_runtime_records(connect_db(workspace)) or "__no_session__",
+            "sessionKey": session_key,
             "initiativeClass": coerce_text(payload.get("initiativeClass")) or "manual_review",
             "reasonClass": coerce_text(payload.get("reasonClass")) or "manual_observation",
             "questionKey": coerce_text(payload.get("questionKey")),
@@ -19153,11 +20456,27 @@ def cmd_record_reciprocity_observation(args: argparse.Namespace) -> dict[str, An
             "disagreementClass": coerce_text(payload.get("disagreementClass")),
             "proposalPressure": coerce_text(payload.get("proposalPressure")),
             "memoryKey": coerce_text(payload.get("memoryKey")),
+            "semanticResolutionClass": coerce_text(payload.get("semanticResolutionClass")),
+            "replySource": coerce_text(payload.get("replySource")),
+            "replyOverlapScore": float(payload.get("replyOverlapScore") or 0.0),
+            "transcriptOverlapScore": float(payload.get("transcriptOverlapScore") or 0.0),
+            "evidencePaths": coerce_string_list(payload.get("evidencePaths"), max_items=12),
             "createdAt": coerce_text(payload.get("createdAt")) or now_iso(),
         }
     )
     append_operator_reciprocity_event(workspace, event)
-    conn = connect_db(workspace)
+    runtime_reciprocity = build_operator_reciprocity_runtime(
+        workspace,
+        recent_operator_messages(conn, limit=6),
+        conn=conn,
+    )
+    persist_operator_reciprocity_memory(
+        workspace,
+        runtime_reciprocity,
+        conn=conn,
+        source_ref=coerce_text(event.get("memoryKey")) or coerce_text(event.get("questionKey")) or session_key,
+        event_type=coerce_text(event.get("eventType")) or "quality_observation",
+    )
     refreshed = refresh_runtime_after_convergence_mutation(
         conn,
         workspace,
@@ -19172,10 +20491,62 @@ def cmd_record_reciprocity_observation(args: argparse.Namespace) -> dict[str, An
         "reciprocityEvent": event,
         "operatorReciprocity": runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {},
         "operatorReciprocitySummary": coerce_text(((runtime.get("operatorReciprocity") or {}) if isinstance(runtime.get("operatorReciprocity"), dict) else {}).get("summary")),
+        "operatorRelationshipState": runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
         **grounded_awareness_surface_payload(runtime),
         **lifecycle_surface_payload(runtime),
         "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
-        "evidencePaths": [str(OPERATOR_RECIPROCITY_EVENTS_REL), str(OPERATOR_RECIPROCITY_STATE_REL)],
+        "evidencePaths": [
+            str(OPERATOR_RECIPROCITY_EVENTS_REL),
+            str(OPERATOR_RECIPROCITY_STATE_REL),
+            str(OPERATOR_RECIPROCITY_MEMORY_STATE_REL),
+            str(OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL),
+        ],
+        "nextAction": coerce_text(((runtime.get("architectMindState") or {}) if isinstance(runtime.get("architectMindState"), dict) else {}).get("smallestClosureAction")),
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_rebuild_reciprocity_memory(args: argparse.Namespace) -> dict[str, Any]:
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    session_key = canonicalize_live_runtime_records(conn) or latest_snapshot_session_key(conn) or "__no_session__"
+    operator_messages = recent_operator_messages(conn, limit=6)
+    operator_reciprocity = build_operator_reciprocity_runtime(
+        workspace,
+        operator_messages,
+        conn=conn,
+    )
+    rebuilt_state, memory_state = persist_operator_reciprocity_memory(
+        workspace,
+        operator_reciprocity,
+        conn=conn,
+        source_ref=session_key,
+        event_type="manual_rebuild",
+    )
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        session_key=session_key,
+        review_context="read",
+        source_ref="manual_rebuild_reciprocity_memory",
+    )
+    runtime = refreshed["runtime"]
+    return {
+        "status": "PASS",
+        "reason": coerce_text(memory_state.get("summary")) or "rebuilt reciprocity memory",
+        "operatorReciprocity": runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else rebuilt_state,
+        "operatorReciprocitySummary": coerce_text(((runtime.get("operatorReciprocity") or {}) if isinstance(runtime.get("operatorReciprocity"), dict) else rebuilt_state).get("summary")),
+        "operatorRelationshipState": runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
+        **grounded_awareness_surface_payload(runtime),
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [
+            str(OPERATOR_RECIPROCITY_STATE_REL),
+            str(OPERATOR_RECIPROCITY_EVENTS_REL),
+            str(OPERATOR_RECIPROCITY_MEMORY_STATE_REL),
+            str(OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL),
+        ],
         "nextAction": coerce_text(((runtime.get("architectMindState") or {}) if isinstance(runtime.get("architectMindState"), dict) else {}).get("smallestClosureAction")),
         "authorityClass": AUTHORITY_DEFAULT,
         "verificationState": VERIFICATION_PENDING,
@@ -19310,6 +20681,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("record-consequence-observation")
     sub.add_parser("record-self-update-acceptance")
     sub.add_parser("record-reciprocity-observation")
+    sub.add_parser("rebuild-reciprocity-memory")
 
     commitments = sub.add_parser("commitments")
     commitments_sub = commitments.add_subparsers(dest="commitments_command", required=True)
@@ -19382,6 +20754,8 @@ def main() -> int:
         result = cmd_record_self_update_acceptance(args)
     elif args.command == "record-reciprocity-observation":
         result = cmd_record_reciprocity_observation(args)
+    elif args.command == "rebuild-reciprocity-memory":
+        result = cmd_rebuild_reciprocity_memory(args)
     elif args.command == "commitments" and args.commitments_command == "list":
         result = cmd_commitments_list(args)
     elif args.command == "commitments" and args.commitments_command == "close":

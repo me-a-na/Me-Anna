@@ -184,6 +184,208 @@ function Convert-GroundedStateForParity {
   }
 }
 
+function Convert-ReciprocityPolicyAdjustmentsForParity {
+  param($Policy)
+
+  if (-not $Policy) {
+    return [ordered]@{
+      questionIntervalMultiplier = 1.0
+      challengeIntervalMultiplier = 1.0
+      checkinIntervalMultiplier = 1.0
+      replyResolutionThreshold = 0.55
+      challengePersistence = ""
+      summary = ""
+    }
+  }
+
+  return [ordered]@{
+    questionIntervalMultiplier = if ($Policy.PSObject.Properties.Name -contains "questionIntervalMultiplier") { [Math]::Round([double]$Policy.questionIntervalMultiplier, 4) } else { 1.0 }
+    challengeIntervalMultiplier = if ($Policy.PSObject.Properties.Name -contains "challengeIntervalMultiplier") { [Math]::Round([double]$Policy.challengeIntervalMultiplier, 4) } else { 1.0 }
+    checkinIntervalMultiplier = if ($Policy.PSObject.Properties.Name -contains "checkinIntervalMultiplier") { [Math]::Round([double]$Policy.checkinIntervalMultiplier, 4) } else { 1.0 }
+    replyResolutionThreshold = if ($Policy.PSObject.Properties.Name -contains "replyResolutionThreshold") { [Math]::Round([double]$Policy.replyResolutionThreshold, 4) } else { 0.55 }
+    challengePersistence = [string]$Policy.challengePersistence
+    summary = [string]$Policy.summary
+  }
+}
+
+function Convert-RelationshipPatternSummariesForParity {
+  param($Patterns)
+
+  $patternMap = if ($Patterns) { $Patterns } else { $null }
+  return [ordered]@{
+    answer_relevance = if ($patternMap -and ($patternMap.PSObject.Properties.Name -contains "answer_relevance")) { [string]$patternMap.answer_relevance } else { "" }
+    repair_followthrough = if ($patternMap -and ($patternMap.PSObject.Properties.Name -contains "repair_followthrough")) { [string]$patternMap.repair_followthrough } else { "" }
+    disagreement_resolution = if ($patternMap -and ($patternMap.PSObject.Properties.Name -contains "disagreement_resolution")) { [string]$patternMap.disagreement_resolution } else { "" }
+    silence_reliability = if ($patternMap -and ($patternMap.PSObject.Properties.Name -contains "silence_reliability")) { [string]$patternMap.silence_reliability } else { "" }
+    boundary_respect = if ($patternMap -and ($patternMap.PSObject.Properties.Name -contains "boundary_respect")) { [string]$patternMap.boundary_respect } else { "" }
+  }
+}
+
+function Convert-SemanticResolutionForParity {
+  param($State)
+
+  if (-not $State) {
+    return [ordered]@{
+      available = $false
+      questionKey = ""
+      initiativeClass = ""
+      status = "unknown"
+      clearWait = $false
+      summary = ""
+    }
+  }
+
+  return [ordered]@{
+    available = if ($State.PSObject.Properties.Name -contains "available") { [bool]$State.available } else { $false }
+    questionKey = [string]$State.questionKey
+    initiativeClass = [string]$State.initiativeClass
+    status = [string]$State.status
+    clearWait = if ($State.PSObject.Properties.Name -contains "clearWait") { [bool]$State.clearWait } else { $false }
+    summary = [string]$State.summary
+  }
+}
+
+function Convert-ReciprocityWindowForParity {
+  param($Window)
+
+  if (-not $Window) {
+    return $null
+  }
+
+  $patternScores = if ($Window.PSObject.Properties.Name -contains "patternScores" -and $Window.patternScores) {
+    [ordered]@{
+      answer_relevance = if ($Window.patternScores.PSObject.Properties.Name -contains "answer_relevance") { [Math]::Round([double]$Window.patternScores.answer_relevance, 4) } else { 0.0 }
+      repair_followthrough = if ($Window.patternScores.PSObject.Properties.Name -contains "repair_followthrough") { [Math]::Round([double]$Window.patternScores.repair_followthrough, 4) } else { 0.0 }
+      disagreement_resolution = if ($Window.patternScores.PSObject.Properties.Name -contains "disagreement_resolution") { [Math]::Round([double]$Window.patternScores.disagreement_resolution, 4) } else { 0.0 }
+      silence_reliability = if ($Window.patternScores.PSObject.Properties.Name -contains "silence_reliability") { [Math]::Round([double]$Window.patternScores.silence_reliability, 4) } else { 0.0 }
+      boundary_respect = if ($Window.patternScores.PSObject.Properties.Name -contains "boundary_respect") { [Math]::Round([double]$Window.patternScores.boundary_respect, 4) } else { 0.0 }
+    }
+  } else {
+    [ordered]@{
+      answer_relevance = 0.0
+      repair_followthrough = 0.0
+      disagreement_resolution = 0.0
+      silence_reliability = 0.0
+      boundary_respect = 0.0
+    }
+  }
+
+  $resolutionCounts = if ($Window.PSObject.Properties.Name -contains "resolutionCounts" -and $Window.resolutionCounts) {
+    [ordered]@{
+      resolve = if ($Window.resolutionCounts.PSObject.Properties.Name -contains "resolve") { [int]$Window.resolutionCounts.resolve } else { 0 }
+      partially_resolve = if ($Window.resolutionCounts.PSObject.Properties.Name -contains "partially_resolve") { [int]$Window.resolutionCounts.partially_resolve } else { 0 }
+      contest = if ($Window.resolutionCounts.PSObject.Properties.Name -contains "contest") { [int]$Window.resolutionCounts.contest } else { 0 }
+      not_resolve = if ($Window.resolutionCounts.PSObject.Properties.Name -contains "not_resolve") { [int]$Window.resolutionCounts.not_resolve } else { 0 }
+      unknown = if ($Window.resolutionCounts.PSObject.Properties.Name -contains "unknown") { [int]$Window.resolutionCounts.unknown } else { 0 }
+    }
+  } else {
+    [ordered]@{
+      resolve = 0
+      partially_resolve = 0
+      contest = 0
+      not_resolve = 0
+      unknown = 0
+    }
+  }
+
+  return [ordered]@{
+    label = [string]$Window.label
+    days = if ($Window.PSObject.Properties.Name -contains "days") { [int]$Window.days } else { 0 }
+    eventCount = if ($Window.PSObject.Properties.Name -contains "eventCount") { [int]$Window.eventCount } else { 0 }
+    messageCount = if ($Window.PSObject.Properties.Name -contains "messageCount") { [int]$Window.messageCount } else { 0 }
+    unresolvedDisagreementCount = if ($Window.PSObject.Properties.Name -contains "unresolvedDisagreementCount") { [int]$Window.unresolvedDisagreementCount } else { 0 }
+    resolutionCounts = $resolutionCounts
+    patternScores = $patternScores
+    summary = [string]$Window.summary
+  }
+}
+
+function Convert-ReciprocityPatternStatesForParity {
+  param($Patterns)
+
+  $patternMap = if ($Patterns) { $Patterns } else { $null }
+  return [ordered]@{
+    answer_relevance = if ($patternMap -and ($patternMap.PSObject.Properties.Name -contains "answer_relevance")) {
+      [ordered]@{
+        score = [Math]::Round([double]$patternMap.answer_relevance.score, 4)
+        trend = [string]$patternMap.answer_relevance.trend
+        strongestWindow = [string]$patternMap.answer_relevance.strongestWindow
+        evidenceCount = [int]$patternMap.answer_relevance.evidenceCount
+        summary = [string]$patternMap.answer_relevance.summary
+      }
+    } else { $null }
+    repair_followthrough = if ($patternMap -and ($patternMap.PSObject.Properties.Name -contains "repair_followthrough")) {
+      [ordered]@{
+        score = [Math]::Round([double]$patternMap.repair_followthrough.score, 4)
+        trend = [string]$patternMap.repair_followthrough.trend
+        strongestWindow = [string]$patternMap.repair_followthrough.strongestWindow
+        evidenceCount = [int]$patternMap.repair_followthrough.evidenceCount
+        summary = [string]$patternMap.repair_followthrough.summary
+      }
+    } else { $null }
+    disagreement_resolution = if ($patternMap -and ($patternMap.PSObject.Properties.Name -contains "disagreement_resolution")) {
+      [ordered]@{
+        score = [Math]::Round([double]$patternMap.disagreement_resolution.score, 4)
+        trend = [string]$patternMap.disagreement_resolution.trend
+        strongestWindow = [string]$patternMap.disagreement_resolution.strongestWindow
+        evidenceCount = [int]$patternMap.disagreement_resolution.evidenceCount
+        summary = [string]$patternMap.disagreement_resolution.summary
+      }
+    } else { $null }
+    silence_reliability = if ($patternMap -and ($patternMap.PSObject.Properties.Name -contains "silence_reliability")) {
+      [ordered]@{
+        score = [Math]::Round([double]$patternMap.silence_reliability.score, 4)
+        trend = [string]$patternMap.silence_reliability.trend
+        strongestWindow = [string]$patternMap.silence_reliability.strongestWindow
+        evidenceCount = [int]$patternMap.silence_reliability.evidenceCount
+        summary = [string]$patternMap.silence_reliability.summary
+      }
+    } else { $null }
+    boundary_respect = if ($patternMap -and ($patternMap.PSObject.Properties.Name -contains "boundary_respect")) {
+      [ordered]@{
+        score = [Math]::Round([double]$patternMap.boundary_respect.score, 4)
+        trend = [string]$patternMap.boundary_respect.trend
+        strongestWindow = [string]$patternMap.boundary_respect.strongestWindow
+        evidenceCount = [int]$patternMap.boundary_respect.evidenceCount
+        summary = [string]$patternMap.boundary_respect.summary
+      }
+    } else { $null }
+  }
+}
+
+function Convert-LongHorizonReciprocityForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  $windows = if ($State.PSObject.Properties.Name -contains "windows") { $State.windows } else { $null }
+  $transcriptEvidence = if ($State.PSObject.Properties.Name -contains "transcriptEvidence") { $State.transcriptEvidence } else { $null }
+  return [ordered]@{
+    available = if ($State.PSObject.Properties.Name -contains "available") { [bool]$State.available } else { $false }
+    summary = [string]$State.summary
+    policyAdjustments = Convert-ReciprocityPolicyAdjustmentsForParity -Policy $(if ($State.PSObject.Properties.Name -contains "policyAdjustments") { $State.policyAdjustments } else { $null })
+    semanticResolutionState = Convert-SemanticResolutionForParity -State $(if ($State.PSObject.Properties.Name -contains "semanticResolutionState") { $State.semanticResolutionState } else { $null })
+    relationshipPatternSummaries = Convert-RelationshipPatternSummariesForParity -Patterns $(if ($State.PSObject.Properties.Name -contains "relationshipPatternSummaries") { $State.relationshipPatternSummaries } else { $null })
+    relationshipPatterns = Convert-ReciprocityPatternStatesForParity -Patterns $(if ($State.PSObject.Properties.Name -contains "relationshipPatterns") { $State.relationshipPatterns } else { $null })
+    windows = [ordered]@{
+      window7d = Convert-ReciprocityWindowForParity -Window $(if ($windows -and ($windows.PSObject.Properties.Name -contains "7d")) { $windows.'7d' } else { $null })
+      window30d = Convert-ReciprocityWindowForParity -Window $(if ($windows -and ($windows.PSObject.Properties.Name -contains "30d")) { $windows.'30d' } else { $null })
+      window90d = Convert-ReciprocityWindowForParity -Window $(if ($windows -and ($windows.PSObject.Properties.Name -contains "90d")) { $windows.'90d' } else { $null })
+      lifetime = Convert-ReciprocityWindowForParity -Window $(if ($windows -and ($windows.PSObject.Properties.Name -contains "lifetime")) { $windows.lifetime } else { $null })
+    }
+    transcriptEvidence = [ordered]@{
+      activeSessionKeys = if ($transcriptEvidence -and ($transcriptEvidence.PSObject.Properties.Name -contains "activeSessionKeys")) { @($transcriptEvidence.activeSessionKeys | ForEach-Object { [string]$_ } | Sort-Object -Unique) } else { @() }
+      transcriptPathCount = if ($transcriptEvidence -and ($transcriptEvidence.PSObject.Properties.Name -contains "transcriptPaths")) { @($transcriptEvidence.transcriptPaths).Count } else { 0 }
+      matchedPathCount = if ($transcriptEvidence -and ($transcriptEvidence.PSObject.Properties.Name -contains "matchedPaths")) { @($transcriptEvidence.matchedPaths).Count } else { 0 }
+      promptOverlapScore = if ($transcriptEvidence -and ($transcriptEvidence.PSObject.Properties.Name -contains "promptOverlapScore")) { [Math]::Round([double]$transcriptEvidence.promptOverlapScore, 4) } else { 0.0 }
+      transcriptOverlapScore = if ($transcriptEvidence -and ($transcriptEvidence.PSObject.Properties.Name -contains "transcriptOverlapScore")) { [Math]::Round([double]$transcriptEvidence.transcriptOverlapScore, 4) } else { 0.0 }
+      summary = if ($transcriptEvidence) { [string]$transcriptEvidence.summary } else { "" }
+    }
+  }
+}
+
 function Convert-OperatorRelationshipStateForParity {
   param($State)
 
@@ -194,6 +396,26 @@ function Convert-OperatorRelationshipStateForParity {
   return [ordered]@{
     posture = [string]$State.posture
     trustLevel = if ($State.PSObject.Properties.Name -contains "trustLevel") { [double]$State.trustLevel } else { 0.0 }
+    answerQualityScore = if ($State.PSObject.Properties.Name -contains "answerQualityScore") { [Math]::Round([double]$State.answerQualityScore, 4) } else { 0.0 }
+    repairQualityScore = if ($State.PSObject.Properties.Name -contains "repairQualityScore") { [Math]::Round([double]$State.repairQualityScore, 4) } else { 0.0 }
+    unresolvedDisagreementCount = if ($State.PSObject.Properties.Name -contains "unresolvedDisagreementCount") { [int]$State.unresolvedDisagreementCount } else { 0 }
+    proposalOrderingPressure = if ($State.PSObject.Properties.Name -contains "proposalOrderingPressure" -and $State.proposalOrderingPressure) {
+      [ordered]@{
+        level = [string]$State.proposalOrderingPressure.level
+        reasons = if ($State.proposalOrderingPressure.PSObject.Properties.Name -contains "reasons") { @($State.proposalOrderingPressure.reasons | ForEach-Object { [string]$_ } | Sort-Object -Unique) } else { @() }
+        summary = [string]$State.proposalOrderingPressure.summary
+      }
+    } else {
+      [ordered]@{
+        level = "none"
+        reasons = @()
+        summary = ""
+      }
+    }
+    policyAdjustments = Convert-ReciprocityPolicyAdjustmentsForParity -Policy $(if ($State.PSObject.Properties.Name -contains "policyAdjustments") { $State.policyAdjustments } else { $null })
+    relationshipPatternSummaries = Convert-RelationshipPatternSummariesForParity -Patterns $(if ($State.PSObject.Properties.Name -contains "relationshipPatternSummaries") { $State.relationshipPatternSummaries } else { $null })
+    scheduleSummary = if ($State.PSObject.Properties.Name -contains "scheduleSummary") { [string]$State.scheduleSummary } else { "" }
+    persistenceSummary = if ($State.PSObject.Properties.Name -contains "persistenceSummary") { [string]$State.persistenceSummary } else { "" }
     summary = [string]$State.summary
   }
 }
@@ -365,6 +587,10 @@ function Convert-OperatorReciprocityForParity {
         summary = ""
       }
     }
+    semanticResolutionState = Convert-SemanticResolutionForParity -State $(if ($State.PSObject.Properties.Name -contains "semanticResolutionState") { $State.semanticResolutionState } else { $null })
+    policyAdjustments = Convert-ReciprocityPolicyAdjustmentsForParity -Policy $(if ($State.PSObject.Properties.Name -contains "policyAdjustments") { $State.policyAdjustments } else { $null })
+    relationshipPatternSummaries = Convert-RelationshipPatternSummariesForParity -Patterns $(if ($State.PSObject.Properties.Name -contains "relationshipPatternSummaries") { $State.relationshipPatternSummaries } else { $null })
+    longHorizonMemory = Convert-LongHorizonReciprocityForParity -State $(if ($State.PSObject.Properties.Name -contains "longHorizonMemory") { $State.longHorizonMemory } else { $null })
   }
 }
 
