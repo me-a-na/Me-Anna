@@ -38,7 +38,7 @@ _Date: 2026-03-11_
   - disagreement memory
   - quality scoring
   - proposal-ordering pressure
-- Longer-horizon reciprocity memory is still future work and is not claimed as finished by this gate.
+- Longer-horizon reciprocity memory was landed later the same day and is tracked separately in `docs/ME_ANNA_RECIPROCITY_MEMORY_REALITY_GATE_2026-03-11.md`.
 
 ## Sources
 - `brain/_state/lifecycle/external-consequence-observations.jsonl`

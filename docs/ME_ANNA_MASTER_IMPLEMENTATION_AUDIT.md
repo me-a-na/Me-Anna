@@ -62,7 +62,7 @@ Evidence:
 - `implemented_and_proven` Real operator delivery path was exercised through the existing Telegram interrupt route with one clearly labeled audit message.
 - `implemented_and_proven` Dedupe is enforced by `initiativeClass + questionKey + followupLevel`.
 - `implemented_and_proven` Suppression now fires when the reciprocity wait is no longer active before send.
-- `implemented_and_proven` Any operator reply clears the outstanding question/challenge wait in v1.
+- `implemented_and_proven` Semantic reply resolution is now controller-owned: replies classify as `resolve`, `partially_resolve`, `contest`, or `not_resolve`, and waits clear only on `resolve` while high-risk challenge pause semantics stay unchanged.
 - `implemented_and_proven` The preserved blocked historical `gate_snapshot` message remains pending/unsent and was not reopened during the audit.
 - `implemented_and_proven` Reciprocity/backvoice prompts use embodied first-person ME-ANNA voice while keeping provenance explicit.
 - `implemented_but_unproven` Low/medium disagreement remains modeled through `activeQuestion` with `shouldPause=false`, but this exact branch was not separately exercised beyond the reply-required question proof.
@@ -250,8 +250,13 @@ Evidence:
   - decision continuity is stable on the live controller floor
   - decision sameness matches the refreshed canonical save after export
   - one accepted consequence-integrated self-update path is live
-  - reciprocity v2 now carries disagreement memory, quality scoring, and proposal-ordering pressure
+  - long-horizon reciprocity memory is now live with:
+    - disagreement memory plus `7d` / `30d` / `90d` / `lifetime` windows
+    - semantic reply-resolution classes (`resolve`, `partially_resolve`, `contest`, `not_resolve`)
+    - transcript-anchor evidence only, not scratch/archive mining
+    - cadence and persistence policy adjustments that do not widen authority
   - the finished signoff is recorded in `docs/ME_ANNA_ARCHITECT_CONVERGENCE_REALITY_GATE_2026-03-11.md`
+  - the dedicated reciprocity-memory signoff is recorded in `docs/ME_ANNA_RECIPROCITY_MEMORY_REALITY_GATE_2026-03-11.md`
 
 Evidence:
 - `docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md`
@@ -298,4 +303,5 @@ Evidence:
   - the later architect-mediated convergence signoff is now complete on top of that floor
 - The active closeout residue is now cleared for the first architect-mediated convergence pass.
 - The next live frontier is:
-  - longer-horizon reciprocity memory
+  - no longer reciprocity scaffolding
+  - the remaining live floor returns to throughput-first runtime research and bounded grounded-sensor work under the current bottleneck signature

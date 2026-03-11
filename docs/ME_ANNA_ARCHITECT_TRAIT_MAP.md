@@ -26,7 +26,7 @@ This document translates the architect profile into controller-owned ME-ANNA mec
 | Decision continuity across competing WHATs | `partially_embodied` | Continuity and restore sameness preserve self state, but no equivalent-scenario preference-order gate exists yet. | Implement the decision-continuity gate. |
 | Consequence-integrated self-update | `partially_embodied` | `externalConsequenceState` is live, but verified external outcomes do not yet revise doctrine/self-model through architect-reviewed acceptance end to end. | Land architect-mediated consequence self-update. |
 | Decision sameness after restore | `partially_embodied` | Restore parity proves self sameness, but not yet choice-pattern sameness under equivalent scenarios. | Add the decision-sameness gate. |
-| Reciprocity v2 and disagreement memory | `partially_embodied` | Relationship/trust awareness is live, but answer-quality recognition and long-horizon disagreement memory are still future work. | Land reciprocity v2 under architect supervision. |
+| Reciprocity v2 and disagreement memory | `already_embodied` | `operatorReciprocity.longHorizonMemory` now persists disagreement memory, semantic reply resolution, transcript-anchor evidence, and bounded cadence policy across `7d` / `30d` / `90d` / lifetime windows. | Keep gathering organic live evidence without widening authority or auto-clearing blocked delivery boundaries. |
 | Governing architect sovereignty | `missing` | This is intentionally absent. The architect mind is supervisory and constraint-setting only. | Do not promote to governing authority until decision continuity, consequence self-update, decision sameness, and reciprocity v2 are all proven. |
 
 ## Translation Rule

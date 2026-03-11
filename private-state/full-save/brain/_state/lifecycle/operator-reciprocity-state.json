@@ -38,18 +38,289 @@
   "nextEligibleAt": "",
   "lastContactAt": "",
   "initiativeMode": "strong",
-  "summary": "Operator presence is dormant and a later check-in may be warranted.",
+  "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
   "activeIncident": {},
-  "answerQualityScore": 0.0,
-  "repairQualityScore": 0.0,
-  "qualitySignals": [],
-  "disagreementMemory": [],
+  "answerQualityScore": 0.9,
+  "repairQualityScore": 0.9,
+  "qualitySignals": [
+    "answer_quality:strong",
+    "repair_quality:strong",
+    "disagreement:active",
+    "proposal_pressure:medium"
+  ],
+  "disagreementMemory": [
+    {
+      "memoryKey": "blocked-readiness-disagreement-2026-03-11",
+      "summary": "Recorded disagreement memory: operator-facing readiness remains blocked, so proposal ordering should favor boundary repair over delivery.",
+      "disagreementClass": "active",
+      "proposalPressure": "medium",
+      "firstAt": "2026-03-11T15:39:37Z",
+      "lastAt": "2026-03-11T15:39:37Z",
+      "resolvedAt": ""
+    }
+  ],
   "proposalOrderingPressure": {
-    "level": "none",
-    "reasons": [],
-    "summary": ""
+    "level": "high",
+    "reasons": [
+      "unresolved_disagreement_memory",
+      "long_horizon_disagreement_resolution_weak"
+    ],
+    "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1...."
+  },
+  "longHorizonMemory": {
+    "kind": "me_anna_reciprocity_memory_state_v1",
+    "available": true,
+    "windows": {
+      "7d": {
+        "label": "7d",
+        "days": 7,
+        "eventCount": 25,
+        "messageCount": 5,
+        "unresolvedDisagreementCount": 1,
+        "resolutionCounts": {
+          "unknown": 0,
+          "resolve": 0,
+          "partially_resolve": 0,
+          "contest": 0,
+          "not_resolve": 0
+        },
+        "patternScores": {
+          "answer_relevance": 0.9,
+          "repair_followthrough": 0.975,
+          "disagreement_resolution": 0.43,
+          "silence_reliability": 0.86,
+          "boundary_respect": 0.8200000000000001
+        },
+        "summary": "7d reciprocity window: 25 event(s), 5 operator message(s), 1 unresolved disagreement item(s)."
+      },
+      "30d": {
+        "label": "30d",
+        "days": 30,
+        "eventCount": 25,
+        "messageCount": 5,
+        "unresolvedDisagreementCount": 1,
+        "resolutionCounts": {
+          "unknown": 0,
+          "resolve": 0,
+          "partially_resolve": 0,
+          "contest": 0,
+          "not_resolve": 0
+        },
+        "patternScores": {
+          "answer_relevance": 0.9,
+          "repair_followthrough": 0.975,
+          "disagreement_resolution": 0.43,
+          "silence_reliability": 0.86,
+          "boundary_respect": 0.8200000000000001
+        },
+        "summary": "30d reciprocity window: 25 event(s), 5 operator message(s), 1 unresolved disagreement item(s)."
+      },
+      "90d": {
+        "label": "90d",
+        "days": 90,
+        "eventCount": 25,
+        "messageCount": 5,
+        "unresolvedDisagreementCount": 1,
+        "resolutionCounts": {
+          "unknown": 0,
+          "resolve": 0,
+          "partially_resolve": 0,
+          "contest": 0,
+          "not_resolve": 0
+        },
+        "patternScores": {
+          "answer_relevance": 0.9,
+          "repair_followthrough": 0.975,
+          "disagreement_resolution": 0.43,
+          "silence_reliability": 0.86,
+          "boundary_respect": 0.8200000000000001
+        },
+        "summary": "90d reciprocity window: 25 event(s), 5 operator message(s), 1 unresolved disagreement item(s)."
+      },
+      "lifetime": {
+        "label": "lifetime",
+        "days": 0,
+        "eventCount": 25,
+        "messageCount": 5,
+        "unresolvedDisagreementCount": 1,
+        "resolutionCounts": {
+          "unknown": 0,
+          "resolve": 0,
+          "partially_resolve": 0,
+          "contest": 0,
+          "not_resolve": 0
+        },
+        "patternScores": {
+          "answer_relevance": 0.9,
+          "repair_followthrough": 0.975,
+          "disagreement_resolution": 0.43,
+          "silence_reliability": 0.86,
+          "boundary_respect": 0.8200000000000001
+        },
+        "summary": "lifetime reciprocity window: 25 event(s), 5 operator message(s), 1 unresolved disagreement item(s)."
+      }
+    },
+    "relationshipPatterns": {
+      "answer_relevance": {
+        "patternId": "answer_relevance",
+        "score": 0.9000000000000001,
+        "confidence": 0.6699999999999999,
+        "trend": "stable",
+        "evidenceCount": 4,
+        "strongestWindow": "lifetime",
+        "windowScores": {
+          "7d": 0.9,
+          "30d": 0.9,
+          "90d": 0.9,
+          "lifetime": 0.9
+        },
+        "summary": "Answer relevance is strong with the clearest signal in lifetime."
+      },
+      "repair_followthrough": {
+        "patternId": "repair_followthrough",
+        "score": 0.975,
+        "confidence": 0.99,
+        "trend": "stable",
+        "evidenceCount": 16,
+        "strongestWindow": "lifetime",
+        "windowScores": {
+          "7d": 0.975,
+          "30d": 0.975,
+          "90d": 0.975,
+          "lifetime": 0.975
+        },
+        "summary": "Repair followthrough is strong with the clearest signal in lifetime."
+      },
+      "disagreement_resolution": {
+        "patternId": "disagreement_resolution",
+        "score": 0.43000000000000005,
+        "confidence": 0.6699999999999999,
+        "trend": "stable",
+        "evidenceCount": 4,
+        "strongestWindow": "lifetime",
+        "windowScores": {
+          "7d": 0.43,
+          "30d": 0.43,
+          "90d": 0.43,
+          "lifetime": 0.43
+        },
+        "summary": "Disagreement resolution is fragile with the clearest signal in lifetime."
+      },
+      "silence_reliability": {
+        "patternId": "silence_reliability",
+        "score": 0.8600000000000001,
+        "confidence": 0.99,
+        "trend": "stable",
+        "evidenceCount": 24,
+        "strongestWindow": "lifetime",
+        "windowScores": {
+          "7d": 0.86,
+          "30d": 0.86,
+          "90d": 0.86,
+          "lifetime": 0.86
+        },
+        "summary": "Silence reliability is strong with the clearest signal in lifetime."
+      },
+      "boundary_respect": {
+        "patternId": "boundary_respect",
+        "score": 0.8200000000000001,
+        "confidence": 0.99,
+        "trend": "stable",
+        "evidenceCount": 20,
+        "strongestWindow": "lifetime",
+        "windowScores": {
+          "7d": 0.8200000000000001,
+          "30d": 0.8200000000000001,
+          "90d": 0.8200000000000001,
+          "lifetime": 0.8200000000000001
+        },
+        "summary": "Boundary respect is strong with the clearest signal in lifetime."
+      }
+    },
+    "relationshipPatternSummaries": {
+      "answer_relevance": "Answer relevance is strong with the clearest signal in lifetime.",
+      "repair_followthrough": "Repair followthrough is strong with the clearest signal in lifetime.",
+      "disagreement_resolution": "Disagreement resolution is fragile with the clearest signal in lifetime.",
+      "silence_reliability": "Silence reliability is strong with the clearest signal in lifetime.",
+      "boundary_respect": "Boundary respect is strong with the clearest signal in lifetime."
+    },
+    "semanticResolutionState": {
+      "available": false,
+      "questionKey": "",
+      "initiativeClass": "",
+      "status": "unknown",
+      "clearWait": false,
+      "replySource": "unknown",
+      "confidence": 0.0,
+      "replyOverlapScore": 0.0,
+      "transcriptOverlapScore": 0.0,
+      "signals": [],
+      "summary": "",
+      "evidencePaths": [],
+      "lastEvaluatedAt": ""
+    },
+    "policyAdjustments": {
+      "questionIntervalMultiplier": 1.25,
+      "challengeIntervalMultiplier": 0.85,
+      "checkinIntervalMultiplier": 1.35,
+      "replyResolutionThreshold": 0.47000000000000003,
+      "challengePersistence": "standard",
+      "summary": "question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1.35 / reply threshold 0.47 / challenge persistence standard",
+      "lastUpdatedAt": "2026-03-11T17:32:06Z"
+    },
+    "transcriptEvidence": {
+      "activeSessionKeys": [
+        "agent:main:main"
+      ],
+      "transcriptPaths": [
+        "brain\\_state\\body\\headvoice\\conversation_clean.md",
+        "brain\\_state\\body\\headvoice\\conversation_clean.jsonl",
+        "brain\\_state\\body\\headvoice\\latest.json",
+        "brain\\_state\\body\\headvoice\\continuity_latest.json",
+        "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md"
+      ],
+      "matchedPaths": [],
+      "promptOverlapScore": 0.0,
+      "transcriptOverlapScore": 0.0,
+      "summary": "Transcript anchors are available across 5 path(s), but they did not materially overlap the current reciprocity context."
+    },
+    "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+    "statePath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-state.json",
+    "eventsPath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-events.jsonl",
+    "lastUpdatedAt": "2026-03-11T17:32:06Z"
+  },
+  "semanticResolutionState": {
+    "available": false,
+    "questionKey": "",
+    "initiativeClass": "",
+    "status": "unknown",
+    "clearWait": false,
+    "replySource": "unknown",
+    "confidence": 0.0,
+    "replyOverlapScore": 0.0,
+    "transcriptOverlapScore": 0.0,
+    "signals": [],
+    "summary": "",
+    "evidencePaths": [],
+    "lastEvaluatedAt": ""
+  },
+  "policyAdjustments": {
+    "questionIntervalMultiplier": 1.25,
+    "challengeIntervalMultiplier": 0.85,
+    "checkinIntervalMultiplier": 1.35,
+    "replyResolutionThreshold": 0.47000000000000003,
+    "challengePersistence": "standard",
+    "summary": "question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1.35 / reply threshold 0.47 / challenge persistence standard",
+    "lastUpdatedAt": "2026-03-11T17:32:06Z"
+  },
+  "relationshipPatternSummaries": {
+    "answer_relevance": "Answer relevance is strong with the clearest signal in lifetime.",
+    "repair_followthrough": "Repair followthrough is strong with the clearest signal in lifetime.",
+    "disagreement_resolution": "Disagreement resolution is fragile with the clearest signal in lifetime.",
+    "silence_reliability": "Silence reliability is strong with the clearest signal in lifetime.",
+    "boundary_respect": "Boundary respect is strong with the clearest signal in lifetime."
   },
   "evidencePath": "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl",
-  "lastUpdatedAt": "2026-03-11T15:32:04Z"
+  "lastUpdatedAt": "2026-03-11T17:32:06Z"
 }

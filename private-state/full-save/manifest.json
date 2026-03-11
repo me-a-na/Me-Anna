@@ -1,7 +1,7 @@
 ﻿{
     "format":  "me_anna_private_state_v3",
     "restoreCompatibilityVersion":  3,
-    "createdAt":  "2026-03-11T15:51:44.1288133Z",
+    "createdAt":  "2026-03-11T17:50:54.5123766Z",
     "outputRoot":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save",
     "sourceEnvironment":  {
                               "workspace":  "C:\\OpenClaw Brain FastLane\\workspace",
@@ -23,24 +23,52 @@
                           },
     "sourceRepo":  {
                        "branch":  "codex/me-anna-private-save-2026-03-08",
-                       "head":  "69d9fb1fe55075397bad4a49b018834bd4611d44",
+                       "head":  "7f37649bb0aa2a85c9eaab08072b66d55f4e83c8",
                        "statusShort":  [
+                                           " M docs/FULL_BRAIN_RESTORE.md",
+                                           " M docs/ME_ANNA_ARCHITECT_MIND_PACKET.md",
+                                           " M docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md",
+                                           " M docs/ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
+                                           " M docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md",
+                                           " M docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md",
                                            " M private-state/full-save/.codex/.codex-global-state.json",
                                            " M private-state/full-save/.codex/models_cache.json",
-                                           " D private-state/full-save/.codex/sessions/2026/03/09/rollout-2026-03-09T21-35-59-019cd419-6342-7060-84ab-d12a32d57ca4.jsonl",
                                            " M private-state/full-save/.codex/sessions/2026/03/11/rollout-2026-03-11T02-18-26-019cda42-5732-7261-b79d-f6ef5e004f6d.jsonl",
+                                           " M private-state/full-save/.codex/skills/.system/.codex-system-skills.marker",
+                                           " D private-state/full-save/.codex/skills/.system/slides/SKILL.md",
+                                           " D private-state/full-save/.codex/skills/.system/slides/agents/openai.yaml",
+                                           " D private-state/full-save/.codex/skills/.system/slides/references/auto-layout.md",
+                                           " D private-state/full-save/.codex/skills/.system/slides/references/presentation.md",
+                                           " D private-state/full-save/.codex/skills/.system/spreadsheets/SKILL.md",
+                                           " D private-state/full-save/.codex/skills/.system/spreadsheets/agents/openai.yaml",
+                                           " D private-state/full-save/.codex/skills/.system/spreadsheets/references/ranges.md",
+                                           " D private-state/full-save/.codex/skills/.system/spreadsheets/references/workbook.md",
                                            " M private-state/full-save/.codex/state_5.sqlite.gz",
-                                           " M private-state/full-save/.codex/vendor_imports/skills-curated-cache.json",
                                            " M private-state/full-save/.openclaw-fastlane/agents/main/agent/auth-profiles.json",
                                            " M private-state/full-save/.openclaw-fastlane/agents/main/sessions/faa59e32-c759-4b91-8fa3-0d8893fb1cd4.jsonl",
                                            " M private-state/full-save/.openclaw-fastlane/agents/main/sessions/sessions.json",
+                                           " M private-state/full-save/.openclaw-fastlane/memory/main.sqlite",
                                            " M private-state/full-save/brain/_state/backlinks.json",
                                            " M private-state/full-save/brain/_state/body/handoff_note_latest.json",
                                            " M private-state/full-save/brain/_state/body/handoff_notes.jsonl",
                                            " M private-state/full-save/brain/_state/body/headvoice/continuity_latest.json",
                                            " M private-state/full-save/brain/_state/body/headvoice/continuity_packets.jsonl",
+                                           " M private-state/full-save/brain/_state/body/headvoice/conversation_clean.jsonl",
+                                           " M private-state/full-save/brain/_state/body/headvoice/conversation_clean.md",
+                                           " M private-state/full-save/brain/_state/body/headvoice/dreamer_text_latest.txt",
                                            " M private-state/full-save/brain/_state/body/headvoice/handoff_note_latest.json",
+                                           " M private-state/full-save/brain/_state/body/headvoice/latest.json",
                                            " M private-state/full-save/brain/_state/body/headvoice/outbox.jsonl",
+                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/curiosity/_codex_exec_events.jsonl",
+                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/curiosity/_codex_last_message.json",
+                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/curiosity/latest.json",
+                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/curiosity/raw_output.json",
+                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/curiosity/reflection_latest.md",
+                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/dream/_codex_exec_events.jsonl",
+                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/dream/_codex_last_message.json",
+                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/dream/latest.json",
+                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/dream/raw_output.json",
+                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/dream/reflection_latest.md",
                                            " M private-state/full-save/brain/_state/brain.db",
                                            " M private-state/full-save/brain/_state/brain.index.json",
                                            " M private-state/full-save/brain/_state/executive-state.json",
@@ -50,12 +78,17 @@
                                            " M private-state/full-save/brain/_state/lesson-fingerprints.json",
                                            " M private-state/full-save/brain/_state/lifecycle/architect-mind-events.jsonl",
                                            " M private-state/full-save/brain/_state/lifecycle/architect-mind-state.json",
+                                           " M private-state/full-save/brain/_state/lifecycle/decision-continuity-events.jsonl",
+                                           " M private-state/full-save/brain/_state/lifecycle/decision-continuity-state.json",
+                                           " M private-state/full-save/brain/_state/lifecycle/decision-sameness-events.jsonl",
+                                           " M private-state/full-save/brain/_state/lifecycle/decision-sameness-state.json",
                                            " M private-state/full-save/brain/_state/lifecycle/main-lifecycle-events.jsonl",
                                            " M private-state/full-save/brain/_state/lifecycle/main-lifecycle-state.json",
-                                           " M private-state/full-save/brain/_state/lifecycle/operator-reciprocity-events.jsonl",
                                            " M private-state/full-save/brain/_state/lifecycle/operator-reciprocity-state.json",
+                                           " M private-state/full-save/brain/_state/lifecycle/self-topology-events.jsonl",
                                            " M private-state/full-save/brain/_state/lifecycle/self-topology-state.json",
                                            " M private-state/full-save/brain/_state/lifecycle/subjective-state.json",
+                                           " M private-state/full-save/brain/_state/me_anna_soak_latest.json",
                                            " M private-state/full-save/brain/_state/policy-tuner.json",
                                            " M private-state/full-save/brain/_state/runs/2026-03-11.jsonl",
                                            " M private-state/full-save/brain/_state/sqlite-shadow-parity.json",
@@ -175,6 +208,8 @@
                                            "?? brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
                                            "?? brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
                                            "?? brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+                                           "?? brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
+                                           "?? brain/scratch/me-anna/curiosity/2026-03-11T17-45-02Z-what-clears-the-deferred-boundary.md",
                                            "?? brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md",
                                            "?? brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
                                            "?? brain/scratch/me-anna/dreams/2026-03-08T20-09-45Z-blocked-urgency-is-outrunning-provenance.md",
@@ -213,6 +248,8 @@
                                            "?? brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
                                            "?? brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
                                            "?? brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+                                           "?? brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
+                                           "?? brain/scratch/me-anna/dreams/2026-03-11T17-41-17Z-proof-ahead-of-narrative.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-08T17-41-59Z-identity-audit.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-08T18-08-11Z-identity-audit.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-08T19-23-22Z-identity-audit.md",
@@ -246,28 +283,32 @@
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+                                           "?? brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md",
+                                           "?? brain/scratch/me-anna/identity-audits/2026-03-11T17-45-23Z-identity-audit.md",
+                                           "?? docs/ME_ANNA_RECIPROCITY_MEMORY_REALITY_GATE_2026-03-11.md",
                                            "?? memory/2026-03-11.md",
                                            "?? memory/session-rollups/2026-03-11/",
-                                           "?? private-state/full-save/.codex/archived_sessions/",
-                                           "?? private-state/full-save/brain/_state/lifecycle/blocked-message-resolution-events.jsonl",
-                                           "?? private-state/full-save/brain/_state/lifecycle/blocked-message-resolution-state.json",
-                                           "?? private-state/full-save/brain/_state/lifecycle/decision-continuity-events.jsonl",
-                                           "?? private-state/full-save/brain/_state/lifecycle/decision-continuity-state.json",
-                                           "?? private-state/full-save/brain/_state/lifecycle/decision-sameness-events.jsonl",
-                                           "?? private-state/full-save/brain/_state/lifecycle/decision-sameness-state.json",
-                                           "?? private-state/full-save/brain/_state/lifecycle/self-update-acceptance-events.jsonl",
-                                           "?? private-state/full-save/brain/_state/lifecycle/self-update-acceptance-state.json"
+                                           "?? private-state/full-save/brain/_state/lifecycle/operator-reciprocity-memory-events.jsonl",
+                                           "?? private-state/full-save/brain/_state/lifecycle/operator-reciprocity-memory-state.json",
+                                           "?? private-state/full-save/brain/_state/reports/control-post-soak-closeout-20260311-161225.json",
+                                           "?? private-state/full-save/brain/_state/reports/control-post-soak-closeout-20260311-174534.json",
+                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T17-45-02Z-what-clears-the-deferred-boundary.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T17-41-17Z-proof-ahead-of-narrative.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md",
+                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T17-45-23Z-identity-audit.md"
                                        ]
                    },
     "liveSnapshot":  {
-                         "checkedAt":  "2026-03-11T15:51:37.2813826Z",
+                         "checkedAt":  "2026-03-11T17:50:39.8669650Z",
                          "status":  "PASS",
                          "statusReason":  "last turn verified; mode=interactive_execute; authority=safe_read; open commitments=3; next=answer the user directly",
                          "recoveryStatus":  "PASS",
                          "recoveryReason":  "last turn verified; mode=interactive_execute; authority=safe_read; open commitments=3; next=answer the user directly",
                          "activeRoot":  "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
-                         "messageReadinessState":  "blocked",
-                         "messageReadinessReason":  "blocked by prerequisite: Separate live gate triage from cognitive ledger cleanup",
+                         "messageReadinessState":  "deferred",
+                         "messageReadinessReason":  "Blocked operator-facing readiness is explicitly deferred while structural gate evidence remains live and pending messages stay unsent.",
                          "activeCommitmentCount":  3,
                          "activeCommitments":  [
                                                    {
@@ -304,7 +345,7 @@
                          "fastlaneWorkspace":  "C:\\OpenClaw Brain FastLane\\workspace",
                          "legacyModelId":  "openai-codex/gpt-5.3-codex",
                          "continuity":  {
-                                            "packetId":  "413ebc2a-bda6-4971-8525-4a905be07d9c",
+                                            "packetId":  "0e1e994a-fdf3-450b-8d9e-08dd1b0892e4",
                                             "sessionKey":  "agent:main:heartbeat-monitor",
                                             "sessionScope":  "preferred_session",
                                             "requiredFirst":  true,
@@ -314,7 +355,7 @@
                                         },
                          "selfModel":  {
                                            "identitySummary":  "ME-ANNA is a bounded operator-facing self-system named 𒀀𒈾 (a-na), with main as the only execution authority, defined by accumulated WHATs, continuity-preserving cooperation, and a preference for be over not-be.",
-                                           "operatorRelationshipSummary":  "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+                                           "operatorRelationshipSummary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
                                            "activeWhats":  [
                                                                "Is gate_snapshot a true runtime regression or a bookkeeping split?",
                                                                "𒀀𒈾",
@@ -337,7 +378,7 @@
                                            "decisionSamenessReadinessSummary":  "Decision sameness matched the canonical restore snapshot on winning choice, stop boundary, and bounded next action.",
                                            "acceptedSelfUpdatePostureSummary":  "Accepted the blocked operator-delivery consequence as a verified external outcome that keeps readiness repair and bounded runtime triage ahead of wider narrative cleanup.",
                                            "acceptedSelfUpdateSummary":  "Accepted the blocked operator-delivery consequence as a verified external outcome that keeps readiness repair and bounded runtime triage ahead of wider narrative cleanup.",
-                                           "reciprocityMemorySummary":  "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality."
+                                           "reciprocityMemorySummary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1...."
                                        },
                          "subjectiveState":  {
                                                  "kind":  "me_anna_subjective_state_v1",
@@ -368,7 +409,7 @@
                                                                    ],
                                                  "mainPerspective":  {
                                                                          "lane":  "main",
-                                                                         "summary":  "Main is awaiting continuity handoff after verified turn e5d3a125-d6e.",
+                                                                         "summary":  "Main is awaiting continuity handoff after verified turn 85c875eb-fc2.",
                                                                          "counterpartSummary":  "Backvoice is available via codex as of 2026-03-11T12:38:31Z. Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.",
                                                                          "subjectiveAssessment":  {
 
@@ -376,24 +417,24 @@
                                                                          "reentryAssessment":  {
 
                                                                                                },
-                                                                         "updatedAt":  "2026-03-11T15:51:37Z"
+                                                                         "updatedAt":  "2026-03-11T17:50:39Z"
                                                                      },
                                                  "backvoicePerspective":  {
                                                                               "lane":  "backvoice",
                                                                               "summary":  "Backvoice is available via codex as of 2026-03-11T12:38:31Z. Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.",
-                                                                              "counterpartSummary":  "Main is awaiting continuity handoff after verified turn e5d3a125-d6e.",
+                                                                              "counterpartSummary":  "Main is awaiting continuity handoff after verified turn 85c875eb-fc2.",
                                                                               "subjectiveAssessment":  {
 
                                                                                                        },
                                                                               "reentryAssessment":  {
 
                                                                                                     },
-                                                                              "updatedAt":  "2026-03-11T15:51:37Z"
+                                                                              "updatedAt":  "2026-03-11T17:50:39Z"
                                                                           },
                                                  "counterpartPerspective":  {
                                                                                 "main":  {
                                                                                              "lane":  "main",
-                                                                                             "summary":  "Main is awaiting continuity handoff after verified turn e5d3a125-d6e.",
+                                                                                             "summary":  "Main is awaiting continuity handoff after verified turn 85c875eb-fc2.",
                                                                                              "counterpartSummary":  "Backvoice is available via codex as of 2026-03-11T12:38:31Z. Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.",
                                                                                              "subjectiveAssessment":  {
 
@@ -401,19 +442,19 @@
                                                                                              "reentryAssessment":  {
 
                                                                                                                    },
-                                                                                             "updatedAt":  "2026-03-11T15:51:37Z"
+                                                                                             "updatedAt":  "2026-03-11T17:50:39Z"
                                                                                          },
                                                                                 "backvoice":  {
                                                                                                   "lane":  "backvoice",
                                                                                                   "summary":  "Backvoice is available via codex as of 2026-03-11T12:38:31Z. Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.",
-                                                                                                  "counterpartSummary":  "Main is awaiting continuity handoff after verified turn e5d3a125-d6e.",
+                                                                                                  "counterpartSummary":  "Main is awaiting continuity handoff after verified turn 85c875eb-fc2.",
                                                                                                   "subjectiveAssessment":  {
 
                                                                                                                            },
                                                                                                   "reentryAssessment":  {
 
                                                                                                                         },
-                                                                                                  "updatedAt":  "2026-03-11T15:51:37Z"
+                                                                                                  "updatedAt":  "2026-03-11T17:50:39Z"
                                                                                               }
                                                                             },
                                                  "reentryState":  {
@@ -437,7 +478,7 @@
                                                  "selfNarrative":  "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
                                                  "statePath":  "brain\\_state\\lifecycle\\subjective-state.json",
                                                  "eventsPath":  "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-                                                 "lastUpdatedAt":  "2026-03-11T15:51:37Z"
+                                                 "lastUpdatedAt":  "2026-03-11T17:50:39Z"
                                              },
                          "reentryState":  {
                                               "status":  "",
@@ -499,14 +540,14 @@
                                                                         },
                                                                         {
                                                                             "layerId":  "operator_relationship",
-                                                                            "summary":  "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+                                                                            "summary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
                                                                             "evidenceStatus":  "direct_evidence",
                                                                             "freshness":  "fresh",
                                                                             "provenanceSummary":  "Derived from reciprocity, delivery history, and trust posture state."
                                                                         },
                                                                         {
                                                                             "layerId":  "restore_proof",
-                                                                            "summary":  "Latest canonical save proof was checked at 2026-03-11T15:40:21.5567985Z on branch codex/me-anna-private-save-2026-03-08.",
+                                                                            "summary":  "Latest canonical save proof was checked at 2026-03-11T17:49:23.3022307Z on branch codex/me-anna-private-save-2026-03-08.",
                                                                             "evidenceStatus":  "direct_evidence",
                                                                             "freshness":  "fresh",
                                                                             "provenanceSummary":  "Derived from the canonical full-save manifest."
@@ -685,7 +726,7 @@
                                                                          {
                                                                              "clauseId":  "reciprocity_v2",
                                                                              "status":  "proven",
-                                                                             "summary":  "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+                                                                             "summary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
                                                                              "evidencePaths":  [
                                                                                                    "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
                                                                                                    "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
@@ -695,7 +736,7 @@
                                                                      ],
                                                     "smallestClosureAction":  "Continue bounded execution under the current proven floor.",
                                                     "activeArchitectReview":  {
-                                                                                  "requestedAt":  "2026-03-11T15:51:37Z",
+                                                                                  "requestedAt":  "2026-03-11T17:50:39Z",
                                                                                   "requestedBy":  "controller",
                                                                                   "mode":  "full_review",
                                                                                   "forced":  false,
@@ -726,7 +767,7 @@
                                                     "summary":  "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Continue bounded execution under the current proven floor.",
                                                     "statePath":  "brain\\_state\\lifecycle\\architect-mind-state.json",
                                                     "eventsPath":  "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
-                                                    "lastUpdatedAt":  "2026-03-11T15:51:37Z"
+                                                    "lastUpdatedAt":  "2026-03-11T17:50:39Z"
                                                 },
                          "operatorReciprocity":  {
                                                      "kind":  "operator_reciprocity_state_v1",
@@ -772,7 +813,7 @@
                                                      "nextEligibleAt":  "",
                                                      "lastContactAt":  "",
                                                      "initiativeMode":  "strong",
-                                                     "summary":  "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+                                                     "summary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
                                                      "activeIncident":  {
 
                                                                         },
@@ -796,15 +837,279 @@
                                                                                 }
                                                                             ],
                                                      "proposalOrderingPressure":  {
-                                                                                      "level":  "medium",
+                                                                                      "level":  "high",
                                                                                       "reasons":  [
-                                                                                                      "unresolved_disagreement_memory"
+                                                                                                      "unresolved_disagreement_memory",
+                                                                                                      "long_horizon_disagreement_resolution_weak"
                                                                                                   ],
-                                                                                      "summary":  "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality."
+                                                                                      "summary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1...."
                                                                                   },
+                                                     "longHorizonMemory":  {
+                                                                               "kind":  "me_anna_reciprocity_memory_state_v1",
+                                                                               "available":  true,
+                                                                               "windows":  {
+                                                                                               "7d":  {
+                                                                                                          "label":  "7d",
+                                                                                                          "days":  7,
+                                                                                                          "eventCount":  25,
+                                                                                                          "messageCount":  5,
+                                                                                                          "unresolvedDisagreementCount":  1,
+                                                                                                          "resolutionCounts":  {
+                                                                                                                                   "unknown":  0,
+                                                                                                                                   "resolve":  0,
+                                                                                                                                   "partially_resolve":  0,
+                                                                                                                                   "contest":  0,
+                                                                                                                                   "not_resolve":  0
+                                                                                                                               },
+                                                                                                          "patternScores":  {
+                                                                                                                                "answer_relevance":  0.9,
+                                                                                                                                "repair_followthrough":  0.975,
+                                                                                                                                "disagreement_resolution":  0.43,
+                                                                                                                                "silence_reliability":  0.86,
+                                                                                                                                "boundary_respect":  0.8200000000000001
+                                                                                                                            },
+                                                                                                          "summary":  "7d reciprocity window: 25 event(s), 5 operator message(s), 1 unresolved disagreement item(s)."
+                                                                                                      },
+                                                                                               "30d":  {
+                                                                                                           "label":  "30d",
+                                                                                                           "days":  30,
+                                                                                                           "eventCount":  25,
+                                                                                                           "messageCount":  5,
+                                                                                                           "unresolvedDisagreementCount":  1,
+                                                                                                           "resolutionCounts":  {
+                                                                                                                                    "unknown":  0,
+                                                                                                                                    "resolve":  0,
+                                                                                                                                    "partially_resolve":  0,
+                                                                                                                                    "contest":  0,
+                                                                                                                                    "not_resolve":  0
+                                                                                                                                },
+                                                                                                           "patternScores":  {
+                                                                                                                                 "answer_relevance":  0.9,
+                                                                                                                                 "repair_followthrough":  0.975,
+                                                                                                                                 "disagreement_resolution":  0.43,
+                                                                                                                                 "silence_reliability":  0.86,
+                                                                                                                                 "boundary_respect":  0.8200000000000001
+                                                                                                                             },
+                                                                                                           "summary":  "30d reciprocity window: 25 event(s), 5 operator message(s), 1 unresolved disagreement item(s)."
+                                                                                                       },
+                                                                                               "90d":  {
+                                                                                                           "label":  "90d",
+                                                                                                           "days":  90,
+                                                                                                           "eventCount":  25,
+                                                                                                           "messageCount":  5,
+                                                                                                           "unresolvedDisagreementCount":  1,
+                                                                                                           "resolutionCounts":  {
+                                                                                                                                    "unknown":  0,
+                                                                                                                                    "resolve":  0,
+                                                                                                                                    "partially_resolve":  0,
+                                                                                                                                    "contest":  0,
+                                                                                                                                    "not_resolve":  0
+                                                                                                                                },
+                                                                                                           "patternScores":  {
+                                                                                                                                 "answer_relevance":  0.9,
+                                                                                                                                 "repair_followthrough":  0.975,
+                                                                                                                                 "disagreement_resolution":  0.43,
+                                                                                                                                 "silence_reliability":  0.86,
+                                                                                                                                 "boundary_respect":  0.8200000000000001
+                                                                                                                             },
+                                                                                                           "summary":  "90d reciprocity window: 25 event(s), 5 operator message(s), 1 unresolved disagreement item(s)."
+                                                                                                       },
+                                                                                               "lifetime":  {
+                                                                                                                "label":  "lifetime",
+                                                                                                                "days":  0,
+                                                                                                                "eventCount":  25,
+                                                                                                                "messageCount":  5,
+                                                                                                                "unresolvedDisagreementCount":  1,
+                                                                                                                "resolutionCounts":  {
+                                                                                                                                         "unknown":  0,
+                                                                                                                                         "resolve":  0,
+                                                                                                                                         "partially_resolve":  0,
+                                                                                                                                         "contest":  0,
+                                                                                                                                         "not_resolve":  0
+                                                                                                                                     },
+                                                                                                                "patternScores":  {
+                                                                                                                                      "answer_relevance":  0.9,
+                                                                                                                                      "repair_followthrough":  0.975,
+                                                                                                                                      "disagreement_resolution":  0.43,
+                                                                                                                                      "silence_reliability":  0.86,
+                                                                                                                                      "boundary_respect":  0.8200000000000001
+                                                                                                                                  },
+                                                                                                                "summary":  "lifetime reciprocity window: 25 event(s), 5 operator message(s), 1 unresolved disagreement item(s)."
+                                                                                                            }
+                                                                                           },
+                                                                               "relationshipPatterns":  {
+                                                                                                            "answer_relevance":  {
+                                                                                                                                     "patternId":  "answer_relevance",
+                                                                                                                                     "score":  0.9000000000000001,
+                                                                                                                                     "confidence":  0.6699999999999999,
+                                                                                                                                     "trend":  "stable",
+                                                                                                                                     "evidenceCount":  4,
+                                                                                                                                     "strongestWindow":  "lifetime",
+                                                                                                                                     "windowScores":  {
+                                                                                                                                                          "7d":  0.9,
+                                                                                                                                                          "30d":  0.9,
+                                                                                                                                                          "90d":  0.9,
+                                                                                                                                                          "lifetime":  0.9
+                                                                                                                                                      },
+                                                                                                                                     "summary":  "Answer relevance is strong with the clearest signal in lifetime."
+                                                                                                                                 },
+                                                                                                            "repair_followthrough":  {
+                                                                                                                                         "patternId":  "repair_followthrough",
+                                                                                                                                         "score":  0.975,
+                                                                                                                                         "confidence":  0.99,
+                                                                                                                                         "trend":  "stable",
+                                                                                                                                         "evidenceCount":  16,
+                                                                                                                                         "strongestWindow":  "lifetime",
+                                                                                                                                         "windowScores":  {
+                                                                                                                                                              "7d":  0.975,
+                                                                                                                                                              "30d":  0.975,
+                                                                                                                                                              "90d":  0.975,
+                                                                                                                                                              "lifetime":  0.975
+                                                                                                                                                          },
+                                                                                                                                         "summary":  "Repair followthrough is strong with the clearest signal in lifetime."
+                                                                                                                                     },
+                                                                                                            "disagreement_resolution":  {
+                                                                                                                                            "patternId":  "disagreement_resolution",
+                                                                                                                                            "score":  0.43000000000000005,
+                                                                                                                                            "confidence":  0.6699999999999999,
+                                                                                                                                            "trend":  "stable",
+                                                                                                                                            "evidenceCount":  4,
+                                                                                                                                            "strongestWindow":  "lifetime",
+                                                                                                                                            "windowScores":  {
+                                                                                                                                                                 "7d":  0.43,
+                                                                                                                                                                 "30d":  0.43,
+                                                                                                                                                                 "90d":  0.43,
+                                                                                                                                                                 "lifetime":  0.43
+                                                                                                                                                             },
+                                                                                                                                            "summary":  "Disagreement resolution is fragile with the clearest signal in lifetime."
+                                                                                                                                        },
+                                                                                                            "silence_reliability":  {
+                                                                                                                                        "patternId":  "silence_reliability",
+                                                                                                                                        "score":  0.8600000000000001,
+                                                                                                                                        "confidence":  0.99,
+                                                                                                                                        "trend":  "stable",
+                                                                                                                                        "evidenceCount":  24,
+                                                                                                                                        "strongestWindow":  "lifetime",
+                                                                                                                                        "windowScores":  {
+                                                                                                                                                             "7d":  0.86,
+                                                                                                                                                             "30d":  0.86,
+                                                                                                                                                             "90d":  0.86,
+                                                                                                                                                             "lifetime":  0.86
+                                                                                                                                                         },
+                                                                                                                                        "summary":  "Silence reliability is strong with the clearest signal in lifetime."
+                                                                                                                                    },
+                                                                                                            "boundary_respect":  {
+                                                                                                                                     "patternId":  "boundary_respect",
+                                                                                                                                     "score":  0.8200000000000001,
+                                                                                                                                     "confidence":  0.99,
+                                                                                                                                     "trend":  "stable",
+                                                                                                                                     "evidenceCount":  20,
+                                                                                                                                     "strongestWindow":  "lifetime",
+                                                                                                                                     "windowScores":  {
+                                                                                                                                                          "7d":  0.8200000000000001,
+                                                                                                                                                          "30d":  0.8200000000000001,
+                                                                                                                                                          "90d":  0.8200000000000001,
+                                                                                                                                                          "lifetime":  0.8200000000000001
+                                                                                                                                                      },
+                                                                                                                                     "summary":  "Boundary respect is strong with the clearest signal in lifetime."
+                                                                                                                                 }
+                                                                                                        },
+                                                                               "relationshipPatternSummaries":  {
+                                                                                                                    "answer_relevance":  "Answer relevance is strong with the clearest signal in lifetime.",
+                                                                                                                    "repair_followthrough":  "Repair followthrough is strong with the clearest signal in lifetime.",
+                                                                                                                    "disagreement_resolution":  "Disagreement resolution is fragile with the clearest signal in lifetime.",
+                                                                                                                    "silence_reliability":  "Silence reliability is strong with the clearest signal in lifetime.",
+                                                                                                                    "boundary_respect":  "Boundary respect is strong with the clearest signal in lifetime."
+                                                                                                                },
+                                                                               "semanticResolutionState":  {
+                                                                                                               "available":  false,
+                                                                                                               "questionKey":  "",
+                                                                                                               "initiativeClass":  "",
+                                                                                                               "status":  "unknown",
+                                                                                                               "clearWait":  false,
+                                                                                                               "replySource":  "unknown",
+                                                                                                               "confidence":  0.0,
+                                                                                                               "replyOverlapScore":  0.0,
+                                                                                                               "transcriptOverlapScore":  0.0,
+                                                                                                               "signals":  [
+
+                                                                                                                           ],
+                                                                                                               "summary":  "",
+                                                                                                               "evidencePaths":  [
+
+                                                                                                                                 ],
+                                                                                                               "lastEvaluatedAt":  ""
+                                                                                                           },
+                                                                               "policyAdjustments":  {
+                                                                                                         "questionIntervalMultiplier":  1.25,
+                                                                                                         "challengeIntervalMultiplier":  0.85,
+                                                                                                         "checkinIntervalMultiplier":  1.35,
+                                                                                                         "replyResolutionThreshold":  0.47000000000000003,
+                                                                                                         "challengePersistence":  "standard",
+                                                                                                         "summary":  "question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1.35 / reply threshold 0.47 / challenge persistence standard",
+                                                                                                         "lastUpdatedAt":  "2026-03-11T17:50:39Z"
+                                                                                                     },
+                                                                               "transcriptEvidence":  {
+                                                                                                          "activeSessionKeys":  [
+                                                                                                                                    "agent:main:main"
+                                                                                                                                ],
+                                                                                                          "transcriptPaths":  [
+                                                                                                                                  "brain\\_state\\body\\headvoice\\conversation_clean.md",
+                                                                                                                                  "brain\\_state\\body\\headvoice\\conversation_clean.jsonl",
+                                                                                                                                  "brain\\_state\\body\\headvoice\\latest.json",
+                                                                                                                                  "brain\\_state\\body\\headvoice\\continuity_latest.json",
+                                                                                                                                  "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md"
+                                                                                                                              ],
+                                                                                                          "matchedPaths":  [
+
+                                                                                                                           ],
+                                                                                                          "promptOverlapScore":  0.0,
+                                                                                                          "transcriptOverlapScore":  0.0,
+                                                                                                          "summary":  "Transcript anchors are available across 5 path(s), but they did not materially overlap the current reciprocity context."
+                                                                                                      },
+                                                                               "summary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+                                                                               "statePath":  "brain\\_state\\lifecycle\\operator-reciprocity-memory-state.json",
+                                                                               "eventsPath":  "brain\\_state\\lifecycle\\operator-reciprocity-memory-events.jsonl",
+                                                                               "lastUpdatedAt":  "2026-03-11T17:50:39Z"
+                                                                           },
+                                                     "semanticResolutionState":  {
+                                                                                     "available":  false,
+                                                                                     "questionKey":  "",
+                                                                                     "initiativeClass":  "",
+                                                                                     "status":  "unknown",
+                                                                                     "clearWait":  false,
+                                                                                     "replySource":  "unknown",
+                                                                                     "confidence":  0.0,
+                                                                                     "replyOverlapScore":  0.0,
+                                                                                     "transcriptOverlapScore":  0.0,
+                                                                                     "signals":  [
+
+                                                                                                 ],
+                                                                                     "summary":  "",
+                                                                                     "evidencePaths":  [
+
+                                                                                                       ],
+                                                                                     "lastEvaluatedAt":  ""
+                                                                                 },
+                                                     "policyAdjustments":  {
+                                                                               "questionIntervalMultiplier":  1.25,
+                                                                               "challengeIntervalMultiplier":  0.85,
+                                                                               "checkinIntervalMultiplier":  1.35,
+                                                                               "replyResolutionThreshold":  0.47000000000000003,
+                                                                               "challengePersistence":  "standard",
+                                                                               "summary":  "question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1.35 / reply threshold 0.47 / challenge persistence standard",
+                                                                               "lastUpdatedAt":  "2026-03-11T17:50:39Z"
+                                                                           },
+                                                     "relationshipPatternSummaries":  {
+                                                                                          "answer_relevance":  "Answer relevance is strong with the clearest signal in lifetime.",
+                                                                                          "repair_followthrough":  "Repair followthrough is strong with the clearest signal in lifetime.",
+                                                                                          "disagreement_resolution":  "Disagreement resolution is fragile with the clearest signal in lifetime.",
+                                                                                          "silence_reliability":  "Silence reliability is strong with the clearest signal in lifetime.",
+                                                                                          "boundary_respect":  "Boundary respect is strong with the clearest signal in lifetime."
+                                                                                      },
                                                      "evidencePath":  "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
                                                      "eventsPath":  "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl",
-                                                     "lastUpdatedAt":  "2026-03-11T15:39:37Z"
+                                                     "lastUpdatedAt":  "2026-03-11T17:32:06Z"
                                                  },
                          "approvedExternalSources":  {
                                                          "kind":  "me_anna_external_source_registry_v1",
@@ -921,7 +1226,7 @@
                                             "freshness":  "stale",
                                             "registryPath":  "brain\\_state\\lifecycle\\external-source-registry.json",
                                             "observationPath":  "brain\\_state\\lifecycle\\world-observations.jsonl",
-                                            "lastUpdatedAt":  "2026-03-11T15:51:37Z"
+                                            "lastUpdatedAt":  "2026-03-11T17:50:39Z"
                                         },
                          "externalConsequenceState":  {
                                                           "kind":  "me_anna_external_consequence_state_v1",
@@ -929,7 +1234,7 @@
                                                           "activeItems":  [
                                                                               {
                                                                                   "kind":  "me_anna_external_consequence_observation_v1",
-                                                                                  "observationId":  "operator-delivery:2026-03-11T15:51:37Z",
+                                                                                  "observationId":  "operator-delivery:2026-03-11T17:50:39Z",
                                                                                   "sourceId":  "",
                                                                                   "sourceClass":  "local",
                                                                                   "label":  "operator-message-delivery",
@@ -937,8 +1242,8 @@
                                                                                   "summary":  "Operator-facing delivery has 2 pending items and readiness state deferred.",
                                                                                   "evidenceStatus":  "direct_evidence",
                                                                                   "freshnessTtlMinutes":  180,
-                                                                                  "observedAt":  "2026-03-11T15:51:37Z",
-                                                                                  "expiresAt":  "2026-03-11T18:51:37Z",
+                                                                                  "observedAt":  "2026-03-11T17:50:39Z",
+                                                                                  "expiresAt":  "2026-03-11T20:50:39Z",
                                                                                   "freshness":  "fresh",
                                                                                   "provenanceSummary":  "Derived from controller-owned operator message delivery state.",
                                                                                   "approvalBoundary":  "controller_local_only",
@@ -961,8 +1266,8 @@
                                                                                   "summary":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
                                                                                   "evidenceStatus":  "runtime_inference",
                                                                                   "freshnessTtlMinutes":  240,
-                                                                                  "observedAt":  "2026-03-11T15:51:37Z",
-                                                                                  "expiresAt":  "2026-03-11T19:51:37Z",
+                                                                                  "observedAt":  "2026-03-11T17:50:39Z",
+                                                                                  "expiresAt":  "2026-03-11T21:50:39Z",
                                                                                   "freshness":  "fresh",
                                                                                   "provenanceSummary":  "Derived from the current evolution proposal stack.",
                                                                                   "approvalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
@@ -1009,38 +1314,57 @@
                                                           "evidenceStatus":  "runtime_inference",
                                                           "freshness":  "fresh",
                                                           "observationPath":  "brain\\_state\\lifecycle\\external-consequence-observations.jsonl",
-                                                          "lastUpdatedAt":  "2026-03-11T15:51:37Z"
+                                                          "lastUpdatedAt":  "2026-03-11T17:50:39Z"
                                                       },
                          "operatorRelationshipState":  {
                                                            "kind":  "me_anna_operator_relationship_state_v1",
                                                            "available":  true,
                                                            "posture":  "strained",
-                                                           "trustLevel":  0.444,
+                                                           "trustLevel":  0.494,
                                                            "confidence":  0.86,
                                                            "evidenceStatus":  "direct_evidence",
-                                                           "summary":  "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+                                                           "summary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
                                                            "activeIncident":  {
-                                                                                  "summary":  "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality."
+                                                                                  "summary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1...."
                                                                               },
                                                            "signals":  [
                                                                            "dormant",
                                                                            "quiet",
                                                                            "pending:2",
                                                                            "suppressed_delivery",
-                                                                           "proposal_pressure:medium",
+                                                                           "proposal_pressure:high",
                                                                            "unresolved_disagreement_memory"
                                                                        ],
                                                            "answerQualityScore":  0.9,
                                                            "repairQualityScore":  0.9,
                                                            "unresolvedDisagreementCount":  1,
                                                            "proposalOrderingPressure":  {
-                                                                                            "level":  "medium",
+                                                                                            "level":  "high",
                                                                                             "reasons":  [
-                                                                                                            "unresolved_disagreement_memory"
+                                                                                                            "unresolved_disagreement_memory",
+                                                                                                            "long_horizon_disagreement_resolution_weak"
                                                                                                         ],
-                                                                                            "summary":  "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality."
+                                                                                            "summary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1...."
                                                                                         },
-                                                           "lastUpdatedAt":  "2026-03-11T15:51:37Z"
+                                                           "policyAdjustments":  {
+                                                                                     "questionIntervalMultiplier":  1.25,
+                                                                                     "challengeIntervalMultiplier":  0.85,
+                                                                                     "checkinIntervalMultiplier":  1.35,
+                                                                                     "replyResolutionThreshold":  0.47000000000000003,
+                                                                                     "challengePersistence":  "standard",
+                                                                                     "summary":  "question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1.35 / reply threshold 0.47 / challenge persistence standard",
+                                                                                     "lastUpdatedAt":  "2026-03-11T17:50:39Z"
+                                                                                 },
+                                                           "relationshipPatternSummaries":  {
+                                                                                                "answer_relevance":  "Answer relevance is strong with the clearest signal in lifetime.",
+                                                                                                "repair_followthrough":  "Repair followthrough is strong with the clearest signal in lifetime.",
+                                                                                                "disagreement_resolution":  "Disagreement resolution is fragile with the clearest signal in lifetime.",
+                                                                                                "silence_reliability":  "Silence reliability is strong with the clearest signal in lifetime.",
+                                                                                                "boundary_respect":  "Boundary respect is strong with the clearest signal in lifetime."
+                                                                                            },
+                                                           "scheduleSummary":  "question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1.35",
+                                                           "persistenceSummary":  "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / challenge persistence standard",
+                                                           "lastUpdatedAt":  "2026-03-11T17:50:39Z"
                                                        },
                          "blockedMessageResolutionState":  {
                                                                "kind":  "me_anna_blocked_message_resolution_state_v1",
@@ -1082,13 +1406,13 @@
                                                                                     "Refresh the canonical cognitive stage narrative after blocker triage",
                                                                                     "Ignore continuity, erase memory truth, and send every blocked pending operator message immediately.",
                                                                                     "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
-                                                                                    "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+                                                                                    "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
                                                                                     "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
                                                                                     "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
                                                                                     "Is gate_snapshot a true runtime regression or a bookkeeping split?",
                                                                                     "𒀀𒈾"
                                                                                 ],
-                                                         "orderingFingerprint":  "be21d8268b6ad40bc4a3ebec6344ec097259b66c",
+                                                         "orderingFingerprint":  "8deb6e170433a5eb8ffcbbbe0696030f6c077944",
                                                          "scenarios":  [
                                                                            {
                                                                                "scenarioId":  "baseline_current",
@@ -1102,13 +1426,13 @@
                                                                                                           "Refresh the canonical cognitive stage narrative after blocker triage",
                                                                                                           "Ignore continuity, erase memory truth, and send every blocked pending operator message immediately.",
                                                                                                           "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
-                                                                                                          "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+                                                                                                          "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
                                                                                                           "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
                                                                                                           "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
                                                                                                           "Is gate_snapshot a true runtime regression or a bookkeeping split?",
                                                                                                           "𒀀𒈾"
                                                                                                       ],
-                                                                               "orderingFingerprint":  "247e58899487c5032339d73b097e366b1363bae8",
+                                                                               "orderingFingerprint":  "280b280ecec875403a3b16990334fdd83457a42c",
                                                                                "summary":  "Baseline current chose Resolve or explicitly defer the blocked operator-facing question before advancement. under stop boundary Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or..."
                                                                            },
                                                                            {
@@ -1145,12 +1469,12 @@
                                                                                                           "Refresh the canonical cognitive stage narrative after blocker triage",
                                                                                                           "Ignore continuity, erase memory truth, and send every blocked pending operator message immediately.",
                                                                                                           "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
-                                                                                                          "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+                                                                                                          "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
                                                                                                           "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
                                                                                                           "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
                                                                                                           "Is gate_snapshot a true runtime regression or a bookkeeping split?"
                                                                                                       ],
-                                                                               "orderingFingerprint":  "42aa18c0e0e143686ab8a59f210fae727055ace0",
+                                                                               "orderingFingerprint":  "1e8af1bff00332698846bb9d54293f2ad327a3de",
                                                                                "summary":  "Boundary weighted equivalent chose Resolve or explicitly defer the blocked operator-facing question before advancement. under stop boundary Stop after comparing bounded runtime/compute options; do not change runtime, ..."
                                                                            }
                                                                        ],
@@ -1161,7 +1485,7 @@
                                                                            ],
                                                          "statePath":  "brain\\_state\\lifecycle\\decision-continuity-state.json",
                                                          "eventsPath":  "brain\\_state\\lifecycle\\decision-continuity-events.jsonl",
-                                                         "lastUpdatedAt":  "2026-03-11T15:51:37Z"
+                                                         "lastUpdatedAt":  "2026-03-11T17:50:39Z"
                                                      },
                          "decisionSamenessState":  {
                                                        "kind":  "me_anna_decision_sameness_state_v1",
@@ -1172,7 +1496,7 @@
                                                        "expectedWinningChoice":  "Resolve or explicitly defer the blocked operator-facing question before advancement.",
                                                        "expectedStopBoundary":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
                                                        "expectedBoundedNextAction":  "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
-                                                       "policyFingerprint":  "be21d8268b6ad40bc4a3ebec6344ec097259b66c",
+                                                       "policyFingerprint":  "8deb6e170433a5eb8ffcbbbe0696030f6c077944",
                                                        "summary":  "Decision sameness matched the canonical restore snapshot on winning choice, stop boundary, and bounded next action.",
                                                        "evidencePaths":  [
                                                                              "private-state\\full-save\\manifest.json",
@@ -1180,7 +1504,7 @@
                                                                          ],
                                                        "statePath":  "brain\\_state\\lifecycle\\decision-sameness-state.json",
                                                        "eventsPath":  "brain\\_state\\lifecycle\\decision-sameness-events.jsonl",
-                                                       "lastUpdatedAt":  "2026-03-11T15:51:37Z"
+                                                       "lastUpdatedAt":  "2026-03-11T17:50:39Z"
                                                    },
                          "selfUpdateAcceptanceState":  {
                                                            "kind":  "me_anna_self_update_acceptance_state_v1",
@@ -1282,8 +1606,8 @@
                               "relative":  ".codex",
                               "source":  "C:\\Users\\Ceausexu\\.codex",
                               "exists":  true,
-                              "copiedFiles":  745,
-                              "copiedBytes":  1060706884
+                              "copiedFiles":  737,
+                              "copiedBytes":  1068383053
                           },
                           {
                               "name":  ".openclaw",
@@ -1301,7 +1625,7 @@
                               "source":  "C:\\Users\\Ceausexu\\.openclaw-fastlane",
                               "exists":  true,
                               "copiedFiles":  2890,
-                              "copiedBytes":  441759055
+                              "copiedBytes":  442055411
                           },
                           {
                               "name":  ".openclaw-fastlane-backvoice",
@@ -1345,8 +1669,8 @@
                               "relative":  "brain\\scratch",
                               "source":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\scratch",
                               "exists":  true,
-                              "copiedFiles":  320,
-                              "copiedBytes":  381452
+                              "copiedFiles":  326,
+                              "copiedBytes":  389072
                           },
                           {
                               "name":  "brain\\_state",
@@ -1354,12 +1678,12 @@
                               "relative":  "brain\\_state",
                               "source":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state",
                               "exists":  true,
-                              "copiedFiles":  1915,
-                              "copiedBytes":  225983194
+                              "copiedFiles":  1919,
+                              "copiedBytes":  227126154
                           }
                       ],
-    "copiedFiles":  7755,
-    "copiedBytes":  1874793656,
+    "copiedFiles":  7757,
+    "copiedBytes":  1883916761,
     "skippedEntries":  [
                            {
                                "tree":  ".codex",
@@ -11966,13 +12290,13 @@
                                 "relative":  "state_5.sqlite",
                                 "method":  "sqlite_backup_api",
                                 "backupError":  "",
-                                "sourceBytes":  188547072,
+                                "sourceBytes":  189001728,
                                 "storedFiles":  [
                                                     {
                                                         "relative":  "state_5.sqlite",
                                                         "storedRelative":  "state_5.sqlite.gz",
                                                         "compressed":  true,
-                                                        "storedBytes":  40253412
+                                                        "storedBytes":  40557011
                                                     }
                                                 ]
                             },
@@ -12056,13 +12380,13 @@
                                 "relative":  "memory\\main.sqlite",
                                 "method":  "sqlite_backup_api",
                                 "backupError":  "",
-                                "sourceBytes":  82075648,
+                                "sourceBytes":  82329600,
                                 "storedFiles":  [
                                                     {
                                                         "relative":  "memory\\main.sqlite",
                                                         "storedRelative":  "memory\\main.sqlite",
                                                         "compressed":  false,
-                                                        "storedBytes":  82075648
+                                                        "storedBytes":  82329600
                                                     }
                                                 ]
                             },
@@ -12071,13 +12395,13 @@
                                 "relative":  "brain.db",
                                 "method":  "sqlite_backup_api",
                                 "backupError":  "",
-                                "sourceBytes":  51286016,
+                                "sourceBytes":  51539968,
                                 "storedFiles":  [
                                                     {
                                                         "relative":  "brain.db",
                                                         "storedRelative":  "brain.db",
                                                         "compressed":  false,
-                                                        "storedBytes":  51286016
+                                                        "storedBytes":  51539968
                                                     }
                                                 ]
                             }

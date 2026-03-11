@@ -128,10 +128,11 @@ The live controller floor now also shows:
 - decision continuity is stable
 - decision sameness matches the refreshed canonical save
 - one accepted consequence-integrated self-update path is live
-- reciprocity v2 seed is live with disagreement memory and proposal-ordering pressure
+- long-horizon reciprocity memory is live with disagreement windows, semantic reply resolution, transcript-anchor evidence, and bounded policy adjustments
 - dated proof packets exist:
   - `docs/ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_2026-03-11.md`
   - `docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md`
+  - `docs/ME_ANNA_RECIPROCITY_MEMORY_REALITY_GATE_2026-03-11.md`
 
 ## Remaining Frontier Under Architect Supervision
 
@@ -140,7 +141,7 @@ The architect mind now supervises a controller-proven convergence layer. The Mar
 1. completed soak artifact preserved at `brain/_state/me_anna_soak_latest.json`
 2. canonical closeout passed at `brain/_state/reports/control-post-soak-closeout-20260311-161225.json`
 3. dated signoff recorded at `docs/ME_ANNA_ARCHITECT_CONVERGENCE_REALITY_GATE_2026-03-11.md`
-4. next frontier is longer-horizon reciprocity memory beyond the bounded v2 seed
+4. reciprocity-memory clause is now landed; remaining live floor returns to throughput-first runtime research and bounded grounded-sensor work
 
 Repo-backed restore proof now passes on the committed convergence code path.
 
@@ -149,6 +150,6 @@ The later roadmap still continues through:
 1. decision continuity across competing WHATs
 2. consequence-integrated self-update
 3. decision sameness on equivalent post-restore scenarios
-4. reciprocity v2 with answer-quality and long-horizon disagreement memory
+4. reciprocity-memory clause is now proven on the committed controller/export/restore floor
 
 The organ is landed; the governed frontier it supervises is now live but not yet fully signoff-complete.

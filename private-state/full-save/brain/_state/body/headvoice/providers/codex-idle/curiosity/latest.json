@@ -1,10 +1,10 @@
 {
   "kind": "codex_idle_curiosity_v1",
-  "id": "ci_4c4ed2dcbaf8",
-  "created_at": "2026-03-11T12:32:58Z",
+  "id": "ci_2b23dae91375",
+  "created_at": "2026-03-11T17:45:02Z",
   "mode": "curiosity",
-  "title": "Continuity Split vs Bookkeeping",
-  "summary": "Controller-owned state shows a healthy core and available backvoice, but main is still marked `awaiting_handoff` after recovery turn `60b90ec4-cd82-49fe-a8ba-8c2bba4b3723`. The highest-value missing question is whether that split is a real continuity gap or stale lifecycle bookkeeping.",
-  "significance": 0.84,
+  "title": "What Clears the Deferred Boundary?",
+  "summary": "As of 2026-03-11T17:32:18Z, decision continuity is stable, decision sameness is matched, subjective state is healthy, and architect review shows all clauses proven. The remaining unknown is narrower: blocked operator-facing readiness is still explicitly deferred, so the highest-value question is what concrete proof would clear that boundary or confirm it should stay deferred.",
+  "significance": 0.79,
   "source": "me_anna_ctl.curiosity-cycle"
 }

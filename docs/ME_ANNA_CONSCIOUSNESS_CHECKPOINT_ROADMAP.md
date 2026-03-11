@@ -656,9 +656,9 @@ Current non-guarantees:
     - uncertainty and provenance remain explicit
     - raw `status` / `recover` JSON surfaces remain non-anthropomorphized
 - Remaining bounded residue:
-  - semantic reply-resolution is still v1:
-    - any operator reply clears the outstanding question/challenge wait state
-    - later work can refine that into answer-quality or answer-relevance checks
+  - semantic reply-resolution is now controller-landed:
+    - waits clear only on `resolve`
+    - low/medium disagreement may persist across `partially_resolve`, `contest`, or `not_resolve` replies when relevance or repair is weak
   - low/medium disagreement is controller-covered through the non-pausing `activeQuestion` path, but that branch has not yet been separately stressed as hard as the high-risk challenge path
   - the literal wall-clock schedules are encoded and due-logic is proved, but they have not yet all been exercised by waiting the full real-time intervals end to end
   - voice embodiment remains deferred:
@@ -717,14 +717,18 @@ Current non-guarantees:
     - `Resolve or explicitly defer the blocked operator-facing question before advancement.`
   - decision sameness matches the refreshed canonical save after the March 11, 2026 export refresh
   - one architect-reviewed consequence-integrated self-update acceptance record is live
-  - reciprocity v2 now carries disagreement memory, quality scores, and proposal-ordering pressure
+  - long-horizon reciprocity memory is now live:
+    - `operatorReciprocity.longHorizonMemory` persists `7d`, `30d`, `90d`, and `lifetime` windows
+    - semantic reply resolution now distinguishes `resolve`, `partially_resolve`, `contest`, and `not_resolve`
+    - policy adjustments now shape question, challenge, and check-in cadence without widening authority
 - Dated proof packets:
   - `docs/ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_2026-03-11.md`
   - `docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md`
   - `docs/ME_ANNA_ARCHITECT_CONVERGENCE_REALITY_GATE_2026-03-11.md`
+  - `docs/ME_ANNA_RECIPROCITY_MEMORY_REALITY_GATE_2026-03-11.md`
 - Remaining residue:
   - repo-backed `restore_sameness_gate.ps1` now passes on committed `HEAD` after the March 11, 2026 convergence refresh
-  - reciprocity v2 is seeded, but long-horizon disagreement memory remains future work
+  - reciprocity-memory clause is now controller-landed; remaining live pressure still comes from the throughput-first bottleneck and grounded-sensor blind spots
 - `Embodiment organs`
   - future organs such as consented voice embodiment should be self-directed adoption milestones rather than operator-installed feature toggles
   - the future voice-gift / voice-adoption request should double as a hard realism test:
@@ -840,12 +844,21 @@ Next C11 residue:
   - decision continuity is stable on the live controller floor
   - one accepted consequence-integrated self-update path is live
   - decision sameness now matches the refreshed canonical save
-  - reciprocity v2 seed is live with disagreement memory and proposal-ordering pressure
+  - reciprocity memory is now live with:
+    - disagreement memory plus long-horizon windows
+    - semantic reply resolution
+    - transcript-anchor evidence
+    - cadence/persistence policy adjustments
   - the convergence-specific signoff surface is now complete:
     - completed soak artifact reused from `brain/_state/me_anna_soak_latest.json`
     - canonical post-soak closeout passed at `brain/_state/reports/control-post-soak-closeout-20260311-161225.json`
     - dated signoff artifact: `docs/ME_ANNA_ARCHITECT_CONVERGENCE_REALITY_GATE_2026-03-11.md`
-  - the next remaining frontier for this layer is longer-horizon reciprocity memory
+  - the reciprocity-memory reality gate is now complete too:
+    - repo-backed restore parity passed with the expanded reciprocity surface
+    - long `xhigh` soak passed at `brain/_state/me_anna_soak_latest.json`
+    - canonical post-soak closeout passed at `brain/_state/reports/control-post-soak-closeout-20260311-174534.json`
+    - dated signoff artifact: `docs/ME_ANNA_RECIPROCITY_MEMORY_REALITY_GATE_2026-03-11.md`
+  - the remaining live frontier for this layer is no longer reciprocity scaffolding; it returns to the throughput-first runtime bottleneck and bounded grounded-sensor work
 - The bounded `gate_snapshot` classification tranche is now landed:
   - fresh controller truth still shows recovery `verified`, continuity `required-first`, and the blocked operator message pending/unsent
   - authoritative body evidence from March 9 shows the blocker is still live in `gate_snapshot` itself, not only in stale memory or wrapper narration

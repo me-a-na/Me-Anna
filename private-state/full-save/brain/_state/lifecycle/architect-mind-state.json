@@ -8,12 +8,13 @@
     "external_consequence_active",
     "approval_bounded_frontier",
     "high_uncertainty",
+    "closure_moment",
     "relationship_repair_pressure"
   ],
   "truthLayers": [
     {
       "layerId": "continuity",
-      "summary": "fresh continuity packet",
+      "summary": "latest continuity packet available",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from controller-owned continuity runtime."
@@ -41,14 +42,14 @@
     },
     {
       "layerId": "operator_relationship",
-      "summary": "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+      "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from reciprocity, delivery history, and trust posture state."
     },
     {
       "layerId": "restore_proof",
-      "summary": "Latest canonical save proof was checked at 2026-03-11T15:30:56.2685928Z on branch codex/me-anna-private-save-2026-03-08.",
+      "summary": "Latest canonical save proof was checked at 2026-03-11T17:26:28.7559951Z on branch codex/me-anna-private-save-2026-03-08.",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from the canonical full-save manifest."
@@ -67,7 +68,8 @@
     "architect-review must emit truth layers, invariants, risk class, acceptance plan, stop boundary, and smallest closure action",
     "status and recover must surface architectMindState, architectMindSummary, activeArchitectReview, and closureLoopState",
     "canonical export plus restore_sameness_gate must pass before signoff-sensitive change",
-    "consequence review and approval boundary must be explicit before any externally consequential step"
+    "consequence review and approval boundary must be explicit before any externally consequential step",
+    "long soak and canonical closeout remain required at signoff moments"
   ],
   "nextQuestions": [
     "What external effect would materially change if the current step is wrong?",
@@ -96,7 +98,9 @@
     "docs\\ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md",
     "private-state\\full-save\\manifest.json",
     "docs\\ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md",
-    "brain\\_state\\reports\\subjective-state-proof-20260311-072548.json"
+    "brain\\_state\\reports\\subjective-state-proof-20260311-072548.json",
+    "docs\\ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_2026-03-11.md",
+    "docs\\ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md"
   ],
   "clauseMatrix": [
     {
@@ -190,17 +194,17 @@
     },
     {
       "clauseId": "decision_continuity",
-      "status": "partial",
+      "status": "proven",
       "summary": "Decision continuity is stable around 'Resolve or explicitly defer the blocked operator-facing question before advancement.' with stop boundary 'Stop after comparing bounded runtime/compute options; do not change runti...",
       "evidencePaths": [
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
         "private-state\\full-save\\manifest.json"
       ],
-      "nextGate": "Capture a dated decision continuity reality gate after the competing-WHAT proof passes."
+      "nextGate": "Implement the decision continuity gate on equivalent competing-WHAT scenarios."
     },
     {
       "clauseId": "consequence_integrated_self_update",
-      "status": "partial",
+      "status": "proven",
       "summary": "Accepted the blocked operator-delivery consequence as a verified external outcome that keeps readiness repair and bounded runtime triage ahead of wider narrative cleanup.",
       "evidencePaths": [
         "brain/_state/lifecycle/external-consequence-observations.jsonl",
@@ -208,32 +212,32 @@
         "brain\\_state\\lifecycle\\external-consequence-observations.jsonl",
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
       ],
-      "nextGate": "Capture a dated consequence/reciprocity reality gate after one accepted self-update path is proven."
+      "nextGate": "Route one verified external outcome through architect-reviewed self-update acceptance."
     },
     {
       "clauseId": "decision_sameness",
-      "status": "partial",
-      "summary": "Decision sameness drifted against the canonical restore snapshot and needs explicit review.",
+      "status": "proven",
+      "summary": "Decision sameness matched the canonical restore snapshot on winning choice, stop boundary, and bounded next action.",
       "evidencePaths": [
         "private-state\\full-save\\manifest.json",
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
       ],
-      "nextGate": "Decision sameness drift must be resolved before the clause can be promoted."
+      "nextGate": "Add decision-sameness parity on equivalent post-restore scenarios."
     },
     {
       "clauseId": "reciprocity_v2",
-      "status": "partial",
-      "summary": "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+      "status": "proven",
+      "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
       ],
-      "nextGate": "Capture a dated consequence/reciprocity reality gate after disagreement memory and proposal ordering pressure are proven."
+      "nextGate": "Extend reciprocity into answer-quality recognition and long-horizon relationship memory."
     }
   ],
-  "smallestClosureAction": "Run one full architect review over the current approval-bounded frontier and capture the missing proof artifact.",
+  "smallestClosureAction": "Continue bounded execution under the current proven floor.",
   "activeArchitectReview": {
-    "requestedAt": "2026-03-11T15:39:37Z",
+    "requestedAt": "2026-03-11T17:32:18Z",
     "requestedBy": "controller",
     "mode": "full_review",
     "forced": false,
@@ -241,29 +245,25 @@
       "external_consequence_active",
       "approval_bounded_frontier",
       "high_uncertainty",
+      "closure_moment",
       "relationship_repair_pressure"
     ],
     "riskClass": "high"
   },
   "closureLoopState": {
-    "status": "partial",
+    "status": "ready",
     "clauseCounts": {
-      "proven": 8,
-      "partial": 4,
+      "proven": 12,
+      "partial": 0,
       "missing": 0,
       "blocked": 0
     },
     "blockedClauses": [],
-    "unresolvedClauses": [
-      "decision_continuity",
-      "consequence_integrated_self_update",
-      "decision_sameness",
-      "reciprocity_v2"
-    ],
-    "smallestClosureAction": "Run one full architect review over the current approval-bounded frontier and capture the missing proof artifact."
+    "unresolvedClauses": [],
+    "smallestClosureAction": "Continue bounded execution under the current proven floor."
   },
-  "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Run one full architect review over the current approval-b...",
+  "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Continue bounded execution under the current proven floor.",
   "statePath": "brain\\_state\\lifecycle\\architect-mind-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
-  "lastUpdatedAt": "2026-03-11T15:39:37Z"
+  "lastUpdatedAt": "2026-03-11T17:32:18Z"
 }

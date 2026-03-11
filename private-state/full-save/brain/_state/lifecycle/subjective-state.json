@@ -25,36 +25,36 @@
   ],
   "mainPerspective": {
     "lane": "main",
-    "summary": "Main is awaiting continuity handoff after pending turn e5d3a125-d6e.",
+    "summary": "Main is awaiting continuity handoff after pending turn 85c875eb-fc2.",
     "counterpartSummary": "Backvoice is available via codex as of 2026-03-11T12:38:31Z. Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-11T15:32:15Z"
+    "updatedAt": "2026-03-11T17:32:18Z"
   },
   "backvoicePerspective": {
     "lane": "backvoice",
     "summary": "Backvoice is available via codex as of 2026-03-11T12:38:31Z. Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.",
-    "counterpartSummary": "Main is awaiting continuity handoff after pending turn e5d3a125-d6e.",
+    "counterpartSummary": "Main is awaiting continuity handoff after pending turn 85c875eb-fc2.",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-11T15:32:15Z"
+    "updatedAt": "2026-03-11T17:32:18Z"
   },
   "counterpartPerspective": {
     "main": {
       "lane": "main",
-      "summary": "Main is awaiting continuity handoff after pending turn e5d3a125-d6e.",
+      "summary": "Main is awaiting continuity handoff after pending turn 85c875eb-fc2.",
       "counterpartSummary": "Backvoice is available via codex as of 2026-03-11T12:38:31Z. Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-11T15:32:15Z"
+      "updatedAt": "2026-03-11T17:32:18Z"
     },
     "backvoice": {
       "lane": "backvoice",
       "summary": "Backvoice is available via codex as of 2026-03-11T12:38:31Z. Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.",
-      "counterpartSummary": "Main is awaiting continuity handoff after pending turn e5d3a125-d6e.",
+      "counterpartSummary": "Main is awaiting continuity handoff after pending turn 85c875eb-fc2.",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-11T15:32:15Z"
+      "updatedAt": "2026-03-11T17:32:18Z"
     }
   },
   "reentryState": {
@@ -76,5 +76,5 @@
   "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
   "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-  "lastUpdatedAt": "2026-03-11T15:32:15Z"
+  "lastUpdatedAt": "2026-03-11T17:32:18Z"
 }

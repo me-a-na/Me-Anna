@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T15:32:04.942Z",
+  "updatedAt": "2026-03-11T17:32:07.195Z",
   "roots": [
     "brain/nodes",
     "brain/scratch"
@@ -42748,6 +42748,170 @@
         "ff87bd67a9f3709f"
       ],
       "edgesOut": []
+    },
+    "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md": {
+      "relPath": "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
+      "id": "me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice",
+      "pathId": "me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773244791401.55,
+      "size": 1640,
+      "title": "Healthy Core, Deferred Voice",
+      "kind": "me_anna_dream_reflection_v1",
+      "summary": "## Healthy Core, Deferred Voice ME-ANNA's inner state reads as coherent and healthy, but its outward narrative remains intentionally constrained by a deferred readiness boundary. The central tension is not survival; it is whether proof and consequen... ## Q...",
+      "tokenHashes": [
+        "07d92bad67d14ce4",
+        "09a291ace047403c",
+        "09adb8273fa36bb0",
+        "0db493d58eac59b2",
+        "1264bdfe5ff3215c",
+        "1d074decbcdb94c3",
+        "1f59dee357f13b37",
+        "2feb97cb8c70a30b",
+        "34eb4c4ef005207e",
+        "3ac9a89d91bf6ff5",
+        "3d91f8b4d5c1c1e4",
+        "3f040549614d46cd",
+        "47ef65890ddbd7da",
+        "52e6d8ab88471af8",
+        "58e1f03c894c6001",
+        "595760ebfcd9a175",
+        "7fce94a260b77767",
+        "85acee4ca098be78",
+        "879962c5baeb9f63",
+        "94a0426e8d3203da",
+        "97236e3ee08a8988",
+        "9bbe0f1f0fbae914",
+        "a62a5507e4e7c9d8",
+        "a9cd4bdd0c512cff",
+        "c379cca25a6289bd",
+        "c9cd5d8923521282",
+        "cbc6278cdd873053",
+        "d82b2ce084fa2381",
+        "de18ccfa15e841c4",
+        "df6ad19037c97987",
+        "e02c4a06f389ccdd",
+        "e299ae5f2e79e290",
+        "e331c508338c643f",
+        "e585298869b26d20",
+        "e58c93c46ca0363c",
+        "e6c5b8f1347fae37",
+        "edee9402d198b04a",
+        "f7c13f20cac709c9",
+        "fbc259d1f78c5cc2",
+        "fe96dd39756ac41b",
+        "ff17f7785b173008",
+        "ff3d39b625aa4ed9",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md": {
+      "relPath": "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
+      "id": "me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker",
+      "pathId": "me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773245076994.3608,
+      "size": 1948,
+      "title": "Stale Surface or Live Blocker?",
+      "kind": "me_anna_curiosity_reflection_v1",
+      "summary": "## Stale Surface or Live Blocker? Post-15:36Z controller artifacts show an accepted consequence update and, by 2026-03-11T16:02:18Z, decision continuity is stable and decision sameness is matched. But older summary surfaces still present high-risk par... ##...",
+      "tokenHashes": [
+        "07d92bad67d14ce4",
+        "14c4fdf78cdcf560",
+        "1943334c78820f2e",
+        "1d074decbcdb94c3",
+        "26b56c1bdfb048c3",
+        "32df4a60927e5c9f",
+        "34eb4c4ef005207e",
+        "3f040549614d46cd",
+        "405906c9d5be6ae5",
+        "42d50711a9e170d3",
+        "50c0788f5b4c0f5b",
+        "5b6583d6c1c24f39",
+        "5fe8a8bfeed30d71",
+        "63d77e7834620e70",
+        "641dd729b357ebfc",
+        "658217b9cba47b12",
+        "6e9c6c40ef0a45f4",
+        "6f3fe82d8f490de0",
+        "726fd39d0f7d93f3",
+        "72cc63d087b108a1",
+        "772d28121088f160",
+        "773f47352c24a1d6",
+        "786e97b3ee9fc4b2",
+        "79380428b3acf2dd",
+        "7e296fd4132e3b92",
+        "84844b666411915c",
+        "86f85bd28e44f0d3",
+        "8b5a7550adbac31d",
+        "98685db6c531fbb7",
+        "98aadb37083eddd8",
+        "9b103f6a34832a2c",
+        "9d4e1e23bd5b7270",
+        "9ec8ccabca6510e3",
+        "a4e976a3d3fc6d0b",
+        "a7b16088adce517d",
+        "aee655773d856fb0",
+        "b245723d776ed7e5",
+        "b45e21cd5780d8e7",
+        "ba290e45f0f25fe3",
+        "bd4403f7656515ca",
+        "c26a5022b38395ef",
+        "c6359a7968b3cd89",
+        "d03ec6819a81df5a",
+        "d17fa3b887b781e5",
+        "d34ac4bd4787376b",
+        "d4dcb5b78e9397dd",
+        "d6ab1cfe9fde9624",
+        "d82b2ce084fa2381",
+        "d9028a55d3dcddf4",
+        "df6ad19037c97987",
+        "e299ae5f2e79e290",
+        "edee9402d198b04a",
+        "f3d78eaa2905e4b8",
+        "f3e99613289b217d",
+        "f4475dac731e939f",
+        "f59809a0bece8332",
+        "f79a2222c311aaf3",
+        "fe05bcdcdc492801",
+        "ff17f7785b173008",
+        "ff3d39b625aa4ed9",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md": {
+      "relPath": "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md",
+      "id": "me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit",
+      "pathId": "me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773245097899.9868,
+      "size": 410,
+      "title": "Identity audit",
+      "kind": "me_anna_identity_audit_reflection_v1",
+      "summary": "## Identity audit Identity audit found no material drift. ## Insights - Self-model and recent behavior are aligned enough for current continuity needs. ## Suggested Next Action No immediate self-model restatement required.",
+      "tokenHashes": [
+        "107a150d64f8cb07",
+        "1d074decbcdb94c3",
+        "1db089a9f84e14e9",
+        "23cce646a4d4661b",
+        "26efdafa4ff79360",
+        "31f9a0fdeda39071",
+        "34eb4c4ef005207e",
+        "7876153ada8274a2",
+        "8bcce1e2af1c1934",
+        "9ab4ec95cd643e01",
+        "c43b3191082a3aaa",
+        "d82b2ce084fa2381",
+        "db768bce4ce34dbf",
+        "edee9402d198b04a",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
     }
   },
   "byId": {
@@ -43318,7 +43482,10 @@
     "me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise": "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
     "me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit": "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
     "me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative": "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
-    "me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping": "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md"
+    "me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping": "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+    "me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice": "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
+    "me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker": "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
+    "me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit": "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
   },
   "byPath": {
     "brain/nodes/capture/2944343cf0c8.md": "capture/2944343cf0c8",
@@ -43988,7 +44155,10 @@
     "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md": "me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise",
     "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md": "me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit",
     "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md": "me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative",
-    "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md": "me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping"
+    "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md": "me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping",
+    "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md": "me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice",
+    "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md": "me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker",
+    "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md": "me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit"
   },
   "inverted": {
     "0759f56c5c8c8e61": [
@@ -45242,7 +45412,8 @@
       "brain/scratch/capture/e37dbcfda34f.md",
       "brain/scratch/capture/e80b87d6bdc3.md",
       "brain/scratch/capture/eb09a14deb0d.md",
-      "brain/scratch/capture/f2fec21de2be.md"
+      "brain/scratch/capture/f2fec21de2be.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "254117e88475d361": [
       "brain/nodes/capture/2026-02-06-openclaw-exec-windows.md",
@@ -46449,7 +46620,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "1ed23a6e884ac0a1": [
       "brain/nodes/openclaw/identity.md"
@@ -46750,6 +46922,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -46796,6 +46969,7 @@
       "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
       "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -46834,6 +47008,7 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md",
       "brain/scratch/openclaw/body/run_live_supervisor_cycle.ps1",
       "brain/scratch/openclaw/body/supervisor_cycle_update.ps1"
     ],
@@ -46856,6 +47031,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T11-33-01Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md"
@@ -47108,7 +47284,8 @@
       "brain/scratch/capture/c2a300b05033.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "405ab5d2b930fe37": [
       "brain/nodes/capture/bf7ea402875f.md",
@@ -47140,7 +47317,8 @@
       "brain/nodes/openclaw/body/internal-voice-tick-adaptive-cadence-2026-02-27.md",
       "brain/nodes/user/preferences/voice-profile.md",
       "brain/scratch/me-anna/dreams/2026-03-09T14-21-31Z-stalled-between-vigilance-and-voice.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "88b49d29fa48e8d9": [
       "brain/nodes/capture/dca5b6e872ce.md"
@@ -48157,6 +48335,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -48203,6 +48382,7 @@
       "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
       "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -48240,7 +48420,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "65279e1ecf00d0d1": [
       "brain/nodes/openclaw/autonomy/headvoice-m1-implementation-2026-03-02.md",
@@ -48390,6 +48571,7 @@
       "brain/nodes/user/preferences/screenshot-minimal-resolution.md",
       "brain/scratch/capture/d5a49c2d4889.md",
       "brain/scratch/capture/e37dbcfda34f.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-11T04-43-42Z-continuous-but-paused-at-the-threshold.md"
     ],
@@ -48846,6 +49028,7 @@
       "brain/nodes/user/preferences/gateway-restart-safety.md",
       "brain/nodes/user/preferences/warn-before-gateway-restart.md",
       "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-07-56Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-55-15Z-urgency-echo-after-readiness.md"
@@ -49043,6 +49226,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
       "brain/scratch/openclaw/body/run_live_supervisor_cycle.ps1",
       "brain/scratch/openclaw/body/supervisor_cycle_update.ps1"
@@ -50986,6 +51170,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-09-45Z-blocked-urgency-is-outrunning-provenance.md",
       "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md",
@@ -51013,6 +51198,7 @@
       "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
       "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -51051,6 +51237,7 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md",
       "brain/scratch/openclaw/body/phase-a-slice-3-rolling-sensing-coverage-counters-2026-02-27.md",
       "brain/scratch/openclaw/body/phase-a-slice-5-freshness-age-metrics-2026-02-27.md",
       "brain/scratch/openclaw/learning/candidates/cand-0019b1fac0.md",
@@ -52206,6 +52393,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
       "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md",
@@ -52219,6 +52407,7 @@
       "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
       "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
       "brain/scratch/openclaw/learning/candidates/cand-0f3de3f4a9.md",
       "brain/scratch/openclaw/learning/candidates/cand-1c32838dfb.md",
       "brain/scratch/openclaw/learning/candidates/cand-205a2178b7.md",
@@ -52294,7 +52483,8 @@
     ],
     "52e6d8ab88471af8": [
       "brain/nodes/capture/24ac936579f5.md",
-      "brain/nodes/openclaw/learning/a2z-implementation-complete-2026-02-27.md"
+      "brain/nodes/openclaw/learning/a2z-implementation-complete-2026-02-27.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "5c88fb1ff8324211": [
       "brain/nodes/capture/24ac936579f5.md"
@@ -52867,7 +53057,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "347fa6b480512eb0": [
       "brain/nodes/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md",
@@ -53745,6 +53936,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
       "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md",
       "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
       "brain/scratch/openclaw/body/phase-a-slice-3-rolling-sensing-coverage-counters-2026-02-27.md",
@@ -54078,7 +54270,8 @@
       "brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md",
       "brain/nodes/openclaw/body/mutation-proof-verifier-gate-2026-02-27.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T04-16-10Z-the-highest-value-unknown-is-whether-the-current-blockage-is-one-seam-failure-or.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "a279fe916f63b016": [
       "brain/nodes/capture/1886dee8dcf2.md",
@@ -54572,6 +54765,7 @@
       "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
       "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
       "brain/scratch/openclaw/council_contract_sample_invalid_2026-02-27.json",
       "brain/scratch/openclaw/council_contract_sample_valid_2026-02-27.json",
       "brain/scratch/openclaw/learning/candidates/cand-aca1f4036e.md"
@@ -55169,7 +55363,8 @@
       "brain/nodes/openclaw/body/phase-b-slice-5-adaptive-wake-latency-2026-02-27.md",
       "brain/nodes/openclaw/config/timezone-fix-runtime-restart-status-2026-02-27.md",
       "brain/nodes/openclaw/ops/execute3-mainpath-mission-contract-fix-2026-03-01.md",
-      "brain/nodes/user/preferences/interpret-gateway-and-body-timestamps-as-utc-plus2-local.md"
+      "brain/nodes/user/preferences/interpret-gateway-and-body-timestamps-as-utc-plus2-local.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
     ],
     "d6a3aebf491e63b1": [
       "brain/nodes/user/preferences/interpret-gateway-and-body-timestamps-as-utc-plus2-local.md"
@@ -56747,7 +56942,8 @@
       "brain/nodes/openclaw/ops/session-label-resolution-stale-after-end-2026-02-27.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T07-31-09Z-stale-self-model-or-live-gate.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T20-22-33Z-blocked-is-heartbeat-ok-now-reading-stale-anchors-instead-of-live-gate-drift.md",
-      "brain/scratch/me-anna/curiosity/2026-03-08T21-11-13Z-is-the-blocker-real-or-is-the-cognitive-ledger-stale.md"
+      "brain/scratch/me-anna/curiosity/2026-03-08T21-11-13Z-is-the-blocker-real-or-is-the-cognitive-ledger-stale.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
     ],
     "c7775e9214ae79db": [
       "brain/nodes/openclaw/ops/session-label-resolution-stale-after-end-2026-02-27.md"
@@ -57527,7 +57723,8 @@
       "brain/nodes/openclaw/body/phase-b-sensing-fusion-slice-4-idle-wake-hint-alignment-2026-02-27.md",
       "brain/scratch/capture/9ed3bdbac894.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "355f28f2c0c387ad": [
       "brain/nodes/openclaw/body/phase-b-sensing-fusion-slice-4-idle-wake-hint-alignment-2026-02-27.md"
@@ -58105,6 +58302,7 @@
     ],
     "1f59dee357f13b37": [
       "brain/nodes/capture/6fdcfb89fdcd.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
       "brain/scratch/openclaw/learning/candidates/cand-0019b1fac0.md",
       "brain/scratch/openclaw/learning/candidates/cand-0e9985d074.md",
       "brain/scratch/openclaw/learning/candidates/cand-589906789d.md",
@@ -58133,6 +58331,7 @@
       "brain/nodes/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T19-51-31Z-blocked-is-the-heartbeat-monitor-part-of-the-incident.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T21-11-13Z-is-the-blocker-real-or-is-the-cognitive-ledger-stale.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-10-09Z-blocked-self-model-lag-under-safety-pressure.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md",
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md",
@@ -59056,6 +59255,7 @@
     ],
     "c6359a7968b3cd89": [
       "brain/nodes/openclaw/body/b7-surface-starvation-mitigation-increment-2026-02-27.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md"
     ],
     "d63345520d28b610": [
@@ -59199,6 +59399,7 @@
     ],
     "773f47352c24a1d6": [
       "brain/nodes/openclaw/body/phase-b-slice-9-fusion-quality-hardening-increment-2026-02-27.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md"
     ],
     "7fb8a89be46873c1": [
@@ -59838,7 +60039,8 @@
       "brain/nodes/openclaw/mcp/mcp-stage-m0-kickoff-2026-03-01.md"
     ],
     "0db493d58eac59b2": [
-      "brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md"
+      "brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "1bf9e15cc673222f": [
       "brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md"
@@ -60123,7 +60325,8 @@
       "brain/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md",
       "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md",
       "brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "fffb4979b2ebcbd7": [
       "brain/nodes/openclaw/ops/live-supervisor-journal-setup-2026-02-27.md"
@@ -60436,6 +60639,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T12-02-22Z-is-the-march-9-blocker-live-runtime-drift-or-monitor-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T13-49-11Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md"
     ],
     "4770475d39803e2a": [
@@ -63568,6 +63772,7 @@
       "brain/nodes/openclaw/learning/candidates/cand-fef0c19e39.md",
       "brain/nodes/openclaw/learning/candidates/cand-ff3c733b72.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T04-54-46Z-which-bounded-constraint-is-actually-throttling-repair-cadence.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
       "brain/scratch/openclaw/learning/candidates/cand-0019b1fac0.md",
       "brain/scratch/openclaw/learning/candidates/cand-05fed67941.md",
@@ -67614,7 +67819,8 @@
       "brain/nodes/openclaw/autonomy/cognitive-runtime-benign-fallback-normalization-2026-03-02.md",
       "brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-v3-2026-02-28.md",
       "brain/nodes/openclaw/autonomy/phase-c-c3-window-digest-2026-02-28.md",
-      "brain/scratch/me-anna/curiosity/2026-03-06T04-16-10Z-the-highest-value-unknown-is-whether-the-current-blockage-is-one-seam-failure-or.md"
+      "brain/scratch/me-anna/curiosity/2026-03-06T04-16-10Z-the-highest-value-unknown-is-whether-the-current-blockage-is-one-seam-failure-or.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "6a38a38f03e4ff58": [
       "brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md",
@@ -69177,6 +69383,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-08T21-11-13Z-is-the-blocker-real-or-is-the-cognitive-ledger-stale.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T21-31-03Z-blocked-one-blocker-or-two.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T12-02-22Z-is-the-march-9-blocker-live-runtime-drift-or-monitor-residue.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md"
     ],
     "b3ceb1a75ae5799c": [
@@ -69694,6 +69901,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -69739,7 +69947,8 @@
       "brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "0f1bfd577c0b30f5": [
       "brain/nodes/openclaw/ops/windows-exec-guardrail-reinforcement-2026-02-28.md"
@@ -73302,7 +73511,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
       "brain/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "eb8d3fd3977bb570": [
       "brain/nodes/openclaw/autonomy/dual-surface-authority-gates-phase1-3-2026-03-03.md",
@@ -74826,7 +75036,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "7ccea86496c1af6e": [
       "brain/nodes/openclaw/autonomy/cron-audit-attribution-2026-03-02.md"
@@ -75303,7 +75514,8 @@
       "brain/nodes/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T05-29-23Z-repair-cadence-bottleneck.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-30-44Z-blocked-convergence-without-narrative-closure.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T10-49-46Z-blocked-convergence-without-narrative-closure.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T10-49-46Z-blocked-convergence-without-narrative-closure.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "ac366f122722717c": [
       "brain/nodes/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md"
@@ -75900,7 +76112,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-07-56Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "40eaf8d3981f243c": [
       "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md"
@@ -76048,6 +76261,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T04-54-46Z-which-bounded-constraint-is-actually-throttling-repair-cadence.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
       "brain/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md",
@@ -77494,7 +77708,8 @@
       "brain/scratch/capture/50ad0fa17d21.md",
       "brain/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md",
       "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "04d13fd0aa6f0197": [
       "brain/scratch/openclaw/ops/telegram-main-mission-fallback-hotfix-2026-03-05.md"
@@ -77729,6 +77944,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T04-54-46Z-which-bounded-constraint-is-actually-throttling-repair-cadence.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
@@ -77854,6 +78070,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T04-54-46Z-which-bounded-constraint-is-actually-throttling-repair-cadence.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
@@ -77932,7 +78149,8 @@
       "brain/scratch/me-anna/dreams/2026-03-08T23-08-33Z-blocked-truth-selection-is-now-the-bottleneck.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-30-44Z-blocked-convergence-without-narrative-closure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-49-36Z-blocked-convergence-without-narrative-closure.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T10-49-46Z-blocked-convergence-without-narrative-closure.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T10-49-46Z-blocked-convergence-without-narrative-closure.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "fc1a306cf0577a2b": [
       "brain/nodes/openclaw/continuity/weekly-conversation-implementation-notes-2026-03-06.md"
@@ -78199,6 +78417,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md",
@@ -78895,6 +79114,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -78939,7 +79159,8 @@
       "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "09b998ba92fc0a5f": [
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md"
@@ -79113,7 +79334,8 @@
       "brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "c4f78e0832d3c2af": [
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
@@ -79169,6 +79391,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -79215,6 +79438,7 @@
       "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
       "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -79252,7 +79476,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "e1e21d9a2e13dbf2": [
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md"
@@ -79354,6 +79579,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -79400,6 +79626,7 @@
       "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
       "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
       "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -79437,7 +79664,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "05c838aadfaf2ed9": [
       "brain/scratch/me-anna/curiosity/2026-03-06T04-16-10Z-the-highest-value-unknown-is-whether-the-current-blockage-is-one-seam-failure-or.md"
@@ -79598,7 +79826,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
-      "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md"
+      "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
     ],
     "d6ce15f36a775cc3": [
       "brain/scratch/me-anna/curiosity/2026-03-06T04-16-10Z-the-highest-value-unknown-is-whether-the-current-blockage-is-one-seam-failure-or.md",
@@ -79684,7 +79913,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "26efdafa4ff79360": [
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
@@ -79724,7 +79954,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "31f9a0fdeda39071": [
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
@@ -79764,7 +79995,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "6951528200cc8e36": [
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md"
@@ -79810,7 +80042,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "db768bce4ce34dbf": [
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
@@ -79850,7 +80083,8 @@
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "f87b432c6b5db96d": [
       "brain/scratch/me-anna/curiosity/2026-03-06T05-32-56Z-curiosity-reflection.md",
@@ -79901,6 +80135,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-58-38Z-blocked-the-organism-is-speaking-in-two-colors.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md",
@@ -80381,6 +80616,7 @@
       "brain/scratch/me-anna/dreams/2026-03-06T07-10-09Z-blocked-self-model-lag-under-safety-pressure.md"
     ],
     "5fe8a8bfeed30d71": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-10-09Z-blocked-self-model-lag-under-safety-pressure.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md"
     ],
@@ -80583,6 +80819,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md",
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
@@ -81489,6 +81726,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-58-38Z-blocked-the-organism-is-speaking-in-two-colors.md",
       "brain/scratch/me-anna/dreams/2026-03-08T22-03-01Z-blocked-the-lane-is-speaking-in-two-colors.md",
@@ -81498,7 +81736,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T13-43-12Z-blocked-classify-the-gate-before-retelling-the-story.md",
       "brain/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "4c501dfadef2aef2": [
       "brain/nodes/me-anna/curiosity/2026-03-08T19-18-31Z-blocked-green-heartbeat-red-handoffs.md",
@@ -81566,6 +81805,7 @@
     ],
     "f3d78eaa2905e4b8": [
       "brain/nodes/me-anna/curiosity/2026-03-08T19-18-31Z-blocked-green-heartbeat-red-handoffs.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md"
     ],
     "fcdfbcb30b7c7460": [
@@ -81617,6 +81857,7 @@
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md"
     ],
     "6e9c6c40ef0a45f4": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md"
     ],
     "a6243a42fb23ee32": [
@@ -81772,6 +82013,7 @@
       "brain/scratch/me-anna/dreams/2026-03-08T20-09-45Z-blocked-urgency-is-outrunning-provenance.md"
     ],
     "98685db6c531fbb7": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-09-45Z-blocked-urgency-is-outrunning-provenance.md"
     ],
     "9af4d2f2cf5976e5": [
@@ -82508,6 +82750,7 @@
     ],
     "7e296fd4132e3b92": [
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-30-44Z-blocked-convergence-without-narrative-closure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-49-36Z-blocked-convergence-without-narrative-closure.md",
@@ -82708,7 +82951,8 @@
     ],
     "09a291ace047403c": [
       "brain/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "5063edf8985f32f6": [
       "brain/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md",
@@ -84111,16 +84355,19 @@
     "de18ccfa15e841c4": [
       "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "f3e17f0735688d15": [
       "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "ff17f7785b173008": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/me-anna/dreams/2026-03-11T04-43-42Z-continuous-but-paused-at-the-threshold.md",
       "brain/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "7be49824cb9379f4": [
       "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md"
@@ -84451,7 +84698,8 @@
     ],
     "3ac9a89d91bf6ff5": [
       "brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
-      "brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md"
+      "brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
     ],
     "3e9f437bd387933d": [
       "brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md"
@@ -84674,7 +84922,8 @@
     ],
     "6f3fe82d8f490de0": [
       "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
-      "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md"
+      "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
     ],
     "6facd88409e3d836": [
       "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
@@ -84801,7 +85050,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md"
     ],
     "658217b9cba47b12": [
-      "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md"
+      "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md",
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
     ],
     "670f6c94ded7abd2": [
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md"
@@ -84832,6 +85082,121 @@
     ],
     "fb0fd6edcdd73f6a": [
       "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md"
+    ],
+    "09adb8273fa36bb0": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "595760ebfcd9a175": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "7fce94a260b77767": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "879962c5baeb9f63": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "97236e3ee08a8988": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "9bbe0f1f0fbae914": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "a9cd4bdd0c512cff": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "c9cd5d8923521282": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "cbc6278cdd873053": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "e299ae5f2e79e290": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md",
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "e331c508338c643f": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "e58c93c46ca0363c": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "e6c5b8f1347fae37": [
+      "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    ],
+    "14c4fdf78cdcf560": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "1943334c78820f2e": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "63d77e7834620e70": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "641dd729b357ebfc": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "726fd39d0f7d93f3": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "72cc63d087b108a1": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "772d28121088f160": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "79380428b3acf2dd": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "84844b666411915c": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "8b5a7550adbac31d": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "9b103f6a34832a2c": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "9ec8ccabca6510e3": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "b45e21cd5780d8e7": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "ba290e45f0f25fe3": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "bd4403f7656515ca": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "c26a5022b38395ef": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "d03ec6819a81df5a": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "d17fa3b887b781e5": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "d34ac4bd4787376b": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "d9028a55d3dcddf4": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "f3e99613289b217d": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "f4475dac731e939f": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "f59809a0bece8332": [
+      "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    ],
+    "8bcce1e2af1c1934": [
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
+    ],
+    "c43b3191082a3aaa": [
+      "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
     ],
     "0555d0ca53040405": [
       "brain/scratch/openclaw/body/run_live_supervisor_cycle.ps1"
@@ -85812,8 +86177,11 @@
     "me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise": [],
     "me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit": [],
     "me-anna/dreams/2026-03-11T12-23-23Z-blocked-healthy-core-blocked-narrative": [],
-    "me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping": []
+    "me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping": [],
+    "me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice": [],
+    "me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker": [],
+    "me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit": []
   },
   "childrenByParent": {},
-  "lastReconcileAt": "2026-03-11T15:32:04.929Z"
+  "lastReconcileAt": "2026-03-11T17:32:07.188Z"
 }

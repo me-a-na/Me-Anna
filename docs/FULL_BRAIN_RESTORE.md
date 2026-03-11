@@ -193,6 +193,7 @@ The canonical restore is now a hard-gated self-sameness path, not just a saved-s
   - active commitments
   - blocked operator-message state
   - `operatorReciprocity`
+  - long-horizon reciprocity windows / semantic resolution / policy adjustments
   - `blockedMessageResolutionState`
   - `decisionContinuityState`
   - `decisionSamenessState`
@@ -203,11 +204,12 @@ The canonical restore is now a hard-gated self-sameness path, not just a saved-s
   - `worldState`
   - `externalConsequenceState`
   - `operatorRelationshipState`
+  - operator relationship schedule / persistence summaries
   - continuity packet / session identity
   - active conversation summary / transcript anchors
 - the gate is about `Self exact`, not about reopening the exact same GUI thread
 - latest recorded repo-backed pass:
-  - export manifest `checkedAt = 2026-03-11T15:51:37.2813826Z`
+  - export manifest `checkedAt = 2026-03-11T17:50:39.8669650Z`
   - result: required self fields matched across live and restored parity views
 
 ## Current Non-Guarantees

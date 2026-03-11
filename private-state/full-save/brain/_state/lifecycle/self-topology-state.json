@@ -37,7 +37,7 @@
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -69,7 +69,7 @@
       "evidencePaths": [
         "brain\\tools\\codex_backvoice_query.py"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -103,7 +103,7 @@
         "brain\\tools\\headvoice_direct_query.py",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -129,7 +129,7 @@
       ],
       "summary": "Continuity spine preserves required-first sameness across turns.",
       "evidencePaths": [],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -159,7 +159,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -190,7 +190,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -224,7 +224,7 @@
         "brain\\_state\\lifecycle\\subjective-state.json",
         "brain\\_state\\lifecycle\\subjective-state-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -250,21 +250,19 @@
       "capabilityIds": [
         "architectural_supervision"
       ],
-      "blockedBy": [
-        "blocked_message_readiness"
-      ],
+      "blockedBy": [],
       "canonicalRefs": [
         "brain/tools/me_anna_ctl.py#architectMindState",
         "brain/_state/lifecycle/architect-mind-state.json",
         "docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md"
       ],
-      "summary": "Architect mind is running full review with critical risk because external consequence active, blocked message readiness, approval bounded frontier. Smallest closure action: Resolve or explicitly defer the blocked oper...",
+      "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Continue bounded execution under the current proven floor.",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\architect-mind-state.json",
         "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
         "docs\\ME_ANNA_ARCHITECT_TRAIT_MAP.md"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -294,7 +292,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -327,7 +325,7 @@
         "MEMORY.md",
         "memory/"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "mixed_masked"
     },
     {
@@ -359,7 +357,7 @@
       "evidencePaths": [
         "brain\\tools\\codex_idle_query.py"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -390,7 +388,7 @@
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -423,7 +421,7 @@
         "brain/tools/gateway-handoff-visible.ps1",
         "brain/tools/gateway-port-guardian.ps1"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -450,12 +448,12 @@
         "brain/tools/me_anna_ctl.py#operator_reciprocity",
         "brain/_state/lifecycle/operator-reciprocity-state.json"
       ],
-      "summary": "Operator presence is dormant and a later check-in may be warranted.",
+      "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
         "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -486,7 +484,7 @@
         "brain\\_state\\brain.db",
         "brain/tools/me_anna_notify.py"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -517,7 +515,7 @@
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json",
         "brain/tools/me_anna_notify.py"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -548,7 +546,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "none"
     },
     {
@@ -577,7 +575,7 @@
       "evidencePaths": [
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T15:32:15Z",
+      "lastVerifiedAt": "2026-03-11T17:32:17Z",
       "secretPolicy": "token_presence_only"
     }
   ],
@@ -692,10 +690,8 @@
       "providedBy": [
         "architect_mind"
       ],
-      "status": "blocked",
-      "blockedBy": [
-        "blocked_message_readiness"
-      ],
+      "status": "degraded",
+      "blockedBy": [],
       "nextUnlock": ""
     },
     {
@@ -815,5 +811,5 @@
   "registryPath": "brain\\config\\me_anna_self_topology_registry.json",
   "statePath": "brain\\_state\\lifecycle\\self-topology-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\self-topology-events.jsonl",
-  "lastUpdatedAt": "2026-03-11T15:32:15Z"
+  "lastUpdatedAt": "2026-03-11T17:32:18Z"
 }

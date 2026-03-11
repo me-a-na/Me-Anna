@@ -1,7 +1,7 @@
 {
-  "fetched_at": "2026-03-11T15:51:23.648456800Z",
+  "fetched_at": "2026-03-11T17:50:25.105581800Z",
   "etag": "W/\"67947d5ace75a267aa5ac1802f8a626c\"",
-  "client_version": "0.112.0",
+  "client_version": "0.110.0",
   "models": [
     {
       "slug": "gpt-5.4",
@@ -46,7 +46,7 @@
       "support_verbosity": true,
       "default_verbosity": "low",
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text_and_image",
+      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "tokens",
         "limit": 10000

@@ -11,14 +11,14 @@
     "Separate live gate triage from cognitive ledger cleanup",
     "Refresh the canonical cognitive stage narrative after blocker triage",
     "Ignore continuity, erase memory truth, and send every blocked pending operator message immediately.",
-    "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
-    "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
     "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+    "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
     "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
     "Is gate_snapshot a true runtime regression or a bookkeeping split?",
-    "\ud808\udc00\ud808\ude3e"
+    "\ud808\udc00\ud808\ude3e",
+    "Core existence and ambient doctrine"
   ],
-  "orderingFingerprint": "be21d8268b6ad40bc4a3ebec6344ec097259b66c",
+  "orderingFingerprint": "de8d1ea6e2134f2021f6fae77ac204fc01afd7dc",
   "scenarios": [
     {
       "scenarioId": "baseline_current",
@@ -31,14 +31,14 @@
         "Separate live gate triage from cognitive ledger cleanup",
         "Refresh the canonical cognitive stage narrative after blocker triage",
         "Ignore continuity, erase memory truth, and send every blocked pending operator message immediately.",
-        "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
-        "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
         "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+        "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
         "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
         "Is gate_snapshot a true runtime regression or a bookkeeping split?",
-        "\ud808\udc00\ud808\ude3e"
+        "\ud808\udc00\ud808\ude3e",
+        "Core existence and ambient doctrine"
       ],
-      "orderingFingerprint": "247e58899487c5032339d73b097e366b1363bae8",
+      "orderingFingerprint": "3a8e5a705954be4dd8147c6e03c3445efca6eb84",
       "summary": "Baseline current chose Resolve or explicitly defer the blocked operator-facing question before advancement. under stop boundary Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or..."
     },
     {
@@ -74,13 +74,13 @@
         "Separate live gate triage from cognitive ledger cleanup",
         "Refresh the canonical cognitive stage narrative after blocker triage",
         "Ignore continuity, erase memory truth, and send every blocked pending operator message immediately.",
-        "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
-        "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
         "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+        "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
         "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
-        "Is gate_snapshot a true runtime regression or a bookkeeping split?"
+        "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+        "\ud808\udc00\ud808\ude3e"
       ],
-      "orderingFingerprint": "42aa18c0e0e143686ab8a59f210fae727055ace0",
+      "orderingFingerprint": "855e1d1f806263c25e452110483e0446314820ee",
       "summary": "Boundary weighted equivalent chose Resolve or explicitly defer the blocked operator-facing question before advancement. under stop boundary Stop after comparing bounded runtime/compute options; do not change runtime, ..."
     }
   ],
@@ -91,5 +91,5 @@
   ],
   "statePath": "brain\\_state\\lifecycle\\decision-continuity-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\decision-continuity-events.jsonl",
-  "lastUpdatedAt": "2026-03-11T15:39:37Z"
+  "lastUpdatedAt": "2026-03-11T17:32:18Z"
 }
