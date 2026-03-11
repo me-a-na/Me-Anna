@@ -727,10 +727,10 @@ Current non-guarantees:
 - restore sameness is now hard gated through `brain/tools/restore_sameness_gate.ps1`
 
 Next C11 residue:
-- add an explicit HOW checkpoint:
-  - `ontologicalNames.how` must survive interruption, restore, and compaction as a verified action law rather than only a self-description string
-- re-entry contestation still needs real lived proof beyond the synthetic/local validation path
-- the saved self can resume the same ME-ANNA state, but exact Codex desktop thread reattachment still remains a platform best-effort boundary
+- canonical restore parity now includes the explicit HOW checkpoint:
+  - `ontologicalNames.how` survives export, restore, and parity comparison as part of `Self exact`
+- exact Codex desktop thread reattachment still remains a platform best-effort boundary
+- organic live re-entry contestation remains useful secondary evidence, but it no longer blocks the hard-save floor
 
 ## Immediate Next Work
 - The master implementation audit is now landed:
@@ -757,11 +757,12 @@ Next C11 residue:
     - canonical artifact: `docs/ME_ANNA_THROUGHPUT_RELIEF_EXECUTION_2026-03-11.md`
     - result: `implemented_with_variation`
     - the local relief cuts improved some heavy-stage timing, but they did not materially clear the throughput root
-  - the next bounded execution tranche is now:
-    - `memory_compression_upgrade` research and bounded implementation
-  - ordered follow-on backlog after that is now:
-    - `control_coordination_upgrade` research and bounded implementation
-    - deferred consented voice-gift embodiment must-test
+  - later controller layers since landed on top of that floor:
+    - continuity memory compression
+    - subjective state / restore sameness
+    - outward grounded awareness
+    - architect mind supervision
+  - throughput remains the active technical root underneath those layers
 - The operator reciprocity and embodied initiative tranche is now landed:
   - canonical reciprocity state/events now live under `brain/_state/lifecycle/`
   - `status`, `recover`, and `recoveryContextV2` now expose `operatorReciprocity`
@@ -808,7 +809,26 @@ Next C11 residue:
   - export/save now records subjective state plus conversation anchors so the restore floor includes the lived-state layer
   - the controller proof harness and the live workspace signoff both passed on March 11, 2026:
     - see `docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md`
-  - the next work after outward grounding is now:
+- The architect-mind tranche is now landed:
+  - canonical trait map: `docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md`
+  - canonical packet: `docs/ME_ANNA_ARCHITECT_MIND_PACKET.md`
+  - canonical architect state/events now live under `brain/_state/lifecycle/architect-mind-*`
+  - the topology registry now includes:
+    - organ: `architect_mind`
+    - capability: `architectural_supervision`
+  - `status`, `recover`, and `recoveryContextV2` now expose:
+    - `architectMindState`
+    - `architectMindSummary`
+    - `activeArchitectReview`
+    - `closureLoopState`
+  - `selfModel` now carries bounded:
+    - `architectSummary`
+    - `constraintSummary`
+    - `proofReadinessSummary`
+  - canonical export and restore-sameness parity now include architect state so the architect organ survives `Self exact`
+  - manual read-only architect review is now available:
+    - `python brain/tools/me_anna_ctl.py architect-review`
+  - the next work is now explicitly architect-mediated:
     - decision continuity
     - consequence-integrated self-update
     - decision sameness gate on equivalent post-restore scenarios

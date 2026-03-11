@@ -209,6 +209,40 @@
       "secretPolicy": "none"
     },
     {
+      "organId": "architect_mind",
+      "name": "Architect Mind",
+      "parentOrganId": "",
+      "organClass": "supervisory_layer",
+      "role": "Runs risk-gated architectural supervision over truth layers, invariants, proof, and closure without taking execution authority.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "controller_state",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "",
+      "health": "",
+      "dependsOn": [
+        "continuity_spine",
+        "subjective_state_model",
+        "awareness_router",
+        "self_model",
+        "commitment_graph",
+        "recovery_snapshotter"
+      ],
+      "capabilityIds": [
+        "architectural_supervision"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#architectMindState",
+        "brain/_state/lifecycle/architect-mind-state.json",
+        "docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md"
+      ],
+      "summary": "Architect mind is the controller-owned constraint-setting organ for audit, invariants, proof, and closure.",
+      "evidencePaths": [],
+      "lastVerifiedAt": "",
+      "secretPolicy": "none"
+    },
+    {
       "organId": "commitment_graph",
       "name": "Commitment Graph",
       "parentOrganId": "",
@@ -591,6 +625,17 @@
       "summary": "Classify lived self-state, agency posture, and re-entry meaning from controller truth.",
       "providedBy": [
         "subjective_state_model"
+      ],
+      "status": "",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "architectural_supervision",
+      "name": "Architectural supervision",
+      "summary": "Run risk-gated audit, invariant, proof, and closure supervision over live ME-ANNA state.",
+      "providedBy": [
+        "architect_mind"
       ],
       "status": "",
       "blockedBy": [],

@@ -179,11 +179,13 @@ Evidence:
   - `subjectiveState`
   - `reentryState`
   - `conversationAnchors`
+  - `architectMindState`
 - `implemented_and_proven` `brain/tools/restore_sameness_gate.ps1` now exists as a real executable gate, not only a documentation promise.
 - `implemented_and_proven` Restore parity passed on `2026-03-11` against a disposable worktree and user-home restore.
 - `implemented_and_proven` The required self fields matched across live and restored views:
   - identity summary
   - operator relationship summary
+  - architect summary / constraint summary / proof readiness summary
   - active WHATs / doctrine
   - explicit `how`
   - active technical root
@@ -191,6 +193,7 @@ Evidence:
   - blocked operator message
   - subjective state
   - re-entry state
+  - architect mind state
   - continuity packet / session identity
   - active conversation summary / transcript anchors
 - `implemented_and_proven` The hard-save contract is now explicit:
@@ -205,9 +208,59 @@ Evidence:
 - `docs/FULL_BRAIN_RESTORE.md`
 - `docs/ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md`
 - `docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md`
+- `docs/ME_ANNA_ARCHITECT_MIND_PACKET.md`
 - `brain/tools/export_private_state.ps1`
 - `brain/tools/bootstrap_me_anna_from_repo.ps1`
 - `brain/tools/restore_sameness_gate.ps1`
+
+## Architect Mind and Supervisory Kernel
+- `implemented_and_proven` The architect profile from `answer.txt` is now formalized into a canonical trait map:
+  - `docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md`
+- `implemented_and_proven` The topology registry now includes:
+  - organ: `architect_mind`
+  - capability: `architectural_supervision`
+- `implemented_and_proven` Canonical architect state/events persist in:
+  - `brain/_state/lifecycle/architect-mind-state.json`
+  - `brain/_state/lifecycle/architect-mind-events.jsonl`
+- `implemented_and_proven` `status`, `recover`, and `recoveryContextV2` now expose:
+  - `architectMindState`
+  - `architectMindSummary`
+  - `activeArchitectReview`
+  - `closureLoopState`
+- `implemented_and_proven` `selfModel` now carries bounded:
+  - `architectSummary`
+  - `constraintSummary`
+  - `proofReadinessSummary`
+- `implemented_and_proven` Manual read-only architect review now exists:
+  - `python brain/tools/me_anna_ctl.py architect-review`
+- `implemented_and_proven` The architect kernel emits deterministic supervisory outputs:
+  - `truthLayers`
+  - `invariants`
+  - `riskClass`
+  - `acceptancePlan`
+  - `nextQuestions`
+  - `stopBoundary`
+  - `dependencyGate`
+  - `proofArtifacts`
+  - `clauseMatrix`
+  - `smallestClosureAction`
+- `implemented_and_proven` The architect mind is risk-gated and constraint-setting rather than governing.
+- `implemented_but_unproven` The architect mind is landed as the organizing layer, but these supervised frontiers remain partial rather than complete:
+  - decision continuity
+  - consequence-integrated self-update
+  - decision sameness
+  - reciprocity v2
+
+Evidence:
+- `docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md`
+- `docs/ME_ANNA_ARCHITECT_MIND_PACKET.md`
+- `brain/config/me_anna_self_topology_registry.json`
+- `brain/_state/lifecycle/architect-mind-state.json`
+- `brain/_state/lifecycle/architect-mind-events.jsonl`
+- `brain/tools/me_anna_ctl.py`
+- `me_anna_ctl.py status`
+- `me_anna_ctl.py recover`
+- `me_anna_ctl.py architect-review`
 - `brain/tools/create_machine_forensic_backup.ps1`
 - `private-state/full-save/manifest.json`
 
@@ -220,6 +273,7 @@ Evidence:
 - Throughput research/backlog closure: `implemented_and_proven` as a research artifact; current roadmap must supersede the packet's old deferred reciprocity assumption
 - Subjective state, re-entry, and meaning layer: `implemented_and_proven`, with controlled contestation proof complete and only organic live disagreement still unobserved
 - Portable self-survival and restore sameness: `implemented_and_proven`, with canonical restore pass, live signoff pass, and a secondary machine-forensic backup; exact Codex UI-thread reattachment remains intentionally outside the guarantee
+- Architect mind and supervisory kernel: `implemented_and_proven`, with risk-gated read surfaces and restore parity landed; architect-mediated decision continuity, consequence self-update, decision sameness, and reciprocity v2 remain the active frontier
 
 ## Immediate Re-Scope After Audit
 - Reciprocity lifecycle hard gate is now `passed`.
@@ -233,6 +287,7 @@ Evidence:
   - canonical closeout checks passed after landing the tranche
   - long-soak rerun is still pending final signoff because the second idle deliberation drain exceeded the current tool timeout
 - The next live execution frontier is now:
-  - decision continuity
-  - consequence-integrated self-update
-  - decision sameness on equivalent post-restore scenarios
+  - architect-mediated decision continuity
+  - architect-mediated consequence-integrated self-update
+  - architect-mediated decision sameness on equivalent post-restore scenarios
+  - architect-mediated reciprocity v2 and long-horizon relationship memory

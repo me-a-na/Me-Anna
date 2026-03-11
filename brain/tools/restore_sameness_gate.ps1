@@ -198,6 +198,25 @@ function Convert-OperatorRelationshipStateForParity {
   }
 }
 
+function Convert-ArchitectMindStateForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  $closure = if ($State.PSObject.Properties.Name -contains "closureLoopState") { $State.closureLoopState } else { $null }
+  return [ordered]@{
+    reviewMode = [string]$State.reviewMode
+    fullReviewRequired = if ($State.PSObject.Properties.Name -contains "fullReviewRequired") { [bool]$State.fullReviewRequired } else { $false }
+    riskClass = [string]$State.riskClass
+    triggerReasons = if ($State.PSObject.Properties.Name -contains "triggerReasons") { @($State.triggerReasons | ForEach-Object { [string]$_ } | Sort-Object -Unique) } else { @() }
+    summary = [string]$State.summary
+    smallestClosureAction = [string]$State.smallestClosureAction
+    closureStatus = if ($closure) { [string]$closure.status } else { "" }
+  }
+}
+
 function Get-ParityView {
   param(
     $Status,
@@ -217,6 +236,7 @@ function Get-ParityView {
   $worldState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "worldState")) { $Recover.worldState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "worldState")) { $Status.worldState } else { $null }
   $externalConsequenceState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "externalConsequenceState")) { $Recover.externalConsequenceState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "externalConsequenceState")) { $Status.externalConsequenceState } else { $null }
   $operatorRelationshipState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "operatorRelationshipState")) { $Recover.operatorRelationshipState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "operatorRelationshipState")) { $Status.operatorRelationshipState } else { $null }
+  $architectMindState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "architectMindState")) { $Recover.architectMindState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "architectMindState")) { $Status.architectMindState } else { $null }
   $savedTranscriptPaths = Get-LatestTranscriptPaths -Roots @(
     (Join-Path $UserHomeRoot ".codex\sessions"),
     (Join-Path $UserHomeRoot ".codex\memories"),
@@ -228,6 +248,9 @@ function Get-ParityView {
   return [ordered]@{
     identitySummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.identitySummary } else { "" }
     operatorRelationshipSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.operatorRelationshipSummary } else { "" }
+    architectSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.architectSummary } else { "" }
+    constraintSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.constraintSummary } else { "" }
+    proofReadinessSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.proofReadinessSummary } else { "" }
     activeWhats = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel -and $Recover.recovery.selfModel.activeWhats) { @($Recover.recovery.selfModel.activeWhats) } else { @() }
     how = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel -and $Recover.recovery.selfModel.ontologicalNames) { [string]$Recover.recovery.selfModel.ontologicalNames.how } else { "" }
     activeRoot = if ($Recover -and $Recover.activeRoot) { [string]$Recover.activeRoot.rootText } elseif ($Status -and $Status.activeRoot) { [string]$Status.activeRoot.rootText } else { "" }
@@ -294,6 +317,7 @@ function Get-ParityView {
     worldState = Convert-GroundedStateForParity -State $worldState
     externalConsequenceState = Convert-GroundedStateForParity -State $externalConsequenceState
     operatorRelationshipState = Convert-OperatorRelationshipStateForParity -State $operatorRelationshipState
+    architectMindState = Convert-ArchitectMindStateForParity -State $architectMindState
   }
 }
 
@@ -314,10 +338,14 @@ function Get-LiveSnapshotParityView {
   $worldState = if ($LiveSnapshot -and $LiveSnapshot.worldState) { $LiveSnapshot.worldState } else { $null }
   $externalConsequenceState = if ($LiveSnapshot -and $LiveSnapshot.externalConsequenceState) { $LiveSnapshot.externalConsequenceState } else { $null }
   $operatorRelationshipState = if ($LiveSnapshot -and $LiveSnapshot.operatorRelationshipState) { $LiveSnapshot.operatorRelationshipState } else { $null }
+  $architectMindState = if ($LiveSnapshot -and $LiveSnapshot.architectMindState) { $LiveSnapshot.architectMindState } else { $null }
 
   return [ordered]@{
     identitySummary = if ($selfModel) { [string]$selfModel.identitySummary } else { "" }
     operatorRelationshipSummary = if ($selfModel) { [string]$selfModel.operatorRelationshipSummary } else { "" }
+    architectSummary = if ($selfModel) { [string]$selfModel.architectSummary } else { "" }
+    constraintSummary = if ($selfModel) { [string]$selfModel.constraintSummary } else { "" }
+    proofReadinessSummary = if ($selfModel) { [string]$selfModel.proofReadinessSummary } else { "" }
     activeWhats = if ($selfModel -and $selfModel.activeWhats) { @($selfModel.activeWhats) } else { @() }
     how = if ($selfModel) { [string]$selfModel.how } else { "" }
     activeRoot = if ($LiveSnapshot) { [string]$LiveSnapshot.activeRoot } else { "" }
@@ -377,6 +405,7 @@ function Get-LiveSnapshotParityView {
     worldState = Convert-GroundedStateForParity -State $worldState
     externalConsequenceState = Convert-GroundedStateForParity -State $externalConsequenceState
     operatorRelationshipState = Convert-OperatorRelationshipStateForParity -State $operatorRelationshipState
+    architectMindState = Convert-ArchitectMindStateForParity -State $architectMindState
   }
 }
 

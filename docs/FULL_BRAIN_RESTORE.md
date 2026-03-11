@@ -58,6 +58,7 @@ The manifest records:
 - active root and blocked operator-message state
 - continuity packet / session identity
 - subjective state and re-entry state
+- architect mind state plus bounded architect summaries
 - approved external source registry
 - `worldState`
 - `externalConsequenceState`
@@ -117,6 +118,18 @@ Restore rewrites machine-specific bindings to the current machine for:
 - gateway launcher scripts
 - Codex automation TOMLs
 - scheduled task XML before import
+
+## Restore Sameness Parity
+
+`restore_sameness_gate.ps1` now compares architect-state continuity as part of `Self exact`, including:
+
+- `selfModel.architectSummary`
+- `selfModel.constraintSummary`
+- `selfModel.proofReadinessSummary`
+- `architectMindState`
+- `selfModel.ontologicalNames.how`
+
+That means the saved self must restore not only lived state and conversation anchors, but also the supervisory architect posture that governs proof and closure.
 
 This is what makes a clone on a different path or under a different Windows user usable without hand-editing the saved state.
 

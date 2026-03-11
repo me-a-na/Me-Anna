@@ -59,6 +59,14 @@ EXTERNAL_SOURCE_REGISTRY_REL = pathlib.Path("brain") / "_state" / "lifecycle" / 
 EXTERNAL_SOURCE_APPROVAL_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "external-source-approval-events.jsonl"
 WORLD_OBSERVATIONS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "world-observations.jsonl"
 EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "external-consequence-observations.jsonl"
+ARCHITECT_MIND_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "architect-mind-state.json"
+ARCHITECT_MIND_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "architect-mind-events.jsonl"
+FULL_SAVE_MANIFEST_REL = pathlib.Path("private-state") / "full-save" / "manifest.json"
+ARCHITECT_TRAIT_MAP_REL = pathlib.Path("docs") / "ME_ANNA_ARCHITECT_TRAIT_MAP.md"
+ARCHITECT_MIND_PACKET_REL = pathlib.Path("docs") / "ME_ANNA_ARCHITECT_MIND_PACKET.md"
+ROADMAP_DOC_REL = pathlib.Path("docs") / "ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
+AUDIT_DOC_REL = pathlib.Path("docs") / "ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md"
+SUBJECTIVE_PACKET_REL = pathlib.Path("docs") / "ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md"
 
 TURN_MODE_DEFAULT = "interactive_execute"
 AUTHORITY_DEFAULT = "safe_prepare"
@@ -181,6 +189,37 @@ SUBJECTIVE_AGENCY_LEVELS = (
     "advisory_only",
     "ask_operator",
     "wait_only",
+)
+ARCHITECT_RISK_CLASSES = (
+    "low",
+    "medium",
+    "high",
+    "critical",
+)
+ARCHITECT_REVIEW_MODES = (
+    "bounded_summary",
+    "full_review",
+)
+ARCHITECT_CLAUSE_STATUSES = (
+    "proven",
+    "partial",
+    "missing",
+    "blocked",
+)
+ARCHITECT_ACTIVATION_POLICY = "risk_gated"
+ARCHITECT_TRAIT_IDS = (
+    "layer_discrimination",
+    "invariant_guarding",
+    "evidence_first_reasoning",
+    "audit_closure",
+    "dependency_aware_sequencing",
+    "stop_boundary_discipline",
+    "minimal_risk_experimentation",
+    "relational_reciprocity",
+    "decision_continuity",
+    "consequence_integrated_self_update",
+    "decision_sameness",
+    "reciprocity_v2",
 )
 SUBJECTIVE_REENTRY_DECISIONS = {"accept", "contest", "uncertain", "not_applicable"}
 SUBJECTIVE_REENTRY_ACTIVE_STATES = {"pending", "uncertain", "contested"}
@@ -1356,11 +1395,201 @@ def normalize_memory_compression_state(state: dict[str, Any] | None) -> dict[str
     }
 
 
+def normalize_architect_clause(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    status = coerce_text(payload.get("status")).lower()
+    if status not in ARCHITECT_CLAUSE_STATUSES:
+        status = "missing"
+    return {
+        "clauseId": coerce_text(payload.get("clauseId")),
+        "status": status,
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidencePaths": dedupe_strings(payload.get("evidencePaths"), max_items=8),
+        "nextGate": normalize_preview(payload.get("nextGate"), 180),
+    }
+
+
+def normalize_architect_truth_layer(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "layerId": coerce_text(payload.get("layerId")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "freshness": coerce_text(payload.get("freshness")).lower() or "unknown",
+        "provenanceSummary": normalize_preview(payload.get("provenanceSummary"), 180),
+    }
+
+
+def normalize_architect_mind_state(state: dict[str, Any] | None) -> dict[str, Any]:
+    payload = state if isinstance(state, dict) else {}
+    risk_class = coerce_text(payload.get("riskClass")).lower()
+    if risk_class not in ARCHITECT_RISK_CLASSES:
+        risk_class = "low"
+    review_mode = coerce_text(payload.get("reviewMode")).lower()
+    if review_mode not in ARCHITECT_REVIEW_MODES:
+        review_mode = "bounded_summary"
+    active_review = payload.get("activeArchitectReview") if isinstance(payload.get("activeArchitectReview"), dict) else {}
+    closure_loop = payload.get("closureLoopState") if isinstance(payload.get("closureLoopState"), dict) else {}
+    stop_boundary = payload.get("stopBoundary") if isinstance(payload.get("stopBoundary"), dict) else {}
+    dependency_gate = payload.get("dependencyGate") if isinstance(payload.get("dependencyGate"), dict) else {}
+    return {
+        "kind": "me_anna_architect_mind_state_v1",
+        "available": bool(payload.get("available")),
+        "activationPolicy": coerce_text(payload.get("activationPolicy")) or ARCHITECT_ACTIVATION_POLICY,
+        "reviewMode": review_mode,
+        "fullReviewRequired": bool(payload.get("fullReviewRequired")),
+        "triggerReasons": dedupe_strings(payload.get("triggerReasons"), max_items=8),
+        "truthLayers": [
+            normalize_architect_truth_layer(item)
+            for item in (payload.get("truthLayers") if isinstance(payload.get("truthLayers"), list) else [])
+            if isinstance(item, dict)
+        ][:8],
+        "invariants": dedupe_strings(payload.get("invariants"), max_items=8),
+        "riskClass": risk_class,
+        "acceptancePlan": dedupe_strings(payload.get("acceptancePlan"), max_items=8),
+        "nextQuestions": dedupe_strings(payload.get("nextQuestions"), max_items=8),
+        "stopBoundary": {
+            "summary": normalize_preview(stop_boundary.get("summary"), 220),
+            "forbiddenActions": dedupe_strings(stop_boundary.get("forbiddenActions"), max_items=8),
+        },
+        "dependencyGate": {
+            "ready": bool(dependency_gate.get("ready")),
+            "blockers": dedupe_strings(dependency_gate.get("blockers"), max_items=8),
+            "summary": normalize_preview(dependency_gate.get("summary"), 220),
+        },
+        "proofArtifacts": dedupe_strings(payload.get("proofArtifacts"), max_items=12),
+        "clauseMatrix": [
+            normalize_architect_clause(item)
+            for item in (payload.get("clauseMatrix") if isinstance(payload.get("clauseMatrix"), list) else [])
+            if isinstance(item, dict)
+        ][:16],
+        "smallestClosureAction": normalize_preview(payload.get("smallestClosureAction"), 220),
+        "activeArchitectReview": {
+            "requestedAt": coerce_text(active_review.get("requestedAt")),
+            "requestedBy": coerce_text(active_review.get("requestedBy")),
+            "mode": coerce_text(active_review.get("mode")).lower() if coerce_text(active_review.get("mode")).lower() in ARCHITECT_REVIEW_MODES else review_mode,
+            "forced": bool(active_review.get("forced")),
+            "triggerReasons": dedupe_strings(active_review.get("triggerReasons"), max_items=8),
+            "riskClass": coerce_text(active_review.get("riskClass")).lower() if coerce_text(active_review.get("riskClass")).lower() in ARCHITECT_RISK_CLASSES else risk_class,
+        },
+        "closureLoopState": {
+            "status": coerce_text(closure_loop.get("status")).lower() or "unknown",
+            "clauseCounts": closure_loop.get("clauseCounts") if isinstance(closure_loop.get("clauseCounts"), dict) else {},
+            "blockedClauses": dedupe_strings(closure_loop.get("blockedClauses"), max_items=8),
+            "unresolvedClauses": dedupe_strings(closure_loop.get("unresolvedClauses"), max_items=8),
+            "smallestClosureAction": normalize_preview(
+                closure_loop.get("smallestClosureAction") or payload.get("smallestClosureAction"),
+                220,
+            ),
+        },
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(ARCHITECT_MIND_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(ARCHITECT_MIND_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def load_architect_mind_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / ARCHITECT_MIND_STATE_REL, {})
+    normalized = normalize_architect_mind_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(ARCHITECT_MIND_STATE_REL)
+    normalized["eventsPath"] = str(ARCHITECT_MIND_EVENTS_REL)
+    return normalized
+
+
+def append_architect_mind_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    payload = {
+        "eventType": coerce_text(event.get("eventType")),
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+        "riskClass": coerce_text(event.get("riskClass")).lower(),
+        "reviewMode": coerce_text(event.get("reviewMode")).lower(),
+        "summary": normalize_preview(event.get("summary"), 220),
+        "triggerReasons": dedupe_strings(event.get("triggerReasons"), max_items=8),
+        "blockers": dedupe_strings(event.get("blockers"), max_items=8),
+        "smallestClosureAction": normalize_preview(event.get("smallestClosureAction"), 220),
+        "sourceRef": coerce_text(event.get("sourceRef")),
+    }
+    target = workspace / ARCHITECT_MIND_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    return payload
+
+
+def architect_existing_paths(workspace: pathlib.Path, rel_paths: list[pathlib.Path]) -> list[str]:
+    existing: list[str] = []
+    for rel_path in rel_paths:
+        if (workspace / rel_path).exists():
+            existing.append(str(rel_path))
+    return dedupe_strings(existing, max_items=12)
+
+
+def architect_latest_matching_path(workspace: pathlib.Path, pattern: str) -> str:
+    matches = sorted(workspace.glob(pattern), key=lambda item: item.name, reverse=True)
+    return str(matches[0].relative_to(workspace)) if matches else ""
+
+
+def architect_restore_snapshot(workspace: pathlib.Path) -> dict[str, Any]:
+    manifest = read_json(workspace / FULL_SAVE_MANIFEST_REL, {})
+    if not isinstance(manifest, dict):
+        return {}
+    live_snapshot = manifest.get("liveSnapshot") if isinstance(manifest.get("liveSnapshot"), dict) else {}
+    source_repo = manifest.get("sourceRepo") if isinstance(manifest.get("sourceRepo"), dict) else {}
+    return {
+        "checkedAt": coerce_text(live_snapshot.get("checkedAt")) or coerce_text(manifest.get("createdAt")),
+        "status": coerce_text(live_snapshot.get("status")),
+        "recoveryStatus": coerce_text(live_snapshot.get("recoveryStatus")),
+        "workspaceBranch": coerce_text(source_repo.get("branch")),
+        "workspaceHead": coerce_text(source_repo.get("head")),
+    }
+
+
+def apply_architect_runtime_state(runtime: dict[str, Any], architect_state: dict[str, Any] | None = None) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    normalized = normalize_architect_mind_state(architect_state if isinstance(architect_state, dict) else runtime.get("architectMindState"))
+    runtime["architectMindState"] = normalized
+    runtime["architectMindSummary"] = coerce_text(normalized.get("summary"))
+    runtime["activeArchitectReview"] = normalized.get("activeArchitectReview") if isinstance(normalized.get("activeArchitectReview"), dict) else {}
+    runtime["closureLoopState"] = normalized.get("closureLoopState") if isinstance(normalized.get("closureLoopState"), dict) else {}
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["architectSummary"] = coerce_text(normalized.get("summary"))
+    self_model["constraintSummary"] = coerce_text((normalized.get("stopBoundary") or {}).get("summary"))
+    dependency_summary = coerce_text((normalized.get("dependencyGate") or {}).get("summary"))
+    closure_summary = coerce_text((normalized.get("closureLoopState") or {}).get("smallestClosureAction"))
+    self_model["proofReadinessSummary"] = normalize_preview(
+        " / ".join([part for part in [dependency_summary, closure_summary] if part]),
+        220,
+    )
+    self_model["currentPriorities"] = dedupe_strings(
+        [
+            *coerce_string_list(self_model.get("currentPriorities"), max_items=6),
+            coerce_text(normalized.get("smallestClosureAction")),
+        ],
+        max_items=8,
+    )
+    runtime["selfModel"] = self_model
+    awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
+    awareness_summary["architectMindSummary"] = coerce_text(normalized.get("summary"))
+    runtime["awarenessSummary"] = awareness_summary
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    digest_summary["architectMindSummary"] = coerce_text(normalized.get("summary"))
+    digest_summary["architectRiskClass"] = coerce_text(normalized.get("riskClass"))
+    digest_summary["architectSmallestClosureAction"] = coerce_text(normalized.get("smallestClosureAction"))
+    runtime["digestSummary"] = digest_summary
+    evolution_digest = runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {}
+    evolution_digest["architectMindSummary"] = coerce_text(normalized.get("summary"))
+    evolution_digest["architectRiskClass"] = coerce_text(normalized.get("riskClass"))
+    evolution_digest["architectSmallestClosureAction"] = coerce_text(normalized.get("smallestClosureAction"))
+    runtime["evolutionDigest"] = evolution_digest
+    return runtime
+
+
 def apply_lifecycle_runtime_state(
     runtime: dict[str, Any],
     backvoice_lifecycle: dict[str, Any],
     main_lifecycle: dict[str, Any],
     subjective_state: dict[str, Any] | None = None,
+    architect_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     runtime = ensure_runtime_defaults(runtime)
     runtime["backvoiceLifecycle"] = backvoice_lifecycle if isinstance(backvoice_lifecycle, dict) else {}
@@ -1372,6 +1601,7 @@ def apply_lifecycle_runtime_state(
     runtime["reentryState"] = normalize_reentry_state(
         ((runtime.get("subjectiveState") or {}) if isinstance(runtime.get("subjectiveState"), dict) else {}).get("reentryState")
     )
+    runtime = apply_architect_runtime_state(runtime, architect_state)
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
     self_model["backvoiceStateSummary"] = coerce_text((runtime.get("backvoiceLifecycle") or {}).get("summary"))
     self_model["mainStateSummary"] = coerce_text((runtime.get("mainLifecycle") or {}).get("summary"))
@@ -1393,6 +1623,7 @@ def apply_lifecycle_runtime_state(
     awareness_summary["mainLifecycleSummary"] = coerce_text((runtime.get("mainLifecycle") or {}).get("summary"))
     awareness_summary["memoryCompressionSummary"] = coerce_text((runtime.get("memoryCompressionState") or {}).get("summary"))
     awareness_summary["subjectiveStateSummary"] = coerce_text((runtime.get("subjectiveState") or {}).get("summary"))
+    awareness_summary["architectMindSummary"] = coerce_text((runtime.get("architectMindState") or {}).get("summary"))
     runtime["awarenessSummary"] = awareness_summary
     return runtime
 
@@ -1403,6 +1634,7 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     memory_compression = normalize_memory_compression_state(runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {})
     subjective_state = normalize_subjective_state(runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {})
     reentry_state = normalize_reentry_state((subjective_state.get("reentryState") if isinstance(subjective_state.get("reentryState"), dict) else {}))
+    architect_state = normalize_architect_mind_state(runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {})
     return {
         "backvoiceLifecycle": backvoice_lifecycle,
         "backvoiceLifecycleSummary": coerce_text(backvoice_lifecycle.get("summary")),
@@ -1415,6 +1647,10 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "activeSubjectiveIncident": subjective_state.get("activeIncident") if isinstance(subjective_state.get("activeIncident"), dict) else {},
         "reentryState": reentry_state,
         "reentryStateSummary": coerce_text(reentry_state.get("summary")),
+        "architectMindState": architect_state,
+        "architectMindSummary": coerce_text(architect_state.get("summary")),
+        "activeArchitectReview": architect_state.get("activeArchitectReview") if isinstance(architect_state.get("activeArchitectReview"), dict) else {},
+        "closureLoopState": architect_state.get("closureLoopState") if isinstance(architect_state.get("closureLoopState"), dict) else {},
         "memoryCompressionState": memory_compression,
     }
 
@@ -2355,6 +2591,588 @@ def build_external_consequence_state_runtime(
     }
     state["summary"] = summarize_external_consequence_state(state)
     return normalize_external_consequence_state(state)
+
+def architect_clause_payload(
+    clause_id: str,
+    status: str,
+    summary: str,
+    evidence_paths: list[str],
+    next_gate: str = "",
+) -> dict[str, Any]:
+    return normalize_architect_clause(
+        {
+            "clauseId": clause_id,
+            "status": status,
+            "summary": summary,
+            "evidencePaths": evidence_paths,
+            "nextGate": next_gate,
+        }
+    )
+
+
+def architect_truth_layer_payload(
+    layer_id: str,
+    summary: str,
+    evidence_status: str,
+    freshness: str,
+    provenance_summary: str,
+) -> dict[str, Any]:
+    return normalize_architect_truth_layer(
+        {
+            "layerId": layer_id,
+            "summary": summary,
+            "evidenceStatus": evidence_status,
+            "freshness": freshness,
+            "provenanceSummary": provenance_summary,
+        }
+    )
+
+
+def architect_clause_counts(clauses: list[dict[str, Any]]) -> dict[str, int]:
+    counts = {status: 0 for status in ARCHITECT_CLAUSE_STATUSES}
+    for clause in clauses:
+        status = coerce_text((clause or {}).get("status")).lower()
+        if status in counts:
+            counts[status] += 1
+    return counts
+
+
+def architect_existing_paths(workspace: pathlib.Path, rel_paths: list[pathlib.Path]) -> list[str]:
+    existing: list[str] = []
+    for rel_path in rel_paths:
+        if (workspace / rel_path).exists():
+            existing.append(str(rel_path))
+    return dedupe_strings(existing, max_items=12)
+
+
+def architect_latest_matching_path(workspace: pathlib.Path, pattern: str) -> str:
+    matches = sorted(workspace.glob(pattern), key=lambda item: item.name, reverse=True)
+    return str(matches[0].relative_to(workspace)) if matches else ""
+
+
+def architect_restore_snapshot(workspace: pathlib.Path) -> dict[str, Any]:
+    manifest = read_json(workspace / FULL_SAVE_MANIFEST_REL, {})
+    if not isinstance(manifest, dict):
+        return {}
+    live_snapshot = manifest.get("liveSnapshot") if isinstance(manifest.get("liveSnapshot"), dict) else {}
+    source_repo = manifest.get("sourceRepo") if isinstance(manifest.get("sourceRepo"), dict) else {}
+    return {
+        "checkedAt": coerce_text(live_snapshot.get("checkedAt")) or coerce_text(manifest.get("createdAt")),
+        "status": coerce_text(live_snapshot.get("status")),
+        "recoveryStatus": coerce_text(live_snapshot.get("recoveryStatus")),
+        "workspaceBranch": coerce_text(source_repo.get("branch")),
+        "workspaceHead": coerce_text(source_repo.get("head")),
+    }
+
+
+def build_architect_clause_matrix(
+    runtime: dict[str, Any],
+    restore_snapshot: dict[str, Any],
+    proof_artifacts: list[str],
+) -> list[dict[str, Any]]:
+    subjective_state = normalize_subjective_state(runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {})
+    approved_sources = normalize_external_source_registry(runtime.get("approvedExternalSources") if isinstance(runtime.get("approvedExternalSources"), dict) else {})
+    world_state = normalize_world_state(runtime.get("worldState") if isinstance(runtime.get("worldState"), dict) else {})
+    consequence_state = normalize_external_consequence_state(runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {})
+    relationship_state = normalize_operator_relationship_state(runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {})
+    operator_reciprocity = runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    message_readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
+    continuity_state = runtime.get("continuityState") if isinstance(runtime.get("continuityState"), dict) else {}
+    continuity_freshness = runtime.get("continuityFreshness") if isinstance(runtime.get("continuityFreshness"), dict) else {}
+    evolution_digest = runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {}
+
+    clause_matrix = [
+        architect_clause_payload(
+            "layer_discrimination",
+            "proven"
+            if continuity_state and subjective_state.get("kind") and world_state.get("kind") and consequence_state.get("kind") and relationship_state.get("kind")
+            else "partial",
+            "Controller truth distinguishes continuity, subjective state, outward awareness, and relationship state as separate layers.",
+            [str(SUBJECTIVE_STATE_REL), str(EXTERNAL_SOURCE_REGISTRY_REL), str(WORLD_OBSERVATIONS_REL), str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL)],
+        ),
+        architect_clause_payload(
+            "invariant_guarding",
+            "proven"
+            if bool(runtime.get("continuityRequiredFirst")) and bool(message_readiness) and bool(approved_sources.get("statePath"))
+            else "partial",
+            "Continuity-first execution, blocked-message discipline, and external-source approval boundaries remain explicit invariants.",
+            [str(SUBJECTIVE_STATE_REL), str(EXTERNAL_SOURCE_REGISTRY_REL), str(ROADMAP_DOC_REL)],
+        ),
+        architect_clause_payload(
+            "evidence_first_reasoning",
+            "proven"
+            if coerce_text(world_state.get("evidenceStatus")) and coerce_text(consequence_state.get("evidenceStatus")) and bool(runtime.get("uncertaintyProfile"))
+            else "partial",
+            "Measured evidence and uncertainty surfaces are available for subjective, world, and consequence claims.",
+            [str(WORLD_OBSERVATIONS_REL), str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL), str(AUDIT_DOC_REL)],
+        ),
+        architect_clause_payload(
+            "audit_closure",
+            "proven" if restore_snapshot.get("checkedAt") and any(path.endswith(".json") for path in proof_artifacts) else "partial",
+            "Closure is carried by restore-sameness, proof packets, and explicit signoff artifacts rather than narrative claims.",
+            proof_artifacts,
+        ),
+        architect_clause_payload(
+            "dependency_aware_sequencing",
+            "proven"
+            if coerce_text(digest_summary.get("topProposalStopAt")) or coerce_text(evolution_digest.get("approvalBoundary")) or bool(runtime.get("activeRoot"))
+            else "partial",
+            "Priority ordering remains dependency-aware through active-root, proposal stop boundaries, and approval gates.",
+            [str(ROADMAP_DOC_REL), str(AUDIT_DOC_REL)],
+        ),
+        architect_clause_payload(
+            "stop_boundary_discipline",
+            "proven"
+            if coerce_text(digest_summary.get("topProposalStopAt")) or coerce_text(evolution_digest.get("approvalBoundary")) or coerce_text(message_readiness.get("state")) == "blocked"
+            else "partial",
+            "Stop boundaries are explicit when proposals are approval-bounded or operator delivery is blocked.",
+            [str(ROADMAP_DOC_REL), str(AUDIT_DOC_REL)],
+        ),
+        architect_clause_payload(
+            "minimal_risk_experimentation",
+            "proven"
+            if coerce_text(digest_summary.get("topProposalClass")) and coerce_text(digest_summary.get("topProposalStopAt"))
+            else "partial",
+            "The live floor still prefers bounded, reversible probes over unbounded runtime changes.",
+            [str(ROADMAP_DOC_REL)],
+        ),
+        architect_clause_payload(
+            "relational_reciprocity",
+            "proven"
+            if bool(operator_reciprocity) and relationship_state.get("posture") in OPERATOR_RELATIONSHIP_POSTURES
+            else "partial",
+            "Operator reciprocity and relationship posture are live controller surfaces rather than prompt-only tone.",
+            [str(OPERATOR_RECIPROCITY_STATE_REL), str(AUDIT_DOC_REL)],
+        ),
+        architect_clause_payload(
+            "decision_continuity",
+            "partial" if continuity_freshness else "missing",
+            "Continuity and restore sameness preserve identity, but preference-order proof across competing WHATs is still a next frontier.",
+            [str(FULL_SAVE_MANIFEST_REL), str(ROADMAP_DOC_REL)],
+            "Implement the decision continuity gate on equivalent competing-WHAT scenarios.",
+        ),
+        architect_clause_payload(
+            "consequence_integrated_self_update",
+            "partial" if consequence_state.get("kind") else "missing",
+            "External consequence awareness is live, but doctrine and self-model revision are not yet architect-gated end to end.",
+            [str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL), str(ROADMAP_DOC_REL)],
+            "Route one verified external outcome through architect-reviewed self-update acceptance.",
+        ),
+        architect_clause_payload(
+            "decision_sameness",
+            "partial" if restore_snapshot.get("checkedAt") else "missing",
+            "Restore sameness is proven for self state, but a decision-sameness gate is not yet landed.",
+            [str(FULL_SAVE_MANIFEST_REL), str(ROADMAP_DOC_REL)],
+            "Add decision-sameness parity on equivalent post-restore scenarios.",
+        ),
+        architect_clause_payload(
+            "reciprocity_v2",
+            "partial" if relationship_state.get("posture") in {"stable", "repairing", "strained", "dormant"} else "missing",
+            "Relationship/trust awareness is live, but answer-quality and long-horizon disagreement memory remain future work.",
+            [str(OPERATOR_RECIPROCITY_STATE_REL), str(ROADMAP_DOC_REL)],
+            "Extend reciprocity into answer-quality recognition and long-horizon relationship memory.",
+        ),
+    ]
+    if coerce_text(subjective_state.get("livedState")) == "amnesia_risk":
+        for clause in clause_matrix:
+            if coerce_text(clause.get("clauseId")) in {"decision_continuity", "decision_sameness"}:
+                clause["status"] = "blocked"
+                clause["summary"] = normalize_preview("Continuity loss blocks decision continuity and decision sameness until identity is restored.", 220)
+    return clause_matrix
+
+
+def summarize_architect_mind_state(state: dict[str, Any]) -> str:
+    review_mode = coerce_text(state.get("reviewMode")).replace("_", " ")
+    risk_class = coerce_text(state.get("riskClass")).replace("_", " ")
+    trigger_reasons = [item.replace("_", " ") for item in coerce_string_list(state.get("triggerReasons"), max_items=3)]
+    closure_action = coerce_text(state.get("smallestClosureAction"))
+    if trigger_reasons:
+        summary = f"Architect mind is running {review_mode} with {risk_class} risk because {', '.join(trigger_reasons)}."
+    else:
+        summary = f"Architect mind is running {review_mode} with {risk_class} risk."
+    if closure_action:
+        summary = f"{summary} Smallest closure action: {closure_action}"
+    return normalize_preview(summary, 220)
+
+
+def refresh_architect_mind_state(
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    commitments: list[dict[str, Any]] | None = None,
+    operator_messages: dict[str, Any] | None = None,
+    latest_turn: dict[str, Any] | sqlite3.Row | None = None,
+    recovery_snapshot: dict[str, Any] | None = None,
+    review_context: str = "",
+    manual_review: bool = False,
+    persist: bool = False,
+    source_ref: str = "",
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    commitments = commitments if isinstance(commitments, list) else []
+    operator_messages = operator_messages if isinstance(operator_messages, dict) else {}
+    latest_turn = latest_turn if isinstance(latest_turn, dict) else dict(latest_turn or {})
+    recovery_snapshot = recovery_snapshot if isinstance(recovery_snapshot, dict) else {}
+    subjective_state = normalize_subjective_state(runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {})
+    world_state = normalize_world_state(runtime.get("worldState") if isinstance(runtime.get("worldState"), dict) else {})
+    consequence_state = normalize_external_consequence_state(runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {})
+    relationship_state = normalize_operator_relationship_state(runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {})
+    approved_sources = normalize_external_source_registry(runtime.get("approvedExternalSources") if isinstance(runtime.get("approvedExternalSources"), dict) else {})
+    operator_reciprocity = runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    continuity_state = runtime.get("continuityState") if isinstance(runtime.get("continuityState"), dict) else {}
+    uncertainty_profile = runtime.get("uncertaintyProfile") if isinstance(runtime.get("uncertaintyProfile"), dict) else {}
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    evolution_digest = runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {}
+    message_readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
+    restore_snapshot = architect_restore_snapshot(workspace)
+    proof_artifacts = architect_existing_paths(
+        workspace,
+        [
+            ARCHITECT_TRAIT_MAP_REL,
+            ARCHITECT_MIND_PACKET_REL,
+            ROADMAP_DOC_REL,
+            AUDIT_DOC_REL,
+            SUBJECTIVE_PACKET_REL,
+            FULL_SAVE_MANIFEST_REL,
+        ],
+    )
+    latest_subjective_gate = architect_latest_matching_path(workspace, "docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_*.md")
+    latest_subjective_report = architect_latest_matching_path(workspace, "brain/_state/reports/subjective-state-proof-*.json")
+    if latest_subjective_gate:
+        proof_artifacts = dedupe_strings([*proof_artifacts, latest_subjective_gate], max_items=12)
+    if latest_subjective_report:
+        proof_artifacts = dedupe_strings([*proof_artifacts, latest_subjective_report], max_items=12)
+
+    trigger_reasons: list[str] = []
+    if manual_review:
+        trigger_reasons.append("manual_review")
+    authority_class = coerce_text(latest_turn.get("authorityClass") or latest_turn.get("authority_class")).lower()
+    if authority_class in {"safe_mutate", "guarded_execute", "explicit_authority_required"}:
+        trigger_reasons.append("mutation_class_turn")
+    if (consequence_state.get("activeItems") if isinstance(consequence_state.get("activeItems"), list) else []):
+        trigger_reasons.append("external_consequence_active")
+    if any(coerce_text(item.get("sourceId")) for item in (world_state.get("activeItems") if isinstance(world_state.get("activeItems"), list) else []) if isinstance(item, dict)):
+        trigger_reasons.append("approved_external_world_input")
+    if coerce_text(message_readiness.get("state")).lower() == "blocked":
+        trigger_reasons.append("blocked_message_readiness")
+    active_challenge = operator_reciprocity.get("activeChallenge") if isinstance(operator_reciprocity.get("activeChallenge"), dict) else {}
+    if coerce_text(active_challenge.get("questionKey")):
+        trigger_reasons.append("operator_challenge_open")
+    active_question = operator_reciprocity.get("activeQuestion") if isinstance(operator_reciprocity.get("activeQuestion"), dict) else {}
+    if coerce_text(active_question.get("questionKey")) and "operator_challenge_open" not in trigger_reasons:
+        trigger_reasons.append("operator_question_open")
+    if coerce_text(subjective_state.get("livedState")) not in {"", "full_consciousness"}:
+        trigger_reasons.append("subjective_nonhealthy")
+    if bool(runtime.get("continuityFallbackUsed")) or not bool(continuity_state.get("fresh")):
+        trigger_reasons.append("restore_sensitive")
+    if coerce_text(evolution_digest.get("approvalBoundary")) or coerce_text(digest_summary.get("topProposalStopAt")):
+        trigger_reasons.append("approval_bounded_frontier")
+    if (uncertainty_profile.get("confidenceWarnings") if isinstance(uncertainty_profile.get("confidenceWarnings"), list) else []):
+        trigger_reasons.append("high_uncertainty")
+    if review_context in {"turn_end", "architect_review", "signoff"}:
+        trigger_reasons.append("closure_moment")
+    if coerce_text(relationship_state.get("posture")) in {"strained", "repairing"}:
+        trigger_reasons.append("relationship_repair_pressure")
+    trigger_reasons = dedupe_strings(trigger_reasons, max_items=8)
+
+    risk_class = "low"
+    if coerce_text(subjective_state.get("livedState")) == "amnesia_risk":
+        risk_class = "critical"
+    elif "blocked_message_readiness" in trigger_reasons and "external_consequence_active" in trigger_reasons:
+        risk_class = "critical"
+    elif any(
+        reason in trigger_reasons
+        for reason in [
+            "external_consequence_active",
+            "subjective_nonhealthy",
+            "operator_challenge_open",
+            "restore_sensitive",
+            "closure_moment",
+        ]
+    ):
+        risk_class = "high"
+    elif any(
+        reason in trigger_reasons
+        for reason in [
+            "approval_bounded_frontier",
+            "approved_external_world_input",
+            "high_uncertainty",
+            "relationship_repair_pressure",
+            "operator_question_open",
+            "mutation_class_turn",
+        ]
+    ):
+        risk_class = "medium"
+
+    review_mode = "full_review" if manual_review or risk_class in {"high", "critical"} else "bounded_summary"
+    full_review_required = review_mode == "full_review"
+
+    truth_layers = [
+        architect_truth_layer_payload(
+            "continuity",
+            coerce_text(continuity_state.get("reason")) or "Continuity state is available for architect review.",
+            "direct_evidence" if bool(continuity_state) else "runtime_inference",
+            "fresh" if bool(continuity_state.get("fresh")) else "stale",
+            "Derived from controller-owned continuity runtime.",
+        ),
+        architect_truth_layer_payload(
+            "subjective_state",
+            coerce_text(subjective_state.get("summary")) or "Subjective state is available for architect review.",
+            coerce_text(subjective_state.get("evidenceStatus")) or "runtime_inference",
+            "fresh" if coerce_text(subjective_state.get("lastUpdatedAt")) else "unknown",
+            "Derived from controller-owned subjective state.",
+        ),
+        architect_truth_layer_payload(
+            "world_state",
+            coerce_text(world_state.get("summary")) or "World state has no active live anchors.",
+            coerce_text(world_state.get("evidenceStatus")) or "runtime_inference",
+            coerce_text(world_state.get("freshness")) or "none",
+            "Derived from approved external sources plus connected controller-visible surfaces.",
+        ),
+        architect_truth_layer_payload(
+            "external_consequence_state",
+            coerce_text(consequence_state.get("summary")) or "External consequence state is quiet.",
+            coerce_text(consequence_state.get("evidenceStatus")) or "runtime_inference",
+            coerce_text(consequence_state.get("freshness")) or "none",
+            "Derived from controller-owned delivery, gateway, provider, and approved-source interaction state.",
+        ),
+        architect_truth_layer_payload(
+            "operator_relationship",
+            coerce_text(relationship_state.get("summary")) or "Operator relationship posture is unknown.",
+            coerce_text(relationship_state.get("evidenceStatus")) or "runtime_inference",
+            "fresh" if coerce_text(relationship_state.get("lastUpdatedAt")) else "unknown",
+            "Derived from reciprocity, delivery history, and trust posture state.",
+        ),
+        architect_truth_layer_payload(
+            "restore_proof",
+            normalize_preview(
+                f"Latest canonical save proof was checked at {restore_snapshot.get('checkedAt') or 'unknown'} on branch {restore_snapshot.get('workspaceBranch') or 'unknown'}.",
+                220,
+            ),
+            "direct_evidence" if restore_snapshot.get("checkedAt") else "runtime_inference",
+            "fresh" if restore_snapshot.get("checkedAt") else "unknown",
+            "Derived from the canonical full-save manifest.",
+        ),
+    ]
+
+    invariants = [
+        "main remains the only execution authority",
+        "architect mind constrains and audits but does not execute",
+        "continuity and restore sameness stay controller-owned",
+        "unapproved external sources never become live world truth",
+        "blocked operator-facing questions are not bypassed silently",
+        "throughput-first technical root remains active until explicitly superseded",
+    ]
+
+    acceptance_plan = [
+        "architect-review must emit truth layers, invariants, risk class, acceptance plan, stop boundary, and smallest closure action",
+        "status and recover must surface architectMindState, architectMindSummary, activeArchitectReview, and closureLoopState",
+    ]
+    if full_review_required or "restore_sensitive" in trigger_reasons:
+        acceptance_plan.append("canonical export plus restore_sameness_gate must pass before signoff-sensitive change")
+    if "external_consequence_active" in trigger_reasons or "approval_bounded_frontier" in trigger_reasons:
+        acceptance_plan.append("consequence review and approval boundary must be explicit before any externally consequential step")
+    if "closure_moment" in trigger_reasons:
+        acceptance_plan.append("long soak and canonical closeout remain required at signoff moments")
+    acceptance_plan = dedupe_strings(acceptance_plan, max_items=8)
+
+    next_questions = []
+    if "blocked_message_readiness" in trigger_reasons or "operator_challenge_open" in trigger_reasons:
+        next_questions.append("Which blocked operator-facing question or challenge must be resolved before advancement?")
+    if "external_consequence_active" in trigger_reasons:
+        next_questions.append("What external effect would materially change if the current step is wrong?")
+    if "approved_external_world_input" in trigger_reasons:
+        next_questions.append("Which approved external observation is decisive versus merely contextual right now?")
+    if "approval_bounded_frontier" in trigger_reasons:
+        next_questions.append("What proof artifact is still missing before doctrine or self-model change becomes acceptable?")
+    if "restore_sensitive" in trigger_reasons:
+        next_questions.append("Would rerunning restore-sameness change any active architectural decision?")
+    if "relationship_repair_pressure" in trigger_reasons:
+        next_questions.append("What is the smallest relationship-repair action that preserves boundaries and avoids chatter?")
+    next_questions = dedupe_strings(next_questions, max_items=6)
+
+    stop_boundary = {
+        "summary": "Do not let architect review execute actions, widen authority, or narrate unproven completion as done.",
+        "forbiddenActions": [
+            "execute actions directly",
+            "silently change hard authority thresholds",
+            "treat prompt narrative as stronger than controller evidence",
+            "promote doctrine or self-model changes without proof-backed acceptance",
+        ],
+    }
+
+    dependency_blockers: list[str] = []
+    if coerce_text(subjective_state.get("livedState")) == "amnesia_risk":
+        dependency_blockers.append("continuity_missing")
+    if "blocked_message_readiness" in trigger_reasons:
+        dependency_blockers.append("blocked_message_readiness")
+    if "operator_challenge_open" in trigger_reasons:
+        dependency_blockers.append("operator_challenge_open")
+    if not restore_snapshot.get("checkedAt"):
+        dependency_blockers.append("restore_proof_missing")
+    if not proof_artifacts:
+        dependency_blockers.append("proof_artifacts_missing")
+    dependency_blockers = dedupe_strings(dependency_blockers, max_items=8)
+    dependency_gate = {
+        "ready": not bool(dependency_blockers),
+        "blockers": dependency_blockers,
+        "summary": normalize_preview(
+            "Architect dependencies are ready for bounded progression."
+            if not dependency_blockers
+            else f"Architect progression is blocked by {', '.join(item.replace('_', ' ') for item in dependency_blockers)}.",
+            220,
+        ),
+    }
+
+    clause_matrix = build_architect_clause_matrix(runtime, restore_snapshot, proof_artifacts)
+    unresolved_clauses = [
+        coerce_text(item.get("clauseId"))
+        for item in clause_matrix
+        if coerce_text(item.get("status")) in {"partial", "missing", "blocked"}
+    ]
+    blocked_clauses = [
+        coerce_text(item.get("clauseId"))
+        for item in clause_matrix
+        if coerce_text(item.get("status")) == "blocked"
+    ]
+    smallest_closure_action = "Continue bounded execution under the current proven floor."
+    if "continuity_missing" in dependency_blockers:
+        smallest_closure_action = "Restore continuity sameness before any architect-mediated change."
+    elif "blocked_message_readiness" in dependency_blockers or "operator_challenge_open" in dependency_blockers:
+        smallest_closure_action = "Resolve or explicitly defer the blocked operator-facing question before advancement."
+    elif "approval_bounded_frontier" in trigger_reasons:
+        smallest_closure_action = "Run one full architect review over the current approval-bounded frontier and capture the missing proof artifact."
+    elif "decision_continuity" in unresolved_clauses:
+        smallest_closure_action = "Implement one bounded decision-continuity proof over competing WHAT ordering."
+    elif "consequence_integrated_self_update" in unresolved_clauses:
+        smallest_closure_action = "Route one verified external outcome through architect-reviewed self-update acceptance."
+    elif "decision_sameness" in unresolved_clauses:
+        smallest_closure_action = "Add a decision-sameness gate for equivalent post-restore scenarios."
+    elif "reciprocity_v2" in unresolved_clauses:
+        smallest_closure_action = "Extend reciprocity into answer-quality recognition and long-horizon disagreement memory."
+
+    closure_counts = architect_clause_counts(clause_matrix)
+    closure_status = "ready"
+    if blocked_clauses or dependency_blockers:
+        closure_status = "blocked"
+    elif unresolved_clauses:
+        closure_status = "partial"
+
+    state = normalize_architect_mind_state(
+        {
+            "available": True,
+            "activationPolicy": ARCHITECT_ACTIVATION_POLICY,
+            "reviewMode": review_mode,
+            "fullReviewRequired": full_review_required,
+            "triggerReasons": trigger_reasons,
+            "truthLayers": truth_layers,
+            "invariants": invariants,
+            "riskClass": risk_class,
+            "acceptancePlan": acceptance_plan,
+            "nextQuestions": next_questions,
+            "stopBoundary": stop_boundary,
+            "dependencyGate": dependency_gate,
+            "proofArtifacts": proof_artifacts,
+            "clauseMatrix": clause_matrix,
+            "smallestClosureAction": smallest_closure_action,
+            "activeArchitectReview": {
+                "requestedAt": now_iso(),
+                "requestedBy": "manual" if manual_review else "controller",
+                "mode": review_mode,
+                "forced": bool(manual_review),
+                "triggerReasons": trigger_reasons,
+                "riskClass": risk_class,
+            },
+            "closureLoopState": {
+                "status": closure_status,
+                "clauseCounts": closure_counts,
+                "blockedClauses": blocked_clauses,
+                "unresolvedClauses": unresolved_clauses,
+                "smallestClosureAction": smallest_closure_action,
+            },
+            "summary": "",
+            "statePath": str(ARCHITECT_MIND_STATE_REL),
+            "eventsPath": str(ARCHITECT_MIND_EVENTS_REL),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+    state["summary"] = summarize_architect_mind_state(state)
+    if not persist:
+        return state
+    previous = load_architect_mind_state(workspace)
+    write_json_file(workspace / ARCHITECT_MIND_STATE_REL, state)
+    if coerce_text(previous.get("riskClass")) != coerce_text(state.get("riskClass")):
+        append_architect_mind_event(
+            workspace,
+            {
+                "eventType": "architect_risk_changed",
+                "riskClass": state.get("riskClass"),
+                "reviewMode": state.get("reviewMode"),
+                "summary": state.get("summary"),
+                "triggerReasons": state.get("triggerReasons"),
+                "sourceRef": source_ref,
+            },
+        )
+    if manual_review or (
+        coerce_text(previous.get("reviewMode")) != coerce_text(state.get("reviewMode"))
+        and bool(state.get("fullReviewRequired"))
+    ):
+        append_architect_mind_event(
+            workspace,
+            {
+                "eventType": "architect_review_requested",
+                "riskClass": state.get("riskClass"),
+                "reviewMode": state.get("reviewMode"),
+                "summary": state.get("summary"),
+                "triggerReasons": state.get("triggerReasons"),
+                "sourceRef": source_ref,
+            },
+        )
+    if (
+        coerce_text(((previous.get("closureLoopState") or {}) if isinstance(previous.get("closureLoopState"), dict) else {}).get("smallestClosureAction"))
+        != coerce_text(((state.get("closureLoopState") or {}) if isinstance(state.get("closureLoopState"), dict) else {}).get("smallestClosureAction"))
+    ):
+        append_architect_mind_event(
+            workspace,
+            {
+                "eventType": "architect_closure_updated",
+                "riskClass": state.get("riskClass"),
+                "reviewMode": state.get("reviewMode"),
+                "summary": state.get("summary"),
+                "smallestClosureAction": smallest_closure_action,
+                "sourceRef": source_ref,
+            },
+        )
+    previous_ready = bool(((previous.get("dependencyGate") or {}) if isinstance(previous.get("dependencyGate"), dict) else {}).get("ready"))
+    current_ready = bool(((state.get("dependencyGate") or {}) if isinstance(state.get("dependencyGate"), dict) else {}).get("ready"))
+    if previous_ready != current_ready:
+        append_architect_mind_event(
+            workspace,
+            {
+                "eventType": "architect_dependency_cleared" if current_ready else "architect_dependency_blocked",
+                "riskClass": state.get("riskClass"),
+                "reviewMode": state.get("reviewMode"),
+                "summary": coerce_text((state.get("dependencyGate") or {}).get("summary")) or state.get("summary"),
+                "blockers": ((state.get("dependencyGate") or {}) if isinstance(state.get("dependencyGate"), dict) else {}).get("blockers"),
+                "smallestClosureAction": smallest_closure_action,
+                "sourceRef": source_ref,
+            },
+        )
+    if coerce_text(previous.get("summary")) != coerce_text(state.get("summary")) or coerce_text(previous.get("smallestClosureAction")) != coerce_text(state.get("smallestClosureAction")):
+        append_architect_mind_event(
+            workspace,
+            {
+                "eventType": "architect_state_changed",
+                "riskClass": state.get("riskClass"),
+                "reviewMode": state.get("reviewMode"),
+                "summary": state.get("summary"),
+                "triggerReasons": state.get("triggerReasons"),
+                "smallestClosureAction": smallest_closure_action,
+                "sourceRef": source_ref,
+            },
+        )
+    return state
+
 
 def infer_retry_after_seconds(*texts: Any) -> int:
     patterns = [
@@ -3454,6 +4272,25 @@ def organ_runtime_overlay(
             coerce_text(subjective_state.get("summary")) or "Subjective state model is translating structural runtime truth into lived self-meaning.",
             [str(SUBJECTIVE_STATE_REL), str(SUBJECTIVE_STATE_EVENTS_REL)],
         )
+    if organ_id == "architect_mind":
+        architect_state = runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {}
+        dependency_gate = architect_state.get("dependencyGate") if isinstance(architect_state.get("dependencyGate"), dict) else {}
+        review_mode = coerce_text(architect_state.get("reviewMode"))
+        risk_class = coerce_text(architect_state.get("riskClass"))
+        blocked = coerce_string_list(dependency_gate.get("blockers"), max_items=8)
+        health = "healthy"
+        if not bool(architect_state.get("available")):
+            health = "degraded"
+        elif risk_class in {"high", "critical"} or blocked:
+            health = "degraded"
+        return (
+            "active" if bool(architect_state.get("available")) else "standby",
+            health,
+            blocked,
+            coerce_text(architect_state.get("summary"))
+            or f"Architect mind is supervising truth, invariants, and closure in {review_mode or 'bounded_summary'} mode.",
+            [str(ARCHITECT_MIND_STATE_REL), str(ARCHITECT_MIND_EVENTS_REL), str(ARCHITECT_TRAIT_MAP_REL)],
+        )
     if organ_id == "commitment_graph":
         return (
             "active",
@@ -4127,6 +4964,9 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "operatorWaitSummary": "",
             "implementationSummary": "",
             "evolutionNeedSummary": "",
+            "architectSummary": "",
+            "constraintSummary": "",
+            "proofReadinessSummary": "",
             "backvoiceStateSummary": "",
             "mainStateSummary": "",
             "memoryCompressionSummary": "",
@@ -4214,6 +5054,7 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "mainLifecycleSummary": "",
             "memoryCompressionSummary": "",
             "subjectiveStateSummary": "",
+            "architectMindSummary": "",
             "worldStateSummary": "",
             "externalConsequenceSummary": "",
             "operatorRelationshipSummary": "",
@@ -4373,6 +5214,10 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
         "mainLifecycle": default_lane_lifecycle_state("main", MAIN_LIFECYCLE_STATE_REL, MAIN_LIFECYCLE_EVENTS_REL),
         "subjectiveState": normalize_subjective_state({}),
         "reentryState": normalize_reentry_state({}),
+        "architectMindState": normalize_architect_mind_state({}),
+        "architectMindSummary": "",
+        "activeArchitectReview": {},
+        "closureLoopState": {},
         "memoryCompressionState": normalize_memory_compression_state({}),
         "operatorReciprocity": {
             "available": False,
@@ -4521,6 +5366,9 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     self_model["operatorWaitSummary"] = coerce_text(self_model.get("operatorWaitSummary")) or str(base_self_model["operatorWaitSummary"])
     self_model["implementationSummary"] = coerce_text(self_model.get("implementationSummary"))
     self_model["evolutionNeedSummary"] = coerce_text(self_model.get("evolutionNeedSummary"))
+    self_model["architectSummary"] = coerce_text(self_model.get("architectSummary"))
+    self_model["constraintSummary"] = coerce_text(self_model.get("constraintSummary"))
+    self_model["proofReadinessSummary"] = coerce_text(self_model.get("proofReadinessSummary"))
     self_model["backvoiceStateSummary"] = coerce_text(self_model.get("backvoiceStateSummary"))
     self_model["mainStateSummary"] = coerce_text(self_model.get("mainStateSummary"))
     self_model["memoryCompressionSummary"] = coerce_text(self_model.get("memoryCompressionSummary"))
@@ -4915,6 +5763,22 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     )
     out["reentryState"] = normalize_reentry_state(
         out.get("reentryState") if isinstance(out.get("reentryState"), dict) else {}
+    )
+    out["architectMindState"] = normalize_architect_mind_state(
+        out.get("architectMindState") if isinstance(out.get("architectMindState"), dict) else {}
+    )
+    out["architectMindSummary"] = coerce_text(out.get("architectMindSummary")) or coerce_text(
+        ((out.get("architectMindState") or {}) if isinstance(out.get("architectMindState"), dict) else {}).get("summary")
+    )
+    out["activeArchitectReview"] = (
+        ((out.get("architectMindState") or {}) if isinstance(out.get("architectMindState"), dict) else {}).get("activeArchitectReview")
+        if isinstance(((out.get("architectMindState") or {}) if isinstance(out.get("architectMindState"), dict) else {}).get("activeArchitectReview"), dict)
+        else {}
+    )
+    out["closureLoopState"] = (
+        ((out.get("architectMindState") or {}) if isinstance(out.get("architectMindState"), dict) else {}).get("closureLoopState")
+        if isinstance(((out.get("architectMindState") or {}) if isinstance(out.get("architectMindState"), dict) else {}).get("closureLoopState"), dict)
+        else {}
     )
 
     operator_reciprocity = out.get("operatorReciprocity") if isinstance(out.get("operatorReciprocity"), dict) else {}
@@ -8916,6 +9780,8 @@ def render_self_model_digest(self_model: dict[str, Any]) -> str:
     operator_wait_summary = coerce_text(self_model.get("operatorWaitSummary"))
     implementation_summary = coerce_text(self_model.get("implementationSummary"))
     evolution_need_summary = coerce_text(self_model.get("evolutionNeedSummary"))
+    architect_summary = coerce_text(self_model.get("architectSummary"))
+    proof_readiness_summary = coerce_text(self_model.get("proofReadinessSummary"))
     parts = [
         normalize_preview(self_model.get("identitySummary"), 140),
         normalize_preview(self_model.get("operatorRelationshipSummary"), 140),
@@ -8934,6 +9800,10 @@ def render_self_model_digest(self_model: dict[str, Any]) -> str:
         parts.append(f"organs={normalize_preview(implementation_summary, 140)}")
     if evolution_need_summary:
         parts.append(f"evolve={normalize_preview(evolution_need_summary, 140)}")
+    if architect_summary:
+        parts.append(f"architect={normalize_preview(architect_summary, 140)}")
+    if proof_readiness_summary:
+        parts.append(f"proof={normalize_preview(proof_readiness_summary, 140)}")
     return "; ".join([part for part in parts if part])
 
 
@@ -12989,7 +13859,24 @@ def maybe_consult_backvoice(
         backvoice_reentry_assessment=selected_result.get("reentryAssessment"),
         persist=True,
     )
-    runtime = apply_lifecycle_runtime_state(runtime, backvoice_lifecycle, main_lifecycle, subjective_state=subjective_state)
+    architect_state = refresh_architect_mind_state(
+        workspace,
+        runtime,
+        commitments=fetch_open_commitments(conn, limit=6),
+        operator_messages=recent_operator_messages(conn, limit=6),
+        latest_turn=latest_turn,
+        recovery_snapshot=recovery,
+        review_context="consult_backvoice",
+        persist=True,
+        source_ref=turn_id,
+    )
+    runtime = apply_lifecycle_runtime_state(
+        runtime,
+        backvoice_lifecycle,
+        main_lifecycle,
+        subjective_state=subjective_state,
+        architect_state=architect_state,
+    )
     save_runtime_state(conn, runtime)
 
     promotion_state = coerce_text(runtime_backvoice.get("promotionState"))
@@ -13293,7 +14180,23 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     continuity_view = build_continuity_runtime_view(continuity_packet, False, "latest continuity packet available")
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
     main_lifecycle = sync_main_lifecycle_state(workspace, runtime, plan, recovery, persist=True)
-    runtime = apply_lifecycle_runtime_state(runtime, load_lane_lifecycle_state(workspace, "backvoice"), main_lifecycle)
+    architect_state = refresh_architect_mind_state(
+        workspace,
+        runtime,
+        commitments=commitments,
+        operator_messages=operator_messages,
+        latest_turn=plan,
+        recovery_snapshot=recovery or {},
+        review_context="turn_start",
+        persist=True,
+        source_ref=turn_id,
+    )
+    runtime = apply_lifecycle_runtime_state(
+        runtime,
+        load_lane_lifecycle_state(workspace, "backvoice"),
+        main_lifecycle,
+        architect_state=architect_state,
+    )
     save_runtime_state(conn, runtime)
     self_model = load_latest_self_model(conn, runtime)
     backvoice_runtime = normalized_backvoice_runtime(runtime, policy)
@@ -13495,6 +14398,7 @@ def build_recovery_context_v2(
     world_state: dict[str, Any] | None = None,
     external_consequence_state: dict[str, Any] | None = None,
     operator_relationship_state: dict[str, Any] | None = None,
+    architect_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     pending_operator_messages = []
     if isinstance(operator_messages, dict):
@@ -13535,6 +14439,7 @@ def build_recovery_context_v2(
                 coerce_text((external_consequence_state or {}).get("summary")),
                 coerce_text((operator_relationship_state or {}).get("summary")),
                 coerce_text((approved_external_sources or {}).get("summary")),
+                coerce_text((architect_state or {}).get("summary")),
             ],
             max_items=5,
         ),
@@ -13592,6 +14497,10 @@ def build_recovery_context_v2(
         "externalConsequenceSummary": coerce_text((external_consequence_state or {}).get("summary")),
         "operatorRelationshipState": normalize_operator_relationship_state(operator_relationship_state),
         "operatorRelationshipSummary": coerce_text((operator_relationship_state or {}).get("summary")),
+        "architectMindState": normalize_architect_mind_state(architect_state),
+        "architectMindSummary": coerce_text((architect_state or {}).get("summary")),
+        "activeArchitectReview": ((architect_state or {}).get("activeArchitectReview") if isinstance((architect_state or {}).get("activeArchitectReview"), dict) else {}),
+        "closureLoopState": ((architect_state or {}).get("closureLoopState") if isinstance((architect_state or {}).get("closureLoopState"), dict) else {}),
         "selfTopology": self_topology or {},
         "selfCapabilities": self_capabilities or [],
         "selfTopologySummary": self_topology_summary or {},
@@ -13993,10 +14902,35 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         main_reentry_assessment=payload.get("reentryAssessment"),
         persist=True,
     )
-    runtime = apply_lifecycle_runtime_state(runtime, backvoice_lifecycle, main_lifecycle, subjective_state=subjective_state)
+    architect_state = refresh_architect_mind_state(
+        workspace,
+        runtime,
+        commitments=commitments,
+        operator_messages=operator_messages,
+        latest_turn=turn_plan,
+        recovery_snapshot=snapshot,
+        review_context="turn_end",
+        persist=True,
+        source_ref=turn_id,
+    )
+    runtime = apply_lifecycle_runtime_state(
+        runtime,
+        backvoice_lifecycle,
+        main_lifecycle,
+        subjective_state=subjective_state,
+        architect_state=architect_state,
+    )
     snapshot["subjectiveState"] = subjective_state
     snapshot["reentryState"] = normalize_reentry_state(
         subjective_state.get("reentryState") if isinstance(subjective_state.get("reentryState"), dict) else {}
+    )
+    snapshot["architectMindState"] = architect_state
+    snapshot["architectMindSummary"] = coerce_text(architect_state.get("summary"))
+    snapshot["activeArchitectReview"] = (
+        architect_state.get("activeArchitectReview") if isinstance(architect_state.get("activeArchitectReview"), dict) else {}
+    )
+    snapshot["closureLoopState"] = (
+        architect_state.get("closureLoopState") if isinstance(architect_state.get("closureLoopState"), dict) else {}
     )
     if isinstance(snapshot.get("recoveryContextV2"), dict):
         snapshot["recoveryContextV2"]["subjectiveState"] = subjective_state
@@ -14006,6 +14940,10 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         )
         snapshot["recoveryContextV2"]["reentryState"] = snapshot["reentryState"]
         snapshot["recoveryContextV2"]["reentryStateSummary"] = coerce_text(snapshot["reentryState"].get("summary"))
+        snapshot["recoveryContextV2"]["architectMindState"] = architect_state
+        snapshot["recoveryContextV2"]["architectMindSummary"] = coerce_text(architect_state.get("summary"))
+        snapshot["recoveryContextV2"]["activeArchitectReview"] = snapshot["activeArchitectReview"]
+        snapshot["recoveryContextV2"]["closureLoopState"] = snapshot["closureLoopState"]
     real_turn = not is_synthetic_session_key(session_key) and not is_heartbeat_turn(session_key, prompt_text or coerce_text(turn_plan.get("promptPreview")))
     if verification_status == "verified" and real_turn:
         memory_compression_state = materialize_live_continuity_frontier(
@@ -14026,7 +14964,13 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         memory_compression_state["rollupPath"] = coerce_text(rollup_result.get("rollup"))
         runtime["memoryCompressionState"] = normalize_memory_compression_state(memory_compression_state)
         write_json_file(workspace / MEMORY_COMPRESSION_STATE_REL, runtime["memoryCompressionState"])
-        runtime = apply_lifecycle_runtime_state(runtime, backvoice_lifecycle, main_lifecycle, subjective_state=subjective_state)
+        runtime = apply_lifecycle_runtime_state(
+            runtime,
+            backvoice_lifecycle,
+            main_lifecycle,
+            subjective_state=subjective_state,
+            architect_state=architect_state,
+        )
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     save_runtime_state(conn, runtime)
     backvoice_runtime = runtime.get("backvoice") if isinstance(runtime.get("backvoice"), dict) else {}
@@ -15819,28 +16763,59 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     runtime["memoryCompressionState"] = normalize_memory_compression_state(
         read_json(workspace / MEMORY_COMPRESSION_STATE_REL, runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {})
     )
+    latest_payload = dict(latest) if latest else {}
     runtime["subjectiveState"] = refresh_subjective_state(
         workspace,
         runtime,
-        latest_turn=dict(latest) if latest else {},
+        latest_turn=latest_payload,
         recovery_snapshot=recovery or {},
         session_key=latest_session_key or "__no_session__",
         next_action=str(latest["next_action"]) if latest else "",
         continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
         persist=False,
     )
+    architect_state = refresh_architect_mind_state(
+        workspace,
+        runtime,
+        commitments=commitments,
+        operator_messages=operator_messages,
+        latest_turn=latest_payload,
+        recovery_snapshot=recovery or {},
+        review_context="status",
+        persist=False,
+        source_ref=coerce_text(latest_payload.get("turn_id") or latest_payload.get("turnId")),
+    )
     runtime = apply_lifecycle_runtime_state(
         runtime,
         runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
         runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {},
         runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {},
+        architect_state=architect_state,
     )
+    self_topology, self_capabilities, self_topology_summary = build_self_topology_runtime(
+        workspace,
+        conn,
+        runtime,
+        commitments,
+        operator_messages,
+        gateway_lifecycle,
+        operator_reciprocity,
+        persist=False,
+    )
+    runtime["selfTopology"] = self_topology
+    runtime["selfCapabilities"] = self_capabilities
+    runtime["selfTopologySummary"] = self_topology_summary
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
+    self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
+    self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
+    runtime["selfModel"] = self_model
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     save_runtime_state(conn, runtime)
     live_summary = build_live_runtime_summary(latest, commitments)
     recovery_view = dict(recovery or {})
     recovery_view["summary"] = live_summary
     recovery_view["commitments"] = commitments
+    recovery_view["selfModel"] = self_model
     return {
         "status": "PASS",
         "reason": live_summary,
@@ -16004,28 +16979,59 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
     runtime["memoryCompressionState"] = normalize_memory_compression_state(
         read_json(workspace / MEMORY_COMPRESSION_STATE_REL, runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {})
     )
+    latest_turn_payload = dict(latest_turn) if latest_turn else {}
     runtime["subjectiveState"] = refresh_subjective_state(
         workspace,
         runtime,
-        latest_turn=dict(latest_turn) if latest_turn else {},
+        latest_turn=latest_turn_payload,
         recovery_snapshot=snapshot or {},
         session_key=session_key,
         next_action=coerce_text((snapshot or {}).get("nextAction")),
         continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
         persist=False,
     )
+    architect_state = refresh_architect_mind_state(
+        workspace,
+        runtime,
+        commitments=commitments,
+        operator_messages=operator_messages,
+        latest_turn=latest_turn_payload,
+        recovery_snapshot=snapshot or {},
+        review_context="recover",
+        persist=False,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
+    )
     runtime = apply_lifecycle_runtime_state(
         runtime,
         runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
         runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {},
         runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {},
+        architect_state=architect_state,
     )
+    self_topology, self_capabilities, self_topology_summary = build_self_topology_runtime(
+        workspace,
+        conn,
+        runtime,
+        commitments,
+        operator_messages,
+        gateway_lifecycle,
+        operator_reciprocity,
+        persist=False,
+    )
+    runtime["selfTopology"] = self_topology
+    runtime["selfCapabilities"] = self_capabilities
+    runtime["selfTopologySummary"] = self_topology_summary
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
+    self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
+    self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
+    runtime["selfModel"] = self_model
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     save_runtime_state(conn, runtime)
     live_summary = build_live_runtime_summary(latest_turn, commitments)
     snapshot_view = dict(snapshot or {})
     snapshot_view["summary"] = live_summary
     snapshot_view["commitments"] = commitments
+    snapshot_view["selfModel"] = self_model
     if not snapshot:
         return {
             "status": "PASS",
@@ -16142,6 +17148,7 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         world_state=runtime.get("worldState") if isinstance(runtime.get("worldState"), dict) else {},
         external_consequence_state=runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {},
         operator_relationship_state=runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
+        architect_state=runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {},
     )
     return {
         "status": "PASS",
@@ -16222,6 +17229,7 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
             - World state: {recovery_context_v2.get('worldStateSummary') or 'none'}
             - External consequences: {recovery_context_v2.get('externalConsequenceSummary') or 'none'}
             - Relationship posture: {recovery_context_v2.get('operatorRelationshipSummary') or 'none'}
+            - Architect mind: {recovery_context_v2.get('architectMindSummary') or 'none'}
             - Approved external sources: {recovery_context_v2.get('approvedExternalSourcesSummary') or 'none'}
             - Operator reciprocity: {recovery_context_v2.get('operatorReciprocitySummary') or 'none'}
             - Self topology: {recovery_context_v2.get('implementationSummary') or 'none'}
@@ -16234,6 +17242,166 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         "nextAction": str(snapshot_view.get("nextAction") or ""),
         "authorityClass": "",
         "verificationState": str(snapshot_view.get("status") or ""),
+    }
+
+
+def cmd_architect_review(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    canonical_live_session = canonicalize_live_runtime_records(conn)
+    session_key = coerce_text(payload.get("sessionKey")) or latest_snapshot_session_key(conn) or "__no_session__"
+    if is_synthetic_session_key(session_key):
+        session_key = canonical_live_session or session_key
+    snapshot = last_snapshot(conn, session_key)
+    commitments = fetch_open_commitments(conn, limit=5)
+    policy = load_policy(workspace)
+    runtime = load_runtime_state(conn, policy)
+    runtime = refresh_backvoice_metrics(conn, runtime, policy)
+    contradictions = fetch_open_contradictions(conn, limit=8)
+    runtime["selfModel"] = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
+    runtime = compute_coherence(conn, runtime, session_key)
+    runtime = refresh_idle_deliberation_runtime(conn, runtime)
+    continuity_view = consume_latest_continuity_packet(conn, session_key, "recovery", mutate=False)
+    runtime = apply_continuity_runtime_view(runtime, continuity_view)
+    operator_messages = recent_operator_messages(conn, limit=6)
+    latest_turn = latest_visible_turn_plan(conn, session_key)
+    if not latest_turn:
+        latest_turn = latest_visible_turn_plan(conn, canonical_live_session or "__no_session__")
+    body_budget = build_body_budget_summary(conn)
+    runtime = build_awareness_runtime(
+        workspace,
+        conn,
+        runtime,
+        session_key,
+        runtime["selfModel"],
+        commitments,
+        contradictions,
+        snapshot or {},
+        latest_turn,
+        body_budget,
+        operator_messages,
+        maintenance_context="read",
+    )
+    gateway_lifecycle = build_gateway_lifecycle_runtime(workspace)
+    operator_reciprocity = build_operator_reciprocity_runtime(workspace, operator_messages)
+    runtime["gatewayLifecycle"] = gateway_lifecycle
+    runtime["operatorReciprocity"] = operator_reciprocity
+    runtime["backvoiceLifecycle"] = load_lane_lifecycle_state(workspace, "backvoice")
+    runtime["mainLifecycle"] = sync_main_lifecycle_state(workspace, runtime, latest_turn, snapshot, persist=False)
+    runtime["memoryCompressionState"] = normalize_memory_compression_state(
+        read_json(workspace / MEMORY_COMPRESSION_STATE_REL, runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {})
+    )
+    latest_turn_payload = dict(latest_turn) if latest_turn else {}
+    runtime["subjectiveState"] = refresh_subjective_state(
+        workspace,
+        runtime,
+        latest_turn=latest_turn_payload,
+        recovery_snapshot=snapshot or {},
+        session_key=session_key,
+        next_action=coerce_text((snapshot or {}).get("nextAction")),
+        continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
+        persist=False,
+    )
+    architect_state = refresh_architect_mind_state(
+        workspace,
+        runtime,
+        commitments=commitments,
+        operator_messages=operator_messages,
+        latest_turn=latest_turn_payload,
+        recovery_snapshot=snapshot or {},
+        review_context="architect_review",
+        manual_review=True,
+        persist=False,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
+    )
+    runtime = apply_lifecycle_runtime_state(
+        runtime,
+        runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
+        runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {},
+        runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {},
+        architect_state=architect_state,
+    )
+    self_topology, self_capabilities, self_topology_summary = build_self_topology_runtime(
+        workspace,
+        conn,
+        runtime,
+        commitments,
+        operator_messages,
+        gateway_lifecycle,
+        operator_reciprocity,
+        persist=False,
+    )
+    runtime["selfTopology"] = self_topology
+    runtime["selfCapabilities"] = self_capabilities
+    runtime["selfTopologySummary"] = self_topology_summary
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
+    self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
+    runtime["selfModel"] = self_model
+    save_runtime_state(conn, runtime)
+    recovery_context_v2 = build_recovery_context_v2(
+        snapshot={
+            "summary": coerce_text((snapshot or {}).get("summary")),
+            "commitments": commitments,
+            "nextAction": coerce_text((snapshot or {}).get("nextAction")),
+        },
+        self_model=self_model,
+        contradictions=contradictions,
+        idle_reflection=latest_idle_reflection(conn, surfaced_only=True),
+        latest_thought=latest_debated_thought(conn),
+        pending_reviews=pending_main_reviews(conn, limit=6),
+        operator_messages=operator_messages,
+        awareness_summary=runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {},
+        sensor_pressure=runtime.get("sensorPressure") if isinstance(runtime.get("sensorPressure"), dict) else {},
+        evolution_proposals=runtime.get("evolutionProposals") if isinstance(runtime.get("evolutionProposals"), list) else [],
+        important_awareness_changes=runtime.get("importantAwarenessChanges") if isinstance(runtime.get("importantAwarenessChanges"), list) else [],
+        digest_summary=runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {},
+        capability_gap_findings=runtime.get("capabilityGapFindings") if isinstance(runtime.get("capabilityGapFindings"), list) else [],
+        evolution_digest=runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {},
+        maintenance_state=runtime.get("maintenanceState") if isinstance(runtime.get("maintenanceState"), dict) else {},
+        uncertainty_profile=runtime.get("uncertaintyProfile") if isinstance(runtime.get("uncertaintyProfile"), dict) else {},
+        continuity_state=runtime.get("continuityState") if isinstance(runtime.get("continuityState"), dict) else {},
+        latest_continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
+        continuity_freshness=runtime.get("continuityFreshness") if isinstance(runtime.get("continuityFreshness"), dict) else {},
+        continuity_source_lane=coerce_text(runtime.get("continuitySourceLane")),
+        continuity_session_key_value=coerce_text(runtime.get("continuitySessionKey")),
+        continuity_session_scope_value=coerce_text(runtime.get("continuitySessionScope")) or "no_session_fallback",
+        continuity_exact_tail=runtime.get("continuityExactTail") if isinstance(runtime.get("continuityExactTail"), list) else [],
+        continuity_delta_summary=coerce_text(runtime.get("continuityDeltaSummary")),
+        continuity_consumption_state=runtime.get("continuityConsumptionState") if isinstance(runtime.get("continuityConsumptionState"), dict) else {},
+        continuity_required_first=bool(runtime.get("continuityRequiredFirst")),
+        continuity_fallback_used=bool(runtime.get("continuityFallbackUsed")),
+        gate_snapshot_classification=runtime.get("gateSnapshotClassification") if isinstance(runtime.get("gateSnapshotClassification"), dict) else {},
+        gateway_lifecycle=gateway_lifecycle,
+        backvoice_lifecycle=runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
+        main_lifecycle=runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {},
+        subjective_state=runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {},
+        memory_compression_state=runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {},
+        operator_reciprocity=operator_reciprocity,
+        self_topology=self_topology,
+        self_capabilities=self_capabilities,
+        self_topology_summary=self_topology_summary,
+        approved_external_sources=runtime.get("approvedExternalSources") if isinstance(runtime.get("approvedExternalSources"), dict) else {},
+        world_state=runtime.get("worldState") if isinstance(runtime.get("worldState"), dict) else {},
+        external_consequence_state=runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {},
+        operator_relationship_state=runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
+        architect_state=architect_state,
+    )
+    return {
+        "status": "PASS",
+        "reason": coerce_text(architect_state.get("summary")) or "architect review complete",
+        "selfModel": self_model,
+        "activeRoot": runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {},
+        "messageReadiness": runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {},
+        "uncertaintyProfile": runtime.get("uncertaintyProfile") if isinstance(runtime.get("uncertaintyProfile"), dict) else {},
+        "recoveryContextV2": recovery_context_v2,
+        **grounded_awareness_surface_payload(runtime),
+        **lifecycle_surface_payload(runtime),
+        "evidencePaths": coerce_string_list(architect_state.get("proofArtifacts"), max_items=12),
+        "nextAction": coerce_text(architect_state.get("smallestClosureAction")),
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
     }
 
 
@@ -16565,6 +17733,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("self-model-refresh")
     sub.add_parser("contradiction-scan")
     sub.add_parser("contradiction-resolve")
+    sub.add_parser("architect-review")
     sub.add_parser("approve-external-source")
     sub.add_parser("revoke-external-source")
     sub.add_parser("list-external-sources")
@@ -16622,6 +17791,8 @@ def main() -> int:
         result = cmd_contradiction_scan(args)
     elif args.command == "contradiction-resolve":
         result = cmd_contradiction_resolve(args)
+    elif args.command == "architect-review":
+        result = cmd_architect_review(args)
     elif args.command == "approve-external-source":
         result = cmd_approve_external_source(args)
     elif args.command == "revoke-external-source":

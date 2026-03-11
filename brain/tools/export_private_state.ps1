@@ -241,7 +241,18 @@ function Get-LiveRuntimeSnapshot {
   $legacyConfig = Get-OpenClawConfigSnapshot -Path $legacyConfigPath
   $latestPacket = if ($recover) { $recover.latestContinuityPacket } else { $null }
   $verifiedSnapshot = if ($latestPacket) { $latestPacket.verifiedSnapshot } else { $null }
-  $selfModel = if ($recover -and $recover.recovery) { $recover.recovery.selfModel } else { $null }
+  $selfModel = if ($recover -and ($recover.PSObject.Properties.Name -contains "selfModel")) {
+    $recover.selfModel
+  }
+  elseif ($recover -and $recover.recovery) {
+    $recover.recovery.selfModel
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "selfModel")) {
+    $status.selfModel
+  }
+  else {
+    $null
+  }
   $pendingOperatorMessage = Get-PendingOperatorMessage -Recover $recover
   $memoryCompressionState = if ($recover -and ($recover.PSObject.Properties.Name -contains "memoryCompressionState")) {
     $recover.memoryCompressionState
@@ -290,6 +301,15 @@ function Get-LiveRuntimeSnapshot {
   }
   elseif ($status -and ($status.PSObject.Properties.Name -contains "operatorRelationshipState")) {
     $status.operatorRelationshipState
+  }
+  else {
+    $null
+  }
+  $architectMindState = if ($recover -and ($recover.PSObject.Properties.Name -contains "architectMindState")) {
+    $recover.architectMindState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "architectMindState")) {
+    $status.architectMindState
   }
   else {
     $null
@@ -359,9 +379,13 @@ function Get-LiveRuntimeSnapshot {
       worldStateSummary = if ($selfModel) { [string]$selfModel.worldStateSummary } else { "" }
       externalConsequenceSummary = if ($selfModel) { [string]$selfModel.externalConsequenceSummary } else { "" }
       approvedExternalSourcesSummary = if ($selfModel) { [string]$selfModel.approvedExternalSourcesSummary } else { "" }
+      architectSummary = if ($selfModel) { [string]$selfModel.architectSummary } else { "" }
+      constraintSummary = if ($selfModel) { [string]$selfModel.constraintSummary } else { "" }
+      proofReadinessSummary = if ($selfModel) { [string]$selfModel.proofReadinessSummary } else { "" }
     }
     subjectiveState = if ($recover -and ($recover.PSObject.Properties.Name -contains "subjectiveState")) { $recover.subjectiveState } elseif ($status) { $status.subjectiveState } else { $null }
     reentryState = if ($recover -and ($recover.PSObject.Properties.Name -contains "reentryState")) { $recover.reentryState } elseif ($status) { $status.reentryState } else { $null }
+    architectMindState = $architectMindState
     approvedExternalSources = $approvedExternalSources
     worldState = $worldState
     externalConsequenceState = $externalConsequenceState
