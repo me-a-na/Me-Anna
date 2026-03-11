@@ -1,13 +1,13 @@
 {
-  "packetId": "955b74c1-ab21-435c-ad73-3714cabda8f8",
+  "packetId": "9e4d5277-1f41-497a-814b-e50e0bf4e515",
   "sessionKey": "agent:main:heartbeat-monitor",
   "continuitySessionKey": "agent:main:heartbeat-monitor",
   "continuitySessionScope": "preferred_session",
   "packetKind": "continuity_packet_v1",
   "sourceLane": "recovery",
-  "sourceRef": "c7349b09-9e7b-43cd-a2c6-5c89aaab6844",
-  "createdAt": "2026-03-11T12:02:17Z",
-  "supersedesPacketId": "7bfdcf48-0d17-4f82-a08c-a13a7a1a7dbb",
+  "sourceRef": "92bb8f50-144e-4e92-aaa6-1ab93983d35f",
+  "createdAt": "2026-03-11T14:02:26Z",
+  "supersedesPacketId": "700c1ccb-dae6-4b2e-a500-59ca870afb48",
   "verifiedSnapshot": {
     "activeRoot": {
       "rootText": "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
@@ -62,8 +62,8 @@
       "runClass": "live_structural_gate_breach",
       "runReason": "live_structural_gate_breach",
       "sourcePlanId": "gate_snapshot",
-      "sourceRunId": "7688a791-f7b3-4687-82c7-af601a4ced89",
-      "sourceFinishedAt": "2026-03-11T11:04:50Z",
+      "sourceRunId": "14177851-e4ea-4c5a-b749-7eb832c59ab8",
+      "sourceFinishedAt": "2026-03-11T13:05:06Z",
       "evidenceStatus": "direct_evidence",
       "uncertaintyClass": "grounded",
       "provenanceSummary": "Derived from the latest gate_snapshot plan run."
@@ -110,27 +110,27 @@
   },
   "exactTail": [
     {
-      "at": "2026-03-11T12:02:17Z",
+      "at": "2026-03-11T14:02:26Z",
       "lane": "recovery",
       "event": "turn-end verified: turn completed successfully"
     },
     {
-      "at": "2026-03-11T12:02:08Z",
+      "at": "2026-03-11T14:02:04Z",
       "lane": "main",
       "event": "turn-start interactive_execute: Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
     },
     {
-      "at": "2026-03-11T11:32:16Z",
+      "at": "2026-03-11T13:32:25Z",
       "lane": "recovery",
       "event": "turn-end verified: turn completed successfully"
     },
     {
-      "at": "2026-03-11T11:32:04Z",
+      "at": "2026-03-11T13:32:06Z",
       "lane": "main",
       "event": "turn-start interactive_execute: Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
     },
     {
-      "at": "2026-03-11T11:02:20Z",
+      "at": "2026-03-11T13:02:15Z",
       "lane": "recovery",
       "event": "turn-end verified: turn completed successfully"
     }
@@ -138,7 +138,7 @@
   "rollingDelta": {
     "summary": "turn-end verified: turn completed successfully",
     "changes": [],
-    "expiresAt": "2026-03-11T13:32:17Z"
+    "expiresAt": "2026-03-11T15:32:26Z"
   },
   "freshness": {
     "fresh": true,
@@ -146,17 +146,17 @@
     "ttlMinutes": 240,
     "expired": false,
     "reason": "fresh continuity packet",
-    "evaluatedAt": "2026-03-11T12:02:17Z"
+    "evaluatedAt": "2026-03-11T14:02:26Z"
   },
   "consumptionState": {
     "requiredFirst": true,
     "consumedBy": [],
     "consumedAt": "",
     "handoffAcknowledged": true,
-    "handoffAcknowledgedAt": "2026-03-11T12:02:17Z",
-    "handoffFromPacketId": "bd13d21a-d9dd-4b2e-9944-800262fd4502",
+    "handoffAcknowledgedAt": "2026-03-11T14:02:26Z",
+    "handoffFromPacketId": "44affd57-ff26-4048-abed-3c41a9316315",
     "handoffFromLane": "main",
-    "handoffFromSourceRef": "c7349b09-9e7b-43cd-a2c6-5c89aaab6844"
+    "handoffFromSourceRef": "92bb8f50-144e-4e92-aaa6-1ab93983d35f"
   },
   "provenanceSummary": "recovery snapshot recorded at turn-end",
   "uncertaintyClass": "runtime_inference"

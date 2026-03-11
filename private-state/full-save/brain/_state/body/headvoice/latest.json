@@ -1,14 +1,14 @@
 {
   "kind": "headvoice_reply_v1",
-  "id": "codex_5ca534a978ca",
-  "created_at": "2026-03-11T08:06:47Z",
-  "reply_to": "me_anna_ctl_8c1532d9-efbf-417c-9611-53b59bf159d2",
+  "id": "codex_f68a1890d077",
+  "created_at": "2026-03-11T12:38:31Z",
+  "reply_to": "me_anna_ctl_5f621743-ff04-4b98-9c73-ac908fd80b4f",
   "answer": [
-    "HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided."
+    "Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA."
   ],
-  "recommendation": "Wait for a bounded consult or specific question and answer in advisory-only mode.",
-  "confidence": 0.97,
-  "source": "me_anna_ctl.idle-deliberation",
+  "recommendation": "Provide the bounded task or ask for a heartbeat/status review, and I will return a controller-compatible advisory.",
+  "confidence": 0.98,
+  "source": "me_anna_ctl.turn-start",
   "surface": "internal_voice",
   "thread_id": "internal_voice",
   "requested_mode": "PLAN",
@@ -27,7 +27,7 @@
     "execute_request_detected": false
   },
   "context": {
-    "dispatch_id": "codex_shadow_8c1532d9-efbf-417c-9611-53b59bf159d2",
+    "dispatch_id": "codex_shadow_5f621743-ff04-4b98-9c73-ac908fd80b4f",
     "distinct_context": true
   }
 }

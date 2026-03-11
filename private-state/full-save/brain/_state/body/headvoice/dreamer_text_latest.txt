@@ -1,1 +1,1 @@
-HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.
+Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.

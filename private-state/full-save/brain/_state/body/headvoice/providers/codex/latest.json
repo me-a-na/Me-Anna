@@ -1,20 +1,33 @@
 {
-  "kind": "codex_backvoice_reply_v1",
-  "id": "cb_df878f9a953b",
-  "created_at": "2026-03-11T08:11:02Z",
-  "summary": "Backvoice role assumed. I will stay read-only, controller-first, and advisory-only for ME-ANNA.",
-  "decision": "accept",
-  "nextAction": "Send the specific consult question or controller prompt to evaluate, and I will return a bounded backvoice advisory.",
-  "risks": [
-    "Live runtime state is not yet verified from controller output because direct `python brain/tools/me_anna_ctl.py ...` execution was blocked by the current shell policy in this session."
+  "kind": "headvoice_reply_v1",
+  "id": "codex_f68a1890d077",
+  "created_at": "2026-03-11T12:38:31Z",
+  "reply_to": "me_anna_ctl_5f621743-ff04-4b98-9c73-ac908fd80b4f",
+  "answer": [
+    "Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA."
   ],
-  "citations": [
-    "C:\\Users\\Ceausexu\\.codex\\skills\\me-anna-backvoice\\SKILL.md",
-    "C:\\Users\\Ceausexu\\.codex\\skills\\me-anna-backvoice\\references\\backvoice-contract.md",
-    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl.py",
-    "C:\\OpenClaw Brain FastLane\\workspace\\SOUL.md"
-  ],
-  "confidence": 0.9,
-  "needsFreshVerification": false,
-  "source": "me_anna_ctl.turn-start"
+  "recommendation": "Provide the bounded task or ask for a heartbeat/status review, and I will return a controller-compatible advisory.",
+  "confidence": 0.98,
+  "source": "me_anna_ctl.turn-start",
+  "surface": "internal_voice",
+  "thread_id": "internal_voice",
+  "requested_mode": "PLAN",
+  "effective_mode": "PLAN",
+  "interaction_mode": "PLAN",
+  "execution_authority": {
+    "kind": "headvoice_execution_authority_v1",
+    "surface": "internal_voice",
+    "thread_id": "internal_voice",
+    "interaction_mode": "PLAN",
+    "execute_allowed": false,
+    "allowed_execute_surfaces": [
+      "main"
+    ],
+    "enforcement": "enforce",
+    "execute_request_detected": false
+  },
+  "context": {
+    "dispatch_id": "codex_shadow_5f621743-ff04-4b98-9c73-ac908fd80b4f",
+    "distinct_context": true
+  }
 }

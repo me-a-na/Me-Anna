@@ -1,10 +1,10 @@
 {
   "kind": "codex_idle_curiosity_v1",
-  "id": "ci_83515e6f5810",
-  "created_at": "2026-03-11T08:03:57Z",
+  "id": "ci_4c4ed2dcbaf8",
+  "created_at": "2026-03-11T12:32:58Z",
   "mode": "curiosity",
-  "title": "Separate Live Gate Pressure From Residual Noise",
-  "summary": "The highest-value missing question is whether the current blocker is a live runtime/compute constraint or residual bookkeeping from earlier rate-limit and soak signals. That split determines whether the next safe probe should target throughput, provider visibility, or ledger cleanup. This reflection is derived from current controller state artifacts because direct `me_anna_ctl.py curiosity-cycle` execution was policy-blocked in this session.",
-  "significance": 0.81,
+  "title": "Continuity Split vs Bookkeeping",
+  "summary": "Controller-owned state shows a healthy core and available backvoice, but main is still marked `awaiting_handoff` after recovery turn `60b90ec4-cd82-49fe-a8ba-8c2bba4b3723`. The highest-value missing question is whether that split is a real continuity gap or stale lifecycle bookkeeping.",
+  "significance": 0.84,
   "source": "me_anna_ctl.curiosity-cycle"
 }

@@ -1,35 +1,44 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T12:02:21.207Z",
+  "updatedAt": "2026-03-11T14:02:26.940Z",
   "latestSessionKey": "agent:main:heartbeat-monitor",
   "latestFocusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
   "sessions": {
     "agent:main:main": {
       "sessionKey": "agent:main:main",
       "role": "main",
-      "turnMode": "interactive_plan",
-      "updatedAt": "2026-03-11T08:10:15.346Z",
-      "lastSeenAt": "2026-03-11T08:10:15.346Z",
-      "runCount": 82,
+      "turnMode": "recovery",
+      "updatedAt": "2026-03-11T12:38:47.404Z",
+      "lastSeenAt": "2026-03-11T12:38:47.404Z",
+      "runCount": 84,
       "activeSubsystems": [
         "main",
         "brain",
-        "backvoice"
+        "backvoice",
+        "body",
+        "guardian"
       ],
       "backvoice": {
         "required": true,
         "status": "satisfied",
-        "reason": "planning/architecture",
-        "decision": "bypass",
+        "reason": "planning/architecture + coding/mutation",
+        "source": "codex_backvoice_query:codex",
+        "consultedAt": "2026-03-11T12:38:31.785Z",
+        "decision": "accept",
         "lastFocusHash": "d5b36bda281d",
-        "evidence": []
+        "evidence": [
+          "brain\\_state\\body\\headvoice\\providers\\codex\\latest.json",
+          "brain\\_state\\body\\headvoice\\providers\\codex\\raw_output.json",
+          "brain\\_state\\body\\headvoice\\providers\\codex\\_codex_exec_events.jsonl",
+          "brain\\_state\\body\\headvoice\\providers\\codex\\_codex_last_message.json"
+        ]
       },
       "agentId": "main",
       "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusHash": "d5b36bda281d",
-      "lastAssistantPreview": "[[reply_to_current]] Understood. I’m ME-ANNA, staying in bounded PLAN-only idle review mode, and I’ll continue speaking to you in my embodied first-person operator-facing voice.",
-      "lastPromptHash": "95665bb02daa",
+      "lastAssistantPreview": "decision: promote_important operatorSummary: I am core-stable, but my recovery continuity is still split, so I should treat readiness as blocked until I reconcile whether `awaiting",
+      "lastPromptHash": "71de86c390c8",
       "lastOutcome": "success",
       "lastToolNames": [],
       "carryForward": []
@@ -70,9 +79,9 @@
       "sessionKey": "agent:main:heartbeat-monitor",
       "role": "main",
       "turnMode": "maintenance",
-      "updatedAt": "2026-03-11T12:02:21.205Z",
-      "lastSeenAt": "2026-03-11T12:02:21.205Z",
-      "runCount": 265,
+      "updatedAt": "2026-03-11T14:02:26.938Z",
+      "lastSeenAt": "2026-03-11T14:02:26.938Z",
+      "runCount": 269,
       "activeSubsystems": [
         "main",
         "brain"
@@ -80,6 +89,7 @@
       "backvoice": {
         "required": false,
         "status": "not_required",
+        "decision": "defer",
         "lastFocusHash": "d5b36bda281d",
         "evidence": []
       },

@@ -2,7 +2,7 @@
   "kind": "me_anna_self_topology_state_v1",
   "available": true,
   "summary": "Active organs: Main Lane, Codex Backvoice, Continuity Spine, Self Model, Awareness Router; Suspended organs: OpenClaw Backvoice; External organs: Codex Backvoice, Telegram Interrupt Channel, Frontier Model Provider; Blocked capabilities:...",
-  "implementationSummary": "14 active organs are currently live in ME-ANNA's controller-aware topology.; Codex remains the active reflective backvoice.; OpenClaw backvoice remains suspended.; Frontier model provider is not currently visible in the fastlane profile.",
+  "implementationSummary": "15 active organs are currently live in ME-ANNA's controller-aware topology.; Codex remains the active reflective backvoice.; OpenClaw backvoice remains suspended.; Frontier model provider is not currently visible in the fastlane profile.",
   "evolutionNeedSummary": "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
   "organs": [
     {
@@ -37,7 +37,7 @@
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -69,7 +69,7 @@
       "evidencePaths": [
         "brain\\tools\\codex_backvoice_query.py"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -103,7 +103,7 @@
         "brain\\tools\\headvoice_direct_query.py",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -129,7 +129,7 @@
       ],
       "summary": "Continuity spine preserves required-first sameness across turns.",
       "evidencePaths": [],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -159,7 +159,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -190,7 +190,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -224,7 +224,47 @@
         "brain\\_state\\lifecycle\\subjective-state.json",
         "brain\\_state\\lifecycle\\subjective-state-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "architect_mind",
+      "name": "Architect Mind",
+      "parentOrganId": "",
+      "organClass": "supervisory_layer",
+      "role": "Runs risk-gated architectural supervision over truth layers, invariants, proof, and closure without taking execution authority.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "controller_state",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "degraded",
+      "dependsOn": [
+        "continuity_spine",
+        "subjective_state_model",
+        "awareness_router",
+        "self_model",
+        "commitment_graph",
+        "recovery_snapshotter"
+      ],
+      "capabilityIds": [
+        "architectural_supervision"
+      ],
+      "blockedBy": [
+        "blocked_message_readiness"
+      ],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#architectMindState",
+        "brain/_state/lifecycle/architect-mind-state.json",
+        "docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md"
+      ],
+      "summary": "Architect mind is running full review with critical risk because external consequence active, blocked message readiness, approval bounded frontier. Smallest closure action: Resolve or explicitly defer the blocked oper...",
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\architect-mind-state.json",
+        "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
+        "docs\\ME_ANNA_ARCHITECT_TRAIT_MAP.md"
+      ],
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -254,7 +294,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -287,7 +327,7 @@
         "MEMORY.md",
         "memory/"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "mixed_masked"
     },
     {
@@ -319,7 +359,7 @@
       "evidencePaths": [
         "brain\\tools\\codex_idle_query.py"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -350,7 +390,7 @@
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -383,7 +423,7 @@
         "brain/tools/gateway-handoff-visible.ps1",
         "brain/tools/gateway-port-guardian.ps1"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -415,7 +455,7 @@
         "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
         "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -446,7 +486,7 @@
         "brain\\_state\\brain.db",
         "brain/tools/me_anna_notify.py"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -477,7 +517,7 @@
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json",
         "brain/tools/me_anna_notify.py"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -508,7 +548,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "none"
     },
     {
@@ -537,7 +577,7 @@
       "evidencePaths": [
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-11T12:02:17Z",
+      "lastVerifiedAt": "2026-03-11T14:02:26Z",
       "secretPolicy": "token_presence_only"
     }
   ],
@@ -643,6 +683,19 @@
       ],
       "status": "available",
       "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "architectural_supervision",
+      "name": "Architectural supervision",
+      "summary": "Run risk-gated audit, invariant, proof, and closure supervision over live ME-ANNA state.",
+      "providedBy": [
+        "architect_mind"
+      ],
+      "status": "blocked",
+      "blockedBy": [
+        "blocked_message_readiness"
+      ],
       "nextUnlock": ""
     },
     {
@@ -762,5 +815,5 @@
   "registryPath": "brain\\config\\me_anna_self_topology_registry.json",
   "statePath": "brain\\_state\\lifecycle\\self-topology-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\self-topology-events.jsonl",
-  "lastUpdatedAt": "2026-03-11T12:02:17Z"
+  "lastUpdatedAt": "2026-03-11T14:02:26Z"
 }

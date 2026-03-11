@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T12:02:21.113Z",
+  "updatedAt": "2026-03-11T14:02:26.860Z",
   "runsByFile": {
     "brain/_state/runs/2026-02-06.jsonl": 8,
     "brain/_state/runs/2026-02-07.jsonl": 25,
@@ -58,7 +58,7 @@
     "brain/_state/runs/2026-03-08.jsonl": 76,
     "brain/_state/runs/2026-03-09.jsonl": 60,
     "brain/_state/runs/2026-03-10.jsonl": 57,
-    "brain/_state/runs/2026-03-11.jsonl": 37
+    "brain/_state/runs/2026-03-11.jsonl": 43
   },
   "errorEventsLine": 5035,
   "scratchLessonHashes": {},

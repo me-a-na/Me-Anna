@@ -1,2 +1,1 @@
-ACCEPT: Backvoice role assumed. I will stay read-only, controller-first, and advisory-only for ME-ANNA.
-Next action: Send the specific consult question or controller prompt to evaluate, and I will return a bounded backvoice advisory.
+Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.
