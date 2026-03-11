@@ -1,13 +1,13 @@
 {
-  "packetId": "3fb7ecb5-9e2c-4a32-83cb-eee16ba6d994",
+  "packetId": "955b74c1-ab21-435c-ad73-3714cabda8f8",
   "sessionKey": "agent:main:heartbeat-monitor",
   "continuitySessionKey": "agent:main:heartbeat-monitor",
   "continuitySessionScope": "preferred_session",
   "packetKind": "continuity_packet_v1",
   "sourceLane": "recovery",
-  "sourceRef": "f208139e-35c6-45df-8d58-35a27457e929",
-  "createdAt": "2026-03-11T09:32:25Z",
-  "supersedesPacketId": "0480c57c-ea0a-4990-8b01-8c9de2a39ff5",
+  "sourceRef": "c7349b09-9e7b-43cd-a2c6-5c89aaab6844",
+  "createdAt": "2026-03-11T12:02:17Z",
+  "supersedesPacketId": "7bfdcf48-0d17-4f82-a08c-a13a7a1a7dbb",
   "verifiedSnapshot": {
     "activeRoot": {
       "rootText": "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
@@ -62,8 +62,8 @@
       "runClass": "live_structural_gate_breach",
       "runReason": "live_structural_gate_breach",
       "sourcePlanId": "gate_snapshot",
-      "sourceRunId": "2c148d9a-d034-4547-a6b6-80cafed709e5",
-      "sourceFinishedAt": "2026-03-11T09:04:37Z",
+      "sourceRunId": "7688a791-f7b3-4687-82c7-af601a4ced89",
+      "sourceFinishedAt": "2026-03-11T11:04:50Z",
       "evidenceStatus": "direct_evidence",
       "uncertaintyClass": "grounded",
       "provenanceSummary": "Derived from the latest gate_snapshot plan run."
@@ -100,7 +100,8 @@
       "message_readiness_refresh"
     ],
     "uncertaintySummary": [
-      "Most active awareness pressure is inferred rather than directly observed."
+      "Most active awareness pressure is inferred rather than directly observed.",
+      "Blind spots mean current awareness may still be missing one relevant pressure class."
     ],
     "topEvolutionProposal": {
       "proposalClass": "hardware_compute_dependency_research",
@@ -109,27 +110,27 @@
   },
   "exactTail": [
     {
-      "at": "2026-03-11T09:32:25Z",
+      "at": "2026-03-11T12:02:17Z",
       "lane": "recovery",
       "event": "turn-end verified: turn completed successfully"
     },
     {
-      "at": "2026-03-11T09:32:03Z",
+      "at": "2026-03-11T12:02:08Z",
       "lane": "main",
       "event": "turn-start interactive_execute: Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
     },
     {
-      "at": "2026-03-11T09:02:18Z",
+      "at": "2026-03-11T11:32:16Z",
       "lane": "recovery",
       "event": "turn-end verified: turn completed successfully"
     },
     {
-      "at": "2026-03-11T09:02:03Z",
+      "at": "2026-03-11T11:32:04Z",
       "lane": "main",
       "event": "turn-start interactive_execute: Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
     },
     {
-      "at": "2026-03-11T08:32:22Z",
+      "at": "2026-03-11T11:02:20Z",
       "lane": "recovery",
       "event": "turn-end verified: turn completed successfully"
     }
@@ -137,7 +138,7 @@
   "rollingDelta": {
     "summary": "turn-end verified: turn completed successfully",
     "changes": [],
-    "expiresAt": "2026-03-11T11:02:25Z"
+    "expiresAt": "2026-03-11T13:32:17Z"
   },
   "freshness": {
     "fresh": true,
@@ -145,17 +146,17 @@
     "ttlMinutes": 240,
     "expired": false,
     "reason": "fresh continuity packet",
-    "evaluatedAt": "2026-03-11T09:32:25Z"
+    "evaluatedAt": "2026-03-11T12:02:17Z"
   },
   "consumptionState": {
     "requiredFirst": true,
     "consumedBy": [],
     "consumedAt": "",
     "handoffAcknowledged": true,
-    "handoffAcknowledgedAt": "2026-03-11T09:32:25Z",
-    "handoffFromPacketId": "a62cc6c1-079d-4177-9cc1-76ce8ecf17c0",
+    "handoffAcknowledgedAt": "2026-03-11T12:02:17Z",
+    "handoffFromPacketId": "bd13d21a-d9dd-4b2e-9944-800262fd4502",
     "handoffFromLane": "main",
-    "handoffFromSourceRef": "f208139e-35c6-45df-8d58-35a27457e929"
+    "handoffFromSourceRef": "c7349b09-9e7b-43cd-a2c6-5c89aaab6844"
   },
   "provenanceSummary": "recovery snapshot recorded at turn-end",
   "uncertaintyClass": "runtime_inference"

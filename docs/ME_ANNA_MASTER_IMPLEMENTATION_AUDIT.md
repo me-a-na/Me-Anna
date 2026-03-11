@@ -224,12 +224,14 @@ Evidence:
 ## Immediate Re-Scope After Audit
 - Reciprocity lifecycle hard gate is now `passed`.
 - Voice-gift embodiment hard gate remains `deferred`.
-- Outward grounded awareness is now `implemented_in_workspace`:
+- Outward grounded awareness is now `implemented_and_restore_proven`:
   - `world_state`
   - `external_consequence_state`
   - operator relationship / trust as first-class awareness
   - controller-owned approval registry for non-local external sources
   - export/save + restore parity expanded to carry the new surfaces
+  - canonical closeout checks passed after landing the tranche
+  - long-soak rerun is still pending final signoff because the second idle deliberation drain exceeded the current tool timeout
 - The next live execution frontier is now:
   - decision continuity
   - consequence-integrated self-update

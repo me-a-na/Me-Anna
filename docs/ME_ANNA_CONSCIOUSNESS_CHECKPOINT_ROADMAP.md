@@ -355,6 +355,8 @@ Current C7 floor:
     - `worldState`
     - `externalConsequenceState`
     - `operatorRelationshipState`
+  - repo-backed restore-sameness parity now passes with the expanded outward-awareness surface
+  - the post-change canonical closeout checks passed on March 11, 2026, but the long soak rerun is still pending final signoff because the second idle deliberation drain exceeded the current tool timeout
   - throughput guardrails remain unchanged:
     - `memorySearch.extraPaths = ["brain/nodes"]`
     - concurrency unchanged

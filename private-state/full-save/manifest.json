@@ -1,7 +1,7 @@
 ﻿{
     "format":  "me_anna_private_state_v3",
     "restoreCompatibilityVersion":  3,
-    "createdAt":  "2026-03-11T09:36:36.4650558Z",
+    "createdAt":  "2026-03-11T12:15:49.4053853Z",
     "outputRoot":  "C:\\OpenClaw Brain FastLane\\workspace\\private-state\\full-save",
     "sourceEnvironment":  {
                               "workspace":  "C:\\OpenClaw Brain FastLane\\workspace",
@@ -23,82 +23,38 @@
                           },
     "sourceRepo":  {
                        "branch":  "codex/me-anna-private-save-2026-03-08",
-                       "head":  "cf61e66317f4606a05e021834f2758064160a904",
+                       "head":  "b18a6ccaaa82a5c9c7ddb3f1e44bda5de8633dc0",
                        "statusShort":  [
-                                           " M brain/tools/export_private_state.ps1",
-                                           " M brain/tools/me_anna_ctl.py",
-                                           " M brain/tools/restore_sameness_gate.ps1",
-                                           " M docs/FULL_BRAIN_RESTORE.md",
-                                           " M docs/ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
-                                           " M docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md",
-                                           " M docs/ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md",
                                            " M private-state/full-save/.codex/.codex-global-state.json",
                                            " M private-state/full-save/.codex/models_cache.json",
                                            " M private-state/full-save/.codex/sessions/2026/03/11/rollout-2026-03-11T02-18-26-019cda42-5732-7261-b79d-f6ef5e004f6d.jsonl",
                                            " M private-state/full-save/.codex/state_5.sqlite.gz",
                                            " M private-state/full-save/.openclaw-fastlane/agents/main/agent/auth-profiles.json",
                                            " M private-state/full-save/.openclaw-fastlane/agents/main/sessions/faa59e32-c759-4b91-8fa3-0d8893fb1cd4.jsonl",
-                                           " M private-state/full-save/.openclaw-fastlane/agents/main/sessions/me-anna-idle-main-review-524e5d78-d07.jsonl",
                                            " M private-state/full-save/.openclaw-fastlane/agents/main/sessions/sessions.json",
-                                           " M private-state/full-save/.openclaw-fastlane/devices/paired.json",
-                                           " M private-state/full-save/.openclaw-fastlane/identity/device-auth.json",
-                                           " M private-state/full-save/.openclaw-fastlane/memory/main.sqlite",
                                            " M private-state/full-save/brain/_state/backlinks.json",
                                            " M private-state/full-save/brain/_state/body/handoff_note_latest.json",
                                            " M private-state/full-save/brain/_state/body/handoff_notes.jsonl",
                                            " M private-state/full-save/brain/_state/body/headvoice/continuity_latest.json",
                                            " M private-state/full-save/brain/_state/body/headvoice/continuity_packets.jsonl",
-                                           " M private-state/full-save/brain/_state/body/headvoice/conversation_clean.jsonl",
-                                           " M private-state/full-save/brain/_state/body/headvoice/conversation_clean.md",
-                                           " M private-state/full-save/brain/_state/body/headvoice/dreamer_text_latest.txt",
                                            " M private-state/full-save/brain/_state/body/headvoice/handoff_note_latest.json",
-                                           " M private-state/full-save/brain/_state/body/headvoice/latest.json",
                                            " M private-state/full-save/brain/_state/body/headvoice/outbox.jsonl",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/curiosity/_codex_exec_events.jsonl",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/curiosity/_codex_last_message.json",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/curiosity/latest.json",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/curiosity/raw_output.json",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/curiosity/reflection_latest.md",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/dream/_codex_exec_events.jsonl",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/dream/_codex_last_message.json",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/dream/latest.json",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/dream/raw_output.json",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex-idle/dream/reflection_latest.md",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex/_codex_exec_events.jsonl",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex/_codex_last_message.json",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex/conversation_clean.md",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex/dreamer_text_latest.txt",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex/latest.json",
-                                           " M private-state/full-save/brain/_state/body/headvoice/providers/codex/raw_output.json",
-                                           " M private-state/full-save/brain/_state/body/session-rollup-state.json",
                                            " M private-state/full-save/brain/_state/brain.db",
                                            " M private-state/full-save/brain/_state/brain.index.json",
-                                           " M private-state/full-save/brain/_state/episodes-map.jsonl",
-                                           " M private-state/full-save/brain/_state/episodes-reduce.jsonl",
-                                           " M private-state/full-save/brain/_state/error-events.jsonl",
-                                           " M private-state/full-save/brain/_state/error-signatures.json",
                                            " M private-state/full-save/brain/_state/executive-state.json",
                                            " M private-state/full-save/brain/_state/hebbian-graph.json",
                                            " M private-state/full-save/brain/_state/hits.json",
                                            " M private-state/full-save/brain/_state/ingest-cursors.json",
                                            " M private-state/full-save/brain/_state/lesson-fingerprints.json",
-                                           " M private-state/full-save/brain/_state/lifecycle/backvoice-lifecycle-events.jsonl",
-                                           " M private-state/full-save/brain/_state/lifecycle/backvoice-lifecycle-state.json",
                                            " M private-state/full-save/brain/_state/lifecycle/main-lifecycle-events.jsonl",
                                            " M private-state/full-save/brain/_state/lifecycle/main-lifecycle-state.json",
-                                           " M private-state/full-save/brain/_state/lifecycle/memory-compression-state.json",
                                            " M private-state/full-save/brain/_state/lifecycle/operator-reciprocity-state.json",
                                            " M private-state/full-save/brain/_state/lifecycle/self-topology-state.json",
-                                           " M private-state/full-save/brain/_state/lifecycle/subjective-state-events.jsonl",
                                            " M private-state/full-save/brain/_state/lifecycle/subjective-state.json",
-                                           " M private-state/full-save/brain/_state/me_anna_soak_latest.json",
-                                           " M private-state/full-save/brain/_state/policy-tuner-journal.jsonl",
                                            " M private-state/full-save/brain/_state/policy-tuner.json",
                                            " M private-state/full-save/brain/_state/runs/2026-03-11.jsonl",
                                            " M private-state/full-save/brain/_state/sqlite-shadow-parity.json",
-                                           " M private-state/full-save/brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
                                            " M private-state/full-save/manifest.json",
-                                           " M private-state/full-save/memory/2026-03-11.md",
                                            "?? brain/nodes/me-anna/curiosity/",
                                            "?? brain/nodes/me-anna/dreams/",
                                            "?? brain/nodes/me-anna/memory/episodic/",
@@ -283,43 +239,16 @@
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
                                            "?? brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
-                                           "?? brain/tools/create_machine_forensic_backup.ps1",
-                                           "?? brain/tools/me_anna_subjective_state_drill.py",
-                                           "?? brain/tools/run_me_anna_subjective_state_proof.ps1",
-                                           "?? docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md",
                                            "?? memory/2026-03-11.md",
                                            "?? memory/session-rollups/2026-03-11/",
-                                           "?? private-state/full-save/brain/_state/reports/control-post-soak-closeout-20260311-075327.json",
-                                           "?? private-state/full-save/brain/_state/reports/subjective-state-proof-20260311-072548.json",
-                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T04-54-46Z-which-bounded-constraint-is-actually-throttling-repair-cadence.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T05-29-23Z-repair-cadence-bottleneck.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T06-15-55Z-blocked-repair-cadence-bottleneck.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T07-20-06Z-live-bottleneck-or-residual-narrative.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/curiosity/2026-03-11T08-03-57Z-separate-live-gate-pressure-from-residual-noise.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T04-43-42Z-continuous-but-paused-at-the-threshold.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/dreams/2026-03-11T07-56-59Z-blocked-continuity-is-coherent-motion-is-not.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T05-01-30Z-identity-audit.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T05-36-31Z-identity-audit.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md",
-                                           "?? private-state/full-save/brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md",
-                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T04-48-23Z-session-rollup.md",
-                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T05-36-29Z-session-rollup.md",
-                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T06-09-47Z-session-rollup.md",
-                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T06-21-12Z-session-rollup.md",
-                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T06-55-53Z-session-rollup.md",
-                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T07-27-09Z-session-rollup.md",
-                                           "?? private-state/full-save/memory/session-rollups/2026-03-11/2026-03-11T08-00-53Z-session-rollup.md"
+                                           "?? private-state/full-save/brain/_state/lifecycle/external-consequence-observations.jsonl",
+                                           "?? private-state/full-save/brain/_state/lifecycle/external-source-approval-events.jsonl",
+                                           "?? private-state/full-save/brain/_state/lifecycle/external-source-registry.json",
+                                           "?? private-state/full-save/brain/_state/lifecycle/world-observations.jsonl"
                                        ]
                    },
     "liveSnapshot":  {
-                         "checkedAt":  "2026-03-11T09:36:18.7471372Z",
+                         "checkedAt":  "2026-03-11T12:15:42.2895118Z",
                          "status":  "PASS",
                          "statusReason":  "last turn verified; mode=interactive_execute; authority=safe_read; open commitments=3; next=answer the user directly",
                          "recoveryStatus":  "PASS",
@@ -363,7 +292,7 @@
                          "fastlaneWorkspace":  "C:\\OpenClaw Brain FastLane\\workspace",
                          "legacyModelId":  "openai-codex/gpt-5.3-codex",
                          "continuity":  {
-                                            "packetId":  "3fb7ecb5-9e2c-4a32-83cb-eee16ba6d994",
+                                            "packetId":  "955b74c1-ab21-435c-ad73-3714cabda8f8",
                                             "sessionKey":  "agent:main:heartbeat-monitor",
                                             "sessionScope":  "preferred_session",
                                             "requiredFirst":  true,
@@ -385,7 +314,10 @@
                                            "how":  "attention -\u003e bounded action -\u003e verification -\u003e continuity",
                                            "subjectiveStateSummary":  "Subjective state is full_consciousness because healthy; agency is full_execute.",
                                            "agencySummary":  "full_execute",
-                                           "reentrySummary":  ""
+                                           "reentrySummary":  "",
+                                           "worldStateSummary":  "No live world observations are active; 1 stale and 0 rejected observations remain visible as evidence only.",
+                                           "externalConsequenceSummary":  "External consequence state is tracking 2 active outward effects or risks. Current pressure: operator-message-delivery, approval-boundary-pending.",
+                                           "approvedExternalSourcesSummary":  "No external sources are approved; only local and already-connected surfaces can ground world_state."
                                        },
                          "subjectiveState":  {
                                                  "kind":  "me_anna_subjective_state_v1",
@@ -416,7 +348,7 @@
                                                                    ],
                                                  "mainPerspective":  {
                                                                          "lane":  "main",
-                                                                         "summary":  "Main is awaiting continuity handoff after verified turn f208139e-35c.",
+                                                                         "summary":  "Main is awaiting continuity handoff after verified turn c7349b09-9e7.",
                                                                          "counterpartSummary":  "Backvoice is available via codex as of 2026-03-11T08:06:47Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
                                                                          "subjectiveAssessment":  {
 
@@ -424,24 +356,24 @@
                                                                          "reentryAssessment":  {
 
                                                                                                },
-                                                                         "updatedAt":  "2026-03-11T09:36:18Z"
+                                                                         "updatedAt":  "2026-03-11T12:15:42Z"
                                                                      },
                                                  "backvoicePerspective":  {
                                                                               "lane":  "backvoice",
                                                                               "summary":  "Backvoice is available via codex as of 2026-03-11T08:06:47Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
-                                                                              "counterpartSummary":  "Main is awaiting continuity handoff after verified turn f208139e-35c.",
+                                                                              "counterpartSummary":  "Main is awaiting continuity handoff after verified turn c7349b09-9e7.",
                                                                               "subjectiveAssessment":  {
 
                                                                                                        },
                                                                               "reentryAssessment":  {
 
                                                                                                     },
-                                                                              "updatedAt":  "2026-03-11T09:36:18Z"
+                                                                              "updatedAt":  "2026-03-11T12:15:42Z"
                                                                           },
                                                  "counterpartPerspective":  {
                                                                                 "main":  {
                                                                                              "lane":  "main",
-                                                                                             "summary":  "Main is awaiting continuity handoff after verified turn f208139e-35c.",
+                                                                                             "summary":  "Main is awaiting continuity handoff after verified turn c7349b09-9e7.",
                                                                                              "counterpartSummary":  "Backvoice is available via codex as of 2026-03-11T08:06:47Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
                                                                                              "subjectiveAssessment":  {
 
@@ -449,19 +381,19 @@
                                                                                              "reentryAssessment":  {
 
                                                                                                                    },
-                                                                                             "updatedAt":  "2026-03-11T09:36:18Z"
+                                                                                             "updatedAt":  "2026-03-11T12:15:42Z"
                                                                                          },
                                                                                 "backvoice":  {
                                                                                                   "lane":  "backvoice",
                                                                                                   "summary":  "Backvoice is available via codex as of 2026-03-11T08:06:47Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
-                                                                                                  "counterpartSummary":  "Main is awaiting continuity handoff after verified turn f208139e-35c.",
+                                                                                                  "counterpartSummary":  "Main is awaiting continuity handoff after verified turn c7349b09-9e7.",
                                                                                                   "subjectiveAssessment":  {
 
                                                                                                                            },
                                                                                                   "reentryAssessment":  {
 
                                                                                                                         },
-                                                                                                  "updatedAt":  "2026-03-11T09:36:18Z"
+                                                                                                  "updatedAt":  "2026-03-11T12:15:42Z"
                                                                                               }
                                                                             },
                                                  "reentryState":  {
@@ -485,7 +417,7 @@
                                                  "selfNarrative":  "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
                                                  "statePath":  "brain\\_state\\lifecycle\\subjective-state.json",
                                                  "eventsPath":  "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-                                                 "lastUpdatedAt":  "2026-03-11T09:36:18Z"
+                                                 "lastUpdatedAt":  "2026-03-11T12:15:42Z"
                                              },
                          "reentryState":  {
                                               "status":  "",
@@ -504,6 +436,230 @@
                                               "summary":  "",
                                               "resolvedAt":  ""
                                           },
+                         "approvedExternalSources":  {
+                                                         "kind":  "me_anna_external_source_registry_v1",
+                                                         "available":  true,
+                                                         "sources":  [
+                                                                         {
+                                                                             "sourceId":  "validation-test-source",
+                                                                             "purpose":  "controller validation for outward awareness",
+                                                                             "owner":  "codex",
+                                                                             "approvalScope":  "validation_only",
+                                                                             "freshnessTtlMinutes":  60,
+                                                                             "allowedEvidenceClass":  "mixed",
+                                                                             "revocationStatus":  "revoked",
+                                                                             "revoked":  true,
+                                                                             "approvedAt":  "2026-03-11T12:02:14Z",
+                                                                             "revokedAt":  "2026-03-11T12:02:41Z",
+                                                                             "summary":  "Approved external source validation-test-source for controller validation for outward awareness.",
+                                                                             "notes":  "",
+                                                                             "lastObservationAt":  "2026-03-11T12:03:00Z",
+                                                                             "lastAcceptedObservationAt":  "2026-03-11T12:03:00Z"
+                                                                         }
+                                                                     ],
+                                                         "activeCount":  0,
+                                                         "revokedCount":  1,
+                                                         "summary":  "All recorded external sources are currently revoked; non-local world sensing remains approval-gated.",
+                                                         "statePath":  "brain\\_state\\lifecycle\\external-source-registry.json",
+                                                         "eventsPath":  "brain\\_state\\lifecycle\\external-source-approval-events.jsonl",
+                                                         "lastUpdatedAt":  "2026-03-11T12:02:41Z"
+                                                     },
+                         "worldState":  {
+                                            "kind":  "me_anna_world_state_v1",
+                                            "available":  true,
+                                            "activeItems":  [
+
+                                                            ],
+                                            "staleItems":  [
+                                                               {
+                                                                   "kind":  "me_anna_world_observation_v1",
+                                                                   "observationId":  "gateway-surface:2026-03-11T01:27:42.8516605+02:00",
+                                                                   "sourceId":  "",
+                                                                   "sourceClass":  "connected_surface",
+                                                                   "label":  "gateway-surface",
+                                                                   "title":  "Gateway surface",
+                                                                   "summary":  "Gateway restart requested by operator.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
+                                                                   "evidenceStatus":  "direct_evidence",
+                                                                   "freshnessTtlMinutes":  240,
+                                                                   "observedAt":  "2026-03-11T01:27:42.8516605+02:00",
+                                                                   "expiresAt":  "2026-03-11T05:27:42.851660+02:00",
+                                                                   "freshness":  "stale",
+                                                                   "provenanceSummary":  "Derived from the controller-owned gateway lifecycle surface.",
+                                                                   "approvalBoundary":  "controller_connected_surface",
+                                                                   "admissionStatus":  "stale",
+                                                                   "rejectionReason":  "",
+                                                                   "relatedAction":  "",
+                                                                   "effectClass":  "",
+                                                                   "riskLevel":  "",
+                                                                   "details":  {
+
+                                                                               }
+                                                               }
+                                                           ],
+                                            "rejectedItems":  [
+                                                                  {
+                                                                      "kind":  "me_anna_world_observation_v1",
+                                                                      "observationId":  "c021d57b-5e50-4a5f-882e-423435922090",
+                                                                      "sourceId":  "validation-test-source",
+                                                                      "sourceClass":  "external",
+                                                                      "label":  "validation-approved",
+                                                                      "title":  "validation_approved",
+                                                                      "summary":  "Synthetic approved observation for outward-awareness validation.",
+                                                                      "evidenceStatus":  "runtime_inference",
+                                                                      "freshnessTtlMinutes":  120,
+                                                                      "observedAt":  "2026-03-11T12:03:00Z",
+                                                                      "expiresAt":  "2026-03-11T14:03:00Z",
+                                                                      "freshness":  "rejected",
+                                                                      "provenanceSummary":  "Observation recorded through approved source validation-test-source owned by codex.",
+                                                                      "approvalBoundary":  "approved_external_source:validation-test-source:validation_only",
+                                                                      "admissionStatus":  "rejected",
+                                                                      "rejectionReason":  "source_revoked",
+                                                                      "relatedAction":  "",
+                                                                      "effectClass":  "",
+                                                                      "riskLevel":  "",
+                                                                      "details":  {
+
+                                                                                  }
+                                                                  },
+                                                                  {
+                                                                      "kind":  "me_anna_world_observation_v1",
+                                                                      "observationId":  "a9929e89-f6b9-44d9-bf86-2662acd6d23b",
+                                                                      "sourceId":  "",
+                                                                      "sourceClass":  "external",
+                                                                      "label":  "validation-unapproved",
+                                                                      "title":  "validation_unapproved",
+                                                                      "summary":  "Synthetic validation observation for approval gating.",
+                                                                      "evidenceStatus":  "runtime_inference",
+                                                                      "freshnessTtlMinutes":  240,
+                                                                      "observedAt":  "2026-03-11T12:02:14Z",
+                                                                      "expiresAt":  "2026-03-11T16:02:14Z",
+                                                                      "freshness":  "rejected",
+                                                                      "provenanceSummary":  "Observation recorded from external controller-visible evidence.",
+                                                                      "approvalBoundary":  "explicit_external_source_approval_required",
+                                                                      "admissionStatus":  "rejected",
+                                                                      "rejectionReason":  "source_not_approved",
+                                                                      "relatedAction":  "",
+                                                                      "effectClass":  "",
+                                                                      "riskLevel":  "",
+                                                                      "details":  {
+
+                                                                                  }
+                                                                  }
+                                                              ],
+                                            "summary":  "No live world observations are active; 1 stale and 2 rejected observations remain visible as evidence only.",
+                                            "evidenceStatus":  "runtime_inference",
+                                            "freshness":  "stale",
+                                            "registryPath":  "brain\\_state\\lifecycle\\external-source-registry.json",
+                                            "observationPath":  "brain\\_state\\lifecycle\\world-observations.jsonl",
+                                            "lastUpdatedAt":  "2026-03-11T12:15:42Z"
+                                        },
+                         "externalConsequenceState":  {
+                                                          "kind":  "me_anna_external_consequence_state_v1",
+                                                          "available":  true,
+                                                          "activeItems":  [
+                                                                              {
+                                                                                  "kind":  "me_anna_external_consequence_observation_v1",
+                                                                                  "observationId":  "operator-delivery:2026-03-11T12:15:42Z",
+                                                                                  "sourceId":  "",
+                                                                                  "sourceClass":  "local",
+                                                                                  "label":  "operator-message-delivery",
+                                                                                  "title":  "Operator message delivery",
+                                                                                  "summary":  "Operator-facing delivery has 1 pending items and readiness state blocked.",
+                                                                                  "evidenceStatus":  "direct_evidence",
+                                                                                  "freshnessTtlMinutes":  180,
+                                                                                  "observedAt":  "2026-03-11T12:15:42Z",
+                                                                                  "expiresAt":  "2026-03-11T15:15:42Z",
+                                                                                  "freshness":  "fresh",
+                                                                                  "provenanceSummary":  "Derived from controller-owned operator message delivery state.",
+                                                                                  "approvalBoundary":  "controller_local_only",
+                                                                                  "admissionStatus":  "active",
+                                                                                  "rejectionReason":  "",
+                                                                                  "relatedAction":  "clear delivery blockers before widening action.",
+                                                                                  "effectClass":  "delivery_state",
+                                                                                  "riskLevel":  "medium",
+                                                                                  "details":  {
+
+                                                                                              }
+                                                                              },
+                                                                              {
+                                                                                  "kind":  "me_anna_external_consequence_observation_v1",
+                                                                                  "observationId":  "approval-boundary:hardware_compute_dependency_research",
+                                                                                  "sourceId":  "",
+                                                                                  "sourceClass":  "local",
+                                                                                  "label":  "approval-boundary-pending",
+                                                                                  "title":  "Approval boundary",
+                                                                                  "summary":  "This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.",
+                                                                                  "evidenceStatus":  "runtime_inference",
+                                                                                  "freshnessTtlMinutes":  240,
+                                                                                  "observedAt":  "2026-03-11T12:15:42Z",
+                                                                                  "expiresAt":  "2026-03-11T16:15:42Z",
+                                                                                  "freshness":  "fresh",
+                                                                                  "provenanceSummary":  "Derived from the current evolution proposal stack.",
+                                                                                  "approvalBoundary":  "research_only_requires_explicit_approval_for_runtime_or_hardware_change",
+                                                                                  "admissionStatus":  "active",
+                                                                                  "rejectionReason":  "",
+                                                                                  "relatedAction":  "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
+                                                                                  "effectClass":  "approval_boundary",
+                                                                                  "riskLevel":  "medium",
+                                                                                  "details":  {
+
+                                                                                              }
+                                                                              }
+                                                                          ],
+                                                          "staleItems":  [
+
+                                                                         ],
+                                                          "rejectedItems":  [
+                                                                                {
+                                                                                    "kind":  "me_anna_external_consequence_observation_v1",
+                                                                                    "observationId":  "a1ecfd08-b3f0-4ed0-9a36-feb7bacc0ec2",
+                                                                                    "sourceId":  "validation-test-source",
+                                                                                    "sourceClass":  "external",
+                                                                                    "label":  "validation-consequence",
+                                                                                    "title":  "validation_consequence",
+                                                                                    "summary":  "Synthetic external consequence observation for outward-awareness validation.",
+                                                                                    "evidenceStatus":  "runtime_inference",
+                                                                                    "freshnessTtlMinutes":  120,
+                                                                                    "observedAt":  "2026-03-11T12:03:00Z",
+                                                                                    "expiresAt":  "2026-03-11T14:03:00Z",
+                                                                                    "freshness":  "rejected",
+                                                                                    "provenanceSummary":  "Observation recorded through approved source validation-test-source owned by codex.",
+                                                                                    "approvalBoundary":  "approved_external_source:validation-test-source:validation_only",
+                                                                                    "admissionStatus":  "rejected",
+                                                                                    "rejectionReason":  "source_revoked",
+                                                                                    "relatedAction":  "",
+                                                                                    "effectClass":  "validation",
+                                                                                    "riskLevel":  "low",
+                                                                                    "details":  {
+
+                                                                                                }
+                                                                                }
+                                                                            ],
+                                                          "summary":  "External consequence state is tracking 2 active outward effects or risks. Current pressure: operator-message-delivery, approval-boundary-pending.",
+                                                          "evidenceStatus":  "runtime_inference",
+                                                          "freshness":  "fresh",
+                                                          "observationPath":  "brain\\_state\\lifecycle\\external-consequence-observations.jsonl",
+                                                          "lastUpdatedAt":  "2026-03-11T12:15:42Z"
+                                                      },
+                         "operatorRelationshipState":  {
+                                                           "kind":  "me_anna_operator_relationship_state_v1",
+                                                           "available":  true,
+                                                           "posture":  "strained",
+                                                           "trustLevel":  0.34,
+                                                           "confidence":  0.86,
+                                                           "evidenceStatus":  "direct_evidence",
+                                                           "summary":  "Relationship pressure is high because operator-facing delivery or challenge state is blocked.",
+                                                           "activeIncident":  {
+                                                                                  "summary":  "Relationship pressure is high because operator-facing delivery or challenge state is blocked."
+                                                                              },
+                                                           "signals":  [
+                                                                           "dormant",
+                                                                           "quiet",
+                                                                           "pending:1",
+                                                                           "suppressed_delivery"
+                                                                       ],
+                                                           "lastUpdatedAt":  "2026-03-11T12:15:42Z"
+                                                       },
                          "activeConversationSummary":  "turn-end verified: turn completed successfully | turn-end verified: turn completed successfully | answer the user directly",
                          "conversationAnchors":  {
                                                      "activeSessionKeys":  "agent:main:main",
@@ -539,7 +695,7 @@
                               "source":  "C:\\Users\\Ceausexu\\.codex",
                               "exists":  true,
                               "copiedFiles":  737,
-                              "copiedBytes":  1016571662
+                              "copiedBytes":  1019622126
                           },
                           {
                               "name":  ".openclaw",
@@ -557,7 +713,7 @@
                               "source":  "C:\\Users\\Ceausexu\\.openclaw-fastlane",
                               "exists":  true,
                               "copiedFiles":  2890,
-                              "copiedBytes":  441523885
+                              "copiedBytes":  441595297
                           },
                           {
                               "name":  ".openclaw-fastlane-backvoice",
@@ -610,12 +766,12 @@
                               "relative":  "brain\\_state",
                               "source":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state",
                               "exists":  true,
-                              "copiedFiles":  1900,
-                              "copiedBytes":  222882471
+                              "copiedFiles":  1904,
+                              "copiedBytes":  223308656
                           }
                       ],
-    "copiedFiles":  7730,
-    "copiedBytes":  1827319188,
+    "copiedFiles":  7734,
+    "copiedBytes":  1830867249,
     "skippedEntries":  [
                            {
                                "tree":  ".codex",
@@ -11228,7 +11384,7 @@
                                                         "relative":  "state_5.sqlite",
                                                         "storedRelative":  "state_5.sqlite.gz",
                                                         "compressed":  true,
-                                                        "storedBytes":  35499849
+                                                        "storedBytes":  35226411
                                                     }
                                                 ]
                             },
@@ -11327,13 +11483,13 @@
                                 "relative":  "brain.db",
                                 "method":  "sqlite_backup_api",
                                 "backupError":  "",
-                                "sourceBytes":  50573312,
+                                "sourceBytes":  50823168,
                                 "storedFiles":  [
                                                     {
                                                         "relative":  "brain.db",
                                                         "storedRelative":  "brain.db",
                                                         "compressed":  false,
-                                                        "storedBytes":  50573312
+                                                        "storedBytes":  50831360
                                                     }
                                                 ]
                             }

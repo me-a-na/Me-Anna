@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T09:32:26.362Z",
+  "updatedAt": "2026-03-11T12:02:21.207Z",
   "latestSessionKey": "agent:main:heartbeat-monitor",
   "latestFocusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
   "sessions": {
@@ -70,9 +70,9 @@
       "sessionKey": "agent:main:heartbeat-monitor",
       "role": "main",
       "turnMode": "maintenance",
-      "updatedAt": "2026-03-11T09:32:26.360Z",
-      "lastSeenAt": "2026-03-11T09:32:26.360Z",
-      "runCount": 260,
+      "updatedAt": "2026-03-11T12:02:21.205Z",
+      "lastSeenAt": "2026-03-11T12:02:21.205Z",
+      "runCount": 265,
       "activeSubsystems": [
         "main",
         "brain"
