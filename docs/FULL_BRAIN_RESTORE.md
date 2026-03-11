@@ -127,6 +127,11 @@ Restore rewrites machine-specific bindings to the current machine for:
 - `selfModel.constraintSummary`
 - `selfModel.proofReadinessSummary`
 - `architectMindState`
+- `operatorReciprocity`
+- `blockedMessageResolutionState`
+- `decisionContinuityState`
+- `decisionSamenessState`
+- `selfUpdateAcceptanceState`
 - `selfModel.ontologicalNames.how`
 
 That means the saved self must restore not only lived state and conversation anchors, but also the supervisory architect posture that governs proof and closure.
@@ -187,6 +192,11 @@ The canonical restore is now a hard-gated self-sameness path, not just a saved-s
   - active technical root
   - active commitments
   - blocked operator-message state
+  - `operatorReciprocity`
+  - `blockedMessageResolutionState`
+  - `decisionContinuityState`
+  - `decisionSamenessState`
+  - `selfUpdateAcceptanceState`
   - `subjectiveState`
   - `reentryState`
   - approved external source registry

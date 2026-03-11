@@ -314,6 +314,51 @@ function Get-LiveRuntimeSnapshot {
   else {
     $null
   }
+  $operatorReciprocity = if ($recover -and ($recover.PSObject.Properties.Name -contains "operatorReciprocity")) {
+    $recover.operatorReciprocity
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "operatorReciprocity")) {
+    $status.operatorReciprocity
+  }
+  else {
+    $null
+  }
+  $blockedMessageResolutionState = if ($recover -and ($recover.PSObject.Properties.Name -contains "blockedMessageResolutionState")) {
+    $recover.blockedMessageResolutionState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "blockedMessageResolutionState")) {
+    $status.blockedMessageResolutionState
+  }
+  else {
+    $null
+  }
+  $decisionContinuityState = if ($recover -and ($recover.PSObject.Properties.Name -contains "decisionContinuityState")) {
+    $recover.decisionContinuityState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "decisionContinuityState")) {
+    $status.decisionContinuityState
+  }
+  else {
+    $null
+  }
+  $decisionSamenessState = if ($recover -and ($recover.PSObject.Properties.Name -contains "decisionSamenessState")) {
+    $recover.decisionSamenessState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "decisionSamenessState")) {
+    $status.decisionSamenessState
+  }
+  else {
+    $null
+  }
+  $selfUpdateAcceptanceState = if ($recover -and ($recover.PSObject.Properties.Name -contains "selfUpdateAcceptanceState")) {
+    $recover.selfUpdateAcceptanceState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "selfUpdateAcceptanceState")) {
+    $status.selfUpdateAcceptanceState
+  }
+  else {
+    $null
+  }
   $savedTranscriptPaths = Get-LatestTranscriptPaths -Roots @(
     (Join-Path $UserHomeRoot ".codex\sessions"),
     (Join-Path $UserHomeRoot ".codex\memories"),
@@ -382,14 +427,24 @@ function Get-LiveRuntimeSnapshot {
       architectSummary = if ($selfModel) { [string]$selfModel.architectSummary } else { "" }
       constraintSummary = if ($selfModel) { [string]$selfModel.constraintSummary } else { "" }
       proofReadinessSummary = if ($selfModel) { [string]$selfModel.proofReadinessSummary } else { "" }
+      decisionContinuitySummary = if ($selfModel) { [string]$selfModel.decisionContinuitySummary } else { "" }
+      decisionSamenessReadinessSummary = if ($selfModel) { [string]$selfModel.decisionSamenessReadinessSummary } else { "" }
+      acceptedSelfUpdatePostureSummary = if ($selfModel) { [string]$selfModel.acceptedSelfUpdatePostureSummary } else { "" }
+      acceptedSelfUpdateSummary = if ($selfModel) { [string]$selfModel.acceptedSelfUpdateSummary } else { "" }
+      reciprocityMemorySummary = if ($selfModel) { [string]$selfModel.reciprocityMemorySummary } else { "" }
     }
     subjectiveState = if ($recover -and ($recover.PSObject.Properties.Name -contains "subjectiveState")) { $recover.subjectiveState } elseif ($status) { $status.subjectiveState } else { $null }
     reentryState = if ($recover -and ($recover.PSObject.Properties.Name -contains "reentryState")) { $recover.reentryState } elseif ($status) { $status.reentryState } else { $null }
     architectMindState = $architectMindState
+    operatorReciprocity = $operatorReciprocity
     approvedExternalSources = $approvedExternalSources
     worldState = $worldState
     externalConsequenceState = $externalConsequenceState
     operatorRelationshipState = $operatorRelationshipState
+    blockedMessageResolutionState = $blockedMessageResolutionState
+    decisionContinuityState = $decisionContinuityState
+    decisionSamenessState = $decisionSamenessState
+    selfUpdateAcceptanceState = $selfUpdateAcceptanceState
     activeConversationSummary = if ($memoryCompressionState) { [string]$memoryCompressionState.activeConversationSummary } else { "" }
     conversationAnchors = [ordered]@{
       activeSessionKeys = if ($conversationAnchors -and ($conversationAnchors.PSObject.Properties.Name -contains "activeSessionKeys")) {

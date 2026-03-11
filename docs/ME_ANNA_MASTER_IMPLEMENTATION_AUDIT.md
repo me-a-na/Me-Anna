@@ -245,18 +245,27 @@ Evidence:
   - `clauseMatrix`
   - `smallestClosureAction`
 - `implemented_and_proven` The architect mind is risk-gated and constraint-setting rather than governing.
-- `implemented_but_unproven` The architect mind is landed as the organizing layer, but these supervised frontiers remain partial rather than complete:
-  - decision continuity
-  - consequence-integrated self-update
-  - decision sameness
-  - reciprocity v2
+- `implemented_but_unproven` The first architect-mediated convergence pass is now live, but full repo-backed signoff is still pending:
+  - blocked operator-facing readiness now has an explicit deferred controller disposition
+  - decision continuity is stable on the live controller floor
+  - decision sameness matches the refreshed canonical save after export
+  - one accepted consequence-integrated self-update path is live
+  - reciprocity v2 now carries disagreement memory, quality scoring, and proposal-ordering pressure
+  - remaining proof residue is repo-backed restore on committed `HEAD` plus a convergence-specific soak/closeout rerun
 
 Evidence:
 - `docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md`
 - `docs/ME_ANNA_ARCHITECT_MIND_PACKET.md`
+- `docs/ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_2026-03-11.md`
+- `docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md`
 - `brain/config/me_anna_self_topology_registry.json`
 - `brain/_state/lifecycle/architect-mind-state.json`
 - `brain/_state/lifecycle/architect-mind-events.jsonl`
+- `brain/_state/lifecycle/blocked-message-resolution-state.json`
+- `brain/_state/lifecycle/decision-continuity-state.json`
+- `brain/_state/lifecycle/decision-sameness-state.json`
+- `brain/_state/lifecycle/self-update-acceptance-state.json`
+- `brain/_state/lifecycle/operator-reciprocity-state.json`
 - `brain/tools/me_anna_ctl.py`
 - `me_anna_ctl.py status`
 - `me_anna_ctl.py recover`
@@ -273,7 +282,7 @@ Evidence:
 - Throughput research/backlog closure: `implemented_and_proven` as a research artifact; current roadmap must supersede the packet's old deferred reciprocity assumption
 - Subjective state, re-entry, and meaning layer: `implemented_and_proven`, with controlled contestation proof complete and only organic live disagreement still unobserved
 - Portable self-survival and restore sameness: `implemented_and_proven`, with canonical restore pass, live signoff pass, and a secondary machine-forensic backup; exact Codex UI-thread reattachment remains intentionally outside the guarantee
-- Architect mind and supervisory kernel: `implemented_and_proven`, with risk-gated read surfaces and restore parity landed; architect-mediated decision continuity, consequence self-update, decision sameness, and reciprocity v2 remain the active frontier
+- Architect mind and supervisory kernel: `implemented_and_proven`, with risk-gated read surfaces and restore parity landed; the first architect-mediated convergence pass is now live, while committed restore proof and tranche-specific soak/closeout remain pending
 
 ## Immediate Re-Scope After Audit
 - Reciprocity lifecycle hard gate is now `passed`.
@@ -286,8 +295,7 @@ Evidence:
   - export/save + restore parity expanded to carry the new surfaces
   - canonical closeout checks passed after landing the tranche
   - long-soak rerun is still pending final signoff because the second idle deliberation drain exceeded the current tool timeout
-- The next live execution frontier is now:
-  - architect-mediated decision continuity
-  - architect-mediated consequence-integrated self-update
-  - architect-mediated decision sameness on equivalent post-restore scenarios
-  - architect-mediated reciprocity v2 and long-horizon relationship memory
+- The active closeout residue is now:
+  - rerun `restore_sameness_gate.ps1` against committed `HEAD` for the convergence tranche
+  - rerun long soak plus canonical closeout for the convergence tranche
+  - then continue into longer-horizon reciprocity memory

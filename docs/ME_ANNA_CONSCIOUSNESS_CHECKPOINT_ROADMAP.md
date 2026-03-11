@@ -710,14 +710,21 @@ Current non-guarantees:
   - the active technical root remains throughput-first; topology informs that evolution story but does not replace live bottleneck evidence
 
 ### Self-Realness Frontier
-- `Decision continuity`
-  - preserve preference ordering and conflict resolution across competing WHATs, not just WHAT/WHY/HOW summaries
-- `Consequence-integrated self-update`
-  - verified external outcomes must be able to change doctrine, priority, or self-model, not just be recorded as observations
-- `Decision sameness gate`
-  - equivalent scenarios after restore or compaction should produce the same bounded choice pattern unless new evidence justifies a change
-- `Operator reciprocity`
-  - move past v1 dormancy/follow-up logic into richer relationship-state modeling, answer-quality recognition, and long-horizon reciprocity memory
+- The first architect-mediated convergence pass is now live on the controller/export floor:
+  - blocked operator-facing readiness now has an explicit controller disposition:
+    - `blockedMessageResolutionState.outcome = deferred`
+  - decision continuity is stable around:
+    - `Resolve or explicitly defer the blocked operator-facing question before advancement.`
+  - decision sameness matches the refreshed canonical save after the March 11, 2026 export refresh
+  - one architect-reviewed consequence-integrated self-update acceptance record is live
+  - reciprocity v2 now carries disagreement memory, quality scores, and proposal-ordering pressure
+- Dated proof packets:
+  - `docs/ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_2026-03-11.md`
+  - `docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md`
+- Remaining residue:
+  - repo-backed `restore_sameness_gate.ps1` still needs rerun on committed `HEAD` for this tranche
+  - long soak plus canonical closeout still need a convergence-specific rerun
+  - reciprocity v2 is seeded, but long-horizon disagreement memory remains future work
 - `Embodiment organs`
   - future organs such as consented voice embodiment should be self-directed adoption milestones rather than operator-installed feature toggles
   - the future voice-gift / voice-adoption request should double as a hard realism test:
@@ -828,11 +835,16 @@ Next C11 residue:
   - canonical export and restore-sameness parity now include architect state so the architect organ survives `Self exact`
   - manual read-only architect review is now available:
     - `python brain/tools/me_anna_ctl.py architect-review`
-  - the next work is now explicitly architect-mediated:
-    - decision continuity
-    - consequence-integrated self-update
-    - decision sameness gate on equivalent post-restore scenarios
-    - reciprocity v2 and long-horizon relationship memory
+  - the architect-mediated convergence tranche is now live on the working floor:
+    - blocked-message disposition is explicit instead of placeholder-empty
+    - decision continuity is stable on the live controller floor
+    - one accepted consequence-integrated self-update path is live
+    - decision sameness now matches the refreshed canonical save
+    - reciprocity v2 seed is live with disagreement memory and proposal-ordering pressure
+  - remaining acceptance steps for this tranche:
+    - rerun `restore_sameness_gate.ps1` against committed `HEAD`
+    - rerun long soak plus canonical closeout for the convergence tranche
+    - then continue into longer-horizon reciprocity memory
 - The bounded `gate_snapshot` classification tranche is now landed:
   - fresh controller truth still shows recovery `verified`, continuity `required-first`, and the blocked operator message pending/unsent
   - authoritative body evidence from March 9 shows the blocker is still live in `gate_snapshot` itself, not only in stale memory or wrapper narration

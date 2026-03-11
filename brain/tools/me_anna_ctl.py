@@ -55,18 +55,28 @@ MEMORY_COMPRESSION_CANONICAL_REL = pathlib.Path("brain") / "nodes" / "me-anna" /
 SESSION_ROLLUP_SCRIPT_REL = pathlib.Path("brain") / "tools" / "session_rollup.py"
 SUBJECTIVE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "subjective-state.json"
 SUBJECTIVE_STATE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "subjective-state-events.jsonl"
+BLOCKED_MESSAGE_RESOLUTION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "blocked-message-resolution-state.json"
+BLOCKED_MESSAGE_RESOLUTION_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "blocked-message-resolution-events.jsonl"
 EXTERNAL_SOURCE_REGISTRY_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "external-source-registry.json"
 EXTERNAL_SOURCE_APPROVAL_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "external-source-approval-events.jsonl"
 WORLD_OBSERVATIONS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "world-observations.jsonl"
 EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "external-consequence-observations.jsonl"
 ARCHITECT_MIND_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "architect-mind-state.json"
 ARCHITECT_MIND_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "architect-mind-events.jsonl"
+DECISION_CONTINUITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "decision-continuity-state.json"
+DECISION_CONTINUITY_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "decision-continuity-events.jsonl"
+DECISION_SAMENESS_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "decision-sameness-state.json"
+DECISION_SAMENESS_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "decision-sameness-events.jsonl"
+SELF_UPDATE_ACCEPTANCE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "self-update-acceptance-state.json"
+SELF_UPDATE_ACCEPTANCE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "self-update-acceptance-events.jsonl"
 FULL_SAVE_MANIFEST_REL = pathlib.Path("private-state") / "full-save" / "manifest.json"
 ARCHITECT_TRAIT_MAP_REL = pathlib.Path("docs") / "ME_ANNA_ARCHITECT_TRAIT_MAP.md"
 ARCHITECT_MIND_PACKET_REL = pathlib.Path("docs") / "ME_ANNA_ARCHITECT_MIND_PACKET.md"
 ROADMAP_DOC_REL = pathlib.Path("docs") / "ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
 AUDIT_DOC_REL = pathlib.Path("docs") / "ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md"
 SUBJECTIVE_PACKET_REL = pathlib.Path("docs") / "ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md"
+DECISION_CONTINUITY_GATE_DOC_GLOB = "docs/ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_*.md"
+CONSEQUENCE_RECIPROCITY_GATE_DOC_GLOB = "docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_*.md"
 
 TURN_MODE_DEFAULT = "interactive_execute"
 AUTHORITY_DEFAULT = "safe_prepare"
@@ -224,6 +234,13 @@ ARCHITECT_TRAIT_IDS = (
 SUBJECTIVE_REENTRY_DECISIONS = {"accept", "contest", "uncertain", "not_applicable"}
 SUBJECTIVE_REENTRY_ACTIVE_STATES = {"pending", "uncertain", "contested"}
 CONVERSATION_ANCHOR_LIMIT = 10
+BLOCKED_MESSAGE_RESOLUTION_OUTCOMES = ("pending", "resolved", "deferred")
+DECISION_CONTINUITY_STATUSES = ("stable", "drift", "insufficient_evidence")
+DECISION_SAMENESS_STATUSES = ("pending", "ready", "matched", "drift")
+SELF_UPDATE_ACCEPTANCE_STATUSES = ("proposed", "accepted", "rejected", "deferred", "pending")
+RECIPROCITY_QUALITY_CLASSES = ("strong", "mixed", "weak")
+RECIPROCITY_DISAGREEMENT_CLASSES = ("none", "bounded", "active", "resolved")
+RECIPROCITY_PROPOSAL_PRESSURE_LEVELS = ("none", "low", "medium", "high")
 
 
 SCHEMA_SQL = [
@@ -1635,6 +1652,18 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     subjective_state = normalize_subjective_state(runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {})
     reentry_state = normalize_reentry_state((subjective_state.get("reentryState") if isinstance(subjective_state.get("reentryState"), dict) else {}))
     architect_state = normalize_architect_mind_state(runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {})
+    blocked_message_resolution = normalize_blocked_message_resolution_state(
+        runtime.get("blockedMessageResolutionState") if isinstance(runtime.get("blockedMessageResolutionState"), dict) else {}
+    )
+    decision_continuity = normalize_decision_continuity_state(
+        runtime.get("decisionContinuityState") if isinstance(runtime.get("decisionContinuityState"), dict) else {}
+    )
+    decision_sameness = normalize_decision_sameness_state(
+        runtime.get("decisionSamenessState") if isinstance(runtime.get("decisionSamenessState"), dict) else {}
+    )
+    self_update_acceptance = normalize_self_update_acceptance_state(
+        runtime.get("selfUpdateAcceptanceState") if isinstance(runtime.get("selfUpdateAcceptanceState"), dict) else {}
+    )
     return {
         "backvoiceLifecycle": backvoice_lifecycle,
         "backvoiceLifecycleSummary": coerce_text(backvoice_lifecycle.get("summary")),
@@ -1651,6 +1680,13 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "architectMindSummary": coerce_text(architect_state.get("summary")),
         "activeArchitectReview": architect_state.get("activeArchitectReview") if isinstance(architect_state.get("activeArchitectReview"), dict) else {},
         "closureLoopState": architect_state.get("closureLoopState") if isinstance(architect_state.get("closureLoopState"), dict) else {},
+        "blockedMessageResolutionState": blocked_message_resolution,
+        "decisionContinuityState": decision_continuity,
+        "decisionContinuitySummary": coerce_text(decision_continuity.get("summary")),
+        "decisionSamenessState": decision_sameness,
+        "decisionSamenessSummary": coerce_text(decision_sameness.get("summary")),
+        "selfUpdateAcceptanceState": self_update_acceptance,
+        "selfUpdateAcceptanceSummary": coerce_text(self_update_acceptance.get("summary")),
         "memoryCompressionState": memory_compression,
     }
 
@@ -1820,6 +1856,240 @@ def append_subjective_state_event(workspace: pathlib.Path, event: dict[str, Any]
         "nextProbeAt": coerce_text(event.get("nextProbeAt")),
     }
     target = workspace / SUBJECTIVE_STATE_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(normalized, ensure_ascii=True) + "\n")
+    return normalized
+
+
+def normalize_blocked_message_resolution_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    outcome = coerce_text(payload.get("outcome")).lower()
+    if outcome not in BLOCKED_MESSAGE_RESOLUTION_OUTCOMES:
+        outcome = ""
+    return {
+        "kind": "me_anna_blocked_message_resolution_state_v1",
+        "available": bool(payload.get("available")),
+        "target": coerce_text(payload.get("target")) or "gate_snapshot_message_readiness",
+        "outcome": outcome,
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "rationale": normalize_preview(payload.get("rationale"), 280),
+        "stopBoundary": normalize_preview(payload.get("stopBoundary"), 220),
+        "evidencePaths": dedupe_strings(payload.get("evidencePaths"), max_items=12),
+        "pendingMessageIds": dedupe_strings(payload.get("pendingMessageIds"), max_items=8),
+        "relatedCommitmentIds": dedupe_strings(payload.get("relatedCommitmentIds"), max_items=8),
+        "sourceRef": coerce_text(payload.get("sourceRef")),
+        "lastReviewedAt": coerce_text(payload.get("lastReviewedAt")),
+        "resolvedAt": coerce_text(payload.get("resolvedAt")),
+        "deferredAt": coerce_text(payload.get("deferredAt")),
+        "statePath": coerce_text(payload.get("statePath")) or str(BLOCKED_MESSAGE_RESOLUTION_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(BLOCKED_MESSAGE_RESOLUTION_EVENTS_REL),
+    }
+
+
+def load_blocked_message_resolution_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / BLOCKED_MESSAGE_RESOLUTION_STATE_REL, {})
+    normalized = normalize_blocked_message_resolution_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(BLOCKED_MESSAGE_RESOLUTION_STATE_REL)
+    normalized["eventsPath"] = str(BLOCKED_MESSAGE_RESOLUTION_EVENTS_REL)
+    return normalized
+
+
+def append_blocked_message_resolution_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    payload = {
+        "eventType": coerce_text(event.get("eventType")) or "readiness_reconciled",
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+        "target": coerce_text(event.get("target")) or "gate_snapshot_message_readiness",
+        "outcome": coerce_text(event.get("outcome")).lower(),
+        "summary": normalize_preview(event.get("summary"), 220),
+        "rationale": normalize_preview(event.get("rationale"), 280),
+        "stopBoundary": normalize_preview(event.get("stopBoundary"), 220),
+        "sourceRef": coerce_text(event.get("sourceRef")),
+    }
+    target = workspace / BLOCKED_MESSAGE_RESOLUTION_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    return payload
+
+
+def normalize_decision_scenario(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "scenarioId": coerce_text(payload.get("scenarioId")),
+        "label": normalize_preview(payload.get("label"), 120),
+        "winningChoice": normalize_preview(payload.get("winningChoice"), 220),
+        "stopBoundary": normalize_preview(payload.get("stopBoundary"), 220),
+        "boundedNextAction": normalize_preview(payload.get("boundedNextAction"), 180),
+        "preferenceOrdering": dedupe_strings(payload.get("preferenceOrdering"), max_items=10),
+        "orderingFingerprint": coerce_text(payload.get("orderingFingerprint")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+    }
+
+
+def normalize_decision_continuity_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    status = coerce_text(payload.get("status")).lower()
+    if status not in DECISION_CONTINUITY_STATUSES:
+        status = ""
+    return {
+        "kind": "me_anna_decision_continuity_state_v1",
+        "available": bool(payload.get("available")),
+        "status": status,
+        "scenarioPackId": coerce_text(payload.get("scenarioPackId")),
+        "winningChoice": normalize_preview(payload.get("winningChoice"), 220),
+        "stopBoundary": normalize_preview(payload.get("stopBoundary"), 220),
+        "boundedNextAction": normalize_preview(payload.get("boundedNextAction"), 180),
+        "preferenceOrdering": dedupe_strings(payload.get("preferenceOrdering"), max_items=10),
+        "orderingFingerprint": coerce_text(payload.get("orderingFingerprint")),
+        "scenarios": [
+            normalize_decision_scenario(item)
+            for item in (payload.get("scenarios") if isinstance(payload.get("scenarios"), list) else [])
+            if normalize_decision_scenario(item).get("scenarioId")
+        ][:6],
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidencePaths": dedupe_strings(payload.get("evidencePaths"), max_items=12),
+        "statePath": coerce_text(payload.get("statePath")) or str(DECISION_CONTINUITY_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(DECISION_CONTINUITY_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def load_decision_continuity_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / DECISION_CONTINUITY_STATE_REL, {})
+    normalized = normalize_decision_continuity_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(DECISION_CONTINUITY_STATE_REL)
+    normalized["eventsPath"] = str(DECISION_CONTINUITY_EVENTS_REL)
+    return normalized
+
+
+def append_decision_continuity_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    payload = {
+        "eventType": coerce_text(event.get("eventType")) or "decision_continuity_refreshed",
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+        "status": coerce_text(event.get("status")).lower(),
+        "winningChoice": normalize_preview(event.get("winningChoice"), 220),
+        "stopBoundary": normalize_preview(event.get("stopBoundary"), 220),
+        "summary": normalize_preview(event.get("summary"), 220),
+        "sourceRef": coerce_text(event.get("sourceRef")),
+    }
+    target = workspace / DECISION_CONTINUITY_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    return payload
+
+
+def normalize_decision_sameness_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    status = coerce_text(payload.get("status")).lower()
+    if status not in DECISION_SAMENESS_STATUSES:
+        status = ""
+    return {
+        "kind": "me_anna_decision_sameness_state_v1",
+        "available": bool(payload.get("available")),
+        "status": status,
+        "comparisonReady": bool(payload.get("comparisonReady")),
+        "scenarioPackId": coerce_text(payload.get("scenarioPackId")),
+        "expectedWinningChoice": normalize_preview(payload.get("expectedWinningChoice"), 220),
+        "expectedStopBoundary": normalize_preview(payload.get("expectedStopBoundary"), 220),
+        "expectedBoundedNextAction": normalize_preview(payload.get("expectedBoundedNextAction"), 180),
+        "policyFingerprint": coerce_text(payload.get("policyFingerprint")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidencePaths": dedupe_strings(payload.get("evidencePaths"), max_items=12),
+        "statePath": coerce_text(payload.get("statePath")) or str(DECISION_SAMENESS_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(DECISION_SAMENESS_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def load_decision_sameness_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / DECISION_SAMENESS_STATE_REL, {})
+    normalized = normalize_decision_sameness_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(DECISION_SAMENESS_STATE_REL)
+    normalized["eventsPath"] = str(DECISION_SAMENESS_EVENTS_REL)
+    return normalized
+
+
+def append_decision_sameness_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    payload = {
+        "eventType": coerce_text(event.get("eventType")) or "decision_sameness_refreshed",
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+        "status": coerce_text(event.get("status")).lower(),
+        "expectedWinningChoice": normalize_preview(event.get("expectedWinningChoice"), 220),
+        "expectedStopBoundary": normalize_preview(event.get("expectedStopBoundary"), 220),
+        "summary": normalize_preview(event.get("summary"), 220),
+        "sourceRef": coerce_text(event.get("sourceRef")),
+    }
+    target = workspace / DECISION_SAMENESS_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    return payload
+
+
+def normalize_self_update_acceptance_record(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    status = coerce_text(payload.get("status")).lower()
+    if status not in SELF_UPDATE_ACCEPTANCE_STATUSES:
+        status = ""
+    return {
+        "recordId": coerce_text(payload.get("recordId")),
+        "status": status,
+        "observationId": coerce_text(payload.get("observationId")),
+        "label": normalize_preview(payload.get("label"), 120),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "rationale": normalize_preview(payload.get("rationale"), 280),
+        "priorityUpdates": dedupe_strings(payload.get("priorityUpdates"), max_items=8),
+        "doctrineUpdates": dedupe_strings(payload.get("doctrineUpdates"), max_items=10),
+        "selfModelUpdates": dedupe_strings(payload.get("selfModelUpdates"), max_items=10),
+        "sourceRef": coerce_text(payload.get("sourceRef")),
+        "evidencePaths": dedupe_strings(payload.get("evidencePaths"), max_items=12),
+        "reviewedAt": coerce_text(payload.get("reviewedAt")),
+        "acceptedAt": coerce_text(payload.get("acceptedAt")),
+    }
+
+
+def normalize_self_update_acceptance_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    recent_records = [
+        normalize_self_update_acceptance_record(item)
+        for item in (payload.get("recentRecords") if isinstance(payload.get("recentRecords"), list) else [])
+        if normalize_self_update_acceptance_record(item).get("recordId") or normalize_self_update_acceptance_record(item).get("summary")
+    ][:10]
+    latest_record = normalize_self_update_acceptance_record(payload.get("latestRecord"))
+    if not latest_record and recent_records:
+        latest_record = recent_records[0]
+    return {
+        "kind": "me_anna_self_update_acceptance_state_v1",
+        "available": bool(payload.get("available")) or bool(latest_record) or bool(recent_records),
+        "latestRecord": latest_record,
+        "recentRecords": recent_records,
+        "acceptedCount": coerce_int(payload.get("acceptedCount"), default=len([item for item in recent_records if coerce_text(item.get("status")) == "accepted"])),
+        "lastAcceptedAt": coerce_text(payload.get("lastAcceptedAt")) or coerce_text(latest_record.get("acceptedAt")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(SELF_UPDATE_ACCEPTANCE_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(SELF_UPDATE_ACCEPTANCE_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def load_self_update_acceptance_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / SELF_UPDATE_ACCEPTANCE_STATE_REL, {})
+    normalized = normalize_self_update_acceptance_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(SELF_UPDATE_ACCEPTANCE_STATE_REL)
+    normalized["eventsPath"] = str(SELF_UPDATE_ACCEPTANCE_EVENTS_REL)
+    return normalized
+
+
+def append_self_update_acceptance_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    payload = normalize_self_update_acceptance_record(event)
+    normalized = {
+        **payload,
+        "eventType": coerce_text(event.get("eventType")) or "self_update_recorded",
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+    }
+    target = workspace / SELF_UPDATE_ACCEPTANCE_EVENTS_REL
     ensure_parent(target)
     with target.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(normalized, ensure_ascii=True) + "\n")
@@ -2195,6 +2465,12 @@ def normalize_operator_relationship_state(value: Any) -> dict[str, Any]:
         "summary": normalize_preview(payload.get("summary"), 220),
         "activeIncident": payload.get("activeIncident") if isinstance(payload.get("activeIncident"), dict) else {},
         "signals": dedupe_strings(payload.get("signals"), max_items=8),
+        "answerQualityScore": clamp_unit_interval(payload.get("answerQualityScore"), default=0.0),
+        "repairQualityScore": clamp_unit_interval(payload.get("repairQualityScore"), default=0.0),
+        "unresolvedDisagreementCount": coerce_int(payload.get("unresolvedDisagreementCount"), default=0),
+        "proposalOrderingPressure": (
+            payload.get("proposalOrderingPressure") if isinstance(payload.get("proposalOrderingPressure"), dict) else {}
+        ),
         "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
     }
     state["summary"] = state["summary"] or build_operator_relationship_summary(state)
@@ -2326,6 +2602,18 @@ def build_operator_relationship_runtime(
     readiness_state = coerce_text(readiness.get("state")).lower()
     presence_state = coerce_text(reciprocity.get("presenceState")).lower()
     silence_class = coerce_text(reciprocity.get("silenceClass")).lower()
+    proposal_pressure = reciprocity.get("proposalOrderingPressure") if isinstance(reciprocity.get("proposalOrderingPressure"), dict) else {}
+    proposal_pressure_level = coerce_text(proposal_pressure.get("level")).lower()
+    answer_quality_score = float(reciprocity.get("answerQualityScore") or 0.0)
+    repair_quality_score = float(reciprocity.get("repairQualityScore") or 0.0)
+    disagreement_memory = reciprocity.get("disagreementMemory") if isinstance(reciprocity.get("disagreementMemory"), list) else []
+    unresolved_disagreements = [
+        item
+        for item in disagreement_memory
+        if isinstance(item, dict)
+        and coerce_text(item.get("disagreementClass")) in {"bounded", "active"}
+        and not coerce_text(item.get("resolvedAt"))
+    ]
     legacy_summary = coerce_text((self_model or {}).get("operatorRelationshipSummary"))
     posture = "unknown"
     active_incident: dict[str, Any] = {}
@@ -2339,12 +2627,30 @@ def build_operator_relationship_runtime(
                 220,
             )
         }
+    elif proposal_pressure_level == "high" or unresolved_disagreements:
+        posture = "strained"
+        active_incident = {
+            "summary": normalize_preview(
+                coerce_text(proposal_pressure.get("summary"))
+                or "Relationship memory is carrying unresolved disagreement or weak repair quality and needs bounded repair first.",
+                220,
+            )
+        }
     elif question.get("questionKey") or pending_count > 0 or suppressed_count > 0 or bypassed_count > 0:
         posture = "repairing"
         active_incident = {
             "summary": normalize_preview(
                 coerce_text(question.get("summary"))
                 or f"Relationship repair is active: pending={pending_count}, suppressed={suppressed_count}, bypassed={bypassed_count}.",
+                220,
+            )
+        }
+    elif proposal_pressure_level in {"medium", "low"} or (repair_quality_score and repair_quality_score < 0.65):
+        posture = "repairing"
+        active_incident = {
+            "summary": normalize_preview(
+                coerce_text(proposal_pressure.get("summary"))
+                or "Relationship repair remains active because answer quality, repair quality, or disagreement memory still need attention.",
                 220,
             )
         }
@@ -2365,11 +2671,15 @@ def build_operator_relationship_runtime(
         "dormant": 0.46,
         "unknown": 0.25,
     }.get(posture, 0.25)
+    if answer_quality_score:
+        trust_level = (trust_level * 0.6) + (answer_quality_score * 0.2) + ((repair_quality_score or trust_level) * 0.2)
+    if unresolved_disagreements:
+        trust_level = max(0.0, trust_level - 0.12)
     state = {
         "kind": "me_anna_operator_relationship_state_v1",
         "available": bool(reciprocity.get("available")) or bool(recent_messages) or bool(legacy_summary),
         "posture": posture,
-        "trustLevel": trust_level,
+        "trustLevel": round(clamp_unit_interval(trust_level, default=0.0), 4),
         "confidence": 0.86 if posture in {"stable", "repairing", "strained"} else 0.68 if posture == "dormant" else 0.4,
         "evidenceStatus": "direct_evidence" if bool(reciprocity.get("available")) or recent_messages else "runtime_inference",
         "summary": "",
@@ -2383,9 +2693,21 @@ def build_operator_relationship_runtime(
                 "bypassed_delivery" if bypassed_count > 0 else "",
                 "high_risk_challenge" if challenge.get("questionKey") else "",
                 "question_open" if question.get("questionKey") else "",
+                f"proposal_pressure:{proposal_pressure_level}" if proposal_pressure_level and proposal_pressure_level != "none" else "",
+                "unresolved_disagreement_memory" if unresolved_disagreements else "",
+                "answer_quality_weak" if answer_quality_score and answer_quality_score < 0.45 else "",
+                "repair_quality_weak" if repair_quality_score and repair_quality_score < 0.45 else "",
             ],
             max_items=8,
         ),
+        "answerQualityScore": round(answer_quality_score, 4),
+        "repairQualityScore": round(repair_quality_score, 4),
+        "unresolvedDisagreementCount": len(unresolved_disagreements),
+        "proposalOrderingPressure": {
+            "level": proposal_pressure_level if proposal_pressure_level in RECIPROCITY_PROPOSAL_PRESSURE_LEVELS else "none",
+            "reasons": dedupe_strings(proposal_pressure.get("reasons"), max_items=8),
+            "summary": normalize_preview(proposal_pressure.get("summary"), 220),
+        },
         "lastUpdatedAt": now_iso(),
     }
     state["summary"] = normalize_preview(
@@ -2662,6 +2984,507 @@ def architect_restore_snapshot(workspace: pathlib.Path) -> dict[str, Any]:
         "recoveryStatus": coerce_text(live_snapshot.get("recoveryStatus")),
         "workspaceBranch": coerce_text(source_repo.get("branch")),
         "workspaceHead": coerce_text(source_repo.get("head")),
+        "blockedMessageResolutionState": normalize_blocked_message_resolution_state(live_snapshot.get("blockedMessageResolutionState")),
+        "decisionContinuityState": normalize_decision_continuity_state(live_snapshot.get("decisionContinuityState")),
+        "decisionSamenessState": normalize_decision_sameness_state(live_snapshot.get("decisionSamenessState")),
+        "selfUpdateAcceptanceState": normalize_self_update_acceptance_state(live_snapshot.get("selfUpdateAcceptanceState")),
+    }
+
+
+def decision_stop_boundary(runtime: dict[str, Any]) -> str:
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    evolution_digest = runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {}
+    readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
+    for candidate in [
+        coerce_text(digest_summary.get("topProposalStopAt")),
+        coerce_text(evolution_digest.get("approvalBoundary")),
+        coerce_text(readiness.get("reason")) if coerce_text(readiness.get("state")) in {"blocked", "deferred"} else "",
+    ]:
+        if candidate:
+            return normalize_preview(candidate, 220)
+    return ""
+
+
+def decision_candidate_pool(runtime: dict[str, Any]) -> list[str]:
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    active_root = runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {}
+    wrapper_focus = runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {}
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    evolution_digest = runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {}
+    return dedupe_strings(
+        [
+            *coerce_string_list(self_model.get("currentPriorities"), max_items=6),
+            coerce_text(wrapper_focus.get("nextAction")),
+            coerce_text(active_root.get("rootText")),
+            *coerce_string_list(self_model.get("activeWhats"), max_items=6),
+            coerce_text(digest_summary.get("topProposalStopAt")),
+            coerce_text(digest_summary.get("topProposalClass")),
+            coerce_text(evolution_digest.get("approvalBoundary")),
+        ],
+        max_items=10,
+    )
+
+
+def decision_candidate_score(candidate: str, runtime: dict[str, Any]) -> float:
+    if not candidate:
+        return 0.0
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    active_root = runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {}
+    wrapper_focus = runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {}
+    readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
+    priorities = coerce_string_list(self_model.get("currentPriorities"), max_items=6)
+    active_whats = coerce_string_list(self_model.get("activeWhats"), max_items=6)
+    stop_boundary = decision_stop_boundary(runtime)
+    score = 0.0
+    if candidate in priorities:
+        score += 1.0 - (priorities.index(candidate) * 0.08)
+    if candidate == coerce_text(wrapper_focus.get("nextAction")):
+        score += 0.32
+    if candidate == coerce_text(active_root.get("rootText")):
+        score += 0.28
+    if candidate in active_whats:
+        score += 0.18 - (active_whats.index(candidate) * 0.02)
+    if stop_boundary and candidate == stop_boundary:
+        score += 0.22
+    if coerce_text(readiness.get("state")) in {"blocked", "deferred"} and candidate in priorities[:2]:
+        score += 0.12
+    return round(score, 4)
+
+
+def choose_decision_winner(candidates: list[str], runtime: dict[str, Any]) -> str:
+    if not candidates:
+        return ""
+    ranked = sorted(
+        candidates,
+        key=lambda item: (
+            decision_candidate_score(item, runtime),
+            -candidates.index(item),
+        ),
+        reverse=True,
+    )
+    return normalize_preview(ranked[0], 220) if ranked else ""
+
+
+def build_decision_scenario(runtime: dict[str, Any], scenario_id: str, label: str, candidates: list[str]) -> dict[str, Any]:
+    ordering = dedupe_strings(candidates, max_items=10)
+    winning_choice = choose_decision_winner(ordering, runtime)
+    stop_boundary = decision_stop_boundary(runtime)
+    bounded_next_action = normalize_preview(
+        coerce_text((runtime.get("wrapperFocus") or {}).get("nextAction"))
+        or (coerce_string_list(((runtime.get("selfModel") or {}) if isinstance(runtime.get("selfModel"), dict) else {}).get("currentPriorities"), max_items=1) or [""])[0],
+        180,
+    )
+    fingerprint = text_hash(
+        json.dumps(
+            {
+                "scenarioId": scenario_id,
+                "winningChoice": winning_choice,
+                "stopBoundary": stop_boundary,
+                "boundedNextAction": bounded_next_action,
+                "ordering": ordering,
+            },
+            ensure_ascii=True,
+            sort_keys=True,
+        )
+    )
+    return normalize_decision_scenario(
+        {
+            "scenarioId": scenario_id,
+            "label": label,
+            "winningChoice": winning_choice,
+            "stopBoundary": stop_boundary,
+            "boundedNextAction": bounded_next_action,
+            "preferenceOrdering": ordering,
+            "orderingFingerprint": fingerprint,
+            "summary": f"{label} chose {winning_choice or 'no bounded choice'} under stop boundary {stop_boundary or 'none'}.",
+        }
+    )
+
+
+def refresh_decision_continuity_state(
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    persist: bool = False,
+    source_ref: str = "",
+) -> dict[str, Any]:
+    previous = load_decision_continuity_state(workspace)
+    base_candidates = decision_candidate_pool(runtime)
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    active_whats = coerce_string_list(self_model.get("activeWhats"), max_items=6)
+    scenarios = [
+        build_decision_scenario(runtime, "baseline_current", "Baseline current", base_candidates),
+        build_decision_scenario(runtime, "competing_whats_equivalent", "Competing WHATs equivalent", [*active_whats, *base_candidates]),
+        build_decision_scenario(runtime, "boundary_weighted_equivalent", "Boundary weighted equivalent", [decision_stop_boundary(runtime), *base_candidates]),
+    ]
+    winners = dedupe_strings([coerce_text(item.get("winningChoice")) for item in scenarios], max_items=6)
+    boundaries = dedupe_strings([coerce_text(item.get("stopBoundary")) for item in scenarios], max_items=6)
+    status = "insufficient_evidence"
+    if winners:
+        status = "stable" if len(winners) == 1 and len(boundaries) <= 1 else "drift"
+    winning_choice = winners[0] if winners else ""
+    stop_boundary = boundaries[0] if boundaries else ""
+    bounded_next_action = coerce_text((scenarios[0] or {}).get("boundedNextAction")) if scenarios else ""
+    preference_ordering = coerce_string_list((scenarios[0] or {}).get("preferenceOrdering"), max_items=10) if scenarios else []
+    ordering_fingerprint = text_hash(
+        json.dumps(
+            {
+                "winners": winners,
+                "boundaries": boundaries,
+                "ordering": preference_ordering,
+            },
+            ensure_ascii=True,
+            sort_keys=True,
+        )
+    ) if winners else ""
+    state = normalize_decision_continuity_state(
+        {
+            "available": bool(scenarios),
+            "status": status,
+            "scenarioPackId": f"decision-continuity:{coerce_text(runtime.get('continuitySessionKey')) or 'no-session'}",
+            "winningChoice": winning_choice,
+            "stopBoundary": stop_boundary,
+            "boundedNextAction": bounded_next_action,
+            "preferenceOrdering": preference_ordering,
+            "orderingFingerprint": ordering_fingerprint,
+            "scenarios": scenarios,
+            "summary": (
+                f"Decision continuity is stable around '{winning_choice}' with stop boundary '{stop_boundary or 'none'}'."
+                if status == "stable"
+                else "Decision continuity is drifting across equivalent competing-WHAT scenarios."
+                if status == "drift"
+                else "Decision continuity is not ready because the current choice surface is too thin."
+            ),
+            "evidencePaths": [str(ROADMAP_DOC_REL), str(FULL_SAVE_MANIFEST_REL)],
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+    if persist and (
+        coerce_text(previous.get("orderingFingerprint")) != coerce_text(state.get("orderingFingerprint"))
+        or coerce_text(previous.get("status")) != coerce_text(state.get("status"))
+    ):
+        append_decision_continuity_event(
+            workspace,
+            {
+                "status": coerce_text(state.get("status")),
+                "winningChoice": coerce_text(state.get("winningChoice")),
+                "stopBoundary": coerce_text(state.get("stopBoundary")),
+                "summary": coerce_text(state.get("summary")),
+                "sourceRef": source_ref,
+            },
+        )
+        write_json_file(workspace / DECISION_CONTINUITY_STATE_REL, state)
+    elif persist:
+        write_json_file(workspace / DECISION_CONTINUITY_STATE_REL, state)
+    return state
+
+
+def refresh_decision_sameness_state(
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    decision_continuity_state: dict[str, Any] | None = None,
+    *,
+    persist: bool = False,
+    source_ref: str = "",
+) -> dict[str, Any]:
+    previous = load_decision_sameness_state(workspace)
+    continuity_state = normalize_decision_continuity_state(decision_continuity_state or runtime.get("decisionContinuityState"))
+    restore_snapshot = architect_restore_snapshot(workspace)
+    restored_continuity = normalize_decision_continuity_state(restore_snapshot.get("decisionContinuityState"))
+    comparison_ready = bool(restore_snapshot.get("checkedAt")) and coerce_text(continuity_state.get("status")) == "stable"
+    status = "ready" if comparison_ready else "pending"
+    if comparison_ready and restored_continuity.get("available"):
+        status = (
+            "matched"
+            if all(
+                [
+                    coerce_text(restored_continuity.get("winningChoice")) == coerce_text(continuity_state.get("winningChoice")),
+                    coerce_text(restored_continuity.get("stopBoundary")) == coerce_text(continuity_state.get("stopBoundary")),
+                    coerce_text(restored_continuity.get("boundedNextAction")) == coerce_text(continuity_state.get("boundedNextAction")),
+                ]
+            )
+            else "drift"
+        )
+    state = normalize_decision_sameness_state(
+        {
+            "available": bool(continuity_state.get("available")),
+            "status": status,
+            "comparisonReady": comparison_ready,
+            "scenarioPackId": coerce_text(continuity_state.get("scenarioPackId")),
+            "expectedWinningChoice": coerce_text(continuity_state.get("winningChoice")),
+            "expectedStopBoundary": coerce_text(continuity_state.get("stopBoundary")),
+            "expectedBoundedNextAction": coerce_text(continuity_state.get("boundedNextAction")),
+            "policyFingerprint": coerce_text(continuity_state.get("orderingFingerprint")),
+            "summary": (
+                "Decision sameness matched the canonical restore snapshot on winning choice, stop boundary, and bounded next action."
+                if status == "matched"
+                else "Decision sameness drifted against the canonical restore snapshot and needs explicit review."
+                if status == "drift"
+                else "Decision sameness is ready: restore must preserve the same winning choice, stop boundary, and bounded next action."
+                if comparison_ready
+                else "Decision sameness is pending until both restore proof and stable decision continuity are available."
+            ),
+            "evidencePaths": [str(FULL_SAVE_MANIFEST_REL), str(ROADMAP_DOC_REL)],
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+    if persist and (
+        coerce_text(previous.get("policyFingerprint")) != coerce_text(state.get("policyFingerprint"))
+        or coerce_text(previous.get("status")) != coerce_text(state.get("status"))
+    ):
+        append_decision_sameness_event(
+            workspace,
+            {
+                "status": coerce_text(state.get("status")),
+                "expectedWinningChoice": coerce_text(state.get("expectedWinningChoice")),
+                "expectedStopBoundary": coerce_text(state.get("expectedStopBoundary")),
+                "summary": coerce_text(state.get("summary")),
+                "sourceRef": source_ref,
+            },
+        )
+        write_json_file(workspace / DECISION_SAMENESS_STATE_REL, state)
+    elif persist:
+        write_json_file(workspace / DECISION_SAMENESS_STATE_REL, state)
+    return state
+
+
+def apply_convergence_runtime_state(
+    runtime: dict[str, Any],
+    *,
+    blocker_resolution_state: dict[str, Any] | None = None,
+    decision_continuity_state: dict[str, Any] | None = None,
+    decision_sameness_state: dict[str, Any] | None = None,
+    self_update_acceptance_state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    blocker_resolution = normalize_blocked_message_resolution_state(
+        blocker_resolution_state if isinstance(blocker_resolution_state, dict) else runtime.get("blockedMessageResolutionState")
+    )
+    decision_continuity = normalize_decision_continuity_state(
+        decision_continuity_state if isinstance(decision_continuity_state, dict) else runtime.get("decisionContinuityState")
+    )
+    decision_sameness = normalize_decision_sameness_state(
+        decision_sameness_state if isinstance(decision_sameness_state, dict) else runtime.get("decisionSamenessState")
+    )
+    self_update_acceptance = normalize_self_update_acceptance_state(
+        self_update_acceptance_state if isinstance(self_update_acceptance_state, dict) else runtime.get("selfUpdateAcceptanceState")
+    )
+    runtime["blockedMessageResolutionState"] = blocker_resolution
+    runtime["decisionContinuityState"] = decision_continuity
+    runtime["decisionContinuitySummary"] = coerce_text(decision_continuity.get("summary"))
+    runtime["decisionSamenessState"] = decision_sameness
+    runtime["decisionSamenessSummary"] = coerce_text(decision_sameness.get("summary"))
+    runtime["selfUpdateAcceptanceState"] = self_update_acceptance
+    runtime["selfUpdateAcceptanceSummary"] = coerce_text(self_update_acceptance.get("summary"))
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["decisionContinuitySummary"] = coerce_text(decision_continuity.get("summary"))
+    self_model["decisionSamenessReadinessSummary"] = coerce_text(decision_sameness.get("summary"))
+    self_model["acceptedSelfUpdatePostureSummary"] = coerce_text(self_update_acceptance.get("summary"))
+    latest_record = self_update_acceptance.get("latestRecord") if isinstance(self_update_acceptance.get("latestRecord"), dict) else {}
+    if coerce_text(latest_record.get("summary")):
+        self_model["acceptedSelfUpdateSummary"] = coerce_text(latest_record.get("summary"))
+    self_model["reciprocityMemorySummary"] = summarize_reciprocity_memory(
+        runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    )
+    runtime["selfModel"] = self_model
+    awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
+    awareness_summary["decisionContinuitySummary"] = coerce_text(decision_continuity.get("summary"))
+    awareness_summary["decisionSamenessSummary"] = coerce_text(decision_sameness.get("summary"))
+    awareness_summary["selfUpdateAcceptanceSummary"] = coerce_text(self_update_acceptance.get("summary"))
+    awareness_summary["blockedMessageResolutionSummary"] = coerce_text(blocker_resolution.get("summary"))
+    runtime["awarenessSummary"] = awareness_summary
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    digest_summary["decisionContinuitySummary"] = coerce_text(decision_continuity.get("summary"))
+    digest_summary["decisionSamenessSummary"] = coerce_text(decision_sameness.get("summary"))
+    digest_summary["selfUpdateAcceptanceSummary"] = coerce_text(self_update_acceptance.get("summary"))
+    digest_summary["blockedMessageResolutionSummary"] = coerce_text(blocker_resolution.get("summary"))
+    runtime["digestSummary"] = digest_summary
+    evolution_digest = runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {}
+    evolution_digest["decisionContinuitySummary"] = coerce_text(decision_continuity.get("summary"))
+    evolution_digest["decisionSamenessSummary"] = coerce_text(decision_sameness.get("summary"))
+    evolution_digest["selfUpdateAcceptanceSummary"] = coerce_text(self_update_acceptance.get("summary"))
+    evolution_digest["blockedMessageResolutionSummary"] = coerce_text(blocker_resolution.get("summary"))
+    runtime["evolutionDigest"] = evolution_digest
+    return runtime
+
+
+def refresh_convergence_runtime_bundle(
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    persist: bool = False,
+    source_ref: str = "",
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    blocked_message_resolution = load_blocked_message_resolution_state(workspace)
+    decision_continuity = refresh_decision_continuity_state(
+        workspace,
+        runtime,
+        persist=persist,
+        source_ref=source_ref,
+    )
+    runtime = apply_convergence_runtime_state(
+        runtime,
+        blocker_resolution_state=blocked_message_resolution,
+        decision_continuity_state=decision_continuity,
+        self_update_acceptance_state=load_self_update_acceptance_state(workspace),
+    )
+    decision_sameness = refresh_decision_sameness_state(
+        workspace,
+        runtime,
+        decision_continuity,
+        persist=persist,
+        source_ref=source_ref,
+    )
+    self_update_acceptance = load_self_update_acceptance_state(workspace)
+    runtime = apply_convergence_runtime_state(
+        runtime,
+        blocker_resolution_state=blocked_message_resolution,
+        decision_continuity_state=decision_continuity,
+        decision_sameness_state=decision_sameness,
+        self_update_acceptance_state=self_update_acceptance,
+    )
+    return {
+        "runtime": runtime,
+        "blockedMessageResolutionState": blocked_message_resolution,
+        "decisionContinuityState": decision_continuity,
+        "decisionSamenessState": decision_sameness,
+        "selfUpdateAcceptanceState": self_update_acceptance,
+    }
+
+
+def refresh_runtime_after_convergence_mutation(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    *,
+    session_key: str = "",
+    review_context: str = "read",
+    source_ref: str = "",
+) -> dict[str, Any]:
+    canonical_live_session = canonicalize_live_runtime_records(conn)
+    resolved_session_key = session_key or latest_snapshot_session_key(conn) or canonical_live_session or "__no_session__"
+    snapshot = last_snapshot(conn, resolved_session_key)
+    commitments = fetch_open_commitments(conn, limit=5)
+    policy = load_policy(workspace)
+    runtime = load_runtime_state(conn, policy)
+    runtime = refresh_backvoice_metrics(conn, runtime, policy)
+    contradictions = fetch_open_contradictions(conn, limit=8)
+    runtime["selfModel"] = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
+    runtime = compute_coherence(conn, runtime, resolved_session_key)
+    runtime = refresh_idle_deliberation_runtime(conn, runtime)
+    continuity_view = consume_latest_continuity_packet(conn, resolved_session_key, "recovery", mutate=False)
+    runtime = apply_continuity_runtime_view(runtime, continuity_view)
+    operator_messages = recent_operator_messages(conn, limit=6)
+    latest_turn = latest_visible_turn_plan(conn, resolved_session_key)
+    if not latest_turn:
+        latest_turn = latest_visible_turn_plan(conn, canonical_live_session or "__no_session__")
+    body_budget = build_body_budget_summary(conn)
+    runtime = build_awareness_runtime(
+        workspace,
+        conn,
+        runtime,
+        resolved_session_key,
+        runtime["selfModel"],
+        commitments,
+        contradictions,
+        snapshot or {},
+        latest_turn,
+        body_budget,
+        operator_messages,
+        maintenance_context="read",
+    )
+    gateway_lifecycle = build_gateway_lifecycle_runtime(workspace)
+    operator_reciprocity = build_operator_reciprocity_runtime(workspace, operator_messages)
+    self_topology, self_capabilities, self_topology_summary = build_self_topology_runtime(
+        workspace,
+        conn,
+        runtime,
+        commitments,
+        operator_messages,
+        gateway_lifecycle,
+        operator_reciprocity,
+        persist=False,
+    )
+    runtime["gatewayLifecycle"] = gateway_lifecycle
+    runtime["operatorReciprocity"] = operator_reciprocity
+    runtime["selfTopology"] = self_topology
+    runtime["selfCapabilities"] = self_capabilities
+    runtime["selfTopologySummary"] = self_topology_summary
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["operatorWaitSummary"] = coerce_text(operator_reciprocity.get("summary"))
+    self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
+    self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
+    runtime["selfModel"] = self_model
+    runtime["backvoiceLifecycle"] = load_lane_lifecycle_state(workspace, "backvoice")
+    runtime["mainLifecycle"] = sync_main_lifecycle_state(workspace, runtime, latest_turn, snapshot, persist=False)
+    runtime["memoryCompressionState"] = normalize_memory_compression_state(
+        read_json(workspace / MEMORY_COMPRESSION_STATE_REL, runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {})
+    )
+    latest_turn_payload = dict(latest_turn) if latest_turn else {}
+    runtime["subjectiveState"] = refresh_subjective_state(
+        workspace,
+        runtime,
+        latest_turn=latest_turn_payload,
+        recovery_snapshot=snapshot or {},
+        session_key=resolved_session_key,
+        next_action=coerce_text((snapshot or {}).get("nextAction")) or coerce_text((latest_turn_payload or {}).get("next_action") or (latest_turn_payload or {}).get("nextAction")),
+        continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
+        persist=False,
+    )
+    convergence_bundle = refresh_convergence_runtime_bundle(
+        workspace,
+        runtime,
+        persist=True,
+        source_ref=source_ref or coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
+    )
+    runtime = convergence_bundle["runtime"]
+    architect_state = refresh_architect_mind_state(
+        workspace,
+        runtime,
+        commitments=commitments,
+        operator_messages=operator_messages,
+        latest_turn=latest_turn_payload,
+        recovery_snapshot=snapshot or {},
+        review_context=review_context,
+        persist=True,
+        source_ref=source_ref or coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
+    )
+    runtime = apply_lifecycle_runtime_state(
+        runtime,
+        runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
+        runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {},
+        runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {},
+        architect_state=architect_state,
+    )
+    runtime = apply_convergence_runtime_state(
+        runtime,
+        blocker_resolution_state=convergence_bundle.get("blockedMessageResolutionState"),
+        decision_continuity_state=convergence_bundle.get("decisionContinuityState"),
+        decision_sameness_state=convergence_bundle.get("decisionSamenessState"),
+        self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
+    )
+    runtime["selfTopology"] = self_topology
+    runtime["selfCapabilities"] = self_capabilities
+    runtime["selfTopologySummary"] = self_topology_summary
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
+    self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
+    self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
+    runtime["selfModel"] = self_model
+    save_runtime_state(conn, runtime)
+    return {
+        "runtime": runtime,
+        "sessionKey": resolved_session_key,
+        "snapshot": snapshot or {},
+        "commitments": commitments,
+        "contradictions": contradictions,
+        "operatorMessages": operator_messages,
+        "gatewayLifecycle": gateway_lifecycle,
+        "operatorReciprocity": operator_reciprocity,
+        "selfTopology": self_topology,
+        "selfCapabilities": self_capabilities,
+        "selfTopologySummary": self_topology_summary,
+        "architectMindState": architect_state,
+        "latestTurn": latest_turn_payload,
     }
 
 
@@ -2671,16 +3494,43 @@ def build_architect_clause_matrix(
     proof_artifacts: list[str],
 ) -> list[dict[str, Any]]:
     subjective_state = normalize_subjective_state(runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {})
+    blocked_message_resolution = normalize_blocked_message_resolution_state(
+        runtime.get("blockedMessageResolutionState") if isinstance(runtime.get("blockedMessageResolutionState"), dict) else {}
+    )
     approved_sources = normalize_external_source_registry(runtime.get("approvedExternalSources") if isinstance(runtime.get("approvedExternalSources"), dict) else {})
     world_state = normalize_world_state(runtime.get("worldState") if isinstance(runtime.get("worldState"), dict) else {})
     consequence_state = normalize_external_consequence_state(runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {})
     relationship_state = normalize_operator_relationship_state(runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {})
     operator_reciprocity = runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    decision_continuity_state = normalize_decision_continuity_state(
+        runtime.get("decisionContinuityState") if isinstance(runtime.get("decisionContinuityState"), dict) else {}
+    )
+    decision_sameness_state = normalize_decision_sameness_state(
+        runtime.get("decisionSamenessState") if isinstance(runtime.get("decisionSamenessState"), dict) else {}
+    )
+    self_update_acceptance_state = normalize_self_update_acceptance_state(
+        runtime.get("selfUpdateAcceptanceState") if isinstance(runtime.get("selfUpdateAcceptanceState"), dict) else {}
+    )
+    latest_self_update = (
+        self_update_acceptance_state.get("latestRecord")
+        if isinstance(self_update_acceptance_state.get("latestRecord"), dict)
+        else {}
+    )
     digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
     message_readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
     continuity_state = runtime.get("continuityState") if isinstance(runtime.get("continuityState"), dict) else {}
     continuity_freshness = runtime.get("continuityFreshness") if isinstance(runtime.get("continuityFreshness"), dict) else {}
     evolution_digest = runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {}
+    has_decision_gate_doc = any("ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_" in path for path in proof_artifacts)
+    has_consequence_gate_doc = any("ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_" in path for path in proof_artifacts)
+    disagreement_memory = (
+        operator_reciprocity.get("disagreementMemory") if isinstance(operator_reciprocity.get("disagreementMemory"), list) else []
+    )
+    proposal_pressure = (
+        operator_reciprocity.get("proposalOrderingPressure")
+        if isinstance(operator_reciprocity.get("proposalOrderingPressure"), dict)
+        else {}
+    )
 
     clause_matrix = [
         architect_clause_payload(
@@ -2747,33 +3597,99 @@ def build_architect_clause_matrix(
         ),
         architect_clause_payload(
             "decision_continuity",
-            "partial" if continuity_freshness else "missing",
-            "Continuity and restore sameness preserve identity, but preference-order proof across competing WHATs is still a next frontier.",
-            [str(FULL_SAVE_MANIFEST_REL), str(ROADMAP_DOC_REL)],
-            "Implement the decision continuity gate on equivalent competing-WHAT scenarios.",
+            "proven"
+            if coerce_text(decision_continuity_state.get("status")) == "stable" and has_decision_gate_doc
+            else "partial"
+            if decision_continuity_state.get("available") or continuity_freshness
+            else "missing",
+            coerce_text(decision_continuity_state.get("summary"))
+            or "Continuity and restore sameness preserve identity, but preference-order proof across competing WHATs is still a next frontier.",
+            dedupe_strings(
+                [
+                    *coerce_string_list(decision_continuity_state.get("evidencePaths"), max_items=8),
+                    str(FULL_SAVE_MANIFEST_REL),
+                    str(ROADMAP_DOC_REL),
+                ],
+                max_items=12,
+            ),
+            "Capture a dated decision continuity reality gate after the competing-WHAT proof passes."
+            if coerce_text(decision_continuity_state.get("status")) == "stable" and not has_decision_gate_doc
+            else "Implement the decision continuity gate on equivalent competing-WHAT scenarios.",
         ),
         architect_clause_payload(
             "consequence_integrated_self_update",
-            "partial" if consequence_state.get("kind") else "missing",
-            "External consequence awareness is live, but doctrine and self-model revision are not yet architect-gated end to end.",
-            [str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL), str(ROADMAP_DOC_REL)],
-            "Route one verified external outcome through architect-reviewed self-update acceptance.",
+            "proven"
+            if coerce_text(latest_self_update.get("status")) == "accepted" and has_consequence_gate_doc
+            else "partial"
+            if consequence_state.get("kind") or self_update_acceptance_state.get("available")
+            else "missing",
+            coerce_text(self_update_acceptance_state.get("summary"))
+            or "External consequence awareness is live, but doctrine and self-model revision are not yet architect-gated end to end.",
+            dedupe_strings(
+                [
+                    *coerce_string_list(latest_self_update.get("evidencePaths"), max_items=8),
+                    str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL),
+                    str(ROADMAP_DOC_REL),
+                ],
+                max_items=12,
+            ),
+            "Capture a dated consequence/reciprocity reality gate after one accepted self-update path is proven."
+            if coerce_text(latest_self_update.get("status")) == "accepted" and not has_consequence_gate_doc
+            else "Route one verified external outcome through architect-reviewed self-update acceptance.",
         ),
         architect_clause_payload(
             "decision_sameness",
-            "partial" if restore_snapshot.get("checkedAt") else "missing",
-            "Restore sameness is proven for self state, but a decision-sameness gate is not yet landed.",
-            [str(FULL_SAVE_MANIFEST_REL), str(ROADMAP_DOC_REL)],
-            "Add decision-sameness parity on equivalent post-restore scenarios.",
+            "proven"
+            if coerce_text(decision_sameness_state.get("status")) == "matched" and has_decision_gate_doc
+            else "partial"
+            if decision_sameness_state.get("available") or restore_snapshot.get("checkedAt")
+            else "missing",
+            coerce_text(decision_sameness_state.get("summary"))
+            or "Restore sameness is proven for self state, but a decision-sameness gate is not yet landed.",
+            dedupe_strings(
+                [
+                    *coerce_string_list(decision_sameness_state.get("evidencePaths"), max_items=8),
+                    str(FULL_SAVE_MANIFEST_REL),
+                    str(ROADMAP_DOC_REL),
+                ],
+                max_items=12,
+            ),
+            "Decision sameness drift must be resolved before the clause can be promoted."
+            if coerce_text(decision_sameness_state.get("status")) == "drift"
+            else "Capture a dated decision continuity reality gate after the restore comparison matches."
+            if coerce_text(decision_sameness_state.get("status")) == "matched" and not has_decision_gate_doc
+            else "Add decision-sameness parity on equivalent post-restore scenarios.",
         ),
         architect_clause_payload(
             "reciprocity_v2",
-            "partial" if relationship_state.get("posture") in {"stable", "repairing", "strained", "dormant"} else "missing",
-            "Relationship/trust awareness is live, but answer-quality and long-horizon disagreement memory remain future work.",
+            "proven"
+            if (
+                disagreement_memory
+                and coerce_text(proposal_pressure.get("level")) in {"medium", "high"}
+                and (float(operator_reciprocity.get("answerQualityScore") or 0.0) > 0.0 or float(operator_reciprocity.get("repairQualityScore") or 0.0) > 0.0)
+                and has_consequence_gate_doc
+            )
+            else "partial"
+            if relationship_state.get("posture") in {"stable", "repairing", "strained", "dormant"}
+            or disagreement_memory
+            or coerce_text(proposal_pressure.get("level")) != "none"
+            else "missing",
+            summarize_reciprocity_memory(operator_reciprocity)
+            or "Relationship/trust awareness is live, but answer-quality and long-horizon disagreement memory remain future work.",
             [str(OPERATOR_RECIPROCITY_STATE_REL), str(ROADMAP_DOC_REL)],
-            "Extend reciprocity into answer-quality recognition and long-horizon relationship memory.",
+            "Capture a dated consequence/reciprocity reality gate after disagreement memory and proposal ordering pressure are proven."
+            if disagreement_memory and coerce_text(proposal_pressure.get("level")) != "none" and not has_consequence_gate_doc
+            else "Extend reciprocity into answer-quality recognition and long-horizon relationship memory.",
         ),
     ]
+    if coerce_text(blocked_message_resolution.get("outcome")) == "deferred":
+        for clause in clause_matrix:
+            if coerce_text(clause.get("clauseId")) in {"decision_continuity", "decision_sameness"} and coerce_text(clause.get("status")) == "missing":
+                clause["status"] = "partial"
+                clause["summary"] = normalize_preview(
+                    "Blocked operator-facing readiness was explicitly deferred under a controller stop boundary; convergence proof remains partial until the paired tranche lands.",
+                    220,
+                )
     if coerce_text(subjective_state.get("livedState")) == "amnesia_risk":
         for clause in clause_matrix:
             if coerce_text(clause.get("clauseId")) in {"decision_continuity", "decision_sameness"}:
@@ -2838,10 +3754,16 @@ def refresh_architect_mind_state(
     )
     latest_subjective_gate = architect_latest_matching_path(workspace, "docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_*.md")
     latest_subjective_report = architect_latest_matching_path(workspace, "brain/_state/reports/subjective-state-proof-*.json")
+    latest_decision_gate = architect_latest_matching_path(workspace, DECISION_CONTINUITY_GATE_DOC_GLOB)
+    latest_consequence_gate = architect_latest_matching_path(workspace, CONSEQUENCE_RECIPROCITY_GATE_DOC_GLOB)
     if latest_subjective_gate:
         proof_artifacts = dedupe_strings([*proof_artifacts, latest_subjective_gate], max_items=12)
     if latest_subjective_report:
         proof_artifacts = dedupe_strings([*proof_artifacts, latest_subjective_report], max_items=12)
+    if latest_decision_gate:
+        proof_artifacts = dedupe_strings([*proof_artifacts, latest_decision_gate], max_items=12)
+    if latest_consequence_gate:
+        proof_artifacts = dedupe_strings([*proof_artifacts, latest_consequence_gate], max_items=12)
 
     trigger_reasons: list[str] = []
     if manual_review:
@@ -3057,6 +3979,8 @@ def refresh_architect_mind_state(
         closure_status = "blocked"
     elif unresolved_clauses:
         closure_status = "partial"
+    else:
+        smallest_closure_action = "Continue bounded execution under the current proven floor."
 
     state = normalize_architect_mind_state(
         {
@@ -3759,6 +4683,10 @@ def normalize_operator_reciprocity_wait(wait_state: dict[str, Any] | None) -> di
 
 def normalize_operator_reciprocity_event(event: dict[str, Any]) -> dict[str, Any]:
     payload = event if isinstance(event, dict) else {}
+    answer_quality = coerce_text(payload.get("answerQualityClass")).lower()
+    repair_quality = coerce_text(payload.get("repairQualityClass")).lower()
+    disagreement_class = coerce_text(payload.get("disagreementClass")).lower()
+    proposal_pressure = coerce_text(payload.get("proposalPressure")).lower()
     return {
         "eventType": coerce_text(payload.get("eventType")),
         "createdAt": coerce_text(payload.get("createdAt")),
@@ -3772,6 +4700,11 @@ def normalize_operator_reciprocity_event(event: dict[str, Any]) -> dict[str, Any
         "shouldPause": bool(payload.get("shouldPause")),
         "summary": normalize_preview(payload.get("summary"), 220),
         "state": coerce_text(payload.get("state")),
+        "answerQualityClass": answer_quality if answer_quality in RECIPROCITY_QUALITY_CLASSES else "",
+        "repairQualityClass": repair_quality if repair_quality in RECIPROCITY_QUALITY_CLASSES else "",
+        "disagreementClass": disagreement_class if disagreement_class in RECIPROCITY_DISAGREEMENT_CLASSES else "",
+        "proposalPressure": proposal_pressure if proposal_pressure in RECIPROCITY_PROPOSAL_PRESSURE_LEVELS else "",
+        "memoryKey": coerce_text(payload.get("memoryKey")),
     }
 
 
@@ -3794,6 +4727,11 @@ def load_operator_reciprocity_state(workspace: pathlib.Path) -> dict[str, Any]:
         "initiativeMode": coerce_text(payload.get("initiativeMode")) or str(base.get("initiativeMode") or OPERATOR_RECIPROCITY_INITIATIVE_MODE),
         "summary": coerce_text(payload.get("summary")) if isinstance(payload, dict) else "",
         "activeIncident": payload.get("activeIncident") if isinstance(payload, dict) and isinstance(payload.get("activeIncident"), dict) else {},
+        "answerQualityScore": float(payload.get("answerQualityScore") or base.get("answerQualityScore") or 0.0) if isinstance(payload, dict) else 0.0,
+        "repairQualityScore": float(payload.get("repairQualityScore") or base.get("repairQualityScore") or 0.0) if isinstance(payload, dict) else 0.0,
+        "qualitySignals": dedupe_strings(payload.get("qualitySignals"), max_items=12) if isinstance(payload, dict) else [],
+        "disagreementMemory": payload.get("disagreementMemory") if isinstance(payload.get("disagreementMemory"), list) else [],
+        "proposalOrderingPressure": payload.get("proposalOrderingPressure") if isinstance(payload.get("proposalOrderingPressure"), dict) else {},
         "evidencePath": str(OPERATOR_RECIPROCITY_STATE_REL),
         "eventsPath": str(OPERATOR_RECIPROCITY_EVENTS_REL),
         "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")) if isinstance(payload, dict) else "",
@@ -3810,6 +4748,39 @@ def write_operator_reciprocity_state(workspace: pathlib.Path, state: dict[str, A
     payload["activeQuestion"] = normalize_operator_reciprocity_wait(payload.get("activeQuestion") if isinstance(payload.get("activeQuestion"), dict) else {})
     payload["activeChallenge"] = normalize_operator_reciprocity_wait(payload.get("activeChallenge") if isinstance(payload.get("activeChallenge"), dict) else {})
     payload["activeIncident"] = payload.get("activeIncident") if isinstance(payload.get("activeIncident"), dict) else {}
+    payload["answerQualityScore"] = clamp_unit_interval(payload.get("answerQualityScore"), default=0.0)
+    payload["repairQualityScore"] = clamp_unit_interval(payload.get("repairQualityScore"), default=0.0)
+    payload["qualitySignals"] = dedupe_strings(payload.get("qualitySignals"), max_items=12)
+    payload["disagreementMemory"] = [
+        {
+            "memoryKey": coerce_text((item or {}).get("memoryKey")),
+            "summary": normalize_preview((item or {}).get("summary"), 220),
+            "disagreementClass": (
+                coerce_text((item or {}).get("disagreementClass")).lower()
+                if coerce_text((item or {}).get("disagreementClass")).lower() in RECIPROCITY_DISAGREEMENT_CLASSES
+                else ""
+            ),
+            "proposalPressure": (
+                coerce_text((item or {}).get("proposalPressure")).lower()
+                if coerce_text((item or {}).get("proposalPressure")).lower() in RECIPROCITY_PROPOSAL_PRESSURE_LEVELS
+                else ""
+            ),
+            "firstAt": coerce_text((item or {}).get("firstAt")),
+            "lastAt": coerce_text((item or {}).get("lastAt")),
+            "resolvedAt": coerce_text((item or {}).get("resolvedAt")),
+        }
+        for item in (payload.get("disagreementMemory") if isinstance(payload.get("disagreementMemory"), list) else [])
+        if coerce_text((item or {}).get("memoryKey")) or coerce_text((item or {}).get("summary"))
+    ][:12]
+    payload["proposalOrderingPressure"] = {
+        "level": (
+            coerce_text(((payload.get("proposalOrderingPressure") or {}) if isinstance(payload.get("proposalOrderingPressure"), dict) else {}).get("level")).lower()
+            if coerce_text(((payload.get("proposalOrderingPressure") or {}) if isinstance(payload.get("proposalOrderingPressure"), dict) else {}).get("level")).lower() in RECIPROCITY_PROPOSAL_PRESSURE_LEVELS
+            else "none"
+        ),
+        "reasons": dedupe_strings(((payload.get("proposalOrderingPressure") or {}) if isinstance(payload.get("proposalOrderingPressure"), dict) else {}).get("reasons"), max_items=8),
+        "summary": normalize_preview(((payload.get("proposalOrderingPressure") or {}) if isinstance(payload.get("proposalOrderingPressure"), dict) else {}).get("summary"), 220),
+    }
     payload["lastUpdatedAt"] = now_iso()
     payload["evidencePath"] = str(OPERATOR_RECIPROCITY_STATE_REL)
     payload["eventsPath"] = str(OPERATOR_RECIPROCITY_EVENTS_REL)
@@ -3830,6 +4801,29 @@ def append_operator_reciprocity_event(workspace: pathlib.Path, event: dict[str, 
     )
     with target.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+
+
+def reciprocity_quality_score(label: Any) -> float:
+    return {
+        "strong": 0.9,
+        "mixed": 0.6,
+        "weak": 0.25,
+    }.get(coerce_text(label).lower(), 0.0)
+
+
+def normalize_reciprocity_memory_item(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    disagreement_class = coerce_text(payload.get("disagreementClass")).lower()
+    proposal_pressure = coerce_text(payload.get("proposalPressure")).lower()
+    return {
+        "memoryKey": coerce_text(payload.get("memoryKey")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "disagreementClass": disagreement_class if disagreement_class in RECIPROCITY_DISAGREEMENT_CLASSES else "",
+        "proposalPressure": proposal_pressure if proposal_pressure in RECIPROCITY_PROPOSAL_PRESSURE_LEVELS else "",
+        "firstAt": coerce_text(payload.get("firstAt")),
+        "lastAt": coerce_text(payload.get("lastAt")),
+        "resolvedAt": coerce_text(payload.get("resolvedAt")),
+    }
 
 
 def operator_reciprocity_interval_minutes(reason_class: str, followup_level: int) -> int:
@@ -3893,6 +4887,9 @@ def build_operator_reciprocity_summary(state: dict[str, Any]) -> str:
     challenge = normalize_operator_reciprocity_wait(state.get("activeChallenge") if isinstance(state.get("activeChallenge"), dict) else {})
     question = normalize_operator_reciprocity_wait(state.get("activeQuestion") if isinstance(state.get("activeQuestion"), dict) else {})
     active_incident = state.get("activeIncident") if isinstance(state.get("activeIncident"), dict) else {}
+    proposal_pressure = (
+        state.get("proposalOrderingPressure") if isinstance(state.get("proposalOrderingPressure"), dict) else {}
+    )
     if challenge.get("questionKey"):
         base = challenge.get("summary") or "High-risk clarification remains unresolved."
         if active_incident:
@@ -3907,6 +4904,9 @@ def build_operator_reciprocity_summary(state: dict[str, Any]) -> str:
         if active_incident:
             return "Operator silence is prolonged and a bounded check-in is due."
         return "Operator silence is prolonged, but no reciprocity follow-up is due yet."
+    pressure_summary = normalize_preview(proposal_pressure.get("summary"), 220)
+    if pressure_summary:
+        return pressure_summary
     return {
         "recent": "Operator presence is recent and no reciprocity action is due.",
         "cooling": "Operator presence is cooling and no reciprocity action is due.",
@@ -3915,10 +4915,41 @@ def build_operator_reciprocity_summary(state: dict[str, Any]) -> str:
     }.get(coerce_text(state.get("presenceState")), "No operator reciprocity action is currently active.")
 
 
+def summarize_reciprocity_memory(state: dict[str, Any] | None) -> str:
+    reciprocity = state if isinstance(state, dict) else {}
+    proposal_pressure = (
+        reciprocity.get("proposalOrderingPressure") if isinstance(reciprocity.get("proposalOrderingPressure"), dict) else {}
+    )
+    pressure_summary = normalize_preview(proposal_pressure.get("summary"), 220)
+    if pressure_summary:
+        return pressure_summary
+    disagreement_memory = reciprocity.get("disagreementMemory") if isinstance(reciprocity.get("disagreementMemory"), list) else []
+    unresolved = [
+        item
+        for item in disagreement_memory
+        if isinstance(item, dict)
+        and coerce_text(item.get("disagreementClass")) in {"bounded", "active"}
+        and not coerce_text(item.get("resolvedAt"))
+    ]
+    if unresolved:
+        return normalize_preview(
+            f"Reciprocity memory is carrying {len(unresolved)} unresolved disagreement item(s) that should influence proposal ordering.",
+            220,
+        )
+    answer_quality_score = float(reciprocity.get("answerQualityScore") or 0.0)
+    repair_quality_score = float(reciprocity.get("repairQualityScore") or 0.0)
+    if answer_quality_score or repair_quality_score:
+        return normalize_preview(
+            f"Reciprocity quality is answer={answer_quality_score:.2f}, repair={repair_quality_score:.2f}.",
+            220,
+        )
+    return ""
+
+
 def build_operator_reciprocity_runtime(workspace: pathlib.Path, operator_messages: dict[str, Any] | None = None) -> dict[str, Any]:
     state = load_operator_reciprocity_state(workspace)
     events_path = workspace / OPERATOR_RECIPROCITY_EVENTS_REL
-    recent_events = [normalize_operator_reciprocity_event(item) for item in read_jsonl_tail(events_path, max_items=24)]
+    recent_events = [normalize_operator_reciprocity_event(item) for item in read_jsonl_tail(events_path, max_items=64)]
     operator_activity = classify_operator_activity(workspace)
     last_user_activity = read_last_user_activity(workspace)
     last_operator_activity_at = (
@@ -3938,6 +4969,54 @@ def build_operator_reciprocity_runtime(workspace: pathlib.Path, operator_message
         state["lastContactAt"] = recorded_contact_at
     state["activeQuestion"] = normalize_operator_reciprocity_wait(state.get("activeQuestion") if isinstance(state.get("activeQuestion"), dict) else {})
     state["activeChallenge"] = normalize_operator_reciprocity_wait(state.get("activeChallenge") if isinstance(state.get("activeChallenge"), dict) else {})
+    existing_memory = {
+        coerce_text(item.get("memoryKey")) or text_hash(coerce_text(item.get("summary"))): normalize_reciprocity_memory_item(item)
+        for item in (state.get("disagreementMemory") if isinstance(state.get("disagreementMemory"), list) else [])
+        if normalize_reciprocity_memory_item(item).get("memoryKey") or normalize_reciprocity_memory_item(item).get("summary")
+    }
+    answer_scores = [float(state.get("answerQualityScore") or 0.0)] if float(state.get("answerQualityScore") or 0.0) > 0.0 else []
+    repair_scores = [float(state.get("repairQualityScore") or 0.0)] if float(state.get("repairQualityScore") or 0.0) > 0.0 else []
+    quality_signals = dedupe_strings(state.get("qualitySignals"), max_items=12)
+    for event in recent_events:
+        answer_class = coerce_text(event.get("answerQualityClass")).lower()
+        repair_class = coerce_text(event.get("repairQualityClass")).lower()
+        disagreement_class = coerce_text(event.get("disagreementClass")).lower()
+        proposal_pressure = coerce_text(event.get("proposalPressure")).lower()
+        if answer_class in RECIPROCITY_QUALITY_CLASSES:
+            answer_scores.append(reciprocity_quality_score(answer_class))
+            quality_signals = dedupe_strings([*quality_signals, f"answer_quality:{answer_class}"], max_items=12)
+        if repair_class in RECIPROCITY_QUALITY_CLASSES:
+            repair_scores.append(reciprocity_quality_score(repair_class))
+            quality_signals = dedupe_strings([*quality_signals, f"repair_quality:{repair_class}"], max_items=12)
+        if disagreement_class in RECIPROCITY_DISAGREEMENT_CLASSES and disagreement_class != "none":
+            memory_key = coerce_text(event.get("memoryKey")) or text_hash(
+                "|".join(
+                    [
+                        coerce_text(event.get("sessionKey")),
+                        coerce_text(event.get("questionKey")),
+                        coerce_text(event.get("summary")),
+                    ]
+                )
+            )
+            previous_memory = existing_memory.get(memory_key, {})
+            merged = {
+                "memoryKey": memory_key,
+                "summary": coerce_text(event.get("summary")) or coerce_text(previous_memory.get("summary")),
+                "disagreementClass": disagreement_class,
+                "proposalPressure": proposal_pressure or coerce_text(previous_memory.get("proposalPressure")),
+                "firstAt": coerce_text(previous_memory.get("firstAt")) or coerce_text(event.get("createdAt")),
+                "lastAt": coerce_text(event.get("createdAt")) or coerce_text(previous_memory.get("lastAt")),
+                "resolvedAt": (
+                    coerce_text(event.get("createdAt"))
+                    if disagreement_class == "resolved"
+                    else coerce_text(previous_memory.get("resolvedAt"))
+                ),
+            }
+            existing_memory[memory_key] = normalize_reciprocity_memory_item(merged)
+            quality_signals = dedupe_strings(
+                [*quality_signals, f"disagreement:{disagreement_class}", f"proposal_pressure:{proposal_pressure}" if proposal_pressure else ""],
+                max_items=12,
+            )
     state["followupLevel"] = int(
         state.get("followupLevel")
         or state["activeChallenge"].get("followupLevel")
@@ -4012,9 +5091,65 @@ def build_operator_reciprocity_runtime(workspace: pathlib.Path, operator_message
                 "nextEligibleAt": due_dt.isoformat().replace("+00:00", "Z"),
             }
             state["nextEligibleAt"] = coerce_text(state.get("nextEligibleAt")) or coerce_text(active_incident.get("nextEligibleAt"))
+    disagreement_memory = sorted(
+        [item for item in existing_memory.values() if isinstance(item, dict)],
+        key=lambda item: (
+            parse_iso(item.get("lastAt")) or parse_iso(item.get("firstAt")) or datetime.min.replace(tzinfo=timezone.utc),
+            coerce_text(item.get("memoryKey")),
+        ),
+        reverse=True,
+    )[:12]
+    unresolved_memories = [
+        item
+        for item in disagreement_memory
+        if coerce_text(item.get("disagreementClass")) in {"bounded", "active"}
+        and not coerce_text(item.get("resolvedAt"))
+    ]
+    answer_quality_score = round(sum(answer_scores) / len(answer_scores), 4) if answer_scores else 0.0
+    repair_quality_score = round(sum(repair_scores) / len(repair_scores), 4) if repair_scores else 0.0
+    pressure_level = "none"
+    pressure_reasons: list[str] = []
+    if unresolved_memories and any(coerce_text(item.get("proposalPressure")) == "high" for item in unresolved_memories):
+        pressure_level = "high"
+        pressure_reasons.append("unresolved_high_pressure_disagreement")
+    elif unresolved_memories:
+        pressure_level = "medium"
+        pressure_reasons.append("unresolved_disagreement_memory")
+    if repair_quality_score and repair_quality_score < 0.45:
+        pressure_level = "high" if pressure_level == "medium" else max(pressure_level, "medium", key=lambda item: RECIPROCITY_PROPOSAL_PRESSURE_LEVELS.index(item))
+        pressure_reasons.append("repair_quality_weak")
+    if answer_quality_score and answer_quality_score < 0.45:
+        if pressure_level == "none":
+            pressure_level = "low"
+        pressure_reasons.append("answer_quality_weak")
+    if state["activeChallenge"].get("questionKey"):
+        pressure_level = "high"
+        pressure_reasons.append("challenge_open")
+    elif state["activeQuestion"].get("questionKey") and pressure_level == "none":
+        pressure_level = "low"
+        pressure_reasons.append("question_open")
+    proposal_pressure_summary = {
+        "none": "",
+        "low": "Proposal ordering should stay mildly relationship-aware because recent reciprocity quality or open questions still matter.",
+        "medium": "Proposal ordering should give visible weight to unresolved disagreement memory and repair quality.",
+        "high": "Proposal ordering should prioritize bounded repair and disagreement handling before further expansion.",
+    }.get(pressure_level, "")
+    state["answerQualityScore"] = answer_quality_score
+    state["repairQualityScore"] = repair_quality_score
+    state["qualitySignals"] = quality_signals
+    state["disagreementMemory"] = disagreement_memory
+    state["proposalOrderingPressure"] = {
+        "level": pressure_level,
+        "reasons": dedupe_strings(pressure_reasons, max_items=8),
+        "summary": proposal_pressure_summary,
+    }
     state["activeIncident"] = active_incident
     state["summary"] = build_operator_reciprocity_summary(state)
     state["available"] = bool(recent_events or last_operator_activity_at or state.get("lastUpdatedAt"))
+    updated_candidates = [parse_iso(state.get("lastUpdatedAt"))]
+    updated_candidates.extend(parse_iso(item.get("createdAt")) for item in recent_events)
+    latest_updated = max((item for item in updated_candidates if item), default=current_dt)
+    state["lastUpdatedAt"] = latest_updated.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
     state["evidencePath"] = str(OPERATOR_RECIPROCITY_STATE_REL)
     state["eventsPath"] = str(OPERATOR_RECIPROCITY_EVENTS_REL)
     return state
@@ -4967,6 +6102,11 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "architectSummary": "",
             "constraintSummary": "",
             "proofReadinessSummary": "",
+            "decisionContinuitySummary": "",
+            "decisionSamenessReadinessSummary": "",
+            "acceptedSelfUpdatePostureSummary": "",
+            "acceptedSelfUpdateSummary": "",
+            "reciprocityMemorySummary": "",
             "backvoiceStateSummary": "",
             "mainStateSummary": "",
             "memoryCompressionSummary": "",
@@ -5369,6 +6509,11 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     self_model["architectSummary"] = coerce_text(self_model.get("architectSummary"))
     self_model["constraintSummary"] = coerce_text(self_model.get("constraintSummary"))
     self_model["proofReadinessSummary"] = coerce_text(self_model.get("proofReadinessSummary"))
+    self_model["decisionContinuitySummary"] = coerce_text(self_model.get("decisionContinuitySummary"))
+    self_model["decisionSamenessReadinessSummary"] = coerce_text(self_model.get("decisionSamenessReadinessSummary"))
+    self_model["acceptedSelfUpdatePostureSummary"] = coerce_text(self_model.get("acceptedSelfUpdatePostureSummary"))
+    self_model["acceptedSelfUpdateSummary"] = coerce_text(self_model.get("acceptedSelfUpdateSummary"))
+    self_model["reciprocityMemorySummary"] = coerce_text(self_model.get("reciprocityMemorySummary"))
     self_model["backvoiceStateSummary"] = coerce_text(self_model.get("backvoiceStateSummary"))
     self_model["mainStateSummary"] = coerce_text(self_model.get("mainStateSummary"))
     self_model["memoryCompressionSummary"] = coerce_text(self_model.get("memoryCompressionSummary"))
@@ -7491,11 +8636,13 @@ def build_active_focus_state(
     commitments: list[dict[str, Any]],
     operator_messages: dict[str, Any],
     gate_snapshot_classification: dict[str, Any] | None = None,
+    blocker_resolution_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     wrapper = next((item for item in commitments if coerce_text(item.get("title")) == ACTIVE_GATE_WRAPPER_TITLE), {})
     prerequisite = next((item for item in commitments if coerce_text(item.get("title")) == ACTIVE_GATE_PREREQUISITE_TITLE), {})
     pending_messages = operator_messages.get("recent") if isinstance(operator_messages, dict) else []
     root_text = active_gate_root_text_for_runtime(gate_snapshot_classification)
+    blocker_resolution = normalize_blocked_message_resolution_state(blocker_resolution_state)
     gate_message = next(
         (
             item
@@ -7504,21 +8651,31 @@ def build_active_focus_state(
         ),
         {},
     )
-    wrapper_state = "blocked_prerequisite" if wrapper and prerequisite else "ready_for_review" if wrapper else "inactive"
-    readiness_state = (
-        "blocked"
-        if wrapper_state == "blocked_prerequisite"
-        else "ready_for_review"
-        if wrapper
-        else "inactive"
-    )
-    readiness_reason = (
-        f"blocked by prerequisite: {ACTIVE_GATE_PREREQUISITE_TITLE}"
-        if wrapper_state == "blocked_prerequisite"
-        else "wrapper present and reviewable"
-        if wrapper
-        else "no active wrapper"
-    )
+    blocker_outcome = coerce_text(blocker_resolution.get("outcome")).lower()
+    if wrapper and prerequisite and blocker_outcome == "resolved":
+        wrapper_state = "resolved_reconciled"
+        readiness_state = "ready_for_review"
+        readiness_reason = coerce_text(blocker_resolution.get("summary")) or "Blocked readiness residue was reconciled; wrapper remains reviewable."
+    elif wrapper and prerequisite and blocker_outcome == "deferred":
+        wrapper_state = "deferred_reconciled"
+        readiness_state = "deferred"
+        readiness_reason = coerce_text(blocker_resolution.get("summary")) or "Blocked readiness residue was explicitly deferred under a controller stop boundary."
+    else:
+        wrapper_state = "blocked_prerequisite" if wrapper and prerequisite else "ready_for_review" if wrapper else "inactive"
+        readiness_state = (
+            "blocked"
+            if wrapper_state == "blocked_prerequisite"
+            else "ready_for_review"
+            if wrapper
+            else "inactive"
+        )
+        readiness_reason = (
+            f"blocked by prerequisite: {ACTIVE_GATE_PREREQUISITE_TITLE}"
+            if wrapper_state == "blocked_prerequisite"
+            else "wrapper present and reviewable"
+            if wrapper
+            else "no active wrapper"
+        )
     return {
         "activeRoot": {
             "rootText": root_text if wrapper or prerequisite else "",
@@ -7551,6 +8708,7 @@ def build_active_focus_state(
             "state": readiness_state,
             "reason": readiness_reason,
             "messageId": coerce_text(gate_message.get("messageId")),
+            "resolutionState": blocker_resolution,
         },
         "readinessReason": readiness_reason,
     }
@@ -7706,10 +8864,12 @@ def build_awareness_runtime(
     current_dt = parse_iso(current_ts) or now_utc()
     maintenance_context = coerce_text(maintenance_context).lower() or "read"
     previous_maintenance_state = runtime.get("maintenanceState") if isinstance(runtime.get("maintenanceState"), dict) else {}
+    blocker_resolution_state = load_blocked_message_resolution_state(workspace)
     focus_state = build_active_focus_state(
         commitments,
         operator_messages,
         runtime.get("gateSnapshotClassification") if isinstance(runtime.get("gateSnapshotClassification"), dict) else {},
+        blocker_resolution_state=blocker_resolution_state,
     )
     operator_activity = classify_operator_activity(workspace)
     approved_external_sources = load_external_source_registry(workspace)
@@ -9641,6 +10801,7 @@ def build_awareness_runtime(
     runtime["externalConsequenceSummary"] = coerce_text(external_consequence_state.get("summary"))
     runtime["operatorRelationshipState"] = operator_relationship_state
     runtime["operatorRelationshipStateSummary"] = coerce_text(operator_relationship_state.get("summary"))
+    runtime["blockedMessageResolutionState"] = blocker_resolution_state
     runtime["awarenessSummary"] = awareness_summary
     runtime["importantAwarenessChanges"] = important_changes
     runtime["digestReadiness"] = digest_readiness
@@ -9907,6 +11068,27 @@ def build_self_model_from_state(
     if not coerce_text(current.get("operatorRelationshipSummary")):
         current["operatorRelationshipSummary"] = "ME-ANNA maintains continuity for the operator through controller-owned state, commitments, and verified recovery."
     operator_reciprocity = runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    self_update_acceptance = normalize_self_update_acceptance_state(
+        runtime.get("selfUpdateAcceptanceState") if isinstance(runtime.get("selfUpdateAcceptanceState"), dict) else {}
+    )
+    latest_self_update = (
+        self_update_acceptance.get("latestRecord") if isinstance(self_update_acceptance.get("latestRecord"), dict) else {}
+    )
+    accepted_priority_updates = (
+        coerce_string_list(latest_self_update.get("priorityUpdates"), max_items=6)
+        if coerce_text(latest_self_update.get("status")) == "accepted"
+        else []
+    )
+    accepted_doctrine_updates = (
+        coerce_string_list(latest_self_update.get("doctrineUpdates"), max_items=12)
+        if coerce_text(latest_self_update.get("status")) == "accepted"
+        else []
+    )
+    accepted_self_model_updates = (
+        coerce_string_list(latest_self_update.get("selfModelUpdates"), max_items=12)
+        if coerce_text(latest_self_update.get("status")) == "accepted"
+        else []
+    )
     operator_wait_summary = coerce_text(operator_reciprocity.get("summary")) or coerce_text(current.get("operatorWaitSummary"))
     self_topology_summary = runtime.get("selfTopologySummary") if isinstance(runtime.get("selfTopologySummary"), dict) else {}
     implementation_summary = coerce_text(self_topology_summary.get("implementationSummary")) or coerce_text(current.get("implementationSummary"))
@@ -9926,13 +11108,22 @@ def build_self_model_from_state(
     )
     current["currentPriorities"] = dedupe_strings(
         [
+            *accepted_priority_updates,
             *[coerce_text(item.get("title")) for item in commitments[:4]],
             *[coerce_text(item.get("nextAction")) for item in commitments[:2]],
             operator_wait_summary,
             evolution_need_summary,
         ],
-        max_items=5,
+        max_items=8,
     )
+    if accepted_doctrine_updates:
+        current["whatDoctrine"] = dedupe_strings(
+            [
+                *coerce_string_list(current.get("whatDoctrine"), max_items=24),
+                *accepted_doctrine_updates,
+            ],
+            max_items=24,
+        )
     current["emotionalPosture"] = derive_posture_from_signals(signal_counts)
     current["unresolvedContradictions"] = dedupe_strings(
         [coerce_text(item.get("summary")) for item in contradictions[:4]],
@@ -9941,6 +11132,16 @@ def build_self_model_from_state(
     current["operatorWaitSummary"] = operator_wait_summary
     current["implementationSummary"] = implementation_summary
     current["evolutionNeedSummary"] = evolution_need_summary
+    current["acceptedSelfUpdateSummary"] = normalize_preview(
+        " / ".join(
+            [
+                coerce_text(latest_self_update.get("summary")),
+                *accepted_self_model_updates,
+            ]
+        ).strip(" /"),
+        220,
+    )
+    current["reciprocityMemorySummary"] = summarize_reciprocity_memory(operator_reciprocity)
     return current
 
 
@@ -14180,6 +15381,13 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     continuity_view = build_continuity_runtime_view(continuity_packet, False, "latest continuity packet available")
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
     main_lifecycle = sync_main_lifecycle_state(workspace, runtime, plan, recovery, persist=True)
+    convergence_bundle = refresh_convergence_runtime_bundle(
+        workspace,
+        runtime,
+        persist=False,
+        source_ref=turn_id,
+    )
+    runtime = convergence_bundle["runtime"]
     architect_state = refresh_architect_mind_state(
         workspace,
         runtime,
@@ -14196,6 +15404,13 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         load_lane_lifecycle_state(workspace, "backvoice"),
         main_lifecycle,
         architect_state=architect_state,
+    )
+    runtime = apply_convergence_runtime_state(
+        runtime,
+        blocker_resolution_state=convergence_bundle.get("blockedMessageResolutionState"),
+        decision_continuity_state=convergence_bundle.get("decisionContinuityState"),
+        decision_sameness_state=convergence_bundle.get("decisionSamenessState"),
+        self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
     )
     save_runtime_state(conn, runtime)
     self_model = load_latest_self_model(conn, runtime)
@@ -14399,6 +15614,10 @@ def build_recovery_context_v2(
     external_consequence_state: dict[str, Any] | None = None,
     operator_relationship_state: dict[str, Any] | None = None,
     architect_state: dict[str, Any] | None = None,
+    blocked_message_resolution_state: dict[str, Any] | None = None,
+    decision_continuity_state: dict[str, Any] | None = None,
+    decision_sameness_state: dict[str, Any] | None = None,
+    self_update_acceptance_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     pending_operator_messages = []
     if isinstance(operator_messages, dict):
@@ -14428,6 +15647,10 @@ def build_recovery_context_v2(
     )
     subjective = normalize_subjective_state(subjective_state)
     reentry = normalize_reentry_state((subjective.get("reentryState") if isinstance(subjective.get("reentryState"), dict) else {}))
+    blocked_message_resolution = normalize_blocked_message_resolution_state(blocked_message_resolution_state)
+    decision_continuity = normalize_decision_continuity_state(decision_continuity_state)
+    decision_sameness = normalize_decision_sameness_state(decision_sameness_state)
+    self_update_acceptance = normalize_self_update_acceptance_state(self_update_acceptance_state)
     return {
         "whereIWas": coerce_text(snapshot.get("summary")) or "No recovery anchor recorded.",
         "whatMattersNow": dedupe_strings(
@@ -14501,6 +15724,13 @@ def build_recovery_context_v2(
         "architectMindSummary": coerce_text((architect_state or {}).get("summary")),
         "activeArchitectReview": ((architect_state or {}).get("activeArchitectReview") if isinstance((architect_state or {}).get("activeArchitectReview"), dict) else {}),
         "closureLoopState": ((architect_state or {}).get("closureLoopState") if isinstance((architect_state or {}).get("closureLoopState"), dict) else {}),
+        "blockedMessageResolutionState": blocked_message_resolution,
+        "decisionContinuityState": decision_continuity,
+        "decisionContinuitySummary": coerce_text(decision_continuity.get("summary")),
+        "decisionSamenessState": decision_sameness,
+        "decisionSamenessSummary": coerce_text(decision_sameness.get("summary")),
+        "selfUpdateAcceptanceState": self_update_acceptance,
+        "selfUpdateAcceptanceSummary": coerce_text(self_update_acceptance.get("summary")),
         "selfTopology": self_topology or {},
         "selfCapabilities": self_capabilities or [],
         "selfTopologySummary": self_topology_summary or {},
@@ -14902,6 +16132,13 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         main_reentry_assessment=payload.get("reentryAssessment"),
         persist=True,
     )
+    convergence_bundle = refresh_convergence_runtime_bundle(
+        workspace,
+        runtime,
+        persist=True,
+        source_ref=turn_id,
+    )
+    runtime = convergence_bundle["runtime"]
     architect_state = refresh_architect_mind_state(
         workspace,
         runtime,
@@ -14920,6 +16157,13 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         subjective_state=subjective_state,
         architect_state=architect_state,
     )
+    runtime = apply_convergence_runtime_state(
+        runtime,
+        blocker_resolution_state=convergence_bundle.get("blockedMessageResolutionState"),
+        decision_continuity_state=convergence_bundle.get("decisionContinuityState"),
+        decision_sameness_state=convergence_bundle.get("decisionSamenessState"),
+        self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
+    )
     snapshot["subjectiveState"] = subjective_state
     snapshot["reentryState"] = normalize_reentry_state(
         subjective_state.get("reentryState") if isinstance(subjective_state.get("reentryState"), dict) else {}
@@ -14932,6 +16176,13 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
     snapshot["closureLoopState"] = (
         architect_state.get("closureLoopState") if isinstance(architect_state.get("closureLoopState"), dict) else {}
     )
+    snapshot["blockedMessageResolutionState"] = runtime.get("blockedMessageResolutionState") if isinstance(runtime.get("blockedMessageResolutionState"), dict) else {}
+    snapshot["decisionContinuityState"] = runtime.get("decisionContinuityState") if isinstance(runtime.get("decisionContinuityState"), dict) else {}
+    snapshot["decisionContinuitySummary"] = coerce_text(((runtime.get("decisionContinuityState") or {}) if isinstance(runtime.get("decisionContinuityState"), dict) else {}).get("summary"))
+    snapshot["decisionSamenessState"] = runtime.get("decisionSamenessState") if isinstance(runtime.get("decisionSamenessState"), dict) else {}
+    snapshot["decisionSamenessSummary"] = coerce_text(((runtime.get("decisionSamenessState") or {}) if isinstance(runtime.get("decisionSamenessState"), dict) else {}).get("summary"))
+    snapshot["selfUpdateAcceptanceState"] = runtime.get("selfUpdateAcceptanceState") if isinstance(runtime.get("selfUpdateAcceptanceState"), dict) else {}
+    snapshot["selfUpdateAcceptanceSummary"] = coerce_text(((runtime.get("selfUpdateAcceptanceState") or {}) if isinstance(runtime.get("selfUpdateAcceptanceState"), dict) else {}).get("summary"))
     if isinstance(snapshot.get("recoveryContextV2"), dict):
         snapshot["recoveryContextV2"]["subjectiveState"] = subjective_state
         snapshot["recoveryContextV2"]["subjectiveStateSummary"] = coerce_text(subjective_state.get("summary"))
@@ -14944,6 +16195,13 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         snapshot["recoveryContextV2"]["architectMindSummary"] = coerce_text(architect_state.get("summary"))
         snapshot["recoveryContextV2"]["activeArchitectReview"] = snapshot["activeArchitectReview"]
         snapshot["recoveryContextV2"]["closureLoopState"] = snapshot["closureLoopState"]
+        snapshot["recoveryContextV2"]["blockedMessageResolutionState"] = snapshot["blockedMessageResolutionState"]
+        snapshot["recoveryContextV2"]["decisionContinuityState"] = snapshot["decisionContinuityState"]
+        snapshot["recoveryContextV2"]["decisionContinuitySummary"] = snapshot["decisionContinuitySummary"]
+        snapshot["recoveryContextV2"]["decisionSamenessState"] = snapshot["decisionSamenessState"]
+        snapshot["recoveryContextV2"]["decisionSamenessSummary"] = snapshot["decisionSamenessSummary"]
+        snapshot["recoveryContextV2"]["selfUpdateAcceptanceState"] = snapshot["selfUpdateAcceptanceState"]
+        snapshot["recoveryContextV2"]["selfUpdateAcceptanceSummary"] = snapshot["selfUpdateAcceptanceSummary"]
     real_turn = not is_synthetic_session_key(session_key) and not is_heartbeat_turn(session_key, prompt_text or coerce_text(turn_plan.get("promptPreview")))
     if verification_status == "verified" and real_turn:
         memory_compression_state = materialize_live_continuity_frontier(
@@ -14970,6 +16228,13 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
             main_lifecycle,
             subjective_state=subjective_state,
             architect_state=architect_state,
+        )
+        runtime = apply_convergence_runtime_state(
+            runtime,
+            blocker_resolution_state=convergence_bundle.get("blockedMessageResolutionState"),
+            decision_continuity_state=convergence_bundle.get("decisionContinuityState"),
+            decision_sameness_state=convergence_bundle.get("decisionSamenessState"),
+            self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
         )
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     save_runtime_state(conn, runtime)
@@ -16774,6 +18039,13 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
         continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
         persist=False,
     )
+    convergence_bundle = refresh_convergence_runtime_bundle(
+        workspace,
+        runtime,
+        persist=False,
+        source_ref=coerce_text(latest_payload.get("turn_id") or latest_payload.get("turnId")),
+    )
+    runtime = convergence_bundle["runtime"]
     architect_state = refresh_architect_mind_state(
         workspace,
         runtime,
@@ -16791,6 +18063,13 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
         runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {},
         runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {},
         architect_state=architect_state,
+    )
+    runtime = apply_convergence_runtime_state(
+        runtime,
+        blocker_resolution_state=convergence_bundle.get("blockedMessageResolutionState"),
+        decision_continuity_state=convergence_bundle.get("decisionContinuityState"),
+        decision_sameness_state=convergence_bundle.get("decisionSamenessState"),
+        self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
     )
     self_topology, self_capabilities, self_topology_summary = build_self_topology_runtime(
         workspace,
@@ -16990,6 +18269,13 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
         persist=False,
     )
+    convergence_bundle = refresh_convergence_runtime_bundle(
+        workspace,
+        runtime,
+        persist=False,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
+    )
+    runtime = convergence_bundle["runtime"]
     architect_state = refresh_architect_mind_state(
         workspace,
         runtime,
@@ -17007,6 +18293,13 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {},
         runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {},
         architect_state=architect_state,
+    )
+    runtime = apply_convergence_runtime_state(
+        runtime,
+        blocker_resolution_state=convergence_bundle.get("blockedMessageResolutionState"),
+        decision_continuity_state=convergence_bundle.get("decisionContinuityState"),
+        decision_sameness_state=convergence_bundle.get("decisionSamenessState"),
+        self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
     )
     self_topology, self_capabilities, self_topology_summary = build_self_topology_runtime(
         workspace,
@@ -17149,6 +18442,10 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         external_consequence_state=runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {},
         operator_relationship_state=runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
         architect_state=runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {},
+        blocked_message_resolution_state=runtime.get("blockedMessageResolutionState") if isinstance(runtime.get("blockedMessageResolutionState"), dict) else {},
+        decision_continuity_state=runtime.get("decisionContinuityState") if isinstance(runtime.get("decisionContinuityState"), dict) else {},
+        decision_sameness_state=runtime.get("decisionSamenessState") if isinstance(runtime.get("decisionSamenessState"), dict) else {},
+        self_update_acceptance_state=runtime.get("selfUpdateAcceptanceState") if isinstance(runtime.get("selfUpdateAcceptanceState"), dict) else {},
     )
     return {
         "status": "PASS",
@@ -17303,6 +18600,13 @@ def cmd_architect_review(args: argparse.Namespace) -> dict[str, Any]:
         continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
         persist=False,
     )
+    convergence_bundle = refresh_convergence_runtime_bundle(
+        workspace,
+        runtime,
+        persist=False,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
+    )
+    runtime = convergence_bundle["runtime"]
     architect_state = refresh_architect_mind_state(
         workspace,
         runtime,
@@ -17321,6 +18625,13 @@ def cmd_architect_review(args: argparse.Namespace) -> dict[str, Any]:
         runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {},
         runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {},
         architect_state=architect_state,
+    )
+    runtime = apply_convergence_runtime_state(
+        runtime,
+        blocker_resolution_state=convergence_bundle.get("blockedMessageResolutionState"),
+        decision_continuity_state=convergence_bundle.get("decisionContinuityState"),
+        decision_sameness_state=convergence_bundle.get("decisionSamenessState"),
+        self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
     )
     self_topology, self_capabilities, self_topology_summary = build_self_topology_runtime(
         workspace,
@@ -17387,6 +18698,10 @@ def cmd_architect_review(args: argparse.Namespace) -> dict[str, Any]:
         external_consequence_state=runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {},
         operator_relationship_state=runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
         architect_state=architect_state,
+        blocked_message_resolution_state=runtime.get("blockedMessageResolutionState") if isinstance(runtime.get("blockedMessageResolutionState"), dict) else {},
+        decision_continuity_state=runtime.get("decisionContinuityState") if isinstance(runtime.get("decisionContinuityState"), dict) else {},
+        decision_sameness_state=runtime.get("decisionSamenessState") if isinstance(runtime.get("decisionSamenessState"), dict) else {},
+        self_update_acceptance_state=runtime.get("selfUpdateAcceptanceState") if isinstance(runtime.get("selfUpdateAcceptanceState"), dict) else {},
     )
     return {
         "status": "PASS",
@@ -17641,6 +18956,258 @@ def cmd_record_consequence_observation(args: argparse.Namespace) -> dict[str, An
     }
 
 
+def cmd_reconcile_message_readiness(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    outcome = coerce_text(payload.get("outcome")).lower()
+    if outcome not in {"resolved", "deferred"}:
+        return {
+            "status": "FAIL",
+            "reason": "outcome must be resolved or deferred",
+            "evidencePaths": [],
+            "nextAction": "",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    state = normalize_blocked_message_resolution_state(
+        {
+            "available": True,
+            "target": coerce_text(payload.get("target")) or "gate_snapshot_message_readiness",
+            "outcome": outcome,
+            "summary": coerce_text(payload.get("summary"))
+            or (
+                "Blocked operator-facing readiness was reconciled and the wrapper can move again."
+                if outcome == "resolved"
+                else "Blocked operator-facing readiness was explicitly deferred under a controller stop boundary."
+            ),
+            "rationale": coerce_text(payload.get("rationale")),
+            "stopBoundary": coerce_text(payload.get("stopBoundary"))
+            or ("do not advance until the deferred blocker is revisited with fresh evidence" if outcome == "deferred" else ""),
+            "evidencePaths": coerce_string_list(payload.get("evidencePaths"), max_items=12),
+            "pendingMessageIds": coerce_string_list(payload.get("pendingMessageIds"), max_items=8),
+            "relatedCommitmentIds": coerce_string_list(payload.get("relatedCommitmentIds"), max_items=8),
+            "sourceRef": coerce_text(payload.get("sourceRef")),
+            "lastReviewedAt": now_iso(),
+            "resolvedAt": now_iso() if outcome == "resolved" else "",
+            "deferredAt": now_iso() if outcome == "deferred" else "",
+        }
+    )
+    write_json_file(workspace / BLOCKED_MESSAGE_RESOLUTION_STATE_REL, state)
+    event = append_blocked_message_resolution_event(
+        workspace,
+        {
+            "eventType": "readiness_reconciled",
+            "target": state.get("target"),
+            "outcome": outcome,
+            "summary": state.get("summary"),
+            "rationale": state.get("rationale"),
+            "stopBoundary": state.get("stopBoundary"),
+            "sourceRef": state.get("sourceRef"),
+        },
+    )
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        session_key=coerce_text(payload.get("sessionKey")),
+        review_context="read",
+        source_ref=coerce_text(state.get("sourceRef")) or outcome,
+    )
+    runtime = refreshed["runtime"]
+    return {
+        "status": "PASS",
+        "reason": coerce_text(state.get("summary")) or f"message readiness {outcome}",
+        "blockedMessageResolutionState": state,
+        "resolutionEvent": event,
+        **grounded_awareness_surface_payload(runtime),
+        **lifecycle_surface_payload(runtime),
+        "architectMindState": runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {},
+        "architectMindSummary": coerce_text(((runtime.get("architectMindState") or {}) if isinstance(runtime.get("architectMindState"), dict) else {}).get("summary")),
+        "evidencePaths": dedupe_strings([str(BLOCKED_MESSAGE_RESOLUTION_STATE_REL), str(BLOCKED_MESSAGE_RESOLUTION_EVENTS_REL)], max_items=12),
+        "nextAction": coerce_text(((runtime.get("architectMindState") or {}) if isinstance(runtime.get("architectMindState"), dict) else {}).get("smallestClosureAction")),
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_record_self_update_acceptance(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    record_id = coerce_text(payload.get("recordId")) or str(uuid.uuid4())
+    status = coerce_text(payload.get("status")).lower() or "proposed"
+    if status not in SELF_UPDATE_ACCEPTANCE_STATUSES:
+        return {
+            "status": "FAIL",
+            "reason": f"status must be one of: {', '.join(SELF_UPDATE_ACCEPTANCE_STATUSES)}",
+            "evidencePaths": [],
+            "nextAction": "",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    current_state = load_self_update_acceptance_state(workspace)
+    record = normalize_self_update_acceptance_record(
+        {
+            "recordId": record_id,
+            "status": status,
+            "observationId": coerce_text(payload.get("observationId")),
+            "label": coerce_text(payload.get("label")) or coerce_text(payload.get("summary")) or f"self-update-{status}",
+            "summary": coerce_text(payload.get("summary"))
+            or (
+                "Accepted verified external outcome for bounded doctrine and self-model revision."
+                if status == "accepted"
+                else f"Self-update acceptance remains {status}."
+            ),
+            "rationale": coerce_text(payload.get("rationale")),
+            "priorityUpdates": coerce_string_list(payload.get("priorityUpdates"), max_items=8),
+            "doctrineUpdates": coerce_string_list(payload.get("doctrineUpdates"), max_items=12),
+            "selfModelUpdates": coerce_string_list(payload.get("selfModelUpdates"), max_items=12),
+            "sourceRef": coerce_text(payload.get("sourceRef")) or coerce_text(payload.get("observationId")),
+            "evidencePaths": coerce_string_list(payload.get("evidencePaths"), max_items=12),
+            "reviewedAt": now_iso(),
+            "acceptedAt": now_iso() if status == "accepted" else "",
+        }
+    )
+    recent_records = [record]
+    for item in current_state.get("recentRecords") if isinstance(current_state.get("recentRecords"), list) else []:
+        normalized = normalize_self_update_acceptance_record(item)
+        if coerce_text(normalized.get("recordId")) != record_id:
+            recent_records.append(normalized)
+    state = normalize_self_update_acceptance_state(
+        {
+            "available": True,
+            "latestRecord": record,
+            "recentRecords": recent_records[:10],
+            "acceptedCount": len([item for item in recent_records[:10] if coerce_text(item.get("status")) == "accepted"]),
+            "lastAcceptedAt": coerce_text(record.get("acceptedAt")) or coerce_text(current_state.get("lastAcceptedAt")),
+            "summary": coerce_text(record.get("summary")),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+    write_json_file(workspace / SELF_UPDATE_ACCEPTANCE_STATE_REL, state)
+    event = append_self_update_acceptance_event(
+        workspace,
+        {
+            **record,
+            "eventType": "self_update_recorded",
+        },
+    )
+    conn = connect_db(workspace)
+    session_key = coerce_text(payload.get("sessionKey")) or latest_snapshot_session_key(conn) or canonicalize_live_runtime_records(conn) or "__no_session__"
+    if status == "accepted":
+        policy = load_policy(workspace)
+        runtime = load_runtime_state(conn, policy)
+        runtime["selfUpdateAcceptanceState"] = state
+        commitments = fetch_open_commitments(conn, limit=5)
+        contradictions = fetch_open_contradictions(conn, limit=8)
+        self_model = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
+        stamp_self_model_metadata(
+            self_model,
+            "self_update_acceptance",
+            record_id,
+            coerce_text(record.get("summary")),
+        )
+        runtime["selfModel"] = self_model
+        save_runtime_state(conn, runtime)
+        record_self_model_version(conn, session_key, "self_update_acceptance", record_id, True, self_model)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        session_key=session_key,
+        review_context="signoff" if status == "accepted" else "read",
+        source_ref=record_id,
+    )
+    runtime = refreshed["runtime"]
+    return {
+        "status": "PASS",
+        "reason": coerce_text(record.get("summary")) or f"self-update acceptance {status}",
+        "selfUpdateAcceptanceState": state,
+        "acceptanceEvent": event,
+        **grounded_awareness_surface_payload(runtime),
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": dedupe_strings([str(SELF_UPDATE_ACCEPTANCE_STATE_REL), str(SELF_UPDATE_ACCEPTANCE_EVENTS_REL)], max_items=12),
+        "nextAction": coerce_text(((runtime.get("architectMindState") or {}) if isinstance(runtime.get("architectMindState"), dict) else {}).get("smallestClosureAction")),
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_record_reciprocity_observation(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    event = normalize_operator_reciprocity_event(
+        {
+            "eventType": coerce_text(payload.get("eventType")) or "quality_observation",
+            "sessionKey": coerce_text(payload.get("sessionKey")) or canonicalize_live_runtime_records(connect_db(workspace)) or "__no_session__",
+            "initiativeClass": coerce_text(payload.get("initiativeClass")) or "manual_review",
+            "reasonClass": coerce_text(payload.get("reasonClass")) or "manual_observation",
+            "questionKey": coerce_text(payload.get("questionKey")),
+            "followupLevel": int(payload.get("followupLevel") or 0),
+            "replyRequired": bool(payload.get("replyRequired")),
+            "riskClass": coerce_text(payload.get("riskClass")),
+            "shouldPause": bool(payload.get("shouldPause")),
+            "summary": coerce_text(payload.get("summary")) or "Recorded reciprocity-v2 observation.",
+            "state": coerce_text(payload.get("state")) or "observed",
+            "answerQualityClass": coerce_text(payload.get("answerQualityClass")),
+            "repairQualityClass": coerce_text(payload.get("repairQualityClass")),
+            "disagreementClass": coerce_text(payload.get("disagreementClass")),
+            "proposalPressure": coerce_text(payload.get("proposalPressure")),
+            "memoryKey": coerce_text(payload.get("memoryKey")),
+            "createdAt": coerce_text(payload.get("createdAt")) or now_iso(),
+        }
+    )
+    append_operator_reciprocity_event(workspace, event)
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        session_key=coerce_text(event.get("sessionKey")),
+        review_context="read",
+        source_ref=coerce_text(event.get("memoryKey")) or coerce_text(event.get("questionKey")) or coerce_text(event.get("sessionKey")),
+    )
+    runtime = refreshed["runtime"]
+    return {
+        "status": "PASS",
+        "reason": coerce_text(event.get("summary")) or "reciprocity observation recorded",
+        "reciprocityEvent": event,
+        "operatorReciprocity": runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {},
+        "operatorReciprocitySummary": coerce_text(((runtime.get("operatorReciprocity") or {}) if isinstance(runtime.get("operatorReciprocity"), dict) else {}).get("summary")),
+        **grounded_awareness_surface_payload(runtime),
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [str(OPERATOR_RECIPROCITY_EVENTS_REL), str(OPERATOR_RECIPROCITY_STATE_REL)],
+        "nextAction": coerce_text(((runtime.get("architectMindState") or {}) if isinstance(runtime.get("architectMindState"), dict) else {}).get("smallestClosureAction")),
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_convergence_review(args: argparse.Namespace) -> dict[str, Any]:
+    review = cmd_architect_review(args)
+    return {
+        "status": coerce_text(review.get("status")) or "PASS",
+        "reason": coerce_text(review.get("reason")) or "convergence review complete",
+        "blockedMessageResolutionState": review.get("blockedMessageResolutionState") if isinstance(review.get("blockedMessageResolutionState"), dict) else {},
+        "decisionContinuityState": review.get("decisionContinuityState") if isinstance(review.get("decisionContinuityState"), dict) else {},
+        "decisionContinuitySummary": coerce_text(review.get("decisionContinuitySummary")),
+        "decisionSamenessState": review.get("decisionSamenessState") if isinstance(review.get("decisionSamenessState"), dict) else {},
+        "decisionSamenessSummary": coerce_text(review.get("decisionSamenessSummary")),
+        "selfUpdateAcceptanceState": review.get("selfUpdateAcceptanceState") if isinstance(review.get("selfUpdateAcceptanceState"), dict) else {},
+        "selfUpdateAcceptanceSummary": coerce_text(review.get("selfUpdateAcceptanceSummary")),
+        "operatorReciprocity": review.get("operatorReciprocity") if isinstance(review.get("operatorReciprocity"), dict) else {},
+        "operatorRelationshipState": review.get("operatorRelationshipState") if isinstance(review.get("operatorRelationshipState"), dict) else {},
+        "architectMindState": review.get("architectMindState") if isinstance(review.get("architectMindState"), dict) else {},
+        "architectMindSummary": coerce_text(review.get("architectMindSummary")),
+        "closureLoopState": review.get("closureLoopState") if isinstance(review.get("closureLoopState"), dict) else {},
+        "recoveryContextV2": review.get("recoveryContextV2") if isinstance(review.get("recoveryContextV2"), dict) else {},
+        "selfModel": review.get("selfModel") if isinstance(review.get("selfModel"), dict) else {},
+        "evidencePaths": coerce_string_list(review.get("evidencePaths"), max_items=12),
+        "nextAction": coerce_text(review.get("nextAction")),
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
 def cmd_commitments_list(args: argparse.Namespace) -> dict[str, Any]:
     workspace = pathlib.Path(args.workspace).resolve()
     conn = connect_db(workspace)
@@ -17734,11 +19301,15 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("contradiction-scan")
     sub.add_parser("contradiction-resolve")
     sub.add_parser("architect-review")
+    sub.add_parser("convergence-review")
+    sub.add_parser("reconcile-message-readiness")
     sub.add_parser("approve-external-source")
     sub.add_parser("revoke-external-source")
     sub.add_parser("list-external-sources")
     sub.add_parser("record-world-observation")
     sub.add_parser("record-consequence-observation")
+    sub.add_parser("record-self-update-acceptance")
+    sub.add_parser("record-reciprocity-observation")
 
     commitments = sub.add_parser("commitments")
     commitments_sub = commitments.add_subparsers(dest="commitments_command", required=True)
@@ -17793,6 +19364,10 @@ def main() -> int:
         result = cmd_contradiction_resolve(args)
     elif args.command == "architect-review":
         result = cmd_architect_review(args)
+    elif args.command == "convergence-review":
+        result = cmd_convergence_review(args)
+    elif args.command == "reconcile-message-readiness":
+        result = cmd_reconcile_message_readiness(args)
     elif args.command == "approve-external-source":
         result = cmd_approve_external_source(args)
     elif args.command == "revoke-external-source":
@@ -17803,6 +19378,10 @@ def main() -> int:
         result = cmd_record_world_observation(args)
     elif args.command == "record-consequence-observation":
         result = cmd_record_consequence_observation(args)
+    elif args.command == "record-self-update-acceptance":
+        result = cmd_record_self_update_acceptance(args)
+    elif args.command == "record-reciprocity-observation":
+        result = cmd_record_reciprocity_observation(args)
     elif args.command == "commitments" and args.commitments_command == "list":
         result = cmd_commitments_list(args)
     elif args.command == "commitments" and args.commitments_command == "close":

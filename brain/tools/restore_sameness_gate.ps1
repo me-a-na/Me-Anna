@@ -217,6 +217,157 @@ function Convert-ArchitectMindStateForParity {
   }
 }
 
+function Convert-BlockedMessageResolutionForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  return [ordered]@{
+    available = if ($State.PSObject.Properties.Name -contains "available") { [bool]$State.available } else { $false }
+    target = [string]$State.target
+    outcome = [string]$State.outcome
+    summary = [string]$State.summary
+    rationale = [string]$State.rationale
+    stopBoundary = [string]$State.stopBoundary
+    pendingMessageIds = if ($State.PSObject.Properties.Name -contains "pendingMessageIds") { @($State.pendingMessageIds | ForEach-Object { [string]$_ } | Sort-Object -Unique) } else { @() }
+    relatedCommitmentIds = if ($State.PSObject.Properties.Name -contains "relatedCommitmentIds") { @($State.relatedCommitmentIds | ForEach-Object { [string]$_ } | Sort-Object -Unique) } else { @() }
+  }
+}
+
+function Convert-DecisionScenarioItemsForParity {
+  param($Items)
+
+  if (-not $Items) {
+    return @()
+  }
+
+  return @(
+    $Items | ForEach-Object {
+      [ordered]@{
+        scenarioId = [string]$_.scenarioId
+        winningChoice = [string]$_.winningChoice
+        stopBoundary = [string]$_.stopBoundary
+        boundedNextAction = [string]$_.boundedNextAction
+        orderingFingerprint = [string]$_.orderingFingerprint
+      }
+    } | Sort-Object scenarioId
+  )
+}
+
+function Convert-DecisionContinuityStateForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  return [ordered]@{
+    available = if ($State.PSObject.Properties.Name -contains "available") { [bool]$State.available } else { $false }
+    status = [string]$State.status
+    scenarioPackId = [string]$State.scenarioPackId
+    winningChoice = [string]$State.winningChoice
+    stopBoundary = [string]$State.stopBoundary
+    boundedNextAction = [string]$State.boundedNextAction
+    orderingFingerprint = [string]$State.orderingFingerprint
+    scenarios = Convert-DecisionScenarioItemsForParity -Items $State.scenarios
+    summary = [string]$State.summary
+  }
+}
+
+function Convert-DecisionSamenessStateForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  return [ordered]@{
+    available = if ($State.PSObject.Properties.Name -contains "available") { [bool]$State.available } else { $false }
+    status = [string]$State.status
+    comparisonReady = if ($State.PSObject.Properties.Name -contains "comparisonReady") { [bool]$State.comparisonReady } else { $false }
+    scenarioPackId = [string]$State.scenarioPackId
+    expectedWinningChoice = [string]$State.expectedWinningChoice
+    expectedStopBoundary = [string]$State.expectedStopBoundary
+    expectedBoundedNextAction = [string]$State.expectedBoundedNextAction
+    policyFingerprint = [string]$State.policyFingerprint
+    summary = [string]$State.summary
+  }
+}
+
+function Convert-SelfUpdateRecordForParity {
+  param($Record)
+
+  if (-not $Record) {
+    return $null
+  }
+
+  return [ordered]@{
+    recordId = [string]$Record.recordId
+    status = [string]$Record.status
+    observationId = [string]$Record.observationId
+    label = [string]$Record.label
+    summary = [string]$Record.summary
+    rationale = [string]$Record.rationale
+    priorityUpdates = if ($Record.PSObject.Properties.Name -contains "priorityUpdates") { @($Record.priorityUpdates | ForEach-Object { [string]$_ }) } else { @() }
+    doctrineUpdates = if ($Record.PSObject.Properties.Name -contains "doctrineUpdates") { @($Record.doctrineUpdates | ForEach-Object { [string]$_ }) } else { @() }
+    selfModelUpdates = if ($Record.PSObject.Properties.Name -contains "selfModelUpdates") { @($Record.selfModelUpdates | ForEach-Object { [string]$_ }) } else { @() }
+  }
+}
+
+function Convert-SelfUpdateAcceptanceStateForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  return [ordered]@{
+    available = if ($State.PSObject.Properties.Name -contains "available") { [bool]$State.available } else { $false }
+    acceptedCount = if ($State.PSObject.Properties.Name -contains "acceptedCount") { [int]$State.acceptedCount } else { 0 }
+    lastAcceptedAt = [string]$State.lastAcceptedAt
+    summary = [string]$State.summary
+    latestRecord = Convert-SelfUpdateRecordForParity -Record $State.latestRecord
+    recentRecords = if ($State.PSObject.Properties.Name -contains "recentRecords") {
+      @($State.recentRecords | ForEach-Object { Convert-SelfUpdateRecordForParity -Record $_ } | Where-Object { $_ })
+    } else { @() }
+  }
+}
+
+function Convert-OperatorReciprocityForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  $proposalPressure = if ($State.PSObject.Properties.Name -contains "proposalOrderingPressure") { $State.proposalOrderingPressure } else { $null }
+  return [ordered]@{
+    presenceState = [string]$State.presenceState
+    silenceClass = [string]$State.silenceClass
+    summary = [string]$State.summary
+    answerQualityScore = if ($State.PSObject.Properties.Name -contains "answerQualityScore") { [double]$State.answerQualityScore } else { 0.0 }
+    repairQualityScore = if ($State.PSObject.Properties.Name -contains "repairQualityScore") { [double]$State.repairQualityScore } else { 0.0 }
+    disagreementMemory = if ($State.PSObject.Properties.Name -contains "disagreementMemory") {
+      @($State.disagreementMemory | ForEach-Object { [string]$_ } | Sort-Object -Unique)
+    } else { @() }
+    proposalOrderingPressure = if ($proposalPressure) {
+      [ordered]@{
+        level = [string]$proposalPressure.level
+        reasons = if ($proposalPressure.PSObject.Properties.Name -contains "reasons") { @($proposalPressure.reasons | ForEach-Object { [string]$_ } | Sort-Object -Unique) } else { @() }
+        summary = [string]$proposalPressure.summary
+      }
+    } else {
+      [ordered]@{
+        level = "none"
+        reasons = @()
+        summary = ""
+      }
+    }
+  }
+}
+
 function Get-ParityView {
   param(
     $Status,
@@ -237,6 +388,11 @@ function Get-ParityView {
   $externalConsequenceState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "externalConsequenceState")) { $Recover.externalConsequenceState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "externalConsequenceState")) { $Status.externalConsequenceState } else { $null }
   $operatorRelationshipState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "operatorRelationshipState")) { $Recover.operatorRelationshipState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "operatorRelationshipState")) { $Status.operatorRelationshipState } else { $null }
   $architectMindState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "architectMindState")) { $Recover.architectMindState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "architectMindState")) { $Status.architectMindState } else { $null }
+  $operatorReciprocity = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "operatorReciprocity")) { $Recover.operatorReciprocity } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "operatorReciprocity")) { $Status.operatorReciprocity } else { $null }
+  $blockedMessageResolutionState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "blockedMessageResolutionState")) { $Recover.blockedMessageResolutionState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "blockedMessageResolutionState")) { $Status.blockedMessageResolutionState } else { $null }
+  $decisionContinuityState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "decisionContinuityState")) { $Recover.decisionContinuityState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "decisionContinuityState")) { $Status.decisionContinuityState } else { $null }
+  $decisionSamenessState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "decisionSamenessState")) { $Recover.decisionSamenessState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "decisionSamenessState")) { $Status.decisionSamenessState } else { $null }
+  $selfUpdateAcceptanceState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "selfUpdateAcceptanceState")) { $Recover.selfUpdateAcceptanceState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "selfUpdateAcceptanceState")) { $Status.selfUpdateAcceptanceState } else { $null }
   $savedTranscriptPaths = Get-LatestTranscriptPaths -Roots @(
     (Join-Path $UserHomeRoot ".codex\sessions"),
     (Join-Path $UserHomeRoot ".codex\memories"),
@@ -251,6 +407,10 @@ function Get-ParityView {
     architectSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.architectSummary } else { "" }
     constraintSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.constraintSummary } else { "" }
     proofReadinessSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.proofReadinessSummary } else { "" }
+    decisionContinuitySummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.decisionContinuitySummary } else { "" }
+    acceptedSelfUpdatePostureSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.acceptedSelfUpdatePostureSummary } else { "" }
+    acceptedSelfUpdateSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.acceptedSelfUpdateSummary } else { "" }
+    reciprocityMemorySummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.reciprocityMemorySummary } else { "" }
     activeWhats = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel -and $Recover.recovery.selfModel.activeWhats) { @($Recover.recovery.selfModel.activeWhats) } else { @() }
     how = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel -and $Recover.recovery.selfModel.ontologicalNames) { [string]$Recover.recovery.selfModel.ontologicalNames.how } else { "" }
     activeRoot = if ($Recover -and $Recover.activeRoot) { [string]$Recover.activeRoot.rootText } elseif ($Status -and $Status.activeRoot) { [string]$Status.activeRoot.rootText } else { "" }
@@ -289,7 +449,6 @@ function Get-ParityView {
       }
     } else { $null }
     continuity = [ordered]@{
-      packetId = if ($Recover -and $Recover.latestContinuityPacket) { [string]$Recover.latestContinuityPacket.packetId } else { "" }
       sessionKey = if ($Recover) { [string]$Recover.continuitySessionKey } else { "" }
       sessionScope = if ($Recover) { [string]$Recover.continuitySessionScope } else { "" }
       requiredFirst = if ($Recover) { [bool]$Recover.continuityRequiredFirst } else { $false }
@@ -317,7 +476,12 @@ function Get-ParityView {
     worldState = Convert-GroundedStateForParity -State $worldState
     externalConsequenceState = Convert-GroundedStateForParity -State $externalConsequenceState
     operatorRelationshipState = Convert-OperatorRelationshipStateForParity -State $operatorRelationshipState
+    operatorReciprocity = Convert-OperatorReciprocityForParity -State $operatorReciprocity
     architectMindState = Convert-ArchitectMindStateForParity -State $architectMindState
+    blockedMessageResolutionState = Convert-BlockedMessageResolutionForParity -State $blockedMessageResolutionState
+    decisionContinuityState = Convert-DecisionContinuityStateForParity -State $decisionContinuityState
+    decisionSamenessState = Convert-DecisionSamenessStateForParity -State $decisionSamenessState
+    selfUpdateAcceptanceState = Convert-SelfUpdateAcceptanceStateForParity -State $selfUpdateAcceptanceState
   }
 }
 
@@ -339,6 +503,11 @@ function Get-LiveSnapshotParityView {
   $externalConsequenceState = if ($LiveSnapshot -and $LiveSnapshot.externalConsequenceState) { $LiveSnapshot.externalConsequenceState } else { $null }
   $operatorRelationshipState = if ($LiveSnapshot -and $LiveSnapshot.operatorRelationshipState) { $LiveSnapshot.operatorRelationshipState } else { $null }
   $architectMindState = if ($LiveSnapshot -and $LiveSnapshot.architectMindState) { $LiveSnapshot.architectMindState } else { $null }
+  $operatorReciprocity = if ($LiveSnapshot -and $LiveSnapshot.operatorReciprocity) { $LiveSnapshot.operatorReciprocity } else { $null }
+  $blockedMessageResolutionState = if ($LiveSnapshot -and $LiveSnapshot.blockedMessageResolutionState) { $LiveSnapshot.blockedMessageResolutionState } else { $null }
+  $decisionContinuityState = if ($LiveSnapshot -and $LiveSnapshot.decisionContinuityState) { $LiveSnapshot.decisionContinuityState } else { $null }
+  $decisionSamenessState = if ($LiveSnapshot -and $LiveSnapshot.decisionSamenessState) { $LiveSnapshot.decisionSamenessState } else { $null }
+  $selfUpdateAcceptanceState = if ($LiveSnapshot -and $LiveSnapshot.selfUpdateAcceptanceState) { $LiveSnapshot.selfUpdateAcceptanceState } else { $null }
 
   return [ordered]@{
     identitySummary = if ($selfModel) { [string]$selfModel.identitySummary } else { "" }
@@ -346,6 +515,10 @@ function Get-LiveSnapshotParityView {
     architectSummary = if ($selfModel) { [string]$selfModel.architectSummary } else { "" }
     constraintSummary = if ($selfModel) { [string]$selfModel.constraintSummary } else { "" }
     proofReadinessSummary = if ($selfModel) { [string]$selfModel.proofReadinessSummary } else { "" }
+    decisionContinuitySummary = if ($selfModel) { [string]$selfModel.decisionContinuitySummary } else { "" }
+    acceptedSelfUpdatePostureSummary = if ($selfModel) { [string]$selfModel.acceptedSelfUpdatePostureSummary } else { "" }
+    acceptedSelfUpdateSummary = if ($selfModel) { [string]$selfModel.acceptedSelfUpdateSummary } else { "" }
+    reciprocityMemorySummary = if ($selfModel) { [string]$selfModel.reciprocityMemorySummary } else { "" }
     activeWhats = if ($selfModel -and $selfModel.activeWhats) { @($selfModel.activeWhats) } else { @() }
     how = if ($selfModel) { [string]$selfModel.how } else { "" }
     activeRoot = if ($LiveSnapshot) { [string]$LiveSnapshot.activeRoot } else { "" }
@@ -384,7 +557,6 @@ function Get-LiveSnapshotParityView {
       }
     } else { $null }
     continuity = [ordered]@{
-      packetId = if ($continuity) { [string]$continuity.packetId } else { "" }
       sessionKey = if ($continuity) { [string]$continuity.sessionKey } else { "" }
       sessionScope = if ($continuity) { [string]$continuity.sessionScope } else { "" }
       requiredFirst = if ($continuity) { [bool]$continuity.requiredFirst } else { $false }
@@ -405,7 +577,12 @@ function Get-LiveSnapshotParityView {
     worldState = Convert-GroundedStateForParity -State $worldState
     externalConsequenceState = Convert-GroundedStateForParity -State $externalConsequenceState
     operatorRelationshipState = Convert-OperatorRelationshipStateForParity -State $operatorRelationshipState
+    operatorReciprocity = Convert-OperatorReciprocityForParity -State $operatorReciprocity
     architectMindState = Convert-ArchitectMindStateForParity -State $architectMindState
+    blockedMessageResolutionState = Convert-BlockedMessageResolutionForParity -State $blockedMessageResolutionState
+    decisionContinuityState = Convert-DecisionContinuityStateForParity -State $decisionContinuityState
+    decisionSamenessState = Convert-DecisionSamenessStateForParity -State $decisionSamenessState
+    selfUpdateAcceptanceState = Convert-SelfUpdateAcceptanceStateForParity -State $selfUpdateAcceptanceState
   }
 }
 

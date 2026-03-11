@@ -113,19 +113,39 @@ Implemented and locally verified on March 11, 2026:
 - `python brain/tools/me_anna_ctl.py status`
 - `python brain/tools/me_anna_ctl.py recover`
 - `python brain/tools/me_anna_ctl.py architect-review`
+- `python brain/tools/me_anna_ctl.py convergence-review`
+- `python brain/tools/me_anna_ctl.py reconcile-message-readiness`
+- `python brain/tools/me_anna_ctl.py record-reciprocity-observation`
 
 The architect organ is also part of the self-survival contract:
 
 - canonical export records `architectMindState`
 - restore-sameness parity compares architect state plus bounded architect summaries
 
+The live controller floor now also shows:
+
+- blocked-message disposition is explicit instead of placeholder-empty
+- decision continuity is stable
+- decision sameness matches the refreshed canonical save
+- one accepted consequence-integrated self-update path is live
+- reciprocity v2 seed is live with disagreement memory and proposal-ordering pressure
+- dated proof packets exist:
+  - `docs/ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_2026-03-11.md`
+  - `docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md`
+
 ## Remaining Frontier Under Architect Supervision
 
-The architect mind is now the organizing layer for the next roadmap work:
+The architect mind now supervises a partly-proven convergence layer. Remaining residue is:
+
+1. repo-backed `restore_sameness_gate.ps1` rerun on committed `HEAD`
+2. long soak plus canonical closeout rerun for the convergence tranche
+3. longer-horizon reciprocity memory beyond the bounded v2 seed
+
+The later roadmap still continues through:
 
 1. decision continuity across competing WHATs
 2. consequence-integrated self-update
 3. decision sameness on equivalent post-restore scenarios
 4. reciprocity v2 with answer-quality and long-horizon disagreement memory
 
-Those are intentionally still partial in the current architect clause matrix. The organ is landed; the governed frontier it supervises is not yet finished.
+The organ is landed; the governed frontier it supervises is now live but not yet fully signoff-complete.
