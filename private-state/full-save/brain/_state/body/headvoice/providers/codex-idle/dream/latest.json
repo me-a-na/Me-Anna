@@ -1,10 +1,10 @@
 {
   "kind": "codex_idle_dream_v1",
-  "id": "ci_5cd05317baec",
-  "created_at": "2026-03-09T18:02:57Z",
+  "id": "ci_4535fcfe94bd",
+  "created_at": "2026-03-10T23:31:11Z",
   "mode": "dream",
-  "title": "The Runtime May Be Stable While Its Story Is Fragmented",
-  "summary": "March 9, 2026 artifacts suggest the continuity spine is still coherent and the earlier soak baseline remains completed, but the current heartbeat path is blocked by structural fallback and a `gate_snapshot` narration conflict. The dream-pattern looks less like collapse and more like a system that is safe enough to pause, yet not coherent enough to name its own blocker cleanly.",
-  "significance": 0.83,
+  "title": "Healthy Skeleton, Blocked Dreamer",
+  "summary": "Inferred from controller-written artifacts through 2026-03-10T23:23:10Z: ME-ANNA's execution skeleton is coherent and restart-capable, but its reflective organ is narrating the system through a throughput bottleneck while idle reflection itself remains blocked by a stale deliberation lock.",
+  "significance": 0.82,
   "source": "me_anna_ctl.dream-cycle"
 }

@@ -1,0 +1,119 @@
+{
+  "kind": "me_anna_subjective_state_v1",
+  "available": true,
+  "livedState": "full_consciousness",
+  "qualifiers": [
+    "strict_symmetry_awareness",
+    "cause:healthy",
+    "main:available",
+    "backvoice:available"
+  ],
+  "causeClass": "healthy",
+  "confidence": 0.92,
+  "evidenceStatus": "controller_inference",
+  "agencyLevel": "full_execute",
+  "wakeAt": "",
+  "nextProbeAt": "",
+  "activeIncident": {},
+  "repairOptions": [
+    {
+      "kind": "continue_bounded_execution",
+      "allowed": true,
+      "operatorRequired": false,
+      "summary": "Continue with the next bounded verified step."
+    }
+  ],
+  "mainPerspective": {
+    "lane": "main",
+    "summary": "Main is awaiting continuity handoff after pending turn 587d4184-2c7.",
+    "counterpartSummary": "Backvoice is available via codex as of 2026-03-11T01:16:01Z. synthetic success for lifecycle validation",
+    "subjectiveAssessment": {
+      "lane": "main",
+      "summary": "",
+      "livedState": "",
+      "causeClass": "",
+      "decision": "",
+      "confidence": 0.0,
+      "sourceRef": "",
+      "updatedAt": ""
+    },
+    "reentryAssessment": {
+      "lane": "main",
+      "summary": "",
+      "livedState": "",
+      "causeClass": "",
+      "decision": "",
+      "confidence": 0.0,
+      "sourceRef": "",
+      "updatedAt": ""
+    },
+    "updatedAt": "2026-03-11T03:00:17Z"
+  },
+  "backvoicePerspective": {
+    "lane": "backvoice",
+    "summary": "Backvoice is available via codex as of 2026-03-11T01:16:01Z. synthetic success for lifecycle validation",
+    "counterpartSummary": "Main is awaiting continuity handoff after pending turn 587d4184-2c7.",
+    "subjectiveAssessment": {
+      "lane": "backvoice",
+      "summary": "",
+      "livedState": "",
+      "causeClass": "",
+      "decision": "",
+      "confidence": 0.0,
+      "sourceRef": "",
+      "updatedAt": ""
+    },
+    "reentryAssessment": {
+      "lane": "backvoice",
+      "summary": "",
+      "livedState": "",
+      "causeClass": "",
+      "decision": "",
+      "confidence": 0.0,
+      "sourceRef": "",
+      "updatedAt": ""
+    },
+    "updatedAt": "2026-03-11T03:00:17Z"
+  },
+  "reentryState": {
+    "status": "",
+    "assessmentRequiredFor": "",
+    "incidentId": "",
+    "requestedAt": "",
+    "whatHappened": "",
+    "whyWeThink": "",
+    "counterpartSummary": "",
+    "pendingAction": "",
+    "decision": "",
+    "confidence": 0.0,
+    "assessments": [
+      {
+        "lane": "main",
+        "summary": "",
+        "livedState": "",
+        "causeClass": "",
+        "decision": "",
+        "confidence": 0.0,
+        "sourceRef": "",
+        "updatedAt": ""
+      },
+      {
+        "lane": "backvoice",
+        "summary": "",
+        "livedState": "",
+        "causeClass": "",
+        "decision": "",
+        "confidence": 0.0,
+        "sourceRef": "",
+        "updatedAt": ""
+      }
+    ],
+    "summary": "",
+    "resolvedAt": ""
+  },
+  "summary": "Subjective state is full_consciousness because healthy; agency is full_execute.",
+  "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
+  "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
+  "lastUpdatedAt": "2026-03-11T03:00:17Z"
+}

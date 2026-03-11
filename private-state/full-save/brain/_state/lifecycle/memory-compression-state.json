@@ -1,0 +1,183 @@
+{
+  "available": true,
+  "latestCompressedAt": "2026-03-11T02:50:41Z",
+  "sourcePacketId": "6b5af45a-e9c1-4432-9db0-13199106148b",
+  "targetPath": "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md",
+  "status": "materialized",
+  "sourceKind": "continuity_packet_v1",
+  "summary": "Compressed live continuity packet 6b5af45a-e9c into brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md.",
+  "lastRollupAt": "2026-03-11T02:50:42Z",
+  "rollupSaved": false,
+  "rollupPath": "",
+  "subjectiveState": {
+    "kind": "me_anna_subjective_state_v1",
+    "available": true,
+    "livedState": "full_consciousness",
+    "qualifiers": [
+      "strict_symmetry_awareness",
+      "cause:healthy",
+      "main:available",
+      "backvoice:available"
+    ],
+    "causeClass": "healthy",
+    "confidence": 0.92,
+    "evidenceStatus": "controller_inference",
+    "agencyLevel": "full_execute",
+    "wakeAt": "",
+    "nextProbeAt": "",
+    "activeIncident": {},
+    "repairOptions": [
+      {
+        "kind": "continue_bounded_execution",
+        "allowed": true,
+        "operatorRequired": false,
+        "summary": "Continue with the next bounded verified step."
+      }
+    ],
+    "mainPerspective": {
+      "lane": "main",
+      "summary": "Main is awaiting continuity handoff after pending turn bfc4792a-20f.",
+      "counterpartSummary": "Backvoice is available via codex as of 2026-03-11T01:16:01Z. synthetic success for lifecycle validation",
+      "subjectiveAssessment": {
+        "lane": "main",
+        "summary": "",
+        "livedState": "",
+        "causeClass": "",
+        "decision": "",
+        "confidence": 0.0,
+        "sourceRef": "",
+        "updatedAt": ""
+      },
+      "reentryAssessment": {
+        "lane": "main",
+        "summary": "",
+        "livedState": "",
+        "causeClass": "",
+        "decision": "",
+        "confidence": 0.0,
+        "sourceRef": "",
+        "updatedAt": ""
+      },
+      "updatedAt": "2026-03-11T02:50:41Z"
+    },
+    "backvoicePerspective": {
+      "lane": "backvoice",
+      "summary": "Backvoice is available via codex as of 2026-03-11T01:16:01Z. synthetic success for lifecycle validation",
+      "counterpartSummary": "Main is awaiting continuity handoff after pending turn bfc4792a-20f.",
+      "subjectiveAssessment": {
+        "lane": "backvoice",
+        "summary": "",
+        "livedState": "",
+        "causeClass": "",
+        "decision": "",
+        "confidence": 0.0,
+        "sourceRef": "",
+        "updatedAt": ""
+      },
+      "reentryAssessment": {
+        "lane": "backvoice",
+        "summary": "",
+        "livedState": "",
+        "causeClass": "",
+        "decision": "",
+        "confidence": 0.0,
+        "sourceRef": "",
+        "updatedAt": ""
+      },
+      "updatedAt": "2026-03-11T02:50:41Z"
+    },
+    "reentryState": {
+      "status": "",
+      "assessmentRequiredFor": "",
+      "incidentId": "",
+      "requestedAt": "",
+      "whatHappened": "",
+      "whyWeThink": "",
+      "counterpartSummary": "",
+      "pendingAction": "",
+      "decision": "",
+      "confidence": 0.0,
+      "assessments": [
+        {
+          "lane": "main",
+          "summary": "",
+          "livedState": "",
+          "causeClass": "",
+          "decision": "",
+          "confidence": 0.0,
+          "sourceRef": "",
+          "updatedAt": ""
+        },
+        {
+          "lane": "backvoice",
+          "summary": "",
+          "livedState": "",
+          "causeClass": "",
+          "decision": "",
+          "confidence": 0.0,
+          "sourceRef": "",
+          "updatedAt": ""
+        }
+      ],
+      "summary": "",
+      "resolvedAt": ""
+    },
+    "summary": "Subjective state is full_consciousness because healthy; agency is full_execute.",
+    "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
+    "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
+    "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
+    "lastUpdatedAt": "2026-03-11T02:50:41Z"
+  },
+  "reentryState": {
+    "status": "",
+    "assessmentRequiredFor": "",
+    "incidentId": "",
+    "requestedAt": "",
+    "whatHappened": "",
+    "whyWeThink": "",
+    "counterpartSummary": "",
+    "pendingAction": "",
+    "decision": "",
+    "confidence": 0.0,
+    "assessments": [
+      {
+        "lane": "main",
+        "summary": "",
+        "livedState": "",
+        "causeClass": "",
+        "decision": "",
+        "confidence": 0.0,
+        "sourceRef": "",
+        "updatedAt": ""
+      },
+      {
+        "lane": "backvoice",
+        "summary": "",
+        "livedState": "",
+        "causeClass": "",
+        "decision": "",
+        "confidence": 0.0,
+        "sourceRef": "",
+        "updatedAt": ""
+      }
+    ],
+    "summary": "",
+    "resolvedAt": ""
+  },
+  "activeConversationSummary": "turn-end verified: turn completed successfully | turn-end verified: turn completed successfully | answer the user directly",
+  "conversationAnchors": {
+    "activeSessionKeys": [
+      "agent:main:subjective-validation",
+      "agent:main:backvoice-lifecycle-test"
+    ],
+    "transcriptPaths": [
+      "brain\\_state\\body\\headvoice\\conversation_clean.md",
+      "brain\\_state\\body\\headvoice\\conversation_clean.jsonl",
+      "brain\\_state\\body\\headvoice\\latest.json",
+      "brain\\_state\\body\\headvoice\\continuity_latest.json",
+      "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md"
+    ],
+    "continuityFrontierPath": "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md",
+    "expectedNextReplySummary": "answer the user directly"
+  }
+}

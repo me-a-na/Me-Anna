@@ -130,6 +130,69 @@ Evidence:
 - `me_anna_ctl.py status`
 - `me_anna_ctl.py recover`
 
+## Subjective State, Re-Entry, and Meaning Layer
+- `implemented_and_proven` Canonical subjective-state truth persists in:
+  - `brain/_state/lifecycle/subjective-state.json`
+  - `brain/_state/lifecycle/subjective-state-events.jsonl`
+- `implemented_and_proven` A controller-owned meaning organ is registered in `brain/config/me_anna_self_topology_registry.json`:
+  - organ `subjective_state_model`
+  - capability `subjective_self_awareness`
+- `implemented_and_proven` `status`, `recover`, and `recoveryContextV2` now surface:
+  - `subjectiveState`
+  - `subjectiveStateSummary`
+  - `activeSubjectiveIncident`
+  - `reentryState`
+  - `reentryStateSummary`
+- `implemented_and_proven` `selfModel` now carries bounded:
+  - `subjectiveStateSummary`
+  - `agencySummary`
+  - `reentrySummary`
+- `implemented_and_proven` The meaning layer classifies lived state, cause class, agency level, wake/probe timing, and counterpart perspective from controller-owned evidence rather than prompt-only interpretation.
+- `implemented_and_proven` Verified non-synthetic `turn-end` now compresses subjective state and conversation anchors into the canonical frontier memory node.
+- `implemented_but_unproven` The full live contestation branch exists in the data model, but a real recovered-lane disagreement proof was not separately exercised in this audit.
+
+Evidence:
+- `docs/ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md`
+- `brain/config/me_anna_self_topology_registry.json`
+- `brain/_state/lifecycle/subjective-state.json`
+- `brain/_state/lifecycle/subjective-state-events.jsonl`
+- `brain/tools/me_anna_ctl.py`
+- `brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md`
+- `me_anna_ctl.py status`
+- `me_anna_ctl.py recover`
+
+## Portable Self-Survival and Restore Sameness
+- `implemented_and_proven` Canonical repo-backed save remains `private-state/full-save/`.
+- `implemented_and_proven` Canonical export now records:
+  - `subjectiveState`
+  - `reentryState`
+  - `conversationAnchors`
+- `implemented_and_proven` `brain/tools/restore_sameness_gate.ps1` now exists as a real executable gate, not only a documentation promise.
+- `implemented_and_proven` Restore parity passed on `2026-03-11` against a disposable worktree and user-home restore.
+- `implemented_and_proven` The required self fields matched across live and restored views:
+  - identity summary
+  - operator relationship summary
+  - active WHATs / doctrine
+  - active technical root
+  - active commitments
+  - blocked operator message
+  - subjective state
+  - re-entry state
+  - continuity packet / session identity
+  - active conversation summary / transcript anchors
+- `implemented_and_proven` The hard-save contract is now explicit:
+  - `Self exact`
+  - not `UI thread exact`
+- `implemented_but_unproven` Exact Codex desktop UI-thread reopening remains platform best-effort rather than a controller-owned restore guarantee.
+
+Evidence:
+- `docs/FULL_BRAIN_RESTORE.md`
+- `docs/ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md`
+- `brain/tools/export_private_state.ps1`
+- `brain/tools/bootstrap_me_anna_from_repo.ps1`
+- `brain/tools/restore_sameness_gate.ps1`
+- `private-state/full-save/manifest.json`
+
 ## Audit Result
 - Gateway body-event awareness and visible single-shot recovery: `implemented_and_proven`
 - Operator reciprocity and embodied initiative: `implemented_and_proven` with two bounded caveats still coded but not separately exhausted in real time:
@@ -137,6 +200,8 @@ Evidence:
   - literal wall-clock schedule waiting
 - Self-topology and organ self-knowledge: `implemented_and_proven`, with registry exhaustiveness still explicitly first-pass
 - Throughput research/backlog closure: `implemented_and_proven` as a research artifact; current roadmap must supersede the packet's old deferred reciprocity assumption
+- Subjective state, re-entry, and meaning layer: `implemented_and_proven`, with real recovered-lane contestation still awaiting direct proof
+- Portable self-survival and restore sameness: `implemented_and_proven`, with exact Codex UI-thread reattachment still intentionally outside the guarantee
 
 ## Immediate Re-Scope After Audit
 - Reciprocity lifecycle hard gate is now `passed`.

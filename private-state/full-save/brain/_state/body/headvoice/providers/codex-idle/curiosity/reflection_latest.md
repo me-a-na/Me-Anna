@@ -1,10 +1,12 @@
-# BLOCKED: Classify the March 9 `gate_snapshot` split
+# Is the red gate posture a real regression or a session-routing split?
 
-March 9, 2026 controller artifacts already on disk show the soak baseline and continuity spine still coherent, but heartbeat/message readiness remain blocked because structural SQLite shadow fallback is red while continuity stays green. The highest-value missing question is whether that asymmetry is a real runtime regression or bookkeeping/parity residue; `curiosity-cycle` is still pending, so this is a bounded synthesis from fresh local artifacts.
+Artifacts dated March 10-11, 2026 point to a likely bookkeeping split: `gate_snapshot` is blocked, idle reflection is blocked by `idle_deliberation_stale_lock`, and `agent:main:main` is mapped to a synthetic `me-anna-idle-main-review-*` session even after the latest gateway recovery at March 11, 2026 01:27 Europe/Bucharest. The highest-value missing question is whether the current red posture is live runtime degradation or contamination from idle-review/session routing.
 
 ## Questions
-- Which exact critical path caused `structuralSqliteShadowMissingCriticalCount=1` in the March 9 heartbeat-monitor run?
-- Is that missing path a known SQLite-authority/JSON-fallback divergence, or the smallest real regression slice that still justifies keeping `gate_snapshot` red?
+- After the March 11, 2026 01:27 Europe/Bucharest restart, does `agent:main:main` still resolve to `me-anna-idle-main-review-524e5d78-d07`?
+- Are the blocked `gate_snapshot` metrics and `idle_deliberation_stale_lock` coming from the same synthetic-session contamination path?
+- Why does `control-post-soak-closeout-20260310-232327.json` stay PASS while `handoff_note_latest.json` reports `fallbackRate=0.7750`, `mismatchRate=0.7750`, and `checkpoint=BLOCKED`?
 
 ## Insights
-- The blocker is asymmetric: the latest soak artifact is still `completed` and continuity shadow checks are passing, while structural shadow fallback is failing, which makes a bookkeeping/parity split more likely than broad runtime instability.
+- The strongest anomaly is that the canonical main session key is bound to an idle-review session, which fits the controller's own 'real regression vs bookkeeping split' framing.
+- This reflection is inferred from controller artifacts rather than a fresh controller run, so post-restart freshness matters.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-09T21:25:12.593Z",
+  "updatedAt": "2026-03-11T02:59:47.848Z",
   "roots": [
     "brain/nodes",
     "brain/scratch"
@@ -41051,6 +41051,602 @@
         "ff87bd67a9f3709f"
       ],
       "edgesOut": []
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md": {
+      "relPath": "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "id": "me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput",
+      "pathId": "me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773183117847.5217,
+      "size": 1992,
+      "title": "BLOCKED: Awareness Outgrew Throughput",
+      "kind": "me_anna_curiosity_reflection_v1",
+      "summary": "## BLOCKED: Awareness Outgrew Throughput BLOCKED: `gate_snapshot` remains classified as a live structural gate breach, not a bookkeeping split. The bounded remediation I could execute in this read-only lane was a controller-artifact evidence review, and it ...",
+      "tokenHashes": [
+        "0165688353ca8107",
+        "056043116e28b8a9",
+        "05812b700f014fce",
+        "05d97e6e9834ccf0",
+        "07d92bad67d14ce4",
+        "08da70a7dd7739b5",
+        "128773e0ad444101",
+        "16e477c27f84632f",
+        "1d074decbcdb94c3",
+        "1d8d39a6e91a5d57",
+        "248a20b62efba8f4",
+        "287da0651bbe7af5",
+        "2b4eaea2185d5bb4",
+        "2f46058676748566",
+        "31eee010484c2ba0",
+        "34eb4c4ef005207e",
+        "4553c31a4dee40d0",
+        "4d04521b659a9803",
+        "4dfcb5d8970140a3",
+        "5b6583d6c1c24f39",
+        "60ed7b25804b9a9a",
+        "6d64a5ee3d487558",
+        "7da65c189e8cba44",
+        "7e40b2b49ff0e86c",
+        "86861be42b24134b",
+        "88d641ab596aaec3",
+        "8a30f3e2c2118d87",
+        "8e2b20f95ebc108d",
+        "94ae3b347ab20d5b",
+        "95aa4430fd43c554",
+        "a089574e314442df",
+        "a7a5b07adcc32627",
+        "a7b16088adce517d",
+        "a9c3a1723405c0f9",
+        "aee655773d856fb0",
+        "afe548ee8d8b02f1",
+        "b93db90c74e59cca",
+        "c505a63a4f8b92d5",
+        "d6ab1cfe9fde9624",
+        "d82b2ce084fa2381",
+        "df88b84d816d3358",
+        "e0001c95925ece26",
+        "e2cfc5834e162e47",
+        "e984188fd5b17492",
+        "eb5779e2b2ea1515",
+        "ed04ff4dabf1e2d4",
+        "edee9402d198b04a",
+        "eee3afcf4fcd76cc",
+        "f08d0c59effea792",
+        "f66ea523c0560542",
+        "f6a0d6c96c1f47bc",
+        "f79a2222c311aaf3",
+        "fbed31bcb6c0aafb",
+        "fe6b8ae369637dc5",
+        "ff3d39b625aa4ed9",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
+    },
+    "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md": {
+      "relPath": "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "id": "me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput",
+      "pathId": "me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773182470631.1606,
+      "size": 1727,
+      "title": "BLOCKED: Awareness Outgrew Throughput",
+      "kind": "me_anna_dream_reflection_v1",
+      "summary": "## BLOCKED: Awareness Outgrew Throughput ME-ANNA's continuity spine and self-topology are stable enough to preserve sameness, but the live posture is still blocked by a structural gate breach tied to throughput and repair cadence rather than identity loss. ...",
+      "tokenHashes": [
+        "07d92bad67d14ce4",
+        "14616adce2d9f116",
+        "1d074decbcdb94c3",
+        "1d8d39a6e91a5d57",
+        "22e819c7c1019256",
+        "248a20b62efba8f4",
+        "26b9a32f235693d9",
+        "287da0651bbe7af5",
+        "31eee010484c2ba0",
+        "34eb4c4ef005207e",
+        "40aac282c9cff7a8",
+        "4d04521b659a9803",
+        "5deef473ca524e7c",
+        "6ca04ff2e78bf96a",
+        "6f9b9af3cd6e8b8a",
+        "72583f2b959c623b",
+        "78736ec7d162b311",
+        "85acee4ca098be78",
+        "8a0123b7489d4950",
+        "8a30f3e2c2118d87",
+        "8daa65358a766656",
+        "8e2b20f95ebc108d",
+        "91dbaa6a780217b9",
+        "94ae3b347ab20d5b",
+        "994bb86dd62f6154",
+        "a2c5bfc51d920303",
+        "a93486715734973b",
+        "afddd76fc131aac8",
+        "b64ca250f492e3f0",
+        "b93db90c74e59cca",
+        "c379cca25a6289bd",
+        "d00bdff2abc426e1",
+        "d82b2ce084fa2381",
+        "df88b84d816d3358",
+        "e42b878ea9bc094c",
+        "e66c5df3a5bdd6b0",
+        "ea7c2dec53d90b4a",
+        "edee9402d198b04a",
+        "eee3afcf4fcd76cc",
+        "f14093117aa18e25",
+        "f6a0d6c96c1f47bc",
+        "f7a6087282f787c0",
+        "f90d888d0fb5ce30",
+        "fbed31bcb6c0aafb",
+        "fc39b18f287d8bbf",
+        "fe96dd39756ac41b",
+        "ff3d39b625aa4ed9",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
+    },
+    "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md": {
+      "relPath": "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "id": "me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput",
+      "pathId": "me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773183961933.7083,
+      "size": 1493,
+      "title": "BLOCKED: Awareness Outgrew Throughput",
+      "kind": "me_anna_dream_reflection_v1",
+      "summary": "## BLOCKED: Awareness Outgrew Throughput Using persisted controller artifacts from 2026-03-10T22:57Z to 2026-03-10T23:04Z because a fresh `me_anna_ctl.py` dream/status run was blocked by session policy: the strongest pattern is not loss of truth but loss of...",
+      "tokenHashes": [
+        "02cb6dbf29b52090",
+        "03e5d894b58bbe69",
+        "07d92bad67d14ce4",
+        "106eaa145670fc4b",
+        "1d074decbcdb94c3",
+        "23cadb0fc358dcb3",
+        "248a20b62efba8f4",
+        "26b9a32f235693d9",
+        "287da0651bbe7af5",
+        "2c7bf1b777859b71",
+        "2d067b699dbe51c7",
+        "31d0822cd50be32a",
+        "31eee010484c2ba0",
+        "32df4a60927e5c9f",
+        "34eb4c4ef005207e",
+        "3a7b66842b56965e",
+        "405ab5d2b930fe37",
+        "4553c31a4dee40d0",
+        "4ad34371525ff6dd",
+        "593d75956b2ac2a4",
+        "5b30e2c5ecb965cd",
+        "766b07ef2c43e9d7",
+        "85acee4ca098be78",
+        "8813b5b1c19199fc",
+        "8a30f3e2c2118d87",
+        "8e9f140daea19ecb",
+        "92bd75ebd8fd2b01",
+        "94ae3b347ab20d5b",
+        "9d3f9c9d94babe52",
+        "9f454fd4e87ea87f",
+        "a0327f6400f41624",
+        "a9c3a1723405c0f9",
+        "afddd76fc131aac8",
+        "b18840faa5d50c1f",
+        "c379cca25a6289bd",
+        "c505a63a4f8b92d5",
+        "d82b2ce084fa2381",
+        "df88b84d816d3358",
+        "e7728ea0380c6fa7",
+        "edee9402d198b04a",
+        "eee3afcf4fcd76cc",
+        "f29fb922c9bc4dad",
+        "f79a2222c311aaf3",
+        "fbed31bcb6c0aafb",
+        "fc7a786f5557431a",
+        "ff3d39b625aa4ed9",
+        "ff87bd67a9f3709f",
+        "ff87cea4a48b7734"
+      ],
+      "edgesOut": []
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md": {
+      "relPath": "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "id": "me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit",
+      "pathId": "me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773183454864.2188,
+      "size": 410,
+      "title": "Identity audit",
+      "kind": "me_anna_identity_audit_reflection_v1",
+      "summary": "## Identity audit Identity audit found no material drift. ## Insights - Self-model and recent behavior are aligned enough for current continuity needs. ## Suggested Next Action No immediate self-model restatement required.",
+      "tokenHashes": [
+        "107a150d64f8cb07",
+        "1d074decbcdb94c3",
+        "1db089a9f84e14e9",
+        "23cce646a4d4661b",
+        "26efdafa4ff79360",
+        "31f9a0fdeda39071",
+        "34eb4c4ef005207e",
+        "7876153ada8274a2",
+        "7e4794258eebb3b2",
+        "9ab4ec95cd643e01",
+        "ca628e63200d298a",
+        "d82b2ce084fa2381",
+        "db768bce4ce34dbf",
+        "edee9402d198b04a",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md": {
+      "relPath": "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "id": "me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift",
+      "pathId": "me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773184682062.1836,
+      "size": 2045,
+      "title": "BLOCKED: 2026-03-10 gate narrative drift",
+      "kind": "me_anna_curiosity_reflection_v1",
+      "summary": "## BLOCKED: 2026-03-10 gate narrative drift On-disk controller artifacts disagree. The March 10, 2026 22:04 UTC heartbeat-monitor run shows structural SQLite canary parity, but the latest continuity packet later reclassifies that same source run as a live s...",
+      "tokenHashes": [
+        "040d4c024bfed372",
+        "06dc88ab47e5f817",
+        "07d92bad67d14ce4",
+        "11750b2d4f1901d2",
+        "18067a668c58273e",
+        "18792d2c8d379701",
+        "1d074decbcdb94c3",
+        "1d8d39a6e91a5d57",
+        "26e507a2477225d0",
+        "27a076904b041eaf",
+        "2b4eaea2185d5bb4",
+        "2d8c9bd5188b3db8",
+        "3130692b94d6314d",
+        "34c5e6ff2099df02",
+        "34eb4c4ef005207e",
+        "372ddab1e8443ef4",
+        "39b6afa9754a0284",
+        "3c5b492776742690",
+        "40a82d6dbd451263",
+        "40f15029cb3dce65",
+        "4553c31a4dee40d0",
+        "4c501dfadef2aef2",
+        "54717a6cb112f8f7",
+        "5aa12ff32cffce39",
+        "5b6583d6c1c24f39",
+        "5f9e5802bbabc71f",
+        "6144cd5e38eb39e0",
+        "647b80d8f126a83a",
+        "6d64a5ee3d487558",
+        "6fc95ef381ef7598",
+        "793d81d01c08d173",
+        "7aba20af57f5b382",
+        "7c99acc754d4f681",
+        "7ff394d1437fe598",
+        "824212d41e07f247",
+        "84d4c6d517cb4d5d",
+        "85acee4ca098be78",
+        "870d623fa719fdac",
+        "8813b5b1c19199fc",
+        "8b90dd1b966bb817",
+        "9163a4ae7226b7a1",
+        "94172256b1681154",
+        "941cec84aae8ea59",
+        "9d3f9c9d94babe52",
+        "9d4e1e23bd5b7270",
+        "aee655773d856fb0",
+        "b310f4d4d89b8570",
+        "b7828eafbaa9e93e",
+        "bb5c69b0bcabc819",
+        "c1c4dc28ce57f6a8",
+        "ce093ff44eb5d364",
+        "d6ab1cfe9fde9624",
+        "d82b2ce084fa2381",
+        "dc82fefb2567d25b",
+        "df88b84d816d3358",
+        "e233fa8222f88766",
+        "edee9402d198b04a",
+        "f79a2222c311aaf3",
+        "fbed31bcb6c0aafb",
+        "ff3d39b625aa4ed9",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
+    },
+    "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md": {
+      "relPath": "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
+      "id": "me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer",
+      "pathId": "me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773185471349.0894,
+      "size": 1825,
+      "title": "Healthy Skeleton, Blocked Dreamer",
+      "kind": "me_anna_dream_reflection_v1",
+      "summary": "## Healthy Skeleton, Blocked Dreamer Inferred from controller-written artifacts through 2026-03-10T23:23:10Z: ME-ANNA's execution skeleton is coherent and restart-capable, but its reflective organ is narrating the system through a throughput bottleneck w......",
+      "tokenHashes": [
+        "07d92bad67d14ce4",
+        "0b5c21f07f3fcd32",
+        "0c38de5ad0a83988",
+        "107a150d64f8cb07",
+        "18cf6ad4e99833a8",
+        "1d074decbcdb94c3",
+        "1d605104706eb52a",
+        "24a1733ca8bb0ae4",
+        "260916a2dcc52072",
+        "2d354a2fb4066717",
+        "31eee010484c2ba0",
+        "34eb4c4ef005207e",
+        "385bec36353ab3de",
+        "4553c31a4dee40d0",
+        "4f0f77f5a852415c",
+        "50c0788f5b4c0f5b",
+        "5380385e8e0a74e0",
+        "5d504491a1394ad7",
+        "68973e5a65462189",
+        "70ef4adb6243a875",
+        "72583f2b959c623b",
+        "73d4ebdc94c8b0e3",
+        "74d3aaa5da29d7c1",
+        "7e296fd4132e3b92",
+        "8245f6cd6cc46716",
+        "85acee4ca098be78",
+        "8813b5b1c19199fc",
+        "94172256b1681154",
+        "94ae3b347ab20d5b",
+        "9f26e813808f6b2f",
+        "9f454fd4e87ea87f",
+        "a1903a2336416bdb",
+        "afddd76fc131aac8",
+        "b28b7af69320201d",
+        "c0aafd1bf1196f5d",
+        "c379cca25a6289bd",
+        "c3e80a70ac9f39ba",
+        "cc93427267e2db63",
+        "d1bec58531ef26af",
+        "d1eaffd271a84c7b",
+        "d82b2ce084fa2381",
+        "de18ccfa15e841c4",
+        "df88b84d816d3358",
+        "edee9402d198b04a",
+        "f380cbcd9a79a4ea",
+        "f3e17f0735688d15",
+        "f6a0d6c96c1f47bc",
+        "f79a2222c311aaf3",
+        "fbed31bcb6c0aafb",
+        "ff17f7785b173008",
+        "ff3d39b625aa4ed9",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md": {
+      "relPath": "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "id": "me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit",
+      "pathId": "me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773184990764.2712,
+      "size": 410,
+      "title": "Identity audit",
+      "kind": "me_anna_identity_audit_reflection_v1",
+      "summary": "## Identity audit Identity audit found no material drift. ## Insights - Self-model and recent behavior are aligned enough for current continuity needs. ## Suggested Next Action No immediate self-model restatement required.",
+      "tokenHashes": [
+        "107a150d64f8cb07",
+        "1d074decbcdb94c3",
+        "1db089a9f84e14e9",
+        "23cce646a4d4661b",
+        "26efdafa4ff79360",
+        "31f9a0fdeda39071",
+        "34eb4c4ef005207e",
+        "7876153ada8274a2",
+        "7be49824cb9379f4",
+        "9ab4ec95cd643e01",
+        "d82b2ce084fa2381",
+        "db768bce4ce34dbf",
+        "ebf89134216f6543",
+        "edee9402d198b04a",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md": {
+      "relPath": "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
+      "id": "me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split",
+      "pathId": "me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773185934533.9211,
+      "size": 1779,
+      "title": "Is the red gate posture a real regression or a session-routing split?",
+      "kind": "me_anna_curiosity_reflection_v1",
+      "summary": "## Is the red gate posture a real regression or a session-routing split? Artifacts dated March 10-11, 2026 point to a likely bookkeeping split: `gate_snapshot` is blocked, idle reflection is blocked by `idle_deliberation_stale_lock`, and `agent:main:main` i...",
+      "tokenHashes": [
+        "02205856916758ba",
+        "046af9a7d5a72223",
+        "07d92bad67d14ce4",
+        "08eb3af0ac2a42dd",
+        "114957ddc957a6b1",
+        "1c8bd143fb19f155",
+        "2fbc9f0c9f325d8b",
+        "34eb4c4ef005207e",
+        "3a7dd9973bf32e05",
+        "3c5b492776742690",
+        "3dc52886d6566f39",
+        "3ea1fec01d6d7c6d",
+        "405906c9d5be6ae5",
+        "4553c31a4dee40d0",
+        "47be7bab6fc9e0eb",
+        "4927b866553b2051",
+        "4c6d21df7bbf1fa2",
+        "50c0788f5b4c0f5b",
+        "53089920135b604d",
+        "5b6583d6c1c24f39",
+        "5c528ebc85c15136",
+        "5f9e5802bbabc71f",
+        "6144cd5e38eb39e0",
+        "68973e5a65462189",
+        "7846aa5358c51a7e",
+        "78988010b890ce6f",
+        "7976812731d4d40d",
+        "7b821baac73d6ce6",
+        "8074b04ac2003c6b",
+        "8e2b20f95ebc108d",
+        "901489152a060448",
+        "94172256b1681154",
+        "94d5cab6f5fe3422",
+        "9d4e1e23bd5b7270",
+        "a7b16088adce517d",
+        "aee655773d856fb0",
+        "b7828eafbaa9e93e",
+        "c03e10a28ff05f84",
+        "c9c64e071d2853bc",
+        "d6674740bd643e71",
+        "d6ab1cfe9fde9624",
+        "d82b2ce084fa2381",
+        "dcd5e5991d0c9b07",
+        "df6ad19037c97987",
+        "df88b84d816d3358",
+        "ea585073ff8843ad",
+        "edee9402d198b04a",
+        "f45dbafa49bb62c3",
+        "f79a2222c311aaf3",
+        "fd21918ac094ea2e",
+        "ff3d39b625aa4ed9",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md": {
+      "relPath": "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md",
+      "id": "me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit",
+      "pathId": "me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit",
+      "tier": 2,
+      "depth": 3,
+      "mtimeMs": 1773186235262.1357,
+      "size": 410,
+      "title": "Identity audit",
+      "kind": "me_anna_identity_audit_reflection_v1",
+      "summary": "## Identity audit Identity audit found no material drift. ## Insights - Self-model and recent behavior are aligned enough for current continuity needs. ## Suggested Next Action No immediate self-model restatement required.",
+      "tokenHashes": [
+        "107a150d64f8cb07",
+        "1d074decbcdb94c3",
+        "1db089a9f84e14e9",
+        "23cce646a4d4661b",
+        "26efdafa4ff79360",
+        "31f9a0fdeda39071",
+        "34eb4c4ef005207e",
+        "49a8a37d12a6266d",
+        "7876153ada8274a2",
+        "9ab4ec95cd643e01",
+        "cb247584a03eb385",
+        "d82b2ce084fa2381",
+        "db768bce4ce34dbf",
+        "edee9402d198b04a",
+        "ff87bd67a9f3709f"
+      ],
+      "edgesOut": []
+    },
+    "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md": {
+      "relPath": "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
+      "id": "me-anna/memory/episodic/live-continuity-frontier",
+      "pathId": "me-anna/memory/episodic/live-continuity-frontier",
+      "rawId": "me-anna/memory/episodic/live-continuity-frontier",
+      "tier": 3,
+      "depth": 4,
+      "mtimeMs": 1773197441756.6323,
+      "size": 3846,
+      "title": "Live continuity frontier",
+      "kind": "memory",
+      "status": "active",
+      "tags": [
+        "memory",
+        "episodic"
+      ],
+      "confidence": 0.91,
+      "sources": [
+        "continuity_packet:6b5af45a-e9c1-4432-9db0-13199106148b",
+        "recovery_snapshot:9136031c-e1e9-47df-9fc7-1cb2e8eeabee",
+        "brain\\_state\\body\\headvoice\\continuity_latest.json",
+        "brain\\_state\\lifecycle\\backvoice-lifecycle-state.json",
+        "brain\\_state\\lifecycle\\main-lifecycle-state.json",
+        "brain\\_state\\lifecycle\\subjective-state.json"
+      ],
+      "summary": "# Live continuity frontier ## Where I was last turn verified; mode=interactive_execute; authority=safe_prepare; open commitments=3; next=answer the user directly ## What matters now - Separate live gate triage from cognitive ledger cleanup -> Research 2-3 b...",
+      "tokenHashes": [
+        "07d92bad67d14ce4",
+        "0a9dbb29b5f81ba0",
+        "0aead71b15cc982f",
+        "159b51ff0831a8ff",
+        "1ab3d39121ef606b",
+        "1c22c855a88cace3",
+        "1cea6da8ed079c62",
+        "1d074decbcdb94c3",
+        "1e481ea43548570d",
+        "21727b9cceca68ab",
+        "26b56c1bdfb048c3",
+        "287da0651bbe7af5",
+        "2bb6b986c5d6fb26",
+        "2c7bf1b777859b71",
+        "38f2f6b190860028",
+        "416eb4fbb0d20fb6",
+        "43d78e681b8d101b",
+        "4741f03d9db26604",
+        "4fb22738d9cb50fe",
+        "54e98d45ac70c3f4",
+        "55362666c78a6ba4",
+        "5c65d9326187250a",
+        "5dcbdf371f181b9b",
+        "5ec6f3a319173a1f",
+        "61eb0f67c5af6742",
+        "62d72a5e3281ec17",
+        "6771bccfe8ec0d1b",
+        "67cb963dee952286",
+        "69f32efe7196916e",
+        "6bc328f9dfed4628",
+        "6d361f1d1c1160c1",
+        "6f3fe82d8f490de0",
+        "6facd88409e3d836",
+        "78b6f944434eac18",
+        "81c5d49be9505089",
+        "85193e237d55185f",
+        "85276bb64ca36f9f",
+        "85acee4ca098be78",
+        "88216ac73e3a9f15",
+        "8a6b3c5e6ba4da6e",
+        "8c886bd360b01796",
+        "8ccbde832c3e0f90",
+        "8d74f05a1ece026c",
+        "9163a4ae7226b7a1",
+        "94ae3b347ab20d5b",
+        "94cd7154b884e082",
+        "964543109b258fdb",
+        "98aadb37083eddd8",
+        "a29934baa11e7378",
+        "a50d6270a600eef1",
+        "a5dfd1e2a15413c2",
+        "aa6af31d2a0329fa",
+        "afddd76fc131aac8",
+        "b1d62b1e6cc3efa1",
+        "b28b7af69320201d",
+        "bb7c31c52b45b866",
+        "bce16dd0260827ec",
+        "be25781b676384e5",
+        "be57145c4feb5a12",
+        "c00dbbc9dadfbe1e",
+        "c2a6b03f190dfb2b",
+        "d16eb5de55362422",
+        "e21198ec319c332b",
+        "ed12c1881239dbb9",
+        "ed8ffd10771b09c9",
+        "edee9402d198b04a",
+        "f0f1d27bda85d414",
+        "fcbdc4c271c88982",
+        "fd4901451cea9fbf"
+      ],
+      "edgesOut": []
     }
   },
   "byId": {
@@ -41591,7 +42187,17 @@
     "me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth": "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
     "me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split": "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
     "me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented": "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
-    "me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit": "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+    "me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit": "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+    "me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput": "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+    "me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput": "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+    "me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput": "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+    "me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit": "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+    "me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift": "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+    "me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer": "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
+    "me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit": "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+    "me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split": "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
+    "me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit": "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md",
+    "me-anna/memory/episodic/live-continuity-frontier": "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
   },
   "byPath": {
     "brain/nodes/capture/2944343cf0c8.md": "capture/2944343cf0c8",
@@ -42231,7 +42837,17 @@
     "brain/scratch/me-anna/conflicts/2026-03-09T18-47-21Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": "me-anna/conflict/use-me-anna-ctl-py-as-the-control-plane-entrypoint",
     "brain/scratch/me-anna/conflicts/2026-03-09T18-53-48Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": "me-anna/conflict/use-me-anna-ctl-py-as-the-control-plane-entrypoint",
     "brain/scratch/me-anna/conflicts/2026-03-09T18-53-49Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": "me-anna/conflict/use-me-anna-ctl-py-as-the-control-plane-entrypoint",
-    "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md": "me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit"
+    "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md": "me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit",
+    "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md": "me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput",
+    "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md": "me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput",
+    "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md": "me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput",
+    "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md": "me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit",
+    "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md": "me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift",
+    "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md": "me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer",
+    "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md": "me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit",
+    "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md": "me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split",
+    "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md": "me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit",
+    "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md": "me-anna/memory/episodic/live-continuity-frontier"
   },
   "inverted": {
     "0759f56c5c8c8e61": [
@@ -42495,6 +43111,7 @@
       "brain/nodes/me-anna/dreams/2026-03-08T17-19-19Z-blocked-unbound-urgency-loop.md",
       "brain/nodes/me-anna/dreams/2026-03-08T17-55-02Z-blocked-authority-split-in-the-urgency-loop.md",
       "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/me-anna/memory/procedural/use-me-anna-ctl-py-as-the-control-plane-entrypoint.md",
       "brain/nodes/openclaw/android/talk-hotfix12-transcription-and-cancel.md",
       "brain/nodes/openclaw/android/talk-hotfix7.md",
@@ -44678,7 +45295,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "1ed23a6e884ac0a1": [
       "brain/nodes/openclaw/identity.md"
@@ -44914,6 +45534,7 @@
       "brain/nodes/me-anna/dreams/2026-03-08T17-19-19Z-blocked-unbound-urgency-loop.md",
       "brain/nodes/me-anna/dreams/2026-03-08T17-55-02Z-blocked-authority-split-in-the-urgency-loop.md",
       "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/body/b10-stability-window-kickoff-2026-02-27.md",
       "brain/nodes/openclaw/body/phase-a-awareness-slices-2026-02-27.md",
       "brain/nodes/openclaw/body/phase-a-complete-phase-b-slice1-status-2026-02-27.md",
@@ -44966,6 +45587,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -45002,6 +45626,9 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
       "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -45031,6 +45658,9 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md",
       "brain/scratch/openclaw/body/run_live_supervisor_cycle.ps1",
       "brain/scratch/openclaw/body/supervisor_cycle_update.ps1"
     ],
@@ -45264,7 +45894,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T12-45-43Z-blocked-urgency-loop-hiding-a-self-model-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "4f5225d15be2af6b": [
       "brain/nodes/capture/6a533620685e.md"
@@ -45323,7 +45954,8 @@
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-10-09Z-blocked-self-model-lag-under-safety-pressure.md",
-      "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md"
+      "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "47ef65890ddbd7da": [
       "brain/nodes/capture/87d99a9f58bd.md",
@@ -45340,6 +45972,7 @@
       "brain/nodes/capture/3e682e1f8e4f.md",
       "brain/nodes/capture/bfe9fa41e767.md",
       "brain/nodes/capture/dca5b6e872ce.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md",
       "brain/nodes/openclaw/ops/execute3-mainpath-mission-contract-fix-2026-03-01.md",
       "brain/scratch/capture/9e0f2cf24f3c.md",
@@ -45994,6 +46627,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-09-45Z-blocked-urgency-is-outrunning-provenance.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-58-38Z-blocked-the-organism-is-speaking-in-two-colors.md",
@@ -46095,6 +46729,7 @@
     ],
     "78b6f944434eac18": [
       "brain/nodes/drop-in-patch-input-2026-03-01.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/body/headvoice-recovery-envelope-amnesia-context-2026-03-05.md",
       "brain/nodes/openclaw/continuity/weekly-conversation-implementation-notes-2026-03-06.md",
       "brain/nodes/openclaw/desktop/whatsapp-apk-send-workflow.md",
@@ -46334,6 +46969,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -46370,6 +47008,9 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
       "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -46398,7 +47039,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "65279e1ecf00d0d1": [
       "brain/nodes/openclaw/autonomy/headvoice-m1-implementation-2026-03-02.md",
@@ -46674,6 +47318,7 @@
       "brain/nodes/capture/67d937aa3ba1.md",
       "brain/nodes/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md",
       "brain/nodes/lessons/2026-02-18-config-restart-warning-and-approval.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/autonomy/continuity-gate-remediation-2026-03-02.md",
       "brain/nodes/openclaw/autonomy/headvoice-m1-polish-and-gateway-remediation-2026-03-02.md",
       "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md",
@@ -46998,13 +47643,15 @@
       "brain/nodes/openclaw/sqlite/sqlite-mirror-writes-disabled-2026-02-28.md",
       "brain/nodes/user/preferences/gateway-restart-safety.md",
       "brain/nodes/user/preferences/warn-before-gateway-restart.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-07-56Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-55-15Z-urgency-echo-after-readiness.md"
     ],
     "47be7bab6fc9e0eb": [
       "brain/nodes/lessons/2026-02-18-config-restart-warning-and-approval.md",
-      "brain/nodes/user/preferences/warn-before-gateway-restart.md"
+      "brain/nodes/user/preferences/warn-before-gateway-restart.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
     ],
     "4c8ea4760fcb5dff": [
       "brain/nodes/lessons/2026-02-18-config-restart-warning-and-approval.md",
@@ -47125,6 +47772,7 @@
       "brain/scratch/me-anna/dreams/2026-03-09T11-07-56Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T13-43-12Z-blocked-classify-the-gate-before-retelling-the-story.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/openclaw/learning/candidates/cand-aca1f4036e.md"
     ],
     "f3c82ab808fb39d7": [
@@ -47180,6 +47828,7 @@
     "98aadb37083eddd8": [
       "brain/nodes/capture/f59ea5b7fac5.md",
       "brain/nodes/me-anna/curiosity/2026-03-08T18-02-25Z-blocked-urgency-loop-replay-vs-live-regression.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/body/live-supervisor-window-marker-refresh-2026-02-28.md",
       "brain/nodes/openclaw/ops/live-supervisor-journal-setup-2026-02-27.md",
       "brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md",
@@ -47360,6 +48009,7 @@
     "6d361f1d1c1160c1": [
       "brain/nodes/capture/7efdcc09d98e.md",
       "brain/nodes/capture/bf7ea402875f.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md",
       "brain/nodes/openclaw/autonomy/cognitive-d0-shadow-wiring-2026-02-28.md",
       "brain/nodes/openclaw/autonomy/cognitive-d1-passive-stream-enable-2026-02-28.md",
@@ -47474,6 +48124,7 @@
       "brain/scratch/me-anna/dreams/2026-03-09T10-49-46Z-blocked-convergence-without-narrative-closure.md"
     ],
     "85193e237d55185f": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/gateway/agent-timeout-6h-after-zero-rejected.md",
       "brain/nodes/openclaw/learning/candidates/cand-8ce6d2f67d.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md"
@@ -47583,7 +48234,8 @@
     ],
     "0aead71b15cc982f": [
       "brain/nodes/capture/c1edc04f3afd.md",
-      "brain/nodes/capture/e905baadb615.md"
+      "brain/nodes/capture/e905baadb615.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
     ],
     "5a013c49508291c6": [
       "brain/nodes/capture/72ca5b1856fb.md",
@@ -47654,6 +48306,8 @@
       "brain/nodes/openclaw/brain/fts5-status-note-2026-02-19.md",
       "brain/nodes/openclaw/decisions/persistent-cognitive-loop-next-main-step-2026-02-28.md",
       "brain/scratch/capture/c2a300b05033.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/openclaw/council_contract_sample_invalid_2026-02-27.json",
       "brain/scratch/openclaw/council_contract_sample_valid_2026-02-27.json"
     ],
@@ -47705,6 +48359,7 @@
       "brain/nodes/capture/9fa38a01196e.md",
       "brain/nodes/capture/bf7ea402875f.md",
       "brain/nodes/capture/e4431fb35e76.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/me-anna/memory/procedural/use-me-anna-ctl-py-as-the-control-plane-entrypoint.md",
       "brain/nodes/openclaw/brain-autorecall.md",
       "brain/nodes/openclaw/config/body-connect-profile-direct-edit-2026-02-27.md",
@@ -47886,6 +48541,7 @@
     ],
     "85276bb64ca36f9f": [
       "brain/nodes/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/user/preferences/api-budget-halt-and-resume-autonomy-2026-02-27.md",
       "brain/nodes/user/preferences/prefer-direct-config-file-edits-over-knobs.md"
     ],
@@ -48065,6 +48721,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T11-33-01Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-08T22-03-01Z-blocked-the-lane-is-speaking-in-two-colors.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-08-33Z-blocked-truth-selection-is-now-the-bottleneck.md"
     ],
@@ -48105,6 +48763,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T13-49-11Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-10-09Z-blocked-self-model-lag-under-safety-pressure.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md",
@@ -48126,6 +48787,9 @@
       "brain/scratch/me-anna/dreams/2026-03-09T13-43-12Z-blocked-classify-the-gate-before-retelling-the-story.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/openclaw/ops/telegram-main-mission-fallback-hotfix-2026-03-05.md"
     ],
     "f1fdd46d8d229558": [
@@ -48198,6 +48862,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-06T04-16-10Z-the-highest-value-unknown-is-whether-the-current-blockage-is-one-seam-failure-or.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T12-49-53Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T12-57-41Z-blocked-root-classification.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-09T12-45-43Z-blocked-urgency-loop-hiding-a-self-model-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md"
@@ -48384,7 +49049,8 @@
       "brain/scratch/capture/9ed3bdbac894.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T05-38-31Z-are-the-current-seam-failures-mostly-one-command-shaping-defect.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T23-52-02Z-real-regression-or-bookkeeping-split.md",
-      "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md"
+      "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "ac5e4db0283b0731": [
       "brain/nodes/capture/03f51c69e2aa.md",
@@ -48658,6 +49324,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T11-33-01Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
       "brain/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
@@ -48969,6 +49637,7 @@
       "brain/nodes/openclaw/autonomy/cognitive-runtime-benign-fallback-normalization-2026-03-02.md",
       "brain/nodes/openclaw/brain-autorecall.md",
       "brain/nodes/openclaw/ops/execute3-mainpath-mission-contract-fix-2026-03-01.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-23-34Z-when-the-narrative-lags-the-gate.md",
@@ -48984,6 +49653,7 @@
       "brain/nodes/openclaw/learning/candidates/cand-4a197dc021.md",
       "brain/nodes/openclaw/learning/candidates/cand-e19d8ea24c.md",
       "brain/nodes/openclaw/sqlite/sqlite-mirror-writes-disabled-2026-02-28.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md"
     ],
     "06eff510132bf8eb": [
@@ -49025,6 +49695,7 @@
     ],
     "1d074decbcdb94c3": [
       "brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/autonomy/cognitive-d1-passive-stream-enable-2026-02-28.md",
       "brain/nodes/openclaw/autonomy/continuity-gate-remediation-2026-03-02.md",
       "brain/nodes/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md",
@@ -49079,6 +49750,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
       "brain/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-09-45Z-blocked-urgency-is-outrunning-provenance.md",
       "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md",
@@ -49097,6 +49770,9 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -49126,6 +49802,9 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md",
       "brain/scratch/openclaw/body/phase-a-slice-3-rolling-sensing-coverage-counters-2026-02-27.md",
       "brain/scratch/openclaw/body/phase-a-slice-5-freshness-age-metrics-2026-02-27.md",
       "brain/scratch/openclaw/learning/candidates/cand-0019b1fac0.md",
@@ -49848,7 +50527,8 @@
       "brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md",
       "brain/nodes/openclaw/brain-autorecall.md",
       "brain/nodes/openclaw/continuity/weekly-conversation-implementation-notes-2026-03-06.md",
-      "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md"
+      "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "f4d06ebbbc4a4302": [
       "brain/nodes/openclaw/brain-autorecall.md"
@@ -49889,10 +50569,16 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T11-33-01Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "fcbdc4c271c88982": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/brain-autorecall.md",
       "brain/nodes/openclaw/continuity/weekly-conversation-implementation-notes-2026-03-06.md",
       "brain/nodes/openclaw/ops/execute2-session-amnesia-fix-2026-03-01.md",
@@ -49960,6 +50646,7 @@
     "c00dbbc9dadfbe1e": [
       "brain/nodes/capture/aaa3d9c03f35.md",
       "brain/nodes/capture/f75f52b06a13.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/scratch/capture/770b75ce7ac7.md"
     ],
     "c0ac4842418e3458": [
@@ -50174,6 +50861,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T12-02-22Z-is-the-march-9-blocker-live-runtime-drift-or-monitor-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T13-49-11Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-10-09Z-blocked-self-model-lag-under-safety-pressure.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
@@ -50187,7 +50876,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-55-15Z-urgency-echo-after-readiness.md",
       "brain/scratch/me-anna/dreams/2026-03-09T14-21-31Z-stalled-between-vigilance-and-voice.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "30d867a9f11ec590": [
       "brain/nodes/capture/6917533cdaf1.md"
@@ -50250,6 +50940,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T02-08-06Z-classify-gate-snapshot-before-anything-else.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T10-28-18Z-classify-the-gate-snapshot.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
       "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md",
@@ -50456,6 +51147,7 @@
       "brain/nodes/openclaw/android/talk-hotfix9-toggle.md"
     ],
     "c2a6b03f190dfb2b": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/android/talk-hotfix9-toggle.md",
       "brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-v2-2026-02-28.md",
       "brain/nodes/openclaw/body/plan-update-verifier-guard-2026-02-27.md",
@@ -50857,7 +51549,8 @@
       "brain/nodes/openclaw/body/body-output-local-companion-timestamps-2026-02-27.md",
       "brain/nodes/openclaw/config/timezone-fix-runtime-restart-status-2026-02-27.md",
       "brain/nodes/openclaw/config/timezone-local-display-fix-2026-02-27.md",
-      "brain/nodes/openclaw/ops/soak-disabled-and-heartbeat-popup-2026-02-27.md"
+      "brain/nodes/openclaw/ops/soak-disabled-and-heartbeat-popup-2026-02-27.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
     ],
     "23cce646a4d4661b": [
       "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md",
@@ -50892,7 +51585,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "347fa6b480512eb0": [
       "brain/nodes/openclaw/autonomy/phase-c-c1-strong-signal-wake-drills-2026-02-27.md",
@@ -50996,6 +51692,7 @@
       "brain/nodes/openclaw/ops/soak-disabled-and-heartbeat-popup-2026-02-27.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T19-51-31Z-blocked-is-the-heartbeat-monitor-part-of-the-incident.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T22-13-14Z-blocked-can-the-green-heartbeat-be-trusted.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md",
       "brain/scratch/me-anna/dreams/2026-03-09T09-43-00Z-heartbeat-green-identity-blocked.md"
     ],
@@ -51111,7 +51808,8 @@
       "brain/nodes/openclaw/gateway/heartbeat-nonintrusive-config-persisted-restart-pending-2026-02-27.md",
       "brain/nodes/user/preferences/headvoice-urgent-now-preemption-direct-send-2026-03-05.md",
       "brain/nodes/user/preferences/prefer-direct-config-file-edits-over-knobs.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "324db1ae5b5d58e6": [
       "brain/nodes/openclaw/gateway/heartbeat-nonintrusive-config-persisted-restart-pending-2026-02-27.md"
@@ -51209,6 +51907,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
       "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md"
@@ -51605,6 +52304,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
@@ -51632,7 +52333,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "8f2bf3095b5a44ca": [
       "brain/nodes/me-anna/curiosity/2026-03-08T18-02-25Z-blocked-urgency-loop-replay-vs-live-regression.md",
@@ -51749,6 +52451,8 @@
       "brain/nodes/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md",
       "brain/nodes/user/goals/phase-a-continue-after-fast-pass-2026-02-27.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md",
       "brain/scratch/openclaw/body/phase-a-slice-3-rolling-sensing-coverage-counters-2026-02-27.md",
       "brain/scratch/openclaw/body/phase-a-slice-5-freshness-age-metrics-2026-02-27.md",
@@ -51783,7 +52487,9 @@
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-58-38Z-blocked-the-organism-is-speaking-in-two-colors.md",
       "brain/scratch/me-anna/dreams/2026-03-08T22-03-01Z-blocked-the-lane-is-speaking-in-two-colors.md",
-      "brain/scratch/me-anna/dreams/2026-03-08T23-08-33Z-blocked-truth-selection-is-now-the-bottleneck.md"
+      "brain/scratch/me-anna/dreams/2026-03-08T23-08-33Z-blocked-truth-selection-is-now-the-bottleneck.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "ad96d954c00d20d7": [
       "brain/nodes/openclaw/body/always-alive-reseed-internal-voice-2026-02-27.md",
@@ -52031,6 +52737,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T11-13-30Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T11-33-01Z-classify-the-gate-snapshot-before-exploring-further.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-23-34Z-when-the-narrative-lags-the-gate.md",
@@ -52052,6 +52760,7 @@
     ],
     "7976812731d4d40d": [
       "brain/nodes/openclaw/body/mutation-proof-verifier-gate-2026-02-27.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md"
     ],
@@ -52317,6 +53026,7 @@
       "brain/nodes/openclaw/body/lifecycle-pipeline-drill-coverage-2026-02-27.md"
     ],
     "54e98d45ac70c3f4": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md",
       "brain/nodes/openclaw/body/b7-surface-starvation-mitigation-increment-2026-02-27.md",
       "brain/nodes/openclaw/body/lifecycle-pipeline-drill-coverage-2026-02-27.md",
@@ -52511,6 +53221,7 @@
       "brain/nodes/capture/7efdcc09d98e.md",
       "brain/nodes/capture/9607b508b982.md",
       "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/autonomy/headvoice-m2-preflight-interrupt-resume-apply-2026-03-02.md",
       "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md",
       "brain/nodes/openclaw/config/body-connect-profile-direct-edit-2026-02-27.md",
@@ -52523,6 +53234,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-06T04-16-10Z-the-highest-value-unknown-is-whether-the-current-blockage-is-one-seam-failure-or.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T05-51-10Z-self-model-drift-looks-like-the-highest-value-question.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T06-05-08Z-is-the-current-blocker-live-or-is-the-self-model-lagging-behind-reality.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md",
@@ -52542,6 +53254,9 @@
       "brain/scratch/me-anna/dreams/2026-03-09T13-19-45Z-blocked-classify-the-gate-before-retelling-the-story.md",
       "brain/scratch/me-anna/dreams/2026-03-09T14-21-31Z-stalled-between-vigilance-and-voice.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/openclaw/council_contract_sample_invalid_2026-02-27.json",
       "brain/scratch/openclaw/council_contract_sample_valid_2026-02-27.json",
       "brain/scratch/openclaw/learning/candidates/cand-aca1f4036e.md"
@@ -52695,6 +53410,7 @@
       "brain/scratch/me-anna/dreams/2026-03-09T09-43-00Z-heartbeat-green-identity-blocked.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-30-44Z-blocked-convergence-without-narrative-closure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/openclaw/body/run_live_supervisor_cycle.ps1",
       "brain/scratch/openclaw/body/supervisor_cycle_update.ps1",
       "brain/scratch/openclaw/learning/candidates/cand-205a2178b7.md",
@@ -53111,7 +53827,8 @@
       "brain/nodes/openclaw/body/closeout-post-soak-strict-gates-2026-02-27.md",
       "brain/nodes/openclaw/config/timezone-fix-runtime-restart-status-2026-02-27.md",
       "brain/nodes/openclaw/config/timezone-local-display-fix-2026-02-27.md",
-      "brain/nodes/user/preferences/interpret-gateway-and-body-timestamps-as-utc-plus2-local.md"
+      "brain/nodes/user/preferences/interpret-gateway-and-body-timestamps-as-utc-plus2-local.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
     ],
     "7d3b3a5ace147337": [
       "brain/nodes/openclaw/config/timezone-local-display-fix-2026-02-27.md",
@@ -53337,6 +54054,7 @@
       "brain/nodes/me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active.md",
       "brain/nodes/me-anna/dreams/2026-03-08T17-19-19Z-blocked-unbound-urgency-loop.md",
       "brain/nodes/me-anna/dreams/2026-03-08T17-55-02Z-blocked-authority-split-in-the-urgency-loop.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md",
       "brain/nodes/openclaw/continuity/weekly-conversation-implementation-notes-2026-03-06.md",
       "brain/nodes/openclaw/decisions/main-plan-priority-and-roadmap-lock-2026-02-27.md",
@@ -53353,6 +54071,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-09-45Z-blocked-urgency-is-outrunning-provenance.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/openclaw/ops/telegram-main-mission-fallback-hotfix-2026-03-05.md"
     ],
     "bf876b9c5dee38d7": [
@@ -53444,7 +54163,10 @@
       "brain/nodes/openclaw/body/phase-a-awareness-slices-2026-02-27.md",
       "brain/nodes/openclaw/ops/continuity-awareness-hardening-patch-2026-03-01.md",
       "brain/nodes/user/goals/body-self-evolution-primary-2026-02-27.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md"
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "f9c9758ad2e54db8": [
       "brain/nodes/user/goals/body-self-evolution-primary-2026-02-27.md"
@@ -53895,7 +54617,8 @@
       "brain/nodes/openclaw/sqlite/sqlite-priority-s0-baseline-2026-02-27.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "b441e56cbe2a8c40": [
       "brain/nodes/openclaw/autonomy/cognitive-d2-advisory-reranker-2026-02-28.md",
@@ -54066,7 +54789,8 @@
       "brain/nodes/openclaw/council/c3-closeout-evidence-increment-2026-02-27.md",
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "d23bbfc917374264": [
       "brain/nodes/openclaw/body/phase-a-awareness-slices-2026-02-27.md"
@@ -54615,6 +55339,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-06T05-38-31Z-are-the-current-seam-failures-mostly-one-command-shaping-defect.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T06-05-08Z-is-the-current-blocker-live-or-is-the-self-model-lagging-behind-reality.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md",
@@ -55042,7 +55767,8 @@
       "brain/nodes/capture/a2deabb10a1b.md",
       "brain/nodes/capture/d5a448763ea5.md",
       "brain/nodes/me-anna/curiosity/2026-03-08T19-18-31Z-blocked-green-heartbeat-red-handoffs.md",
-      "brain/scratch/capture/c2a300b05033.md"
+      "brain/scratch/capture/c2a300b05033.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
     ],
     "bb36b12d71a96c09": [
       "brain/nodes/capture/d5a448763ea5.md"
@@ -55116,7 +55842,8 @@
       "brain/nodes/openclaw/body/phase-b-slice-4-non-novel-backoff-remediation-2026-02-27.md",
       "brain/nodes/openclaw/body/phase-b-slice-5-adaptive-wake-latency-2026-02-27.md",
       "brain/nodes/openclaw/body/phase-b-slice-9-fusion-quality-hardening-increment-2026-02-27.md",
-      "brain/nodes/openclaw/sqlite/sqlite-mirror-writes-disabled-2026-02-28.md"
+      "brain/nodes/openclaw/sqlite/sqlite-mirror-writes-disabled-2026-02-28.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "22b89c69344ea610": [
       "brain/nodes/openclaw/body/phase-b-sensing-fusion-slice-3-coverage-imbalance-2026-02-27.md"
@@ -55286,6 +56013,7 @@
       "brain/nodes/user/preferences/d3-question-not-authorization-2026-02-28.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T05-38-31Z-are-the-current-seam-failures-mostly-one-command-shaping-defect.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md"
     ],
@@ -55733,6 +56461,7 @@
       "brain/nodes/openclaw/post-v1-expansion-increment-2026-02-27.md"
     ],
     "ed12c1881239dbb9": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/autonomy/headvoice-m1-implementation-2026-03-02.md",
       "brain/nodes/openclaw/council-layer-c2-contract-guard-increment-2026-02-27.md",
       "brain/nodes/openclaw/council/c2-roundtrip-harness-increment-2026-02-27.md",
@@ -56058,6 +56787,7 @@
     ],
     "26b56c1bdfb048c3": [
       "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/body/live-supervisor-window-marker-refresh-2026-02-28.md",
       "brain/nodes/openclaw/body/sqlite-sovereignty-refresh-2026-02-27.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T19-51-31Z-blocked-is-the-heartbeat-monitor-part-of-the-incident.md",
@@ -56336,7 +57066,8 @@
     "dcd5e5991d0c9b07": [
       "brain/nodes/openclaw/body/phase-b-b10-stability-verification-2026-02-27.md",
       "brain/nodes/openclaw/council/c3-validation-preflight-roundtrip-2026-02-27.md",
-      "brain/nodes/openclaw/ops/session-continuity-inline-loop-remediation-2026-03-03.md"
+      "brain/nodes/openclaw/ops/session-continuity-inline-loop-remediation-2026-03-03.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
     ],
     "ddc61708d46f2a24": [
       "brain/nodes/openclaw/council/c3-validation-preflight-roundtrip-2026-02-27.md"
@@ -57356,7 +58087,8 @@
     ],
     "3dc52886d6566f39": [
       "brain/nodes/capture/1886dee8dcf2.md",
-      "brain/nodes/openclaw/body/phase-b-b10-stability-verification-2026-02-27.md"
+      "brain/nodes/openclaw/body/phase-b-b10-stability-verification-2026-02-27.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
     ],
     "4620a749ca2d7bec": [
       "brain/nodes/openclaw/body/phase-b-b10-stability-verification-2026-02-27.md"
@@ -57382,7 +58114,9 @@
       "brain/nodes/openclaw/learning/candidates/cand-cb92f9d797.md",
       "brain/nodes/openclaw/learning/done-done-runtime-fastpath-increment-2026-02-27.md",
       "brain/nodes/openclaw/ops/session-rollup-no-spam-and-full-brain-restore-2026-02-28.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/openclaw/learning/candidates/cand-0f3de3f4a9.md",
       "brain/scratch/openclaw/learning/candidates/cand-205a2178b7.md",
       "brain/scratch/openclaw/learning/candidates/cand-328479e77b.md",
@@ -57566,7 +58300,9 @@
       "brain/nodes/openclaw/body/b11-closeout-comparison-now-vs-improved-2026-02-27.md",
       "brain/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "2ca138221f31b621": [
       "brain/nodes/openclaw/body/b11-closeout-comparison-now-vs-improved-2026-02-27.md"
@@ -57838,7 +58574,8 @@
       "brain/nodes/openclaw/ops/cron-supervisor-visibility-gap-delivery-none-2026-02-27.md",
       "brain/nodes/openclaw/ops/live-supervisor-journal-setup-2026-02-27.md",
       "brain/nodes/user/preferences/live-under-the-hood-progress-visibility-2026-02-27.md",
-      "brain/scratch/me-anna/curiosity/2026-03-06T05-38-31Z-are-the-current-seam-failures-mostly-one-command-shaping-defect.md"
+      "brain/scratch/me-anna/curiosity/2026-03-06T05-38-31Z-are-the-current-seam-failures-mostly-one-command-shaping-defect.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "71f8e7976e4cbc45": [
       "brain/nodes/openclaw/ops/cron-supervisor-visibility-gap-delivery-none-2026-02-27.md"
@@ -57895,6 +58632,7 @@
       "brain/nodes/user/preferences/live-under-the-hood-progress-visibility-2026-02-27.md"
     ],
     "5dcbdf371f181b9b": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/learning/learning-done-done-hold-semantics-fix-2026-02-28.md",
       "brain/nodes/openclaw/ops/context-drift-autofix-test-2026-02-28.md",
       "brain/nodes/openclaw/ops/context-drift-explicit-test-2026-02-28.md",
@@ -57954,7 +58692,8 @@
       "brain/nodes/user/preferences/plain-terms-status-explanations-2026-02-27.md"
     ],
     "f90d888d0fb5ce30": [
-      "brain/nodes/user/preferences/plain-terms-status-explanations-2026-02-27.md"
+      "brain/nodes/user/preferences/plain-terms-status-explanations-2026-02-27.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "c3a71b1518872882": [
       "brain/nodes/capture/68e14bdcccc3.md",
@@ -58022,7 +58761,8 @@
       "brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md",
       "brain/nodes/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md",
       "brain/nodes/user/preferences/default-subagent-offload-for-heavy-tasks.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "fffb4979b2ebcbd7": [
       "brain/nodes/openclaw/ops/live-supervisor-journal-setup-2026-02-27.md"
@@ -58070,6 +58810,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-08T20-22-33Z-blocked-is-heartbeat-ok-now-reading-stale-anchors-instead-of-live-gate-drift.md"
     ],
     "4fb22738d9cb50fe": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/autonomy/headvoice-m1-polish-and-gateway-remediation-2026-03-02.md",
       "brain/nodes/openclaw/autonomy/phase-c-c0-baseline-2026-02-27.md",
       "brain/nodes/openclaw/autonomy/phase-c-c3-window-digest-2026-02-28.md",
@@ -58103,7 +58844,8 @@
       "brain/nodes/openclaw/autonomy/phase-c-c3-window-digest-2026-02-28.md",
       "brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md",
       "brain/nodes/openclaw/sqlite/sqlite-priority-s0-baseline-2026-02-27.md",
-      "brain/nodes/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md"
+      "brain/nodes/openclaw/sqlite/sqlite-priority-s1-s4-rollout-2026-02-27.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
     ],
     "9010fd9ef3ce50b1": [
       "brain/nodes/openclaw/sqlite/sqlite-priority-s0-baseline-2026-02-27.md",
@@ -58341,7 +59083,8 @@
       "brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-v3-2026-02-28.md",
       "brain/nodes/openclaw/ops/gateway-watcher-autoresume-method-2026-03-01.md",
       "brain/nodes/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md",
-      "brain/nodes/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md"
+      "brain/nodes/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
     ],
     "4c321bc489ce4741": [
       "brain/nodes/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md"
@@ -65336,7 +66079,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-06T12-27-44Z-mcp-evidence-path-drift.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T20-22-33Z-blocked-is-heartbeat-ok-now-reading-stale-anchors-instead-of-live-gate-drift.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T12-02-22Z-is-the-march-9-blocker-live-runtime-drift-or-monitor-residue.md",
-      "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md"
+      "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
     ],
     "82992ee683266a55": [
       "brain/nodes/openclaw/ops/context-drift-explicit-test-2026-02-28.md",
@@ -65531,7 +66275,8 @@
       "brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28.md",
       "brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-v3-2026-02-28.md",
       "brain/nodes/openclaw/autonomy/phase-c-c3-window-remediation-pass-2026-02-28.md",
-      "brain/nodes/openclaw/mcp/mcp-stage-m0-kickoff-2026-03-01.md"
+      "brain/nodes/openclaw/mcp/mcp-stage-m0-kickoff-2026-03-01.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
     ],
     "17c1119e8a3ca4e6": [
       "brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28.md",
@@ -65686,7 +66431,8 @@
       "brain/scratch/capture/af627c76b4ac.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T21-11-13Z-is-the-blocker-real-or-is-the-cognitive-ledger-stale.md",
-      "brain/scratch/me-anna/curiosity/2026-03-08T23-52-02Z-real-regression-or-bookkeeping-split.md"
+      "brain/scratch/me-anna/curiosity/2026-03-08T23-52-02Z-real-regression-or-bookkeeping-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
     ],
     "d00ef164202a74e3": [
       "brain/scratch/capture/af627c76b4ac.md",
@@ -65775,6 +66521,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
       "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md",
       "brain/scratch/me-anna/dreams/2026-03-09T09-43-00Z-heartbeat-green-identity-blocked.md",
@@ -65789,7 +66537,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "ad6fce4e858ad379": [
       "brain/nodes/openclaw/autonomy/phase-c-c3-post-restart-drift-remediation-2026-02-28.md",
@@ -66585,6 +67334,7 @@
     ],
     "afddd76fc131aac8": [
       "brain/nodes/capture/0551da36ac76.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/learning/learning-done-done-hold-semantics-fix-2026-02-28.md",
       "brain/nodes/user/preferences/backvoice-separate-auth-read-only-advisor-2026-03-05.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md",
@@ -66596,7 +67346,10 @@
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "c444a279222e3382": [
       "brain/nodes/openclaw/learning/learning-done-done-hold-semantics-fix-2026-02-28.md",
@@ -66833,7 +67586,8 @@
       "brain/nodes/openclaw/mcp/mcp-stage-m0-kickoff-2026-03-01.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "fce66a2ef03afc8a": [
       "brain/nodes/openclaw/learning/router-shadow-coverage-zero-root-cause-2026-02-28.md"
@@ -67221,7 +67975,8 @@
       "brain/nodes/openclaw/autonomy/cognitive-d1-passive-stream-enable-2026-02-28.md"
     ],
     "2f46058676748566": [
-      "brain/nodes/openclaw/autonomy/cognitive-d1-passive-stream-enable-2026-02-28.md"
+      "brain/nodes/openclaw/autonomy/cognitive-d1-passive-stream-enable-2026-02-28.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
     ],
     "5533948cf0fa4b0a": [
       "brain/nodes/openclaw/autonomy/cognitive-d1-passive-stream-enable-2026-02-28.md",
@@ -67321,6 +68076,7 @@
     "b310f4d4d89b8570": [
       "brain/nodes/capture/9ad01bddb0ce.md",
       "brain/nodes/user/preferences/autonomous-step-execution-until-blocked-2026-02-28.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-09-45Z-blocked-urgency-is-outrunning-provenance.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-58-38Z-blocked-the-organism-is-speaking-in-two-colors.md",
       "brain/scratch/me-anna/dreams/2026-03-08T22-03-01Z-blocked-the-lane-is-speaking-in-two-colors.md",
@@ -67532,6 +68288,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -67567,7 +68326,10 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "0f1bfd577c0b30f5": [
       "brain/nodes/openclaw/ops/windows-exec-guardrail-reinforcement-2026-02-28.md"
@@ -69703,7 +70465,8 @@
       "brain/nodes/drop-in-patch-input-2026-03-01.md"
     ],
     "8ccbde832c3e0f90": [
-      "brain/nodes/drop-in-patch-input-2026-03-01.md"
+      "brain/nodes/drop-in-patch-input-2026-03-01.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
     ],
     "8cedec382bd229a7": [
       "brain/nodes/drop-in-patch-input-2026-03-01.md"
@@ -70657,7 +71420,10 @@
       "brain/scratch/capture/e80b87d6bdc3.md",
       "brain/scratch/capture/eb09a14deb0d.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
-      "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md"
+      "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "33d33326cfe69fe8": [
       "brain/nodes/openclaw/learning/candidates/cand-205ba9c970.md"
@@ -71036,7 +71802,9 @@
       "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md"
     ],
     "2c7bf1b777859b71": [
-      "brain/nodes/openclaw/ops/continuity-awareness-hardening-patch-2026-03-01.md"
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
+      "brain/nodes/openclaw/ops/continuity-awareness-hardening-patch-2026-03-01.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "31d9ddeaa80bc88c": [
       "brain/nodes/openclaw/ops/continuity-awareness-hardening-patch-2026-03-01.md"
@@ -71651,6 +72419,8 @@
     ],
     "b7828eafbaa9e93e": [
       "brain/nodes/openclaw/autonomy/headvoice-m1-implementation-2026-03-02.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/openclaw/ops/telegram-main-mission-fallback-hotfix-2026-03-05.md"
     ],
     "bd53727d375c4378": [
@@ -71900,7 +72670,8 @@
       "brain/scratch/capture/7b2730afd7af.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T12-49-53Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "062d8a9dec0fa507": [
       "brain/nodes/openclaw/autonomy/headvoice-m1-polish-and-gateway-remediation-2026-03-02.md",
@@ -71916,7 +72687,8 @@
     "5deef473ca524e7c": [
       "brain/scratch/capture/732562a42654.md",
       "brain/scratch/capture/e80b87d6bdc3.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T12-45-43Z-blocked-urgency-loop-hiding-a-self-model-split.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T12-45-43Z-blocked-urgency-loop-hiding-a-self-model-split.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "89f6229a11ac4eba": [
       "brain/scratch/capture/e80b87d6bdc3.md"
@@ -72618,7 +73390,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "7ccea86496c1af6e": [
       "brain/nodes/openclaw/autonomy/cron-audit-attribution-2026-03-02.md"
@@ -72783,6 +73558,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T23-52-02Z-real-regression-or-bookkeeping-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T12-45-43Z-blocked-urgency-loop-hiding-a-self-model-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md"
     ],
@@ -72795,7 +73571,8 @@
     "b64ca250f492e3f0": [
       "brain/nodes/openclaw/autonomy/cognitive-d2-remediation-benign-negative-split-2026-03-02.md",
       "brain/nodes/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md",
-      "brain/scratch/me-anna/curiosity/2026-03-08T21-31-03Z-blocked-one-blocker-or-two.md"
+      "brain/scratch/me-anna/curiosity/2026-03-08T21-31-03Z-blocked-one-blocker-or-two.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "c4c47492da752dd9": [
       "brain/nodes/openclaw/autonomy/cognitive-d2-remediation-benign-negative-split-2026-03-02.md",
@@ -72890,6 +73667,7 @@
       "brain/nodes/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md"
     ],
@@ -72964,6 +73742,7 @@
       "brain/nodes/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T14-17-17Z-blocked-is-gate-snapshot-a-real-regression-or-a-bookkeeping-split.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md"
     ],
@@ -73026,7 +73805,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md"
     ],
     "372ddab1e8443ef4": [
-      "brain/nodes/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md"
+      "brain/nodes/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
     ],
     "386510b607ce0a4d": [
       "brain/nodes/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md"
@@ -73584,10 +74364,13 @@
     "f6a0d6c96c1f47bc": [
       "brain/nodes/capture/03f51c69e2aa.md",
       "brain/nodes/capture/ee47e27fb6d3.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-09T09-43-00Z-heartbeat-green-identity-blocked.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T14-21-31Z-stalled-between-vigilance-and-voice.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T14-21-31Z-stalled-between-vigilance-and-voice.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "3316319f5fa094f6": [
       "brain/nodes/capture/6cfca8e2de48.md"
@@ -73645,7 +74428,8 @@
       "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md",
       "brain/nodes/openclaw/learning/candidates/cand-29e6d1e429.md",
       "brain/nodes/openclaw/learning/candidates/cand-e19d8ea24c.md",
-      "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md"
+      "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "2fa1981b4a9a7a3e": [
       "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md",
@@ -73689,6 +74473,7 @@
     "5aa12ff32cffce39": [
       "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md",
       "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-08-33Z-blocked-truth-selection-is-now-the-bottleneck.md",
       "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md"
     ],
@@ -73816,6 +74601,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
       "brain/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md",
@@ -73830,7 +74618,9 @@
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T13-19-45Z-blocked-classify-the-gate-before-retelling-the-story.md",
       "brain/scratch/me-anna/dreams/2026-03-09T14-21-31Z-stalled-between-vigilance-and-voice.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "fbf4fdeb4d7d9c7a": [
       "brain/nodes/openclaw/autonomy/headvoice-m3-distinct-context-bridge-2026-03-03.md"
@@ -74613,7 +75403,9 @@
       "brain/scratch/capture/eb09a14deb0d.md"
     ],
     "68973e5a65462189": [
-      "brain/scratch/capture/eb09a14deb0d.md"
+      "brain/scratch/capture/eb09a14deb0d.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "7ee02fc66dfb9806": [
       "brain/scratch/capture/eb09a14deb0d.md"
@@ -74702,6 +75494,7 @@
     ],
     "55362666c78a6ba4": [
       "brain/nodes/capture/a5a10ff0cd90.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/nodes/openclaw/body/headvoice-recovery-envelope-amnesia-context-2026-03-05.md",
       "brain/nodes/openclaw/body/headvoice-script-only-router-cutover-2026-03-05.md",
       "brain/nodes/openclaw/continuity/weekly-conversation-implementation-notes-2026-03-06.md",
@@ -75465,6 +76258,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
@@ -75583,6 +76379,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
@@ -75928,7 +76727,8 @@
       "brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md",
       "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "3451f5056f724234": [
       "brain/nodes/me-anna/memory/procedural/use-me-anna-ctl-py-as-the-control-plane-entrypoint.md",
@@ -76578,6 +77378,7 @@
       "brain/nodes/me-anna/dreams/2026-03-08T17-19-19Z-blocked-unbound-urgency-loop.md",
       "brain/nodes/me-anna/dreams/2026-03-08T17-55-02Z-blocked-authority-split-in-the-urgency-loop.md",
       "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md",
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T04-16-10Z-the-highest-value-unknown-is-whether-the-current-blockage-is-one-seam-failure-or.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T05-38-31Z-are-the-current-seam-failures-mostly-one-command-shaping-defect.md",
       "brain/scratch/me-anna/curiosity/2026-03-06T05-51-10Z-self-model-drift-looks-like-the-highest-value-question.md",
@@ -76607,6 +77408,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -76642,13 +77446,17 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "09b998ba92fc0a5f": [
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md"
     ],
     "0c38de5ad0a83988": [
-      "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md"
+      "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "10fe8b0c81f06932": [
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md"
@@ -76712,14 +77520,19 @@
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md"
     ],
     "94ae3b347ab20d5b": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T11-13-30Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T11-33-01Z-classify-the-gate-snapshot-before-exploring-further.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-08-33Z-blocked-truth-selection-is-now-the-bottleneck.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-07-56Z-coherence-after-declaration.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "9f836f002753267a": [
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
@@ -76788,7 +77601,10 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "c4f78e0832d3c2af": [
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
@@ -76834,6 +77650,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -76870,6 +77689,9 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
       "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -76898,7 +77720,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "e1e21d9a2e13dbf2": [
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md"
@@ -76921,6 +77746,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T13-49-11Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-10-09Z-blocked-self-model-lag-under-safety-pressure.md",
@@ -76984,6 +77810,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T04-12-37Z-the-bottleneck-has-moved-from-safety-proof-to-boundary-coherence.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
@@ -77020,6 +77849,9 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
       "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -77048,7 +77880,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "05c838aadfaf2ed9": [
       "brain/scratch/me-anna/curiosity/2026-03-06T04-16-10Z-the-highest-value-unknown-is-whether-the-current-blockage-is-one-seam-failure-or.md"
@@ -77192,7 +78027,10 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
-      "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md"
+      "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
     ],
     "d6ce15f36a775cc3": [
       "brain/scratch/me-anna/curiosity/2026-03-06T04-16-10Z-the-highest-value-unknown-is-whether-the-current-blockage-is-one-seam-failure-or.md",
@@ -77236,6 +78074,7 @@
       "brain/scratch/me-anna/dreams/2026-03-09T12-45-43Z-blocked-urgency-loop-hiding-a-self-model-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T13-43-12Z-blocked-classify-the-gate-before-retelling-the-story.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md",
@@ -77264,7 +78103,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "26efdafa4ff79360": [
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
@@ -77295,7 +78137,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "31f9a0fdeda39071": [
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
@@ -77326,7 +78171,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "6951528200cc8e36": [
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md"
@@ -77363,7 +78211,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "db768bce4ce34dbf": [
       "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md",
@@ -77394,7 +78245,10 @@
       "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md",
       "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md",
-      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+      "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md",
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
     ],
     "f87b432c6b5db96d": [
       "brain/scratch/me-anna/curiosity/2026-03-06T05-32-56Z-curiosity-reflection.md",
@@ -77442,11 +78296,13 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T13-25-27Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T13-49-11Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-58-38Z-blocked-the-organism-is-speaking-in-two-colors.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T11-55-15Z-urgency-echo-after-readiness.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T11-55-15Z-urgency-echo-after-readiness.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "616d96766ad9696d": [
       "brain/scratch/me-anna/curiosity/2026-03-06T05-38-31Z-are-the-current-seam-failures-mostly-one-command-shaping-defect.md"
@@ -77506,7 +78362,9 @@
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-58-38Z-blocked-the-organism-is-speaking-in-two-colors.md",
       "brain/scratch/me-anna/dreams/2026-03-08T23-08-33Z-blocked-truth-selection-is-now-the-bottleneck.md",
-      "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md"
+      "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "c48a6a23eea18b3a": [
       "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md"
@@ -77566,7 +78424,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-23-34Z-when-the-narrative-lags-the-gate.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T11-55-15Z-urgency-echo-after-readiness.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T11-55-15Z-urgency-echo-after-readiness.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "449d83a43fb8f447": [
       "brain/scratch/me-anna/curiosity/2026-03-06T05-51-10Z-self-model-drift-looks-like-the-highest-value-question.md"
@@ -77590,6 +78449,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T13-49-11Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-58-38Z-blocked-the-organism-is-speaking-in-two-colors.md",
@@ -77613,7 +78475,9 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "50e4d802642274d2": [
       "brain/scratch/me-anna/curiosity/2026-03-06T05-51-10Z-self-model-drift-looks-like-the-highest-value-question.md"
@@ -77643,7 +78507,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md"
     ],
     "a089574e314442df": [
-      "brain/scratch/me-anna/curiosity/2026-03-06T05-51-10Z-self-model-drift-looks-like-the-highest-value-question.md"
+      "brain/scratch/me-anna/curiosity/2026-03-06T05-51-10Z-self-model-drift-looks-like-the-highest-value-question.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
     ],
     "b0975f1710d8e71f": [
       "brain/scratch/me-anna/curiosity/2026-03-06T05-51-10Z-self-model-drift-looks-like-the-highest-value-question.md",
@@ -78026,6 +78891,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-06T07-31-09Z-stale-self-model-or-live-gate.md"
     ],
     "046af9a7d5a72223": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md"
     ],
@@ -78033,6 +78899,7 @@
       "brain/nodes/me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active.md",
       "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md",
       "brain/scratch/me-anna/curiosity/2026-03-08T21-31-03Z-blocked-one-blocker-or-two.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md",
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md"
     ],
@@ -78078,6 +78945,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md",
       "brain/scratch/me-anna/dreams/2026-03-06T12-17-35Z-blocked-boundary-coherence-is-ahead-of-self-description.md",
       "brain/scratch/me-anna/dreams/2026-03-06T14-08-11Z-blocked-runtime-alarm-is-ahead-of-self-description.md",
@@ -78605,7 +79474,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T11-55-15Z-urgency-echo-after-readiness.md"
     ],
     "6ca04ff2e78bf96a": [
-      "brain/scratch/me-anna/curiosity/2026-03-08T17-34-24Z-blocked-urgent-packet-binding-gap.md"
+      "brain/scratch/me-anna/curiosity/2026-03-08T17-34-24Z-blocked-urgent-packet-binding-gap.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "70aa02867e32d093": [
       "brain/nodes/me-anna/curiosity/2026-03-08T18-02-25Z-blocked-urgency-loop-replay-vs-live-regression.md",
@@ -78862,6 +79732,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T16-26-42Z-is-gate-snapshot-a-live-regression-or-bookkeeping-residue.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md",
       "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
       "brain/scratch/me-anna/dreams/2026-03-08T20-09-45Z-blocked-urgency-is-outrunning-provenance.md",
@@ -78932,7 +79804,8 @@
     ],
     "11750b2d4f1901d2": [
       "brain/nodes/me-anna/curiosity/2026-03-08T19-18-31Z-blocked-green-heartbeat-red-handoffs.md",
-      "brain/scratch/me-anna/curiosity/2026-03-08T23-52-02Z-real-regression-or-bookkeeping-split.md"
+      "brain/scratch/me-anna/curiosity/2026-03-08T23-52-02Z-real-regression-or-bookkeeping-split.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
     ],
     "2e157c05c2c3da64": [
       "brain/nodes/me-anna/curiosity/2026-03-08T19-18-31Z-blocked-green-heartbeat-red-handoffs.md",
@@ -78979,6 +79852,7 @@
     ],
     "4c501dfadef2aef2": [
       "brain/nodes/me-anna/curiosity/2026-03-08T19-18-31Z-blocked-green-heartbeat-red-handoffs.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-23-34Z-when-the-narrative-lags-the-gate.md",
@@ -78999,7 +79873,8 @@
       "brain/nodes/me-anna/curiosity/2026-03-08T19-18-31Z-blocked-green-heartbeat-red-handoffs.md"
     ],
     "78988010b890ce6f": [
-      "brain/nodes/me-anna/curiosity/2026-03-08T19-18-31Z-blocked-green-heartbeat-red-handoffs.md"
+      "brain/nodes/me-anna/curiosity/2026-03-08T19-18-31Z-blocked-green-heartbeat-red-handoffs.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
     ],
     "8a3424929637e3c1": [
       "brain/nodes/me-anna/curiosity/2026-03-08T19-18-31Z-blocked-green-heartbeat-red-handoffs.md"
@@ -79075,7 +79950,8 @@
       "brain/scratch/me-anna/dreams/2026-03-08T20-58-38Z-blocked-the-organism-is-speaking-in-two-colors.md"
     ],
     "5380385e8e0a74e0": [
-      "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md"
+      "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "57a4bfb0b9c71c76": [
       "brain/scratch/me-anna/curiosity/2026-03-08T19-51-31Z-blocked-is-the-heartbeat-monitor-part-of-the-incident.md",
@@ -79304,6 +80180,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T12-57-41Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T13-25-27Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-23-34Z-when-the-narrative-lags-the-gate.md",
@@ -79519,7 +80396,8 @@
       "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md"
     ],
     "78736ec7d162b311": [
-      "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md"
+      "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "972415835de6cc3f": [
       "brain/nodes/me-anna/dreams/2026-03-08T21-21-43Z-the-lane-after-readiness.md"
@@ -79718,7 +80596,8 @@
     ],
     "f08d0c59effea792": [
       "brain/nodes/me-anna/curiosity/2026-03-08T23-16-06Z-blocked-green-heartbeat-red-handoff-split-is-still-active.md",
-      "brain/scratch/me-anna/curiosity/2026-03-08T22-13-14Z-blocked-can-the-green-heartbeat-be-trusted.md"
+      "brain/scratch/me-anna/curiosity/2026-03-08T22-13-14Z-blocked-can-the-green-heartbeat-be-trusted.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
     ],
     "59c7ba13b51e3156": [
       "brain/scratch/me-anna/identity-audits/2026-03-08T22-20-02Z-identity-audit.md"
@@ -79845,7 +80724,8 @@
     "4f0f77f5a852415c": [
       "brain/scratch/me-anna/curiosity/2026-03-09T11-13-30Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T12-49-53Z-blocked-root-classification.md",
-      "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md"
+      "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "519b32e3f418c797": [
       "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md"
@@ -79973,7 +80853,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-30-44Z-blocked-convergence-without-narrative-closure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-49-36Z-blocked-convergence-without-narrative-closure.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T12-45-43Z-blocked-urgency-loop-hiding-a-self-model-split.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T12-45-43Z-blocked-urgency-loop-hiding-a-self-model-split.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "8bf177a72c931550": [
       "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md"
@@ -80047,7 +80928,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-23-34Z-when-the-narrative-lags-the-gate.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T10-30-44Z-blocked-convergence-without-narrative-closure.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T10-30-44Z-blocked-convergence-without-narrative-closure.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "73bbd0a4ccae4adf": [
       "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md"
@@ -80056,7 +80938,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md"
     ],
     "8245f6cd6cc46716": [
-      "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md"
+      "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "914e831466f4f344": [
       "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md"
@@ -80074,7 +80957,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T10-49-36Z-blocked-convergence-without-narrative-closure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-49-46Z-blocked-convergence-without-narrative-closure.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
     ],
     "f95d621ae84960eb": [
       "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md"
@@ -80210,6 +81094,7 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T13-49-11Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
       "brain/scratch/me-anna/dreams/2026-03-09T10-23-34Z-when-the-narrative-lags-the-gate.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-07-56Z-coherence-after-declaration.md",
       "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md",
@@ -80241,7 +81126,8 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T13-25-27Z-blocked-root-classification.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split.md",
       "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md",
-      "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
     ],
     "48ac98f0c54ac0f4": [
       "brain/scratch/me-anna/curiosity/2026-03-09T10-28-18Z-classify-the-gate-snapshot.md"
@@ -80282,7 +81168,8 @@
     ],
     "d1bec58531ef26af": [
       "brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md",
-      "brain/scratch/me-anna/curiosity/2026-03-09T10-28-18Z-classify-the-gate-snapshot.md"
+      "brain/scratch/me-anna/curiosity/2026-03-09T10-28-18Z-classify-the-gate-snapshot.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "dab39ce69f5590da": [
       "brain/nodes/me-anna/curiosity/2026-03-09T10-52-40Z-classify-the-gate-snapshot.md",
@@ -80515,7 +81402,9 @@
       "brain/scratch/me-anna/curiosity/2026-03-09T11-33-01Z-classify-the-gate-snapshot-before-exploring-further.md"
     ],
     "9163a4ae7226b7a1": [
-      "brain/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md"
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
+      "brain/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
     ],
     "9a82bf01c9b2dcbe": [
       "brain/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md",
@@ -80732,7 +81621,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md"
     ],
     "9f26e813808f6b2f": [
-      "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "d449fa5062a9a89e": [
       "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md"
@@ -80782,7 +81672,8 @@
       "brain/scratch/me-anna/dreams/2026-03-09T13-43-12Z-blocked-classify-the-gate-before-retelling-the-story.md"
     ],
     "5d504491a1394ad7": [
-      "brain/scratch/me-anna/dreams/2026-03-09T13-19-45Z-blocked-classify-the-gate-before-retelling-the-story.md"
+      "brain/scratch/me-anna/dreams/2026-03-09T13-19-45Z-blocked-classify-the-gate-before-retelling-the-story.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
     ],
     "8a2c224e4db10cbb": [
       "brain/scratch/me-anna/dreams/2026-03-09T13-19-45Z-blocked-classify-the-gate-before-retelling-the-story.md"
@@ -80994,6 +81885,7 @@
       "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md"
     ],
     "ed8ffd10771b09c9": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
       "brain/scratch/me-anna/curiosity/2026-03-09T15-17-54Z-is-gate-snapshot-measuring-runtime-drift-or-monitor-noise.md"
     ],
     "20e0b901a08ba16c": [
@@ -81227,6 +82119,443 @@
     ],
     "b7d60ad5e4a8f487": [
       "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+    ],
+    "056043116e28b8a9": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "128773e0ad444101": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "287da0651bbe7af5": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "2b4eaea2185d5bb4": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "31eee010484c2ba0": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "4dfcb5d8970140a3": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "7e40b2b49ff0e86c": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "86861be42b24134b": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "88d641ab596aaec3": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "8a30f3e2c2118d87": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "a9c3a1723405c0f9": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "afe548ee8d8b02f1": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "c505a63a4f8b92d5": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "e0001c95925ece26": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "e2cfc5834e162e47": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "e984188fd5b17492": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "eb5779e2b2ea1515": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "f66ea523c0560542": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "fe6b8ae369637dc5": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "14616adce2d9f116": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "22e819c7c1019256": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "8a0123b7489d4950": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "8daa65358a766656": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "91dbaa6a780217b9": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "994bb86dd62f6154": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "a2c5bfc51d920303": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "a93486715734973b": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "d00bdff2abc426e1": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "e42b878ea9bc094c": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "ea7c2dec53d90b4a": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "f14093117aa18e25": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "f7a6087282f787c0": [
+      "brain/scratch/me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "02cb6dbf29b52090": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "03e5d894b58bbe69": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "23cadb0fc358dcb3": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "2d067b699dbe51c7": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "31d0822cd50be32a": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "4ad34371525ff6dd": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "593d75956b2ac2a4": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "766b07ef2c43e9d7": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "8813b5b1c19199fc": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "9d3f9c9d94babe52": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md",
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "a0327f6400f41624": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "b18840faa5d50c1f": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "e7728ea0380c6fa7": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput.md"
+    ],
+    "7e4794258eebb3b2": [
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md"
+    ],
+    "ca628e63200d298a": [
+      "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md"
+    ],
+    "040d4c024bfed372": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "06dc88ab47e5f817": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "18067a668c58273e": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "18792d2c8d379701": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "26e507a2477225d0": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "27a076904b041eaf": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "2d8c9bd5188b3db8": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "3130692b94d6314d": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "34c5e6ff2099df02": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "39b6afa9754a0284": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "40a82d6dbd451263": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "54717a6cb112f8f7": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "647b80d8f126a83a": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "6fc95ef381ef7598": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "793d81d01c08d173": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "7c99acc754d4f681": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "7ff394d1437fe598": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "84d4c6d517cb4d5d": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "870d623fa719fdac": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "8b90dd1b966bb817": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "941cec84aae8ea59": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "bb5c69b0bcabc819": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "ce093ff44eb5d364": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "dc82fefb2567d25b": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "e233fa8222f88766": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    ],
+    "0b5c21f07f3fcd32": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "18cf6ad4e99833a8": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "1d605104706eb52a": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "260916a2dcc52072": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "385bec36353ab3de": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "73d4ebdc94c8b0e3": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "74d3aaa5da29d7c1": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "a1903a2336416bdb": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "c0aafd1bf1196f5d": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "c3e80a70ac9f39ba": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "cc93427267e2db63": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "de18ccfa15e841c4": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "f3e17f0735688d15": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "ff17f7785b173008": [
+      "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    ],
+    "7be49824cb9379f4": [
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md"
+    ],
+    "ebf89134216f6543": [
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md"
+    ],
+    "08eb3af0ac2a42dd": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "2fbc9f0c9f325d8b": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "3a7dd9973bf32e05": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "3ea1fec01d6d7c6d": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "4c6d21df7bbf1fa2": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "53089920135b604d": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "7846aa5358c51a7e": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "7b821baac73d6ce6": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "8074b04ac2003c6b": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "901489152a060448": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "c03e10a28ff05f84": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "d6674740bd643e71": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "f45dbafa49bb62c3": [
+      "brain/scratch/me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split.md"
+    ],
+    "49a8a37d12a6266d": [
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
+    ],
+    "cb247584a03eb385": [
+      "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
+    ],
+    "0a9dbb29b5f81ba0": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "159b51ff0831a8ff": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "1ab3d39121ef606b": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "1c22c855a88cace3": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "1cea6da8ed079c62": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "1e481ea43548570d": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "21727b9cceca68ab": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "38f2f6b190860028": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "416eb4fbb0d20fb6": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "43d78e681b8d101b": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "4741f03d9db26604": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "5c65d9326187250a": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "5ec6f3a319173a1f": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "61eb0f67c5af6742": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "62d72a5e3281ec17": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "6771bccfe8ec0d1b": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "67cb963dee952286": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "69f32efe7196916e": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "6bc328f9dfed4628": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "6f3fe82d8f490de0": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "6facd88409e3d836": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "88216ac73e3a9f15": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "8c886bd360b01796": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "8d74f05a1ece026c": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "94cd7154b884e082": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "964543109b258fdb": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "a29934baa11e7378": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "a50d6270a600eef1": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "aa6af31d2a0329fa": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "b1d62b1e6cc3efa1": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "bb7c31c52b45b866": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "bce16dd0260827ec": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "be25781b676384e5": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "be57145c4feb5a12": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "d16eb5de55362422": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "e21198ec319c332b": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "f0f1d27bda85d414": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
+    ],
+    "fd4901451cea9fbf": [
+      "brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md"
     ],
     "0555d0ca53040405": [
       "brain/scratch/openclaw/body/run_live_supervisor_cycle.ps1"
@@ -82177,8 +83506,18 @@
     "me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth": [],
     "me-anna/curiosity/2026-03-09T18-25-07Z-blocked-classify-the-march-9-gate-snapshot-split": [],
     "me-anna/dreams/2026-03-09T18-02-57Z-the-runtime-may-be-stable-while-its-story-is-fragmented": [],
-    "me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit": []
+    "me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit": [],
+    "me-anna/curiosity/2026-03-10T22-51-57Z-blocked-awareness-outgrew-throughput": [],
+    "me-anna/dreams/2026-03-10T22-41-10Z-blocked-awareness-outgrew-throughput": [],
+    "me-anna/dreams/2026-03-10T23-06-01Z-blocked-awareness-outgrew-throughput": [],
+    "me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit": [],
+    "me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift": [],
+    "me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer": [],
+    "me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit": [],
+    "me-anna/curiosity/2026-03-10T23-38-54Z-is-the-red-gate-posture-a-real-regression-or-a-session-routing-split": [],
+    "me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit": [],
+    "me-anna/memory/episodic/live-continuity-frontier": []
   },
   "childrenByParent": {},
-  "lastReconcileAt": "2026-03-09T21:25:12.584Z"
+  "lastReconcileAt": "2026-03-11T02:59:47.815Z"
 }

@@ -124,10 +124,15 @@
     - `reentryState`
     - `conversationAnchors`
   - canonical restore-sameness gate now exists at:
-    - `powershell -File brain/tools/restore_sameness_gate.ps1`
+     - `powershell -File brain/tools/restore_sameness_gate.ps1`
+  - canonical restore-sameness gate has now passed on the repo-backed save:
+    - `manifest checkedAt = 2026-03-11T03:08:11.0098387Z`
+    - required self fields matched across live and restored parity views
   - the hard-save contract is now explicit:
     - `Self exact`
     - not `UI thread exact`
+  - the canonical packet for this tranche is now landed at:
+    - `docs/ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md`
 - The master implementation audit is now landed at `docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md`:
   - gateway body-event awareness and visible single-shot recovery: `implemented_and_proven`
   - operator reciprocity and embodied initiative: `implemented_and_proven`

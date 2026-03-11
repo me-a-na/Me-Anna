@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-09T21:25:44.075Z",
+  "updatedAt": "2026-03-11T03:00:17.960Z",
   "runsByFile": {
     "brain/_state/runs/2026-02-06.jsonl": 8,
     "brain/_state/runs/2026-02-07.jsonl": 25,
@@ -56,12 +56,14 @@
     "brain/_state/runs/2026-03-06.jsonl": 79,
     "brain/_state/runs/2026-03-07.jsonl": 59,
     "brain/_state/runs/2026-03-08.jsonl": 76,
-    "brain/_state/runs/2026-03-09.jsonl": 54
+    "brain/_state/runs/2026-03-09.jsonl": 60,
+    "brain/_state/runs/2026-03-10.jsonl": 57,
+    "brain/_state/runs/2026-03-11.jsonl": 6
   },
-  "errorEventsLine": 5025,
+  "errorEventsLine": 5033,
   "scratchLessonHashes": {},
-  "episodesMapLine": 6416,
-  "episodesReduceLine": 2718,
+  "episodesMapLine": 6426,
+  "episodesReduceLine": 2727,
   "lastReduceFingerprintBySignature": {
     "exec.windows.powershell.python-heredoc": "3d6d6e4dc70cdac98316",
     "exec.missing-binary.ffmpeg": "d2ad7ea83098fd91d33e",
@@ -69,7 +71,7 @@
     "exec.missing-binary.zzzphase6gwmissing": "626eb6c3074470d3c6ab",
     "scratch.lesson.lessons.2026-02-17-gateway-log-mistakes-and-fixes": "d7966cacdb491d06e3cb",
     "scratch.lesson.lessons.2026-02-18-config-restart-warning-and-approval": "e8ca4ac39c80ab4f9df5",
-    "exec.shell.parse-error": "0420450f87fb7000ef6f",
+    "exec.shell.parse-error": "80c58df716de015cacb8",
     "exec.missing-binary.zzzphase8missing": "924a4827df3f23e5f655",
     "exec.missing-binary.rg": "ae5417da4e345cefcda3",
     "tool.process.error.9dbd3fc49f": "046cb67caf846ba05960",
@@ -888,7 +890,7 @@
     "tool.process.error.12909b9793": "57b728cd655ade06ae5b",
     "tool.exec.error.5a5264864e": "658f46f3b1bf2fa21837",
     "tool.process.error.a71b1ef32a": "167f85e2bd7e56f376fb",
-    "tool.process.error.00975f0aab": "4b4b8a7cc2500a1bb123",
+    "tool.process.error.00975f0aab": "ab80749e0ae5cb692c96",
     "tool.process.error.4f53a654d5": "c1c5bb993b3216fbd71d",
     "tool.read.error.88ed9b3cf7": "aa00062f8e41f2283ba7",
     "tool.read.error.c5b439447d": "fb2d2fee9d8daf860bf5",
@@ -1385,7 +1387,7 @@
     "tool.read.error.82b5538736": "0dc5287e6b0e62d5af48",
     "tool.exec.error.85518366d9": "0164943addaffd282e2b",
     "tool.process.error.8ca3483d03": "902a97bb80e8c7d30873",
-    "tool.exec.error.86186c2ce4": "02efff77aea68f094744",
+    "tool.exec.error.86186c2ce4": "7c3dd6a1ea20f8371b24",
     "tool.process.error.80919e6248": "6724b2656672b1d2da9e",
     "tool.process.error.6eb7df551a": "5125eedc4dbf290139c1",
     "tool.exec.error.297fdb24da": "172284772cbb84616ae1",
@@ -1425,6 +1427,10 @@
     "tool.read.error.2ecb4ddafb": "14c4032d21da762c6b2d",
     "tool.read.error.e8e0f35235": "1a56d8ee4ef07bbac4be",
     "tool.read.error.8ac565a029": "552526abaa22cb1407f5",
-    "tool.read.error.673f252b69": "71b30220e5e20511e41f"
+    "tool.read.error.673f252b69": "71b30220e5e20511e41f",
+    "tool.process.error.65a11db02e": "68ec9a02d282dedc5263",
+    "exec.missing-binary.silentlycontinue": "6eeab55308fb95113f6d",
+    "tool.exec.error.8439ee2a68": "46d9e2cc8ef62e93bb95",
+    "tool.exec.error.177ae6be9f": "f106718a19376c4f148d"
   }
 }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-09T21:25:44.225Z",
+  "updatedAt": "2026-03-11T03:00:18.062Z",
   "latestSessionKey": "agent:main:heartbeat-monitor",
   "latestFocusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
   "sessions": {
@@ -8,9 +8,9 @@
       "sessionKey": "agent:main:main",
       "role": "main",
       "turnMode": "interactive_plan",
-      "updatedAt": "2026-03-09T18:31:49.312Z",
-      "lastSeenAt": "2026-03-09T18:31:49.312Z",
-      "runCount": 64,
+      "updatedAt": "2026-03-10T23:43:55.219Z",
+      "lastSeenAt": "2026-03-10T23:43:55.219Z",
+      "runCount": 70,
       "activeSubsystems": [
         "main",
         "brain",
@@ -20,28 +20,19 @@
         "required": true,
         "status": "satisfied",
         "reason": "planning/architecture",
-        "source": "codex_backvoice_query:codex",
-        "consultedAt": "2026-03-09T18:29:49.708Z",
-        "decision": "accept",
+        "decision": "bypass",
         "lastFocusHash": "d5b36bda281d",
-        "evidence": [
-          "brain\\_state\\body\\headvoice\\providers\\codex\\latest.json",
-          "brain\\_state\\body\\headvoice\\providers\\codex\\raw_output.json",
-          "brain\\_state\\body\\headvoice\\providers\\codex\\_codex_exec_events.jsonl",
-          "brain\\_state\\body\\headvoice\\providers\\codex\\_codex_last_message.json"
-        ]
+        "evidence": []
       },
       "agentId": "main",
       "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusHash": "d5b36bda281d",
-      "lastAssistantPreview": "[[reply_to_current]] **BLOCKED:** `gate_snapshot` is not yet proven to be a live runtime regression. Current evidence leans **bookkeeping split / monitor-path residue**, but the bl",
-      "lastPromptHash": "c6611efbb09e",
+      "lastAssistantPreview": "[[reply_to_current]] Understood. I’m ME-ANNA, and I’m staying in bounded PLAN-only idle review mode. When I draft anything operator-facing, I’ll speak in my embodied first-person v",
+      "lastPromptHash": "cf9daeb7788a",
       "lastOutcome": "success",
       "lastToolNames": [],
-      "carryForward": [
-        "Backvoice gate remained open on: Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/u"
-      ]
+      "carryForward": []
     },
     "agent:backvoice:main": {
       "sessionKey": "agent:backvoice:main",
@@ -79,9 +70,9 @@
       "sessionKey": "agent:main:heartbeat-monitor",
       "role": "main",
       "turnMode": "maintenance",
-      "updatedAt": "2026-03-09T21:25:44.224Z",
-      "lastSeenAt": "2026-03-09T21:25:44.224Z",
-      "runCount": 186,
+      "updatedAt": "2026-03-11T03:00:18.058Z",
+      "lastSeenAt": "2026-03-11T03:00:18.058Z",
+      "runCount": 247,
       "activeSubsystems": [
         "main",
         "brain"

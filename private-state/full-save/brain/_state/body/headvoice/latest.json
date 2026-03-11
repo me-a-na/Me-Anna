@@ -1,42 +1,33 @@
 {
-  "kind": "headvoice_packet_v1",
-  "id": "hv_2b1561ae1993",
-  "created_at": "2026-03-09T18:53:48Z",
-  "idle_minutes": 0,
-  "topic": "main_awareness-cycle",
-  "tone": "analytic_curiosity",
-  "internal_monologue": [
-    {
-      "q": "What emerged during main_awareness?",
-      "a": "I need your attention: Fast regression urgent risk\nBackvoice marked this as urgent system risk.\nNext: Inspect the runtime risk immediately."
-    }
+  "kind": "headvoice_reply_v1",
+  "id": "codex_421fa798fcef",
+  "created_at": "2026-03-11T01:16:01Z",
+  "reply_to": "me_anna_ctl_a5e2259e-93e8-4b66-8e79-c234145a1e29",
+  "answer": [
+    "synthetic success for lifecycle validation"
   ],
-  "proposals": [
-    {
-      "title": "Bypassed main: Fast regression urgent risk",
-      "why": "I need your attention: Fast regression urgent risk\nBackvoice marked this as urgent system risk.\nNext: Inspect the runtime risk immediately.",
-      "risk": "low",
-      "requires_user_ok": true,
-      "evidence_paths": [
-        ""
-      ],
-      "suggested_next_step": {
-        "kind": "review",
-        "summary": "Inspect the runtime risk immediately."
-      }
-    }
-  ],
-  "question_for_main": "Inspect the runtime risk immediately.",
-  "confidence": 0.95,
-  "max_roundtrip_budget": 2,
+  "recommendation": "proceed with bounded implementation",
+  "confidence": 0.8,
+  "source": "test.synthetic.pass",
   "surface": "internal_voice",
   "thread_id": "internal_voice",
+  "requested_mode": "PLAN",
+  "effective_mode": "PLAN",
   "interaction_mode": "PLAN",
   "execution_authority": {
+    "kind": "headvoice_execution_authority_v1",
+    "surface": "internal_voice",
+    "thread_id": "internal_voice",
+    "interaction_mode": "PLAN",
     "execute_allowed": false,
     "allowed_execute_surfaces": [
       "main"
     ],
-    "enforcement": "enforce"
+    "enforcement": "enforce",
+    "execute_request_detected": false
+  },
+  "context": {
+    "dispatch_id": "codex_shadow_a5e2259e-93e8-4b66-8e79-c234145a1e29",
+    "distinct_context": true
   }
 }

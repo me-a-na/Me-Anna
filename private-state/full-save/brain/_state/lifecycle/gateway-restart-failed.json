@@ -1,10 +1,40 @@
 ﻿{
     "status":  "FAIL",
-    "requestId":  "gw-restart-ae13e210-25bc-4e83-b487-8d7bbc32929a",
-    "failedAt":  "2026-03-06T15:41:05.0506090+02:00",
-    "reason":  "gateway health timeout",
+    "requestId":  "d7c2cd7b-4d8a-4b6b-b2e2-38096abd19b7",
+    "failedAt":  "2026-03-10T20:46:12.8688398+02:00",
+    "requestedAt":  "2026-03-10T20:43:13.2035958+02:00",
+    "requestedBy":  "operator",
+    "reason":  "new_owner_unhealthy_before_timeout",
     "profile":  "fastlane",
     "port":  18790,
     "bind":  "loopback",
-    "launcherPid":  285636
+    "forcedRecoveryUsed":  true,
+    "activeRoot":  "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+    "continuitySessionKey":  "agent:main:heartbeat-monitor",
+    "oldPortOwner":  {
+                         "listening":  true,
+                         "port":  18790,
+                         "processId":  109684,
+                         "processName":  "node",
+                         "processStart":  "2026-03-10T20:35:24.8948773+02:00"
+                     },
+    "killedTargetPids":  [
+                             446256
+                         ],
+    "killedPortOwnerPids":  [
+                                109684
+                            ],
+    "ownerRotated":  true,
+    "finalPortOwner":  {
+                           "listening":  true,
+                           "port":  18790,
+                           "processId":  428452,
+                           "processName":  "node",
+                           "processStart":  "2026-03-10T20:43:17.1910470+02:00"
+                       },
+    "primaryRestartExitCode":  0,
+    "primaryRestartRaw":  "Started fastlane gateway launcher at C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd (pid=426472).",
+    "fallbackRestartExitCode":  null,
+    "fallbackRestartRaw":  "",
+    "eventsPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
 }

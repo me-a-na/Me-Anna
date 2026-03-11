@@ -1,11 +1,44 @@
 ﻿{
     "status":  "PASS",
-    "requestId":  "gw-restart-ae13e210-25bc-4e83-b487-8d7bbc32929a",
-    "completedAt":  "2026-03-06T15:40:18.1037048+02:00",
+    "requestId":  "0e3d11e4-bf1a-4625-8887-fe29d0b51301",
+    "completedAt":  "2026-03-11T01:27:42.8841980+02:00",
+    "requestedAt":  "2026-03-11T01:27:17.7849607+02:00",
+    "requestedBy":  "operator",
     "profile":  "fastlane",
     "port":  18790,
     "bind":  "loopback",
-    "launcherPid":  84168,
+    "forcedRecoveryUsed":  true,
+    "activeRoot":  "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+    "continuitySessionKey":  "agent:main:main",
+    "oldPortOwner":  {
+                         "listening":  true,
+                         "port":  18790,
+                         "processId":  452852,
+                         "processName":  "node",
+                         "processStart":  "2026-03-11T01:01:00.6726387+02:00"
+                     },
+    "killedTargetPids":  [
+                             32684
+                         ],
+    "killedPortOwnerPids":  [
+                                452852
+                            ],
+    "ownerRotated":  true,
+    "finalPortOwner":  {
+                           "listening":  true,
+                           "port":  18790,
+                           "processId":  212172,
+                           "processName":  "node",
+                           "processStart":  "2026-03-11T01:27:21.9284635+02:00"
+                       },
+    "primaryRestartExitCode":  0,
+    "primaryRestartRaw":  "Started fastlane gateway launcher at C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd (pid=260228).",
+    "fallbackRestartExitCode":  null,
+    "fallbackRestartRaw":  "",
     "resumeCommand":  "",
-    "resumeResult":  ""
+    "resumeResult":  "",
+    "legacyWatchersStopped":  [
+
+                              ],
+    "eventsPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
 }

@@ -1,10 +1,10 @@
 {
   "kind": "codex_idle_curiosity_v1",
-  "id": "ci_04aead9bd365",
-  "created_at": "2026-03-09T18:25:07Z",
+  "id": "ci_3f958bc034d8",
+  "created_at": "2026-03-10T23:38:54Z",
   "mode": "curiosity",
-  "title": "BLOCKED: Classify the March 9 `gate_snapshot` split",
-  "summary": "March 9, 2026 controller artifacts already on disk show the soak baseline and continuity spine still coherent, but heartbeat/message readiness remain blocked because structural SQLite shadow fallback is red while continuity stays green. The highest-value missing question is whether that asymmetry is a real runtime regression or bookkeeping/parity residue; `curiosity-cycle` is still pending, so this is a bounded synthesis from fresh local artifacts.",
-  "significance": 0.84,
+  "title": "Is the red gate posture a real regression or a session-routing split?",
+  "summary": "Artifacts dated March 10-11, 2026 point to a likely bookkeeping split: `gate_snapshot` is blocked, idle reflection is blocked by `idle_deliberation_stale_lock`, and `agent:main:main` is mapped to a synthetic `me-anna-idle-main-review-*` session even after the latest gateway recovery at March 11, 2026 01:27 Europe/Bucharest. The highest-value missing question is whether the current red posture is live runtime degradation or contamination from idle-review/session routing.",
+  "significance": 0.93,
   "source": "me_anna_ctl.curiosity-cycle"
 }

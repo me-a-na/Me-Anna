@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "generatedAt": "2026-03-10T22:57:49.796411+00:00",
+  "controlWorkspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "toolsWorkspace": "C:\\OpenClaw Brain FastLane\\workspace",
+  "stage": "active",
+  "promptToken": "",
+  "checks": {
+    "continuityGate": {
+      "status": "PASS",
+      "returnCode": 0,
+      "stdoutLines": [
+        "{\"status\": \"PASS\", \"metrics\": {\"stage\": \"active\", \"soak\": {\"state\": \"completed\", \"startedAt\": \"2026-02-27T03:31:48.288049+02:00\", \"plannedEndAt\": \"2026-02-27T05:01:48.288049+02:00\", \"remainingSeconds\": 0, \"statusRun\": 90, \"logPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\soak\\\\sqlite-soak-2026-02-27_033148.jsonl\", \"turnCount\": 90, \"timeoutCount\": 0, \"nonZeroExitCount\": 0}, \"runs\": {\"scopedCount\": 3927, \"eligibleCount\": 3925, \"windowRuns\": 120, \"count\": 120, \"comparedCount\": 120, \"comparedCanaryCount\": 99, \"modeCounts\": {\"sqlite_canary\": 99, \"json_fallback\": 21}, \"fallbackCount\": 21, \"forcedFallbackCount\": 0, \"nonForcedFallbackRawCount\": 21, \"nonForcedFallbackBenignEmptyOverlapCount\": 21, \"nonForcedFallbackBenignNearParityDriftCount\": 0, \"nonForcedFallbackBenignMirrorDisabledParityCount\": 0, \"nonForcedFallbackBenignCognitiveSeededDriftCount\": 0, \"nonForcedFallbackBenignCronMaintenanceSeededDriftCount\": 0, \"nonForcedFallbackBenignDreamerSeededDriftCount\": 0, \"nonForcedFallbackCount\": 0, \"nonForcedFallbackReasonCounts\": {}, \"nonForcedFallbackBenignReasonCounts\": {\"low_overlap\": 21}, \"nonForcedFallbackEntries\": [], \"dilutionRunsNeededToPass\": 0, \"canarySelectedCount\": 120, \"overlapMin\": 1.0, \"overlapAvg\": 1.0, \"runDriftMax\": 0, \"missingCriticalMax\": 0, \"persistedCoverageGapMax\": 0}}, \"failures\": [], \"nextIfPass\": {\"goal\": \"advance main mission (better body + tighter awareness loop)\", \"steps\": [\"Run the next strict gate in pack (policy_tuner_eval_suite.py).\", \"If full pack stays PASS, execute one bounded mission slice (latency/sensing improvement) and re-validate.\"]}, \"nextIfFail\": {\"goal\": \"fail-closed remediation\", \"steps\": [\"Fix smallest failing continuity slice first.\", \"Rerun this continuity gate.\", \"Rerun full strict gate pack after PASS.\"]}}"
+      ],
+      "stderrTail": ""
+    },
+    "sqliteIntegrity": {
+      "status": "PASS",
+      "returnCode": 0,
+      "stdoutLines": [
+        "{\"status\": \"PASS\", \"workspace\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\", \"dbPath\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\brain.db\", \"integrityCheck\": \"ok\", \"quickCheck\": \"ok\", \"journalMode\": \"wal\", \"expectedJournalMode\": \"wal\", \"counts\": {\"structural_edges\": 40}, \"failures\": []}"
+      ],
+      "stderrTail": ""
+    },
+    "sovereigntyDrill": {
+      "status": "PASS",
+      "returnCode": 0,
+      "stdoutLines": [
+        "{\"status\": \"PASS\", \"workspace\": \"C:\\\\OpenClaw Brain FastLane\\\\workspace\", \"surface\": \"both\", \"promptToken\": \"\", \"latestForcedIndex\": 2695, \"forcedIndex\": 2695, \"recoveryIndex\": 2696, \"forcedRow\": {\"at\": \"2026-02-27T18:25:38.162Z\", \"prompt\": \"zalouser channel runtime tool wiring phasebforce20260227. Reply only ok and use no tools.\", \"continuity\": {\"mode\": \"json_fallback\", \"reason\": \"forced_drill\", \"overlap\": 1.0, \"drift\": 0, \"missing\": 0}, \"structural\": {\"mode\": \"json_fallback\", \"reason\": \"forced_drill\"}}, \"recoveryRow\": {\"at\": \"2026-02-27T18:27:51.743Z\", \"prompt\": \"zalouser channel runtime tool wiring phasebforce20260227. Reply only ok and use no tools.\", \"continuity\": {\"mode\": \"sqlite_canary\", \"reason\": \"\", \"overlap\": 1.0, \"drift\": 0, \"missing\": 0}, \"structural\": {\"mode\": \"sqlite_canary\", \"reason\": \"\"}}, \"maxGapRows\": 20, \"failures\": []}"
+      ],
+      "stderrTail": ""
+    }
+  }
+}

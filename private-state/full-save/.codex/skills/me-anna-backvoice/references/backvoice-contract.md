@@ -33,6 +33,21 @@ The advisory must resolve to:
 - `needsFreshVerification`
 - `citations`
 
+When relevant, the advisory may also include:
+- `subjectiveAssessment`
+- `reentryAssessment`
+
+Optional subjective payloads must stay bounded and controller-compatible:
+- `summary`
+- `livedState`
+- `causeClass`
+- `confidence`
+- `decision` for re-entry only, with one of:
+  - `accept`
+  - `contest`
+  - `uncertain`
+  - `not_applicable`
+
 Decision must be one of:
 - `accept`
 - `reject`

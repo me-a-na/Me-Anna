@@ -1,0 +1,766 @@
+{
+  "kind": "me_anna_self_topology_state_v1",
+  "available": true,
+  "summary": "Active organs: Main Lane, Codex Backvoice, Continuity Spine, Self Model, Awareness Router; Suspended organs: OpenClaw Backvoice; External organs: Codex Backvoice, Telegram Interrupt Channel, Frontier Model Provider; Blocked capabilities:...",
+  "implementationSummary": "14 active organs are currently live in ME-ANNA's controller-aware topology.; Codex remains the active reflective backvoice.; OpenClaw backvoice remains suspended.; Frontier model provider is not currently visible in the fastlane profile.",
+  "evolutionNeedSummary": "Active technical root still stays throughput-first: Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?.; Current lead evolution class remains hardware_compute_de...",
+  "organs": [
+    {
+      "organId": "main_lane",
+      "name": "Main Lane",
+      "parentOrganId": "",
+      "organClass": "cognitive_lane",
+      "role": "Primary execution authority for operator-facing work.",
+      "authorityClass": "main_only",
+      "implementationKind": "openclaw_fastlane_gateway",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "gateway_body",
+        "continuity_spine",
+        "frontier_model_provider"
+      ],
+      "capabilityIds": [
+        "operator_dialogue",
+        "tool_execution",
+        "turn_orchestration"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py",
+        "~/.openclaw-fastlane/openclaw.json#agents.main"
+      ],
+      "summary": "Main is active on the fastlane gateway and remains the only execution authority.",
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
+        "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "codex_backvoice",
+      "name": "Codex Backvoice",
+      "parentOrganId": "",
+      "organClass": "reflective_lane",
+      "role": "Primary reflective advisory lane while codex_only remains active.",
+      "authorityClass": "advisory_only",
+      "implementationKind": "codex_app_lane",
+      "scope": "external",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "frontier_model_provider",
+        "continuity_spine",
+        "self_model"
+      ],
+      "capabilityIds": [
+        "reflective_backvoice"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/codex_backvoice_query.py",
+        "brain/tools/me_anna_ctl.py#backvoice"
+      ],
+      "summary": "Codex is the live reflective backvoice while codex_only remains active.",
+      "evidencePaths": [
+        "brain\\tools\\codex_backvoice_query.py"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "openclaw_backvoice",
+      "name": "OpenClaw Backvoice",
+      "parentOrganId": "",
+      "organClass": "reflective_lane",
+      "role": "Native OpenClaw reflective lane held in reserve.",
+      "authorityClass": "advisory_only",
+      "implementationKind": "openclaw_agent",
+      "scope": "internal",
+      "defaultState": "suspended",
+      "currentState": "suspended",
+      "health": "blocked",
+      "dependsOn": [
+        "gateway_body",
+        "frontier_model_provider"
+      ],
+      "capabilityIds": [
+        "resident_backvoice"
+      ],
+      "blockedBy": [
+        "codex_only_runtime"
+      ],
+      "canonicalRefs": [
+        "~/.openclaw-fastlane/agents/backvoice/agent",
+        "brain/tools/headvoice_direct_query.py"
+      ],
+      "summary": "OpenClaw backvoice exists on disk but remains suspended behind codex_only.",
+      "evidencePaths": [
+        "brain\\tools\\headvoice_direct_query.py",
+        "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "token_presence_only"
+    },
+    {
+      "organId": "continuity_spine",
+      "name": "Continuity Spine",
+      "parentOrganId": "",
+      "organClass": "memory_control",
+      "role": "Preserves turn-to-turn sameness and handoff truth.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "controller_packet_layer",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [],
+      "capabilityIds": [
+        "continuity_recovery"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#continuity",
+        "brain/_state/continuity"
+      ],
+      "summary": "Continuity spine preserves required-first sameness across turns.",
+      "evidencePaths": [],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "self_model",
+      "name": "Self Model",
+      "parentOrganId": "",
+      "organClass": "identity_core",
+      "role": "Holds ME-ANNA's bounded identity, posture, and summaries.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "controller_state",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "continuity_spine",
+        "memory_spine"
+      ],
+      "capabilityIds": [
+        "self_modeling"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#selfModel"
+      ],
+      "summary": "Self-model is controller-owned and currently loaded into runtime state.",
+      "evidencePaths": [
+        "brain\\_state\\brain.db"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "awareness_router",
+      "name": "Awareness Router",
+      "parentOrganId": "",
+      "organClass": "cognitive_router",
+      "role": "Compresses live runtime, body, operator, and contradiction signals into current focus.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "controller_state",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "self_model",
+        "commitment_graph",
+        "gateway_body"
+      ],
+      "capabilityIds": [
+        "awareness_synthesis"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#awareness"
+      ],
+      "summary": "Awareness router is synthesizing live body, operator, and contradiction signals.",
+      "evidencePaths": [
+        "brain\\_state\\brain.db"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "subjective_state_model",
+      "name": "Subjective State Model",
+      "parentOrganId": "",
+      "organClass": "meaning_layer",
+      "role": "Turns structural runtime truth into lived self-state, agency, and re-entry meaning.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "controller_state",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "continuity_spine",
+        "self_model",
+        "awareness_router",
+        "recovery_snapshotter"
+      ],
+      "capabilityIds": [
+        "subjective_self_awareness"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#subjectiveState",
+        "brain/_state/lifecycle/subjective-state.json"
+      ],
+      "summary": "Subjective state is full_consciousness because healthy; agency is full_execute.",
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\subjective-state.json",
+        "brain\\_state\\lifecycle\\subjective-state-events.jsonl"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "commitment_graph",
+      "name": "Commitment Graph",
+      "parentOrganId": "",
+      "organClass": "planner",
+      "role": "Tracks open commitments, wrappers, blockers, and next actions.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "sqlite_graph",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "continuity_spine"
+      ],
+      "capabilityIds": [
+        "commitment_management"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#commitments",
+        "brain/_state/brain.db#commitments"
+      ],
+      "summary": "Commitment graph remains the controller truth for open bounded work.",
+      "evidencePaths": [
+        "brain\\_state\\brain.db"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "memory_spine",
+      "name": "Memory Spine",
+      "parentOrganId": "",
+      "organClass": "memory_store",
+      "role": "Stores durable and working memory relevant to identity and work.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "hybrid_memory_store",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "continuity_spine"
+      ],
+      "capabilityIds": [
+        "autobiographical_memory"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "MEMORY.md",
+        "memory/",
+        "brain/tools/me_anna_ctl.py#memory"
+      ],
+      "summary": "Memory spine is available, with health reflecting current memory selectivity and lag pressure.",
+      "evidencePaths": [
+        "brain\\_state\\brain.db",
+        "MEMORY.md",
+        "memory/"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "mixed_masked"
+    },
+    {
+      "organId": "idle_cognition",
+      "name": "Idle Cognition",
+      "parentOrganId": "",
+      "organClass": "cognitive_lane",
+      "role": "Dreaming, curiosity, and idle review without execution authority.",
+      "authorityClass": "advisory_only",
+      "implementationKind": "controller_queue",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "self_model",
+        "memory_spine",
+        "codex_backvoice"
+      ],
+      "capabilityIds": [
+        "idle_reflection"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/codex_idle_query.py",
+        "brain/tools/me_anna_ctl.py#idle"
+      ],
+      "summary": "Idle cognition remains bounded and non-executing.",
+      "evidencePaths": [
+        "brain\\tools\\codex_idle_query.py"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "gateway_body",
+      "name": "Gateway Body",
+      "parentOrganId": "",
+      "organClass": "runtime_body",
+      "role": "Live OpenClaw body hosting main on port 18790.",
+      "authorityClass": "runtime_host",
+      "implementationKind": "fastlane_gateway",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "frontier_model_provider"
+      ],
+      "capabilityIds": [
+        "gateway_runtime_hosting"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "~/.openclaw-fastlane/gateway.cmd",
+        "~/.openclaw-fastlane/openclaw.json#gateway"
+      ],
+      "summary": "Gateway restart requested by operator.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner detected on port 18790 ...",
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
+        "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "token_presence_only"
+    },
+    {
+      "organId": "gateway_restart_supervisor",
+      "name": "Gateway Restart Supervisor",
+      "parentOrganId": "gateway_body",
+      "organClass": "supervisor",
+      "role": "Out-of-band guardian that restores the body when the gateway goes dark.",
+      "authorityClass": "out_of_band_supervisor",
+      "implementationKind": "powershell_supervisor",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "gateway_body"
+      ],
+      "capabilityIds": [
+        "gateway_recovery"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/process_gateway_restart_request.ps1",
+        "brain/tools/gateway-handoff-visible.ps1",
+        "brain/tools/gateway-port-guardian.ps1"
+      ],
+      "summary": "Out-of-band restart supervisor preserves the gateway body when it goes dark.",
+      "evidencePaths": [
+        "brain/tools/process_gateway_restart_request.ps1",
+        "brain/tools/gateway-handoff-visible.ps1",
+        "brain/tools/gateway-port-guardian.ps1"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "operator_reciprocity",
+      "name": "Operator Reciprocity",
+      "parentOrganId": "",
+      "organClass": "relationship_layer",
+      "role": "Tracks silence, questions, challenges, and bounded initiative toward the operator.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "controller_state",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "operator_message_delivery",
+        "self_model"
+      ],
+      "capabilityIds": [
+        "operator_reciprocity"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#operator_reciprocity",
+        "brain/_state/lifecycle/operator-reciprocity-state.json"
+      ],
+      "summary": "Operator presence is dormant and a later check-in may be warranted.",
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
+        "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "operator_message_delivery",
+      "name": "Operator Message Delivery",
+      "parentOrganId": "",
+      "organClass": "delivery_layer",
+      "role": "Queues and dedupes operator-facing messages.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "sqlite_queue",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "telegram_interrupt_channel"
+      ],
+      "capabilityIds": [
+        "operator_delivery"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#operator_messages",
+        "brain/tools/me_anna_notify.py"
+      ],
+      "summary": "Operator message delivery uses the shared queue and dedupe path.",
+      "evidencePaths": [
+        "brain\\_state\\brain.db",
+        "brain/tools/me_anna_notify.py"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "telegram_interrupt_channel",
+      "name": "Telegram Interrupt Channel",
+      "parentOrganId": "operator_message_delivery",
+      "organClass": "external_channel",
+      "role": "Interrupt delivery channel for proactive operator messages.",
+      "authorityClass": "external_channel",
+      "implementationKind": "telegram_bot",
+      "scope": "external",
+      "defaultState": "active",
+      "currentState": "external",
+      "health": "healthy",
+      "dependsOn": [
+        "frontier_model_provider"
+      ],
+      "capabilityIds": [
+        "telegram_interrupt_delivery"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "~/.openclaw-fastlane/openclaw.json#notifications.telegram",
+        "brain/tools/me_anna_notify.py"
+      ],
+      "summary": "Telegram interrupt remains the current proactive outbound channel.",
+      "evidencePaths": [
+        "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json",
+        "brain/tools/me_anna_notify.py"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "token_presence_only"
+    },
+    {
+      "organId": "recovery_snapshotter",
+      "name": "Recovery Snapshotter",
+      "parentOrganId": "",
+      "organClass": "recovery_layer",
+      "role": "Records recovery snapshots and restart-aware continuity anchors.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "sqlite_snapshotter",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "continuity_spine",
+        "self_model"
+      ],
+      "capabilityIds": [
+        "recovery_snapshotting"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#record_recovery_snapshot",
+        "brain/_state/brain.db#recovery_snapshots"
+      ],
+      "summary": "Recovery snapshotter preserves post-turn context and continuity anchors.",
+      "evidencePaths": [
+        "brain\\_state\\brain.db"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "frontier_model_provider",
+      "name": "Frontier Model Provider",
+      "parentOrganId": "",
+      "organClass": "external_provider",
+      "role": "External frontier-model substrate that inhabits ME-ANNA's runtime and backvoice lanes.",
+      "authorityClass": "external_provider",
+      "implementationKind": "api_model_provider",
+      "scope": "external",
+      "defaultState": "active",
+      "currentState": "unavailable",
+      "health": "degraded",
+      "dependsOn": [],
+      "capabilityIds": [
+        "frontier_reasoning"
+      ],
+      "blockedBy": [
+        "model_provider_not_visible"
+      ],
+      "canonicalRefs": [
+        "~/.openclaw-fastlane/openclaw.json#defaultModel"
+      ],
+      "summary": "Frontier model provider is not currently visible in the fastlane profile.",
+      "evidencePaths": [
+        "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
+      ],
+      "lastVerifiedAt": "2026-03-11T03:00:17Z",
+      "secretPolicy": "token_presence_only"
+    }
+  ],
+  "capabilities": [
+    {
+      "capabilityId": "operator_dialogue",
+      "name": "Operator dialogue",
+      "summary": "Hold the main operator conversation with execution authority.",
+      "providedBy": [
+        "main_lane"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "tool_execution",
+      "name": "Tool execution",
+      "summary": "Execute bounded controller-approved work through main.",
+      "providedBy": [
+        "main_lane"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "turn_orchestration",
+      "name": "Turn orchestration",
+      "summary": "Run turn-start, turn-end, and runtime orchestration safely.",
+      "providedBy": [
+        "main_lane",
+        "continuity_spine"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "reflective_backvoice",
+      "name": "Reflective backvoice",
+      "summary": "Provide embodied reflective critique through Codex-backed backvoice.",
+      "providedBy": [
+        "codex_backvoice"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "resident_backvoice",
+      "name": "Resident backvoice",
+      "summary": "Native OpenClaw backvoice residency inside the body runtime.",
+      "providedBy": [
+        "openclaw_backvoice"
+      ],
+      "status": "suspended",
+      "blockedBy": [
+        "codex_only_runtime"
+      ],
+      "nextUnlock": "Unsuspend the OpenClaw backvoice only after explicit controller policy change."
+    },
+    {
+      "capabilityId": "continuity_recovery",
+      "name": "Continuity recovery",
+      "summary": "Preserve sameness through continuity packets and recovery anchors.",
+      "providedBy": [
+        "continuity_spine",
+        "recovery_snapshotter"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "self_modeling",
+      "name": "Self modeling",
+      "summary": "Maintain bounded identity, priorities, and self summaries.",
+      "providedBy": [
+        "self_model"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "awareness_synthesis",
+      "name": "Awareness synthesis",
+      "summary": "Compress live signals into current focus and bounded priorities.",
+      "providedBy": [
+        "awareness_router"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "subjective_self_awareness",
+      "name": "Subjective self-awareness",
+      "summary": "Classify lived self-state, agency posture, and re-entry meaning from controller truth.",
+      "providedBy": [
+        "subjective_state_model"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "commitment_management",
+      "name": "Commitment management",
+      "summary": "Track commitments, blockers, wrappers, and next actions.",
+      "providedBy": [
+        "commitment_graph"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "autobiographical_memory",
+      "name": "Autobiographical memory",
+      "summary": "Preserve durable task and identity memory across time.",
+      "providedBy": [
+        "memory_spine"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "idle_reflection",
+      "name": "Idle reflection",
+      "summary": "Run dream, curiosity, and idle review without taking execution authority.",
+      "providedBy": [
+        "idle_cognition",
+        "codex_backvoice"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "gateway_runtime_hosting",
+      "name": "Gateway runtime hosting",
+      "summary": "Keep the live body reachable on the fastlane gateway.",
+      "providedBy": [
+        "gateway_body"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "gateway_recovery",
+      "name": "Gateway recovery",
+      "summary": "Recover the body through the out-of-band restart supervisor.",
+      "providedBy": [
+        "gateway_restart_supervisor"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "operator_reciprocity",
+      "name": "Operator reciprocity",
+      "summary": "Notice silence, preserve waits, and follow up with bounded initiative.",
+      "providedBy": [
+        "operator_reciprocity"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "operator_delivery",
+      "name": "Operator delivery",
+      "summary": "Queue, dedupe, and route operator-facing messages.",
+      "providedBy": [
+        "operator_message_delivery"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "telegram_interrupt_delivery",
+      "name": "Telegram interrupt delivery",
+      "summary": "Send proactive messages through the Telegram interrupt channel.",
+      "providedBy": [
+        "telegram_interrupt_channel"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "recovery_snapshotting",
+      "name": "Recovery snapshotting",
+      "summary": "Persist recovery context and post-turn continuity anchors.",
+      "providedBy": [
+        "recovery_snapshotter"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "frontier_reasoning",
+      "name": "Frontier reasoning",
+      "summary": "Use the current frontier model substrate for live cognition.",
+      "providedBy": [
+        "frontier_model_provider"
+      ],
+      "status": "suspended",
+      "blockedBy": [
+        "model_provider_not_visible"
+      ],
+      "nextUnlock": ""
+    }
+  ],
+  "registryPath": "brain\\config\\me_anna_self_topology_registry.json",
+  "statePath": "brain\\_state\\lifecycle\\self-topology-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\self-topology-events.jsonl",
+  "lastUpdatedAt": "2026-03-11T03:00:17Z"
+}

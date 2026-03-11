@@ -7,6 +7,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $false
 
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
   $OutputRoot = Join-Path $Workspace "private-state\full-save"
@@ -149,7 +150,7 @@ function Compare-ParityViews {
       }
     }
   }
-  return @($mismatches)
+  return ,@($mismatches)
 }
 
 $baselineStatus = Invoke-PythonJson -ScriptPath $controller -Arguments @("status") -UserHomeRoot $resolvedUserHome
@@ -174,7 +175,8 @@ $bootstrapResult = $null
 $mismatches = @()
 
 try {
-  $worktreeRaw = & git -C $resolvedWorkspace worktree add --detach $tempWorkspace HEAD 2>&1
+  $worktreeCommand = 'git -C "{0}" worktree add --detach "{1}" HEAD 2>&1' -f $resolvedWorkspace, $tempWorkspace
+  $worktreeRaw = & cmd.exe /d /c $worktreeCommand
   if ($LASTEXITCODE -ne 0) {
     throw ($worktreeRaw | Out-String)
   }
@@ -189,11 +191,11 @@ try {
   $restoredStatus = Invoke-PythonJson -ScriptPath $restoredController -Arguments @("status") -UserHomeRoot $tempUserHome
   $restoredRecover = Invoke-PythonJson -ScriptPath $restoredController -Arguments @("recover") -UserHomeRoot $tempUserHome
   $restoredParity = Get-ParityView -Status $restoredStatus -Recover $restoredRecover
-  $mismatches = Compare-ParityViews -Baseline $baselineParity -Restored $restoredParity
+  $mismatches = @(Compare-ParityViews -Baseline $baselineParity -Restored $restoredParity)
 
   [ordered]@{
-    status = if ($mismatches.Count -eq 0) { "PASS" } else { "FAIL" }
-    reason = if ($mismatches.Count -eq 0) { "restore sameness preserved the required ME-ANNA self fields" } else { "restore sameness mismatch detected" }
+    status = if (@($mismatches).Count -eq 0) { "PASS" } else { "FAIL" }
+    reason = if (@($mismatches).Count -eq 0) { "restore sameness preserved the required ME-ANNA self fields" } else { "restore sameness mismatch detected" }
     outputRoot = $OutputRoot
     tempWorkspace = $tempWorkspace
     tempUserHome = $tempUserHome
@@ -207,7 +209,8 @@ try {
 finally {
   if ($Cleanup) {
     if (Test-Path -LiteralPath $tempWorkspace) {
-      & git -C $resolvedWorkspace worktree remove --force $tempWorkspace 2>$null | Out-Null
+      $removeCommand = 'git -C "{0}" worktree remove --force "{1}" 2>NUL' -f $resolvedWorkspace, $tempWorkspace
+      & cmd.exe /d /c $removeCommand | Out-Null
     }
     if (Test-Path -LiteralPath $tempRoot) {
       Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
