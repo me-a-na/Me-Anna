@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T04:31:25.139Z",
+  "updatedAt": "2026-03-13T19:33:57.435Z",
   "entries": {
     "exec.shell.parse-error": {
       "signature": "exec.shell.parse-error",
@@ -10,7 +10,7 @@
       "fixHint": "Use shell-native syntax for the current runtime and avoid long fragile one-liners.",
       "action": "none",
       "policyLevel": "enforce",
-      "policyReason": "stable:enforce; confidence=1.00; fails=579; succ=0; thresholds=20/30/44",
+      "policyReason": "stable:enforce; confidence=1.00; fails=584; succ=0; thresholds=20/30/44",
       "policy": {
         "version": 1,
         "level": "enforce",
@@ -20,15 +20,15 @@
         "holdUntil": "2026-02-25T02:31:38.397Z",
         "cooldownUntil": "2026-02-25T02:21:38.397Z"
       },
-      "sample": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$ProgressPreference='SilentlyContinue'; $conn = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 18790 -State Listen -ErrorAction SilentlyContinue; if ($conn) { 'LISTEN ' + ($conn | Select-Object -First 1 -ExpandPr...",
+      "sample": "powershell -NoProfile -ExecutionPolicy Bypass -Command 'Get-ChildItem -LiteralPath \"C:\\OpenClaw Brain FastLane\\workspace\\brain\" -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match \"closeout|readiness|gate|strict\" } | Select-Object -First 100 FullName, ...",
       "stats": {
         "firstSeenAt": "2026-02-19T21:13:14.819Z",
-        "lastSeenAt": "2026-03-11T02:28:08.501Z",
-        "totalHits": 579,
-        "failureHits": 579,
+        "lastSeenAt": "2026-03-13T19:33:16.983Z",
+        "totalHits": 584,
+        "failureHits": 584,
         "blockedHits": 0,
         "successHits": 0,
-        "consecutiveFailures": 579,
+        "consecutiveFailures": 584,
         "consecutiveSuccesses": 0,
         "uniqueSessionKeys": [
           "agent:main:main",
@@ -52,7 +52,7 @@
           "agent:main:subagent:a112c524-ce9f-4668-bf22-e5c5c6ee1bb7"
         ]
       },
-      "updatedAt": "2026-03-11T02:28:08.501Z"
+      "updatedAt": "2026-03-13T19:33:16.983Z"
     },
     "exec.missing-binary.rg": {
       "signature": "exec.missing-binary.rg",
@@ -489,28 +489,28 @@
       "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
       "action": "none",
       "policyLevel": "observe",
-      "policyReason": "stable:observe; confidence=0.45; fails=10; succ=0; thresholds=20/30/45",
+      "policyReason": "stable:observe; confidence=0.49; fails=12; succ=0; thresholds=20/30/44",
       "policy": {
         "version": 1,
         "level": "observe",
-        "confidence": 0.4500000000000002
+        "confidence": 0.4900000000000002
       },
       "sample": ".Name : The term '.Name' is not recognized as the name of a cmdlet, function, script file, or operable program. Check",
       "stats": {
         "firstSeenAt": "2026-03-02T01:26:22.873Z",
-        "lastSeenAt": "2026-03-09T02:23:22.092Z",
-        "totalHits": 10,
-        "failureHits": 10,
+        "lastSeenAt": "2026-03-13T19:28:06.857Z",
+        "totalHits": 12,
+        "failureHits": 12,
         "blockedHits": 0,
         "successHits": 0,
-        "consecutiveFailures": 10,
+        "consecutiveFailures": 12,
         "consecutiveSuccesses": 0,
         "uniqueSessionKeys": [
           "agent:main:heartbeat-monitor",
           "agent:main:main"
         ]
       },
-      "updatedAt": "2026-03-09T02:23:22.092Z"
+      "updatedAt": "2026-03-13T19:28:06.857Z"
     },
     "tool.read.error.a1eb96b2fa": {
       "signature": "tool.read.error.a1eb96b2fa",
@@ -697,21 +697,21 @@
       "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
       "action": "none",
       "policyLevel": "observe",
-      "policyReason": "stable:observe; confidence=0.43; fails=9; succ=0; thresholds=20/30/45",
+      "policyReason": "stable:observe; confidence=0.49; fails=12; succ=0; thresholds=20/30/44",
       "policy": {
         "version": 1,
         "level": "observe",
-        "confidence": 0.43000000000000016
+        "confidence": 0.4900000000000002
       },
       "sample": "{",
       "stats": {
         "firstSeenAt": "2026-03-03T18:09:51.489Z",
-        "lastSeenAt": "2026-03-05T23:04:24.673Z",
-        "totalHits": 9,
-        "failureHits": 9,
+        "lastSeenAt": "2026-03-13T19:33:57.368Z",
+        "totalHits": 12,
+        "failureHits": 12,
         "blockedHits": 0,
         "successHits": 0,
-        "consecutiveFailures": 9,
+        "consecutiveFailures": 12,
         "consecutiveSuccesses": 0,
         "uniqueSessionKeys": [
           "agent:main:heartbeat-monitor",
@@ -719,7 +719,7 @@
           "agent:backvoice:main"
         ]
       },
-      "updatedAt": "2026-03-05T23:04:24.673Z"
+      "updatedAt": "2026-03-13T19:33:57.368Z"
     },
     "tool.process.error.00975f0aab": {
       "signature": "tool.process.error.00975f0aab",
@@ -729,27 +729,27 @@
       "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
       "action": "none",
       "policyLevel": "observe",
-      "policyReason": "stable:observe; confidence=0.37; fails=6; succ=0; thresholds=20/30/44",
+      "policyReason": "stable:observe; confidence=0.41; fails=8; succ=0; thresholds=20/30/44",
       "policy": {
         "version": 1,
         "level": "observe",
-        "confidence": 0.3700000000000001
+        "confidence": 0.41000000000000014
       },
       "sample": "d, verify that the path is correct and try again.",
       "stats": {
         "firstSeenAt": "2026-03-04T03:51:41.711Z",
-        "lastSeenAt": "2026-03-11T02:29:03.106Z",
-        "totalHits": 6,
-        "failureHits": 6,
+        "lastSeenAt": "2026-03-13T19:32:53.111Z",
+        "totalHits": 8,
+        "failureHits": 8,
         "blockedHits": 0,
         "successHits": 0,
-        "consecutiveFailures": 6,
+        "consecutiveFailures": 8,
         "consecutiveSuccesses": 0,
         "uniqueSessionKeys": [
           "agent:main:heartbeat-monitor"
         ]
       },
-      "updatedAt": "2026-03-11T02:29:03.106Z"
+      "updatedAt": "2026-03-13T19:32:53.111Z"
     },
     "tool.read.error.3711d23ec3": {
       "signature": "tool.read.error.3711d23ec3",
@@ -1034,156 +1034,6 @@
         ]
       },
       "updatedAt": "2026-03-06T00:51:18.220Z"
-    },
-    "tool.read.error.a9f09ff67e": {
-      "signature": "tool.read.error.a9f09ff67e",
-      "toolName": "read",
-      "category": "tool_error",
-      "title": "read error pattern",
-      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
-      "action": "none",
-      "policyLevel": "observe",
-      "policyReason": "stable:observe; confidence=0.29; fails=2; succ=0; thresholds=20/30/45",
-      "policy": {
-        "version": 1,
-        "level": "observe",
-        "confidence": 0.29000000000000004
-      },
-      "sample": "/**",
-      "stats": {
-        "firstSeenAt": "2026-03-05T19:08:47.640Z",
-        "lastSeenAt": "2026-03-05T19:44:57.379Z",
-        "totalHits": 2,
-        "failureHits": 2,
-        "blockedHits": 0,
-        "successHits": 0,
-        "consecutiveFailures": 2,
-        "consecutiveSuccesses": 0,
-        "uniqueSessionKeys": [
-          "agent:main:main"
-        ]
-      },
-      "updatedAt": "2026-03-05T19:44:57.379Z"
-    },
-    "tool.process.error.a3fa278903": {
-      "signature": "tool.process.error.a3fa278903",
-      "toolName": "process",
-      "category": "tool_error",
-      "title": "process error pattern",
-      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
-      "action": "none",
-      "policyLevel": "observe",
-      "policyReason": "stable:observe; confidence=0.27; fails=1; succ=0; thresholds=20/30/45",
-      "policy": {
-        "version": 1,
-        "level": "observe",
-        "confidence": 0.27
-      },
-      "sample": "Killed session salty-nudibranch.",
-      "stats": {
-        "firstSeenAt": "2026-03-05T19:43:27.609Z",
-        "lastSeenAt": "2026-03-05T19:43:27.609Z",
-        "totalHits": 1,
-        "failureHits": 1,
-        "blockedHits": 0,
-        "successHits": 0,
-        "consecutiveFailures": 1,
-        "consecutiveSuccesses": 0,
-        "uniqueSessionKeys": [
-          "agent:main:main"
-        ]
-      },
-      "updatedAt": "2026-03-05T19:43:27.609Z"
-    },
-    "tool.process.error.210c1bb69a": {
-      "signature": "tool.process.error.210c1bb69a",
-      "toolName": "process",
-      "category": "tool_error",
-      "title": "process error pattern",
-      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
-      "action": "none",
-      "policyLevel": "observe",
-      "policyReason": "stable:observe; confidence=0.27; fails=1; succ=0; thresholds=20/30/45",
-      "policy": {
-        "version": 1,
-        "level": "observe",
-        "confidence": 0.27
-      },
-      "sample": "Killed session crisp-ember.",
-      "stats": {
-        "firstSeenAt": "2026-03-05T19:44:11.531Z",
-        "lastSeenAt": "2026-03-05T19:44:11.531Z",
-        "totalHits": 1,
-        "failureHits": 1,
-        "blockedHits": 0,
-        "successHits": 0,
-        "consecutiveFailures": 1,
-        "consecutiveSuccesses": 0,
-        "uniqueSessionKeys": [
-          "agent:main:main"
-        ]
-      },
-      "updatedAt": "2026-03-05T19:44:11.531Z"
-    },
-    "tool.read.error.4660d39607": {
-      "signature": "tool.read.error.4660d39607",
-      "toolName": "read",
-      "category": "tool_error",
-      "title": "read error pattern",
-      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
-      "action": "none",
-      "policyLevel": "observe",
-      "policyReason": "stable:observe; confidence=0.27; fails=1; succ=0; thresholds=20/30/45",
-      "policy": {
-        "version": 1,
-        "level": "observe",
-        "confidence": 0.27
-      },
-      "sample": "abortSignal?: AbortSignal,",
-      "stats": {
-        "firstSeenAt": "2026-03-05T19:44:37.898Z",
-        "lastSeenAt": "2026-03-05T19:44:37.898Z",
-        "totalHits": 1,
-        "failureHits": 1,
-        "blockedHits": 0,
-        "successHits": 0,
-        "consecutiveFailures": 1,
-        "consecutiveSuccesses": 0,
-        "uniqueSessionKeys": [
-          "agent:main:main"
-        ]
-      },
-      "updatedAt": "2026-03-05T19:44:37.898Z"
-    },
-    "tool.read.error.919784d598": {
-      "signature": "tool.read.error.919784d598",
-      "toolName": "read",
-      "category": "tool_error",
-      "title": "read error pattern",
-      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
-      "action": "none",
-      "policyLevel": "observe",
-      "policyReason": "stable:observe; confidence=0.27; fails=1; succ=0; thresholds=20/30/45",
-      "policy": {
-        "version": 1,
-        "level": "observe",
-        "confidence": 0.27
-      },
-      "sample": "senderE164: ctx.SenderE164,",
-      "stats": {
-        "firstSeenAt": "2026-03-05T19:44:49.385Z",
-        "lastSeenAt": "2026-03-05T19:44:49.385Z",
-        "totalHits": 1,
-        "failureHits": 1,
-        "blockedHits": 0,
-        "successHits": 0,
-        "consecutiveFailures": 1,
-        "consecutiveSuccesses": 0,
-        "uniqueSessionKeys": [
-          "agent:main:main"
-        ]
-      },
-      "updatedAt": "2026-03-05T19:44:49.385Z"
     },
     "tool.process.error.a272a35014": {
       "signature": "tool.process.error.a272a35014",
@@ -6209,27 +6059,27 @@
       "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
       "action": "none",
       "policyLevel": "observe",
-      "policyReason": "stable:observe; confidence=0.27; fails=1; succ=0; thresholds=20/30/44",
+      "policyReason": "stable:observe; confidence=0.29; fails=2; succ=0; thresholds=20/30/44",
       "policy": {
         "version": 1,
         "level": "observe",
-        "confidence": 0.27
+        "confidence": 0.29000000000000004
       },
       "sample": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\gateway-fastlane",
       "stats": {
         "firstSeenAt": "2026-03-08T02:09:35.633Z",
-        "lastSeenAt": "2026-03-08T02:09:35.633Z",
-        "totalHits": 1,
-        "failureHits": 1,
+        "lastSeenAt": "2026-03-13T19:28:17.585Z",
+        "totalHits": 2,
+        "failureHits": 2,
         "blockedHits": 0,
         "successHits": 0,
-        "consecutiveFailures": 1,
+        "consecutiveFailures": 2,
         "consecutiveSuccesses": 0,
         "uniqueSessionKeys": [
           "agent:main:heartbeat-monitor"
         ]
       },
-      "updatedAt": "2026-03-08T02:09:35.633Z"
+      "updatedAt": "2026-03-13T19:28:17.585Z"
     },
     "tool.exec.error.0336b07fcb": {
       "signature": "tool.exec.error.0336b07fcb",
@@ -7400,6 +7250,156 @@
         ]
       },
       "updatedAt": "2026-03-11T02:29:28.936Z"
+    },
+    "tool.process.error.7083a52188": {
+      "signature": "tool.process.error.7083a52188",
+      "toolName": "process",
+      "category": "tool_error",
+      "title": "process error pattern",
+      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
+      "action": "none",
+      "policyLevel": "observe",
+      "policyReason": "stable:observe; confidence=0.27; fails=1; succ=0; thresholds=20/30/44",
+      "policy": {
+        "version": 1,
+        "level": "observe",
+        "confidence": 0.27
+      },
+      "sample": "No active session found for nova-ember",
+      "stats": {
+        "firstSeenAt": "2026-03-12T02:29:14.198Z",
+        "lastSeenAt": "2026-03-12T02:29:14.198Z",
+        "totalHits": 1,
+        "failureHits": 1,
+        "blockedHits": 0,
+        "successHits": 0,
+        "consecutiveFailures": 1,
+        "consecutiveSuccesses": 0,
+        "uniqueSessionKeys": [
+          "agent:main:heartbeat-monitor"
+        ]
+      },
+      "updatedAt": "2026-03-12T02:29:14.198Z"
+    },
+    "tool.exec.error.53042a55f7": {
+      "signature": "tool.exec.error.53042a55f7",
+      "toolName": "exec",
+      "category": "tool_error",
+      "title": "exec error pattern",
+      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
+      "action": "none",
+      "policyLevel": "observe",
+      "policyReason": "stable:observe; confidence=0.29; fails=2; succ=0; thresholds=20/30/44",
+      "policy": {
+        "version": 1,
+        "level": "observe",
+        "confidence": 0.29000000000000004
+      },
+      "sample": "File \"<string>\", line 1",
+      "stats": {
+        "firstSeenAt": "2026-03-12T02:29:26.018Z",
+        "lastSeenAt": "2026-03-12T02:29:26.650Z",
+        "totalHits": 2,
+        "failureHits": 2,
+        "blockedHits": 0,
+        "successHits": 0,
+        "consecutiveFailures": 2,
+        "consecutiveSuccesses": 0,
+        "uniqueSessionKeys": [
+          "agent:main:heartbeat-monitor"
+        ]
+      },
+      "updatedAt": "2026-03-12T02:29:26.650Z"
+    },
+    "tool.exec.error.73fb9534ee": {
+      "signature": "tool.exec.error.73fb9534ee",
+      "toolName": "exec",
+      "category": "tool_error",
+      "title": "exec error pattern",
+      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
+      "action": "none",
+      "policyLevel": "observe",
+      "policyReason": "stable:observe; confidence=0.27; fails=1; succ=0; thresholds=20/30/44",
+      "policy": {
+        "version": 1,
+        "level": "observe",
+        "confidence": 0.27
+      },
+      "sample": "C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\body\\context-drift-runlog.jsonl\\nC:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\body\\context-drift-state.json\\nC:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\gateway-fastlane\\gateway-fastlane-20260223-005401.e...",
+      "stats": {
+        "firstSeenAt": "2026-03-12T02:29:36.470Z",
+        "lastSeenAt": "2026-03-12T02:29:36.470Z",
+        "totalHits": 1,
+        "failureHits": 1,
+        "blockedHits": 0,
+        "successHits": 0,
+        "consecutiveFailures": 1,
+        "consecutiveSuccesses": 0,
+        "uniqueSessionKeys": [
+          "agent:main:heartbeat-monitor"
+        ]
+      },
+      "updatedAt": "2026-03-12T02:29:36.470Z"
+    },
+    "tool.exec.error.e69f428a1f": {
+      "signature": "tool.exec.error.e69f428a1f",
+      "toolName": "exec",
+      "category": "tool_error",
+      "title": "exec error pattern",
+      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
+      "action": "none",
+      "policyLevel": "observe",
+      "policyReason": "stable:observe; confidence=0.27; fails=1; succ=0; thresholds=20/30/44",
+      "policy": {
+        "version": 1,
+        "level": "observe",
+        "confidence": 0.27
+      },
+      "sample": "The system cannot find the file specified.",
+      "stats": {
+        "firstSeenAt": "2026-03-13T19:28:18.570Z",
+        "lastSeenAt": "2026-03-13T19:28:18.570Z",
+        "totalHits": 1,
+        "failureHits": 1,
+        "blockedHits": 0,
+        "successHits": 0,
+        "consecutiveFailures": 1,
+        "consecutiveSuccesses": 0,
+        "uniqueSessionKeys": [
+          "agent:main:heartbeat-monitor"
+        ]
+      },
+      "updatedAt": "2026-03-13T19:28:18.570Z"
+    },
+    "tool.process.error.4dcf1d49f7": {
+      "signature": "tool.process.error.4dcf1d49f7",
+      "toolName": "process",
+      "category": "tool_error",
+      "title": "process error pattern",
+      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
+      "action": "none",
+      "policyLevel": "observe",
+      "policyReason": "stable:observe; confidence=0.27; fails=1; succ=0; thresholds=20/30/44",
+      "policy": {
+        "version": 1,
+        "level": "observe",
+        "confidence": 0.27
+      },
+      "sample": "No active session found for swift-cove",
+      "stats": {
+        "firstSeenAt": "2026-03-13T19:33:15.135Z",
+        "lastSeenAt": "2026-03-13T19:33:15.135Z",
+        "totalHits": 1,
+        "failureHits": 1,
+        "blockedHits": 0,
+        "successHits": 0,
+        "consecutiveFailures": 1,
+        "consecutiveSuccesses": 0,
+        "uniqueSessionKeys": [
+          "agent:main:heartbeat-monitor"
+        ]
+      },
+      "updatedAt": "2026-03-13T19:33:15.135Z"
     }
   }
 }

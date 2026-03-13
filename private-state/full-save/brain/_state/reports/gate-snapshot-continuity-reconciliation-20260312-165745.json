@@ -1,0 +1,109 @@
+{
+  "kind": "me_anna_gate_snapshot_continuity_reconciliation_v1",
+  "generatedAt": "2026-03-12T16:58:42.3688284+02:00",
+  "decision": "accept",
+  "workspaceTruthPrecedence": "live_controller_truth_over_stale_roadmap_wording",
+  "scope": "gate_snapshot continuity-critical-path reconciliation only",
+  "latestGateRun": {
+    "planId": "gate_snapshot",
+    "runId": "7e66544d-22c7-4366-b6a8-4231fc412db9",
+    "finishedAt": "2026-03-12T14:48:30Z",
+    "summary": "fallbackRate=0.8667, mismatchRate=0.8667, latencyP95Ms=31856.0; checkpoint=blocked; class=live_continuity_critical_path_gap; residue=historical_soak_rate_limited,unreconciled_completed_soak_status,inherited_rate_limited_signal",
+    "runtime": {
+      "sampleSize": 120,
+      "nonForcedFallbackCount": 104,
+      "forcedFallbackCount": 0,
+      "benignFallbackCount": 16,
+      "continuityFallbackRows": 120,
+      "structuralFallbackRows": 0,
+      "continuityZeroComparableRows": 120,
+      "structuralZeroComparableRows": 0,
+      "continuityFallbackReasonCounts": {
+        "low_overlap": 120
+      },
+      "structuralFallbackReasonCounts": {},
+      "fallbackRate": 0.8667,
+      "gateBreachRows": 104,
+      "continuityGateBreachCount": 0,
+      "structuralGateBreachCount": 0,
+      "mismatchRate": 0.8667,
+      "apiBudgetRateLimitDetected": false,
+      "apiBudgetRateLimitCount": 0
+    },
+    "soak": {
+      "state": "completed",
+      "processAlive": false,
+      "rateLimitDetected": true,
+      "rateLimitTurnCount": 4,
+      "rateLimitLastAt": "2026-03-12T02:48:57.680236+02:00",
+      "statusReconciled": false
+    },
+    "integrity": {
+      "integrityCheck": "ok",
+      "quickCheck": "ok",
+      "journalMode": "wal",
+      "ok": true
+    }
+  },
+  "continuityVsStructuralBreakdown": {
+    "continuityEvidenceSummary": "Continuity fallback rows=120, zero-comparable rows=120, gate breaches=0, reasons=low_overlap=120.",
+    "structuralEvidenceSummary": "Structural fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.",
+    "dominantDomain": "continuity",
+    "structuralSpecificBreachPresent": false,
+    "continuityCriticalPathGapPresent": true,
+    "mixedCaseResolvedInFavorOf": "continuity"
+  },
+  "rateLimitResidueSeparation": {
+    "runtimeRateLimitDetected": false,
+    "soakRateLimitDetected": true,
+    "residueSignals": [
+      "historical_soak_rate_limited",
+      "completed_soak_rate_limit_memory",
+      "unreconciled_completed_soak_status",
+      "inherited_rate_limited_signal"
+    ],
+    "interpretation": "Historical soak/rate-limit residue remains present, but live runtime/API rate limiting is not the dominant blocker in the latest gate run."
+  },
+  "classificationDecision": {
+    "status": "classified",
+    "primaryFault": "live_continuity_critical_path_gap",
+    "faultDomain": "continuity",
+    "confidence": 0.96,
+    "blockingImpact": "message_readiness_blocked_until_continuity_critical_path_isolated",
+    "messageDisposition": "keep_pending_preclassification_message_unsent",
+    "nextAction": "Isolate why continuity comparison is producing zero comparable lines / zero sqlite-shadow counts while structural comparison remains healthy.",
+    "summary": "Primary fault is a live continuity critical-path gap: continuity fallback dominates, comparable continuity lines are absent, and structural reads remain secondary.",
+    "provenanceSummary": "Derived from the latest gate_snapshot plan run."
+  },
+  "controllerTruth": {
+    "status": {
+      "status": "PASS",
+      "activeRoot": "Why is continuity comparison producing zero comparable lines while structural comparison remains healthy?",
+      "boundedNextAction": "Isolate why continuity comparison is producing zero comparable lines / zero sqlite-shadow counts while structural comparison remains healthy."
+    },
+    "recover": {
+      "status": "PASS",
+      "activeRoot": "Why is continuity comparison producing zero comparable lines while structural comparison remains healthy?",
+      "boundedNextAction": "Isolate why continuity comparison is producing zero comparable lines / zero sqlite-shadow counts while structural comparison remains healthy."
+    },
+    "aligned": true
+  },
+  "blockedMessageBoundary": {
+    "outcome": "deferred",
+    "summary": "Blocked operator-facing readiness is explicitly deferred while continuity critical-path evidence remains live and pending messages stay unsent.",
+    "rationale": "Current gate_snapshot classification remains live_continuity_critical_path_gap; sending blocked pending messages before fresh controller-first reconciliation and paired convergence signoff would degrade trust.",
+    "stopBoundary": "Do not send the blocked pending operator messages or narrate readiness as cleared before fresh controller-first reconciliation and paired convergence signoff.",
+    "pendingMessageIds": [
+      "46524abf-067a-480e-85e7-8abb8f6d1259",
+      "e82b99e4-8945-46ba-82b6-34bf116d4986"
+    ]
+  },
+  "conclusion": {
+    "primaryBlockerType": "continuity_critical_path_gap",
+    "trueStructuralBreachPresent": false,
+    "rateLimitResiduePrimary": false,
+    "runtimeAuthorityChanged": false,
+    "blockedOperatorMessagesSent": false,
+    "recommendedNextAction": "Isolate why continuity comparison is producing zero comparable lines / zero sqlite-shadow counts while structural comparison remains healthy."
+  }
+}

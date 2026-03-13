@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compaction Checkpoint"
+  short_description: "Create durable resume checkpoints before Codex app compaction"
+  default_prompt: "Use $compaction-checkpoint to protect continuity in the Codex desktop app when autocompaction risk is high. Since the skill cannot read the app's exact context meter, infer risk from user-reported percentages, long multi-step work, tranche boundaries, and broad edit passes. Create or refresh a durable checkpoint file in the active workspace before risky stretches, announce the exact resume anchor, and switch to short continuity-preserving behavior when the thread enters the danger band."

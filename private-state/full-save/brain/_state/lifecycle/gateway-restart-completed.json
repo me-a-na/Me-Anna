@@ -1,38 +1,38 @@
 ﻿{
     "status":  "PASS",
-    "requestId":  "0e3d11e4-bf1a-4625-8887-fe29d0b51301",
-    "completedAt":  "2026-03-11T01:27:42.8841980+02:00",
-    "requestedAt":  "2026-03-11T01:27:17.7849607+02:00",
+    "requestId":  "eb689518-e5cb-40aa-a8dd-0678eeba297e",
+    "completedAt":  "2026-03-12T22:26:09.6540196+02:00",
+    "requestedAt":  "2026-03-12T22:25:42.1525606+02:00",
     "requestedBy":  "operator",
     "profile":  "fastlane",
     "port":  18790,
     "bind":  "loopback",
     "forcedRecoveryUsed":  true,
     "activeRoot":  "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
-    "continuitySessionKey":  "agent:main:main",
+    "continuitySessionKey":  "agent:main:heartbeat-monitor",
     "oldPortOwner":  {
                          "listening":  true,
                          "port":  18790,
-                         "processId":  452852,
+                         "processId":  1652,
                          "processName":  "node",
-                         "processStart":  "2026-03-11T01:01:00.6726387+02:00"
+                         "processStart":  "2026-03-12T21:33:36.3680365+02:00"
                      },
     "killedTargetPids":  [
-                             32684
+                             19144
                          ],
     "killedPortOwnerPids":  [
-                                452852
+                                1652
                             ],
     "ownerRotated":  true,
     "finalPortOwner":  {
                            "listening":  true,
                            "port":  18790,
-                           "processId":  212172,
+                           "processId":  15896,
                            "processName":  "node",
-                           "processStart":  "2026-03-11T01:27:21.9284635+02:00"
+                           "processStart":  "2026-03-12T22:25:48.2760134+02:00"
                        },
     "primaryRestartExitCode":  0,
-    "primaryRestartRaw":  "Started fastlane gateway launcher at C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd (pid=260228).",
+    "primaryRestartRaw":  "Started fastlane gateway launcher at C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd (pid=12620).",
     "fallbackRestartExitCode":  null,
     "fallbackRestartRaw":  "",
     "resumeCommand":  "",

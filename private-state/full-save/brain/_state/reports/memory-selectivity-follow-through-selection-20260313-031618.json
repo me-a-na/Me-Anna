@@ -1,0 +1,58 @@
+{
+  "artifact": "memory-selectivity-follow-through-selection",
+  "timestamp": "2026-03-13T03:16:18+02:00",
+  "decision": "accept",
+  "status": "completed",
+  "boundedTarget": {
+    "sensorClass": "memory_state",
+    "subgap": "memory_selectivity_pressure"
+  },
+  "selection": {
+    "winner": "repeated_episodic_dominance",
+    "winnerConfidence": 0.8202,
+    "rejected": [
+      "promotion_selectivity_backlog"
+    ],
+    "whyFirst": "Materialized memory is fully concentrated in Live continuity frontier (13). Dominance in the live materialized set is treated as the first repair target before wider backlog reshaping."
+  },
+  "evidence": {
+    "candidateTotalCount": 34,
+    "materializedCandidateCount": 13,
+    "scoredCandidateCount": 21,
+    "selectivityBacklogRatio": 0.6176,
+    "materializedConcentrationScore": 1.0,
+    "pipelineSkewScore": 0.8641,
+    "scoredBacklogByClass": {
+      "episodic": 1,
+      "procedural": 0,
+      "relational": 15,
+      "semantic": 5
+    },
+    "dominantMaterializedTitle": "Live continuity frontier",
+    "dominantMaterializedTitleCount": 13
+  },
+  "liveVerification": {
+    "status": "PASS",
+    "recover": "PASS",
+    "statusTarget": "memory_state",
+    "statusSubgap": "memory_selectivity_pressure",
+    "statusFollowThrough": "repeated_episodic_dominance",
+    "recoverTarget": "memory_state",
+    "recoverSubgap": "memory_selectivity_pressure",
+    "recoverFollowThrough": "repeated_episodic_dominance"
+  },
+  "interpretation": {
+    "summary": "The controller chose to repair dominance in the live materialized memory set before reshaping the wider scored backlog.",
+    "notes": [
+      "This is a proposal-level follow-through selection, not execution of the memory change itself.",
+      "The backlog signal remains real, but the live authority surface prioritized repeated episodic dominance first."
+    ]
+  },
+  "boundaries": {
+    "newSensorClassActivated": false,
+    "awarenessBoundaryWidened": false,
+    "runtimeConfigChanged": false,
+    "deliveryAuthorityChanged": false
+  },
+  "nextAction": "Use repeated_episodic_dominance as the next bounded memory-state follow-through target and stop before mutating the broader memory promotion pipeline."
+}

@@ -1,0 +1,55 @@
+{
+  "kind": "me_anna_grounded_sensor_arbitration_report_v1",
+  "decision": "accept",
+  "status": "implemented",
+  "generatedAt": "2026-03-13T01:21:44+02:00",
+  "tranche": "grounded_sensor_proving_target_stabilization",
+  "boundaries": {
+    "runtimeConfigChanged": false,
+    "deliveryAuthorityChanged": false,
+    "newSensorActivated": false,
+    "awarenessBoundaryWidened": false,
+    "parallelControlCoordinationRun": false
+  },
+  "baseline": {
+    "statusBlindSpots": [
+      "workspace_activity_state"
+    ],
+    "recoverBlindSpots": [
+      "external_consequence_state"
+    ],
+    "problem": "grounded_sensor_upgrade kept re-narrating a different proving target on nearby controller reads"
+  },
+  "repair": {
+    "path": "capabilityGapQueue.grounded_sensor_upgrade",
+    "mechanism": "choose the proving target from the highest shared sensor candidate instead of whichever blind-spot label happened to surface on one read",
+    "fieldsAdded": [
+      "provingTargetSensorClass",
+      "provingTargetSelectionBasis",
+      "provingTargetConfidence"
+    ]
+  },
+  "outcome": {
+    "status": {
+      "result": "PASS",
+      "targetSensorClass": "memory_state",
+      "targetSummary": "Prove memory_state next and keep the grounded-sensor queue stable until materially stronger evidence overturns it."
+    },
+    "recover": {
+      "result": "PASS",
+      "targetSensorClass": "memory_state",
+      "targetSummary": "Prove memory_state next and keep the grounded-sensor queue stable until materially stronger evidence overturns it."
+    },
+    "selectionBasis": "highest grounded candidate",
+    "challengers": [
+      "workspace_activity_state",
+      "external_consequence_state"
+    ]
+  },
+  "verification": {
+    "pyCompile": "PASS",
+    "status": "PASS",
+    "recover": "PASS"
+  },
+  "nextAction": "Keep the constitutional capability-gap root fixed and implement memory_state_shadow_densification as the next serial grounded-sensor proof."
+}

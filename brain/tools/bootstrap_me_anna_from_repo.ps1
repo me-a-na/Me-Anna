@@ -7,6 +7,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $false
 
 if ([string]::IsNullOrWhiteSpace($InputRoot)) {
   $InputRoot = Join-Path $Workspace "private-state\full-save"
@@ -22,6 +23,56 @@ if (-not (Test-Path -LiteralPath $restoreScript)) {
 }
 if (-not (Test-Path -LiteralPath $controller)) {
   throw "Controller script missing: $controller"
+}
+
+function Invoke-PythonJson {
+  param(
+    [string]$ScriptPath,
+    [string[]]$Arguments,
+    [string]$UserHomeRoot = ""
+  )
+
+  $originalUserProfile = $env:USERPROFILE
+  $originalHome = $env:HOME
+  $stdoutPath = Join-Path ([System.IO.Path]::GetTempPath()) ("me-anna-python-json-{0}.stdout" -f ([guid]::NewGuid().ToString("N")))
+  $stderrPath = Join-Path ([System.IO.Path]::GetTempPath()) ("me-anna-python-json-{0}.stderr" -f ([guid]::NewGuid().ToString("N")))
+  try {
+    if (-not [string]::IsNullOrWhiteSpace($UserHomeRoot)) {
+      $env:USERPROFILE = $UserHomeRoot
+      $env:HOME = $UserHomeRoot
+    }
+    $pythonArgs = @($ScriptPath) + @($Arguments) | ForEach-Object {
+      $arg = [string]$_
+      if ($arg.IndexOfAny(@([char]' ', [char]'"')) -ge 0) {
+        '"' + ($arg -replace '"', '\"') + '"'
+      }
+      else {
+        $arg
+      }
+    }
+    $process = Start-Process -FilePath "python" -ArgumentList $pythonArgs -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+    $stdout = if (Test-Path -LiteralPath $stdoutPath) { [string](Get-Content -LiteralPath $stdoutPath -Raw) } else { "" }
+    $stderr = if (Test-Path -LiteralPath $stderrPath) { [string](Get-Content -LiteralPath $stderrPath -Raw) } else { "" }
+    if ($process.ExitCode -ne 0) {
+      throw ("python failed for {0}`nSTDOUT:`n{1}`nSTDERR:`n{2}" -f $ScriptPath, ([string]$stdout).Trim(), ([string]$stderr).Trim())
+    }
+    if ([string]::IsNullOrWhiteSpace($stdout)) {
+      if ([string]::IsNullOrWhiteSpace($stderr)) {
+        throw ("python returned no JSON output for {0}" -f $ScriptPath)
+      }
+      throw ("python returned no JSON stdout for {0}`nSTDERR:`n{1}" -f $ScriptPath, ([string]$stderr).Trim())
+    }
+    return (([string]$stdout).Trim() | ConvertFrom-Json)
+  }
+  finally {
+    foreach ($tempPath in @($stdoutPath, $stderrPath)) {
+      if (Test-Path -LiteralPath $tempPath) {
+        Remove-Item -LiteralPath $tempPath -Force -ErrorAction SilentlyContinue
+      }
+    }
+    $env:USERPROFILE = $originalUserProfile
+    $env:HOME = $originalHome
+  }
 }
 
 $restoreArgs = @(
@@ -45,28 +96,8 @@ $restoreResult = (($restoreRaw | Out-String).Trim() | ConvertFrom-Json)
 $statusResult = $null
 $recoverResult = $null
 if ($Apply) {
-  $originalUserProfile = $env:USERPROFILE
-  $originalHome = $env:HOME
-  try {
-    $env:USERPROFILE = $resolvedUserHome
-    $env:HOME = $resolvedUserHome
-
-    $statusRaw = & python $controller status 2>&1
-    if ($LASTEXITCODE -ne 0) {
-      throw ($statusRaw | Out-String)
-    }
-    $recoverRaw = & python $controller recover 2>&1
-    if ($LASTEXITCODE -ne 0) {
-      throw ($recoverRaw | Out-String)
-    }
-
-    $statusResult = (($statusRaw | Out-String).Trim() | ConvertFrom-Json)
-    $recoverResult = (($recoverRaw | Out-String).Trim() | ConvertFrom-Json)
-  }
-  finally {
-    $env:USERPROFILE = $originalUserProfile
-    $env:HOME = $originalHome
-  }
+  $statusResult = Invoke-PythonJson -ScriptPath $controller -Arguments @("status") -UserHomeRoot $resolvedUserHome
+  $recoverResult = Invoke-PythonJson -ScriptPath $controller -Arguments @("recover") -UserHomeRoot $resolvedUserHome
 }
 
 [ordered]@{

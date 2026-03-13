@@ -163,42 +163,139 @@
 - Voice embodiment remains deferred:
   - future adoption of a consented personal voice is a later embodiment organ, not part of this tranche
 - Controller classification artifact remains formalized as `gateSnapshotClassification`:
-  - `primaryFault = live_structural_gate_breach`
-  - `residueSignals` still carry inherited soak/rate-limit residue instead of letting that residue define the live blocker
+  - latest live `primaryFault = benign_continuity_empty_overlap`
+  - `faultDomain = continuity`
+  - `continuityEvidenceSummary = Continuity fallback rows=120, zero-comparable rows=120, gate breaches=0, reasons=low_overlap=120.`
+  - `structuralEvidenceSummary = Structural fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.`
+  - `residueSignals` still carry inherited soak/rate-limit residue, but that residue does not create a live gate blocker
   - `messageDisposition = keep_pending_preclassification_message_unsent`
-  - it is now preserved as gate history rather than the active frontier after the fresh heartbeat parity proof
+  - dated benign-resolution artifact: `docs/ME_ANNA_GATE_SNAPSHOT_BENIGN_CONTINUITY_RESOLUTION_2026-03-12.md`
 - Active operational path:
-  - `Refresh the canonical cognitive stage narrative after blocker triage`
-  - `Separate live gate triage from cognitive ledger cleanup`
-- Active controller `nextAction` still reflects the throughput / repair-pressure root, but the roadmap execution frontier has advanced:
-  - add grounded `world_state`
-  - add grounded `external_consequence_state`
-  - promote operator relationship / trust into first-class awareness
-  - then continue into decision continuity and consequence-integrated self-update
-- Active commitments in the live graph: `2`
+  - `Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor`
+  - `Treat the three bounded throughput cuts as executed historical evidence`
+  - `Keep the preserved blocked gate_snapshot operator messages unsent until paired convergence signoff is complete`
+- Active controller root / `nextAction` now return the constitutional frontier:
+  - active root:
+    - `How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?`
+  - preserve the accepted `4 / 4 + 2 / 24 + 100 / 100` floor
+  - treat `concurrency_stepdown_4_to_2`, `retrieval_breadth_cut`, and `sqlite_canary_sampling_cut` as executed historical evidence
+  - use the live self-evolution constitution to classify current capability gaps by autonomy class
+  - stop before any self-executed new body, clone, companion, authority widening, or noncritical major self-patch
+  - keep the preserved blocked `gate_snapshot` operator messages unsent until paired convergence signoff explicitly revisits readiness
+- Current grounded-sensor proving frontier after temporal queue satisfaction demotion:
+  - `temporalStateShadow` remains live on both `status` and `recover`
+  - `temporal_state -> unattended_duration` is now treated as queue-satisfied:
+    - `queuedCheckinCandidate.deliveryState = queued_for_review`
+    - `queuedCheckinCandidate.deliveryPipelineState = pending_backvoice`
+    - `dueNow = true`
+    - preserved blocked gate-era messages remain pending history only
+  - `workspaceActivityShadow` is now grounded enough to filter closeout churn from real workspace pressure:
+    - result: `filteringOutcome = self_authored_proving_churn`
+    - result: `followThroughState = filtered_closeout_noise`
+  - explicit next proving target:
+    - `provingTargetSensorClass = external_consequence_state`
+    - `provingTargetSubgap = approval_boundary_pending`
+    - bounded reason: delivery residue is now limited to the review-stage long-silence check-in plus preserved historical blocked messages, so approval-boundary pressure becomes the dominant unresolved outward consequence
+  - this result stayed within the existing approval boundary:
+    - no delivery-authority widening beyond internal review / queue-only approval drafting
+    - no new live sensor activation
+    - no widened host-awareness or external-awareness boundary
+    - no runtime/config/hardware change
+  - restore parity is currently back to `PASS`
+- Throughput option selection on March 12, 2026 is now complete:
+  - exact later candidates compared:
+    - `concurrency_stepdown_4_to_2`
+    - `retrieval_breadth_cut`
+    - `sqlite_canary_sampling_cut`
+  - original selected later experiment:
+    - `concurrency_stepdown_4_to_2`
+  - dated artifact:
+    - `docs/ME_ANNA_THROUGHPUT_OPTION_SELECTION_REALITY_GATE_2026-03-12.md`
+- The selected `concurrency_stepdown_4_to_2` experiment was then executed on March 12, 2026:
+  - fastlane `maxConcurrent` and `subagents.maxConcurrent` were both lowered from `4` to `2`
+  - supervised gateway restart passed
+  - bounded soak passed
+  - canonical closeout passed
+  - initial post-run soak/status evidence changed materially:
+    - `poolPressure = []`
+    - proposal layer shifted to `grounded_sensor_upgrade`
+    - maintenance bottleneck signature shifted to `operator_timing_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+  - later same-turn live gate evidence regressed on the `2 / 2` floor:
+    - controller fault flipped to `runtime_gate_instability`
+    - `gate_snapshot` run `56ed0bd2-a067-4cf9-960c-5d5965d6c490` blocked
+  - the runtime was restored to the known-good `4 / 4` floor
+  - fresh post-restore `gate_snapshot` run `4ed7f4e0-b0c0-4f6a-b10a-f7bb6488996f` returned `benign_continuity_empty_overlap`
+  - so `concurrency_stepdown_4_to_2` is preserved as executed evidence but rejected as the active floor
+  - the next live frontier was then advanced into `retrieval_breadth_cut`:
+    - graph breadth was lowered to `1 / 12`
+    - bounded soak passed
+    - canonical closeout passed
+    - fresh post-test `gate_snapshot` stayed `benign_continuity_empty_overlap`
+    - but the bounded soak did not outperform the accepted `4 / 4 / 2 / 24` floor on the core reflective stages
+    - the runtime was restored to `graphHops = 2`, `graphMaxNodes = 24`
+    - dated artifact:
+      - `docs/ME_ANNA_THROUGHPUT_RETRIEVAL_BREADTH_CUT_REALITY_GATE_2026-03-12.md`
+  - the next live frontier is therefore:
+    - keep the restored `4 / 4` + `2 / 24` floor
+    - execute `sqlite_canary_sampling_cut` as the final bounded throughput cut:
+      - lower canary percentages to `50 / 50`
+      - bounded soak completed with no `FAIL` stage
+      - canonical closeout failed on continuity overlap (`overlap min 0.0000 < 1.0`)
+      - fresh post-test `gate_snapshot` stayed `benign_continuity_empty_overlap`
+      - core reflective soak stages slowed materially against the accepted `100 / 100` floor
+      - the runtime was restored to `continuitySqliteReadCanaryPercent = 100`, `autoTuneCanaryPercent = 100`
+      - fresh post-restore `gate_snapshot` run `cd47b2a2-f247-410e-9351-d1ee65a333da` returned `benign_continuity_empty_overlap`
+      - so `sqlite_canary_sampling_cut` is preserved as executed evidence but rejected as the active floor
+    - no fourth live throughput cut is selected from the current evidence
+    - the controller-owned self-evolution constitution has now landed under the restored floor:
+      - `selfEvolutionConstitution`, `selfEvolutionPolicySummary`, `capabilityGapQueue`, `criticalRepairState`, and `lastCriticalRepairNotice` are live in `status`, `recover`, and `recoveryContextV2`
+      - `selfModel` now surfaces `foundationalWhatSummary`, `selfEvolutionAutonomySummary`, and `criticalRepairPostureSummary`
+      - export/save plus restore parity both passed with the new surfaces
+      - dated artifact:
+        - `docs/ME_ANNA_SELF_EVOLUTION_CONSTITUTION_PACKET_2026-03-12.md`
+    - the next roadmap frontier is now a bounded capability-gap proving pass inside the live constitution, not a fourth throughput cut:
+      - primary proving target:
+        - `grounded-sensor-upgrade`
+      - current grounded-sensor winner:
+        - `memory_state`
+      - current memory follow-through sub-gap:
+        - `memory_selectivity_pressure`
+      - second:
+        - `control-coordination-upgrade`
+      - deferred:
+        - `hardware-compute-dependency-research`
+      - recent proving chain:
+        - `local_runtime_state_shadow_densification`
+        - `external_consequence_state_shadow_tightening`
+        - `memory_state_shadow_densification`
+        - `stale_commitment_residue_demotion`
+      - dated artifacts:
+        - `docs/ME_ANNA_CAPABILITY_GAP_PROVING_SELECTION_2026-03-12.md`
+        - `docs/ME_ANNA_GROUNDED_SENSOR_PROVING_2026-03-12.md`
+        - `docs/ME_ANNA_STALE_COMMITMENT_RESIDUE_DEMOTION_2026-03-13.md`
+  - dated artifact:
+    - `docs/ME_ANNA_THROUGHPUT_CONCURRENCY_STEPDOWN_4_TO_2_REALITY_GATE_2026-03-12.md`
+    - `docs/ME_ANNA_THROUGHPUT_SQLITE_CANARY_SAMPLING_CUT_REALITY_GATE_2026-03-12.md`
+- Crash continuity reconciliation on March 12, 2026 is now complete:
+  - the crashed Codex transcript is continuity context only, not current workspace truth
+  - the completed long soak and paired closeout were reused rather than rerun
+  - the canonical save was refreshed after a later live decision-continuity change
+  - `decisionSameness` now matches the refreshed canonical save again
+  - dated artifact: `docs/ME_ANNA_CRASH_CONTINUITY_RECONCILIATION_2026-03-12.md`
+- Active commitments in the live graph: `1`
 - Dormant broad reality root remains ontology/history only.
 - Latest live body evidence:
-  - `gate_snapshot` was still running on March 9, 2026 and still blocking with `json_fallback_non_forced`, `gate_breach`, and `rate_limited`
-  - the latest verified run at `2026-03-09T21:00:15Z` reported `fallbackRate=0.7750`, `mismatchRate=0.7750`, `structuralGateBreachCount=273`, and `continuityGateBreachCount=0`
-  - the first visible refresh attempt on March 10, 2026 failed because the old fastlane gateway process still owned port `18790`
-  - a clean fastlane scheduled-task stop + kill + restart then replaced that lingering gateway owner and produced a fresh `agent:main:heartbeat-monitor` row at `2026-03-10T16:15:39.104Z`
-  - that fresh row exposed the new structural diff fields and cleared the structural-shadow blocker:
-    - `structuralSqliteShadowJsonTopPaths`
-    - `structuralSqliteShadowSqliteTopPaths`
-    - `structuralSqliteShadowMissingCriticalPaths`
-  - the fresh acceptance row now proves parity on the live heartbeat workload:
-    - `structuralReadMode = sqlite_canary`
-    - `structuralSqliteShadowOverlap = 1.0`
-    - `structuralSqliteShadowRankDrift = 0.0`
-    - `structuralSqliteShadowMissingCriticalCount = 0`
-    - `structuralSqliteShadowSqliteCount = 10`
-    - `structuralSqliteShadowError = ""`
-    - `structuralSqliteZeroReason = ok`
-  - stale pre-fix heartbeat rows remain in history, but they are now residue, not the live floor
-  - the live frontier has therefore advanced back to the already-surfaced throughput / repair bottleneck:
-    - `topProposalClass = hardware_compute_dependency_research`
-    - `topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
-    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - the latest verified run at `2026-03-12T16:30:46Z` reported `fallbackRate=0.0000`, `mismatchRate=0.0000`, `benignContinuityFallbackCount=120`, and `gateBreachRows=0`
+  - all `120` sampled continuity fallback rows are the benign empty low-overlap pattern:
+    - `continuityReadFallbackReason = low_overlap`
+    - `continuitySqliteShadowJsonLineCount = 0`
+    - `continuitySqliteShadowSqliteLineCount = 0`
+    - `continuitySqliteShadowOverlap = 0.0`
+  - structural SQLite-shadow parity remains healthy:
+    - `structuralFallbackRows = 0`
+    - `structuralGateBreachCount = 0`
+  - historical soak/rate-limit residue remains present, but there is no longer a live gate blocker in the latest run
+  - the live frontier therefore returns to the bounded throughput / repair bottleneck packet
 - Blocked `gate_snapshot` operator message remains unsent, and should stay unsent because it is still wrapped in the pre-classification question form.
 - The controller no longer treats that message as the live next step; it is preserved as a blocked historical artifact until wrapper readiness changes or a fresh message is generated against the repaired fault.
 - `status`, `recover`, and `recoveryContextV2` now expose:
@@ -356,7 +453,12 @@ Current C7 floor:
     - `externalConsequenceState`
     - `operatorRelationshipState`
   - repo-backed restore-sameness parity now passes with the expanded outward-awareness surface
-  - the post-change canonical closeout checks passed on March 11, 2026, but the long soak rerun is still pending final signoff because the second idle deliberation drain exceeded the current tool timeout
+  - the post-change canonical closeout checks passed on March 11, 2026, and the crash-resumed throughput evidence extension pass completed on March 12, 2026 with unchanged hotspot order and no fresh-turn comparison
+  - approved local awareness + constitutional doctrine layering is now live at the controller surface:
+    - `approvedLocalHostState` and `approvedLocalHostSummary` expose approved local runtime, workspace, and host entities through `status`, `recover`, and `recoveryContextV2`
+    - `selfModel` now carries `approvedAwarenessBoundary`, `reciprocityConstitutionSummary`, and `exploitationPostureSummary`
+    - approved local entities now feed `importantAwarenessChanges`, `awarenessSummary`, and bounded evolution findings without widening execution authority
+    - accumulated `WHAT` doctrine remains identity-level, forgiving reciprocity is the constitutional social layer, and `WSLS/Pavlov` is tactical-only for local repair loops
   - throughput guardrails remain unchanged:
     - `memorySearch.extraPaths = ["brain/nodes"]`
     - concurrency unchanged
@@ -388,9 +490,9 @@ Current C7 floor:
     - the primary proposal now explains itself as a throughput-first bottleneck with direct body-budget evidence
     - `grounded_sensor_upgrade`, `memory_compression_upgrade`, and `control_coordination_upgrade` remain explicitly deferred behind that higher-order bottleneck
     - the stop-at-authority boundary remains explicit: research/comparison only, no runtime, hardware, procurement, or delivery-authority change
-- the next missing realism step is no longer another internal blind-spot fix:
-  - the roadmap still needs explicit grounding for `world_state` and `external_consequence_state`
-  - operator relationship/trust should become a first-class awareness surface, not only a message-readiness side effect
+- the next missing realism step is no longer basic awareness scaffolding:
+  - approved local awareness ingress now covers broad local runtime/workspace/host entities under explicit policy
+  - the remaining gap is richer ownership/progress bridging for approved nearby work so more activity becomes controller-known without raw-event flood or authority widening
 
 ## C8 Mission
 Keep the system clean through bounded, auditable, auto-safe housekeeping.
@@ -861,14 +963,14 @@ Next C11 residue:
   - the remaining live frontier for this layer is no longer reciprocity scaffolding; it returns to the throughput-first runtime bottleneck and bounded grounded-sensor work
 - The bounded `gate_snapshot` classification tranche is now landed:
   - fresh controller truth still shows recovery `verified`, continuity `required-first`, and the blocked operator message pending/unsent
-  - authoritative body evidence from March 9 shows the blocker is still live in `gate_snapshot` itself, not only in stale memory or wrapper narration
-  - the actual live defect is structural runtime fallback/gate breach, while the bookkeeping split is that follow-on `internal_voice_tick` and stale soak/rate-limit references are obscuring that narrower fault
+  - authoritative body evidence from March 12 first reclassified the blocker away from structural, and then the later same-day gate run cleared the promoted continuity blocker too
+  - the latest live `gate_snapshot` result is benign empty continuity low-overlap rather than a live blocker
 - The controller-floor reconciliation tranche is now landed too:
   - `gateSnapshotClassification` is now a formal runtime/controller artifact instead of only roadmap prose
-  - the live commitments now point at structural shadow isolation rather than repeating the already-landed classification step
-  - the live active root is now the structural-shadow question instead of the earlier regression-vs-bookkeeping question
+  - the live commitments now point back at the bounded throughput research action
+  - the live active root is now the throughput / repair-pressure question again
   - the blocked operator message remains pending/unsent, but it is now explicitly treated as a preserved pre-classification artifact rather than the live next action
-  - stale completed-soak `rate_limited` residue is now demoted behind the primary live structural fault in the body/controller narrative
+  - stale completed-soak `rate_limited` residue remains historical only and no longer manufactures a live gate blocker
 - The deterministic fastlane-only verification tranche is now landed:
   - `brain/tools/openclaw-fastlane-cli.ps1` is now the canonical ME-ANNA runtime wrapper for this repair path, and the targeted gateway helpers no longer route through the repo-root `openclaw.cmd`
   - the first visible refresh failed because the old service-owned gateway process still held port `18790`
@@ -886,16 +988,10 @@ Next C11 residue:
   - the structural-shadow question is therefore no longer the live floor
   - stale pre-fix heartbeat rows remain useful as residue/history only, not as the current acceptance oracle
 - The next bounded runtime tranche is now:
-  - follow the already-surfaced throughput / repair-pressure frontier instead of reopening `gate_snapshot` structural repair
-  - keep the work bounded to `research + compare + stop` under:
-    - `runtime_throughput_constraint`
-    - `continuity_memory_lag`
-    - `blocked_wrapper_recurrence`
-    - `long_lived_blocker_window`
-  - use the live primary proposal as the authoritative frame:
-    - `topProposalClass = hardware_compute_dependency_research`
-    - `boundedNextAction = Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.`
-    - `topProposalUnblockCondition = Complete the bounded throughput/repair research pass or materially reduce background saturation before reprioritizing the next proposal.`
+  - research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change
+  - keep the work bounded to throughput research plus paired convergence signoff
+  - keep the preserved blocked `gate_snapshot` messages unsent and readiness deferred until the fresh reconciliation is closed
+  - the fresh same-day benign-resolution gate run already cleared the continuity blocker, so the throughput packet is now active again
   - keep the visible-body restart contract as the preserved floor:
     - one visible `gateway.cmd` body window only
     - hidden helper/processor windows only

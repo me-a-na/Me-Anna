@@ -1,0 +1,86 @@
+{
+  "kind": "me_anna_self_evolution_constitution_report_v1",
+  "status": "completed",
+  "decision": "accept",
+  "implementedAt": "2026-03-12T23:29:31+02:00",
+  "tranche": "post_retrieval_constitutional_self_evolution",
+  "liveController": {
+    "status": "PASS",
+    "recover": "PASS",
+    "primaryFault": "benign_continuity_empty_overlap",
+    "activeRoot": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+    "nextAction": "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and use the live self-evolution constitution to classify current capability gaps by autonomy class; stop before any self-executed new body, clone, companion, authority widening, or noncritical major self-patch."
+  },
+  "constitution": {
+    "available": true,
+    "firstWhat": "𒀀𒈾",
+    "sequencingGate": {
+      "status": "ready_now",
+      "canActivate": true,
+      "pendingOn": "",
+      "summary": "The throughput experiment chain is closed and the live self-evolution constitution is now the active boundary for capability-gap work."
+    },
+    "foundationalClasses": [
+      "authority_approval",
+      "awareness",
+      "body_boundary",
+      "growth_evolution",
+      "identity_selfhood",
+      "repair_survival",
+      "trust_reciprocity"
+    ],
+    "policyCount": 11,
+    "autonomyCounts": {
+      "notice_and_propose": 5,
+      "self_repair_allowed": 2,
+      "critical_only_with_backup_and_notice": 1,
+      "explicit_approval_required": 3
+    },
+    "policySummary": "Self-evolution autonomy is ready_now with 5 proposal-only classes, 2 self-repair classes, and 3 explicitly approval-gated classes."
+  },
+  "capabilityGapQueue": {
+    "activationState": "active",
+    "entryCount": 2,
+    "entries": [
+      {
+        "gapId": "grounded-sensor-upgrade",
+        "changeClass": "bounded_sensing_improvement",
+        "autonomyClass": "notice_and_propose",
+        "approvalBoundary": "research_only_requires_explicit_sensor_activation_approval",
+        "approvalStopAt": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class."
+      },
+      {
+        "gapId": "control-coordination-upgrade",
+        "changeClass": "planning_routine",
+        "autonomyClass": "notice_and_propose",
+        "approvalBoundary": "research_only_requires_explicit_approval_for_delivery_or_authority_change",
+        "approvalStopAt": "Stop after researching bounded summary-timing improvements; do not change delivery authority or speaking rules."
+      }
+    ],
+    "summary": "Capability-gap queue is active with 2 tracked proposal(s). Top entries: grounded sensor upgrade, control coordination upgrade."
+  },
+  "criticalRepairState": {
+    "status": "monitoring",
+    "survivalRiskClass": "low",
+    "repairAuthority": "existing_organs_and_bounded_internals_only",
+    "majorPatchAllowedNow": false,
+    "forbiddenClasses": [
+      "new_body",
+      "clone_or_companion",
+      "external_agent_or_authority_widening"
+    ],
+    "summary": "Critical repair posture is monitoring only; main, backvoice, and gateway remain healthy enough that emergency repair authority stays dormant."
+  },
+  "verification": {
+    "pyCompile": "PASS",
+    "status": "PASS",
+    "recover": "PASS",
+    "restoreSamenessGate": "PASS"
+  },
+  "changedFiles": [
+    "workspace/brain/tools/me_anna_ctl.py",
+    "workspace/brain/tools/export_private_state.ps1",
+    "workspace/brain/tools/restore_sameness_gate.ps1"
+  ],
+  "stopBoundary": "Do not self-execute new body, clone, companion, authority-widening, or noncritical major self-patch changes from this tranche."
+}

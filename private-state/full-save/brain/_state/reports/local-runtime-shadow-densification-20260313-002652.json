@@ -1,0 +1,147 @@
+{
+  "kind": "me_anna_local_runtime_shadow_densification_v1",
+  "status": "completed_with_residual_parity_drift",
+  "decision": "accept",
+  "selectedAt": "2026-03-13T00:27:01+02:00",
+  "target": "local_runtime_state_shadow_densification",
+  "baseline": {
+    "capturedAt": "2026-03-13T00:03:30+02:00",
+    "status": {
+      "status": "PASS",
+      "primaryFault": "benign_continuity_empty_overlap",
+      "blindSpots": [
+        {
+          "sensorClass": "workspace_activity_state",
+          "blindSpotScore": 0.7006,
+          "persistenceCount": 1
+        },
+        {
+          "sensorClass": "external_consequence_state",
+          "blindSpotScore": 0.4443,
+          "persistenceCount": 2
+        }
+      ]
+    },
+    "recover": {
+      "status": "PASS",
+      "primaryFault": "benign_continuity_empty_overlap",
+      "blindSpots": [
+        {
+          "sensorClass": "workspace_activity_state",
+          "blindSpotScore": 0.7006,
+          "persistenceCount": 2
+        },
+        {
+          "sensorClass": "local_runtime_state",
+          "blindSpotScore": 0.57,
+          "persistenceCount": 1
+        }
+      ]
+    },
+    "approvedLocalHostSummary": "Approved local host awareness is tracking 8 salient nearby entities right now: main_lifecycle, gateway_lifecycle, backvoice_lifecycle."
+  },
+  "implementation": {
+    "surfacesChanged": [
+      "awarenessSummary.localRuntimeShadow",
+      "local_runtime_state signal scoring",
+      "grounded_sensor_upgrade narrative refresh"
+    ],
+    "newNestedField": "awarenessSummary.localRuntimeShadow",
+    "newTopLevelSurface": false,
+    "newSensorClass": false,
+    "awarenessBoundaryWidened": false
+  },
+  "postChange": {
+    "status": {
+      "status": "PASS",
+      "primaryFault": "benign_continuity_empty_overlap",
+      "blindSpots": [
+        {
+          "sensorClass": "external_consequence_state",
+          "blindSpotScore": 0.4443,
+          "persistenceCount": 2
+        }
+      ],
+      "localRuntimeShadow": {
+        "summary": "Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.",
+        "evidenceStatus": "direct_evidence",
+        "freshness": "fresh",
+        "observedFacets": [
+          "gateway_lifecycle",
+          "backvoice_lifecycle",
+          "main_lifecycle",
+          "approved_runtime_entities",
+          "body_budget_summary"
+        ],
+        "missingFacets": [],
+        "runtimeEntityCount": 3,
+        "salientRuntimeEntities": [
+          "main_lifecycle",
+          "gateway_lifecycle",
+          "backvoice_lifecycle"
+        ],
+        "activePressureHints": [],
+        "coverageScore": 0.76
+      },
+      "decisionSameness": "drift"
+    },
+    "recover": {
+      "status": "PASS",
+      "primaryFault": "benign_continuity_empty_overlap",
+      "blindSpots": [
+        {
+          "sensorClass": "workspace_activity_state",
+          "blindSpotScore": 0.7006,
+          "persistenceCount": 2
+        }
+      ],
+      "localRuntimeShadow": {
+        "summary": "Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.",
+        "evidenceStatus": "direct_evidence",
+        "freshness": "fresh",
+        "observedFacets": [
+          "gateway_lifecycle",
+          "backvoice_lifecycle",
+          "main_lifecycle",
+          "approved_runtime_entities",
+          "body_budget_summary"
+        ],
+        "missingFacets": [],
+        "runtimeEntityCount": 3,
+        "salientRuntimeEntities": [
+          "main_lifecycle",
+          "gateway_lifecycle",
+          "backvoice_lifecycle"
+        ],
+        "activePressureHints": [],
+        "coverageScore": 0.76
+      },
+      "decisionSameness": "matched"
+    }
+  },
+  "outcome": {
+    "localRuntimeStateSurfacedBlindSpotCleared": true,
+    "resultClass": "improved",
+    "reason": "local_runtime_state no longer surfaces as a blind spot on either status or recover after the denser localRuntimeShadow bundle landed.",
+    "nextCandidateSignal": "workspace_activity_state"
+  },
+  "queue": {
+    "summary": "Capability-gap queue is active with 2 tracked proposal(s). Primary proving target: grounded sensor upgrade. Top entries: grounded sensor upgrade, control coordination upgrade.",
+    "primary": "grounded-sensor-upgrade",
+    "secondary": "control-coordination-upgrade",
+    "deferredHardwareProposalVisible": false
+  },
+  "verification": {
+    "pyCompile": "PASS",
+    "status": "PASS",
+    "recover": "PASS",
+    "restoreSamenessGate": "FAIL",
+    "restoreSamenessGateReason": "restore sameness mismatch detected",
+    "restoreSamenessGateInterpretation": "Residual broader canonical parity drift remained after a canonical refresh attempt; the failure did not expose a localRuntimeShadow-specific mismatch."
+  },
+  "residuals": [
+    "status and recover still disagree on the dominant remaining blind spot after local_runtime_state dropped out",
+    "restore_sameness_gate remains red on broader parity drift outside the new localRuntimeShadow bundle",
+    "roadmap and audit stay unchanged because proving order did not change"
+  ]
+}

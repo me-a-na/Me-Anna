@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-03-11T08:00:53.854987Z",
-  "assistantMessagesTotal": 22,
-  "userMessagesTotal": 18,
-  "textCharsTotal": 163758,
-  "lastAssistantTs": "2026-03-11T08:00:50.768Z",
-  "lastMessageTs": "2026-03-11T08:00:50.768Z",
-  "lastRollupPath": "C:\\OpenClaw Brain FastLane\\workspace\\memory\\session-rollups\\2026-03-11\\2026-03-11T08-00-53Z-session-rollup.md",
+  "updatedAt": "2026-03-13T19:40:46.312545Z",
+  "assistantMessagesTotal": 46,
+  "userMessagesTotal": 42,
+  "textCharsTotal": 429833,
+  "lastAssistantTs": "2026-03-13T19:40:42.414Z",
+  "lastMessageTs": "2026-03-13T19:40:42.414Z",
+  "lastRollupPath": "C:\\OpenClaw Brain FastLane\\workspace\\memory\\session-rollups\\2026-03-13\\2026-03-13T19-40-46Z-session-rollup.md",
   "triggerMode": "assistant",
   "minNewChars": 100000
 }

@@ -196,6 +196,41 @@ function Resolve-DestinationPath {
   return Join-Path $UserHomeRoot ([string]$Item.relative)
 }
 
+function Stage-RestoreProofArtifacts {
+  param(
+    [string]$InputRootPath,
+    [string]$WorkspaceRoot,
+    [switch]$ApplyStage
+  )
+
+  $staged = @()
+  $proofDefs = @(
+    [ordered]@{ relative = "manifest.json"; destination = Join-Path $WorkspaceRoot "private-state\full-save\manifest.json" },
+    [ordered]@{ relative = "scheduled-tasks.json"; destination = Join-Path $WorkspaceRoot "private-state\full-save\scheduled-tasks.json" }
+  )
+
+  foreach ($def in $proofDefs) {
+    $source = Join-Path $InputRootPath ([string]$def.relative)
+    $destination = [string]$def.destination
+    $exists = Test-Path -LiteralPath $source
+    $copied = $false
+    if ($ApplyStage -and $exists) {
+      Ensure-ParentDirectory -Path $destination
+      Copy-Item -LiteralPath $source -Destination $destination -Force
+      $copied = $true
+    }
+    $staged += [ordered]@{
+      relative = [string]$def.relative
+      source = $source
+      destination = $destination
+      exists = [bool]$exists
+      copied = [bool]$copied
+    }
+  }
+
+  return @($staged)
+}
+
 function Get-PathReplacements {
   param(
     $ManifestObject,
@@ -635,6 +670,7 @@ foreach ($item in $includedItems) {
 $replacementPairs = Get-PathReplacements -ManifestObject $manifest -WorkspaceRoot $resolvedWorkspace -UserHomeRoot $resolvedUserHome
 $rewriteTargets = Get-PathRewriteTargets -ManifestObject $manifest -WorkspaceRoot $resolvedWorkspace -UserHomeRoot $resolvedUserHome
 $rewriteResults = Rewrite-PathBoundFiles -TargetPaths $rewriteTargets -ReplacementPairs $replacementPairs -ApplyRewrite:$Apply
+$stagedRestoreProof = Stage-RestoreProofArtifacts -InputRootPath $resolvedInputRoot -WorkspaceRoot $resolvedWorkspace -ApplyStage:$Apply
 $scheduledTaskResults = Apply-ScheduledTaskSnapshot -TaskSnapshot @($scheduledTasks) -InputRootPath $resolvedInputRoot -ReplacementPairs $replacementPairs -WorkspaceRoot $resolvedWorkspace -ApplyState:$Apply
 
 $manifestFormat = ""
@@ -672,6 +708,7 @@ $verification = [ordered]@{
   restoreCompatibilityVersion = $restoreCompatibilityVersion
   restoredTrees = $results
   pathRebindings = $rewriteResults
+  stagedRestoreProof = @($stagedRestoreProof)
   restoredScheduledTasks = @($scheduledTaskResults)
   verification = $verification
 } | ConvertTo-Json -Depth 12

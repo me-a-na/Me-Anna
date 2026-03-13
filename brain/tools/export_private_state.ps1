@@ -359,6 +359,42 @@ function Get-LiveRuntimeSnapshot {
   else {
     $null
   }
+  $selfEvolutionConstitution = if ($recover -and ($recover.PSObject.Properties.Name -contains "selfEvolutionConstitution")) {
+    $recover.selfEvolutionConstitution
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "selfEvolutionConstitution")) {
+    $status.selfEvolutionConstitution
+  }
+  else {
+    $null
+  }
+  $capabilityGapQueue = if ($recover -and ($recover.PSObject.Properties.Name -contains "capabilityGapQueue")) {
+    $recover.capabilityGapQueue
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "capabilityGapQueue")) {
+    $status.capabilityGapQueue
+  }
+  else {
+    $null
+  }
+  $criticalRepairState = if ($recover -and ($recover.PSObject.Properties.Name -contains "criticalRepairState")) {
+    $recover.criticalRepairState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "criticalRepairState")) {
+    $status.criticalRepairState
+  }
+  else {
+    $null
+  }
+  $lastCriticalRepairNotice = if ($recover -and ($recover.PSObject.Properties.Name -contains "lastCriticalRepairNotice")) {
+    $recover.lastCriticalRepairNotice
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "lastCriticalRepairNotice")) {
+    $status.lastCriticalRepairNotice
+  }
+  else {
+    $null
+  }
   $savedTranscriptPaths = Get-LatestTranscriptPaths -Roots @(
     (Join-Path $UserHomeRoot ".codex\sessions"),
     (Join-Path $UserHomeRoot ".codex\memories"),
@@ -432,6 +468,9 @@ function Get-LiveRuntimeSnapshot {
       acceptedSelfUpdatePostureSummary = if ($selfModel) { [string]$selfModel.acceptedSelfUpdatePostureSummary } else { "" }
       acceptedSelfUpdateSummary = if ($selfModel) { [string]$selfModel.acceptedSelfUpdateSummary } else { "" }
       reciprocityMemorySummary = if ($selfModel) { [string]$selfModel.reciprocityMemorySummary } else { "" }
+      foundationalWhatSummary = if ($selfModel) { [string]$selfModel.foundationalWhatSummary } else { "" }
+      selfEvolutionAutonomySummary = if ($selfModel) { [string]$selfModel.selfEvolutionAutonomySummary } else { "" }
+      criticalRepairPostureSummary = if ($selfModel) { [string]$selfModel.criticalRepairPostureSummary } else { "" }
     }
     subjectiveState = if ($recover -and ($recover.PSObject.Properties.Name -contains "subjectiveState")) { $recover.subjectiveState } elseif ($status) { $status.subjectiveState } else { $null }
     reentryState = if ($recover -and ($recover.PSObject.Properties.Name -contains "reentryState")) { $recover.reentryState } elseif ($status) { $status.reentryState } else { $null }
@@ -445,6 +484,11 @@ function Get-LiveRuntimeSnapshot {
     decisionContinuityState = $decisionContinuityState
     decisionSamenessState = $decisionSamenessState
     selfUpdateAcceptanceState = $selfUpdateAcceptanceState
+    selfEvolutionConstitution = $selfEvolutionConstitution
+    selfEvolutionPolicySummary = if ($recover -and ($recover.PSObject.Properties.Name -contains "selfEvolutionPolicySummary")) { [string]$recover.selfEvolutionPolicySummary } elseif ($status -and ($status.PSObject.Properties.Name -contains "selfEvolutionPolicySummary")) { [string]$status.selfEvolutionPolicySummary } else { "" }
+    capabilityGapQueue = $capabilityGapQueue
+    criticalRepairState = $criticalRepairState
+    lastCriticalRepairNotice = $lastCriticalRepairNotice
     activeConversationSummary = if ($memoryCompressionState) { [string]$memoryCompressionState.activeConversationSummary } else { "" }
     conversationAnchors = [ordered]@{
       activeSessionKeys = if ($conversationAnchors -and ($conversationAnchors.PSObject.Properties.Name -contains "activeSessionKeys")) {
@@ -589,6 +633,18 @@ function Test-SkipFile {
 
   if (Test-IsSqliteSidecarFile -File $File) {
     return [ordered]@{ skip = $true; reason = "sqlite_sidecar_managed" }
+  }
+
+  if ($FilterProfile -eq "codex_home") {
+    if ($relative -match '(^|\\)\.sandbox(\\|$)') {
+      return [ordered]@{ skip = $true; reason = "codex_sandbox_artifact" }
+    }
+    if ($relative -match '(^|\\)\.sandbox-bin(\\|$)') {
+      return [ordered]@{ skip = $true; reason = "codex_sandbox_binary" }
+    }
+    if ($relative -match '(^|\\)\.sandbox-secrets(\\|$)') {
+      return [ordered]@{ skip = $true; reason = "codex_sandbox_secret" }
+    }
   }
 
   if ($FilterProfile -eq "brain_state" -and -not (Test-RestorableBrainStateFile -RelativePath $RelativePath -File $File)) {
@@ -1094,7 +1150,7 @@ $liveSnapshot = Get-LiveRuntimeSnapshot -WorkspaceRoot $resolvedWorkspace -UserH
 $gitMetadata = Get-GitMetadata -WorkspaceRoot $resolvedWorkspace
 
 $sourceItems = @(
-  [ordered]@{ name = ".codex"; kind = "home"; relative = ".codex"; source = Join-Path $resolvedUserHome ".codex"; filterProfile = "default"; itemType = "directory" },
+  [ordered]@{ name = ".codex"; kind = "home"; relative = ".codex"; source = Join-Path $resolvedUserHome ".codex"; filterProfile = "codex_home"; itemType = "directory" },
   [ordered]@{ name = ".openclaw"; kind = "home"; relative = ".openclaw"; source = Join-Path $resolvedUserHome ".openclaw"; filterProfile = "default"; itemType = "directory"; optional = $true },
   [ordered]@{ name = ".openclaw-fastlane"; kind = "home"; relative = ".openclaw-fastlane"; source = Join-Path $resolvedUserHome ".openclaw-fastlane"; filterProfile = "default"; itemType = "directory" },
   [ordered]@{ name = ".openclaw-fastlane-backvoice"; kind = "home"; relative = ".openclaw-fastlane-backvoice"; source = Join-Path $resolvedUserHome ".openclaw-fastlane-backvoice"; filterProfile = "default"; itemType = "directory"; optional = $true },
@@ -1145,6 +1201,7 @@ $manifest = [ordered]@{
   pathRewriteTargets = Get-PathRewriteTargets -WorkspaceRoot $resolvedWorkspace -UserHomeRoot $resolvedUserHome
   filters = [ordered]@{
     defaultExcluded = @("**\\tmp\\**", "*.tmp", "*.tmp.*", "*.bak*", "*.backup-*", "*.out", "*.err", "*.log", "*.zip", ".git/**", "*.lock", "*.pid")
+    codexHomeExcluded = @("**\\.sandbox\\**", "**\\.sandbox-bin\\**", "**\\.sandbox-secrets\\**")
     brainStateIncluded = @("*.json", "*.jsonl", "*.md", "*.txt", "*.db", "*.sqlite")
     brainStateExcluded = @("**\\restore_snapshots\\**", "**\\drills\\**", "**\\tmp\\**", "*.out", "*.err", "*.log", "*.zip", "*.tmp*", "*.bak*")
     sqliteHandling = "hot backup via sqlite backup API when possible; raw copy with sidecars on fallback"

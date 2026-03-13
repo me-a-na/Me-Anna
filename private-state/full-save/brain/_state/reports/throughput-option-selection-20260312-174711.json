@@ -1,0 +1,163 @@
+{
+  "kind": "me_anna_throughput_option_selection_v1",
+  "generatedAt": "2026-03-12T17:47:11.6715824+02:00",
+  "status": "PASS",
+  "selectionState": "winner_unambiguous",
+  "authoritativeInputs": {
+    "runtimeSoftwareCausalityPacket": "docs\\ME_ANNA_RUNTIME_SOFTWARE_CAUSALITY_PACKET.md",
+    "throughputEvidenceExtensionSignoff": "docs\\ME_ANNA_THROUGHPUT_EVIDENCE_EXTENSION_REALITY_GATE_2026-03-12.md",
+    "throughputEvidenceExtensionReport": "brain\\_state\\reports\\throughput-evidence-extension-20260312-120052.json",
+    "throughputReliefExecution": "docs\\ME_ANNA_THROUGHPUT_RELIEF_EXECUTION_2026-03-11.md",
+    "liveConfigPath": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json",
+    "checkpointDoc": "docs\\ME_ANNA_THROUGHPUT_OPTION_SELECTION_CHECKPOINT_2026-03-12.md",
+    "signoffDoc": "docs\\ME_ANNA_THROUGHPUT_OPTION_SELECTION_REALITY_GATE_2026-03-12.md"
+  },
+  "liveController": {
+    "status": "PASS",
+    "recover": "PASS",
+    "primaryFault": "benign_continuity_empty_overlap",
+    "activeRoot": "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+    "boundedNextAction": "Queue concurrency_stepdown_4_to_2 as the next bounded live experiment: later lower maxConcurrent and subagents.maxConcurrent from 4 to 2, pair it with one bounded soak and canonical closeout, and stop before any config change or restart in this tranche.",
+    "topProposalClass": "hardware_compute_dependency_research",
+    "topProposalNarrative": "Keep the throughput path bounded: select and queue concurrency_stepdown_4_to_2 as the next live experiment, but stop before any config change or restart in this tranche.",
+    "topProposalStopAt": "Stop after selecting the later concurrency_stepdown_4_to_2 experiment; do not change runtime, hardware, procurement, or live config state until a separate approved execution tranche."
+  },
+  "liveFloor": {
+    "maxConcurrent": 4,
+    "subagentsMaxConcurrent": 4,
+    "memorySearchExtraPaths": [
+      "brain/nodes"
+    ],
+    "graphHops": 2,
+    "graphMaxNodes": 24,
+    "continuitySqliteReadCanaryPercent": 100,
+    "autoTuneCanaryPercent": 100
+  },
+  "evidenceSummary": {
+    "rankingSource": "March 11 causality packet plus March 12 repeated evidence extension",
+    "hotspotRanking": [
+      {
+        "rank": 1,
+        "hotspot": "concurrency_and_fanout_pressure",
+        "confidence": "high",
+        "repeatedControllerEvidenceCount": 8,
+        "repeatedHostEvidenceCount": 8
+      },
+      {
+        "rank": 2,
+        "hotspot": "autorecall_graph_retrieval_overhead",
+        "confidence": "medium-high",
+        "repeatedControllerEvidenceCount": 8,
+        "repeatedHostEvidenceCount": 6
+      },
+      {
+        "rank": 3,
+        "hotspot": "maintenance_recompression_pressure",
+        "confidence": "medium-high",
+        "repeatedControllerEvidenceCount": 8,
+        "repeatedHostEvidenceCount": 6
+      }
+    ],
+    "freshTurnComparisonAvailable": false,
+    "rankingChangedMaterially": false,
+    "confidenceChangedMaterially": false,
+    "stopBoundaryChangedMaterially": false,
+    "staleHistoricalRecommendationSuperseded": "memory_compression_upgrade"
+  },
+  "candidateMatrix": [
+    {
+      "experimentId": "concurrency_stepdown_4_to_2",
+      "selectionState": "selected",
+      "laterConfigDelta": {
+        "agents.defaults.maxConcurrent": {
+          "from": 4,
+          "to": 2
+        },
+        "agents.defaults.subagents.maxConcurrent": {
+          "from": 4,
+          "to": 2
+        }
+      },
+      "scorecard": {
+        "expectedSignalClarity": "very_high",
+        "expectedThroughputRelief": "high",
+        "continuityRuntimeRisk": "medium",
+        "reversibility": "high",
+        "implementationEffort": "low",
+        "evidenceAlignment": "very_high"
+      },
+      "whySelected": [
+        "Repeated March 11-12 evidence kept concurrency and fan-out pressure ranked first.",
+        "The earlier subagent-only 8 -> 4 cut produced only a partial gain and did not clear the throughput root.",
+        "A full 4 -> 2 step across both main and subagent concurrency is the cleanest remaining attribution cut under the unchanged floor."
+      ],
+      "laterValidationPlan": "Pair the later config cut with one bounded soak and canonical post-soak closeout; do not execute in this tranche."
+    },
+    {
+      "experimentId": "retrieval_breadth_cut",
+      "selectionState": "secondary",
+      "laterConfigDelta": {
+        "plugins.entries.brain-autorecall.config.graphHops": {
+          "from": 2,
+          "to": 1
+        },
+        "plugins.entries.brain-autorecall.config.graphMaxNodes": {
+          "from": 24,
+          "to": 12
+        }
+      },
+      "scorecard": {
+        "expectedSignalClarity": "high",
+        "expectedThroughputRelief": "medium-high",
+        "continuityRuntimeRisk": "medium-low",
+        "reversibility": "high",
+        "implementationEffort": "low",
+        "evidenceAlignment": "high"
+      },
+      "whyNotSelected": [
+        "Retrieval-facing evidence stayed second, not first, in both the causality packet and the repeated evidence extension.",
+        "Its repeated host/process evidence count stayed below the concurrency candidate under the March 12 observation pass."
+      ]
+    },
+    {
+      "experimentId": "sqlite_canary_sampling_cut",
+      "selectionState": "deferred",
+      "laterConfigDelta": {
+        "plugins.entries.brain-autorecall.config.continuitySqliteReadCanaryPercent": {
+          "from": 100,
+          "to": 50
+        },
+        "plugins.entries.brain-autorecall.config.autoTuneCanaryPercent": {
+          "from": 100,
+          "to": 50
+        }
+      },
+      "scorecard": {
+        "expectedSignalClarity": "medium",
+        "expectedThroughputRelief": "medium",
+        "continuityRuntimeRisk": "medium",
+        "reversibility": "high",
+        "implementationEffort": "low",
+        "evidenceAlignment": "medium"
+      },
+      "whyNotSelected": [
+        "This is a narrower retrieval-path cut than the graph-width candidate and is less explanatory on the current evidence floor.",
+        "It also sits closer to continuity-observation sensitivity, so it is not the cleanest first attribution move."
+      ]
+    }
+  ],
+  "maintenanceObservation": {
+    "hotspotRank": 3,
+    "selectedAsDirectExperiment": false,
+    "reason": "Maintenance and recompression remain causal but do not currently expose a clean isolated config knob without crossing controller-hygiene boundaries."
+  },
+  "controllerSyncApplied": true,
+  "packetUpdateRequired": true,
+  "docsUpdated": [
+    "docs\\ME_ANNA_RUNTIME_SOFTWARE_CAUSALITY_PACKET.md",
+    "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
+    "docs\\ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md",
+    "docs\\ME_ANNA_THROUGHPUT_RELIEF_EXECUTION_2026-03-11.md"
+  ],
+  "stopBoundary": "recommendation_only_no_runtime_or_config_change_no_restart_no_soak_no_blocked_message_send"
+}

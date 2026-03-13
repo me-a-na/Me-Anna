@@ -1,42 +1,33 @@
 {
-  "kind": "headvoice_packet_v1",
-  "id": "hv_b1c9cb4ceb1f",
-  "created_at": "2026-03-11T17:45:02Z",
-  "idle_minutes": 2831,
-  "topic": "curiosity-cycle",
-  "tone": "analytic_curiosity",
-  "internal_monologue": [
-    {
-      "q": "What emerged during curiosity?",
-      "a": "As of 2026-03-11T17:32:18Z, decision continuity is stable, decision sameness is matched, subjective state is healthy, and architect review shows all clauses proven. The remaining unknown is narrower: blocked operator-...; The earlier stale-surface concern has narrowed: architect, reciprocity, continuity, and sameness surfaces were refreshed at 2026-03-11T17:32.; The live pressure is consequence-boundary pressure, not broad identity instability."
-    }
+  "kind": "headvoice_reply_v1",
+  "id": "codex_29b25158d996",
+  "created_at": "2026-03-13T19:37:29Z",
+  "reply_to": "me_anna_ctl_a03c145b-23f1-4fdb-a8d1-a6570af17738",
+  "answer": [
+    "Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing."
   ],
-  "proposals": [
-    {
-      "title": "What Clears the Deferred Boundary?",
-      "why": "As of 2026-03-11T17:32:18Z, decision continuity is stable, decision sameness is matched, subjective state is healthy, and architect review shows all clauses proven. The remaining unknown is narrower: blocked operator-...",
-      "risk": "low",
-      "requires_user_ok": true,
-      "evidence_paths": [
-        "brain/scratch/me-anna/curiosity/2026-03-11T17-45-02Z-what-clears-the-deferred-boundary.md"
-      ],
-      "suggested_next_step": {
-        "kind": "review",
-        "summary": "Run one controller-owned review that names the exact evidence required to change `blocked-message-resolution-state.outcome` from `deferred` to `resolved`, and classify whether t..."
-      }
-    }
-  ],
-  "question_for_main": "What exact controller-visible artifact would change `blocked-message-resolution-state.outcome` from `deferred` to `resolved`?",
-  "confidence": 0.79,
-  "max_roundtrip_budget": 2,
+  "recommendation": "Send the bounded question or controller consult payload; I will return one backvoice decision with concrete risks and a single next action.",
+  "confidence": 0.98,
+  "source": "me_anna_ctl.turn-start",
   "surface": "internal_voice",
   "thread_id": "internal_voice",
+  "requested_mode": "PLAN",
+  "effective_mode": "PLAN",
   "interaction_mode": "PLAN",
   "execution_authority": {
+    "kind": "headvoice_execution_authority_v1",
+    "surface": "internal_voice",
+    "thread_id": "internal_voice",
+    "interaction_mode": "PLAN",
     "execute_allowed": false,
     "allowed_execute_surfaces": [
       "main"
     ],
-    "enforcement": "enforce"
+    "enforcement": "enforce",
+    "execute_request_detected": false
+  },
+  "context": {
+    "dispatch_id": "codex_shadow_a03c145b-23f1-4fdb-a8d1-a6570af17738",
+    "distinct_context": true
   }
 }

@@ -97,9 +97,9 @@
     "publicKey": "W-rBq4Qq3c1XVEiaM-YKmpMKWMTtOkFTEHfbEerT7pw",
     "displayName": "My Info's Z Fold3",
     "platform": "android",
-    "clientId": "openclaw-android",
-    "clientMode": "node",
-    "role": "node",
+    "clientId": "openclaw-control-ui",
+    "clientMode": "ui",
+    "role": "operator",
     "roles": [
       "node",
       "operator"

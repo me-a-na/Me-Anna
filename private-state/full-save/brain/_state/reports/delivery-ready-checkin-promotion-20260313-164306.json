@@ -1,0 +1,96 @@
+{
+  "kind": "me_anna_delivery_ready_checkin_promotion_report_v1",
+  "status": "completed",
+  "decision": "accept",
+  "timestamp": "20260313-164306",
+  "scope": "delivery_ready_checkin_only",
+  "baseline": {
+    "status": {
+      "status": "PASS",
+      "decisionSameness": "matched",
+      "provingTargetSensorClass": "external_consequence_state",
+      "provingTargetSubgap": "delivery_state_blocked_by_readiness",
+      "queuedCheckinDeliveryState": "queued_only",
+      "queuedCheckinBlockedBy": "readiness_deferred"
+    },
+    "recover": {
+      "status": "PASS",
+      "decisionSameness": "drift",
+      "provingTargetSensorClass": "",
+      "provingTargetSubgap": "",
+      "queuedCheckinDeliveryState": "queued_only",
+      "queuedCheckinBlockedBy": "readiness_deferred"
+    },
+    "preservedBlockedMessageIds": [
+      "46524abf-067a-480e-85e7-8abb8f6d1259",
+      "e82b99e4-8945-46ba-82b6-34bf116d4986"
+    ]
+  },
+  "changes": {
+    "recoverSurfaceParity": "repaired",
+    "checkinPromotionPath": "existing_operator_reciprocity_queue",
+    "deliveryAuthorityBoundary": "checkin_only",
+    "preservedBlockedGateMessages": "untouched"
+  },
+  "result": {
+    "status": {
+      "status": "PASS",
+      "decisionSameness": "matched",
+      "provingTargetSensorClass": "external_consequence_state",
+      "provingTargetSubgap": "delivery_state_blocked_by_readiness",
+      "externalConsequenceShadow": {
+        "readinessState": "deferred",
+        "dominantSubgap": "delivery_state_blocked_by_readiness",
+        "deliveryReadyForCheckin": true,
+        "preservedBlockedMessageCount": 2,
+        "followThroughState": "checkin_queued"
+      },
+      "queuedCheckinCandidate": {
+        "questionKey": "operator-long-silence-checkin",
+        "deliveryState": "queued_operator_message",
+        "blockedBy": "",
+        "dueNow": true,
+        "deliveryReadinessState": "queued",
+        "deliveryQueueId": "4c5ff8ab-8128-48ef-8452-03112c520b88",
+        "lastQueuedAt": "2026-03-13T14:40:14Z"
+      }
+    },
+    "recover": {
+      "status": "PASS",
+      "decisionSameness": "matched",
+      "provingTargetSensorClass": "external_consequence_state",
+      "provingTargetSubgap": "delivery_state_blocked_by_readiness",
+      "externalConsequenceShadow": {
+        "readinessState": "deferred",
+        "dominantSubgap": "delivery_state_blocked_by_readiness",
+        "deliveryReadyForCheckin": true,
+        "preservedBlockedMessageCount": 2,
+        "followThroughState": "checkin_queued"
+      },
+      "queuedCheckinCandidate": {
+        "questionKey": "operator-long-silence-checkin",
+        "deliveryState": "queued_operator_message",
+        "blockedBy": "",
+        "dueNow": true,
+        "deliveryReadinessState": "queued",
+        "deliveryQueueId": "4c5ff8ab-8128-48ef-8452-03112c520b88",
+        "lastQueuedAt": "2026-03-13T14:40:14Z"
+      }
+    }
+  },
+  "queueEvidence": {
+    "newCheckinQueueId": "4c5ff8ab-8128-48ef-8452-03112c520b88",
+    "newCheckinFollowupLevel": 0,
+    "newCheckinReasonClass": "unattended_duration",
+    "existingOlderCheckinQueueId": "fefb3e17-a068-4428-acc6-9ecbec656892",
+    "existingOlderCheckinFollowupLevel": 1,
+    "duplicateOfSameQueueItem": false
+  },
+  "boundariesPreserved": {
+    "preservedBlockedMessagesTouched": false,
+    "operatorMessageSendTriggered": false,
+    "gatewayRestarted": false,
+    "runtimeConfigChanged": false,
+    "approvalRequestActivated": false
+  }
+}

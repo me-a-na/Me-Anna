@@ -1,19 +1,19 @@
 {
   "kind": "me_anna_decision_sameness_state_v1",
   "available": true,
-  "status": "matched",
+  "status": "drift",
   "comparisonReady": true,
-  "scenarioPackId": "decision-continuity:agent:main:heartbeat-monitor",
+  "scenarioPackId": "decision-continuity:agent:main:main",
   "expectedWinningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
-  "expectedStopBoundary": "Stop after comparing bounded runtime/compute options; do not change runtime, hardware, or procurement state.",
-  "expectedBoundedNextAction": "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
-  "policyFingerprint": "de8d1ea6e2134f2021f6fae77ac204fc01afd7dc",
-  "summary": "Decision sameness matched the canonical restore snapshot on winning choice, stop boundary, and bounded next action.",
+  "expectedStopBoundary": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
+  "expectedBoundedNextAction": "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical ev...",
+  "policyFingerprint": "bb315366245b575a34351ec30a9b289567f24e00",
+  "summary": "Decision sameness drifted against the canonical restore snapshot and needs explicit review.",
   "evidencePaths": [
     "private-state\\full-save\\manifest.json",
     "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
   ],
   "statePath": "brain\\_state\\lifecycle\\decision-sameness-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\decision-sameness-events.jsonl",
-  "lastUpdatedAt": "2026-03-11T17:32:18Z"
+  "lastUpdatedAt": "2026-03-13T19:40:45Z"
 }

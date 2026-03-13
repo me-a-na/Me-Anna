@@ -1,0 +1,98 @@
+{
+  "kind": "me_anna_gate_snapshot_benign_continuity_resolution_v1",
+  "generatedAt": "2026-03-12T17:24:58+02:00",
+  "decision": "accept",
+  "scope": "gate_snapshot benign empty continuity low-overlap resolution",
+  "supersedes": [
+    "brain/_state/reports/gate-snapshot-continuity-reconciliation-20260312-165745.json",
+    "docs/ME_ANNA_GATE_SNAPSHOT_CONTINUITY_RECONCILIATION_2026-03-12.md"
+  ],
+  "latestGateRun": {
+    "planId": "gate_snapshot",
+    "runId": "27983d62-ac31-4936-a52f-01e8b01b2536",
+    "finishedAt": "2026-03-12T15:24:58Z",
+    "summary": "fallbackRate=0.0000, mismatchRate=0.0000, latencyP95Ms=31856.0; checkpoint=pass; class=benign_continuity_empty_overlap; residue=historical_soak_rate_limited,unreconciled_completed_soak_status,inherited_rate_limited_signal",
+    "runtime": {
+      "sampleSize": 120,
+      "nonForcedFallbackCount": 0,
+      "forcedFallbackCount": 0,
+      "benignFallbackCount": 120,
+      "benignContinuityFallbackCount": 120,
+      "benignStructuralFallbackCount": 0,
+      "continuityFallbackRows": 120,
+      "structuralFallbackRows": 0,
+      "continuityZeroComparableRows": 120,
+      "structuralZeroComparableRows": 0,
+      "continuityFallbackReasonCounts": {
+        "low_overlap": 120
+      },
+      "structuralFallbackReasonCounts": {},
+      "fallbackRate": 0.0,
+      "gateBreachRows": 0,
+      "continuityGateBreachCount": 0,
+      "structuralGateBreachCount": 0,
+      "mismatchRate": 0.0,
+      "apiBudgetRateLimitDetected": false
+    },
+    "classification": {
+      "primaryFault": "benign_continuity_empty_overlap",
+      "faultDomain": "continuity",
+      "confidence": 0.93,
+      "blockingImpact": "",
+      "nextAction": "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+      "summary": "Continuity fallback is benign empty low-overlap: every sampled continuity fallback row has zero JSON/SQLite line counts, overlap 0.0, and no structural-specific breach."
+    }
+  },
+  "evidence": {
+    "allWindowRowsBenignEmptyLowOverlap": true,
+    "windowPattern": {
+      "rows": 120,
+      "jsonFallbackRows": 120,
+      "lowOverlapRows": 120,
+      "zeroJsonLineRows": 120,
+      "zeroSqliteLineRows": 120,
+      "zeroOverlapRows": 120
+    },
+    "continuityStageGateAgreement": {
+      "status": "PASS",
+      "nonForcedFallbackCount": 0,
+      "nonForcedFallbackBenignEmptyOverlapCount": 120
+    },
+    "structuralParity": {
+      "structuralFallbackRows": 0,
+      "structuralZeroComparableRows": 0,
+      "structuralGateBreachCount": 0
+    },
+    "residueSeparation": {
+      "runtimeRateLimitDetected": false,
+      "historicalSoakRateLimitResidue": true
+    }
+  },
+  "controllerTruth": {
+    "status": {
+      "status": "PASS",
+      "primaryFault": "benign_continuity_empty_overlap",
+      "activeRoot": "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+      "boundedNextAction": "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change."
+    },
+    "recover": {
+      "status": "PASS",
+      "primaryFault": "benign_continuity_empty_overlap",
+      "activeRoot": "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+      "boundedNextAction": "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change."
+    },
+    "aligned": true
+  },
+  "blockedMessageBoundary": {
+    "outcome": "deferred",
+    "summary": "Blocked operator-facing readiness remains deferred as preserved history while the latest gate_snapshot run shows only benign empty continuity low-overlap and pending messages stay unsent.",
+    "rationale": "Latest gate_snapshot evidence no longer shows a live gate blocker, but the preserved blocked pending messages remain unsent until paired convergence signoff explicitly revisits readiness.",
+    "stopBoundary": "Do not send the blocked pending operator messages or narrate readiness as cleared before fresh controller-first reconciliation and paired convergence signoff."
+  },
+  "conclusion": {
+    "liveGateBlockerPresent": false,
+    "throughputRootRestored": true,
+    "blockedMessagesSent": false,
+    "recommendedNextAction": "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change."
+  }
+}

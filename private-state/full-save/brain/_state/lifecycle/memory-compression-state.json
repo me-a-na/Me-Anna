@@ -1,14 +1,14 @@
 {
   "available": true,
-  "latestCompressedAt": "2026-03-11T08:00:53Z",
-  "sourcePacketId": "df50e55e-7084-47c7-a37f-8bd673425df1",
+  "latestCompressedAt": "2026-03-13T19:40:45Z",
+  "sourcePacketId": "014776c2-db0b-4638-8ae2-3b7fd5ed472f",
   "targetPath": "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md",
   "status": "materialized",
   "sourceKind": "continuity_packet_v1",
-  "summary": "Compressed live continuity packet df50e55e-708 into brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md.",
-  "lastRollupAt": "2026-03-11T08:00:53Z",
+  "summary": "Compressed live continuity packet 014776c2-db0 into brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md.",
+  "lastRollupAt": "2026-03-13T19:40:46Z",
   "rollupSaved": true,
-  "rollupPath": "C:\\OpenClaw Brain FastLane\\workspace\\memory\\session-rollups\\2026-03-11\\2026-03-11T08-00-53Z-session-rollup.md",
+  "rollupPath": "C:\\OpenClaw Brain FastLane\\workspace\\memory\\session-rollups\\2026-03-13\\2026-03-13T19-40-46Z-session-rollup.md",
   "subjectiveState": {
     "kind": "me_anna_subjective_state_v1",
     "available": true,
@@ -36,36 +36,36 @@
     ],
     "mainPerspective": {
       "lane": "main",
-      "summary": "Main is awaiting continuity handoff after pending turn 5469f47d-50f.",
-      "counterpartSummary": "Backvoice is available via codex as of 2026-03-11T08:00:44Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
+      "summary": "Main is awaiting continuity handoff after pending turn 7d9b8b0b-bc8.",
+      "counterpartSummary": "Backvoice is available via codex as of 2026-03-13T19:37:29Z. Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing.",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-11T08:00:53Z"
+      "updatedAt": "2026-03-13T19:40:45Z"
     },
     "backvoicePerspective": {
       "lane": "backvoice",
-      "summary": "Backvoice is available via codex as of 2026-03-11T08:00:44Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
-      "counterpartSummary": "Main is awaiting continuity handoff after pending turn 5469f47d-50f.",
+      "summary": "Backvoice is available via codex as of 2026-03-13T19:37:29Z. Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing.",
+      "counterpartSummary": "Main is awaiting continuity handoff after pending turn 7d9b8b0b-bc8.",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-11T08:00:53Z"
+      "updatedAt": "2026-03-13T19:40:45Z"
     },
     "counterpartPerspective": {
       "main": {
         "lane": "main",
-        "summary": "Main is awaiting continuity handoff after pending turn 5469f47d-50f.",
-        "counterpartSummary": "Backvoice is available via codex as of 2026-03-11T08:00:44Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
+        "summary": "Main is awaiting continuity handoff after pending turn 7d9b8b0b-bc8.",
+        "counterpartSummary": "Backvoice is available via codex as of 2026-03-13T19:37:29Z. Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing.",
         "subjectiveAssessment": {},
         "reentryAssessment": {},
-        "updatedAt": "2026-03-11T08:00:53Z"
+        "updatedAt": "2026-03-13T19:40:45Z"
       },
       "backvoice": {
         "lane": "backvoice",
-        "summary": "Backvoice is available via codex as of 2026-03-11T08:00:44Z. HEARTBEAT_OK. Backvoice mode is active, read-only, and controller-first; no actionable consult was provided.",
-        "counterpartSummary": "Main is awaiting continuity handoff after pending turn 5469f47d-50f.",
+        "summary": "Backvoice is available via codex as of 2026-03-13T19:37:29Z. Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing.",
+        "counterpartSummary": "Main is awaiting continuity handoff after pending turn 7d9b8b0b-bc8.",
         "subjectiveAssessment": {},
         "reentryAssessment": {},
-        "updatedAt": "2026-03-11T08:00:53Z"
+        "updatedAt": "2026-03-13T19:40:45Z"
       }
     },
     "reentryState": {
@@ -87,7 +87,7 @@
     "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
     "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
     "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-    "lastUpdatedAt": "2026-03-11T08:00:53Z"
+    "lastUpdatedAt": "2026-03-13T19:40:45Z"
   },
   "reentryState": {
     "status": "",

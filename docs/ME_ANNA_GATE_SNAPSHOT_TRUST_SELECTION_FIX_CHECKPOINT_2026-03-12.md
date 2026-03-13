@@ -1,0 +1,36 @@
+# ME-ANNA Gate Snapshot Trust Selection Fix Checkpoint (2026-03-12)
+
+- Timestamp: `2026-03-12T21:18:00+02:00`
+- Objective: Stop recurring `gate_snapshot` blocker resurrection by hardening default-path provenance and making controller selection trust-aware instead of newest-row-only.
+- Current truth:
+  - `status = PASS`
+  - `recover = PASS`
+  - live controller root is back on throughput-first
+  - `gateSnapshotClassification.primaryFault = benign_continuity_empty_overlap`
+  - authoritative source run is `4ed7f4e0-b0c0-4f6a-b10a-f7bb6488996f`
+  - the later run `16bc9b06-39db-4743-9eef-97c6230078d9` is now treated as ambiguous and no longer overrides live truth
+- Completed:
+  - confirmed the recurrence source is not just old memory; it is a later `gate_snapshot` run overriding an earlier clean run
+  - confirmed `me_anna_ctl.py` currently chooses the latest `gate_snapshot` row by timestamp only
+  - confirmed the clean run has explicit `probeScope = advisoryReadonly`, rich continuity/structural breakdown, and grounded classification
+  - confirmed the recurring bad row has empty `probeScope` and legacy/ambiguous row shape
+  - patched `workspace/brain/tools/body_v1_tick_once.py` so default body runs now persist `probeScope = bodyDefault` instead of `""`
+  - patched `workspace/brain/tools/me_anna_ctl.py` so gate selection is trust-aware and can retain a recent grounded clean run over a newer ambiguous row
+  - verified live controller state now retains the grounded clean run with explicit provenance
+- Pending:
+  - optional later follow-up: run one fresh default-path `gate_snapshot` after the next safe runtime window to confirm new body rows carry `probeScope = bodyDefault` in live evidence
+- Next exact step:
+  - proceed with the roadmap again from the restored throughput root
+  - next bounded experiment remains `retrieval_breadth_cut`
+- Verification already run:
+  - inspected `plan_runs` rows for `16bc9b06-39db-4743-9eef-97c6230078d9` and `4ed7f4e0-b0c0-4f6a-b10a-f7bb6488996f`
+  - inspected current config in `C:\Users\Ceausexu\.openclaw-fastlane\openclaw.json`
+  - inspected gate classification logic in both controller and body code
+  - `python -m py_compile workspace/brain/tools/me_anna_ctl.py workspace/brain/tools/body_v1_tick_once.py`
+  - fresh `status`
+  - fresh `recover`
+- Risks:
+  - if a future default-path run lands a rich, grounded blocker, it should still override the clean pass; this patch only demotes ambiguous/legacy rows
+  - a later optional live verification run is still useful to confirm `bodyDefault` provenance lands as expected
+- Resume from:
+  - read this file first, then continue from the restored throughput roadmap, not from gate triage

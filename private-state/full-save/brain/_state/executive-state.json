@@ -1,44 +1,33 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T17:32:18.533Z",
-  "latestSessionKey": "agent:main:heartbeat-monitor",
+  "updatedAt": "2026-03-13T19:40:47.007Z",
+  "latestSessionKey": "agent:main:main",
   "latestFocusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
   "sessions": {
     "agent:main:main": {
       "sessionKey": "agent:main:main",
       "role": "main",
-      "turnMode": "recovery",
-      "updatedAt": "2026-03-11T12:38:47.404Z",
-      "lastSeenAt": "2026-03-11T12:38:47.404Z",
-      "runCount": 84,
+      "turnMode": "interactive_execute",
+      "updatedAt": "2026-03-13T19:40:47.005Z",
+      "lastSeenAt": "2026-03-13T19:40:47.005Z",
+      "runCount": 105,
       "activeSubsystems": [
         "main",
-        "brain",
-        "backvoice",
-        "body",
-        "guardian"
+        "brain"
       ],
       "backvoice": {
-        "required": true,
-        "status": "satisfied",
-        "reason": "planning/architecture + coding/mutation",
-        "source": "codex_backvoice_query:codex",
-        "consultedAt": "2026-03-11T12:38:31.785Z",
+        "required": false,
+        "status": "not_required",
         "decision": "accept",
         "lastFocusHash": "d5b36bda281d",
-        "evidence": [
-          "brain\\_state\\body\\headvoice\\providers\\codex\\latest.json",
-          "brain\\_state\\body\\headvoice\\providers\\codex\\raw_output.json",
-          "brain\\_state\\body\\headvoice\\providers\\codex\\_codex_exec_events.jsonl",
-          "brain\\_state\\body\\headvoice\\providers\\codex\\_codex_last_message.json"
-        ]
+        "evidence": []
       },
       "agentId": "main",
       "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusHash": "d5b36bda281d",
-      "lastAssistantPreview": "decision: promote_important operatorSummary: I am core-stable, but my recovery continuity is still split, so I should treat readiness as blocked until I reconcile whether `awaiting",
-      "lastPromptHash": "71de86c390c8",
+      "lastAssistantPreview": "decision: hold operatorSummary: I need the exact judgment target restated before I can classify it cleanly. whyNow: This matters now because this turn gives only the output constra",
+      "lastPromptHash": "0bb901103ef8",
       "lastOutcome": "success",
       "lastToolNames": [],
       "carryForward": []
@@ -79,9 +68,9 @@
       "sessionKey": "agent:main:heartbeat-monitor",
       "role": "main",
       "turnMode": "maintenance",
-      "updatedAt": "2026-03-11T17:32:18.530Z",
-      "lastSeenAt": "2026-03-11T17:32:18.530Z",
-      "runCount": 276,
+      "updatedAt": "2026-03-13T19:29:25.544Z",
+      "lastSeenAt": "2026-03-13T19:29:25.544Z",
+      "runCount": 359,
       "activeSubsystems": [
         "main",
         "brain"
@@ -89,7 +78,7 @@
       "backvoice": {
         "required": false,
         "status": "not_required",
-        "decision": "defer",
+        "decision": "accept",
         "lastFocusHash": "d5b36bda281d",
         "evidence": []
       },
@@ -97,11 +86,41 @@
       "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusHash": "d5b36bda281d",
-      "lastAssistantPreview": "HEARTBEAT_OK",
+      "lastAssistantPreview": "brain/_state/soak/sqlite-soak-latest.json: soak is aborted early (`manualAbort=true`, `processAlive=false`) at run 27 with the planned end still 5595s away. Next action: inspect `b",
       "lastPromptHash": "096ae455f37f",
       "lastOutcome": "success",
       "lastToolNames": [],
       "carryForward": []
+    },
+    "__no_session__": {
+      "sessionKey": "__no_session__",
+      "role": "main",
+      "turnMode": "interactive_execute",
+      "updatedAt": "2026-03-13T02:27:01.420Z",
+      "lastSeenAt": "2026-03-13T02:27:01.420Z",
+      "runCount": 146,
+      "activeSubsystems": [
+        "main",
+        "brain"
+      ],
+      "backvoice": {
+        "required": false,
+        "status": "not_required",
+        "lastFocusHash": "eb34de7c7d4f",
+        "evidence": []
+      },
+      "agentId": "main",
+      "operatorIntentPreview": "zalouser canary probe 23. Reply only ok and use no tools.",
+      "focusPreview": "zalouser canary probe 23. Reply only ok and use no tools.",
+      "focusHash": "eb34de7c7d4f",
+      "lastPromptHash": "eb34de7c7d4f",
+      "lastOutcome": "failure",
+      "lastToolNames": [],
+      "carryForward": [
+        "Recent failed focus: ignore docs and chatter, focus code wiring: zalouser index runtime tool channel. Reply only ok and use no tools.",
+        "Backvoice gate remained open on: ignore docs and chatter, focus code wiring: zalouser index runtime tool channel. Reply only ok and use no tools.",
+        "zalouser canary probe 23. Reply only ok and use no tools."
+      ]
     }
   }
 }

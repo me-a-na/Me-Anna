@@ -49,7 +49,7 @@
     },
     {
       "layerId": "restore_proof",
-      "summary": "Latest canonical save proof was checked at 2026-03-11T17:26:28.7559951Z on branch codex/me-anna-private-save-2026-03-08.",
+      "summary": "Latest canonical save proof was checked at 2026-03-13T18:30:29.0762954Z on branch codex/me-anna-private-save-2026-03-08.",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from the canonical full-save manifest."
@@ -195,7 +195,7 @@
     {
       "clauseId": "decision_continuity",
       "status": "proven",
-      "summary": "Decision continuity is stable around 'Resolve or explicitly defer the blocked operator-facing question before advancement.' with stop boundary 'Stop after comparing bounded runtime/compute options; do not change runti...",
+      "summary": "Decision continuity is stable around 'Resolve or explicitly defer the blocked operator-facing question before advancement.' with stop boundary 'Stop after comparing bounded grounded-sensor improvements; do not activat...",
       "evidencePaths": [
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
         "private-state\\full-save\\manifest.json"
@@ -216,13 +216,13 @@
     },
     {
       "clauseId": "decision_sameness",
-      "status": "proven",
-      "summary": "Decision sameness matched the canonical restore snapshot on winning choice, stop boundary, and bounded next action.",
+      "status": "partial",
+      "summary": "Decision sameness drifted against the canonical restore snapshot and needs explicit review.",
       "evidencePaths": [
         "private-state\\full-save\\manifest.json",
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
       ],
-      "nextGate": "Add decision-sameness parity on equivalent post-restore scenarios."
+      "nextGate": "Decision sameness drift must be resolved before the clause can be promoted."
     },
     {
       "clauseId": "reciprocity_v2",
@@ -235,9 +235,9 @@
       "nextGate": "Extend reciprocity into answer-quality recognition and long-horizon relationship memory."
     }
   ],
-  "smallestClosureAction": "Continue bounded execution under the current proven floor.",
+  "smallestClosureAction": "Run one full architect review over the current approval-bounded frontier and capture the missing proof artifact.",
   "activeArchitectReview": {
-    "requestedAt": "2026-03-11T17:32:18Z",
+    "requestedAt": "2026-03-13T19:40:45Z",
     "requestedBy": "controller",
     "mode": "full_review",
     "forced": false,
@@ -251,19 +251,21 @@
     "riskClass": "high"
   },
   "closureLoopState": {
-    "status": "ready",
+    "status": "partial",
     "clauseCounts": {
-      "proven": 12,
-      "partial": 0,
+      "proven": 11,
+      "partial": 1,
       "missing": 0,
       "blocked": 0
     },
     "blockedClauses": [],
-    "unresolvedClauses": [],
-    "smallestClosureAction": "Continue bounded execution under the current proven floor."
+    "unresolvedClauses": [
+      "decision_sameness"
+    ],
+    "smallestClosureAction": "Run one full architect review over the current approval-bounded frontier and capture the missing proof artifact."
   },
-  "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Continue bounded execution under the current proven floor.",
+  "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Run one full architect review over the current approval-b...",
   "statePath": "brain\\_state\\lifecycle\\architect-mind-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
-  "lastUpdatedAt": "2026-03-11T17:32:18Z"
+  "lastUpdatedAt": "2026-03-13T19:40:45Z"
 }

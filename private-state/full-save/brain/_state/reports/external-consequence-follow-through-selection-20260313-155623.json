@@ -1,0 +1,61 @@
+{
+  "kind": "me_anna_external_consequence_follow_through_selection_v1",
+  "createdAt": "2026-03-13T15:56:23.1847849+02:00",
+  "decision": "accept",
+  "status": "completed",
+  "baseline": {
+    "status": "PASS",
+    "recover": "PASS",
+    "decisionSameness": "matched",
+    "provingTargetSensorClass": "external_consequence_state",
+    "provingTargetSubgap": "",
+    "activeEffectClasses": [
+      "delivery_state",
+      "approval_boundary"
+    ],
+    "queuedCheckinCandidate": {
+      "questionKey": "operator-long-silence-checkin",
+      "deliveryState": "queued_only",
+      "blockedBy": "readiness_deferred",
+      "dueNow": true
+    }
+  },
+  "result": {
+    "provingTargetSensorClass": "external_consequence_state",
+    "provingTargetSubgap": "delivery_state_blocked_by_readiness",
+    "selectionReason": "Both controller paths show direct delivery pressure with 2 pending delivery items and a queued check-in still blocked by readiness, while approval-boundary pressure remains secondary.",
+    "externalConsequenceShadow": {
+      "activeEffectCount": 2,
+      "activeEffectClasses": [
+        "delivery_state",
+        "approval_boundary"
+      ],
+      "deliveryPendingCount": 2,
+      "readinessState": "deferred",
+      "approvalBoundaryState": "pending",
+      "dominantSubgap": "delivery_state_blocked_by_readiness",
+      "subgapScores": {
+        "delivery_state_blocked_by_readiness": 0.92,
+        "approval_boundary_pending": 0.6
+      },
+      "followThroughSummary": "External consequence pressure is currently dominated by delivery state blocked by readiness: 2 pending delivery items remain while the queued check-in stays unsent.",
+      "coverageScore": 0.7
+    }
+  },
+  "verification": {
+    "pyCompile": "PASS",
+    "status": "PASS",
+    "recover": "PASS",
+    "decisionSameness": "matched",
+    "queueConverged": true,
+    "queuedCheckinUnchanged": true,
+    "operatorMessageSend": "not_attempted"
+  },
+  "boundariesPreserved": {
+    "deliveryAuthorityChanged": false,
+    "approvalRequestActivated": false,
+    "gatewayRestarted": false,
+    "runtimeConfigChanged": false,
+    "hardwareOrProcurementChanged": false
+  }
+}

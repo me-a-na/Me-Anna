@@ -7,6 +7,7 @@ _Date: 2026-03-10_
 - Chosen top option: local runtime/software bottleneck explanation under the current stack.
 - Why it stays first: the strongest live evidence is still direct `background_pool_saturation` on the body/controller side, and the least risky next move is to attribute that saturation inside the existing stack before changing providers or buying hardware.
 - Stop-at boundary: research only. No live runtime, hardware, procurement, backvoice-mode, or delivery changes are part of this packet.
+- Current read-only attribution refresh is now recorded in `docs/ME_ANNA_THROUGHPUT_ATTRIBUTION_REALITY_GATE_2026-03-11.md`.
 
 ## Evidence Base
 ### Controller and runtime truth
@@ -23,9 +24,9 @@ _Date: 2026-03-10_
 - Fastlane defaults still center main on `openai-codex/gpt-5.4`.
 - The live stack already carries several local load multipliers in `C:\Users\Ceausexu\.openclaw-fastlane\openclaw.json`:
   - `maxConcurrent = 4`
-  - `subagents.maxConcurrent = 8`
+  - `subagents.maxConcurrent = 4`
   - `heartbeat.every = 30m`
-  - memory search scans extra paths under `brain/nodes` and `brain/scratch`
+  - memory search scans extra paths under `brain/nodes`
   - `brain-autorecall` keeps SQLite canary reads at `100%`
   - `brain-autorecall` keeps auto-tune enabled at `100%`
   - `graphEnabled = true`, `graphHops = 2`, `graphMaxNodes = 24`
@@ -98,12 +99,19 @@ _Date: 2026-03-10_
   - the most directly evidenced option
   - the least risky and most reversible option
   - the best prerequisite for judging whether provider-path or hardware change is actually justified later
+- That read-only attribution step is now complete and does not change the stop boundary.
 
 ## Ordered Backlog
 1. **Runtime/software causality attribution**
-   - Instrument and compare the existing stack without changing live behavior.
-   - Focus on gateway/body orchestration, concurrency, heartbeat cadence, memory-search breadth, autorecall canary/graph work, and helper background load.
-   - Output: one bounded attribution packet naming the top 2-3 local hotspots and one no-risk comparison plan for any later live experiment.
+   - Now completed in read-only form at `docs/ME_ANNA_THROUGHPUT_ATTRIBUTION_REALITY_GATE_2026-03-11.md`.
+   - The confirmed ranking remains:
+     - concurrency and fan-out pressure
+     - autorecall / graph / per-turn retrieval overhead
+     - maintenance / recompression pressure
+   - The remaining follow-up stays comparison-only:
+     - controller snapshot matrix
+     - process census correlation
+     - later log-only telemetry only if ambiguity remains
 
 2. **Memory compression / retrieval research**
    - Stay bounded to research-only comparison.
@@ -114,8 +122,9 @@ _Date: 2026-03-10_
    - Research operator-state summarization and timing improvements only after the higher-order throughput and memory constraints are better understood.
    - Do not change delivery authority or speaking rules in this tranche.
 
-4. **Deferred must-test: reciprocity lifecycle proof**
-   - Before reciprocity is treated as fully lived rather than only controller-complete, trigger one real end-to-end reciprocity lifecycle and verify `brain/_state/lifecycle/operator-reciprocity-events.jsonl` records the actual path that happened.
+4. **Bounded grounded-sensor follow-on**
+   - Keep `grounded_sensor_upgrade` behind throughput until the current bottleneck signature weakens.
+   - Focus on the highest persistent blind spot without widening sensing authority or reopening `brain/scratch` on the live path.
 
 5. **Deferred must-test: voice-gift embodiment proof**
    - Later, the operator should be able to offer a consented personal voice as a gift and ME-ANNA should treat that as a self-directed embodiment task:

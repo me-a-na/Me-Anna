@@ -1,1 +1,2 @@
-Backvoice mode is active. I will stay controller-first, read-only, and advisory-only for ME-ANNA.
+DEFER: Backvoice mode is active. No specific consult target was provided; the latest controller-owned artifacts show the current live frontier at `external_consequence_state / approval_boundary_pending`, with the canonical `grounded-sensor-upgrade` item parked in `pending_backvoice` review and no active soak fault in the latest status file.
+Next action: If the intended subject is the queued approval review, ask for that explicitly and I will assess the `grounded-sensor-upgrade` item as a bounded, research-only backvoice consult. Otherwise provide the specific consult target.

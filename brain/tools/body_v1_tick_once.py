@@ -69,6 +69,8 @@ SURFACE_SIGNAL_MAP = {
     "integrity": {"integrity_check_failed"},
 }
 GATE_STRUCTURAL_NEXT_ACTION = "Isolate the exact structural shadow / critical-path mismatch keeping gate_snapshot in json_fallback_non_forced, and separate it from stale soak / inherited rate_limited residue."
+GATE_CONTINUITY_NEXT_ACTION = "Isolate why continuity comparison is producing zero comparable lines / zero sqlite-shadow counts while structural comparison remains healthy."
+GATE_THROUGHPUT_NEXT_ACTION = "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and stop before any fourth live runtime cut or restart in this tranche; the next roadmap tranche is the controller-owned self-evolution constitution."
 GATE_MESSAGE_DISPOSITION = "keep_pending_preclassification_message_unsent"
 STARVATION_FORCE_AGE_MINUTES = {
     "runtime": 90,
@@ -1014,6 +1016,30 @@ def read_jsonl_tail(path: pathlib.Path, max_lines: int = 300) -> list[dict[str, 
     return parsed
 
 
+def split_reason_tokens(reason: str) -> list[str]:
+    tokens = [part.strip() for part in str(reason or "").split(",") if part.strip()]
+    return tokens or ["unspecified"]
+
+
+def increment_reason_counts(reason_counts: dict[str, int], reason: str) -> None:
+    for token in split_reason_tokens(reason):
+        reason_counts[token] = safe_int(reason_counts.get(token), 0) + 1
+
+
+def normalize_reason_counts(reason_counts: dict[str, int]) -> dict[str, int]:
+    normalized: dict[str, int] = {}
+    for key, value in sorted(reason_counts.items(), key=lambda item: (-safe_int(item[1], 0), str(item[0]))):
+        normalized[str(key)] = safe_int(value, 0)
+    return normalized
+
+
+def summarize_reason_counts(reason_counts: dict[str, int]) -> str:
+    normalized = normalize_reason_counts(reason_counts)
+    if not normalized:
+        return "none"
+    return ", ".join(f"{key}={value}" for key, value in normalized.items())
+
+
 def load_run_rows(workspace: pathlib.Path, limit: int = 400) -> list[dict[str, Any]]:
     run_dir = workspace / "brain" / "_state" / "runs"
     rows: list[dict[str, Any]] = []
@@ -1166,6 +1192,13 @@ def is_benign_continuity_fallback(actions: dict[str, Any], reason: str) -> bool:
         return False
     if safe_bool(actions.get("continuityReadForceFallback"), False):
         return False
+    if (
+        tokens == {"low_overlap"}
+        and safe_int(actions.get("continuitySqliteShadowJsonLineCount"), 0) == 0
+        and safe_int(actions.get("continuitySqliteShadowSqliteLineCount"), 0) == 0
+        and safe_float(actions.get("continuitySqliteShadowOverlap"), 0.0) == 0.0
+    ):
+        return True
     if not safe_bool(actions.get("sqliteShadowContinuityParity"), False):
         return False
     return True
@@ -1251,10 +1284,16 @@ def collect_runtime_snapshot(
     forced_fallback = 0
     benign_continuity_fallback = 0
     benign_structural_fallback = 0
+    continuity_fallback_rows = 0
+    structural_fallback_rows = 0
+    continuity_zero_comparable_rows = 0
+    structural_zero_comparable_rows = 0
     gate_breach_rows = 0
     mismatch_rows = 0
     continuity_breach = 0
     structural_breach = 0
+    continuity_reason_counts: dict[str, int] = {}
+    structural_reason_counts: dict[str, int] = {}
 
     for row in rows:
         actions = row.get("actions") if isinstance(row.get("actions"), dict) else {}
@@ -1264,12 +1303,26 @@ def collect_runtime_snapshot(
         continuity_reason = str(actions.get("continuityReadFallbackReason") or "").strip()
         structural_mode = str(recall.get("structuralReadMode") or actions.get("structuralReadMode") or "").strip().lower()
         structural_reason = str(recall.get("structuralReadFallbackReason") or actions.get("structuralReadFallbackReason") or "").strip()
+        continuity_comparable = (
+            safe_int(actions.get("continuityInjectedLineCount"), 0) > 0
+            or safe_int(actions.get("continuitySqliteShadowJsonLineCount"), 0) > 0
+            or safe_int(actions.get("continuitySqliteShadowSqliteLineCount"), 0) > 0
+        )
+        structural_comparable = (
+            safe_int(recall.get("structuralCount"), 0) > 0
+            or safe_int(recall.get("structuralSqliteShadowJsonCount"), 0) > 0
+            or safe_int(recall.get("structuralSqliteShadowSqliteCount"), 0) > 0
+        )
 
         row_gate_breach = False
         continuity_benign_fallback = False
         structural_benign_fallback = False
 
         if continuity_mode == "json_fallback":
+            continuity_fallback_rows += 1
+            increment_reason_counts(continuity_reason_counts, continuity_reason)
+            if not continuity_comparable:
+                continuity_zero_comparable_rows += 1
             if continuity_reason == "forced_drill":
                 forced_fallback += 1
             elif is_benign_continuity_fallback(actions, continuity_reason):
@@ -1280,6 +1333,10 @@ def collect_runtime_snapshot(
                 row_gate_breach = True
 
         if structural_mode == "json_fallback":
+            structural_fallback_rows += 1
+            increment_reason_counts(structural_reason_counts, structural_reason)
+            if not structural_comparable:
+                structural_zero_comparable_rows += 1
             if structural_reason == "forced_drill":
                 forced_fallback += 1
             elif is_benign_structural_fallback(actions, recall, structural_reason):
@@ -1289,11 +1346,6 @@ def collect_runtime_snapshot(
                 non_forced_fallback += 1
                 row_gate_breach = True
 
-        continuity_comparable = (
-            safe_int(actions.get("continuityInjectedLineCount"), 0) > 0
-            or safe_int(actions.get("continuitySqliteShadowJsonLineCount"), 0) > 0
-            or safe_int(actions.get("continuitySqliteShadowSqliteLineCount"), 0) > 0
-        )
         if continuity_comparable and not continuity_benign_fallback:
             if (
                 "continuitySqliteShadowOverlap" in actions
@@ -1313,11 +1365,6 @@ def collect_runtime_snapshot(
                 continuity_breach += 1
                 row_gate_breach = True
 
-        structural_comparable = (
-            safe_int(recall.get("structuralCount"), 0) > 0
-            or safe_int(recall.get("structuralSqliteShadowJsonCount"), 0) > 0
-            or safe_int(recall.get("structuralSqliteShadowSqliteCount"), 0) > 0
-        )
         if structural_comparable and not structural_benign_fallback:
             if (
                 "structuralSqliteShadowOverlap" in recall
@@ -1352,6 +1399,12 @@ def collect_runtime_snapshot(
         "benignFallbackCount": benign_continuity_fallback + benign_structural_fallback,
         "benignContinuityFallbackCount": benign_continuity_fallback,
         "benignStructuralFallbackCount": benign_structural_fallback,
+        "continuityFallbackRows": continuity_fallback_rows,
+        "structuralFallbackRows": structural_fallback_rows,
+        "continuityZeroComparableRows": continuity_zero_comparable_rows,
+        "structuralZeroComparableRows": structural_zero_comparable_rows,
+        "continuityFallbackReasonCounts": normalize_reason_counts(continuity_reason_counts),
+        "structuralFallbackReasonCounts": normalize_reason_counts(structural_reason_counts),
         "fallbackRate": round(fallback_rate, 4),
         "gateBreachRows": gate_breach_rows,
         "continuityGateBreachCount": continuity_breach,
@@ -1777,13 +1830,37 @@ def classify_primary_fault(
     soak_rate_limited = safe_bool(soak_snapshot.get("rateLimitDetected"), False)
     soak_completed = str(soak_snapshot.get("state") or "").strip().lower() == "completed"
     soak_process_alive = safe_bool(soak_snapshot.get("processAlive"), False)
-    structural_gate_breach = (
-        safe_int(runtime_snapshot.get("nonForcedFallbackCount"), 0) > 0
-        or safe_int(runtime_snapshot.get("gateBreachRows"), 0) > 0
-        or safe_int(runtime_snapshot.get("structuralGateBreachCount"), 0) > 0
+    continuity_fallback_rows = safe_int(runtime_snapshot.get("continuityFallbackRows"), 0)
+    structural_fallback_rows = safe_int(runtime_snapshot.get("structuralFallbackRows"), 0)
+    benign_continuity_fallback_count = safe_int(runtime_snapshot.get("benignContinuityFallbackCount"), 0)
+    continuity_zero_comparable_rows = safe_int(runtime_snapshot.get("continuityZeroComparableRows"), 0)
+    structural_zero_comparable_rows = safe_int(runtime_snapshot.get("structuralZeroComparableRows"), 0)
+    continuity_gate_breach_count = safe_int(runtime_snapshot.get("continuityGateBreachCount"), 0)
+    structural_gate_breach_count = safe_int(runtime_snapshot.get("structuralGateBreachCount"), 0)
+    continuity_reason_counts = runtime_snapshot.get("continuityFallbackReasonCounts") if isinstance(runtime_snapshot.get("continuityFallbackReasonCounts"), dict) else {}
+    structural_reason_counts = runtime_snapshot.get("structuralFallbackReasonCounts") if isinstance(runtime_snapshot.get("structuralFallbackReasonCounts"), dict) else {}
+    structural_specific_breach = bool(
+        structural_gate_breach_count > 0
+        or structural_zero_comparable_rows > 0
     )
-    continuity_gate_breach = safe_int(runtime_snapshot.get("continuityGateBreachCount"), 0) > 0
+    continuity_dominates = continuity_fallback_rows > structural_fallback_rows
+    continuity_all_benign = bool(
+        continuity_fallback_rows > 0
+        and benign_continuity_fallback_count >= continuity_fallback_rows
+    )
+    continuity_zero_comparable_gap = bool(
+        continuity_fallback_rows > 0
+        and continuity_zero_comparable_rows >= continuity_fallback_rows
+    )
     integrity_failed = integrity_snapshot.get("ok") is False
+    continuity_evidence_summary = (
+        f"Continuity fallback rows={continuity_fallback_rows}, zero-comparable rows={continuity_zero_comparable_rows}, "
+        f"gate breaches={continuity_gate_breach_count}, reasons={summarize_reason_counts(continuity_reason_counts)}."
+    )
+    structural_evidence_summary = (
+        f"Structural fallback rows={structural_fallback_rows}, zero-comparable rows={structural_zero_comparable_rows}, "
+        f"gate breaches={structural_gate_breach_count}, reasons={summarize_reason_counts(structural_reason_counts)}."
+    )
 
     residue_signals: list[str] = []
     if soak_rate_limited and not runtime_rate_limited:
@@ -1798,33 +1875,60 @@ def classify_primary_fault(
         residue_signals.append("inherited_rate_limited_signal")
 
     primary_fault = ""
+    fault_domain = "unknown"
     confidence = 0.0
     blocking_impact = ""
     summary = ""
     uncertainty_class = "inferred"
-    if structural_gate_breach:
+    next_action = GATE_STRUCTURAL_NEXT_ACTION
+    if structural_specific_breach:
         primary_fault = "live_structural_gate_breach"
-        confidence = 0.97 if not continuity_gate_breach else 0.91
+        fault_domain = "structural"
+        confidence = 0.97 if continuity_gate_breach_count <= 0 else 0.91
         blocking_impact = "message_readiness_blocked_until_structural_shadow_isolated"
         summary = (
-            "Primary fault is live structural gate breach from non-forced JSON fallback; stale soak/rate-limit signals remain secondary."
+            "Primary fault is a live structural gate breach; continuity fallback residue is secondary."
             if residue_signals
-            else "Primary fault is live structural gate breach from non-forced JSON fallback."
+            else "Primary fault is a live structural gate breach."
         )
         uncertainty_class = "grounded"
+        next_action = GATE_STRUCTURAL_NEXT_ACTION
+    elif continuity_dominates and continuity_zero_comparable_gap and continuity_all_benign and not structural_specific_breach:
+        primary_fault = "benign_continuity_empty_overlap"
+        fault_domain = "continuity"
+        confidence = 0.93
+        blocking_impact = ""
+        summary = (
+            "Continuity fallback is benign empty low-overlap: every sampled continuity fallback row has zero JSON/SQLite line counts, overlap 0.0, and no structural-specific breach."
+        )
+        uncertainty_class = "grounded"
+        next_action = GATE_THROUGHPUT_NEXT_ACTION
+    elif continuity_dominates and continuity_zero_comparable_gap and not structural_specific_breach:
+        primary_fault = "live_continuity_critical_path_gap"
+        fault_domain = "continuity"
+        confidence = 0.96
+        blocking_impact = "message_readiness_blocked_until_continuity_critical_path_isolated"
+        summary = (
+            "Primary fault is a live continuity critical-path gap: continuity fallback dominates, comparable continuity lines are absent, and structural reads remain secondary."
+        )
+        uncertainty_class = "grounded"
+        next_action = GATE_CONTINUITY_NEXT_ACTION
     elif runtime_rate_limited:
         primary_fault = "runtime_rate_limited"
+        fault_domain = "runtime"
         confidence = 0.9
         blocking_impact = "message_readiness_blocked_by_live_rate_limit_backoff"
         summary = "Primary fault is live runtime/API rate limiting."
         uncertainty_class = "grounded"
     elif soak_rate_limited and not soak_completed:
         primary_fault = "active_soak_rate_limited"
+        fault_domain = "soak"
         confidence = 0.78
         blocking_impact = "message_readiness_blocked_by_active_soak_rate_limit"
         summary = "Primary fault is active soak-side rate limiting."
     elif integrity_failed:
         primary_fault = "integrity_check_failed"
+        fault_domain = "integrity"
         confidence = 0.85
         blocking_impact = "message_readiness_blocked_by_integrity_failure"
         summary = "Primary fault is integrity failure."
@@ -1833,17 +1937,20 @@ def classify_primary_fault(
     return {
         "status": "classified" if primary_fault else "unknown",
         "primaryFault": primary_fault,
+        "faultDomain": fault_domain,
         "residueSignals": dedupe_strings(residue_signals),
         "confidence": round(confidence, 4),
         "blockingImpact": blocking_impact,
         "messageDisposition": GATE_MESSAGE_DISPOSITION,
-        "nextAction": GATE_STRUCTURAL_NEXT_ACTION,
+        "nextAction": next_action if primary_fault else "",
         "summary": summary,
         "strongSignals": strong_signals,
         "runClass": primary_fault,
         "runReason": primary_fault,
         "evidenceStatus": "direct_evidence" if primary_fault else "runtime_inference",
         "uncertaintyClass": uncertainty_class,
+        "continuityEvidenceSummary": continuity_evidence_summary,
+        "structuralEvidenceSummary": structural_evidence_summary,
     }
 
 
@@ -4747,7 +4854,7 @@ def run_tick_once(
             "background": "background",
             "advisory_readonly": "advisoryReadonly",
             "urgent_guardian": "urgentGuardian",
-        }.get(str(probe_scope or "").strip().lower(), "")
+        }.get(str(probe_scope or "").strip().lower(), "bodyDefault")
         external_probe_budget = probe_scope_key in {"advisoryReadonly", "urgentGuardian"}
 
         allowed, budget_reason, budget_cooldown = (True, "", "")

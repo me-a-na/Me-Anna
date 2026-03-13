@@ -1,421 +1,627 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-06T20:00:07.061Z",
+  "updatedAt": "2026-03-13T02:26:48.840Z",
   "nodes": {
-    "vendor/openclaw-src/extensions/zalouser/src/types.ts": {
-      "hits": 264.1448,
-      "lastSeenAt": "2026-03-06T16:17:18.454Z",
-      "lang": "typescript"
-    },
-    "vendor/openclaw-src/extensions/zalouser/src/zca.ts": {
-      "hits": 233.34125,
-      "lastSeenAt": "2026-03-06T16:17:18.454Z",
-      "lang": "typescript"
-    },
-    "vendor/openclaw-src/extensions/zalouser/src/monitor.ts": {
-      "hits": 98.9795,
-      "lastSeenAt": "2026-03-06T16:17:18.454Z",
-      "lang": "typescript"
-    },
-    "vendor/openclaw-src/extensions/zalouser/src/send.ts": {
-      "hits": 83.67288,
-      "lastSeenAt": "2026-03-06T16:17:18.454Z",
-      "lang": "typescript"
-    },
-    "vendor/openclaw-src/extensions/zalouser/src/runtime.ts": {
-      "hits": 32.58183,
-      "lastSeenAt": "2026-03-06T16:17:18.454Z",
-      "lang": "typescript"
-    },
     "vendor/openclaw-src/src/auto-reply/reply/outbound-contracts.ts": {
-      "hits": 1.46384,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z",
+      "hits": 104.72821,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z",
       "lang": "typescript"
     },
     "vendor/openclaw-src/src/auto-reply/reply/route-reply.ts": {
-      "hits": 0.91455,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z",
-      "lang": "typescript"
-    },
-    "vendor/openclaw-src/src/auto-reply/reply/outbound-contracts.test.ts": {
-      "hits": 0.73267,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z",
-      "lang": "typescript"
-    },
-    "vendor/openclaw-src/src/auto-reply/reply/dispatch-from-config.ts": {
-      "hits": 0.73168,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z",
+      "hits": 92.47226,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z",
       "lang": "typescript"
     },
     "vendor/openclaw-src/src/auto-reply/types.ts": {
-      "hits": 0.64033,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
-    },
-    ".openclaw/extensions/brain-autorecall/index.ts": {
-      "hits": 0.57682,
-      "lastSeenAt": "2026-03-06T00:57:05.296Z",
+      "hits": 67.50505,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z",
       "lang": "typescript"
     },
-    "tmp/find_reply_after_1394.py": {
-      "hits": 0.43359,
-      "lastSeenAt": "2026-03-05T21:16:45.979Z",
-      "lang": "python"
+    "vendor/openclaw-src/src/auto-reply/reply/reply-dispatcher.ts": {
+      "hits": 55.2378,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z",
+      "lang": "typescript"
     },
-    "tmp/inspect_after_1394.py": {
-      "hits": 0.43359,
-      "lastSeenAt": "2026-03-05T21:16:45.979Z",
-      "lang": "python"
+    "vendor/openclaw-src/src/auto-reply/reply/dispatch-from-config.ts": {
+      "hits": 53.59947,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z",
+      "lang": "typescript"
     },
-    "tmp/inspect_session.ps1": {
-      "hits": 0.42348,
-      "lastSeenAt": "2026-03-05T21:03:56.620Z",
-      "lang": "generic"
-    },
-    "tmp_extract_6388_window.ps1": {
-      "hits": 0.41937,
-      "lastSeenAt": "2026-03-05T20:58:48.066Z",
-      "lang": "generic"
-    },
-    "tmp_extract_one_msg.ps1": {
-      "hits": 0.41937,
-      "lastSeenAt": "2026-03-05T20:58:48.066Z",
-      "lang": "generic"
-    },
-    "tmp_extract_specific_msgs.ps1": {
-      "hits": 0.41937,
-      "lastSeenAt": "2026-03-05T20:58:48.066Z",
-      "lang": "generic"
-    },
-    "tmp_extract_window.ps1": {
-      "hits": 0.41937,
-      "lastSeenAt": "2026-03-05T20:58:48.066Z",
-      "lang": "generic"
-    },
-    "tmp_find_actual_query_calls.ps1": {
-      "hits": 0.41937,
-      "lastSeenAt": "2026-03-05T20:58:48.066Z",
-      "lang": "generic"
-    },
-    "tmp_find_backvoice_mentions.ps1": {
-      "hits": 0.41937,
-      "lastSeenAt": "2026-03-05T20:58:48.066Z",
-      "lang": "generic"
-    },
-    "tmp_find_phrase_assistant.ps1": {
-      "hits": 0.41937,
-      "lastSeenAt": "2026-03-05T20:58:48.066Z",
-      "lang": "generic"
-    },
-    "tmp_scan_backvoice_recent.ps1": {
-      "hits": 0.41937,
-      "lastSeenAt": "2026-03-05T20:58:48.066Z",
-      "lang": "generic"
-    },
-    "tmp_scan_backvoice_usage.ps1": {
-      "hits": 0.41937,
-      "lastSeenAt": "2026-03-05T20:58:48.066Z",
-      "lang": "generic"
-    },
-    "tmp_timeline_session.ps1": {
-      "hits": 0.41937,
-      "lastSeenAt": "2026-03-05T20:58:48.066Z",
-      "lang": "generic"
-    },
-    "tmp_list_tools_c74.ps1": {
-      "hits": 0.40962,
-      "lastSeenAt": "2026-03-05T20:46:33.673Z",
-      "lang": "generic"
-    },
-    "tmp_extract_session_summary.ps1": {
-      "hits": 0.40838,
-      "lastSeenAt": "2026-03-05T20:45:01.469Z",
-      "lang": "generic"
-    },
-    "tmp_extract_user_tails.ps1": {
-      "hits": 0.40838,
-      "lastSeenAt": "2026-03-05T20:45:01.469Z",
-      "lang": "generic"
-    },
-    "vendor/openclaw-src/src/agents/agent-scope.ts": {
-      "hits": 0.36583,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
+    "vendor/openclaw-src/src/auto-reply/reply/normalize-reply.ts": {
+      "hits": 43.97651,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z",
+      "lang": "typescript"
     },
     "vendor/openclaw-src/src/auto-reply/templating.ts": {
-      "hits": 0.36583,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
+      "hits": 36.5336,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z"
+    },
+    "vendor/openclaw-src/src/agents/agent-scope.ts": {
+      "hits": 34.90755,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z"
     },
     "vendor/openclaw-src/src/auto-reply/tokens.ts": {
-      "hits": 0.36583,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
-    },
-    "vendor/openclaw-src/src/agents/system-prompt.ts": {
-      "hits": 0.33604,
-      "lastSeenAt": "2026-03-05T19:10:27.437Z",
+      "hits": 22.33234,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z",
       "lang": "typescript"
     },
     "vendor/openclaw-src/src/utils/message-channel.ts": {
-      "hits": 0.27422,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
-    },
-    "vendor/openclaw-src/src/agents/identity.ts": {
-      "hits": 0.18294,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
-    },
-    "vendor/openclaw-src/src/auto-reply/reply.ts": {
-      "hits": 0.18294,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
-    },
-    "vendor/openclaw-src/src/auto-reply/reply/abort.ts": {
-      "hits": 0.18294,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
-    },
-    "vendor/openclaw-src/src/auto-reply/reply/inbound-dedupe.ts": {
-      "hits": 0.18294,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
-    },
-    "vendor/openclaw-src/src/auto-reply/reply/normalize-reply.ts": {
-      "hits": 0.18294,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
-    },
-    "vendor/openclaw-src/src/auto-reply/reply/reply-dispatcher.ts": {
-      "hits": 0.18294,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
-    },
-    "vendor/openclaw-src/src/channels/registry.ts": {
-      "hits": 0.18294,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
+      "hits": 20.55425,
+      "lastSeenAt": "2026-03-13T01:26:16.731Z",
+      "lang": "typescript"
     },
     "vendor/openclaw-src/src/infra/outbound/deliver.ts": {
-      "hits": 0.18294,
-      "lastSeenAt": "2026-03-05T19:51:09.358Z"
+      "hits": 20.48635,
+      "lastSeenAt": "2026-03-13T01:26:16.731Z",
+      "lang": "typescript"
     },
-    "tmp/search_strictest.ps1": {
-      "hits": 0.1173,
-      "lastSeenAt": "2026-03-05T12:20:28.986Z",
-      "lang": "generic"
+    "vendor/openclaw-src/src/agents/identity.ts": {
+      "hits": 20.4615,
+      "lastSeenAt": "2026-03-13T01:26:16.731Z",
+      "lang": "typescript"
     },
-    "vendor/openclaw-src/src/agents/date-time.ts": {
-      "hits": 0.08402,
-      "lastSeenAt": "2026-03-05T19:10:27.437Z"
+    "vendor/openclaw-src/src/auto-reply/reply/inbound-dedupe.ts": {
+      "hits": 20.20251,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z",
+      "lang": "typescript"
     },
-    "vendor/openclaw-src/src/agents/pi-embedded-helpers.ts": {
-      "hits": 0.08402,
-      "lastSeenAt": "2026-03-05T19:10:27.437Z"
+    "vendor/openclaw-src/src/channels/registry.ts": {
+      "hits": 19.51993,
+      "lastSeenAt": "2026-03-13T01:26:16.731Z"
     },
-    "vendor/openclaw-src/src/auto-reply/thinking.ts": {
-      "hits": 0.08402,
-      "lastSeenAt": "2026-03-05T19:10:27.437Z"
+    "vendor/openclaw-src/src/auto-reply/reply/abort.ts": {
+      "hits": 17.9259,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z",
+      "lang": "typescript"
+    },
+    "vendor/openclaw-src/src/auto-reply/reply.ts": {
+      "hits": 17.00834,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z",
+      "lang": "typescript"
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/typing.ts": {
+      "hits": 10.27691,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z"
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/response-prefix-template.ts": {
+      "hits": 10.09672,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z"
+    },
+    "vendor/openclaw-src/src/utils.ts": {
+      "hits": 10.09672,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z"
+    },
+    "vendor/openclaw-src/src/auto-reply/heartbeat.ts": {
+      "hits": 3.34228,
+      "lastSeenAt": "2026-03-13T01:56:23.226Z"
+    },
+    "vendor/openclaw-src/extensions/zalouser/src/types.ts": {
+      "hits": 2.70615,
+      "lastSeenAt": "2026-03-13T02:26:48.807Z",
+      "lang": "typescript"
+    },
+    "vendor/openclaw-src/extensions/zalouser/src/zca.ts": {
+      "hits": 2.61687,
+      "lastSeenAt": "2026-03-13T02:26:48.807Z",
+      "lang": "typescript"
+    },
+    "vendor/openclaw-src/extensions/zalouser/src/monitor.ts": {
+      "hits": 2.22873,
+      "lastSeenAt": "2026-03-13T02:26:48.807Z",
+      "lang": "typescript"
+    },
+    "vendor/openclaw-src/extensions/zalouser/src/send.ts": {
+      "hits": 1.86949,
+      "lastSeenAt": "2026-03-13T02:26:48.807Z",
+      "lang": "typescript"
+    },
+    "vendor/openclaw-src/extensions/zalouser/src/runtime.ts": {
+      "hits": 1.59871,
+      "lastSeenAt": "2026-03-13T02:26:48.807Z",
+      "lang": "typescript"
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/queue.ts": {
+      "hits": 0.43379,
+      "lastSeenAt": "2026-03-11T04:34:02.543Z"
+    },
+    "vendor/openclaw-src/src/agents/pi-embedded.ts": {
+      "hits": 0.23947,
+      "lastSeenAt": "2026-03-11T04:34:02.543Z"
+    },
+    "vendor/openclaw-src/src/agents/subagent-registry.ts": {
+      "hits": 0.23947,
+      "lastSeenAt": "2026-03-11T04:34:02.543Z"
+    },
+    "vendor/openclaw-src/src/auto-reply/command-auth.ts": {
+      "hits": 0.23947,
+      "lastSeenAt": "2026-03-11T04:34:02.543Z"
+    },
+    "vendor/openclaw-src/src/auto-reply/commands-registry.ts": {
+      "hits": 0.23947,
+      "lastSeenAt": "2026-03-11T04:34:02.543Z"
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/mentions.ts": {
+      "hits": 0.23947,
+      "lastSeenAt": "2026-03-11T04:34:02.543Z"
+    },
+    "vendor/openclaw-src/src/routing/session-key.ts": {
+      "hits": 0.23947,
+      "lastSeenAt": "2026-03-11T04:34:02.543Z"
+    },
+    "vendor/openclaw-src/src/channels/plugins/outbound/load.ts": {
+      "hits": 0.15801,
+      "lastSeenAt": "2026-03-12T02:32:59.472Z"
+    },
+    "vendor/openclaw-src/src/channels/plugins/types.ts": {
+      "hits": 0.15801,
+      "lastSeenAt": "2026-03-12T02:32:59.472Z"
+    },
+    "vendor/openclaw-src/src/plugins/runtime.ts": {
+      "hits": 0.15801,
+      "lastSeenAt": "2026-03-12T02:32:59.472Z"
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/exec.ts": {
+      "hits": 0.09803,
+      "lastSeenAt": "2026-03-10T19:14:08.811Z"
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/get-reply.ts": {
+      "hits": 0.09803,
+      "lastSeenAt": "2026-03-10T19:14:08.811Z"
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/reply-tags.ts": {
+      "hits": 0.09803,
+      "lastSeenAt": "2026-03-10T19:14:08.811Z"
     }
   },
   "edgesByFrom": {
     "vendor/openclaw-src/extensions/zalouser/src/monitor.ts": {
       "vendor/openclaw-src/extensions/zalouser/src/runtime.ts": {
         "kind": "import",
-        "weight": 0.73861,
-        "shortWeight": 0.58716,
-        "longWeight": 0.80352,
-        "count": 2017,
-        "lastSeenAt": "2026-03-06T16:17:18.454Z"
+        "weight": 0.17503,
+        "shortWeight": 0.22459,
+        "longWeight": 0.15379,
+        "count": 2020,
+        "lastSeenAt": "2026-03-13T02:26:48.807Z"
       },
       "vendor/openclaw-src/extensions/zalouser/src/send.ts": {
         "kind": "import",
-        "weight": 0.73861,
-        "shortWeight": 0.58716,
-        "longWeight": 0.80352,
-        "count": 2017,
-        "lastSeenAt": "2026-03-06T16:17:18.454Z"
+        "weight": 0.17503,
+        "shortWeight": 0.22459,
+        "longWeight": 0.15379,
+        "count": 2020,
+        "lastSeenAt": "2026-03-13T02:26:48.807Z"
       },
       "vendor/openclaw-src/extensions/zalouser/src/types.ts": {
         "kind": "import",
-        "weight": 0.73861,
-        "shortWeight": 0.58716,
-        "longWeight": 0.80352,
-        "count": 2017,
-        "lastSeenAt": "2026-03-06T16:17:18.454Z"
+        "weight": 0.17503,
+        "shortWeight": 0.22459,
+        "longWeight": 0.15379,
+        "count": 2020,
+        "lastSeenAt": "2026-03-13T02:26:48.807Z"
       },
       "vendor/openclaw-src/extensions/zalouser/src/zca.ts": {
         "kind": "import",
-        "weight": 0.73861,
-        "shortWeight": 0.58716,
-        "longWeight": 0.80352,
-        "count": 2017,
-        "lastSeenAt": "2026-03-06T16:17:18.454Z"
+        "weight": 0.17503,
+        "shortWeight": 0.22459,
+        "longWeight": 0.15379,
+        "count": 2020,
+        "lastSeenAt": "2026-03-13T02:26:48.807Z"
       }
     },
     "vendor/openclaw-src/extensions/zalouser/src/zca.ts": {
       "vendor/openclaw-src/extensions/zalouser/src/types.ts": {
         "kind": "import",
-        "weight": 0.72705,
-        "shortWeight": 0.58706,
-        "longWeight": 0.78704,
-        "count": 3406,
-        "lastSeenAt": "2026-03-06T16:17:18.454Z"
+        "weight": 0.07642,
+        "shortWeight": 0.00076,
+        "longWeight": 0.10884,
+        "count": 3408,
+        "lastSeenAt": "2026-03-11T12:38:47.077Z"
+      }
+    },
+    "vendor/openclaw-src/src/auto-reply/reply.ts": {
+      "vendor/openclaw-src/src/auto-reply/reply/exec.ts": {
+        "kind": "import",
+        "weight": 0.04011,
+        "shortWeight": 0.00001,
+        "longWeight": 0.0573,
+        "count": 4,
+        "lastSeenAt": "2026-03-10T19:14:08.811Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/reply/get-reply.ts": {
+        "kind": "import",
+        "weight": 0.04011,
+        "shortWeight": 0.00001,
+        "longWeight": 0.0573,
+        "count": 4,
+        "lastSeenAt": "2026-03-10T19:14:08.811Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/reply/queue.ts": {
+        "kind": "import",
+        "weight": 0.04011,
+        "shortWeight": 0.00001,
+        "longWeight": 0.0573,
+        "count": 4,
+        "lastSeenAt": "2026-03-10T19:14:08.811Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/reply/reply-tags.ts": {
+        "kind": "import",
+        "weight": 0.04011,
+        "shortWeight": 0.00001,
+        "longWeight": 0.0573,
+        "count": 4,
+        "lastSeenAt": "2026-03-10T19:14:08.811Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/types.ts": {
+        "kind": "import",
+        "weight": 0.04011,
+        "shortWeight": 0.00001,
+        "longWeight": 0.0573,
+        "count": 4,
+        "lastSeenAt": "2026-03-10T19:14:08.811Z"
+      }
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/abort.ts": {
+      "vendor/openclaw-src/src/agents/agent-scope.ts": {
+        "kind": "import",
+        "weight": 0.06848,
+        "shortWeight": 0.00004,
+        "longWeight": 0.09782,
+        "count": 5,
+        "lastSeenAt": "2026-03-11T04:34:02.543Z"
+      },
+      "vendor/openclaw-src/src/agents/pi-embedded.ts": {
+        "kind": "import",
+        "weight": 0.06848,
+        "shortWeight": 0.00004,
+        "longWeight": 0.09782,
+        "count": 5,
+        "lastSeenAt": "2026-03-11T04:34:02.543Z"
+      },
+      "vendor/openclaw-src/src/agents/subagent-registry.ts": {
+        "kind": "import",
+        "weight": 0.06848,
+        "shortWeight": 0.00004,
+        "longWeight": 0.09782,
+        "count": 5,
+        "lastSeenAt": "2026-03-11T04:34:02.543Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/command-auth.ts": {
+        "kind": "import",
+        "weight": 0.06848,
+        "shortWeight": 0.00004,
+        "longWeight": 0.09782,
+        "count": 5,
+        "lastSeenAt": "2026-03-11T04:34:02.543Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/commands-registry.ts": {
+        "kind": "import",
+        "weight": 0.06848,
+        "shortWeight": 0.00004,
+        "longWeight": 0.09782,
+        "count": 5,
+        "lastSeenAt": "2026-03-11T04:34:02.543Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/reply/mentions.ts": {
+        "kind": "import",
+        "weight": 0.06848,
+        "shortWeight": 0.00004,
+        "longWeight": 0.09782,
+        "count": 5,
+        "lastSeenAt": "2026-03-11T04:34:02.543Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/reply/queue.ts": {
+        "kind": "import",
+        "weight": 0.06848,
+        "shortWeight": 0.00004,
+        "longWeight": 0.09782,
+        "count": 5,
+        "lastSeenAt": "2026-03-11T04:34:02.543Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/templating.ts": {
+        "kind": "import",
+        "weight": 0.06848,
+        "shortWeight": 0.00004,
+        "longWeight": 0.09782,
+        "count": 5,
+        "lastSeenAt": "2026-03-11T04:34:02.543Z"
+      },
+      "vendor/openclaw-src/src/routing/session-key.ts": {
+        "kind": "import",
+        "weight": 0.06848,
+        "shortWeight": 0.00004,
+        "longWeight": 0.09782,
+        "count": 5,
+        "lastSeenAt": "2026-03-11T04:34:02.543Z"
       }
     },
     "vendor/openclaw-src/src/auto-reply/reply/dispatch-from-config.ts": {
       "vendor/openclaw-src/src/agents/agent-scope.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.91287,
+        "shortWeight": 0.89215,
+        "longWeight": 0.92175,
+        "count": 59,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
       },
       "vendor/openclaw-src/src/auto-reply/reply.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.91287,
+        "shortWeight": 0.89215,
+        "longWeight": 0.92175,
+        "count": 59,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
       },
       "vendor/openclaw-src/src/auto-reply/reply/abort.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.91287,
+        "shortWeight": 0.89215,
+        "longWeight": 0.92175,
+        "count": 59,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
       },
       "vendor/openclaw-src/src/auto-reply/reply/inbound-dedupe.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.91287,
+        "shortWeight": 0.89215,
+        "longWeight": 0.92175,
+        "count": 59,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
       },
       "vendor/openclaw-src/src/auto-reply/reply/outbound-contracts.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.91287,
+        "shortWeight": 0.89215,
+        "longWeight": 0.92175,
+        "count": 59,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
       },
       "vendor/openclaw-src/src/auto-reply/reply/reply-dispatcher.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.91287,
+        "shortWeight": 0.89215,
+        "longWeight": 0.92175,
+        "count": 59,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
       },
       "vendor/openclaw-src/src/auto-reply/reply/route-reply.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.91287,
+        "shortWeight": 0.89215,
+        "longWeight": 0.92175,
+        "count": 59,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
       },
       "vendor/openclaw-src/src/auto-reply/templating.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.91287,
+        "shortWeight": 0.89215,
+        "longWeight": 0.92175,
+        "count": 59,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
       },
       "vendor/openclaw-src/src/auto-reply/types.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.91287,
+        "shortWeight": 0.89215,
+        "longWeight": 0.92175,
+        "count": 59,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
+      }
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/inbound-dedupe.ts": {
+      "vendor/openclaw-src/src/auto-reply/templating.ts": {
+        "kind": "import",
+        "weight": 0.30044,
+        "shortWeight": 0.41209,
+        "longWeight": 0.25259,
+        "count": 7,
+        "lastSeenAt": "2026-03-12T17:57:51.674Z"
+      }
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/normalize-reply.ts": {
+      "vendor/openclaw-src/src/auto-reply/heartbeat.ts": {
+        "kind": "import",
+        "weight": 0.63242,
+        "shortWeight": 0.94718,
+        "longWeight": 0.49753,
+        "count": 14,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/tokens.ts": {
+        "kind": "import",
+        "weight": 0.63242,
+        "shortWeight": 0.94718,
+        "longWeight": 0.49753,
+        "count": 14,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/types.ts": {
+        "kind": "import",
+        "weight": 0.63242,
+        "shortWeight": 0.94718,
+        "longWeight": 0.49753,
+        "count": 14,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
       }
     },
     "vendor/openclaw-src/src/auto-reply/reply/outbound-contracts.ts": {
       "vendor/openclaw-src/src/auto-reply/tokens.ts": {
         "kind": "import",
-        "weight": 0.05999,
-        "shortWeight": 0.00129,
-        "longWeight": 0.08515,
-        "count": 3,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.95396,
+        "shortWeight": 0.93532,
+        "longWeight": 0.96195,
+        "count": 76,
+        "lastSeenAt": "2026-03-13T00:56:33.717Z"
       },
       "vendor/openclaw-src/src/auto-reply/types.ts": {
         "kind": "import",
-        "weight": 0.05999,
-        "shortWeight": 0.00129,
-        "longWeight": 0.08515,
-        "count": 3,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.95396,
+        "shortWeight": 0.93532,
+        "longWeight": 0.96195,
+        "count": 76,
+        "lastSeenAt": "2026-03-13T00:56:33.717Z"
+      }
+    },
+    "vendor/openclaw-src/src/auto-reply/reply/reply-dispatcher.ts": {
+      "vendor/openclaw-src/src/auto-reply/reply/normalize-reply.ts": {
+        "kind": "import",
+        "weight": 0.90679,
+        "shortWeight": 0.98671,
+        "longWeight": 0.87254,
+        "count": 42,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/reply/response-prefix-template.ts": {
+        "kind": "import",
+        "weight": 0.90679,
+        "shortWeight": 0.98671,
+        "longWeight": 0.87254,
+        "count": 42,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/reply/typing.ts": {
+        "kind": "import",
+        "weight": 0.90679,
+        "shortWeight": 0.98671,
+        "longWeight": 0.87254,
+        "count": 42,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
+      },
+      "vendor/openclaw-src/src/auto-reply/types.ts": {
+        "kind": "import",
+        "weight": 0.90679,
+        "shortWeight": 0.98671,
+        "longWeight": 0.87254,
+        "count": 42,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
+      },
+      "vendor/openclaw-src/src/utils.ts": {
+        "kind": "import",
+        "weight": 0.90679,
+        "shortWeight": 0.98671,
+        "longWeight": 0.87254,
+        "count": 42,
+        "lastSeenAt": "2026-03-13T01:56:23.226Z"
       }
     },
     "vendor/openclaw-src/src/auto-reply/reply/route-reply.ts": {
       "vendor/openclaw-src/src/agents/agent-scope.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.96838,
+        "shortWeight": 0.95998,
+        "longWeight": 0.97198,
+        "count": 83,
+        "lastSeenAt": "2026-03-13T01:26:16.731Z"
       },
       "vendor/openclaw-src/src/agents/identity.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.96838,
+        "shortWeight": 0.95998,
+        "longWeight": 0.97198,
+        "count": 83,
+        "lastSeenAt": "2026-03-13T01:26:16.731Z"
       },
       "vendor/openclaw-src/src/auto-reply/reply/normalize-reply.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.96838,
+        "shortWeight": 0.95998,
+        "longWeight": 0.97198,
+        "count": 83,
+        "lastSeenAt": "2026-03-13T01:26:16.731Z"
       },
       "vendor/openclaw-src/src/auto-reply/reply/outbound-contracts.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.96838,
+        "shortWeight": 0.95998,
+        "longWeight": 0.97198,
+        "count": 83,
+        "lastSeenAt": "2026-03-13T01:26:16.731Z"
       },
       "vendor/openclaw-src/src/auto-reply/templating.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.96838,
+        "shortWeight": 0.95998,
+        "longWeight": 0.97198,
+        "count": 83,
+        "lastSeenAt": "2026-03-13T01:26:16.731Z"
       },
       "vendor/openclaw-src/src/auto-reply/types.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.96838,
+        "shortWeight": 0.95998,
+        "longWeight": 0.97198,
+        "count": 83,
+        "lastSeenAt": "2026-03-13T01:26:16.731Z"
       },
       "vendor/openclaw-src/src/channels/registry.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.96838,
+        "shortWeight": 0.95998,
+        "longWeight": 0.97198,
+        "count": 83,
+        "lastSeenAt": "2026-03-13T01:26:16.731Z"
       },
       "vendor/openclaw-src/src/infra/outbound/deliver.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.96838,
+        "shortWeight": 0.95998,
+        "longWeight": 0.97198,
+        "count": 83,
+        "lastSeenAt": "2026-03-13T01:26:16.731Z"
       },
       "vendor/openclaw-src/src/utils/message-channel.ts": {
         "kind": "import",
-        "weight": 0.04097,
-        "shortWeight": 0.00096,
-        "longWeight": 0.05812,
-        "count": 2,
-        "lastSeenAt": "2026-03-05T19:51:09.358Z"
+        "weight": 0.96838,
+        "shortWeight": 0.95998,
+        "longWeight": 0.97198,
+        "count": 83,
+        "lastSeenAt": "2026-03-13T01:26:16.731Z"
+      }
+    },
+    "vendor/openclaw-src/src/infra/outbound/deliver.ts": {
+      "vendor/openclaw-src/src/auto-reply/types.ts": {
+        "kind": "import",
+        "weight": 0.0317,
+        "shortWeight": 0.01428,
+        "longWeight": 0.03917,
+        "count": 1,
+        "lastSeenAt": "2026-03-12T02:32:59.472Z"
+      },
+      "vendor/openclaw-src/src/channels/plugins/outbound/load.ts": {
+        "kind": "import",
+        "weight": 0.0317,
+        "shortWeight": 0.01428,
+        "longWeight": 0.03917,
+        "count": 1,
+        "lastSeenAt": "2026-03-12T02:32:59.472Z"
+      }
+    },
+    "vendor/openclaw-src/src/utils/message-channel.ts": {
+      "vendor/openclaw-src/src/channels/plugins/types.ts": {
+        "kind": "import",
+        "weight": 0.0317,
+        "shortWeight": 0.01428,
+        "longWeight": 0.03917,
+        "count": 1,
+        "lastSeenAt": "2026-03-12T02:32:59.472Z"
+      },
+      "vendor/openclaw-src/src/plugins/runtime.ts": {
+        "kind": "import",
+        "weight": 0.0317,
+        "shortWeight": 0.01428,
+        "longWeight": 0.03917,
+        "count": 1,
+        "lastSeenAt": "2026-03-12T02:32:59.472Z"
+      }
+    },
+    "vendor/openclaw-src/extensions/zalouser/src/send.ts": {
+      "vendor/openclaw-src/extensions/zalouser/src/zca.ts": {
+        "kind": "import",
+        "weight": 0.1017,
+        "shortWeight": 0.224,
+        "longWeight": 0.04928,
+        "count": 1,
+        "lastSeenAt": "2026-03-13T02:26:48.807Z"
       }
     }
   }

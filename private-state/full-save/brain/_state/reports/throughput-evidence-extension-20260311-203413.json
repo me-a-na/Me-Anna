@@ -1,0 +1,54 @@
+﻿{
+    "kind":  "me_anna_throughput_evidence_extension_v1",
+    "sessionKey":  "me-anna-throughput-evidence-extension",
+    "startedAt":  "2026-03-11T20:34:13.0847546+02:00",
+    "cadenceMinutes":  30,
+    "plannedScheduledSnapshots":  7,
+    "expectedTotalSnapshots":  8,
+    "liveFloor":  {
+                      "maxConcurrent":  4,
+                      "subagentsMaxConcurrent":  4,
+                      "memorySearchExtraPaths":  [
+                                                     "brain/nodes"
+                                                 ],
+                      "graphEnabled":  true,
+                      "graphHops":  2,
+                      "graphMaxNodes":  24,
+                      "continuitySqliteReadCanaryPercent":  100,
+                      "autoTuneCanaryPercent":  100
+                  },
+    "expectedRoot":  "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
+    "expectedBoundedNextAction":  "Research 2-3 bounded compute/runtime bottleneck options, compare tradeoffs, and stop before any runtime or hardware change.",
+    "latestSoak":  {
+                       "path":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\me_anna_soak_latest.json",
+                       "phase":  "final",
+                       "updatedAt":  "2026-03-11T17:45:24.5390325Z",
+                       "stageCount":  10
+                   },
+    "latestCloseout":  {
+                           "path":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\reports\\control-post-soak-closeout-20260311-174534.json",
+                           "status":  "PASS",
+                           "generatedAt":  "2026-03-11T17:45:34.054868+00:00"
+                       },
+    "snapshots":  [
+
+                  ],
+    "extraFreshTurnSnapshotIds":  [
+
+                                  ],
+    "freshTurnComparisonAvailable":  false,
+    "status":  "running",
+    "stopReason":  "",
+    "finalRanking":  [
+
+                     ],
+    "conclusions":  {
+                        "rankingChanged":  false,
+                        "confidenceChanged":  false,
+                        "stopBoundaryChanged":  false,
+                        "regressionsDetected":  false,
+                        "freshTurnComparisonMissing":  true,
+                        "activeRootStable":  true,
+                        "boundedNextActionStable":  true
+                    }
+}

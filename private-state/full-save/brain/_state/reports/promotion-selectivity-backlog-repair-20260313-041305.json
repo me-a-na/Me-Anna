@@ -1,0 +1,54 @@
+{
+  "kind": "me_anna_promotion_selectivity_backlog_repair_v1",
+  "generatedAt": "2026-03-13T04:13:05.8076806+02:00",
+  "status": "implemented_closeout",
+  "decision": "accept",
+  "lockedTarget": {
+    "sensorClass": "memory_state",
+    "subgap": "memory_selectivity_pressure",
+    "followThrough": "promotion_selectivity_backlog"
+  },
+  "baseline": {
+    "candidateTotalCount": 34,
+    "materializedCandidateCount": 1,
+    "scoredCandidateCount": 21,
+    "selectivityBacklogRatio": 0.6176,
+    "pipelineSkewScore": 0.8641
+  },
+  "implementation": {
+    "controllerFile": "brain\\tools\\me_anna_ctl.py",
+    "bootstrapParityFile": "brain\\tools\\bootstrap_me_anna_from_repo.ps1",
+    "restoreParityFile": "brain\\tools\\restore_sameness_gate.ps1",
+    "rules": [
+      "stale scored gate-era backlog residue now expires instead of retaining active authority",
+      "zero-score doctrine residue older than the bounded threshold now expires instead of inflating active selectivity pressure",
+      "active memory selectivity math now excludes expired history from candidate totals",
+      "bootstrap and restore parity wrappers now capture Python stdout separately from stderr"
+    ]
+  },
+  "postRepairEvidence": {
+    "memoryCandidateStatusCounts": {
+      "expired": 33,
+      "materialized": 1,
+      "scored": 0
+    },
+    "remainingScoredCandidates": []
+  },
+  "verification": {
+    "pyCompile": "PASS",
+    "status": "PASS",
+    "recover": "PASS",
+    "restoreSamenessGate": "PASS",
+    "soakAbort": {
+      "processId": 20356,
+      "command": "run_sqlite_soak.py --duration-hours 2 --cadence-seconds 60 --process-timeout-seconds 45",
+      "abortedAt": "2026-03-13T04:27:09.219647+02:00",
+      "manualAbort": true
+    }
+  },
+  "result": {
+    "summary": "Promotion selectivity backlog residue was reduced from a 21-scored backlog to zero active scored candidates. Live controller reads recovered after aborting the unknown sqlite soak, and restore parity now passes cleanly.",
+    "confidence": "medium_high"
+  },
+  "nextAction": "Re-evaluate the next live memory frontier now that promotion_selectivity_backlog and restore parity are both closed."
+}

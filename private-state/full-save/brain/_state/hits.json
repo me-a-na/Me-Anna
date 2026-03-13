@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-11T17:32:18.210Z",
+  "updatedAt": "2026-03-13T19:40:46.479Z",
   "entries": {
     "brain/scratch/demo/reinforce.md": {
       "hits": 3,
@@ -734,7 +734,9 @@
     "brain/scratch/openclaw/body/phase-a-slice-3-rolling-sensing-coverage-counters-2026-02-27.md": {
       "hits": 1,
       "firstAccessedAt": "2026-02-27T03:27:46.486Z",
-      "lastAccessedAt": "2026-02-27T03:27:46.486Z"
+      "lastAccessedAt": "2026-02-27T03:27:46.486Z",
+      "archivedAt": "2026-03-13T03:56:37.190Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-a-slice-3-rolling-sensing-coverage-counters-2026-02-27.md"
     },
     "brain/scratch/openclaw/body/phase-a-slice-2-cadence-floor-guard-2026-02-27.md": {
       "hits": 2,
@@ -3416,9 +3418,16 @@
       "hits": 1,
       "firstAccessedAt": "2026-03-09T18:31:48.744Z",
       "lastAccessedAt": "2026-03-09T18:31:48.744Z"
+    },
+    "brain/scratch/openclaw/body/phase-a-slice-5-freshness-age-metrics-2026-02-27.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-13T03:56:37.191Z",
+      "lastAccessedAt": "2026-03-13T03:56:37.191Z",
+      "archivedAt": "2026-03-13T03:56:37.191Z",
+      "archivedTo": "brain/archive/scratch/openclaw/body/phase-a-slice-5-freshness-age-metrics-2026-02-27.md"
     }
   },
   "gc": {
-    "lastRunAt": "2026-03-11T17:32:18.210Z"
+    "lastRunAt": "2026-03-13T19:32:38.178Z"
   }
 }

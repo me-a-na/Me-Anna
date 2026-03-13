@@ -1,63 +1,68 @@
 {
   "kind": "handoff_note_v1",
-  "id": "hn_20260311T171144Z_27ead2",
-  "created_at": "2026-03-11T17:11:44Z",
+  "id": "hn_20260313T192917Z_e8946e",
+  "created_at": "2026-03-13T19:29:16Z",
   "source": "body_v1_tick_once",
   "checkpoint": {
-    "objective": "Assess runtime, soak, and integrity health without side effects.",
-    "boundedAction": "Run exactly one 'heartbeat_check' plan step.",
-    "passCriteria": "Plan step completes with status PASS and no verifier-floor violation.",
+    "objective": "Recompute bounded cadence and schedule only verifier-safe follow-ups.",
+    "boundedAction": "Run exactly one 'internal_voice_tick' plan step. Apply at most 2 verifier-approved plan update(s).",
+    "passCriteria": "Cadence and any scheduler updates remain bounded and verifier-approved.",
     "verdict": "BLOCKED"
   },
   "plan": {
-    "planId": "heartbeat_check",
-    "kind": "heartbeat_check",
-    "runId": "31a50973-01b9-4e56-8563-0d98a2a40d28",
+    "planId": "internal_voice_tick",
+    "kind": "internal_voice_tick",
+    "runId": "b6ecde70-1ab0-4a3a-b0f8-d2bab42a2a0b",
     "runStatus": "WARN",
-    "summary": "heartbeat signals=3; checkpoint=blocked; cadence floor drift 30.1m > 30m; class=rate_limited",
-    "startedAt": "2026-03-11T17:11:43Z",
-    "finishedAt": "2026-03-11T17:11:44Z",
-    "nextDueAt": "2026-03-11T18:11:44Z",
+    "summary": "internal voice profile=stabilize; heartbeat=120m(every_2h), gate=30m(every_30m); headvoice=noop(headvoice-distinct-dreamer-enabled); checkpoint=blocked; cadence floor drift 30.1m > 30m; class=live_structural_gate_breach",
+    "startedAt": "2026-03-13T19:29:15Z",
+    "finishedAt": "2026-03-13T19:29:16Z",
+    "nextDueAt": "2026-03-13T20:29:16Z",
     "nextStatus": "active",
-    "nextOverallDueAt": "2026-03-11T18:05:22Z"
+    "nextOverallDueAt": "2026-03-13T20:00:53Z"
   },
   "signals": [
     "json_fallback_non_forced",
     "gate_breach",
-    "rate_limited",
     "checkpoint_recheck_required",
     "cadence_floor_drift"
   ],
   "evidence": [
     {
-      "refId": "77b81252-84df-44fe-93cc-a800ee4deed5",
+      "refId": "cff08d8e-3f56-4085-b9f3-217168cc0405",
       "type": "directory",
       "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs",
       "hash": ""
     },
     {
-      "refId": "b31d2a6e-3263-4f32-93b3-d0f8d6afbce6",
+      "refId": "9ca89fa7-52c5-4e3c-96cb-e6cc61473d43",
       "type": "file",
       "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\error-events.jsonl",
-      "hash": "1cfa01b7991316582dce3540a4d067f4f7ad168fc01897e46abf866616972557"
+      "hash": "d5148075bfadf1bfb61faf82d4604de8eef60f3b3db284925bdf3e368eead56c"
     },
     {
-      "refId": "89d6339b-e0b4-433c-b537-a88ebc5048a4",
+      "refId": "9d718309-59ec-4442-8100-129d46664065",
       "type": "file",
       "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-latest.json",
-      "hash": "067b7698377b45127a97dcd00f918723385806902e41e0379532a4e113d8eaf0"
+      "hash": "158ec97b69d395ecf44c959605e455e5e16558331249b50028325cf53a8b5771"
     },
     {
-      "refId": "b86d4290-c6c7-45aa-a5f1-8f50d39dd5e7",
+      "refId": "a062c9e5-86ae-4499-b6de-d255c8514cd9",
       "type": "file",
-      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-2026-02-27_033148.jsonl",
-      "hash": "f3c2c9c4332dc34194fc9aaeb2e7e09cf22422a2a758f8abd5a7f08387986520"
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\soak\\sqlite-soak-2026-03-13_040016.jsonl",
+      "hash": "bc6efa332e4397d7d3958b3073f1d13e03835b9e5d7385837f3ab57baca9fd8d"
     },
     {
-      "refId": "f600f579-e2d8-420d-a0cb-a2d0c2c3d7cf",
+      "refId": "ba2c19ee-938e-46c2-a8b6-c3b7a348cd26",
       "type": "file",
       "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\brain.db",
-      "hash": "40045a4a04b8a1d4484e1d14c12f2c1ad666a28ce9a00b88c6af8198b18caac2"
+      "hash": "934ed6a9cf5a88ec225679ca89470ee6ba8dd82cbfc394b2e5836223d912ca53"
+    },
+    {
+      "refId": "3e79ef2d-3bfe-435f-a202-07f3e71a724f",
+      "type": "file",
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\distinct_mode.json",
+      "hash": "1023b23c87bb83fde88d96f112f60b882a160dd753db97d1656063f07ee8e52a"
     }
   ]
 }

@@ -1,10 +1,10 @@
 {
   "kind": "codex_idle_curiosity_v1",
-  "id": "ci_2b23dae91375",
-  "created_at": "2026-03-11T17:45:02Z",
+  "id": "ci_8c2aa755bdcc",
+  "created_at": "2026-03-12T19:52:05Z",
   "mode": "curiosity",
-  "title": "What Clears the Deferred Boundary?",
-  "summary": "As of 2026-03-11T17:32:18Z, decision continuity is stable, decision sameness is matched, subjective state is healthy, and architect review shows all clauses proven. The remaining unknown is narrower: blocked operator-facing readiness is still explicitly deferred, so the highest-value question is what concrete proof would clear that boundary or confirm it should stay deferred.",
-  "significance": 0.79,
+  "title": "Stale Save or Real Drift?",
+  "summary": "The live controller-owned state now shows `decision_sameness = drift` after the canonical save was created at 2026-03-12T19:17:58Z and the architect/decision state refreshed at 2026-03-12T19:45:19Z. The highest-value missing question is whether this is only stale proof-carriage or a deeper change in the readiness/signoff boundary.",
+  "significance": 0.84,
   "source": "me_anna_ctl.curiosity-cycle"
 }

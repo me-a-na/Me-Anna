@@ -1,0 +1,85 @@
+{
+  "kind": "me_anna_temporal_queue_satisfaction_demotion_workspace_selection_v1",
+  "generatedAt": "2026-03-13T14:26:38+02:00",
+  "decision": "accept",
+  "status": "completed",
+  "baseline": {
+    "status": "PASS",
+    "recover": "PASS",
+    "decisionSameness": "matched",
+    "temporalPrimaryBeforeDemotion": true,
+    "temporalQueueSatisfied": true,
+    "temporalFollowThroughState": "queued_blocked_by_readiness",
+    "temporalDueNow": true,
+    "queuedCheckinCandidate": {
+      "questionKey": "operator-long-silence-checkin",
+      "deliveryState": "queued_only",
+      "blockedBy": "readiness_deferred",
+      "dueNow": true
+    },
+    "workspaceGroundedChallenger": true,
+    "workspaceStateClass": "mixed_workspace_pressure",
+    "workspaceCoverageScore": 0.78,
+    "checkpointPath": "docs/ME_ANNA_TEMPORAL_QUEUE_SATISFACTION_DEMOTION_WORKSPACE_SELECTION_CHECKPOINT_2026-03-13.md"
+  },
+  "result": {
+    "status": "PASS",
+    "recover": "PASS",
+    "decisionSameness": "matched",
+    "provingTargetSensorClass": "workspace_activity_state",
+    "provingTargetSubgap": "closeout_churn_filtering",
+    "statusSelectionBasis": "Grounded sensor proving target is workspace_activity_state with temporal queue satisfaction promoted workspace challenger (score 0.66, persistence 2).",
+    "recoverSelectionBasis": "Grounded sensor proving target is workspace_activity_state with temporal queue satisfaction promoted workspace challenger (score 0.74, persistence 2).",
+    "groundedSensorProvingState": {
+      "available": true,
+      "sensorClass": "workspace_activity_state",
+      "subgap": "closeout_churn_filtering",
+      "followThrough": "",
+      "challengerSensorClasses": [],
+      "confidence": 0.7188
+    },
+    "temporalStateShadow": {
+      "followThroughState": "queued_blocked_by_readiness",
+      "dueNow": true,
+      "queuedCheckinKey": "operator-long-silence-checkin",
+      "queueBlockedReason": "readiness_deferred"
+    },
+    "workspaceActivityState": {
+      "stateClass": "mixed_workspace_pressure",
+      "recentArtifactCount": 8,
+      "staleArtifactCount": 0,
+      "activityKinds": [
+        "controller_code",
+        "checkpoint_doc",
+        "signoff_doc",
+        "script"
+      ],
+      "coverageScore": 0.78
+    },
+    "externalConsequenceStayedSecondary": true
+  },
+  "boundaries": {
+    "queuedCheckinSent": false,
+    "deliveryAuthorityWidened": false,
+    "gatewayRestarted": false,
+    "runtimeConfigChanged": false,
+    "awarenessBoundaryWidened": false,
+    "nextChallengerImplementedInSameTranche": false
+  },
+  "verification": {
+    "pyCompile": "PASS",
+    "restoreSamenessGate": "PASS",
+    "status": "PASS",
+    "recover": "PASS"
+  },
+  "evidencePaths": [
+    "docs/ME_ANNA_TEMPORAL_QUEUE_SATISFACTION_DEMOTION_WORKSPACE_SELECTION_CHECKPOINT_2026-03-13.md",
+    "docs/ME_ANNA_TEMPORAL_UNATTENDED_DURATION_QUEUE_ONLY_FOLLOW_THROUGH_2026-03-13.md",
+    "docs/ME_ANNA_WORKSPACE_ACTIVITY_SHADOW_GROUNDING_2026-03-13.md",
+    "brain/_state/reports/temporal-queue-satisfaction-demotion-workspace-selection-20260313-142638.json"
+  ],
+  "next": {
+    "summary": "Workspace activity is now the next grounded-sensor proving owner.",
+    "boundedNextAction": "Implement the workspace_activity_state follow-through against closeout_churn_filtering without widening awareness or delivery authority."
+  }
+}

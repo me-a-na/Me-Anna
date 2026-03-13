@@ -6,6 +6,10 @@ param(
   [int]$PollMilliseconds = 1000,
   [int]$RetryDelayMs = 250,
   [int]$LaunchCooldownSeconds = 20,
+  [int]$HealthCheckIntervalSeconds = 30,
+  [int]$HealthFailureThreshold = 2,
+  [int]$PostLaunchHealthGraceSeconds = 90,
+  [int]$ConfirmFailureDelayMilliseconds = 1500,
   [string]$TaskName = "OpenClaw Gateway Port Guardian (fastlane)",
   [switch]$InstallStartup,
   [switch]$RemoveStartup,
@@ -86,6 +90,24 @@ function Write-State {
   Set-Content -Path $statePath -Value $json -Encoding UTF8
 }
 
+function Get-StateDateTimeUtc {
+  param(
+    [Parameter(Mandatory = $true)][hashtable]$State,
+    [Parameter(Mandatory = $true)][string]$Key
+  )
+
+  if (-not $State.Contains($Key) -or [string]::IsNullOrWhiteSpace([string]$State[$Key])) {
+    return $null
+  }
+
+  try {
+    return [DateTimeOffset]::Parse([string]$State[$Key]).UtcDateTime
+  }
+  catch {
+    return $null
+  }
+}
+
 function Read-JsonFile {
   param([Parameter(Mandatory = $true)][string]$Path)
 
@@ -163,8 +185,26 @@ function Get-FastlaneCliProcessArgumentList {
 function Invoke-FastlaneCli {
   param([Parameter(Mandatory = $true)][string[]]$OpenClawArguments)
 
-  $raw = & powershell.exe @(Get-FastlaneCliProcessArgumentList -OpenClawArguments $OpenClawArguments) 2>&1
-  $exitCode = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } else { 0 }
+  $stdoutPath = [System.IO.Path]::GetTempFileName()
+  $stderrPath = [System.IO.Path]::GetTempFileName()
+  try {
+    $proc = Start-Process -FilePath "powershell.exe" `
+      -ArgumentList (Get-FastlaneCliProcessArgumentList -OpenClawArguments $OpenClawArguments) `
+      -PassThru `
+      -Wait `
+      -WindowStyle Hidden `
+      -RedirectStandardOutput $stdoutPath `
+      -RedirectStandardError $stderrPath
+
+    $stdout = if (Test-Path $stdoutPath) { Get-Content -Path $stdoutPath -Raw -ErrorAction SilentlyContinue } else { "" }
+    $stderr = if (Test-Path $stderrPath) { Get-Content -Path $stderrPath -Raw -ErrorAction SilentlyContinue } else { "" }
+    $raw = (@($stdout, $stderr) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join [Environment]::NewLine
+    $exitCode = [int]$proc.ExitCode
+  }
+  finally {
+    Remove-Item -Path $stdoutPath -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path $stderrPath -Force -ErrorAction SilentlyContinue
+  }
 
   return [ordered]@{
     raw = $raw
@@ -203,34 +243,74 @@ function Get-GatewayPortOwnerSnapshot {
   }
 }
 
-function Test-GatewayHealthy {
+function Invoke-GatewayHealthProbe {
   param([Parameter(Mandatory = $true)][string]$ProfileName)
 
+  $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
   try {
     $cliResult = Invoke-FastlaneCli -OpenClawArguments @("status", "--json")
+    $stopwatch.Stop()
     if ($cliResult.exitCode -ne 0) {
-      return $false
+      return [ordered]@{
+        healthy = $false
+        reason = "cli_exit_code_nonzero"
+        exitCode = [int]$cliResult.exitCode
+        durationMs = [int]$stopwatch.ElapsedMilliseconds
+        error = ""
+      }
     }
 
-    $raw = $cliResult.raw
-    if (-not $raw) {
-      return $false
+    $raw = [string]$cliResult.raw
+    if ([string]::IsNullOrWhiteSpace($raw)) {
+      return [ordered]@{
+        healthy = $false
+        reason = "empty_output"
+        exitCode = [int]$cliResult.exitCode
+        durationMs = [int]$stopwatch.ElapsedMilliseconds
+        error = ""
+      }
     }
 
-    $parsed = Try-ParseJsonAny -RawText ([string]$raw)
+    $parsed = Try-ParseJsonAny -RawText $raw
     if (-not [bool]$parsed.ok -or $null -eq $parsed.value) {
-      return $false
+      return [ordered]@{
+        healthy = $false
+        reason = "json_parse_failed"
+        exitCode = [int]$cliResult.exitCode
+        durationMs = [int]$stopwatch.ElapsedMilliseconds
+        error = ""
+      }
     }
 
     $obj = $parsed.value
     if ($null -eq $obj.gateway) {
-      return $false
+      return [ordered]@{
+        healthy = $false
+        reason = "gateway_field_missing"
+        exitCode = [int]$cliResult.exitCode
+        durationMs = [int]$stopwatch.ElapsedMilliseconds
+        error = ""
+      }
     }
 
-    return [bool]$obj.gateway.reachable
+    $reachable = [bool]$obj.gateway.reachable
+    return [ordered]@{
+      healthy = $reachable
+      reason = if ($reachable) { "gateway_reachable_true" } else { "gateway_reachable_false" }
+      exitCode = [int]$cliResult.exitCode
+      durationMs = [int]$stopwatch.ElapsedMilliseconds
+      error = ""
+    }
   }
   catch {
-    return $false
+    $stopwatch.Stop()
+    return [ordered]@{
+      healthy = $false
+      reason = "exception"
+      exitCode = -1
+      durationMs = [int]$stopwatch.ElapsedMilliseconds
+      error = $_.Exception.Message
+    }
   }
 }
 
@@ -722,6 +802,10 @@ function Get-GuardianRunnerArgLine {
       "-PollMilliseconds $PollMilliseconds",
       "-RetryDelayMs $RetryDelayMs",
       "-LaunchCooldownSeconds $LaunchCooldownSeconds",
+      "-HealthCheckIntervalSeconds $HealthCheckIntervalSeconds",
+      "-HealthFailureThreshold $HealthFailureThreshold",
+      "-PostLaunchHealthGraceSeconds $PostLaunchHealthGraceSeconds",
+      "-ConfirmFailureDelayMilliseconds $ConfirmFailureDelayMilliseconds",
       "-TaskName $escapedTaskName"
     ) -join " ")
 }
@@ -939,7 +1023,7 @@ try {
     return
   }
 
-  Write-Log -Message "Guardian loop started (profile=$Profile, port=$Port, bind=$Bind, pollMs=$PollMilliseconds, cooldownSec=$LaunchCooldownSeconds)"
+  Write-Log -Message "Guardian loop started (profile=$Profile, port=$Port, bind=$Bind, pollMs=$PollMilliseconds, cooldownSec=$LaunchCooldownSeconds, healthIntervalSec=$HealthCheckIntervalSeconds, healthFailureThreshold=$HealthFailureThreshold, postLaunchGraceSec=$PostLaunchHealthGraceSeconds)"
 
   while ($true) {
     $state = Read-State
@@ -949,9 +1033,12 @@ try {
     $restartRequestPending = [bool](Test-Path $restartRequestPath)
     $restartInProgress = [bool](Test-Path $restartInProgressPath)
     $gatewayHealthy = $false
-    if ($portListening) {
-      $gatewayHealthy = Test-GatewayHealthy -ProfileName $Profile
-    }
+    $healthCheckMode = if ($portListening) { "port-listening" } else { "port-missing" }
+    $healthProbeReason = ""
+    $healthProbeError = ""
+    $healthProbeExitCode = $null
+    $healthProbeDurationMs = $null
+    $hardHealthFailure = $false
 
     if (-not $launcherAlive -and $state.Contains("launcherWindowPid")) {
       $state["launcherWindowPid"] = $null
@@ -960,15 +1047,8 @@ try {
       $state["restartProcessorPid"] = $null
     }
 
-    $lastLaunchAt = $null
-    if ($state.Contains("lastLaunchAt") -and -not [string]::IsNullOrWhiteSpace([string]$state.lastLaunchAt)) {
-      try {
-        $lastLaunchAt = [DateTimeOffset]::Parse([string]$state.lastLaunchAt).UtcDateTime
-      }
-      catch {
-        $lastLaunchAt = $null
-      }
-    }
+    $lastLaunchAt = Get-StateDateTimeUtc -State $state -Key "lastLaunchAt"
+    $lastHealthProbeAt = Get-StateDateTimeUtc -State $state -Key "lastHealthProbeAt"
 
     $cooldownReady = $true
     if ($null -ne $lastLaunchAt) {
@@ -976,8 +1056,96 @@ try {
       $cooldownReady = ($elapsedSec -ge $LaunchCooldownSeconds)
     }
 
+    $consecutiveHealthFailures = 0
+    if ($state.Contains("consecutiveHealthFailures") -and $null -ne $state.consecutiveHealthFailures) {
+      try {
+        $consecutiveHealthFailures = [int]$state.consecutiveHealthFailures
+      }
+      catch {
+        $consecutiveHealthFailures = 0
+      }
+    }
+
+    $gatewayHealthy = $portListening
+    if (-not $portListening) {
+      $consecutiveHealthFailures = 0
+      $healthCheckMode = "port-missing"
+    }
+    else {
+      $withinLaunchGrace = $false
+      if ($null -ne $lastLaunchAt) {
+        $secondsSinceLaunch = ((Get-Date).ToUniversalTime() - $lastLaunchAt).TotalSeconds
+        $withinLaunchGrace = ($secondsSinceLaunch -lt $PostLaunchHealthGraceSeconds)
+      }
+
+      if ($withinLaunchGrace) {
+        $consecutiveHealthFailures = 0
+        $gatewayHealthy = $true
+        $healthCheckMode = "launch-grace"
+      }
+      else {
+        $probeDue = ($null -eq $lastHealthProbeAt) -or ((((Get-Date).ToUniversalTime()) - $lastHealthProbeAt).TotalSeconds -ge $HealthCheckIntervalSeconds)
+        if ($probeDue) {
+          $healthProbe = Invoke-GatewayHealthProbe -ProfileName $Profile
+          $state["lastHealthProbeAt"] = (Get-Date).ToString("o")
+          $state["lastHealthProbeReason"] = [string]$healthProbe.reason
+          $state["lastHealthProbeError"] = [string]$healthProbe.error
+          $state["lastHealthProbeExitCode"] = [int]$healthProbe.exitCode
+          $state["lastHealthProbeDurationMs"] = [int]$healthProbe.durationMs
+          $healthProbeReason = [string]$healthProbe.reason
+          $healthProbeError = [string]$healthProbe.error
+          $healthProbeExitCode = [int]$healthProbe.exitCode
+          $healthProbeDurationMs = [int]$healthProbe.durationMs
+
+          if ([bool]$healthProbe.healthy) {
+            $consecutiveHealthFailures = 0
+            $gatewayHealthy = $true
+            $healthCheckMode = "probed-healthy"
+            $state["lastHealthyAt"] = (Get-Date).ToString("o")
+          }
+          else {
+            $consecutiveHealthFailures += 1
+            $gatewayHealthy = $true
+            $healthCheckMode = "probed-failed"
+            Write-Log -Level "WARN" -Message "Gateway health probe failed without immediate restart (reason=$healthProbeReason exitCode=$healthProbeExitCode durationMs=$healthProbeDurationMs consecutiveFailures=$consecutiveHealthFailures/$HealthFailureThreshold error=$healthProbeError)."
+
+            if ($consecutiveHealthFailures -ge $HealthFailureThreshold) {
+              Start-Sleep -Milliseconds $ConfirmFailureDelayMilliseconds
+              $confirmProbe = Invoke-GatewayHealthProbe -ProfileName $Profile
+              $state["lastHealthProbeAt"] = (Get-Date).ToString("o")
+              $state["lastHealthProbeReason"] = [string]$confirmProbe.reason
+              $state["lastHealthProbeError"] = [string]$confirmProbe.error
+              $state["lastHealthProbeExitCode"] = [int]$confirmProbe.exitCode
+              $state["lastHealthProbeDurationMs"] = [int]$confirmProbe.durationMs
+              $healthProbeReason = [string]$confirmProbe.reason
+              $healthProbeError = [string]$confirmProbe.error
+              $healthProbeExitCode = [int]$confirmProbe.exitCode
+              $healthProbeDurationMs = [int]$confirmProbe.durationMs
+
+              if ([bool]$confirmProbe.healthy) {
+                $consecutiveHealthFailures = 0
+                $gatewayHealthy = $true
+                $healthCheckMode = "confirm-recovered"
+                $state["lastHealthyAt"] = (Get-Date).ToString("o")
+                Write-Log -Message "Gateway confirm probe recovered after prior failure; suppressing restart (durationMs=$healthProbeDurationMs)."
+              }
+              else {
+                $gatewayHealthy = $false
+                $hardHealthFailure = $true
+                $healthCheckMode = "confirm-failed"
+                Write-Log -Level "ERROR" -Message "Gateway health confirm probe stayed unhealthy; restart will be requested (reason=$healthProbeReason exitCode=$healthProbeExitCode durationMs=$healthProbeDurationMs consecutiveFailures=$consecutiveHealthFailures error=$healthProbeError)."
+              }
+            }
+          }
+        }
+        else {
+          $gatewayHealthy = $true
+          $healthCheckMode = "probe-cached"
+        }
+      }
+    }
+
     $missingGateway = (-not $portListening)
-    $hardHealthFailure = $portListening -and (-not $gatewayHealthy)
     $shouldLaunch = (
       ($missingGateway -or $hardHealthFailure) -and
       (-not $launcherAlive) -and
@@ -1234,10 +1402,24 @@ try {
     $state["gatewayProcessCount"] = $gatewayProcs.Count
     $state["portListening"] = $portListening
     $state["gatewayHealthy"] = $gatewayHealthy
+    $state["healthCheckMode"] = $healthCheckMode
+    $state["consecutiveHealthFailures"] = $consecutiveHealthFailures
+    if (-not [string]::IsNullOrWhiteSpace($healthProbeReason)) {
+      $state["lastHealthProbeReason"] = $healthProbeReason
+    }
+    if (-not [string]::IsNullOrWhiteSpace($healthProbeError)) {
+      $state["lastHealthProbeError"] = $healthProbeError
+    }
+    if ($null -ne $healthProbeExitCode) {
+      $state["lastHealthProbeExitCode"] = $healthProbeExitCode
+    }
+    if ($null -ne $healthProbeDurationMs) {
+      $state["lastHealthProbeDurationMs"] = $healthProbeDurationMs
+    }
     $state["launcherAlive"] = Resolve-LauncherAlive -State $state
     $state["restartRequestPending"] = $restartRequestPending
     $state["restartInProgress"] = $restartInProgress
-    if (-not [bool]$state["restartRequestPending"] -and -not [bool]$state["restartInProgress"] -and (-not $state.Contains("restartRequestStatus") -or [string]$state["restartRequestStatus"] -eq "requested")) {
+    if (-not [bool]$state["restartRequestPending"] -and -not [bool]$state["restartInProgress"]) {
       $state["restartRequestStatus"] = if ($portListening -and $gatewayHealthy) { "none" } elseif ($portListening) { "waiting-health" } else { "none" }
       if (-not [bool]$state["restartRequestPending"]) {
         $state["restartRequestId"] = $null
@@ -1264,6 +1446,8 @@ try {
         gatewayProcessCount = $gatewayProcs.Count
         portListening = $portListening
         gatewayHealthy = $gatewayHealthy
+        healthCheckMode = $healthCheckMode
+        consecutiveHealthFailures = $consecutiveHealthFailures
         launcherAlive = [bool]$state.launcherAlive
         launcherWindowPid = $state.launcherWindowPid
         restartProcessorPid = $state.restartProcessorPid

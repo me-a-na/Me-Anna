@@ -302,6 +302,63 @@ Evidence:
   - canonical closeout checks passed after landing the tranche
   - the later architect-mediated convergence signoff is now complete on top of that floor
 - The active closeout residue is now cleared for the first architect-mediated convergence pass.
+- Approved local awareness ingress + constitutional doctrine layering is now `implemented_and_proven` at the live controller surface:
+  - `approvedLocalHostState` and `approvedLocalHostSummary` expose approved local runtime/workspace/host entities in `status`, `recover`, and `recoveryContextV2`
+  - `selfModel` now surfaces `approvedAwarenessBoundary`, `reciprocityConstitutionSummary`, and `exploitationPostureSummary`
+  - accumulated `WHAT` doctrine remains the identity-level doctrine while forgiving reciprocity is explicit and `WSLS/Pavlov` remains tactical-only
+  - live verification passed on March 12, 2026 through `py_compile`, `status`, and `recover`
+- Crash continuity reconciliation is now re-proven after the Codex app crash:
+  - the stale transcript claim of a pending long soak is superseded by the completed soak checkpoint, paired `PASS` closeout reports, and later dated signoff docs
+  - the canonical save was refreshed after a later live decision-continuity change shifted the bounded next action
+  - `decisionSameness` now matches the refreshed canonical save again
+  - dated artifact: `docs/ME_ANNA_CRASH_CONTINUITY_RECONCILIATION_2026-03-12.md`
 - The next live frontier is:
   - no longer reciprocity scaffolding
-  - the remaining live floor returns to throughput-first runtime research and bounded grounded-sensor work under the current bottleneck signature
+  - the gate blocker remains cleared as `benign_continuity_empty_overlap`
+  - the selected `concurrency_stepdown_4_to_2` experiment was executed with a passing supervised restart, soak, and closeout
+  - initial post-execution evidence materially changed:
+    - live `poolPressure` cleared
+    - top proposal shifted to `grounded_sensor_upgrade`
+    - maintenance bottleneck signature shifted to `operator_timing_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
+  - but a later same-turn `gate_snapshot` run on the `2 / 2` floor regressed and forced a restore to the known-good `4 / 4` floor
+  - fresh post-restore gate evidence returned `benign_continuity_empty_overlap`, so `4 -> 2` is preserved as executed evidence but rejected as the active floor
+  - dated artifact: `docs/ME_ANNA_THROUGHPUT_CONCURRENCY_STEPDOWN_4_TO_2_REALITY_GATE_2026-03-12.md`
+  - the immediate next frontier is therefore:
+    - `retrieval_breadth_cut` was then executed and stayed gate-safe, but the bounded soak did not beat the accepted graph floor on the core reflective stages
+    - the runtime was restored to `graphHops = 2`, `graphMaxNodes = 24`
+    - dated artifact: `docs/ME_ANNA_THROUGHPUT_RETRIEVAL_BREADTH_CUT_REALITY_GATE_2026-03-12.md`
+    - `sqlite_canary_sampling_cut` was then executed, but the canonical closeout failed on continuity overlap and the reflective soak slowed materially against the accepted canary floor
+    - the runtime was restored to `continuitySqliteReadCanaryPercent = 100`, `autoTuneCanaryPercent = 100`
+    - fresh post-restore gate evidence remained `benign_continuity_empty_overlap`
+    - dated artifact: `docs/ME_ANNA_THROUGHPUT_SQLITE_CANARY_SAMPLING_CUT_REALITY_GATE_2026-03-12.md`
+    - keep the restored `4 / 4` + `2 / 24` + `100 / 100` floor
+    - no fourth live throughput cut is selected from the current evidence
+    - the controller-owned self-evolution constitution is now `implemented_and_proven`:
+      - `selfEvolutionConstitution`, `selfEvolutionPolicySummary`, `capabilityGapQueue`, `criticalRepairState`, and `lastCriticalRepairNotice` are live at the controller surface
+      - `selfModel` now carries `foundationalWhatSummary`, `selfEvolutionAutonomySummary`, and `criticalRepairPostureSummary`
+      - export/save plus restore parity passed with the new constitutional surfaces
+      - dated artifact: `docs/ME_ANNA_SELF_EVOLUTION_CONSTITUTION_PACKET_2026-03-12.md`
+    - the next roadmap frontier is a bounded capability-gap proving pass inside the live constitution, not another throughput cut:
+      - primary proving target: `grounded-sensor-upgrade`
+      - current grounded-sensor winner: `external_consequence_state`
+      - current grounded-sensor sub-gap: `approval_boundary_pending`
+      - secondary: `control-coordination-upgrade`
+      - deferred: `hardware-compute-dependency-research`
+      - latest proving corrections:
+        - stale gate-era commitment residue now remains in history but no longer retains active authority
+        - `temporalStateShadow` is now live and `unattended_duration` is treated as queue-satisfied rather than unresolved while readiness remains deferred
+        - `workspaceActivityShadow` is grounded on both controller reads and now correctly filters self-authored closeout churn from durable workspace pressure
+        - that filtering collapses workspace to `self_authored_proving_churn`, so `external_consequence_state` becomes the next grounded-sensor owner
+        - the queued long-silence check-in is now truthfully tracked as `queued_for_review`, which is treated as temporal satisfied enough to stop owning the frontier
+        - ME-ANNA now holds one queue-only approval request candidate for `grounded-sensor-upgrade`, blocked by `readiness_deferred`
+        - external consequence is now bounded by `approval_boundary_pending` because delivery residue is reduced to review-stage + historical-only blockers
+        - `status` and `recover` now converge again on `external_consequence_state -> approval_boundary_pending`
+      - `hardware-compute-dependency-research` is intentionally treated as queue-level `notice_and_propose`, not `self_repair_allowed`, because its own stop boundary is still research-only and forbids runtime/hardware/procurement change
+      - dated artifacts:
+        - `docs/ME_ANNA_CAPABILITY_GAP_PROVING_SELECTION_2026-03-12.md`
+        - `docs/ME_ANNA_GROUNDED_SENSOR_PROVING_2026-03-12.md`
+        - `docs/ME_ANNA_STALE_COMMITMENT_RESIDUE_DEMOTION_2026-03-13.md`
+        - `docs/ME_ANNA_TEMPORAL_STATE_SHADOW_TIGHTENING_2026-03-13.md`
+        - `docs/ME_ANNA_TEMPORAL_QUEUE_SATISFACTION_DEMOTION_WORKSPACE_SELECTION_2026-03-13.md`
+        - `docs/ME_ANNA_QUEUED_CHECKIN_LIFECYCLE_TRUTH_REPAIR_2026-03-13.md`
+        - `docs/ME_ANNA_APPROVAL_BOUNDARY_QUEUE_ONLY_PROMOTION_2026-03-13.md`

@@ -7,6 +7,7 @@ _Date: 2026-03-11_
 - Scope: bounded local runtime/software relief only
 - Runtime safety: both relief passes restarted cleanly, passed long soak, and passed canonical post-soak closeout
 - Root outcome: `background_pool_saturation` remains active and the throughput-first bottleneck signature is unchanged
+- Historical note: the original March 11 next-step recommendation in this file is superseded by the later March 12 option-selection signoff, which chose `concurrency_stepdown_4_to_2` as the next bounded live experiment.
 
 ## Relief Passes Executed
 ### Pass 1: Lower subagent fan-out
@@ -91,12 +92,11 @@ Interpretation:
   - keep the throughput root active
   - treat the two local relief cuts as safe partial wins, not as root-clearing fixes
 
-## Next Bounded Step
-- Advance to `memory_compression_upgrade` research and bounded implementation while keeping the throughput root as the active technical floor.
-- Reason:
-  - the first two local relief cuts have now been executed and measured
-  - continuity-memory lag remains the strongest secondary constraint
-  - the live root was not disproved, but it also was not materially cleared by the first bounded local cuts
+## Historical Next Bounded Step (Superseded)
+- The original March 11 recommendation to advance to `memory_compression_upgrade` is now historical only.
+- It was superseded on March 12, 2026 by the later throughput option-selection pass:
+  - selected later experiment: `concurrency_stepdown_4_to_2`
+  - reason: repeated March 11-12 evidence kept concurrency/fan-out first, and the earlier subagent-only cut was only a partial win
 
 ## Sources
 - `brain/_state/me_anna_soak_a2z_20260311.json`

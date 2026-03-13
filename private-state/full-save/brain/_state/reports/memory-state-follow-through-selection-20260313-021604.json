@@ -1,0 +1,88 @@
+{
+  "reportType": "memory_state_follow_through_selection",
+  "generatedAt": "2026-03-13T02:16:04.2271857+02:00",
+  "decision": "accept",
+  "status": "completed",
+  "lockedProvingTarget": "memory_state",
+  "selectedSubgap": "continuity_memory_lag",
+  "selectedSubgapConfidence": 0.8596,
+  "subgapScores": {
+    "continuity_memory_lag": 0.9273,
+    "memory_selectivity_pressure": 0.5213,
+    "memory_compression_coordination_drift": 0.0639
+  },
+  "baseline": {
+    "status": "PASS",
+    "recover": "PASS",
+    "activeRoot": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+    "primaryFault": "benign_continuity_empty_overlap",
+    "decisionSameness": "matched",
+    "closureLoopState": "ready",
+    "memoryStateShadow": {
+      "coverageScore": 0.76,
+      "activeCommitmentCount": 3,
+      "continuityLagHours": 151.03,
+      "contradictionCount": 0
+    }
+  },
+  "implementation": {
+    "summary": "Extended memoryStateShadow with explicit sub-gap scoring and surfaced the winning sub-gap through the grounded-sensor queue.",
+    "files": [
+      "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl.py"
+    ],
+    "anchors": [
+      {
+        "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl.py",
+        "line": 3369,
+        "label": "default_memory_state_shadow"
+      },
+      {
+        "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl.py",
+        "line": 3393,
+        "label": "normalize_memory_state_shadow"
+      },
+      {
+        "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl.py",
+        "line": 3823,
+        "label": "build_memory_state_shadow_runtime"
+      },
+      {
+        "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl.py",
+        "line": 15117,
+        "label": "memory sub-gap queue threading"
+      },
+      {
+        "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl.py",
+        "line": 2682,
+        "label": "queue normalization preserves sub-gap fields"
+      }
+    ]
+  },
+  "verification": {
+    "pyCompile": "PASS",
+    "status": "PASS",
+    "recover": "PASS",
+    "restoreSamenessGate": "PASS",
+    "statusQueue": {
+      "provingTargetSensorClass": "memory_state",
+      "provingTargetSubgap": "continuity_memory_lag",
+      "provingTargetSubgapConfidence": 0.8596
+    },
+    "recoverQueue": {
+      "provingTargetSensorClass": "memory_state",
+      "provingTargetSubgap": "continuity_memory_lag",
+      "provingTargetSubgapConfidence": 0.8596
+    }
+  },
+  "interpretation": {
+    "summary": "The memory proving class is no longer vague. The live controller now agrees that the bounded next memory proof should tighten continuity_memory_lag, while memory_selectivity_pressure remains secondary and memory_compression_coordination_drift remains weak.",
+    "followThroughSummary": "Memory follow-through should tighten continuity memory lag next. Dominant score is 0.93. Continuity verification age remains about 151 hours."
+  },
+  "boundaries": [
+    "no runtime/config/hardware/procurement change",
+    "no delivery-authority change",
+    "no new live sensor activation",
+    "no widened awareness boundary",
+    "no parallel control-coordination-upgrade"
+  ]
+}

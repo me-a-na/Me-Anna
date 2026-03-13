@@ -1,0 +1,116 @@
+{
+  "kind": "me_anna_temporal_unattended_duration_queue_only_follow_through_v1",
+  "decision": "accept",
+  "date": "2026-03-13",
+  "timestamp": "2026-03-13T13:32:34+02:00",
+  "scope": "queue_only",
+  "baseline": {
+    "status": "PASS",
+    "recover": "PASS",
+    "provingTargetSensorClass": "temporal_state",
+    "provingTargetSubgap": "unattended_duration",
+    "operatorIdleHours": 88.65,
+    "blockedMessageDeferredHours": 43.51,
+    "presenceState": "dormant",
+    "silenceClass": "long_silence",
+    "activeQuestionKey": "",
+    "activeChallengeKey": "",
+    "followupLevel": 1,
+    "nextEligibleAt": "2026-03-22T13:44:04Z",
+    "queuedCheckinCandidatePresent": false,
+    "summary": "Operator silence is prolonged, but no reciprocity follow-up is due yet."
+  },
+  "implementation": {
+    "filesChanged": [
+      "workspace/brain/tools/me_anna_ctl.py",
+      "workspace/docs/ME_ANNA_TEMPORAL_UNATTENDED_DURATION_QUEUE_ONLY_FOLLOW_THROUGH_CHECKPOINT_2026-03-13.md"
+    ],
+    "changes": [
+      "Added operatorReciprocity.queuedCheckinCandidate using the existing reciprocity wait shape plus deliveryState, blockedBy, and dueNow.",
+      "Added awarenessSummary.temporalStateShadow follow-through fields: followThroughState, dueNow, queuedCheckinKey, queuedCheckinNextEligibleAt, and queueBlockedReason.",
+      "Separated dormant unattended-duration check-in eligibility from inherited global followupLevel.",
+      "Anchored dormant check-in eligibility to the live observed operator idle window so recent system-side contact does not postpone long-silence recognition.",
+      "Kept activeQuestion and activeChallenge unchanged and did not write to operator message outboxes."
+    ]
+  },
+  "result": {
+    "status": {
+      "status": "PASS",
+      "decisionSameness": "matched",
+      "summary": "Operator silence is prolonged; a bounded check-in is queued but blocked by readiness.",
+      "blockedMessageOutcome": "deferred",
+      "provingTargetSensorClass": "temporal_state",
+      "provingTargetSubgap": "unattended_duration",
+      "queuedCheckinCandidate": {
+        "questionKey": "operator-long-silence-checkin",
+        "initiativeClass": "checkin",
+        "reasonClass": "unattended_duration",
+        "title": "Long silence check-in",
+        "replyRequired": false,
+        "followupLevel": 0,
+        "deliveryState": "queued_only",
+        "blockedBy": "readiness_deferred",
+        "dueNow": true,
+        "nextEligibleAt": "2026-03-12T11:18:17Z"
+      },
+      "temporalStateShadow": {
+        "followThroughState": "queued_blocked_by_readiness",
+        "dueNow": true,
+        "queuedCheckinKey": "operator-long-silence-checkin",
+        "queuedCheckinNextEligibleAt": "2026-03-12T11:18:15Z",
+        "queueBlockedReason": "readiness_deferred",
+        "operatorIdleHours": 89.03,
+        "blockedMessageDeferredHours": 43.9,
+        "coverageScore": 0.67
+      }
+    },
+    "recover": {
+      "status": "PASS",
+      "decisionSameness": "matched",
+      "summary": "Operator silence is prolonged; a bounded check-in is queued but blocked by readiness.",
+      "blockedMessageOutcome": "deferred",
+      "provingTargetSensorClass": "temporal_state",
+      "provingTargetSubgap": "unattended_duration",
+      "queuedCheckinCandidate": {
+        "questionKey": "operator-long-silence-checkin",
+        "initiativeClass": "checkin",
+        "reasonClass": "unattended_duration",
+        "title": "Long silence check-in",
+        "replyRequired": false,
+        "followupLevel": 0,
+        "deliveryState": "queued_only",
+        "blockedBy": "readiness_deferred",
+        "dueNow": true,
+        "nextEligibleAt": "2026-03-12T11:18:19Z"
+      },
+      "temporalStateShadow": {
+        "followThroughState": "queued_blocked_by_readiness",
+        "dueNow": true,
+        "queuedCheckinKey": "operator-long-silence-checkin",
+        "queuedCheckinNextEligibleAt": "2026-03-12T11:18:18Z",
+        "queueBlockedReason": "readiness_deferred",
+        "operatorIdleHours": 89.03,
+        "blockedMessageDeferredHours": 43.9,
+        "coverageScore": 0.67
+      }
+    }
+  },
+  "verification": {
+    "pyCompile": "PASS",
+    "status": "PASS",
+    "recover": "PASS",
+    "activeQuestionUnchanged": true,
+    "activeChallengeUnchanged": true,
+    "outboxMutated": false
+  },
+  "parity": {
+    "status": "residual_fail",
+    "reason": "restore_sameness_gate.ps1 still fails on broader pre-existing restore drift.",
+    "note": "The parity view in restore_sameness_gate.ps1 does not compare queuedCheckinCandidate or temporalStateShadow follow-through fields, so this failure is not attributable to the new queue-only fields."
+  },
+  "next": {
+    "state": "temporal_follow_through_explicit",
+    "recommendedFrontier": "external_consequence_state selection only if both controller reads later agree; otherwise temporal_state -> unattended_duration remains the live temporal pressure.",
+    "stopBoundary": "Do not send the queued check-in while readiness remains deferred."
+  }
+}

@@ -1,13 +1,13 @@
-# What Clears the Deferred Boundary?
+# Stale Save or Real Drift?
 
-As of 2026-03-11T17:32:18Z, decision continuity is stable, decision sameness is matched, subjective state is healthy, and architect review shows all clauses proven. The remaining unknown is narrower: blocked operator-facing readiness is still explicitly deferred, so the highest-value question is what concrete proof would clear that boundary or confirm it should stay deferred.
+The live controller-owned state now shows `decision_sameness = drift` after the canonical save was created at 2026-03-12T19:17:58Z and the architect/decision state refreshed at 2026-03-12T19:45:19Z. The highest-value missing question is whether this is only stale proof-carriage or a deeper change in the readiness/signoff boundary.
 
 ## Questions
-- What exact controller-visible artifact would change `blocked-message-resolution-state.outcome` from `deferred` to `resolved`?
-- Is the current bounded next action on runtime/compute bottlenecks expected to generate that artifact, or only support a later readiness reconciliation?
-- Does `main-lifecycle-state.summary` still saying `awaiting continuity handoff` after a verified turn reflect intended semantics or a summary-derivation bug that could confuse readiness logic?
+- Is the current drift just the canonical save lagging the 2026-03-12T19:45:19Z controller state, or did the stop boundary / bounded next action change in a way that now needs explicit re-acceptance?
+- What exact proof artifact must pair with the preserved `gate_snapshot` readiness defer so blocked operator messages can remain unsent without leaving readiness ambiguous?
+- Should the next bounded step be a fresh export plus restore-sameness proof before any more frontier narration?
 
 ## Insights
-- The earlier stale-surface concern has narrowed: architect, reciprocity, continuity, and sameness surfaces were refreshed at 2026-03-11T17:32.
-- The live pressure is consequence-boundary pressure, not broad identity instability.
-- All architect clauses are proven while risk remains high, which suggests the unresolved piece is a specific trust/readiness condition rather than missing core structure.
+- Current controller state marks `decision_sameness` as `drift`, while the March 12 crash-reconciliation doc and roadmap still narrate it as matched; the timeline suggests the save became stale again.
+- The blocker is not execution availability: subjective state is healthy, agency is `full_execute`, and architect dependencies are ready.
+- Blocked readiness is already explicitly deferred; the missing piece looks like paired convergence proof, not a live gate reclassification.
