@@ -7,7 +7,7 @@
 ## Known Preferences
 
 - Do the work; avoid unnecessary permission loops.
-- Preserve running soak/gateway/server processes.
+- Preserve running gateway/server processes.
 - Keep separate projects isolated (including TokenLight-related runtime).
 - Keep memory and docs synchronized with real implementation.
 - Use strict gate discipline before readiness declarations.

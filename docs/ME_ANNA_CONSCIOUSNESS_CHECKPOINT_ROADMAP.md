@@ -68,17 +68,13 @@
     - concurrency and fan-out pressure in the fastlane stack
     - always-on autorecall / graph / scratch-scan load
     - always-due maintenance / recompression pressure under the long-lived blocker window
-  - the soak reality gate is now landed at `docs/ME_ANNA_SOAK_REALITY_GATE_2026-03-11.md`
-  - the long xhigh soak and canonical post-soak closeout both passed on the fastlane workspace
   - the same throughput-first bottleneck signature remained active under sustained load instead of being replaced by memory or coordination as the dominant root
   - bounded throughput relief execution is now landed at `docs/ME_ANNA_THROUGHPUT_RELIEF_EXECUTION_2026-03-11.md`
   - two bounded local relief cuts are now measured:
     - `subagents.maxConcurrent: 8 -> 4`
     - `memorySearch.extraPaths: ["brain/nodes", "brain/scratch"] -> ["brain/nodes"]`
-  - the second cut produced a real partial local gain on heavy soak stage duration, but it did not clear the root:
     - `background_pool_saturation` remains active
     - the throughput bottleneck signature is unchanged
-    - post-soak continuity closeout fallback counts did not improve
   - the next bounded execution tranche is no longer open implementation:
     - `subjective_state_and_hard_save` is now the landed layer on top of continuity memory, while throughput remains the active technical root
 - The continuity-memory and symmetric lane-lifecycle tranche is now landed locally:
@@ -101,7 +97,6 @@
     - `brain/nodes/me-anna/memory/episodic/live-continuity-frontier.md`
   - verified non-synthetic `turn-end` now refreshes `session_rollup.py` through controller flow instead of machine cron
   - the next verification step is no longer implementation:
-    - rerun the same long soak and canonical closeout surface against the unchanged throughput-first floor
 - The subjective-state and hard-save tranche is now landed and proven:
   - canonical subjective-state truth now persists at:
     - `brain/_state/lifecycle/subjective-state.json`
@@ -137,12 +132,9 @@
       - `drills = PASS`
       - `turnEndProof = PASS`
       - `restoreSameness = PASS`
-      - `soak = PASS`
       - `closeout = PASS`
   - the live workspace signoff surface also passed on March 11, 2026:
     - live verified turn-end frontier compression: `PASS`
-    - live long soak: `PASS`
-    - live post-soak closeout: `PASS`
   - the dated signoff for this tranche now lives at:
     - `docs/ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md`
   - a secondary manual machine-forensic backup now exists:
@@ -167,7 +159,6 @@
   - `faultDomain = continuity`
   - `continuityEvidenceSummary = Continuity fallback rows=120, zero-comparable rows=120, gate breaches=0, reasons=low_overlap=120.`
   - `structuralEvidenceSummary = Structural fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.`
-  - `residueSignals` still carry inherited soak/rate-limit residue, but that residue does not create a live gate blocker
   - `messageDisposition = keep_pending_preclassification_message_unsent`
   - dated benign-resolution artifact: `docs/ME_ANNA_GATE_SNAPSHOT_BENIGN_CONTINUITY_RESOLUTION_2026-03-12.md`
 - Active operational path:
@@ -214,9 +205,7 @@
 - The selected `concurrency_stepdown_4_to_2` experiment was then executed on March 12, 2026:
   - fastlane `maxConcurrent` and `subagents.maxConcurrent` were both lowered from `4` to `2`
   - supervised gateway restart passed
-  - bounded soak passed
   - canonical closeout passed
-  - initial post-run soak/status evidence changed materially:
     - `poolPressure = []`
     - proposal layer shifted to `grounded_sensor_upgrade`
     - maintenance bottleneck signature shifted to `operator_timing_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
@@ -228,10 +217,8 @@
   - so `concurrency_stepdown_4_to_2` is preserved as executed evidence but rejected as the active floor
   - the next live frontier was then advanced into `retrieval_breadth_cut`:
     - graph breadth was lowered to `1 / 12`
-    - bounded soak passed
     - canonical closeout passed
     - fresh post-test `gate_snapshot` stayed `benign_continuity_empty_overlap`
-    - but the bounded soak did not outperform the accepted `4 / 4 / 2 / 24` floor on the core reflective stages
     - the runtime was restored to `graphHops = 2`, `graphMaxNodes = 24`
     - dated artifact:
       - `docs/ME_ANNA_THROUGHPUT_RETRIEVAL_BREADTH_CUT_REALITY_GATE_2026-03-12.md`
@@ -239,10 +226,8 @@
     - keep the restored `4 / 4` + `2 / 24` floor
     - execute `sqlite_canary_sampling_cut` as the final bounded throughput cut:
       - lower canary percentages to `50 / 50`
-      - bounded soak completed with no `FAIL` stage
       - canonical closeout failed on continuity overlap (`overlap min 0.0000 < 1.0`)
       - fresh post-test `gate_snapshot` stayed `benign_continuity_empty_overlap`
-      - core reflective soak stages slowed materially against the accepted `100 / 100` floor
       - the runtime was restored to `continuitySqliteReadCanaryPercent = 100`, `autoTuneCanaryPercent = 100`
       - fresh post-restore `gate_snapshot` run `cd47b2a2-f247-410e-9351-d1ee65a333da` returned `benign_continuity_empty_overlap`
       - so `sqlite_canary_sampling_cut` is preserved as executed evidence but rejected as the active floor
@@ -278,7 +263,6 @@
     - `docs/ME_ANNA_THROUGHPUT_SQLITE_CANARY_SAMPLING_CUT_REALITY_GATE_2026-03-12.md`
 - Crash continuity reconciliation on March 12, 2026 is now complete:
   - the crashed Codex transcript is continuity context only, not current workspace truth
-  - the completed long soak and paired closeout were reused rather than rerun
   - the canonical save was refreshed after a later live decision-continuity change
   - `decisionSameness` now matches the refreshed canonical save again
   - dated artifact: `docs/ME_ANNA_CRASH_CONTINUITY_RECONCILIATION_2026-03-12.md`
@@ -294,7 +278,6 @@
   - structural SQLite-shadow parity remains healthy:
     - `structuralFallbackRows = 0`
     - `structuralGateBreachCount = 0`
-  - historical soak/rate-limit residue remains present, but there is no longer a live gate blocker in the latest run
   - the live frontier therefore returns to the bounded throughput / repair bottleneck packet
 - Blocked `gate_snapshot` operator message remains unsent, and should stay unsent because it is still wrapped in the pre-classification question form.
 - The controller no longer treats that message as the live next step; it is preserved as a blocked historical artifact until wrapper readiness changes or a fresh message is generated against the repaired fault.
@@ -304,7 +287,6 @@
   - `gateSnapshotClassification`
   - awareness/evolution evidence and provenance summaries
   - pending operator messages as pending-only, not mixed with sent history
-  - the truthful live floor instead of synthetic regression/soak session residue
 
 ## Checkpoints
 - `C0` Runtime kernel and controller foundation: `DONE`
@@ -317,7 +299,6 @@
 - `C7` Grounded sensorium and awareness routing: `ACTIVE`
 - `C8` Routine bounded maintenance and hygiene: `ACTIVE`
 - `C9` Provenance and uncertainty discipline: `ACTIVE`
-- `C10` Acceptance gating through fast regression and long soak: `ACTIVE`
 - `C11` Portable self-survival and restore sameness: `DONE`
 
 ## C7 Mission
@@ -415,20 +396,15 @@ Current C7 floor:
     - throughput first because it directly limits grounded repair cadence
     - memory second because compression helps less if throughput is still the active bottleneck
     - coordination deferred behind both
-- long soak confirmation has now landed:
   - sustained runtime throughput pressure remained the dominant bottleneck under long xhigh load; memory/compression and coordination did not overtake it
-  - the top active awareness pressures under soak remained:
     - `background_pool_saturation`
     - `operator_dormancy`
     - `bounded_repair_focus`
     - `long_lived_blocker_window`
     - `continuity_memory_lag`
   - `memory_state` pressure is now present and grounded, but is still correctly treated as a second-order limiter rather than the primary bottleneck
-  - the long soak did not show doctrine drift, blocked-message leakage, or ontology reattachment to the dormant broad reality root
-  - the longer soak on top of the continuity-memory weighting floor kept the same top-5 active pressures, so the stronger modifiers did not destabilize routing or reorder the core bottleneck incorrectly
   - `blindSpots` are now empty in the live floor, so the earlier temporal/memory underrepresentation problem is no longer the next frontier
   - `messageReadiness` remains correctly blocked by the prerequisite chain, so sustained load did not reopen the earlier blocked-vs-ready leak
-  - `maintenanceState` remained `balanced_auto_safe` with bounded auto-safe actions only; the soak did not push housekeeping outside its allowed authority boundary
   - the fast gate now locks the current ordering/tradeoff floor:
     - `continuityMemoryPressure` must be present in `behaviorModifiers`
     - `digestSummary.topProposalTradeoff` must be populated
@@ -485,7 +461,6 @@ Current C7 floor:
     - every surfaced proposal must carry `evidenceHighlights`
     - every surfaced proposal must carry `approvalStopAt`
     - every non-primary surfaced proposal must carry `whyOthersWait`
-  - the latest long soak confirms the proposal layer is now coherent under sustained load:
     - the primary proposal remains `hardware_compute_dependency_research`
     - the primary proposal now explains itself as a throughput-first bottleneck with direct body-budget evidence
     - `grounded_sensor_upgrade`, `memory_compression_upgrade`, and `control_coordination_upgrade` remain explicitly deferred behind that higher-order bottleneck
@@ -611,7 +586,6 @@ Fast deterministic gate:
 - no delivery leakage
 - only allowed housekeeping auto-applies
 
-Long soak gate:
 - root stability
 - wrapper churn
 - blocked-wrapper recurrence trend
@@ -856,8 +830,6 @@ Next C11 residue:
     - concurrency and fan-out pressure
     - autorecall / graph / scratch-scan load
     - always-due maintenance / recompression pressure
-  - the soak / closeout reality gate is now passed:
-    - canonical artifact: `docs/ME_ANNA_SOAK_REALITY_GATE_2026-03-11.md`
     - the same throughput-first hotspot ordering held under sustained load
 - The bounded throughput research packet is now landed:
   - canonical artifact: `docs/ME_ANNA_THROUGHPUT_RESEARCH_PACKET.md`
@@ -952,13 +924,9 @@ Next C11 residue:
     - transcript-anchor evidence
     - cadence/persistence policy adjustments
   - the convergence-specific signoff surface is now complete:
-    - completed soak artifact reused from `brain/_state/me_anna_soak_latest.json`
-    - canonical post-soak closeout passed at `brain/_state/reports/control-post-soak-closeout-20260311-161225.json`
     - dated signoff artifact: `docs/ME_ANNA_ARCHITECT_CONVERGENCE_REALITY_GATE_2026-03-11.md`
   - the reciprocity-memory reality gate is now complete too:
     - repo-backed restore parity passed with the expanded reciprocity surface
-    - long `xhigh` soak passed at `brain/_state/me_anna_soak_latest.json`
-    - canonical post-soak closeout passed at `brain/_state/reports/control-post-soak-closeout-20260311-174534.json`
     - dated signoff artifact: `docs/ME_ANNA_RECIPROCITY_MEMORY_REALITY_GATE_2026-03-11.md`
   - the remaining live frontier for this layer is no longer reciprocity scaffolding; it returns to the throughput-first runtime bottleneck and bounded grounded-sensor work
 - The bounded `gate_snapshot` classification tranche is now landed:
@@ -970,7 +938,6 @@ Next C11 residue:
   - the live commitments now point back at the bounded throughput research action
   - the live active root is now the throughput / repair-pressure question again
   - the blocked operator message remains pending/unsent, but it is now explicitly treated as a preserved pre-classification artifact rather than the live next action
-  - stale completed-soak `rate_limited` residue remains historical only and no longer manufactures a live gate blocker
 - The deterministic fastlane-only verification tranche is now landed:
   - `brain/tools/openclaw-fastlane-cli.ps1` is now the canonical ME-ANNA runtime wrapper for this repair path, and the targeted gateway helpers no longer route through the repo-root `openclaw.cmd`
   - the first visible refresh failed because the old service-owned gateway process still held port `18790`
@@ -998,7 +965,6 @@ Next C11 residue:
     - no watch-loop retry ownership
     - no second restart once a new owner is warming successfully
   - keep the current blocked operator message unsent because it is still the preserved pre-classification artifact, not the new live throughput task
-  - update this roadmap again immediately after that bounded throughput tranche before any new soak or broader redesign work
 - The proposal-usefulness tranche is now landed and locked by the fast gate: the throughput-first floor is no longer just ordered correctly, it now explains itself with explicit evidence bundles, bounded next actions, and hard stop-at-authority wording.
 - The maintenance-cadence truth tranche is now landed too: read paths no longer masquerade as real maintenance runs, and the live/runtime surfaces now expose the difference between evaluation and execution.
 - The balanced auto-safe maintenance-priority tranche is now landed too:
@@ -1033,16 +999,11 @@ Next C11 residue:
 - The current live floor has clarified the next bottleneck again:
   - `memory_state` can now break into the bounded focus under continuity pressure on the recovery path as `memory_pressure` with `memory_state_focus_override`
   - `temporal_state` can now also break into the bounded focus on the read-only status floor as `unattended_duration` with `persistent_blind_spot_focus_override`
-  - the latest long soak says the next bottleneck is no longer routing or blind-spot surfacing itself:
     - proposal usefulness is now strong enough to survive sustained load
     - the primary pressure is now the throughput / repair-cadence bottleneck
     - the latest real-turn weighting tranche says those behaviors are now materially stronger
-    - the open question is whether the stronger repair-first floor remains stable and useful over another long soak, or whether a new bottleneck replaces throughput / repair cadence as the top constraint
 - The next hardening step should focus on:
-  - rerunning the long soak so the next bottleneck comes from sustained runtime behavior on top of the stronger repair-first floor
   - checking whether the new selected-vs-deferred housekeeping stack stays stable under long unattended runtime instead of collapsing back into read-only telemetry
-  - tightening whatever new bottleneck the soak exposes next, rather than widening the architecture preemptively
-  - rerunning the long soak so the next bottleneck comes from sustained runtime behavior rather than controller guesswork
 - Keep routine maintenance cadence truth, maintenance-pressure surfacing, persistent blind-spot remediation, provenance, uncertainty, truthful live selectors, proposal ordering, continuity-memory weighting, and proposal-usefulness fields aligned end to end.
 - Continuity hook-state correction before final wiring:
   - the helper layer is still present and live:
@@ -1082,7 +1043,6 @@ Next C11 residue:
     - required-first continuity state is surfaced
     - fallback state is surfaced
     - the exact tail stays bounded
-  - this narrows the remaining continuity work from “surface + proof” down to “verify the real hook layer end to end under the gates and long soak”
 
 - Continuity consult-surface and deterministic-proof tranche is now verified end to end:
   - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed after the consult-surface patch
@@ -1098,22 +1058,16 @@ Next C11 residue:
     - `sourceRef = me_anna_ctl.turn-start`
     - `freshness.reason = fresh continuity packet`
   - the continuity work remaining after this is no longer surface-proof wiring:
-    - the next real gate is the long soak
     - the next implementation work is continuity usefulness, packet freshness under sustained runtime load, and no-amnesia handoff quality
 
-- Continuity long-soak verification tranche is now landed:
-  - `me_anna_soak_xhigh.ps1` completed successfully with all stages `PASS`
   - continuity stayed live through sustained idle/backvoice/main/recovery flow instead of collapsing back to stale recovery-only state
-  - the active runtime floor remained stable through the soak:
     - active root stayed `Is gate_snapshot a true runtime regression or a bookkeeping split?`
     - wrapper focus stayed the canonical `gate_snapshot` blocker path
     - `messageReadiness` remained blocked for the real prerequisite, not because of continuity loss
-  - continuity truth remained bounded and authoritative after the soak:
     - fresh continuity packet
     - required-first continuity still true
     - fallback not used
     - exact tail still bounded
-  - the soak says the next bottleneck is no longer continuity surfacing itself:
   - the continuity layer survived sustained load
   - the live constraint remains throughput / repair cadence and the blocked `gate_snapshot` evidence review path
   - continuity work after this should focus on usefulness and no-amnesia quality under future runtime changes, not on missing basic packet wiring
@@ -1344,27 +1298,18 @@ Next C11 residue:
     - `awaitingHandoff = true`
     - `reason = fresh continuity packet emitted after consuming main; awaiting next handoff`
   - continuity is now functionally out of the critical path:
-    - the next bottleneck should come from the preserved awareness/behavior frontier and the long soak
     - not from another missing continuity surface seam
 
-- Long soak result after the continuity tranche:
-  - `me_anna_soak_xhigh.ps1` completed successfully and did not expose a new continuity break
-  - the live floor stayed stable through the soak:
     - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
     - wrapper state remained `blocked_prerequisite`
     - message readiness remained `blocked`
     - repair-first behavior stayed active under strain
-  - the soak shifted the next real bottleneck back onto the preserved frontier:
     - current primary proposal pressure is `hardware_compute_dependency_research`
     - grounded sensor work remains secondary
     - memory compression remains real but deferred behind the higher-order throughput constraint
   - continuity is no longer the thing blocking the next move:
-    - the next meaningful runtime decision should come from throughput/repair pressure and sustained soak behavior
     - not from another controller-level continuity repair
 
-- Long soak durability checkpoint is now verified too:
-  - a deliberately forced short timeout still preserved the soak checkpoint file at:
-    - `C:\OpenClaw Brain FastLane\workspace\brain\_state\me_anna_soak_latest.json`
   - the checkpoint survived with truthful partial progress instead of losing the run:
     - `phase = stage`
     - `note = Initial status captured.`
@@ -1376,13 +1321,8 @@ Next C11 residue:
     - `verificationState = verified`
     - active root stayed `Is gate_snapshot a true runtime regression or a bookkeeping split?`
     - continuity packet alignment stayed intact on `status` and `recover`
-  - this means soak-driven bottleneck discovery is no longer dependent on one uninterrupted Codex app session
-  - the next bounded soak-quality tranche should be:
-    - resumable soak execution from the existing checkpoint file
     - so compaction or timeout resumes the remaining stages instead of replaying the already-completed prefix
 
-- Resumable long-soak tranche is now landed in the soak harness:
-  - `brain\tools\me_anna_soak_xhigh.ps1` now supports `-Resume`
   - when `-Resume` is used and the existing checkpoint matches the same session key:
     - previously completed stages are loaded back into the in-memory stage list
     - the script writes a `resume` checkpoint note instead of wiping progress
@@ -1390,23 +1330,17 @@ Next C11 residue:
   - this keeps the checkpoint layer bounded:
     - no new controller architecture
     - no change to the runtime floor
-    - only the soak harness learns how to continue from durable stage progress
   - the next verification step is now explicit:
-    - force a partial soak run
     - rerun with `-Resume`
     - confirm `stageCount` advances beyond the preserved prefix instead of restarting from zero
 
-- Resumable long-soak loader seam is now fixed too:
   - the first resume verification exposed one narrow `Set-StrictMode` bug:
     - checkpoint stage rows store flat `status/reason/nextAction/verificationState`
     - the loader was assuming a nested `.result` object and faulted on missing-property access
   - the loader now checks for the nested `result` property explicitly before dereferencing it
   - the next verification step remains the same, but should now succeed on the already-written partial checkpoint:
     - resume from the preserved `stageCount = 2` checkpoint
-    - prove the soak advances beyond the saved prefix instead of replaying from zero
 
-- Pre-stage soak checkpointing is now landed too:
-  - the soak harness now writes a `stage_pending` checkpoint before each long-running command begins
   - each pending checkpoint carries:
     - `nextCommand`
     - `nextStageNumber`
@@ -1418,11 +1352,8 @@ Next C11 residue:
     - force a partial run
     - confirm the checkpoint shows `phase = stage_pending` for the in-flight command
     - rerun with `-Resume`
-    - confirm the soak continues from the preserved prefix and current in-flight stage, not from zero
 
-- Resumed soak durability is now verified at the checkpoint layer too:
   - the resumed throwaway checkpoint at:
-    - `C:\OpenClaw Brain FastLane\workspace\brain\_state\me_anna_soak_resume_test_2.json`
     - kept the preserved `stageCount = 2` prefix intact under `-Resume`
     - rewrote the same `stage_pending` stage-3 checkpoint with a fresh `updatedAt` instead of wiping progress or restarting from zero
   - the resumed file still truthfully shows:
@@ -1436,7 +1367,6 @@ Next C11 residue:
     - give the resumed run a longer timeout window
     - confirm `stageCount` advances beyond `2` once the resumed stage completes
 
-- Longer resumed-soak verification is now landed too:
   - the same resumed throwaway session advanced beyond the preserved prefix instead of looping on the same checkpoint forever
   - after the longer resumed window, the checkpoint now truthfully shows:
     - `stageCount = 4`
@@ -1448,22 +1378,15 @@ Next C11 residue:
       - `nextStageNumber = 5`
       - `phase = stage_pending`
   - this is the actual proof that the harness now resumes from durable progress rather than replaying the already-finished prefix from zero
-  - the current soak-specific runtime bottleneck is no longer resume loss:
     - it is the live deliberation lock that caused the resumed `idle-deliberation-drain` stage to return `SKIP`
     - and the long runtime of the resumed `dream-cycle` stage under real xhigh behavior
-  - the next bounded soak-quality step should therefore focus on:
-    - deciding whether deliberate `SKIP` on an active lock should still count as acceptable soak progress
-    - or whether the soak harness should retry or wait once before advancing to the next stage
 
-- Deliberation-lock soak retry tranche is now landed too:
-  - the soak harness now treats `idle-deliberation-drain` more truthfully under real runtime load:
     - if the only blocker is `deliberation lock active`, the harness waits once and retries instead of immediately accepting the first `SKIP`
   - this stays intentionally bounded:
     - only the two `idle-deliberation-drain` stages use the retry helper
     - no controller/runtime architecture changes
     - no change to the active ME-ANNA continuity floor
   - the next verification step is now:
-    - rerun the resumed soak path
     - confirm the drain stage either progresses after the bounded retry or still returns a truthful lock `SKIP` after one controlled wait
 
 ## Preserved Frontier Note
@@ -1483,15 +1406,12 @@ fewer noisy or redundant proposals
 Tighten maintenance cadence.
 
 Keep balanced_auto_safe, but make the trigger logic and cleanup quality more consistent on real turns, not just reads.
-Run the long soak as the real signoff gate for this awareness tranche.
 
 Fast regression is green.
-The next real bottleneck should come from C:\OpenClaw Brain FastLane\workspace\brain\tools\me_anna_soak_xhigh.ps1, not from more architectural guessing.
 So the immediate next implementation frontier is:
 
 C7 behavior weighting
 then proposal quality
-then soak-driven bottleneck discovery
 
 - OpenClaw GPT-5.4 compatibility checkpoint before the next vendor tranche:
   - the local OpenClaw vendor source is still hardcoded around `openai-codex/gpt-5.3-codex`
@@ -1712,9 +1632,7 @@ then soak-driven bottleneck discovery
     - the runtime is surfacing `heartbeat_check` cadence drift / `rate_limited` body pressure under the same blocker floor
     - the next implementation work should come from that throughput/repair pressure rather than more continuity plumbing
 
-- Long-soak resume durability checkpoint is now verified at the pre-stage layer:
   - the interrupted throwaway run at:
-    - `C:\OpenClaw Brain FastLane\workspace\brain\_state\me_anna_soak_resume_test_2.json`
     now preserves the completed prefix and records the in-flight stage as:
     - `phase = stage_pending`
     - `nextCommand = curiosity-cycle`
@@ -1722,28 +1640,19 @@ then soak-driven bottleneck discovery
   - the bounded result is:
     - resume no longer goes blind when a timeout hits inside a long stage
     - the checkpoint now preserves both the completed stage prefix and the exact next in-flight command
-    - the next verification step should be the actual `-Resume` run against that same checkpoint, not more soak architecture changes
 
-- Long-soak resume path is now verified through actual completion:
-  - rerunning `me_anna_soak_xhigh.ps1` with:
-    - `-SessionKey me-anna-soak-resume-test-2`
-    - `-CheckpointPath C:\OpenClaw Brain FastLane\workspace\brain\_state\me_anna_soak_resume_test_2.json`
     - `-Resume`
     completed cleanly from the preserved `stage_pending` checkpoint instead of restarting from the beginning
   - the resumed run carried forward the completed 4-stage prefix and resumed at:
     - `curiosity-cycle`
-    - followed by the remaining soak suffix through final `recover` and `status`
   - the bounded result is:
     - pre-stage checkpointing now proves both in-flight stage visibility and real resume continuity
-    - the continuity/resume tranche is functionally done enough that the next bottleneck comes from runtime behavior again, not soak checkpoint ambiguity
-  - the post-resume soak also clarified the current live pressure ordering:
     - throughput/repair pressure still dominates through `background_pool_saturation`
     - `temporal_state` is now breaking into the bounded focus as `long_lived_blocker_window`
     - `memory_state` is now breaking into the bounded focus as `memory_pressure`
     - the grounded-sensor proposal shifted to:
       - `persistentSensorClass = temporal_state`
       - `blind-spot persistence count = 2`
-  - the next bounded tranche should therefore come from the new post-soak bottleneck, not from more resume-path plumbing:
     - keep throughput/repair as the first-order limiter
     - improve grounded temporal sensing / blind-spot usefulness under the live blocker floor
 
@@ -1797,12 +1706,9 @@ then soak-driven bottleneck discovery
     - the temporal-state usefulness patch is verified live, not just controller-intended
     - the next bottleneck is no longer continuity surfacing; it is the repair-first / throughput-pressure frontier already preserved in the historical next-step note
 
-- Post-continuity long soak is now recorded before the next controller patch:
-  - the long soak completed cleanly on the new continuity floor and kept the active blocker path stable:
     - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
     - continuity stayed `requiredFirst = true` with no fallback on the preferred session
     - the top proposal remained `hardware_compute_dependency_research`
-  - the soak confirmed the repair-first floor is working:
     - `background_pool_saturation`
     - `operator_dormancy`
     - `blocked_wrapper_recurrence`
@@ -1819,7 +1725,6 @@ then soak-driven bottleneck discovery
     - a selected driver like `long_lived_blocker_window` may still exist in the deeper routing history
     - but it should no longer appear simultaneously in the bounded focus and the surfaced deprioritized explanation
   - this tranche does not widen the sensorium, continuity layer, or ontology:
-    - it only makes the bounded awareness summary internally consistent after the soak-exposed temporal-state improvement
 
 - Continuity read-floor verification is now green again after the latest controller tranche:
   - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed on the current continuity-enabled controller state
@@ -1909,15 +1814,11 @@ then soak-driven bottleneck discovery
     - the live proposal stack now matches the repair-first focus set instead of leaving memory repair behind blind-spot work
     - the next bottleneck should come from sustained runtime behavior under this corrected ordering, not from another proposal-priority mismatch
 
-- Long soak is now recorded on top of the repaired proposal-ordering floor:
-  - `me_anna_soak_xhigh.ps1` completed cleanly on the continuity-enabled controller with no stage `FAIL`
-  - the long soak kept the bounded blocker path stable:
     - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
     - wrapper remained `Refresh the canonical cognitive stage narrative after blocker triage`
     - message readiness stayed:
       - `state = blocked`
       - `reason = blocked by prerequisite: Separate live gate triage from cognitive ledger cleanup`
-  - the post-soak live read floor is now:
     - `status` and `recover` are aligned on the same fresh continuity packet:
       - `packetId = 02e877f7-b29e-439d-a8dd-39ef0a1783ca`
       - `sourceLane = main`
@@ -1936,7 +1837,6 @@ then soak-driven bottleneck discovery
     - top proposal remained:
       - `hardware_compute_dependency_research`
   - the bounded result is:
-    - continuity is no longer the soak bottleneck
     - proposal ordering is still holding under sustained load
     - the next concrete seam is narrower and naming-level rather than architectural:
       - the live `status` floor is still surfacing generic `memory_pressure`
@@ -1990,24 +1890,19 @@ then soak-driven bottleneck discovery
     - continuity remains fresh and aligned while the repair-first floor is doing that work
     - the next bottleneck should now come from the repair-first / throughput-pressure frontier already preserved in the historical next-step note, not from another bounded summary inconsistency
 
-- Long soak is now recorded on top of the repaired continuity-memory summary floor:
-  - `me_anna_soak_xhigh.ps1` completed cleanly with no stage `FAIL`
   - the bounded blocker path stayed stable under sustained load:
     - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
     - wrapper remained `Refresh the canonical cognitive stage narrative after blocker triage`
     - wrapper readiness stayed blocked by:
       - `Separate live gate triage from cognitive ledger cleanup`
-  - the repair-first floor stayed active through the soak:
     - `background_pool_saturation`
     - `long_lived_blocker_window`
     - `blocked_wrapper_recurrence`
     - `continuity_memory_lag`
     all remained in the bounded focus
-  - the post-soak proposal stack remained ordered the same way:
     - `hardware_compute_dependency_research` stayed primary
     - `memory_compression_upgrade` stayed secondary
     - `grounded_sensor_upgrade` and `control_coordination_upgrade` remained deferred
-  - the bounded read floor after soak is still continuity-first and aligned:
     - `continuityRequiredFirst = true`
     - `continuityFallbackUsed = false`
     - `continuityExactTailCount = 5`
@@ -2023,7 +1918,6 @@ then soak-driven bottleneck discovery
     - keep the same bounded focus drivers
     - but stop the read floor from simultaneously saying a sensor class is both surfaced and still a current blind spot
   - this tranche does not widen continuity, awareness routing, or proposal scope:
-    - it only makes the bounded read summary truthful after the soak-exposed temporal-state override
 
 - Surfaced blind-spot summary filtering is now verified live after the gates:
   - `python -m py_compile`, `me_anna_validate.ps1`, and `me_anna_regression.ps1` all passed after the bounded summary-truthfulness patch
@@ -2057,11 +1951,9 @@ then soak-driven bottleneck discovery
     - the next bottleneck should now come from the preserved repair-first / proposal-usefulness frontier, not from another blind-spot summary mismatch
 
 - Immediate continuation note after the verified blind-spot summary floor:
-  - the next step is a fresh `me_anna_soak_xhigh.ps1` run on top of this repaired read floor
   - the purpose is narrow:
     - confirm the repaired bounded summary stays truthful under sustained load
     - let the next bottleneck come from runtime behavior instead of more controller guessing
-  - expected pre-soak floor:
     - `status` and `recover` both surface:
       - `background_pool_saturation`
       - `blocked_wrapper_recurrence`
@@ -2071,8 +1963,6 @@ then soak-driven bottleneck discovery
     - `continuityRequiredFirst = true`
     - `continuityFallbackUsed = false`
 
-- Long soak is now recorded on top of the repaired blind-spot summary floor:
-  - `me_anna_soak_xhigh.ps1` completed cleanly with no stage `FAIL`
   - the bounded blocker path stayed stable under sustained load:
     - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
     - wrapper resolution stayed:
@@ -2170,10 +2060,7 @@ then soak-driven bottleneck discovery
     - the proposal stack no longer only says what is first
     - it now says exactly what runtime bottleneck signature is pinning the stack in place
     - and exactly what condition would let the next proposal move up
-  - the next bottleneck should now come from the preserved repair-first / throughput frontier and the next soak, not from another proposal-wording ambiguity
 
-- Long soak is now recorded on top of the verified proposal-usefulness floor:
-  - `me_anna_soak_xhigh.ps1` completed cleanly with no stage `FAIL`
   - the long stages remained bounded and interpretable:
     - `dream-cycle`: `PASS` after ~510s
     - `curiosity-cycle`: `PASS` after ~300s
@@ -2184,7 +2071,6 @@ then soak-driven bottleneck discovery
     - wrapper remained `Refresh the canonical cognitive stage narrative after blocker triage`
     - wrapper readiness stayed blocked by:
       - `Separate live gate triage from cognitive ledger cleanup`
-  - the repair-first floor stayed active through the soak:
     - `background_pool_saturation`
     - `long_lived_blocker_window`
     - `blocked_wrapper_recurrence`
@@ -2399,8 +2285,6 @@ then soak-driven bottleneck discovery
     - pure reads remain read-only
     - but they no longer erase the truth of the most recent real maintenance pass
 
-- The long soak checkpoint is now proving in-flight stage visibility instead of leaving timeouts blind:
-  - `me_anna_soak_latest.json` now captured a `stage_pending` checkpoint at timeout with:
     - `phase = stage_pending`
     - `note = Running first idle deliberation drain.`
     - `stageCount = 3`
@@ -2411,13 +2295,8 @@ then soak-driven bottleneck discovery
     - `nextCommand = idle-deliberation-drain`
     - `nextStageNumber = 4`
   - the bounded result is:
-    - long-soak interruption no longer loses which stage was in flight
-    - the next bounded move is to resume the soak from that checkpoint, not to guess what was running
 
-- The resumed long soak is now complete and it confirms the continuity layer is not the live bottleneck:
-  - resuming `me_anna_soak_xhigh.ps1 -Resume` completed the remaining stages and finished with:
     - `phase = final`
-    - `note = Long xhigh soak completed. Long runtime is telemetry, not failure, unless a stage returned FAIL.`
     - no stage returned `FAIL`
   - the resumed run kept the same bounded blocker floor under sustained load:
     - active root remained `Is gate_snapshot a true runtime regression or a bookkeeping split?`
@@ -2428,7 +2307,6 @@ then soak-driven bottleneck discovery
       - `continuity_memory_lag`
       - `blocked_wrapper_recurrence`
       - `long_lived_blocker_window`
-  - continuity stayed aligned after the resumed soak:
     - direct `status` and `recover` now agree on the same latest continuity packet again
     - `continuityState.available = true`
     - `continuityState.fresh = true`
@@ -2439,8 +2317,6 @@ then soak-driven bottleneck discovery
     - the next live bottleneck is back on the preserved repair-first / throughput frontier itself
     - the next bounded move should come from real-turn behavior weighting, maintenance usefulness, or proposal usefulness under that same sustained floor rather than from another continuity wiring pass
 
-- Post-soak live checkpoint before the next controller patch:
-  - the continuity layer and repair-first floor remain intact after the completed soak:
     - `continuityState.available = true`
     - `continuityState.fresh = true`
     - `continuityState.requiredFirst = true`
@@ -2867,7 +2743,6 @@ then soak-driven bottleneck discovery
   - the bounded result is:
     - the top proposal is no longer only ordered and explained
     - it now also carries a concrete research brief on the live floor
-    - the remaining frontier shifts from proposal explainability to proposal quality, behavior weighting under the same throughput floor, or the next soak-proven bottleneck
   - the next bounded tranche should therefore:
     - choose one concrete improvement against the same throughput / repair bottleneck
     - keep it bounded to:
@@ -2897,12 +2772,8 @@ then soak-driven bottleneck discovery
       - it now carries a live bounded research packet on both digest surfaces
   - the remaining frontier is no longer a read-floor explainability gap
   - the next bounded move should therefore:
-    - run the long soak as the real signoff gate for this proposal/behavior tranche
     - let the next bottleneck come from sustained runtime behavior under the same repair-first / throughput floor
 
-- Live checkpoint after the resumed long soak:
-  - the soak timeout is now concretely localized rather than guessed:
-    - `me_anna_soak_latest.json` shows:
       - `phase = stage_pending`
       - `note = Running first idle deliberation drain.`
       - `nextCommand = idle-deliberation-drain`
@@ -2915,7 +2786,6 @@ then soak-driven bottleneck discovery
     - `continuityState.fresh = true`
     - `continuityState.requiredFirst = true`
     - `continuityState.fallbackUsed = false`
-  - the next live bottleneck is an idle-deliberation stale lock on the post-soak floor:
     - `idleDeliberation.lockState = stale`
     - `idleDeliberation.staleLock = true`
     - `idleDeliberation.staleReason = no_pending_review_work; message_delivery_only`
@@ -2923,7 +2793,6 @@ then soak-driven bottleneck discovery
     - `idleDeliberation.lockRecoveryAvailable = true`
     - `idleDeliberation.lockOwner = idle-deliberation-drain`
   - the bounded result is:
-    - the soak is now proving the next real bottleneck is stale idle-deliberation lock recovery under sustained runtime load
     - the next bounded tranche should therefore:
       - classify stale idle-deliberation locks truthfully on the live floor
       - let the drain path auto-recover one stale lock instead of skipping
@@ -2963,16 +2832,11 @@ then soak-driven bottleneck discovery
     - `idleDeliberation.staleReason`
     - `idleDeliberation.recoveryRecommended`
     - `idleDeliberation.lockRecoveryAvailable`
-  - the remaining gap is no longer surfacing or manual recovery; it is automatic bounded recovery on the soak/drain path itself
   - the next bounded tranche should therefore:
     - finish the idle-deliberation drain stale-lock branch
     - let one stale `message_delivery_only` lock auto-clear in the same bounded transition
-    - tighten the deterministic gate around the new stale-lock recovery truth before rerunning the soak
 
-- Live checkpoint after the post-soak stale-lock probe:
-  - the resumed long soak did not reveal a new continuity or proposal-ordering failure
   - it narrowed the next bottleneck to one concrete recovery seam:
-    - `me_anna_soak_latest.json` remained at `phase = stage_pending` with `nextCommand = idle-deliberation-drain`
     - live `status` showed:
       - `idleDeliberation.lockState = stale`
       - `idleDeliberation.staleLock = true`
@@ -2987,15 +2851,9 @@ then soak-driven bottleneck discovery
       - `activeLockId = `
       - `lockRecoveryAvailable = false`
   - the remaining narrow bottleneck is therefore:
-    - the soak/drain path is still leaving a stale lock behind instead of auto-recovering it on the same bounded transition
   - the next bounded tranche should therefore:
-    - inspect the current `idle-deliberation-drain` stale-lock branch against the soak runner
-    - make the soak/drain path auto-clear one stale `message_delivery_only` lock before treating the stage as blocked
-    - update the roadmap immediately again after that tranche lands, before rerunning the soak or gates
 
-- Live checkpoint after the resumed long-soak timeout on the verified proposal floor:
   - the timeout is now localized by the pre-stage checkpoint rather than guessed:
-    - `sessionKey = me-anna-soak-xhigh`
     - `phase = stage_pending`
     - `note = Running first idle deliberation drain.`
     - completed prefix:
@@ -3006,9 +2864,7 @@ then soak-driven bottleneck discovery
     - `nextStageNumber = 4`
   - the dream stage itself completed successfully under the current verified floor
   - the next bottleneck is therefore no longer proposal ordering, continuity drift, or the deterministic gate:
-    - it is the runtime behavior around the first `idle-deliberation-drain` transition during sustained soak
   - the next bounded move should therefore:
-    - inspect the live idle-deliberation lock/state after the timed-out soak
     - determine whether the stage-pending state reflects a real active lock, a stale lock, or a drain-path skip/hold condition
     - record that exact result before patching anything else
 
@@ -3032,7 +2888,6 @@ then soak-driven bottleneck discovery
     - the proposal-usefulness floor is now explicit on the live status surface
     - the fast gate no longer fails on a strain-mismatched cleanup threshold
   - the next bounded move should therefore:
-    - use the long soak as the real signoff gate for the current awareness / repair / proposal floor
     - let the next bottleneck come from sustained runtime behavior instead of another deterministic threshold mismatch
 
 - The strain-aware regression-floor tranche is now landed before re-verification:
@@ -3153,35 +3008,25 @@ then soak-driven bottleneck discovery
     - `idle-deliberation-lock-clear` clears a stale lock without `force`
     - `message_delivery_only` is already classified as stale instead of active work
   - the remaining gap is now narrower than the roadmap currently says:
-    - the soak/drain path still sleeps and retries on a stale `message_delivery_only` lock instead of auto-clearing it in the same bounded transition
   - the next bounded tranche should therefore:
-    - patch `Invoke-ControlPlaneJsonWithLockRetry` in `me_anna_soak_xhigh.ps1`
     - auto-clear one stale `message_delivery_only` lock through `idle-deliberation-lock-clear`
     - retry the same `idle-deliberation-drain` stage once
-    - then rerun validation, fast regression, and a focused soak-resume probe
 
 - The stale-lock auto-recovery tranche is now landed before re-verification:
-  - `Invoke-ControlPlaneJsonWithLockRetry` in `me_anna_soak_xhigh.ps1` now inspects the surfaced `idleDeliberation` state on a lock skip instead of treating all lock skips the same
   - one bounded auto-recovery branch now exists for the exact stale-lock case we proved on the live floor:
     - `status = SKIP`
     - `reason` starts with `deliberation lock active`
     - `idleDeliberation.staleLock = true`
     - `idleDeliberation.recoveryRecommended = clear_stale_lock`
     - `idleDeliberation.staleReason` includes `message_delivery_only`
-  - when that shape appears during the soak:
-    - the soak now calls `idle-deliberation-lock-clear`
     - accepts recovery only if the clear returns `PASS`
     - waits briefly
     - retries the original `idle-deliberation-drain` stage once
   - the bounded result should be:
-    - stale message-delivery-only locks stop stalling the soak as if they were active deliberation work
     - ordinary active locks still keep the existing sleep-and-retry behavior
     - the next probe can tell us whether the remaining bottleneck is still stale-lock recovery or has moved deeper into the drain/runtime path
 
 - Live checkpoint after the stale-lock auto-recovery verification probe:
-  - compile and validation were green after the bounded soak patch
-  - the first combined regression + soak verification run was noisy because both were mutating runtime in parallel:
-    - the fast gate failed on `status` / `recover` continuity packet disagreement while the soak was still advancing live continuity state
   - the direct post-run probe shows the continuity floor itself is aligned again:
     - `status.latestContinuityPacket.packetId = ea9993cd-ba39-4cc2-95e6-225baeb47856`
     - `recover.latestContinuityPacket.packetId = ea9993cd-ba39-4cc2-95e6-225baeb47856`
@@ -3189,33 +3034,25 @@ then soak-driven bottleneck discovery
     - `continuitySessionScope = preferred_session`
     - `continuityRequiredFirst = true`
     - `continuityFallbackUsed = false`
-  - the resumed soak also advanced past the earlier stale-lock bottleneck:
-    - `me_anna_soak_latest.json` now shows `stageCount = 5`
     - the first `idle-deliberation-drain` finished with `status = PASS`
-    - the soak is now pending at:
       - `phase = stage_pending`
       - `note = Running second idle deliberation drain.`
       - `nextCommand = idle-deliberation-drain`
       - `nextStageNumber = 6`
   - the bounded result is therefore:
-    - the stale `message_delivery_only` auto-recovery patch did move the soak forward
     - the previous continuity mismatch is not yet evidence of a real no-amnesia seam because it happened under parallel runtime mutation
   - the next bounded tranche should therefore:
-    - rerun the fast gate serially, separate from the soak
     - inspect the live idle-deliberation lock state for the second drain stage
     - patch only if the second-drain checkpoint proves a new bounded stale-lock or drain-path seam
 
 - Live checkpoint after the serial fast gate and second-drain lock probe:
-  - the fast gate is green when it is run on its own, separate from the long soak
   - the earlier continuity mismatch was therefore a parallel-runtime verification artifact, not a new no-amnesia regression
-  - the live floor still shows one bounded stale-lock seam on the soak checkpoint path:
     - `idleDeliberation.lockOwner = idle-deliberation-drain`
     - `idleDeliberation.lockState = stale`
     - `idleDeliberation.staleLock = true`
     - `idleDeliberation.staleReason = no_pending_review_work; message_delivery_only`
     - `idleDeliberation.recoveryRecommended = clear_stale_lock`
     - `idleDeliberation.lockRecoveryAvailable = true`
-  - the soak checkpoint itself is still paused at the same pre-patch stage boundary:
     - `phase = stage_pending`
     - `note = Running second idle deliberation drain.`
     - `nextCommand = idle-deliberation-drain`
@@ -3224,35 +3061,24 @@ then soak-driven bottleneck discovery
     - the stale-lock auto-recovery patch has already proved the first drain can move forward
     - the second drain has not yet been re-executed under the new helper, so the remaining question is runtime behavior, not missing controller truth
   - the next bounded tranche should therefore:
-    - resume the long soak serially from the current stage-6 checkpoint
     - let the patched auto-recovery branch handle the stale `message_delivery_only` lock if it is still present
     - only patch again if the resumed second drain still stalls under the new helper
 
-- Live checkpoint after the resumed serial soak run:
-  - the patched stale-lock path did carry the soak past the second `idle-deliberation-drain`; the checkpoint now contains all 10 stage results with both drain stages recorded as `PASS`
   - the remaining failure is no longer in continuity, locking, or staged execution:
-    - `me_anna_soak_xhigh.ps1` is still throwing at final payload assembly because the stage summarizer assumes every stage result carries `activeRoot` under strict mode
     - current checkpoint error: `The property 'activeRoot' cannot be found on this object. Verify that the property exists.`
   - the bounded next tranche should therefore:
-    - patch `New-StageSummary` / final soak summary shaping so stage results that only carry command/status/reason/nextAction do not explode when `activeRoot` is absent
-    - rerun the soak serially once
     - update the roadmap again immediately after that rerun before any further patching
 
-- The soak-summary durability tranche is now landed before re-verification:
   - `New-StageSummary` now preserves a bounded `resultSurface` for stages that already expose runtime-facing fields like:
     - `activeRoot`
     - `wrapperFocus`
     - `messageReadiness`
     - awareness / maintenance / uncertainty surfaces
   - `ConvertTo-LoadedStage` now restores that bounded `resultSurface` into the resumed stage result instead of dropping everything to the minimal status/reason tuple
-  - the final soak payload is now resilient to older summarized checkpoints too:
-    - if the resumed final `status` or `recover` stage lacks `activeRoot`, the soak now refreshes that runtime surface directly through a fresh controller call instead of failing under strict mode
   - the bounded next move is therefore:
-    - rerun the soak serially once from the existing checkpoint
     - confirm the final payload completes cleanly without reintroducing continuity or stale-lock regressions
     - then update the roadmap again immediately with the exact resumed result before any broader changes
 
-- Live checkpoint after the resumed soak + proposal-usefulness follow-through:
  - the proposal-usefulness seam is no longer the active bottleneck on the live floor:
  - `evolutionDigest.topProposalWhyFirst = This goes first because throughput pressure is directly limiting bounded repair cadence for every other awareness improvement.`
  - `evolutionDigest.topProposalBottleneckSignature = runtime_throughput_constraint|continuity_memory_lag|blocked_wrapper_recurrence|long_lived_blocker_window`
@@ -3265,15 +3091,10 @@ then soak-driven bottleneck discovery
  - `latestContinuityPacket.continuitySessionScope = null`
  - the next bounded tranche should therefore shift away from proposal wording and tighten continuity packet session-scope truth so handoff state is explicit instead of only implied by freshness.
 
-- The soak-summary fallback fix is now landed before the next rerun:
   - the remaining failure was not in continuity or stale-lock handling; it was in the fallback helper itself:
-    - `Resolve-StageRuntimeResult` was refreshing through `Invoke-ControlPlaneJson`, but it returned the outer soak stage wrapper instead of the inner controller result payload
-    - that left the final soak payload still blind to `activeRoot` and the other runtime-facing fields
   - the helper now returns the inner `.result` payload on refresh
   - the bounded next move is therefore:
-    - rerun the soak serially once from the current checkpoint
     - confirm the final payload completes cleanly
-    - then record the exact post-soak live floor before any further changes
 
 - The continuity session-scope truth tranche is now landed before re-verification:
   - the continuity packet layer itself was already fresh and required-first on both read surfaces
@@ -3345,5 +3166,40 @@ then soak-driven bottleneck discovery
     - `messageReadiness.state = blocked`
   - the bounded result is therefore:
     - the continuity packet layer is now functionally complete for current no-amnesia handoff truth
-    - the active frontier shifts back away from continuity correctness and toward the live throughput / repair bottleneck already exposed by the soak and proposal stack
 
+- Live checkpoint after owner-ledger activation and selective `xhigh` rollout on March 14, 2026:
+  - the real workspace DB now carries the canonical owner ledger:
+    - `idle_deliberation_queue.canonical_subject_kind`
+    - `idle_deliberation_queue.canonical_subject_key`
+    - `idx_idle_deliberation_queue_canonical_live_owner`
+    - `idx_idle_deliberation_queue_canonical_lookup`
+  - versioned main-review authority is now live in the workspace DB:
+    - `idle_main_reviews.contract_version`
+    - `idle_main_reviews.policy_fingerprint`
+  - replay proof remains green after the live activation:
+    - `main_review_state_machine_selftest.py = PASS`
+    - selective reasoning mapping now proves:
+      - `operator_facing_boundary_crossing -> xhigh`
+      - `meaningful_non_automated -> high`
+  - the live approval and long-silence items now resolve from canonical queue-owner keys on both `status` and `recover`:
+    - approval queue `46e13fe7-576d-4a74-b9d1-e107390aa20d`
+      - `canonicalSubjectKey = approval_request:approval-request-grounded-sensor-upgrade`
+      - `deliveryPipelineState = pending_backvoice`
+      - `reviewContractState = pending_review`
+    - check-in queue `4c5ff8ab-8128-48ef-8452-03112c520b88`
+      - `canonicalSubjectKey = checkin:operator-long-silence-checkin:0`
+      - `deliveryPipelineState = pending_backvoice`
+      - `reviewContractState = pending_review`
+  - `status` and `recover` remain green and decision sameness remains matched:
+    - `status = PASS`
+    - `recover = PASS`
+    - `decisionSamenessState.status = matched`
+  - the live grounded-sensor frontier has moved again and now supersedes the March 13 external-consequence checkpoint:
+    - `groundedSensorProvingState.sensorClass = workspace_activity_state`
+    - `groundedSensorProvingState.subgap = broader_workspace_pressure`
+  - bounded preservation:
+    - no approval message send
+    - no standing communication-permission ingestion
+    - no blanket `xhigh` rollout
+    - gateway restored on `18790`
+    - body loop restored under the live loop lock again

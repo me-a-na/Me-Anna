@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import pathlib
@@ -25,8 +26,10 @@ POLICY_REL = pathlib.Path("brain") / "config" / "me_anna_runtime_policy.json"
 HEADVOICE_QUERY_REL = pathlib.Path("brain") / "tools" / "headvoice_direct_query.py"
 BODY_TICK_REL = pathlib.Path("brain") / "tools" / "body_v1_tick_once.py"
 GUARDIAN_STATUS_REL = pathlib.Path("brain") / "tools" / "gateway-port-guardian.ps1"
+BODY_LOOP_GUARDIAN_STATUS_REL = pathlib.Path("brain") / "tools" / "body-loop-guardian.ps1"
 CODEX_BACKVOICE_QUERY_REL = pathlib.Path("brain") / "tools" / "codex_backvoice_query.py"
 CODEX_IDLE_QUERY_REL = pathlib.Path("brain") / "tools" / "codex_idle_query.py"
+CODEX_MAIN_REVIEW_QUERY_REL = pathlib.Path("brain") / "tools" / "codex_main_review.py"
 OPENCLAW_CONFIG_PATH = pathlib.Path.home() / ".openclaw-fastlane" / "openclaw.json"
 HEADVOICE_TEXT_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "dreamer_text_latest.txt"
 HEADVOICE_CONVERSATION_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "conversation_clean.md"
@@ -36,7 +39,12 @@ HEADVOICE_OUTBOX_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" /
 HEADVOICE_PROVIDERS_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "providers"
 HEADVOICE_CONTINUITY_LATEST_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "continuity_latest.json"
 HEADVOICE_CONTINUITY_HISTORY_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "continuity_packets.jsonl"
+BODY_HANDOFF_NOTE_LATEST_REL = pathlib.Path("brain") / "_state" / "body" / "handoff_note_latest.json"
+HEADVOICE_HANDOFF_NOTE_LATEST_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "handoff_note_latest.json"
+GATE_SNAPSHOT_LATEST_REL = pathlib.Path("brain") / "_state" / "body" / "gate_snapshot_latest.json"
 LAST_USER_ACTIVITY_REL = pathlib.Path("brain") / "_state" / "body" / "last_user_activity.json"
+BODY_LOOP_LOCK_REL = pathlib.Path("brain") / "_state" / "body" / "body-v1-loop.lock"
+BODY_LOOP_GUARDIAN_STATE_REL = pathlib.Path("brain") / "_state" / "body" / "body-loop-guardian-state.json"
 GUARDIAN_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-port-guardian-state.json"
 GUARDIAN_RESUME_REQUEST_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-resume-request.json"
 GUARDIAN_RESUME_DISPATCH_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-resume-dispatch-last.json"
@@ -114,10 +122,17 @@ ACTIVE_GATE_PREREQUISITE_TITLE = "Separate live gate triage from cognitive ledge
 DORMANT_REALITY_ROOT_TEXT = "What about reality or the nature of things is still unresolved here?"
 ACTIVE_GATE_MESSAGE_TITLE = "BLOCKED: Is `gate_snapshot` a real regression or a bookkeeping split?"
 ACTIVE_GATE_CLASSIFICATION_NEXT_ACTION = "Perform one bounded controller-first evidence review to classify gate_snapshot as true regression versus bookkeeping split with explicit confidence."
-ACTIVE_GATE_STRUCTURAL_NEXT_ACTION = "Isolate the exact structural shadow / critical-path mismatch keeping gate_snapshot in json_fallback_non_forced, and separate it from stale soak / inherited rate_limited residue."
+ACTIVE_GATE_STRUCTURAL_NEXT_ACTION = "Isolate the exact structural shadow / critical-path mismatch keeping gate_snapshot in json_fallback_non_forced."
+ACTIVE_GATE_RUNTIME_STALE_NEXT_ACTION = "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership."
+ACTIVE_GATE_PROCESS_FAILURE_NEXT_ACTION = "Trace the exact gate runner branch that is timing out or exiting nonzero under the current structural gate path, and stop before any readiness widening."
+ACTIVE_GATE_TRANSPORT_FAILURE_NEXT_ACTION = "Trace the gate runner launcher / transport path and verify why the latest gate row is transport-poor before trusting it as the live blocker."
+ACTIVE_GATE_JSON_SHAPE_NEXT_ACTION = "Trace the gate_snapshot JSON emission and parse contract until the exact payload-shape mismatch is isolated."
+ACTIVE_GATE_HANDOFF_MISMATCH_NEXT_ACTION = "Trace the gate_snapshot handoff/materialization path until the authoritative gate output and controller readback agree on the same run."
+ACTIVE_GATE_RESIDUE_ONLY_NEXT_ACTION = "Treat historical residue as historical only and wait for a fresh grounded gate run before changing readiness."
 ACTIVE_GATE_CONTINUITY_NEXT_ACTION = "Isolate why continuity comparison is producing zero comparable lines / zero sqlite-shadow counts while structural comparison remains healthy."
 ACTIVE_GATE_THROUGHPUT_NEXT_ACTION = "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and use the live self-evolution constitution to classify current capability gaps by autonomy class; stop before any self-executed new body, clone, companion, authority widening, or noncritical major self-patch."
 ACTIVE_GATE_MESSAGE_DISPOSITION = "keep_pending_preclassification_message_unsent"
+BODY_LOOP_STARTUP_TASK_NAME = "OpenClaw Body Loop (fastlane)"
 STALE_COMMITMENT_RESIDUE_MINUTES = 72 * 60
 STALE_COMMITMENT_RESIDUE_TITLES = {
     "Refresh the canonical cognitive stage narrative after blocker triage",
@@ -155,10 +170,7 @@ FAKE_DREAMER_PROMPT_MARKERS = (
     "URGENT NOW from main.",
     "URGENT NOW from main",
 )
-SYNTHETIC_SESSION_PREFIXES = (
-    "me-anna-soak-",
-    "me-anna-regression-",
-)
+SYNTHETIC_SESSION_PREFIXES = ("me-anna-regression-",)
 SYNTHETIC_URGENT_MESSAGE_TITLES = {
     "BLOCKED: Urgency Loop Replay vs Live Regression",
     "BLOCKED Authority Split In The Urgency Loop",
@@ -413,6 +425,65 @@ RECIPROCITY_TOKEN_STOPWORDS = {
     "would",
     "your",
 }
+
+MAIN_REVIEW_OPERATOR_FACING_CLASSES = {
+    "approval_request",
+    "checkin",
+    "followup",
+    "challenge",
+    "urgent_system_risk",
+}
+MAIN_REVIEW_RUMINATION_SEVERITY_HINTS = {
+    "important",
+    "urgent_system_risk",
+}
+MAIN_REVIEW_RUMINATION_THOUGHT_CLASSES = {
+    "operational_wrapper",
+    "operator_imprint",
+}
+MAIN_REVIEW_ALLOWED_DECISIONS = {
+    "archive_internal",
+    "hold",
+    "promote_important",
+    "promote_urgent_system_risk",
+}
+MAIN_REVIEW_CONTRACT_VERSION = 2
+MAIN_REVIEW_POLICY_FINGERPRINT = "main_review_contract_v2_canonical_owner"
+RUMINATION_REASONING_EFFORT_FLOOR = "high"
+RUMINATION_REQUIRED_XHIGH_CLASSES = {
+    "operator_facing_boundary_crossing",
+    "meaningful_non_automated",
+}
+LIVE_CANONICAL_QUEUE_STATES = (
+    "pending_backvoice",
+    "pending_main",
+    "hold",
+    "message_queued",
+)
+IDLE_QUEUE_CANONICAL_LIVE_OWNER_INDEX = "idx_idle_deliberation_queue_canonical_live_owner"
+IDLE_QUEUE_CANONICAL_LOOKUP_INDEX = "idx_idle_deliberation_queue_canonical_lookup"
+
+MAIN_REVIEW_BROCHURE_HINTS = (
+    "i am me-anna",
+    "you are me-anna",
+    "understood",
+    "my role is",
+    "role is to",
+    "as me-anna",
+    "embodied first-person",
+)
+
+MAIN_REVIEW_META_REPLY_HINTS = (
+    "eight-line",
+    "eight line",
+    "schema",
+    "template",
+    "format",
+    "missing fields",
+    "missing lines",
+    "restated before i can answer",
+    "subject to evaluate",
+)
 
 
 SCHEMA_SQL = [
@@ -753,9 +824,13 @@ SCHEMA_SQL = [
       operator_summary TEXT NOT NULL DEFAULT '',
       why_now TEXT NOT NULL DEFAULT '',
       bounded_next_action TEXT NOT NULL DEFAULT '',
+      stop_boundary TEXT NOT NULL DEFAULT '',
       memory_impact TEXT NOT NULL DEFAULT '',
       commitment_handling TEXT NOT NULL DEFAULT '',
       coherence_impact TEXT NOT NULL DEFAULT '',
+      review_requirement_class TEXT NOT NULL DEFAULT '',
+      contract_satisfied INTEGER NOT NULL DEFAULT 0,
+      reasoning_effort TEXT NOT NULL DEFAULT '',
       raw_text TEXT NOT NULL DEFAULT '',
       evidence_json TEXT NOT NULL DEFAULT '[]',
       created_at TEXT NOT NULL
@@ -869,6 +944,18 @@ SCHEMA_COLUMNS = {
         "last_debated_thought_json": "TEXT NOT NULL DEFAULT '{}'",
         "bypass_json": "TEXT NOT NULL DEFAULT '{}'",
     },
+    "idle_main_reviews": {
+        "stop_boundary": "TEXT NOT NULL DEFAULT ''",
+        "review_requirement_class": "TEXT NOT NULL DEFAULT ''",
+        "contract_satisfied": "INTEGER NOT NULL DEFAULT 0",
+        "contract_version": "INTEGER NOT NULL DEFAULT 0",
+        "policy_fingerprint": "TEXT NOT NULL DEFAULT ''",
+        "reasoning_effort": "TEXT NOT NULL DEFAULT ''",
+    },
+    "idle_deliberation_queue": {
+        "canonical_subject_kind": "TEXT NOT NULL DEFAULT ''",
+        "canonical_subject_key": "TEXT NOT NULL DEFAULT ''",
+    },
 }
 
 
@@ -902,6 +989,116 @@ def ensure_table_columns(conn: sqlite3.Connection, table: str, columns: dict[str
         if name in existing:
             continue
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl};")
+
+
+def current_main_review_policy_fingerprint() -> str:
+    return MAIN_REVIEW_POLICY_FINGERPRINT
+
+
+def normalize_reasoning_effort(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in {"high", "xhigh"} else ""
+
+
+def required_reasoning_effort_for_requirement_class(review_requirement_class: Any) -> str:
+    normalized = coerce_text(review_requirement_class).lower()
+    if normalized in RUMINATION_REQUIRED_XHIGH_CLASSES:
+        return "xhigh"
+    return RUMINATION_REASONING_EFFORT_FLOOR
+
+
+def reasoning_effort_meets_required(review_requirement_class: Any, reasoning_effort: Any) -> bool:
+    required = required_reasoning_effort_for_requirement_class(review_requirement_class)
+    actual = normalize_reasoning_effort(reasoning_effort)
+    if required == "xhigh":
+        return actual == "xhigh"
+    return actual in {"high", "xhigh"}
+
+
+def stored_main_review_reasoning_snapshot(
+    review_requirement_class_value: Any,
+    reasoning_effort_value: Any,
+) -> dict[str, Any]:
+    review_requirement_class = coerce_text(review_requirement_class_value)
+    review_reasoning_effort = normalize_reasoning_effort(reasoning_effort_value)
+    required_reasoning_effort = required_reasoning_effort_for_requirement_class(review_requirement_class)
+    if not review_reasoning_effort:
+        review_reasoning_state = "unknown"
+    elif reasoning_effort_meets_required(review_requirement_class, review_reasoning_effort):
+        review_reasoning_state = "satisfied"
+    else:
+        review_reasoning_state = "below_required_floor"
+    return {
+        "reviewReasoningEffort": review_reasoning_effort,
+        "requiredReasoningEffort": required_reasoning_effort,
+        "reviewReasoningState": review_reasoning_state,
+    }
+
+
+def pending_main_requires_xhigh_rerun(
+    queue_item: dict[str, Any] | None,
+    latest_review: dict[str, Any] | None = None,
+) -> bool:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    if coerce_text(item.get("state")).lower() != "pending_main":
+        return False
+    requirement_class = main_review_requirement_class(item)
+    if requirement_class != "meaningful_non_automated":
+        return False
+    review = latest_review if isinstance(latest_review, dict) else {}
+    if not review:
+        return False
+    return normalize_reasoning_effort(review.get("reviewReasoningEffort")) != "xhigh"
+
+
+def canonical_live_queue_states_sql() -> str:
+    return ", ".join(f"'{state}'" for state in LIVE_CANONICAL_QUEUE_STATES)
+
+
+def ensure_idle_queue_canonical_indexes(conn: sqlite3.Connection) -> None:
+    live_states_sql = canonical_live_queue_states_sql()
+    conn.execute(
+        f"""
+        CREATE INDEX IF NOT EXISTS {IDLE_QUEUE_CANONICAL_LOOKUP_INDEX}
+        ON idle_deliberation_queue(canonical_subject_key, state, updated_at DESC, created_at DESC);
+        """
+    )
+    conn.execute(
+        f"""
+        CREATE UNIQUE INDEX IF NOT EXISTS {IDLE_QUEUE_CANONICAL_LIVE_OWNER_INDEX}
+        ON idle_deliberation_queue(canonical_subject_key)
+        WHERE canonical_subject_key != ''
+          AND state IN ({live_states_sql});
+        """
+    )
+
+
+def reconcile_pending_main_reasoning_floor(conn: sqlite3.Connection) -> int:
+    rows = conn.execute(
+        """
+        SELECT queue_id
+        FROM idle_deliberation_queue
+        WHERE state = 'pending_main'
+          AND main_review_id != '';
+        """
+    ).fetchall()
+    updated = 0
+    for row in rows:
+        queue_item = fetch_idle_queue_item(conn, str(row["queue_id"]))
+        if not queue_item:
+            continue
+        latest_review = latest_main_review_for_queue(conn, coerce_text(queue_item.get("queueId")))
+        if not pending_main_requires_xhigh_rerun(queue_item, latest_review):
+            continue
+        refreshed = update_idle_queue_item(
+            conn,
+            coerce_text(queue_item.get("queueId")),
+            state="pending_main",
+            mainReviewId="",
+        )
+        if refreshed:
+            updated += 1
+    return updated
 
 
 def now_utc() -> datetime:
@@ -989,6 +1186,13 @@ def read_text_tail(path: pathlib.Path, max_chars: int = 4000) -> str:
     return text[-max_chars:]
 
 
+def workspace_relpath(path: pathlib.Path, workspace: pathlib.Path) -> str:
+    try:
+        return path.relative_to(workspace).as_posix()
+    except Exception:
+        return str(path)
+
+
 def coerce_text(value: Any) -> str:
     return str(value or "").strip()
 
@@ -1012,6 +1216,93 @@ def gateway_event_fallback_summary(event_type: str) -> str:
         "gateway_recovered": "Gateway recovery verified.",
         "restart_failed": "Gateway restart failed.",
     }.get(event_type, event_type.replace("_", " ").strip())
+
+
+def process_exists(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        proc = subprocess.run(
+            ["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+            timeout=5,
+            check=False,
+        )
+    except Exception:
+        return False
+    stdout = coerce_text(proc.stdout)
+    if not stdout:
+        return False
+    for line in stdout.splitlines():
+        text = line.strip()
+        if not text or text.upper().startswith("INFO:"):
+            continue
+        try:
+            row = next(csv.reader([text]))
+        except Exception:
+            continue
+        if len(row) < 2:
+            continue
+        try:
+            return int(str(row[1]).strip()) == pid
+        except Exception:
+            continue
+    return False
+
+
+def scheduled_task_exists(task_name: str) -> bool:
+    task = coerce_text(task_name)
+    if not task:
+        return False
+    try:
+        proc = subprocess.run(
+            ["schtasks", "/Query", "/TN", task],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+            timeout=5,
+            check=False,
+        )
+    except Exception:
+        return False
+    return proc.returncode == 0
+
+
+def body_loop_startup_cmd_path() -> pathlib.Path:
+    return pathlib.Path.home() / "AppData" / "Roaming" / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "openclaw-body-loop-fastlane.cmd"
+
+
+def latest_body_loop_sample(workspace: pathlib.Path) -> dict[str, Any]:
+    body_dir = workspace / "brain" / "_state" / "body"
+    candidates = sorted(body_dir.glob("body-loop-*.out"), key=lambda item: item.stat().st_mtime if item.exists() else 0.0, reverse=True)
+    if not candidates:
+        return {}
+    log_path = candidates[0]
+    sample: dict[str, Any] = {}
+    tail = read_text_tail(log_path, max_chars=20000)
+    for line in reversed(tail.splitlines()):
+        text = str(line or "").strip()
+        if not text:
+            continue
+        try:
+            parsed = json.loads(text)
+        except Exception:
+            continue
+        if isinstance(parsed, dict):
+            sample = dict(parsed)
+            break
+    try:
+        last_write_at = datetime.fromtimestamp(log_path.stat().st_mtime, tz=timezone.utc).replace(microsecond=0)
+        last_write_iso = last_write_at.isoformat().replace("+00:00", "Z")
+    except Exception:
+        last_write_iso = ""
+    sample["logPath"] = workspace_relpath(log_path, workspace)
+    sample["lastWriteAt"] = last_write_iso
+    return sample
 
 
 def normalize_gateway_lifecycle_event(event: dict[str, Any]) -> dict[str, Any]:
@@ -1085,6 +1376,88 @@ def build_gateway_lifecycle_runtime(workspace: pathlib.Path) -> dict[str, Any]:
         "summary": summary,
         "evidencePath": str(GATEWAY_LIFECYCLE_EVENTS_REL),
         "lastUpdatedAt": coerce_text(latest_event.get("createdAt")),
+    }
+
+
+def build_body_loop_runtime(workspace: pathlib.Path, conn: sqlite3.Connection | None = None) -> dict[str, Any]:
+    guardian_state = read_json(workspace / BODY_LOOP_GUARDIAN_STATE_REL, {})
+    guardian_state = guardian_state if isinstance(guardian_state, dict) else {}
+    startup = guardian_state.get("startup") if isinstance(guardian_state.get("startup"), dict) else {}
+    worker = guardian_state.get("worker") if isinstance(guardian_state.get("worker"), dict) else {}
+    lock_payload = read_json(workspace / BODY_LOOP_LOCK_REL, {})
+    lock_payload = lock_payload if isinstance(lock_payload, dict) else {}
+    lock_pid = int(lock_payload.get("pid") or 0)
+    lock_started_at = coerce_text(lock_payload.get("startedAt"))
+    lock_stale = bool(lock_pid > 0 and not process_exists(lock_pid))
+
+    worker_pid = int(worker.get("processId") or 0)
+    worker_running = bool(worker_pid > 0 and process_exists(worker_pid))
+    if not worker_running and lock_pid > 0 and not lock_stale:
+        worker_pid = lock_pid
+        worker_running = True
+
+    sample = latest_body_loop_sample(workspace)
+    sample_at = coerce_text(sample.get("at"))
+    next_due_at = coerce_text(sample.get("nextDueAt"))
+    due_plan_id = ""
+    if conn is not None:
+        try:
+            row = conn.execute(
+                "SELECT plan_id, due_at FROM future_plans WHERE status = 'active' ORDER BY due_at ASC LIMIT 1;"
+            ).fetchone()
+        except Exception:
+            row = None
+        if row:
+            due_plan_id = coerce_text(row["plan_id"])
+            next_due_at = next_due_at or coerce_text(row["due_at"])
+
+    due_lag_minutes = 0.0
+    due_dt = parse_iso(next_due_at)
+    if due_dt:
+        due_lag_minutes = round(max(0.0, (now_utc() - due_dt).total_seconds() / 60.0), 3)
+
+    startup_mode = coerce_text(startup.get("mode"))
+    startup_cmd_exists = body_loop_startup_cmd_path().exists()
+    if not startup_mode:
+        if scheduled_task_exists(BODY_LOOP_STARTUP_TASK_NAME):
+            startup_mode = "scheduled_task"
+        elif startup_cmd_exists:
+            startup_mode = "startup_folder"
+        else:
+            startup_mode = "none"
+    supervisor_status = coerce_text(guardian_state.get("status")) or ("OK" if worker_running else "WARN" if (lock_pid or sample) else "")
+
+    summary = ""
+    if worker_running:
+        summary = "Body loop running."
+        if next_due_at:
+            summary = f"{summary[:-1]} Next due at {next_due_at}."
+    elif lock_stale:
+        summary = f"Body loop stopped with stale lock pid {lock_pid}."
+    else:
+        summary = "Body loop not running."
+    if startup_mode and startup_mode != "none":
+        summary = f"{summary[:-1]} Startup mode is {startup_mode}.".strip()
+
+    return {
+        "available": bool(guardian_state or lock_payload or sample),
+        "running": worker_running,
+        "workerPid": worker_pid,
+        "lockPid": lock_pid,
+        "lockStale": lock_stale,
+        "lockStartedAt": lock_started_at,
+        "supervisorStatus": supervisor_status,
+        "supervisorStartupMode": startup_mode,
+        "lastLoopSampleAt": sample_at,
+        "lastLoopSampleStatus": coerce_text(sample.get("status")),
+        "nextDueAt": next_due_at,
+        "dueLagMinutes": due_lag_minutes,
+        "nextDuePlanId": due_plan_id,
+        "summary": normalize_preview(summary, 220),
+        "statePath": str(BODY_LOOP_GUARDIAN_STATE_REL),
+        "lockPath": str(BODY_LOOP_LOCK_REL),
+        "logPath": coerce_text(sample.get("logPath")),
+        "lastUpdatedAt": coerce_text(guardian_state.get("updatedAt")) or coerce_text(sample.get("lastWriteAt")),
     }
 
 
@@ -2210,6 +2583,17 @@ def normalize_blocked_message_resolution_state(value: Any) -> dict[str, Any]:
         "pendingMessageIds": dedupe_strings(payload.get("pendingMessageIds"), max_items=8),
         "relatedCommitmentIds": dedupe_strings(payload.get("relatedCommitmentIds"), max_items=8),
         "sourceRef": coerce_text(payload.get("sourceRef")),
+        "primaryFault": coerce_text(payload.get("primaryFault")),
+        "faultDomain": coerce_text(payload.get("faultDomain")),
+        "nextAction": normalize_preview(payload.get("nextAction"), 240),
+        "fallbackCauseClass": coerce_text(payload.get("fallbackCauseClass")),
+        "fallbackCauseSummary": normalize_preview(payload.get("fallbackCauseSummary"), 280),
+        "fallbackCauseEvidenceState": coerce_text(payload.get("fallbackCauseEvidenceState")),
+        "fallbackCauseFactors": dedupe_strings(payload.get("fallbackCauseFactors"), max_items=8),
+        "criticalPathCauseClass": coerce_text(payload.get("criticalPathCauseClass")),
+        "criticalPathCauseSummary": normalize_preview(payload.get("criticalPathCauseSummary"), 280),
+        "criticalPathEvidenceState": coerce_text(payload.get("criticalPathEvidenceState")),
+        "criticalPathNextAction": normalize_preview(payload.get("criticalPathNextAction"), 240),
         "lastReviewedAt": coerce_text(payload.get("lastReviewedAt")),
         "resolvedAt": coerce_text(payload.get("resolvedAt")),
         "deferredAt": coerce_text(payload.get("deferredAt")),
@@ -2228,39 +2612,65 @@ def load_blocked_message_resolution_state(workspace: pathlib.Path) -> dict[str, 
 
 def blocked_message_resolution_copy_for_fault(classification: dict[str, Any]) -> tuple[str, str]:
     primary_fault = coerce_text((classification or {}).get("primaryFault")).lower()
+    fallback_cause_class = coerce_text((classification or {}).get("fallbackCauseClass")).lower()
+    fallback_cause_summary = coerce_text((classification or {}).get("fallbackCauseSummary"))
+    critical_path_class = coerce_text((classification or {}).get("criticalPathCauseClass")).lower()
+    critical_path_summary = coerce_text((classification or {}).get("criticalPathCauseSummary"))
     if primary_fault == "benign_continuity_empty_overlap":
         return (
             "Blocked operator-facing readiness remains deferred as preserved history while the latest gate_snapshot run shows only benign empty continuity low-overlap and pending messages stay unsent.",
-            "Latest gate_snapshot evidence no longer shows a live gate blocker, but the preserved blocked pending messages remain unsent until paired convergence signoff explicitly revisits readiness.",
+            critical_path_summary
+            or fallback_cause_summary
+            or "Latest gate_snapshot evidence no longer shows a live gate blocker, but the preserved blocked pending messages remain unsent until paired convergence signoff explicitly revisits readiness.",
         )
     if primary_fault == "live_continuity_critical_path_gap":
         return (
             "Blocked operator-facing readiness is explicitly deferred while continuity critical-path evidence remains live and pending messages stay unsent.",
-            "Current gate_snapshot classification remains live_continuity_critical_path_gap; sending blocked pending messages before fresh controller-first reconciliation and paired convergence signoff would degrade trust.",
+            critical_path_summary
+            or fallback_cause_summary
+            or "Current gate_snapshot classification remains live_continuity_critical_path_gap; sending blocked pending messages before fresh controller-first reconciliation and paired convergence signoff would degrade trust.",
         )
     if primary_fault == "live_structural_gate_breach":
         return (
-            "Blocked operator-facing readiness is explicitly deferred while structural gate evidence remains live and pending messages stay unsent.",
-            "Current gate_snapshot classification remains live_structural_gate_breach; sending blocked pending messages before fresh controller-first reconciliation and paired convergence signoff would degrade trust.",
+            "Blocked operator-facing readiness is explicitly deferred while gate runner timeout/nonzero-exit evidence remains the dominant live structural blocker and pending messages stay unsent."
+            if critical_path_class == "process_timeout_nonzero_exit"
+            else "Blocked operator-facing readiness is explicitly deferred while gate JSON-shape/parse failure remains the dominant live structural blocker and pending messages stay unsent."
+            if critical_path_class == "json_shape_parse_failure"
+            else "Blocked operator-facing readiness is explicitly deferred while handoff/artifact parity mismatch remains the dominant live structural blocker and pending messages stay unsent."
+            if critical_path_class == "cross_process_handoff_mismatch"
+            else "Blocked operator-facing readiness is explicitly deferred while structural critical-path mismatch evidence remains live and pending messages stay unsent."
+            if fallback_cause_class == "structural_critical_path_mismatch"
+            else "Blocked operator-facing readiness is explicitly deferred while structural gate evidence remains live and pending messages stay unsent.",
+            critical_path_summary
+            or fallback_cause_summary
+            or "Current gate_snapshot classification remains live_structural_gate_breach; sending blocked pending messages before fresh controller-first reconciliation and paired convergence signoff would degrade trust.",
+        )
+    if primary_fault == "runtime_surface_stale":
+        return (
+            "Blocked operator-facing readiness remains deferred while the fresh runtime observation window is empty and pending messages stay unsent.",
+            critical_path_summary
+            or fallback_cause_summary
+            or "Current gate_snapshot classification remains runtime_surface_stale; refresh a fresh runtime evidence row before revisiting readiness.",
         )
     if primary_fault == "runtime_rate_limited":
         return (
             "Blocked operator-facing readiness is explicitly deferred while live runtime/API rate limiting remains unresolved and pending messages stay unsent.",
-            "Current gate_snapshot classification remains runtime_rate_limited; sending blocked pending messages before the live runtime/API rate-limit window clears and paired convergence signoff completes would degrade trust.",
-        )
-    if primary_fault == "active_soak_rate_limited":
-        return (
-            "Blocked operator-facing readiness is explicitly deferred while active soak-side rate limiting remains unresolved and pending messages stay unsent.",
-            "Current gate_snapshot classification remains active_soak_rate_limited; sending blocked pending messages before the active soak rate-limit window clears and paired convergence signoff completes would degrade trust.",
+            critical_path_summary
+            or fallback_cause_summary
+            or "Current gate_snapshot classification remains runtime_rate_limited; sending blocked pending messages before the live runtime/API rate-limit window clears and paired convergence signoff completes would degrade trust.",
         )
     if primary_fault == "integrity_check_failed":
         return (
             "Blocked operator-facing readiness is explicitly deferred while gate integrity checks remain unresolved and pending messages stay unsent.",
-            "Current gate_snapshot classification remains integrity_check_failed; sending blocked pending messages before integrity is restored and paired convergence signoff completes would degrade trust.",
+            critical_path_summary
+            or fallback_cause_summary
+            or "Current gate_snapshot classification remains integrity_check_failed; sending blocked pending messages before integrity is restored and paired convergence signoff completes would degrade trust.",
         )
     return (
         "Blocked operator-facing readiness is explicitly deferred while gate evidence remains live and pending messages stay unsent.",
-        "Current gate_snapshot classification remains a live blocker; sending blocked pending messages before fresh controller-first reconciliation and paired convergence signoff would degrade trust.",
+        critical_path_summary
+        or fallback_cause_summary
+        or "Current gate_snapshot classification remains a live blocker; sending blocked pending messages before fresh controller-first reconciliation and paired convergence signoff would degrade trust.",
     )
 
 
@@ -2275,13 +2685,17 @@ def refresh_blocked_message_resolution_state(
     classification = runtime.get("gateSnapshotClassification") if isinstance(runtime.get("gateSnapshotClassification"), dict) else {}
     if not gate_snapshot_classification_landed(classification):
         return previous
+    if not coerce_text(classification.get("fallbackCauseClass")):
+        classification = with_gate_snapshot_fallback_cause({}, classification)
+    if not coerce_text(classification.get("criticalPathCauseClass")):
+        classification = with_gate_snapshot_critical_path({}, classification)
     primary_fault = coerce_text(classification.get("primaryFault")).lower()
     if not gate_snapshot_fault_is_live_blocker(primary_fault) and primary_fault != "benign_continuity_empty_overlap":
         return previous
     summary, rationale = blocked_message_resolution_copy_for_fault(classification)
     semantic_source_ref = (
-        source_ref
-        or coerce_text(classification.get("sourceRunId"))
+        coerce_text(classification.get("sourceRunId"))
+        or source_ref
         or coerce_text(previous.get("sourceRef"))
         or "gate_snapshot_classification_refresh"
     )
@@ -2290,6 +2704,8 @@ def refresh_blocked_message_resolution_state(
             coerce_text(path).replace("\\", "/")
             for path in [
                 *coerce_string_list(previous.get("evidencePaths"), max_items=12),
+                str(GATE_SNAPSHOT_LATEST_REL),
+                str(BODY_HANDOFF_NOTE_LATEST_REL),
                 str(FULL_SAVE_MANIFEST_REL),
                 str(ROADMAP_DOC_REL),
             ]
@@ -2297,7 +2713,11 @@ def refresh_blocked_message_resolution_state(
         ],
         max_items=12,
     )
-    last_reviewed_at = now_iso() if persist else (coerce_text(previous.get("lastReviewedAt")) or coerce_text(classification.get("sourceFinishedAt")) or now_iso())
+    last_reviewed_at = (
+        coerce_text(previous.get("lastReviewedAt"))
+        or coerce_text(classification.get("sourceFinishedAt"))
+        or now_iso()
+    )
     deferred_at = coerce_text(previous.get("deferredAt")) or coerce_text(classification.get("sourceFinishedAt")) or last_reviewed_at
     refreshed = normalize_blocked_message_resolution_state(
         {
@@ -2311,6 +2731,17 @@ def refresh_blocked_message_resolution_state(
             "pendingMessageIds": coerce_string_list(previous.get("pendingMessageIds"), max_items=8),
             "relatedCommitmentIds": coerce_string_list(previous.get("relatedCommitmentIds"), max_items=8),
             "sourceRef": semantic_source_ref,
+            "primaryFault": coerce_text(classification.get("primaryFault")),
+            "faultDomain": coerce_text(classification.get("faultDomain")),
+            "nextAction": coerce_text(classification.get("nextAction")),
+            "fallbackCauseClass": coerce_text(classification.get("fallbackCauseClass")),
+            "fallbackCauseSummary": coerce_text(classification.get("fallbackCauseSummary")),
+            "fallbackCauseEvidenceState": coerce_text(classification.get("fallbackCauseEvidenceState")),
+            "fallbackCauseFactors": dedupe_strings(classification.get("fallbackCauseFactors"), max_items=8),
+            "criticalPathCauseClass": coerce_text(classification.get("criticalPathCauseClass")),
+            "criticalPathCauseSummary": coerce_text(classification.get("criticalPathCauseSummary")),
+            "criticalPathEvidenceState": coerce_text(classification.get("criticalPathEvidenceState")),
+            "criticalPathNextAction": coerce_text(classification.get("criticalPathNextAction")),
             "lastReviewedAt": last_reviewed_at,
             "resolvedAt": "",
             "deferredAt": deferred_at,
@@ -2318,21 +2749,25 @@ def refresh_blocked_message_resolution_state(
     )
     refreshed["statePath"] = str(BLOCKED_MESSAGE_RESOLUTION_STATE_REL)
     refreshed["eventsPath"] = str(BLOCKED_MESSAGE_RESOLUTION_EVENTS_REL)
-    if persist:
-        previous_normalized = normalize_blocked_message_resolution_state(previous)
-        semantic_changed = any(
-            [
-                coerce_text(previous_normalized.get("outcome")) != coerce_text(refreshed.get("outcome")),
-                coerce_text(previous_normalized.get("summary")) != coerce_text(refreshed.get("summary")),
-                coerce_text(previous_normalized.get("rationale")) != coerce_text(refreshed.get("rationale")),
-                coerce_text(previous_normalized.get("stopBoundary")) != coerce_text(refreshed.get("stopBoundary")),
-                coerce_text(previous_normalized.get("sourceRef")) != coerce_text(refreshed.get("sourceRef")),
-                coerce_string_list(previous_normalized.get("evidencePaths"), max_items=12)
-                != coerce_string_list(refreshed.get("evidencePaths"), max_items=12),
-                coerce_string_list(previous_normalized.get("pendingMessageIds"), max_items=8)
-                != coerce_string_list(refreshed.get("pendingMessageIds"), max_items=8),
-            ]
-        )
+    previous_normalized = normalize_blocked_message_resolution_state(previous)
+    semantic_changed = any(
+        [
+            coerce_text(previous_normalized.get("outcome")) != coerce_text(refreshed.get("outcome")),
+            coerce_text(previous_normalized.get("summary")) != coerce_text(refreshed.get("summary")),
+            coerce_text(previous_normalized.get("rationale")) != coerce_text(refreshed.get("rationale")),
+            coerce_text(previous_normalized.get("stopBoundary")) != coerce_text(refreshed.get("stopBoundary")),
+            coerce_text(previous_normalized.get("sourceRef")) != coerce_text(refreshed.get("sourceRef")),
+            coerce_text(previous_normalized.get("criticalPathCauseClass")) != coerce_text(refreshed.get("criticalPathCauseClass")),
+            coerce_text(previous_normalized.get("criticalPathCauseSummary")) != coerce_text(refreshed.get("criticalPathCauseSummary")),
+            coerce_string_list(previous_normalized.get("evidencePaths"), max_items=12)
+            != coerce_string_list(refreshed.get("evidencePaths"), max_items=12),
+            coerce_string_list(previous_normalized.get("pendingMessageIds"), max_items=8)
+            != coerce_string_list(refreshed.get("pendingMessageIds"), max_items=8),
+        ]
+    )
+    should_write = bool(persist or semantic_changed)
+    if should_write:
+        refreshed["lastReviewedAt"] = now_iso()
         write_json_file(workspace / BLOCKED_MESSAGE_RESOLUTION_STATE_REL, refreshed)
         if semantic_changed:
             append_blocked_message_resolution_event(
@@ -3829,17 +4264,56 @@ def select_top_approval_boundary_entry(capability_gap_queue: dict[str, Any] | No
 
 
 def build_queued_approval_candidate(
+    conn: sqlite3.Connection,
     capability_gap_queue: dict[str, Any] | None,
     message_readiness: dict[str, Any] | None,
     existing_candidate: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    selected_entry = select_top_approval_boundary_entry(capability_gap_queue)
-    if not selected_entry:
-        return {}
     existing = normalize_operator_reciprocity_wait(existing_candidate)
     readiness = message_readiness if isinstance(message_readiness, dict) else {}
     readiness_state = coerce_text(readiness.get("state")).lower()
     blocked_by = "readiness_deferred" if readiness_state in {"deferred", "blocked"} else ""
+    live_owner = find_live_queue_owner_by_kind(conn, "approval_request")
+    if live_owner:
+        detail = normalize_operator_reciprocity_detail(
+            live_owner.get("detail") if isinstance(live_owner.get("detail"), dict) else {}
+        )
+        proposal_key = coerce_text(detail.get("proposalKey"))
+        preserved_existing = existing if coerce_text(existing.get("proposalKey")) == proposal_key else {}
+        title = normalize_preview(
+            coerce_text(live_owner.get("title")) or coerce_text(detail.get("title")) or "Approval request: bounded capability change",
+            140,
+        )
+        summary = normalize_preview(
+            coerce_text(live_owner.get("summary")) or coerce_text(detail.get("summary")) or "A bounded operator approval request is already under review.",
+            220,
+        )
+        return normalize_operator_reciprocity_wait(
+            {
+                "proposalKey": proposal_key,
+                "initiativeClass": "approval_request",
+                "reasonClass": coerce_text(detail.get("reasonClass")) or "approval_boundary_pending",
+                "title": title,
+                "summary": summary,
+                "replyRequired": True,
+                "deliveryState": coerce_text(preserved_existing.get("deliveryState")) or "queued_for_review",
+                "blockedBy": blocked_by if coerce_text(live_owner.get("state")).lower() == "queued_only" else "",
+                "dueNow": True,
+                "deliveryReadinessState": coerce_text(preserved_existing.get("deliveryReadinessState")) or "pending_review",
+                "deliveryPipelineState": coerce_text(preserved_existing.get("deliveryPipelineState")) or coerce_text(live_owner.get("state")),
+                "deliveryQueueId": coerce_text(live_owner.get("queueId")),
+                "operatorMessageId": coerce_text(live_owner.get("operatorMessageId")),
+                "approvalBoundary": coerce_text(detail.get("approvalBoundary")),
+                "approvalStopAt": coerce_text(detail.get("approvalStopAt")),
+                "sourceGapId": coerce_text(detail.get("sourceGapId")),
+                "openedAt": coerce_text(preserved_existing.get("openedAt")) or coerce_text(live_owner.get("createdAt")) or now_iso(),
+                "lastQueuedAt": coerce_text(live_owner.get("createdAt")) or coerce_text(preserved_existing.get("lastQueuedAt")),
+                "canonicalSubjectKey": coerce_text(live_owner.get("canonicalSubjectKey")),
+            }
+        )
+    selected_entry = select_top_approval_boundary_entry(capability_gap_queue)
+    if not selected_entry:
+        return {}
     proposal_key = f"approval-request-{coerce_text(selected_entry.get('gapId')) or 'proposal'}"
     preserved_existing = existing if coerce_text(existing.get("proposalKey")) == proposal_key else {}
     title = normalize_preview(
@@ -3881,6 +4355,7 @@ def build_queued_approval_candidate(
             "sourceGapId": coerce_text(selected_entry.get("gapId")),
             "openedAt": coerce_text(preserved_existing.get("openedAt")) or now_iso(),
             "lastQueuedAt": coerce_text(preserved_existing.get("lastQueuedAt")),
+            "canonicalSubjectKey": coerce_text(preserved_existing.get("canonicalSubjectKey")),
         }
     )
 
@@ -6699,6 +7174,7 @@ def refresh_runtime_after_convergence_mutation(
         maintenance_context="read",
     )
     gateway_lifecycle = build_gateway_lifecycle_runtime(workspace)
+    body_loop = build_body_loop_runtime(workspace, conn)
     operator_reciprocity = build_operator_reciprocity_runtime(workspace, operator_messages)
     self_topology, self_capabilities, self_topology_summary = build_self_topology_runtime(
         workspace,
@@ -6711,6 +7187,7 @@ def refresh_runtime_after_convergence_mutation(
         persist=False,
     )
     runtime["gatewayLifecycle"] = gateway_lifecycle
+    runtime["bodyLoop"] = body_loop
     runtime["operatorReciprocity"] = operator_reciprocity
     runtime["selfTopology"] = self_topology
     runtime["selfCapabilities"] = self_capabilities
@@ -7203,7 +7680,7 @@ def refresh_architect_mind_state(
     if "external_consequence_active" in trigger_reasons or "approval_bounded_frontier" in trigger_reasons:
         acceptance_plan.append("consequence review and approval boundary must be explicit before any externally consequential step")
     if "closure_moment" in trigger_reasons:
-        acceptance_plan.append("long soak and canonical closeout remain required at signoff moments")
+        acceptance_plan.append("long continuity and canonical closeout remain required at signoff moments")
     acceptance_plan = dedupe_strings(acceptance_plan, max_items=8)
 
     next_questions = []
@@ -7998,6 +8475,14 @@ def normalize_operator_reciprocity_wait(wait_state: dict[str, Any] | None) -> di
         "approvalBoundary": coerce_text(payload.get("approvalBoundary")),
         "approvalStopAt": normalize_preview(payload.get("approvalStopAt"), 220),
         "sourceGapId": coerce_text(payload.get("sourceGapId")),
+        "reviewRequirementClass": coerce_text(payload.get("reviewRequirementClass")),
+        "reviewContractState": coerce_text(payload.get("reviewContractState")),
+        "canonicalSubjectKey": coerce_text(payload.get("canonicalSubjectKey")),
+        "reviewContractVersion": int(payload.get("reviewContractVersion") or 0),
+        "reviewAuthorityState": coerce_text(payload.get("reviewAuthorityState")),
+        "reviewReasoningEffort": normalize_reasoning_effort(payload.get("reviewReasoningEffort")),
+        "requiredReasoningEffort": normalize_reasoning_effort(payload.get("requiredReasoningEffort")),
+        "reviewReasoningState": coerce_text(payload.get("reviewReasoningState")),
     }
 
 
@@ -8461,7 +8946,7 @@ def load_operator_reciprocity_message_history(
             SELECT message_id, queue_id, reflection_id, session_key, source_mode, severity, delivery_class, title, message, why_now, bounded_next_action, main_review_id, backvoice_review_id, bypassed_main, channel, dedupe_key, status, deliver_after, created_at, sent_at
             FROM operator_messages
             WHERE (
-                (session_key NOT LIKE 'me-anna-soak-%' AND session_key NOT LIKE 'me-anna-regression-%')
+                (session_key NOT LIKE 'me-anna-regression-%')
                 OR title = ?
                 OR source_mode = 'manual_symbol'
             )
@@ -10362,12 +10847,16 @@ def normalize_dispatch_dict(payload: Any) -> dict[str, Any] | None:
 def connect_db(workspace: pathlib.Path) -> sqlite3.Connection:
     db_path = workspace / DB_REL
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), timeout=30)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 30000;")
     for statement in SCHEMA_SQL:
         conn.execute(statement)
     for table, columns in SCHEMA_COLUMNS.items():
         ensure_table_columns(conn, table, columns)
+    reconcile_idle_queue_owner_ledger(conn)
+    ensure_idle_queue_canonical_indexes(conn)
+    reconcile_pending_main_reasoning_floor(conn)
     conn.commit()
     return conn
 
@@ -10660,6 +11149,14 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "provenanceSummary": "",
             "continuityEvidenceSummary": "",
             "structuralEvidenceSummary": "",
+            "fallbackCauseClass": "",
+            "fallbackCauseSummary": "",
+            "fallbackCauseEvidenceState": "inferred",
+            "fallbackCauseFactors": [],
+            "criticalPathCauseClass": "",
+            "criticalPathCauseSummary": "",
+            "criticalPathEvidenceState": "inferred",
+            "criticalPathNextAction": "",
         },
         "uncertaintyProfile": {
             "evidenceMix": {},
@@ -10711,6 +11208,26 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "recentEvents": [],
             "summary": "",
             "evidencePath": str(GATEWAY_LIFECYCLE_EVENTS_REL),
+            "lastUpdatedAt": "",
+        },
+        "bodyLoop": {
+            "available": False,
+            "running": False,
+            "workerPid": 0,
+            "lockPid": 0,
+            "lockStale": False,
+            "lockStartedAt": "",
+            "supervisorStatus": "",
+            "supervisorStartupMode": "",
+            "lastLoopSampleAt": "",
+            "lastLoopSampleStatus": "",
+            "nextDueAt": "",
+            "dueLagMinutes": 0.0,
+            "nextDuePlanId": "",
+            "summary": "",
+            "statePath": str(BODY_LOOP_GUARDIAN_STATE_REL),
+            "lockPath": str(BODY_LOOP_LOCK_REL),
+            "logPath": "",
             "lastUpdatedAt": "",
         },
         "backvoiceLifecycle": default_lane_lifecycle_state("backvoice", BACKVOICE_LIFECYCLE_STATE_REL, BACKVOICE_LIFECYCLE_EVENTS_REL),
@@ -11086,6 +11603,28 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     sensor_routing["lastUpdatedAt"] = coerce_text(sensor_routing.get("lastUpdatedAt"))
     out["sensorRouting"] = sensor_routing
 
+    body_loop = out.get("bodyLoop") if isinstance(out.get("bodyLoop"), dict) else {}
+    base_body_loop = base["bodyLoop"]
+    body_loop["available"] = bool(body_loop.get("available", base_body_loop["available"]))
+    body_loop["running"] = bool(body_loop.get("running", base_body_loop["running"]))
+    body_loop["workerPid"] = int(body_loop.get("workerPid") or base_body_loop["workerPid"])
+    body_loop["lockPid"] = int(body_loop.get("lockPid") or base_body_loop["lockPid"])
+    body_loop["lockStale"] = bool(body_loop.get("lockStale", base_body_loop["lockStale"]))
+    body_loop["lockStartedAt"] = coerce_text(body_loop.get("lockStartedAt"))
+    body_loop["supervisorStatus"] = coerce_text(body_loop.get("supervisorStatus"))
+    body_loop["supervisorStartupMode"] = coerce_text(body_loop.get("supervisorStartupMode"))
+    body_loop["lastLoopSampleAt"] = coerce_text(body_loop.get("lastLoopSampleAt"))
+    body_loop["lastLoopSampleStatus"] = coerce_text(body_loop.get("lastLoopSampleStatus"))
+    body_loop["nextDueAt"] = coerce_text(body_loop.get("nextDueAt"))
+    body_loop["dueLagMinutes"] = float(body_loop.get("dueLagMinutes") or base_body_loop["dueLagMinutes"])
+    body_loop["nextDuePlanId"] = coerce_text(body_loop.get("nextDuePlanId"))
+    body_loop["summary"] = coerce_text(body_loop.get("summary"))
+    body_loop["statePath"] = coerce_text(body_loop.get("statePath")) or str(base_body_loop["statePath"])
+    body_loop["lockPath"] = coerce_text(body_loop.get("lockPath")) or str(base_body_loop["lockPath"])
+    body_loop["logPath"] = coerce_text(body_loop.get("logPath"))
+    body_loop["lastUpdatedAt"] = coerce_text(body_loop.get("lastUpdatedAt"))
+    out["bodyLoop"] = body_loop
+
     awareness_summary = out.get("awarenessSummary") if isinstance(out.get("awarenessSummary"), dict) else {}
     base_awareness = base["awarenessSummary"]
     awareness_summary["topActiveSensorPressures"] = coerce_string_list(awareness_summary.get("topActiveSensorPressures"), max_items=8)
@@ -11294,6 +11833,38 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     gate_snapshot_classification["structuralEvidenceSummary"] = coerce_text(
         gate_snapshot_classification.get("structuralEvidenceSummary")
     )
+    gate_snapshot_classification["fallbackCauseClass"] = coerce_text(
+        gate_snapshot_classification.get("fallbackCauseClass")
+    )
+    gate_snapshot_classification["fallbackCauseSummary"] = normalize_preview(
+        gate_snapshot_classification.get("fallbackCauseSummary"),
+        280,
+    )
+    gate_snapshot_classification["fallbackCauseEvidenceState"] = (
+        coerce_text(gate_snapshot_classification.get("fallbackCauseEvidenceState"))
+        or str(base_gate_snapshot_classification["fallbackCauseEvidenceState"])
+    )
+    gate_snapshot_classification["fallbackCauseFactors"] = coerce_string_list(
+        gate_snapshot_classification.get("fallbackCauseFactors"),
+        max_items=8,
+    )
+    gate_snapshot_classification["criticalPathCauseClass"] = coerce_text(
+        gate_snapshot_classification.get("criticalPathCauseClass")
+    )
+    gate_snapshot_classification["criticalPathCauseSummary"] = normalize_preview(
+        gate_snapshot_classification.get("criticalPathCauseSummary"),
+        280,
+    )
+    gate_snapshot_classification["criticalPathEvidenceState"] = (
+        coerce_text(gate_snapshot_classification.get("criticalPathEvidenceState"))
+        or str(base_gate_snapshot_classification["criticalPathEvidenceState"])
+    )
+    gate_snapshot_classification["criticalPathNextAction"] = normalize_preview(
+        gate_snapshot_classification.get("criticalPathNextAction"),
+        240,
+    )
+    if gate_snapshot_classification["criticalPathNextAction"]:
+        gate_snapshot_classification["nextAction"] = gate_snapshot_classification["criticalPathNextAction"]
     out["gateSnapshotClassification"] = gate_snapshot_classification
 
     uncertainty_profile = out.get("uncertaintyProfile") if isinstance(out.get("uncertaintyProfile"), dict) else {}
@@ -12239,7 +12810,7 @@ def fetch_open_commitments(conn: sqlite3.Connection, limit: int = 5) -> list[dic
         WHERE status IN ('open', 'blocked', 'deferred', 'watch', 'question')
           AND instr(title, ?) = 0
           AND (
-            (session_key NOT LIKE 'me-anna-soak-%' AND session_key NOT LIKE 'me-anna-regression-%')
+            (session_key NOT LIKE 'me-anna-regression-%')
             OR title IN (?, ?)
           )
         ORDER BY priority DESC, updated_at DESC
@@ -12340,14 +12911,410 @@ def summarize_gate_snapshot_reason_counts(value: Any, *, max_items: int = 4) -> 
     return ", ".join(f"{key}={value}" for key, value in normalized.items())
 
 
+def gate_snapshot_reason_counts_indicate_json_shape_failure(value: Any) -> bool:
+    normalized = normalize_gate_snapshot_reason_counts(value)
+    if not normalized:
+        return False
+    fragments = ("json", "parse", "decode", "schema", "shape")
+    return any(any(fragment in key.lower() for fragment in fragments) for key in normalized)
+
+
+def build_gate_snapshot_fallback_cause_record(
+    result: dict[str, Any] | None,
+    classification: dict[str, Any] | None,
+    *,
+    selection_reason: str = "",
+) -> dict[str, Any]:
+    payload = result if isinstance(result, dict) else {}
+    gate_classification = classification if isinstance(classification, dict) else {}
+    runtime = payload.get("runtime") if isinstance(payload.get("runtime"), dict) else {}
+    primary_fault = coerce_text(gate_classification.get("primaryFault")).lower()
+    strong_signals = dedupe_strings(gate_classification.get("strongSignals"), max_items=12)
+    residue_signals = dedupe_strings(gate_classification.get("residueSignals"), max_items=12)
+    selection_reason = coerce_text(selection_reason)
+    probe_scope = coerce_text(payload.get("probeScope")).strip()
+    rich_breakdown = gate_snapshot_result_has_rich_breakdown(payload)
+    structural_gate_breach_count = coerce_int(runtime.get("structuralGateBreachCount"))
+    structural_zero_comparable_rows = coerce_int(runtime.get("structuralZeroComparableRows"))
+    gate_breach_rows = coerce_int(runtime.get("gateBreachRows"))
+    process_timeout = "process_timeout" in strong_signals
+    process_nonzero_exit = "process_nonzero_exit" in strong_signals
+    process_failure = process_timeout or process_nonzero_exit
+    json_fallback = bool(
+        "json_fallback_non_forced" in strong_signals
+        or coerce_int(runtime.get("nonForcedFallbackCount")) > 0
+        or float(payload.get("fallbackRate") or 0.0) > 0.0
+    )
+    json_shape_failure = bool(
+        gate_snapshot_reason_counts_indicate_json_shape_failure(runtime.get("continuityFallbackReasonCounts"))
+        or gate_snapshot_reason_counts_indicate_json_shape_failure(runtime.get("structuralFallbackReasonCounts"))
+    )
+    transport_ambiguous = bool(
+        selection_reason == "superseded_transport_ambiguous_latest_gate_row"
+        or (not rich_breakdown and not probe_scope)
+    )
+    legacy_ambiguous = selection_reason == "superseded_legacy_ambiguous_latest_gate_row"
+    structural_mismatch = bool(
+        primary_fault == "live_structural_gate_breach"
+        or structural_gate_breach_count > 0
+        or structural_zero_comparable_rows > 0
+        or gate_breach_rows > 0
+    )
+    grounded = coerce_text(gate_classification.get("uncertaintyClass")).lower() == "grounded"
+
+    factors: list[str] = []
+    if structural_mismatch:
+        factors.append("structural_critical_path_mismatch")
+    if process_failure:
+        factors.append("process_timeout_nonzero_exit")
+    if transport_ambiguous or legacy_ambiguous:
+        factors.append("transport_or_launcher_failure")
+    if json_shape_failure:
+        factors.append("json_shape_parse_failure")
+    if residue_signals:
+        factors.append("historical_residue_only")
+
+    fallback_cause_class = ""
+    fallback_cause_summary = ""
+    fallback_cause_evidence_state = "inferred"
+
+    if structural_mismatch:
+        fallback_cause_class = "structural_critical_path_mismatch"
+        fallback_cause_evidence_state = "grounded_current_evidence" if grounded else "inferred"
+        summary_parts = [
+            "Current gate evidence points to a structural critical-path mismatch keeping gate_snapshot in non-forced JSON fallback posture."
+        ]
+        if json_fallback:
+            summary_parts.append("Recent gate history still carries non-forced JSON fallback pressure.")
+        if process_failure:
+            summary_parts.append("Process timeout/nonzero exit remain corroborating live signals.")
+        if transport_ambiguous:
+            summary_parts.append("A newer transport-poor gate row was explicitly superseded instead of softening readiness.")
+        if residue_signals:
+            summary_parts.append("Historical residue remains historical only.")
+        fallback_cause_summary = normalize_preview(" ".join(summary_parts), 280)
+    elif transport_ambiguous or legacy_ambiguous:
+        fallback_cause_class = "transport_or_launcher_failure"
+        fallback_cause_evidence_state = "transport_poor_ambiguous"
+        fallback_cause_summary = normalize_preview(
+            "Latest gate evidence remained transport-poor or launcher-ambiguous, so the controller retained the most recent grounded gate run instead of widening readiness.",
+            280,
+        )
+    elif json_shape_failure:
+        fallback_cause_class = "json_shape_parse_failure"
+        fallback_cause_evidence_state = "grounded_current_evidence" if grounded else "inferred"
+        fallback_cause_summary = normalize_preview(
+            "Gate snapshot evidence points to a JSON-shape / parse mismatch in the snapshot path.",
+            280,
+        )
+    elif process_failure:
+        fallback_cause_class = "process_timeout_or_nonzero_exit"
+        fallback_cause_evidence_state = "grounded_current_evidence" if grounded else "inferred"
+        fallback_cause_summary = normalize_preview(
+            "Process timeout/nonzero exit is the dominant current gate-side failure signal.",
+            280,
+        )
+    elif residue_signals:
+        fallback_cause_class = "historical_residue_only"
+        fallback_cause_evidence_state = "historical_residue_only"
+        fallback_cause_summary = normalize_preview(
+            "Only historical residue remains, and it is preserved as historical context rather than the live owner of readiness.",
+            280,
+        )
+    elif primary_fault == "benign_continuity_empty_overlap":
+        fallback_cause_class = "benign_continuity_empty_overlap"
+        fallback_cause_evidence_state = "grounded_current_evidence"
+        fallback_cause_summary = normalize_preview(
+            "Current gate evidence shows only benign continuity empty overlap; no live structural blocker owns readiness.",
+            280,
+        )
+    elif primary_fault == "live_continuity_critical_path_gap":
+        fallback_cause_class = "continuity_critical_path_gap"
+        fallback_cause_evidence_state = "grounded_current_evidence" if grounded else "inferred"
+        fallback_cause_summary = normalize_preview(
+            "Current gate evidence points to a continuity critical-path gap rather than a structural mismatch.",
+            280,
+        )
+    elif primary_fault:
+        fallback_cause_class = primary_fault
+        fallback_cause_evidence_state = "grounded_current_evidence" if grounded else "inferred"
+        fallback_cause_summary = normalize_preview(
+            coerce_text(gate_classification.get("summary")) or f"Current gate evidence remains {primary_fault}.",
+            280,
+        )
+
+    return {
+        "fallbackCauseClass": fallback_cause_class,
+        "fallbackCauseSummary": fallback_cause_summary,
+        "fallbackCauseEvidenceState": fallback_cause_evidence_state,
+        "fallbackCauseFactors": dedupe_strings(factors, max_items=8),
+    }
+
+
+def with_gate_snapshot_fallback_cause(
+    result: dict[str, Any] | None,
+    classification: dict[str, Any] | None,
+    *,
+    selection_reason: str = "",
+) -> dict[str, Any]:
+    normalized = dict(classification or {}) if isinstance(classification, dict) else {}
+    normalized.update(
+        build_gate_snapshot_fallback_cause_record(
+            result,
+            normalized,
+            selection_reason=selection_reason,
+        )
+    )
+    return normalized
+
+
+def gate_snapshot_handoff_parity_state(
+    authoritative_run_id: str,
+    classification: dict[str, Any] | None,
+    handoff_note: dict[str, Any] | None,
+) -> tuple[str, str]:
+    note = handoff_note if isinstance(handoff_note, dict) else {}
+    if not note:
+        return "missing", "unknown"
+    plan = note.get("plan") if isinstance(note.get("plan"), dict) else {}
+    if coerce_text(plan.get("planId")) != "gate_snapshot":
+        return "missing", "unknown"
+    note_run_id = coerce_text(plan.get("runId"))
+    note_classification = (
+        note.get("gateSnapshotClassification")
+        if isinstance(note.get("gateSnapshotClassification"), dict)
+        else {}
+    )
+    expected = classification if isinstance(classification, dict) else {}
+    if note_run_id and authoritative_run_id and note_run_id != authoritative_run_id:
+        return "present", "run_id_mismatch"
+    if note_classification:
+        if coerce_text(note_classification.get("primaryFault")) != coerce_text(expected.get("primaryFault")):
+            return "present", "classification_mismatch"
+        if coerce_text(note_classification.get("fallbackCauseClass")) != coerce_text(expected.get("fallbackCauseClass")):
+            return "present", "classification_mismatch"
+        expected_critical = coerce_text(expected.get("criticalPathCauseClass"))
+        note_critical = coerce_text(note_classification.get("criticalPathCauseClass"))
+        if expected_critical and note_critical and note_critical != expected_critical:
+            return "present", "classification_mismatch"
+    return "present", "aligned"
+
+
+def build_gate_snapshot_critical_path_record(
+    result: dict[str, Any] | None,
+    classification: dict[str, Any] | None,
+    *,
+    selection_reason: str = "",
+    handoff_note: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    payload = result if isinstance(result, dict) else {}
+    gate_classification = classification if isinstance(classification, dict) else {}
+    runtime = payload.get("runtime") if isinstance(payload.get("runtime"), dict) else {}
+    selection_reason = coerce_text(selection_reason)
+    primary_fault = coerce_text(gate_classification.get("primaryFault")).lower()
+    fallback_cause_class = coerce_text(gate_classification.get("fallbackCauseClass")).lower()
+    residue_signals = dedupe_strings(gate_classification.get("residueSignals"), max_items=12)
+    strong_signals = dedupe_strings(gate_classification.get("strongSignals"), max_items=12)
+    grounded = coerce_text(gate_classification.get("uncertaintyClass")).lower() == "grounded"
+    rich_breakdown = gate_snapshot_result_has_rich_breakdown(payload)
+    probe_scope = coerce_text(payload.get("probeScope")).strip()
+    execution_context = coerce_text(payload.get("executionContext")) or "body_v1"
+    authoritative_run_id = coerce_text(gate_classification.get("sourceRunId")) or coerce_text(payload.get("runId"))
+    process_timeout = "process_timeout" in strong_signals
+    process_nonzero_exit = "process_nonzero_exit" in strong_signals
+    process_failure = process_timeout or process_nonzero_exit
+    json_shape_failure = bool(
+        gate_snapshot_reason_counts_indicate_json_shape_failure(runtime.get("continuityFallbackReasonCounts"))
+        or gate_snapshot_reason_counts_indicate_json_shape_failure(runtime.get("structuralFallbackReasonCounts"))
+    )
+    transport_ambiguous = selection_reason in {
+        "superseded_transport_ambiguous_latest_gate_row",
+        "superseded_legacy_ambiguous_latest_gate_row",
+    } or (not rich_breakdown and not probe_scope)
+    handoff_presence_state, handoff_parity_state = gate_snapshot_handoff_parity_state(
+        authoritative_run_id,
+        gate_classification,
+        handoff_note,
+    )
+    stdout_preview = normalize_preview(payload.get("stdoutPreview") or payload.get("stdout"), 240)
+    stderr_preview = normalize_preview(payload.get("stderrPreview") or payload.get("stderr"), 240)
+    exit_code_text = coerce_text(payload.get("exitCode"))
+    json_payload_state = (
+        "present_rich_breakdown"
+        if rich_breakdown
+        else "present_parse_or_shape_failure"
+        if json_shape_failure
+        else "present_ambiguous"
+        if payload
+        else "missing"
+    )
+    invocation_path = " -> ".join(
+        [
+            execution_context,
+            "gate_snapshot",
+            probe_scope or "no_probe_scope",
+            "runtime+integrity_snapshots",
+        ]
+    )
+
+    cause_class = ""
+    cause_summary = ""
+    cause_evidence_state = "inferred"
+    cause_next_action = ""
+    cause_location = "unknown"
+
+    if json_shape_failure and gate_snapshot_fault_is_live_blocker(primary_fault):
+        cause_class = "json_shape_parse_failure"
+        cause_evidence_state = "grounded_output_contract_failure" if grounded else "inferred"
+        cause_next_action = ACTIVE_GATE_JSON_SHAPE_NEXT_ACTION
+        cause_location = "runner_output_contract"
+        cause_summary = normalize_preview(
+            "The dominant live gate blocker is a JSON-shape / parse mismatch in the gate snapshot output contract.",
+            280,
+        )
+    elif handoff_parity_state in {"run_id_mismatch", "classification_mismatch"} and gate_snapshot_fault_is_live_blocker(primary_fault) and not process_failure:
+        cause_class = "cross_process_handoff_mismatch"
+        cause_evidence_state = "grounded_artifact_parity_mismatch"
+        cause_next_action = ACTIVE_GATE_HANDOFF_MISMATCH_NEXT_ACTION
+        cause_location = "artifact_materialization_or_controller_readback"
+        cause_summary = normalize_preview(
+            "The dominant live gate blocker is a cross-process handoff mismatch: the authoritative gate run and latest handoff/controller projection do not agree on the same gate truth.",
+            280,
+        )
+    elif process_failure and primary_fault == "live_structural_gate_breach":
+        cause_class = "process_timeout_nonzero_exit"
+        cause_evidence_state = "grounded_runner_failure" if grounded else "inferred"
+        cause_next_action = ACTIVE_GATE_PROCESS_FAILURE_NEXT_ACTION
+        cause_location = "inside_gate_runner"
+        summary_parts = [
+            "The dominant live gate blocker is process timeout/nonzero exit inside the gate runner path.",
+            "The authoritative gate run still classifies as a live structural gate breach.",
+        ]
+        if json_payload_state == "present_rich_breakdown":
+            summary_parts.append("Gate result payload is present with a rich breakdown.")
+        if handoff_parity_state == "aligned":
+            summary_parts.append("Handoff artifact parity is aligned, so the seam is not cross-process projection drift.")
+        if selection_reason.startswith("superseded_"):
+            summary_parts.append("A newer transport-poor gate row was superseded and remains subordinate.")
+        if residue_signals:
+            summary_parts.append("Historical residue remains historical only.")
+        cause_summary = normalize_preview(" ".join(summary_parts), 280)
+    elif transport_ambiguous:
+        cause_class = "launcher_transport_failure"
+        cause_evidence_state = "transport_poor_ambiguous"
+        cause_next_action = ACTIVE_GATE_TRANSPORT_FAILURE_NEXT_ACTION
+        cause_location = "runner_invocation_transport"
+        cause_summary = normalize_preview(
+            "The dominant gate blocker remains a launcher / transport ambiguity: the latest gate row is too transport-poor to trust without a fresh grounded run.",
+            280,
+        )
+    elif residue_signals and not gate_snapshot_fault_is_live_blocker(primary_fault):
+        cause_class = "historical_residue_only"
+        cause_evidence_state = "historical_residue_only"
+        cause_next_action = ACTIVE_GATE_RESIDUE_ONLY_NEXT_ACTION
+        cause_location = "historical_residue_only"
+        cause_summary = normalize_preview(
+            "Only historical residue remains, and it is preserved as historical context rather than the live owner of readiness.",
+            280,
+        )
+    elif fallback_cause_class:
+        cause_class = fallback_cause_class
+        cause_evidence_state = (
+            "grounded_current_evidence"
+            if grounded
+            else coerce_text(gate_classification.get("fallbackCauseEvidenceState")) or "inferred"
+        )
+        cause_next_action = (
+            ACTIVE_GATE_STRUCTURAL_NEXT_ACTION
+            if fallback_cause_class == "structural_critical_path_mismatch"
+            else ACTIVE_GATE_RUNTIME_STALE_NEXT_ACTION
+            if fallback_cause_class == "runtime_surface_stale"
+            else ACTIVE_GATE_CONTINUITY_NEXT_ACTION
+            if fallback_cause_class == "continuity_critical_path_gap"
+            else ACTIVE_GATE_RESIDUE_ONLY_NEXT_ACTION
+            if fallback_cause_class == "historical_residue_only"
+            else coerce_text(gate_classification.get("nextAction")) or ACTIVE_GATE_CLASSIFICATION_NEXT_ACTION
+        )
+        cause_location = (
+            "structural_compare_branch"
+            if fallback_cause_class == "structural_critical_path_mismatch"
+            else "runtime_sample_freshness_window"
+            if fallback_cause_class == "runtime_surface_stale"
+            else "continuity_compare_branch"
+            if fallback_cause_class == "continuity_critical_path_gap"
+            else "historical_residue_only"
+            if fallback_cause_class == "historical_residue_only"
+            else "unknown"
+        )
+        cause_summary = normalize_preview(
+            coerce_text(gate_classification.get("fallbackCauseSummary"))
+            or coerce_text(gate_classification.get("summary"))
+            or f"Current gate evidence remains {fallback_cause_class}.",
+            280,
+        )
+    elif primary_fault:
+        cause_class = primary_fault
+        cause_evidence_state = "grounded_current_evidence" if grounded else "inferred"
+        cause_next_action = coerce_text(gate_classification.get("nextAction")) or ACTIVE_GATE_CLASSIFICATION_NEXT_ACTION
+        cause_location = "unknown"
+        cause_summary = normalize_preview(
+            coerce_text(gate_classification.get("summary")) or f"Current gate evidence remains {primary_fault}.",
+            280,
+        )
+
+    return {
+        "criticalPathCauseClass": cause_class,
+        "criticalPathCauseSummary": cause_summary,
+        "criticalPathEvidenceState": cause_evidence_state,
+        "criticalPathNextAction": cause_next_action,
+        "criticalPathLocation": cause_location,
+        "criticalPathInvocationPath": invocation_path,
+        "criticalPathStdoutPreview": stdout_preview,
+        "criticalPathStderrPreview": stderr_preview,
+        "criticalPathExitCode": exit_code_text,
+        "criticalPathTimeoutObserved": process_timeout,
+        "criticalPathNonzeroExitObserved": process_nonzero_exit,
+        "criticalPathJsonPayloadState": json_payload_state,
+        "criticalPathHandoffPresenceState": handoff_presence_state,
+        "criticalPathHandoffParityState": handoff_parity_state,
+    }
+
+
+def with_gate_snapshot_critical_path(
+    result: dict[str, Any] | None,
+    classification: dict[str, Any] | None,
+    *,
+    selection_reason: str = "",
+    handoff_note: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    normalized = dict(classification or {}) if isinstance(classification, dict) else {}
+    critical_path = build_gate_snapshot_critical_path_record(
+        result,
+        normalized,
+        selection_reason=selection_reason,
+        handoff_note=handoff_note,
+    )
+    normalized.update(critical_path)
+    if coerce_text(normalized.get("criticalPathNextAction")):
+        normalized["nextAction"] = coerce_text(normalized.get("criticalPathNextAction"))
+    return normalized
+
+
+def stable_json_text(value: Any) -> str:
+    try:
+        return json.dumps(value, ensure_ascii=True, sort_keys=True)
+    except Exception:
+        return ""
+
+
 def gate_snapshot_fault_is_live_blocker(fault: str) -> bool:
     normalized = coerce_text(fault).lower()
     return normalized in {
         "live_structural_gate_breach",
         "live_continuity_critical_path_gap",
+        "runtime_surface_stale",
         "runtime_gate_instability",
         "runtime_rate_limited",
-        "active_soak_rate_limited",
         "integrity_check_failed",
     }
 
@@ -12355,7 +13322,7 @@ def gate_snapshot_fault_is_live_blocker(fault: str) -> bool:
 def latest_plan_run_record(conn: sqlite3.Connection, plan_id: str) -> dict[str, Any] | None:
     row = conn.execute(
         """
-        SELECT run_id, plan_id, summary, result_json, finished_at
+        SELECT run_id, plan_id, started_at, finished_at, status, verifier_status, summary, result_json
         FROM plan_runs
         WHERE plan_id = ?
         ORDER BY finished_at DESC, created_at DESC
@@ -12369,6 +13336,9 @@ def latest_plan_run_record(conn: sqlite3.Connection, plan_id: str) -> dict[str, 
     return {
         "runId": coerce_text(row["run_id"]),
         "planId": coerce_text(row["plan_id"]),
+        "startedAt": coerce_text(row["started_at"]),
+        "status": coerce_text(row["status"]),
+        "verifierStatus": coerce_text(row["verifier_status"]),
         "summary": coerce_text(row["summary"]),
         "result": result if isinstance(result, dict) else {},
         "finishedAt": coerce_text(row["finished_at"]),
@@ -12378,7 +13348,7 @@ def latest_plan_run_record(conn: sqlite3.Connection, plan_id: str) -> dict[str, 
 def recent_plan_run_records(conn: sqlite3.Connection, plan_id: str, limit: int = 8) -> list[dict[str, Any]]:
     rows = conn.execute(
         """
-        SELECT run_id, plan_id, summary, result_json, finished_at
+        SELECT run_id, plan_id, started_at, finished_at, status, verifier_status, summary, result_json
         FROM plan_runs
         WHERE plan_id = ?
         ORDER BY finished_at DESC, created_at DESC
@@ -12393,6 +13363,9 @@ def recent_plan_run_records(conn: sqlite3.Connection, plan_id: str, limit: int =
             {
                 "runId": coerce_text(row["run_id"]),
                 "planId": coerce_text(row["plan_id"]),
+                "startedAt": coerce_text(row["started_at"]),
+                "status": coerce_text(row["status"]),
+                "verifierStatus": coerce_text(row["verifier_status"]),
                 "summary": coerce_text(row["summary"]),
                 "result": result if isinstance(result, dict) else {},
                 "finishedAt": coerce_text(row["finished_at"]),
@@ -12409,7 +13382,6 @@ def infer_gate_snapshot_classification_from_result(
 ) -> dict[str, Any]:
     raw_classification = result.get("classification") if isinstance(result.get("classification"), dict) else {}
     runtime = result.get("runtime") if isinstance(result.get("runtime"), dict) else {}
-    soak = result.get("soak") if isinstance(result.get("soak"), dict) else {}
     strong_signals = coerce_string_list(
         result.get("strongSignals") if isinstance(result.get("strongSignals"), list) else raw_classification.get("strongSignals"),
         max_items=8,
@@ -12438,11 +13410,10 @@ def infer_gate_snapshot_classification_from_result(
         return bool(value)
 
     runtime_rate_limited = as_bool(runtime.get("apiBudgetRateLimitDetected"))
-    soak_rate_limited = as_bool(soak.get("rateLimitDetected"))
-    soak_completed = coerce_text(soak.get("state")).lower() == "completed"
-    soak_process_alive = as_bool(soak.get("processAlive"))
     continuity_fallback_rows = as_int(runtime.get("continuityFallbackRows"))
     structural_fallback_rows = as_int(runtime.get("structuralFallbackRows"))
+    runtime_sample_size = as_int(runtime.get("sampleSize"))
+    stale_rows_dropped = as_int(runtime.get("staleRowsDropped"))
     benign_continuity_fallback_count = as_int(runtime.get("benignContinuityFallbackCount"))
     continuity_zero_comparable_rows = as_int(runtime.get("continuityZeroComparableRows"))
     structural_zero_comparable_rows = as_int(runtime.get("structuralZeroComparableRows"))
@@ -12451,6 +13422,7 @@ def infer_gate_snapshot_classification_from_result(
     continuity_reason_counts = normalize_gate_snapshot_reason_counts(runtime.get("continuityFallbackReasonCounts"))
     structural_reason_counts = normalize_gate_snapshot_reason_counts(runtime.get("structuralFallbackReasonCounts"))
     structural_specific_breach = bool(structural_gate_breach_count > 0 or structural_zero_comparable_rows > 0)
+    runtime_window_stale = bool(runtime_sample_size <= 0 and stale_rows_dropped > 0)
     continuity_dominates = continuity_fallback_rows > structural_fallback_rows
     continuity_all_benign = bool(
         continuity_fallback_rows > 0
@@ -12461,12 +13433,6 @@ def infer_gate_snapshot_classification_from_result(
         and continuity_zero_comparable_rows >= continuity_fallback_rows
     )
     residue_signals: list[str] = []
-    if soak_rate_limited and not runtime_rate_limited:
-        residue_signals.append("historical_soak_rate_limited")
-    if soak_completed and not soak_process_alive and soak_rate_limited:
-        residue_signals.append("completed_soak_rate_limit_memory")
-    if soak_completed and not soak_process_alive and str(soak.get("statusReconciled")).lower() in {"", "false", "0", "none"}:
-        residue_signals.append("unreconciled_completed_soak_status")
     if "rate_limited" in strong_signals and not runtime_rate_limited:
         residue_signals.append("inherited_rate_limited_signal")
 
@@ -12493,11 +13459,7 @@ def infer_gate_snapshot_classification_from_result(
         fault_domain = "structural"
         confidence = 0.97 if continuity_gate_breach_count <= 0 else 0.91
         blocking_impact = "message_readiness_blocked_until_structural_shadow_isolated"
-        summary = (
-            "Primary fault is a live structural gate breach; continuity fallback residue is secondary."
-            if residue_signals
-            else "Primary fault is a live structural gate breach."
-        )
+        summary = "Primary fault is a live structural gate breach."
         uncertainty_class = "grounded"
         next_action = ACTIVE_GATE_STRUCTURAL_NEXT_ACTION
     elif continuity_dominates and continuity_zero_comparable_gap and continuity_all_benign and not structural_specific_breach:
@@ -12518,6 +13480,14 @@ def infer_gate_snapshot_classification_from_result(
         summary = "Primary fault is a live continuity critical-path gap: continuity fallback dominates, comparable continuity lines are absent, and structural reads remain secondary."
         uncertainty_class = "grounded"
         next_action = ACTIVE_GATE_CONTINUITY_NEXT_ACTION
+    elif runtime_window_stale:
+        primary_fault = "runtime_surface_stale"
+        fault_domain = "runtime"
+        confidence = 0.9
+        blocking_impact = "message_readiness_deferred_until_runtime_surface_refreshed"
+        summary = "Current runtime evidence is stale: the fresh runtime window is empty after dropping stale rows, so no older structural row should own the live gate blocker."
+        uncertainty_class = "grounded"
+        next_action = ACTIVE_GATE_RUNTIME_STALE_NEXT_ACTION
     elif runtime_rate_limited:
         primary_fault = "runtime_rate_limited"
         fault_domain = "runtime"
@@ -12525,12 +13495,6 @@ def infer_gate_snapshot_classification_from_result(
         blocking_impact = "message_readiness_blocked_by_live_rate_limit_backoff"
         summary = "Primary fault is live runtime/API rate limiting."
         uncertainty_class = "grounded"
-    elif soak_rate_limited and not soak_completed:
-        primary_fault = "active_soak_rate_limited"
-        fault_domain = "soak"
-        confidence = 0.78
-        blocking_impact = "message_readiness_blocked_by_active_soak_rate_limit"
-        summary = "Primary fault is active soak-side rate limiting."
     elif as_float(result.get("fallbackRate")) > 0.0 or as_float(result.get("mismatchRate")) > 0.0:
         primary_fault = "runtime_gate_instability"
         fault_domain = "runtime"
@@ -12632,6 +13596,11 @@ def authoritative_gate_snapshot_run_record(conn: sqlite3.Connection) -> dict[str
             and as_int(runtime.get("continuityGateBreachCount")) <= 0
             and as_int(runtime.get("structuralGateBreachCount")) <= 0
         )
+        transport_ambiguous_gate_row = bool(
+            ambiguous
+            and not rich_breakdown
+            and not probe_scope
+        )
         evaluations.append(
             {
                 "record": record,
@@ -12639,6 +13608,7 @@ def authoritative_gate_snapshot_run_record(conn: sqlite3.Connection) -> dict[str
                 "grounded": grounded,
                 "ambiguous": ambiguous,
                 "legacyAmbiguous": legacy_ambiguous_gate_row,
+                "transportAmbiguous": transport_ambiguous_gate_row,
             }
         )
 
@@ -12651,12 +13621,20 @@ def authoritative_gate_snapshot_run_record(conn: sqlite3.Connection) -> dict[str
 
     if latest["ambiguous"]:
         legacy_ambiguous_gate_row = bool(latest.get("legacyAmbiguous"))
+        transport_ambiguous_gate_row = bool(latest.get("transportAmbiguous"))
         for candidate in evaluations[1:]:
             if not candidate["grounded"]:
                 continue
             candidate_finished = parse_iso(coerce_text(candidate["record"].get("finishedAt")))
             if candidate_finished is None:
                 continue
+            if transport_ambiguous_gate_row:
+                selected = dict(candidate["record"])
+                selected["_gateClassification"] = candidate["classification"]
+                selected["_gateSelectionReason"] = "superseded_transport_ambiguous_latest_gate_row"
+                selected["_gateSupersededRunId"] = coerce_text(latest["record"].get("runId"))
+                selected["_gateSupersededFinishedAt"] = coerce_text(latest["record"].get("finishedAt"))
+                return selected
             if legacy_ambiguous_gate_row:
                 selected = dict(candidate["record"])
                 selected["_gateClassification"] = candidate["classification"]
@@ -12701,19 +13679,240 @@ def refresh_gate_snapshot_classification(conn: sqlite3.Connection, runtime: dict
         selection_reason = coerce_text(selected_gate_run.get("_gateSelectionReason"))
         superseded_run_id = coerce_text(selected_gate_run.get("_gateSupersededRunId"))
         superseded_finished_at = coerce_text(selected_gate_run.get("_gateSupersededFinishedAt"))
-        if selection_reason in {"superseded_ambiguous_latest_gate_row", "superseded_legacy_ambiguous_latest_gate_row"} and superseded_run_id:
+        if selection_reason in {
+            "superseded_ambiguous_latest_gate_row",
+            "superseded_legacy_ambiguous_latest_gate_row",
+            "superseded_transport_ambiguous_latest_gate_row",
+        } and superseded_run_id:
             provenance = coerce_text(classification.get("provenanceSummary")) or "Derived from recent gate_snapshot evidence."
             retention_reason = (
                 "legacy-ambiguous and lower-trust"
                 if selection_reason == "superseded_legacy_ambiguous_latest_gate_row"
+                else "transport-ambiguous and lower-trust"
+                if selection_reason == "superseded_transport_ambiguous_latest_gate_row"
                 else "ambiguous"
             )
             classification["provenanceSummary"] = normalize_preview(
                 f"{provenance} Retained grounded run {coerce_text(selected_gate_run.get('runId'))} because newer gate_snapshot run {superseded_run_id} at {superseded_finished_at or 'unknown time'} remained {retention_reason}.",
                 240,
             )
+        classification = with_gate_snapshot_fallback_cause(
+            selected_gate_run.get("result") if isinstance(selected_gate_run.get("result"), dict) else {},
+            classification,
+            selection_reason=selection_reason,
+        )
+        classification = with_gate_snapshot_critical_path(
+            selected_gate_run.get("result") if isinstance(selected_gate_run.get("result"), dict) else {},
+            classification,
+            selection_reason=selection_reason,
+        )
     refreshed["gateSnapshotClassification"] = classification
     return refreshed
+
+
+def build_gate_snapshot_latest_artifact(
+    selected_gate_run: dict[str, Any] | None,
+    *,
+    handoff_note: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    record = selected_gate_run if isinstance(selected_gate_run, dict) else {}
+    result = record.get("result") if isinstance(record.get("result"), dict) else {}
+    runtime = result.get("runtime") if isinstance(result.get("runtime"), dict) else {}
+    classification = (
+        record.get("_gateClassification")
+        if isinstance(record.get("_gateClassification"), dict)
+        else infer_gate_snapshot_classification_from_result(
+            result,
+            run_id=coerce_text(record.get("runId")),
+            finished_at=coerce_text(record.get("finishedAt")),
+        )
+    )
+    selection_reason = coerce_text(record.get("_gateSelectionReason"))
+    classification = with_gate_snapshot_fallback_cause(
+        result,
+        classification if isinstance(classification, dict) else {},
+        selection_reason=selection_reason,
+    )
+    classification = with_gate_snapshot_critical_path(
+        result,
+        classification,
+        selection_reason=selection_reason,
+        handoff_note=handoff_note,
+    )
+    fallback_cause = build_gate_snapshot_fallback_cause_record(
+        result,
+        classification,
+        selection_reason=selection_reason,
+    )
+    critical_path = build_gate_snapshot_critical_path_record(
+        result,
+        classification,
+        selection_reason=selection_reason,
+        handoff_note=handoff_note,
+    )
+    return {
+        "kind": "me_anna_gate_snapshot_latest_v1",
+        "available": bool(record),
+        "planId": coerce_text(record.get("planId")) or "gate_snapshot",
+        "runId": coerce_text(record.get("runId")),
+        "startedAt": coerce_text(record.get("startedAt")),
+        "finishedAt": coerce_text(record.get("finishedAt")),
+        "status": coerce_text(record.get("status")),
+        "verifierStatus": coerce_text(record.get("verifierStatus")),
+        "summary": coerce_text(record.get("summary")),
+        "probeScope": coerce_text(result.get("probeScope")),
+        "primaryFault": coerce_text(classification.get("primaryFault")),
+        "faultDomain": coerce_text(classification.get("faultDomain")),
+        "nextAction": coerce_text(classification.get("nextAction")),
+        "classification": classification if isinstance(classification, dict) else {},
+        "fallbackCauseClass": coerce_text(fallback_cause.get("fallbackCauseClass")),
+        "fallbackCauseSummary": coerce_text(fallback_cause.get("fallbackCauseSummary")),
+        "fallbackCauseEvidenceState": coerce_text(fallback_cause.get("fallbackCauseEvidenceState")),
+        "fallbackCauseFactors": dedupe_strings(fallback_cause.get("fallbackCauseFactors"), max_items=8),
+        "criticalPathCauseClass": coerce_text(critical_path.get("criticalPathCauseClass")),
+        "criticalPathCauseSummary": coerce_text(critical_path.get("criticalPathCauseSummary")),
+        "criticalPathEvidenceState": coerce_text(critical_path.get("criticalPathEvidenceState")),
+        "criticalPathNextAction": coerce_text(critical_path.get("criticalPathNextAction")),
+        "criticalPathDiagnosis": critical_path,
+        "runtime": {
+            "sampleSize": coerce_int(runtime.get("sampleSize")),
+            "fallbackRate": round(float(runtime.get("fallbackRate") or 0.0), 4),
+            "mismatchRate": round(float(runtime.get("mismatchRate") or 0.0), 4),
+            "latencyP95Ms": round(float(result.get("latencyP95Ms") or 0.0), 1),
+            "gateBreachRows": coerce_int(runtime.get("gateBreachRows")),
+            "continuityGateBreachCount": coerce_int(runtime.get("continuityGateBreachCount")),
+            "structuralGateBreachCount": coerce_int(runtime.get("structuralGateBreachCount")),
+            "continuityEvidenceSummary": coerce_text((classification or {}).get("continuityEvidenceSummary")),
+            "structuralEvidenceSummary": coerce_text((classification or {}).get("structuralEvidenceSummary")),
+        },
+        "artifactPath": str(GATE_SNAPSHOT_LATEST_REL),
+    }
+
+
+def build_gate_snapshot_handoff_diagnostic(
+    selected_gate_run: dict[str, Any] | None,
+    *,
+    handoff_note: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    record = selected_gate_run if isinstance(selected_gate_run, dict) else {}
+    result = record.get("result") if isinstance(record.get("result"), dict) else {}
+    classification = (
+        record.get("_gateClassification")
+        if isinstance(record.get("_gateClassification"), dict)
+        else infer_gate_snapshot_classification_from_result(
+            result,
+            run_id=coerce_text(record.get("runId")),
+            finished_at=coerce_text(record.get("finishedAt")),
+        )
+    )
+    selection_reason = coerce_text(record.get("_gateSelectionReason"))
+    classification = with_gate_snapshot_fallback_cause(
+        result,
+        classification if isinstance(classification, dict) else {},
+        selection_reason=selection_reason,
+    )
+    classification = with_gate_snapshot_critical_path(
+        result,
+        classification,
+        selection_reason=selection_reason,
+    )
+    critical_path = build_gate_snapshot_critical_path_record(
+        result,
+        classification,
+        selection_reason=selection_reason,
+        handoff_note=handoff_note,
+    )
+    return {
+        "available": bool(record),
+        "authoritativeRunId": coerce_text(record.get("runId")),
+        "authoritativeSelectionReason": selection_reason,
+        "supersededRunId": coerce_text(record.get("_gateSupersededRunId")),
+        "supersededFinishedAt": coerce_text(record.get("_gateSupersededFinishedAt")),
+        "primaryFault": coerce_text(classification.get("primaryFault")),
+        "fallbackCauseClass": coerce_text(classification.get("fallbackCauseClass")),
+        "fallbackCauseSummary": coerce_text(classification.get("fallbackCauseSummary")),
+        "fallbackCauseEvidenceState": coerce_text(classification.get("fallbackCauseEvidenceState")),
+        "fallbackCauseFactors": dedupe_strings(classification.get("fallbackCauseFactors"), max_items=8),
+        "criticalPathCauseClass": coerce_text(critical_path.get("criticalPathCauseClass")),
+        "criticalPathCauseSummary": coerce_text(critical_path.get("criticalPathCauseSummary")),
+        "criticalPathEvidenceState": coerce_text(critical_path.get("criticalPathEvidenceState")),
+        "criticalPathNextAction": coerce_text(critical_path.get("criticalPathNextAction")),
+        "criticalPathLocation": coerce_text(critical_path.get("criticalPathLocation")),
+        "criticalPathInvocationPath": coerce_text(critical_path.get("criticalPathInvocationPath")),
+        "criticalPathJsonPayloadState": coerce_text(critical_path.get("criticalPathJsonPayloadState")),
+        "criticalPathHandoffPresenceState": coerce_text(critical_path.get("criticalPathHandoffPresenceState")),
+        "criticalPathHandoffParityState": coerce_text(critical_path.get("criticalPathHandoffParityState")),
+        "criticalPathStdoutPreview": coerce_text(critical_path.get("criticalPathStdoutPreview")),
+        "criticalPathStderrPreview": coerce_text(critical_path.get("criticalPathStderrPreview")),
+        "criticalPathExitCode": coerce_text(critical_path.get("criticalPathExitCode")),
+        "criticalPathTimeoutObserved": bool(critical_path.get("criticalPathTimeoutObserved")),
+        "criticalPathNonzeroExitObserved": bool(critical_path.get("criticalPathNonzeroExitObserved")),
+        "nextAction": coerce_text(classification.get("nextAction")),
+        "messageDisposition": coerce_text(classification.get("messageDisposition")) or ACTIVE_GATE_MESSAGE_DISPOSITION,
+        "summary": coerce_text(classification.get("summary")),
+    }
+
+
+def refresh_gate_snapshot_handoff_note_artifact(
+    workspace: pathlib.Path,
+    selected_gate_run: dict[str, Any] | None,
+) -> dict[str, Any]:
+    note_path = workspace / BODY_HANDOFF_NOTE_LATEST_REL
+    note = read_json(note_path, {})
+    if not isinstance(note, dict) or not note:
+        return {}
+    plan = note.get("plan") if isinstance(note.get("plan"), dict) else {}
+    if coerce_text(plan.get("planId")) != "gate_snapshot":
+        return note
+    result = selected_gate_run.get("result") if isinstance((selected_gate_run or {}).get("result"), dict) else {}
+    classification = (
+        selected_gate_run.get("_gateClassification")
+        if isinstance((selected_gate_run or {}).get("_gateClassification"), dict)
+        else infer_gate_snapshot_classification_from_result(
+            result,
+            run_id=coerce_text((selected_gate_run or {}).get("runId")),
+            finished_at=coerce_text((selected_gate_run or {}).get("finishedAt")),
+        )
+    )
+    selection_reason = coerce_text((selected_gate_run or {}).get("_gateSelectionReason"))
+    classification = with_gate_snapshot_fallback_cause(
+        result,
+        classification if isinstance(classification, dict) else {},
+        selection_reason=selection_reason,
+    )
+    classification = with_gate_snapshot_critical_path(
+        result,
+        classification,
+        selection_reason=selection_reason,
+    )
+    refreshed = dict(note)
+    refreshed["gateSnapshotClassification"] = classification
+    diagnostic = build_gate_snapshot_handoff_diagnostic(selected_gate_run, handoff_note=refreshed)
+    refreshed["gateDiagnostic"] = diagnostic
+    refreshed["primaryFault"] = coerce_text(diagnostic.get("primaryFault"))
+    refreshed["faultDomain"] = coerce_text(classification.get("faultDomain"))
+    refreshed["nextAction"] = coerce_text(diagnostic.get("nextAction"))
+    refreshed["fallbackCauseClass"] = coerce_text(diagnostic.get("fallbackCauseClass"))
+    refreshed["criticalPathCauseClass"] = coerce_text(diagnostic.get("criticalPathCauseClass"))
+    refreshed["criticalPathNextAction"] = coerce_text(diagnostic.get("criticalPathNextAction"))
+    mirror_path = workspace / HEADVOICE_HANDOFF_NOTE_LATEST_REL
+    previous = note if isinstance(note, dict) else {}
+    if stable_json_text(previous) != stable_json_text(refreshed):
+        write_json_file(note_path, refreshed)
+        if mirror_path.exists():
+            write_json_file(mirror_path, refreshed)
+    return refreshed
+
+
+def refresh_gate_snapshot_latest_artifact(workspace: pathlib.Path, conn: sqlite3.Connection) -> dict[str, Any]:
+    selected_gate_run = authoritative_gate_snapshot_run_record(conn)
+    refreshed_handoff_note = refresh_gate_snapshot_handoff_note_artifact(workspace, selected_gate_run)
+    artifact = build_gate_snapshot_latest_artifact(selected_gate_run, handoff_note=refreshed_handoff_note)
+    artifact_path = workspace / GATE_SNAPSHOT_LATEST_REL
+    previous = read_json(artifact_path, {})
+    if stable_json_text(previous if isinstance(previous, dict) else {}) != stable_json_text(artifact):
+        write_json_file(artifact_path, artifact)
+    return artifact
 
 
 def reconcile_gate_snapshot_commitments(conn: sqlite3.Connection) -> bool:
@@ -12844,6 +14043,44 @@ def canonical_live_session_key(conn: sqlite3.Connection) -> str:
     return "agent:main:main"
 
 
+def sqlite_database_locked(exc: sqlite3.OperationalError) -> bool:
+    text = coerce_text(exc).lower()
+    return "locked" in text or "busy" in text
+
+
+def canonical_nonheartbeat_session_key(conn: sqlite3.Connection) -> str:
+    for query in (
+        "SELECT session_key FROM turn_plans ORDER BY updated_at DESC LIMIT 25;",
+        "SELECT session_key FROM recovery_snapshots ORDER BY created_at DESC LIMIT 25;",
+    ):
+        rows = conn.execute(query).fetchall()
+        for row in rows:
+            session_key = coerce_text(row["session_key"])
+            if session_key and not is_synthetic_session_key(session_key) and not is_heartbeat_turn(session_key):
+                return session_key
+    live_session = canonical_live_session_key(conn)
+    if live_session and not is_heartbeat_turn(live_session):
+        return live_session
+    return "agent:main:main"
+
+
+def approval_request_review_session_key(conn: sqlite3.Connection, preferred_session_key: str = "") -> str:
+    preferred = coerce_text(preferred_session_key)
+    if preferred and not is_synthetic_session_key(preferred) and not is_heartbeat_turn(preferred):
+        return preferred
+    return canonical_nonheartbeat_session_key(conn)
+
+
+def effective_idle_review_session_key(conn: sqlite3.Connection, queue_item: dict[str, Any] | None) -> str:
+    if not isinstance(queue_item, dict):
+        return "__idle__"
+    preferred = coerce_text(queue_item.get("sessionKey"))
+    detail = normalize_operator_reciprocity_detail(queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {})
+    if coerce_text(detail.get("initiativeClass")) == "approval_request":
+        return approval_request_review_session_key(conn, preferred)
+    return preferred or "__idle__"
+
+
 def canonicalize_live_runtime_records(conn: sqlite3.Connection) -> str:
     live_session = canonical_live_session_key(conn)
     changed = False
@@ -12917,32 +14154,6 @@ def canonicalize_live_runtime_records(conn: sqlite3.Connection) -> str:
     cursor = conn.execute(
         """
         UPDATE operator_messages
-        SET status = 'suppressed'
-        WHERE status = 'pending'
-          AND session_key LIKE 'me-anna-soak-%'
-          AND title != ?;
-        """,
-        (ACTIVE_GATE_MESSAGE_TITLE,),
-    )
-    if cursor.rowcount:
-        changed = True
-
-    cursor = conn.execute(
-        """
-        UPDATE idle_deliberation_queue
-        SET state = 'hold', updated_at = ?
-        WHERE state IN ('pending_main', 'pending_backvoice', 'message_queued')
-          AND session_key LIKE 'me-anna-soak-%'
-          AND title != ?;
-        """,
-        (current_ts, ACTIVE_GATE_MESSAGE_TITLE),
-    )
-    if cursor.rowcount:
-        changed = True
-
-    cursor = conn.execute(
-        """
-        UPDATE operator_messages
         SET session_key = ?
         WHERE title = ?
           AND session_key != ?;
@@ -12983,6 +14194,15 @@ def canonicalize_live_runtime_records(conn: sqlite3.Connection) -> str:
     if changed:
         conn.commit()
     return live_session
+
+
+def canonicalize_live_runtime_records_best_effort(conn: sqlite3.Connection) -> str:
+    try:
+        return canonicalize_live_runtime_records(conn)
+    except sqlite3.OperationalError as exc:
+        if not sqlite_database_locked(exc):
+            raise
+        return canonical_live_session_key(conn)
 
 
 def latest_visible_turn_plan(
@@ -13629,6 +14849,7 @@ def build_awareness_runtime(
 ) -> dict[str, Any]:
     runtime = ensure_runtime_defaults(runtime)
     runtime = refresh_gate_snapshot_classification(conn, runtime)
+    refresh_gate_snapshot_latest_artifact(workspace, conn)
     gateway_lifecycle = build_gateway_lifecycle_runtime(workspace)
     operator_reciprocity = build_operator_reciprocity_runtime(workspace, operator_messages)
     runtime["gatewayLifecycle"] = gateway_lifecycle
@@ -13668,7 +14889,18 @@ def build_awareness_runtime(
     current_dt = parse_iso(current_ts) or now_utc()
     maintenance_context = coerce_text(maintenance_context).lower() or "read"
     previous_maintenance_state = runtime.get("maintenanceState") if isinstance(runtime.get("maintenanceState"), dict) else {}
-    blocker_resolution_state = load_blocked_message_resolution_state(workspace)
+    blocker_resolution_state = refresh_blocked_message_resolution_state(
+        workspace,
+        runtime,
+        persist=False,
+        source_ref=coerce_text(
+            (
+                runtime.get("gateSnapshotClassification")
+                if isinstance(runtime.get("gateSnapshotClassification"), dict)
+                else {}
+            ).get("sourceRunId")
+        ),
+    )
     focus_state = build_active_focus_state(
         commitments,
         operator_messages,
@@ -17413,13 +18645,13 @@ def build_capability_gap_queue_runtime(runtime: dict[str, Any], constitution: di
         )
         if idx >= 5:
             break
-    if activation_state == "active":
-        entries.sort(
-            key=lambda item: (
-                -float(item.get("provingPriority") or 0.0),
-                coerce_text(item.get("title")),
-            )
+    entries.sort(
+        key=lambda item: (
+            -float(item.get("provingPriority") or 0.0),
+            {"proposed": 0, "noticed": 1, "accepted": 2, "executing": 3}.get(coerce_text(item.get("currentState")), 5),
+            coerce_text(item.get("title")),
         )
+    )
     for idx, entry in enumerate(entries):
         entry["selectionState"] = "primary" if idx == 0 else "secondary" if idx == 1 else "deferred"
     return normalize_capability_gap_queue_state(
@@ -17572,6 +18804,27 @@ def apply_canonical_capability_gap_queue_runtime_state(
         runtime.get("criticalRepairState") if isinstance(runtime.get("criticalRepairState"), dict) else {}
     )
     canonical_gap_queue = load_capability_gap_queue_state(workspace)
+    fresh_gap_queue = build_capability_gap_queue_runtime(runtime, constitution)
+
+    def primary_signature(queue_state: dict[str, Any] | None) -> tuple[str, str, str]:
+        queue = normalize_capability_gap_queue_state(queue_state)
+        entries = queue.get("entries") if isinstance(queue.get("entries"), list) else []
+        primary_entry = next(
+            (
+                item
+                for item in entries
+                if isinstance(item, dict) and coerce_text(item.get("selectionState")) == "primary"
+            ),
+            {},
+        )
+        return (
+            coerce_text(primary_entry.get("gapId")),
+            coerce_text(primary_entry.get("provingTargetSensorClass")),
+            coerce_text(primary_entry.get("provingTargetSubgap")),
+        )
+
+    if primary_signature(canonical_gap_queue) != primary_signature(fresh_gap_queue):
+        canonical_gap_queue = write_capability_gap_queue_state(workspace, fresh_gap_queue)
     return apply_self_evolution_runtime_state(
         runtime,
         self_evolution_constitution=constitution,
@@ -17635,6 +18888,7 @@ def apply_delivery_ready_checkin_runtime_state(
     runtime = apply_canonical_capability_gap_queue_runtime_state(workspace, runtime)
     canonical_gap_queue = runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {}
     operator_reciprocity["queuedApprovalCandidate"] = build_queued_approval_candidate(
+        conn,
         canonical_gap_queue,
         runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {},
         operator_reciprocity.get("queuedApprovalCandidate") if isinstance(operator_reciprocity.get("queuedApprovalCandidate"), dict) else {},
@@ -18694,8 +19948,7 @@ def refresh_idle_deliberation_runtime(conn: sqlite3.Connection, runtime: dict[st
           SUM(CASE WHEN state IN ('pending_backvoice', 'pending_main') THEN 1 ELSE 0 END) AS pending_count,
           SUM(CASE WHEN state = 'pending_main' THEN 1 ELSE 0 END) AS pending_main_count
         FROM idle_deliberation_queue
-        WHERE session_key NOT LIKE 'me-anna-soak-%'
-          AND session_key NOT LIKE 'me-anna-regression-%';
+        WHERE session_key NOT LIKE 'me-anna-regression-%';
         """
     ).fetchone()
     delivery = conn.execute(
@@ -18704,7 +19957,7 @@ def refresh_idle_deliberation_runtime(conn: sqlite3.Connection, runtime: dict[st
         FROM operator_messages
         WHERE status = 'pending'
           AND (
-            (session_key NOT LIKE 'me-anna-soak-%' AND session_key NOT LIKE 'me-anna-regression-%')
+            (session_key NOT LIKE 'me-anna-regression-%')
             OR title = ?
           );
         """
@@ -18743,25 +19996,88 @@ def record_idle_queue_item(
 ) -> dict[str, Any]:
     queue_id = str(uuid.uuid4())
     created_at = now_iso()
+    severity_value = "urgent_system_risk" if coerce_text(severity_hint).lower().startswith("urgent") else "important"
+    prospective_item = {
+        "queueId": queue_id,
+        "reflectionId": coerce_text(reflection.get("reflectionId")),
+        "sessionKey": coerce_text(reflection.get("sessionKey")) or "__idle__",
+        "mode": coerce_text(reflection.get("mode")) or "dream",
+        "title": coerce_text(reflection.get("title")),
+        "summary": coerce_text(reflection.get("summary")),
+        "scratchPath": coerce_text(reflection.get("scratchPath")),
+        "packetId": coerce_text(reflection.get("packetId")),
+        "significance": float(reflection.get("significance") or 0.0),
+        "surfaced": bool(reflection.get("surfaced")),
+        "state": "pending_backvoice",
+        "severityHint": severity_value,
+        "detail": detail if isinstance(detail, dict) else {},
+        "evidencePaths": dedupe_strings(evidence_paths, max_items=12),
+        "createdAt": created_at,
+        "updatedAt": created_at,
+    }
+    canonical_subject_kind, canonical_subject_key = canonical_subject_identity_for_queue_item(prospective_item)
+    if canonical_subject_key:
+        existing_owner = find_live_queue_owner_by_subject_key(conn, canonical_subject_key)
+        if existing_owner:
+            conn.execute(
+                """
+                UPDATE idle_deliberation_queue
+                SET reflection_id = ?, session_key = ?, mode = ?, title = ?, summary = ?, scratch_path = ?, packet_id = ?,
+                    significance = ?, surfaced = ?, severity_hint = ?, detail_json = ?, evidence_json = ?,
+                    canonical_subject_kind = ?, canonical_subject_key = ?, updated_at = ?
+                WHERE queue_id = ?;
+                """,
+                (
+                    coerce_text(prospective_item.get("reflectionId")),
+                    coerce_text(prospective_item.get("sessionKey")),
+                    coerce_text(prospective_item.get("mode")),
+                    coerce_text(prospective_item.get("title")),
+                    coerce_text(prospective_item.get("summary")),
+                    coerce_text(prospective_item.get("scratchPath")),
+                    coerce_text(prospective_item.get("packetId")),
+                    float(prospective_item.get("significance") or 0.0),
+                    1 if bool(prospective_item.get("surfaced")) else 0,
+                    severity_value,
+                    json.dumps(prospective_item.get("detail") if isinstance(prospective_item.get("detail"), dict) else {}, ensure_ascii=True),
+                    json.dumps(prospective_item.get("evidencePaths") or [], ensure_ascii=True),
+                    canonical_subject_kind,
+                    canonical_subject_key,
+                    created_at,
+                    coerce_text(existing_owner.get("queueId")),
+                ),
+            )
+            conn.commit()
+            existing_refreshed = fetch_idle_queue_item(conn, coerce_text(existing_owner.get("queueId"))) or existing_owner
+            return {
+                "queueId": coerce_text(existing_refreshed.get("queueId")),
+                "state": coerce_text(existing_refreshed.get("state")) or "pending_backvoice",
+                "severityHint": coerce_text(existing_refreshed.get("severityHint")) or severity_value,
+                "createdAt": coerce_text(existing_refreshed.get("createdAt")) or created_at,
+                "canonicalSubjectKind": coerce_text(existing_refreshed.get("canonicalSubjectKind")),
+                "canonicalSubjectKey": coerce_text(existing_refreshed.get("canonicalSubjectKey")),
+                "existing": True,
+            }
     conn.execute(
         """
-        INSERT INTO idle_deliberation_queue(queue_id, reflection_id, session_key, mode, title, summary, scratch_path, packet_id, significance, surfaced, state, severity_hint, backvoice_review_id, main_review_id, operator_message_id, failover_after, bypassed_main, detail_json, evidence_json, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_backvoice', ?, '', '', '', '', 0, ?, ?, ?, ?);
+        INSERT INTO idle_deliberation_queue(queue_id, reflection_id, session_key, mode, title, summary, scratch_path, packet_id, significance, surfaced, state, severity_hint, backvoice_review_id, main_review_id, operator_message_id, failover_after, bypassed_main, detail_json, evidence_json, canonical_subject_kind, canonical_subject_key, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_backvoice', ?, '', '', '', '', 0, ?, ?, ?, ?, ?, ?);
         """,
         (
             queue_id,
-            coerce_text(reflection.get("reflectionId")),
-            coerce_text(reflection.get("sessionKey")) or "__idle__",
-            coerce_text(reflection.get("mode")) or "dream",
-            coerce_text(reflection.get("title")),
-            coerce_text(reflection.get("summary")),
-            coerce_text(reflection.get("scratchPath")),
-            coerce_text(reflection.get("packetId")),
-            float(reflection.get("significance") or 0.0),
-            1 if bool(reflection.get("surfaced")) else 0,
-            "urgent_system_risk" if coerce_text(severity_hint).lower().startswith("urgent") else "important",
-            json.dumps(detail if isinstance(detail, dict) else {}, ensure_ascii=True),
-            json.dumps(dedupe_strings(evidence_paths, max_items=12), ensure_ascii=True),
+            coerce_text(prospective_item.get("reflectionId")),
+            coerce_text(prospective_item.get("sessionKey")),
+            coerce_text(prospective_item.get("mode")),
+            coerce_text(prospective_item.get("title")),
+            coerce_text(prospective_item.get("summary")),
+            coerce_text(prospective_item.get("scratchPath")),
+            coerce_text(prospective_item.get("packetId")),
+            float(prospective_item.get("significance") or 0.0),
+            1 if bool(prospective_item.get("surfaced")) else 0,
+            severity_value,
+            json.dumps(prospective_item.get("detail") if isinstance(prospective_item.get("detail"), dict) else {}, ensure_ascii=True),
+            json.dumps(prospective_item.get("evidencePaths") or [], ensure_ascii=True),
+            canonical_subject_kind,
+            canonical_subject_key,
             created_at,
             created_at,
         ),
@@ -18770,15 +20086,18 @@ def record_idle_queue_item(
     return {
         "queueId": queue_id,
         "state": "pending_backvoice",
-        "severityHint": "urgent_system_risk" if coerce_text(severity_hint).lower().startswith("urgent") else "important",
+        "severityHint": severity_value,
         "createdAt": created_at,
+        "canonicalSubjectKind": canonical_subject_kind,
+        "canonicalSubjectKey": canonical_subject_key,
+        "existing": False,
     }
 
 
 def fetch_idle_queue_item(conn: sqlite3.Connection, queue_id: str) -> dict[str, Any] | None:
     row = conn.execute(
         """
-        SELECT queue_id, reflection_id, session_key, mode, title, summary, scratch_path, packet_id, significance, surfaced, state, severity_hint, backvoice_review_id, main_review_id, operator_message_id, failover_after, bypassed_main, detail_json, evidence_json, created_at, updated_at
+        SELECT queue_id, reflection_id, session_key, mode, title, summary, scratch_path, packet_id, significance, surfaced, state, severity_hint, backvoice_review_id, main_review_id, operator_message_id, failover_after, bypassed_main, detail_json, evidence_json, canonical_subject_kind, canonical_subject_key, created_at, updated_at
         FROM idle_deliberation_queue
         WHERE queue_id = ?
         LIMIT 1;
@@ -18807,6 +20126,8 @@ def fetch_idle_queue_item(conn: sqlite3.Connection, queue_id: str) -> dict[str, 
         "bypassedMain": bool(int(row["bypassed_main"] or 0)),
         "detail": read_json_text_to_object(row["detail_json"], {}),
         "evidencePaths": read_json_text_to_object(row["evidence_json"], []),
+        "canonicalSubjectKind": str(row["canonical_subject_kind"]),
+        "canonicalSubjectKey": str(row["canonical_subject_key"]),
         "createdAt": str(row["created_at"]),
         "updatedAt": str(row["updated_at"]),
     }
@@ -18834,6 +20155,11 @@ def update_idle_queue_item(conn: sqlite3.Connection, queue_id: str, **fields: An
     params: list[Any] = []
     mapping = {
         "state": "state",
+        "sessionKey": "session_key",
+        "title": "title",
+        "summary": "summary",
+        "scratchPath": "scratch_path",
+        "packetId": "packet_id",
         "severityHint": "severity_hint",
         "backvoiceReviewId": "backvoice_review_id",
         "mainReviewId": "main_review_id",
@@ -18842,6 +20168,8 @@ def update_idle_queue_item(conn: sqlite3.Connection, queue_id: str, **fields: An
         "bypassedMain": "bypassed_main",
         "detail": "detail_json",
         "evidencePaths": "evidence_json",
+        "canonicalSubjectKind": "canonical_subject_kind",
+        "canonicalSubjectKey": "canonical_subject_key",
     }
     for key, column in mapping.items():
         if key not in fields:
@@ -18946,6 +20274,7 @@ def parse_main_review_text(raw: str) -> dict[str, str]:
         "operatorSummary": "",
         "whyNow": "",
         "boundedNextAction": "",
+        "stopBoundary": "",
         "memoryImpact": "",
         "commitmentHandling": "",
         "coherenceImpact": "",
@@ -18960,6 +20289,7 @@ def parse_main_review_text(raw: str) -> dict[str, str]:
             "operatorsummary": "operatorSummary",
             "whynow": "whyNow",
             "boundednextaction": "boundedNextAction",
+            "stopboundary": "stopBoundary",
             "memoryimpact": "memoryImpact",
             "commitmenthandling": "commitmentHandling",
             "coherenceimpact": "coherenceImpact",
@@ -18968,35 +20298,530 @@ def parse_main_review_text(raw: str) -> dict[str, str]:
         if not target:
             continue
         fields[target] = normalize_preview(value, 700)
-    decision = coerce_text(fields.get("decision")).lower()
-    if decision not in {"archive_internal", "hold", "promote_important", "promote_urgent_system_risk"}:
-        fields["decision"] = ""
+    fields["decision"] = normalize_main_review_decision(fields.get("decision"))
     return fields
+
+
+def normalize_main_review_decision(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in MAIN_REVIEW_ALLOWED_DECISIONS else ""
+
+
+def stored_main_review_contract_snapshot(
+    decision_value: Any,
+    stored_contract_satisfied: Any,
+    contract_version_value: Any = 0,
+    policy_fingerprint_value: Any = "",
+) -> dict[str, Any]:
+    decision = coerce_text(decision_value).lower()
+    if decision and not normalize_main_review_decision(decision):
+        return {
+            "contractSatisfied": False,
+            "reviewContractState": "invalid_decision",
+            "reviewAuthorityState": "non_authoritative",
+            "reviewContractVersion": int(contract_version_value or 0),
+            "policyFingerprint": coerce_text(policy_fingerprint_value),
+        }
+    satisfied = bool(int(stored_contract_satisfied or 0))
+    contract_version = int(contract_version_value or 0)
+    policy_fingerprint = coerce_text(policy_fingerprint_value)
+    if not satisfied:
+        review_contract_state = "unsatisfied"
+        review_authority_state = "non_authoritative"
+        contract_satisfied = False
+    elif contract_version != MAIN_REVIEW_CONTRACT_VERSION or policy_fingerprint != current_main_review_policy_fingerprint():
+        review_contract_state = "legacy_contract_version"
+        review_authority_state = "legacy"
+        contract_satisfied = False
+    else:
+        review_contract_state = "satisfied"
+        review_authority_state = "authoritative"
+        contract_satisfied = True
+    return {
+        "contractSatisfied": contract_satisfied,
+        "reviewContractState": review_contract_state,
+        "reviewAuthorityState": review_authority_state,
+        "reviewContractVersion": contract_version,
+        "policyFingerprint": policy_fingerprint,
+    }
+
+
+def main_review_requires_rumination(queue_item: dict[str, Any] | None) -> bool:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    if not coerce_text(item.get("queueId")):
+        return False
+    detail = normalize_operator_reciprocity_detail(
+        item.get("detail") if isinstance(item.get("detail"), dict) else {}
+    )
+    initiative_class = coerce_text(detail.get("initiativeClass")).lower()
+    if initiative_class:
+        return True
+    if coerce_text(item.get("mode")).lower() == "operator_reciprocity":
+        return True
+    if coerce_text(item.get("severityHint")).lower() in MAIN_REVIEW_RUMINATION_SEVERITY_HINTS:
+        return True
+    if coerce_text(item.get("thoughtClass")).lower() in MAIN_REVIEW_RUMINATION_THOUGHT_CLASSES:
+        return True
+    return False
+
+
+def main_review_requirement_class(queue_item: dict[str, Any] | None) -> str:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    detail = normalize_operator_reciprocity_detail(
+        item.get("detail") if isinstance(item.get("detail"), dict) else {}
+    )
+    initiative_class = coerce_text(detail.get("initiativeClass")).lower()
+    severity_hint = coerce_text(item.get("severityHint")).lower()
+    if initiative_class in MAIN_REVIEW_OPERATOR_FACING_CLASSES:
+        return "operator_facing_boundary_crossing"
+    if severity_hint == "urgent_system_risk":
+        return "operator_facing_boundary_crossing"
+    if main_review_requires_rumination(item):
+        return "meaningful_non_automated"
+    return ""
+
+
+def main_review_required_fields(queue_item: dict[str, Any] | None) -> list[str]:
+    requirement_class = main_review_requirement_class(queue_item)
+    if not requirement_class:
+        return ["decision"]
+    required = ["decision", "whyNow", "boundedNextAction", "coherenceImpact"]
+    if requirement_class == "operator_facing_boundary_crossing":
+        required.extend(["operatorSummary", "stopBoundary"])
+    return required
+
+
+def main_review_use_codex_primary(queue_item: dict[str, Any] | None) -> bool:
+    return bool(main_review_requirement_class(queue_item))
+
+
+def canonical_subject_identity_for_wait(
+    initiative_class: Any,
+    *,
+    proposal_key: Any = "",
+    question_key: Any = "",
+    followup_level: Any = 0,
+) -> tuple[str, str]:
+    normalized_initiative = coerce_text(initiative_class).lower()
+    normalized_proposal_key = coerce_text(proposal_key)
+    normalized_question_key = coerce_text(question_key)
+    normalized_followup_level = int(followup_level or 0)
+    if normalized_initiative == "approval_request" and normalized_proposal_key:
+        return "approval_request", f"approval_request:{normalized_proposal_key}"
+    if normalized_initiative in {"checkin", "followup", "challenge"} and normalized_question_key:
+        return normalized_initiative, f"{normalized_initiative}:{normalized_question_key}:{normalized_followup_level}"
+    return "", ""
+
+
+def canonical_subject_identity_for_queue_item(queue_item: dict[str, Any] | None) -> tuple[str, str]:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    detail = normalize_operator_reciprocity_detail(
+        item.get("detail") if isinstance(item.get("detail"), dict) else {}
+    )
+    subject_kind, subject_key = canonical_subject_identity_for_wait(
+        detail.get("initiativeClass"),
+        proposal_key=detail.get("proposalKey"),
+        question_key=detail.get("questionKey"),
+        followup_level=detail.get("followupLevel"),
+    )
+    if subject_key:
+        return subject_kind, subject_key
+    anchor = (
+        coerce_text(item.get("rootId"))
+        or coerce_text(item.get("packetId"))
+        or coerce_text(item.get("reflectionId"))
+        or coerce_text(item.get("queueId"))
+    )
+    severity_hint = coerce_text(item.get("severityHint")).lower()
+    mode = coerce_text(item.get("mode")).lower()
+    if severity_hint == "urgent_system_risk" and anchor:
+        return "urgent_system_risk", f"urgent_system_risk:{anchor}"
+    if main_review_requires_rumination(item) and mode and anchor:
+        return mode, f"{mode}:{anchor}"
+    return "", ""
+
+
+def queue_item_operator_message_live_rank(conn: sqlite3.Connection, queue_item: dict[str, Any] | None) -> int:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    message_id = coerce_text(item.get("operatorMessageId"))
+    if not message_id:
+        return 1
+    operator_message = fetch_operator_message_row(conn, message_id)
+    if not operator_message:
+        return 1
+    status = coerce_text(operator_message.get("status")).lower()
+    if coerce_text(operator_message.get("sentAt")) or status in {"pending", "sent"}:
+        return 0
+    return 1
+
+
+def queue_item_state_rank(state: Any) -> int:
+    return {
+        "message_queued": 0,
+        "hold": 1,
+        "pending_main": 2,
+        "pending_backvoice": 3,
+    }.get(coerce_text(state).lower(), 9)
+
+
+def canonical_queue_owner_sort_key(conn: sqlite3.Connection, queue_item: dict[str, Any] | None) -> tuple[int, int, int, int, int]:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    latest_review = latest_main_review_for_queue(conn, coerce_text(item.get("queueId"))) or {}
+    authoritative_main = 0 if coerce_text(latest_review.get("reviewAuthorityState")) == "authoritative" else 1
+    has_backvoice = 0 if coerce_text(item.get("backvoiceReviewId")) else 1
+    state = coerce_text(item.get("state")).lower()
+    created_dt = parse_iso(coerce_text(item.get("createdAt")))
+    created_rank = -int(created_dt.timestamp()) if created_dt else 0
+    return (
+        queue_item_operator_message_live_rank(conn, item),
+        authoritative_main,
+        has_backvoice,
+        queue_item_state_rank(state) if has_backvoice == 0 else 9 if state != "pending_backvoice" else 3,
+        created_rank,
+    )
+
+
+def choose_canonical_queue_owner(
+    conn: sqlite3.Connection,
+    queue_items: list[dict[str, Any]] | None,
+) -> dict[str, Any] | None:
+    candidates = [item for item in (queue_items or []) if isinstance(item, dict)]
+    if not candidates:
+        return None
+    return sorted(candidates, key=lambda item: canonical_queue_owner_sort_key(conn, item))[0]
+
+
+def live_queue_items_for_subject_key(conn: sqlite3.Connection, canonical_subject_key: str) -> list[dict[str, Any]]:
+    normalized_key = coerce_text(canonical_subject_key)
+    if not normalized_key:
+        return []
+    rows = conn.execute(
+        f"""
+        SELECT queue_id
+        FROM idle_deliberation_queue
+        WHERE canonical_subject_key = ?
+          AND state IN ({canonical_live_queue_states_sql()})
+        ORDER BY updated_at DESC, created_at DESC;
+        """,
+        (normalized_key,),
+    ).fetchall()
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        queue_item = fetch_idle_queue_item(conn, str(row["queue_id"]))
+        if queue_item:
+            out.append(queue_item)
+    return out
+
+
+def find_live_queue_owner_by_subject_key(
+    conn: sqlite3.Connection,
+    canonical_subject_key: str,
+    preferred_queue_id: str = "",
+) -> dict[str, Any] | None:
+    normalized_key = coerce_text(canonical_subject_key)
+    if not normalized_key:
+        return None
+    preferred_id = coerce_text(preferred_queue_id)
+    if preferred_id:
+        preferred_item = fetch_idle_queue_item(conn, preferred_id)
+        if (
+            preferred_item
+            and coerce_text(preferred_item.get("canonicalSubjectKey")) == normalized_key
+            and coerce_text(preferred_item.get("state")).lower() in LIVE_CANONICAL_QUEUE_STATES
+        ):
+            return preferred_item
+    return choose_canonical_queue_owner(conn, live_queue_items_for_subject_key(conn, normalized_key))
+
+
+def find_live_queue_owner_by_kind(
+    conn: sqlite3.Connection,
+    canonical_subject_kind: str,
+) -> dict[str, Any] | None:
+    normalized_kind = coerce_text(canonical_subject_kind)
+    if not normalized_kind:
+        return None
+    rows = conn.execute(
+        f"""
+        SELECT queue_id
+        FROM idle_deliberation_queue
+        WHERE canonical_subject_kind = ?
+          AND state IN ({canonical_live_queue_states_sql()})
+        ORDER BY updated_at DESC, created_at DESC;
+        """,
+        (normalized_kind,),
+    ).fetchall()
+    return choose_canonical_queue_owner(
+        conn,
+        [fetch_idle_queue_item(conn, str(row["queue_id"])) for row in rows],
+    )
+
+
+def reconcile_idle_queue_owner_ledger(conn: sqlite3.Connection) -> bool:
+    rows = conn.execute(
+        """
+        SELECT queue_id
+        FROM idle_deliberation_queue
+        ORDER BY created_at ASC;
+        """
+    ).fetchall()
+    changed = False
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        queue_item = fetch_idle_queue_item(conn, str(row["queue_id"]))
+        if not queue_item:
+            continue
+        subject_kind, subject_key = canonical_subject_identity_for_queue_item(queue_item)
+        if (
+            coerce_text(queue_item.get("canonicalSubjectKind")) != subject_kind
+            or coerce_text(queue_item.get("canonicalSubjectKey")) != subject_key
+        ):
+            conn.execute(
+                """
+                UPDATE idle_deliberation_queue
+                SET canonical_subject_kind = ?, canonical_subject_key = ?, updated_at = ?
+                WHERE queue_id = ?;
+                """,
+                (subject_kind, subject_key, now_iso(), coerce_text(queue_item.get("queueId"))),
+            )
+            changed = True
+            queue_item = fetch_idle_queue_item(conn, coerce_text(queue_item.get("queueId"))) or queue_item
+        if (
+            subject_key
+            and coerce_text(queue_item.get("state")).lower() in LIVE_CANONICAL_QUEUE_STATES
+        ):
+            grouped.setdefault(subject_key, []).append(queue_item)
+    for subject_key, candidates in grouped.items():
+        if len(candidates) <= 1:
+            continue
+        winner = choose_canonical_queue_owner(conn, candidates)
+        for candidate in candidates:
+            if winner and coerce_text(candidate.get("queueId")) == coerce_text(winner.get("queueId")):
+                continue
+            conn.execute(
+                """
+                UPDATE idle_deliberation_queue
+                SET state = 'archived', updated_at = ?
+                WHERE queue_id = ?;
+                """,
+                (now_iso(), coerce_text(candidate.get("queueId"))),
+            )
+            changed = True
+    if changed:
+        conn.commit()
+    return changed
+
+
+def main_review_is_brochure_reply(raw: str) -> bool:
+    normalized = re.sub(r"\s+", " ", coerce_text(raw)).strip().lower()
+    if not normalized:
+        return False
+    if normalized in {
+        "decision: hold",
+        "decision: promote_important",
+        "decision: promote_urgent_system_risk",
+        "decision: archive_internal",
+    }:
+        return True
+    return any(hint in normalized for hint in MAIN_REVIEW_BROCHURE_HINTS)
+
+
+def main_review_subject_tokens(queue_item: dict[str, Any] | None) -> list[str]:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    detail = item.get("detail") if isinstance(item.get("detail"), dict) else {}
+    tokens = [
+        coerce_text(item.get("title")),
+        coerce_text(item.get("summary")),
+        coerce_text(detail.get("title")),
+        coerce_text(detail.get("summary")),
+        coerce_text(detail.get("sourceGapId")),
+        coerce_text(detail.get("approvalBoundary")),
+        coerce_text(detail.get("approvalStopAt")),
+        coerce_text(detail.get("proposalKey")),
+    ]
+    normalized: list[str] = []
+    for token in tokens:
+        compact = re.sub(r"\s+", " ", token).strip().lower()
+        if compact:
+            normalized.append(compact)
+    return normalized
+
+
+def main_review_subject_anchor_tokens(queue_item: dict[str, Any] | None) -> list[str]:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    detail = item.get("detail") if isinstance(item.get("detail"), dict) else {}
+    anchors: list[str] = []
+    for raw in [
+        coerce_text(detail.get("sourceGapId")),
+        coerce_text(detail.get("proposalKey")),
+        coerce_text(item.get("title")),
+        coerce_text(detail.get("title")),
+    ]:
+        compact = re.sub(r"\s+", " ", raw).strip().lower()
+        if not compact:
+            continue
+        anchors.append(compact)
+        if "-" in compact:
+            anchors.append(compact.replace("-", " "))
+        if "_" in compact:
+            anchors.append(compact.replace("_", " "))
+    return dedupe_strings([anchor for anchor in anchors if anchor], max_items=8)
+
+
+def main_review_is_meta_contract_reply(
+    queue_item: dict[str, Any] | None,
+    review: dict[str, Any] | None,
+) -> bool:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    payload = review if isinstance(review, dict) else {}
+    if coerce_text(main_review_requirement_class(item)) != "operator_facing_boundary_crossing":
+        return False
+    detail = item.get("detail") if isinstance(item.get("detail"), dict) else {}
+    if coerce_text(detail.get("initiativeClass")) != "approval_request":
+        return False
+    combined = " ".join(
+        [
+            coerce_text(payload.get("rawText")),
+            coerce_text(payload.get("operatorSummary")),
+            coerce_text(payload.get("whyNow")),
+            coerce_text(payload.get("boundedNextAction")),
+            coerce_text(payload.get("stopBoundary")),
+            coerce_text(payload.get("coherenceImpact")),
+        ]
+    )
+    normalized = re.sub(r"\s+", " ", combined).strip().lower()
+    if not normalized:
+        return False
+    if not any(hint in normalized for hint in MAIN_REVIEW_META_REPLY_HINTS):
+        return False
+    subject_tokens = main_review_subject_tokens(item)
+    return not any(token and token in normalized for token in subject_tokens)
+
+
+def main_review_is_wrong_subject_reply(
+    queue_item: dict[str, Any] | None,
+    review: dict[str, Any] | None,
+) -> bool:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    payload = review if isinstance(review, dict) else {}
+    detail = item.get("detail") if isinstance(item.get("detail"), dict) else {}
+    if coerce_text(detail.get("initiativeClass")) != "approval_request":
+        return False
+    anchors = main_review_subject_anchor_tokens(item)
+    if not anchors:
+        return False
+    combined = " ".join(
+        [
+            coerce_text(payload.get("operatorSummary")),
+            coerce_text(payload.get("whyNow")),
+            coerce_text(payload.get("boundedNextAction")),
+            coerce_text(payload.get("stopBoundary")),
+            coerce_text(payload.get("coherenceImpact")),
+            coerce_text(payload.get("rawText")),
+        ]
+    )
+    normalized = re.sub(r"\s+", " ", combined).strip().lower()
+    if not normalized:
+        return False
+    return not any(anchor in normalized for anchor in anchors)
+
+
+def evaluate_main_review_contract(
+    queue_item: dict[str, Any] | None,
+    review: dict[str, Any] | None,
+) -> dict[str, Any]:
+    payload = review if isinstance(review, dict) else {}
+    detail = queue_item.get("detail") if isinstance((queue_item or {}).get("detail"), dict) else {}
+    requirement_class = main_review_requirement_class(queue_item)
+    required_fields = main_review_required_fields(queue_item)
+    raw_decision = coerce_text(payload.get("decision"))
+    decision = normalize_main_review_decision(raw_decision)
+    missing_fields = [
+        field for field in required_fields
+        if field != "decision" and not coerce_text(payload.get(field))
+    ]
+    brochure = main_review_is_brochure_reply(coerce_text(payload.get("rawText")))
+    meta_reply = main_review_is_meta_contract_reply(queue_item, payload)
+    wrong_subject = main_review_is_wrong_subject_reply(queue_item, payload)
+    expected_subject_ref = coerce_text(detail.get("sourceGapId"))
+    expected_proposal_key = coerce_text(detail.get("proposalKey"))
+    if expected_subject_ref and coerce_text(payload.get("subjectRef")) and coerce_text(payload.get("subjectRef")) != expected_subject_ref:
+        wrong_subject = True
+    if expected_proposal_key and coerce_text(payload.get("proposalKey")) and coerce_text(payload.get("proposalKey")) != expected_proposal_key:
+        wrong_subject = True
+    if raw_decision and not decision:
+        contract_satisfied = False
+        contract_state = "invalid_decision"
+    elif not requirement_class:
+        contract_satisfied = bool(decision)
+        contract_state = "satisfied" if contract_satisfied else "missing_decision"
+    elif not decision:
+        contract_satisfied = False
+        contract_state = "missing_decision"
+    elif brochure:
+        contract_satisfied = False
+        contract_state = "invalid_brochure"
+    elif meta_reply:
+        contract_satisfied = False
+        contract_state = "invalid_meta_subject"
+    elif wrong_subject:
+        contract_satisfied = False
+        contract_state = "invalid_wrong_subject"
+    elif missing_fields:
+        contract_satisfied = False
+        contract_state = "missing_required_fields"
+    else:
+        contract_satisfied = True
+        contract_state = "satisfied"
+    return {
+        "reviewRequirementClass": requirement_class,
+        "requiredFields": required_fields,
+        "missingFields": missing_fields,
+        "contractSatisfied": contract_satisfied,
+        "reviewContractState": contract_state,
+        "decision": decision,
+    }
 
 
 def build_main_idle_review_retry_prompt(
     base_prompt: str,
     previous_raw_text: str,
     queue_item: dict[str, Any],
+    missing_fields: list[str] | None = None,
+    invalid_reason: str = "",
 ) -> str:
     detail = queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {}
     initiative_class = coerce_text(detail.get("initiativeClass"))
+    if initiative_class == "approval_request":
+        prompt_seed = build_minimal_approval_main_review_prompt(queue_item)
+    else:
+        prompt_seed = base_prompt
+    missing_labels = [field for field in (missing_fields or []) if field]
     lines = [
-        base_prompt,
+        prompt_seed,
         "",
-        "Your previous reply failed because it did not follow the required seven-line format or left the decision blank.",
-        "Re-answer now using exactly the seven labeled lines only.",
+        "Your previous reply failed because it did not satisfy the required main-review contract.",
+        "Re-answer now using only the labeled fields below, one field per line.",
         "Do not acknowledge instructions, do not restate your role, and do not add any extra lines.",
         "Start immediately with: decision:",
     ]
+    if invalid_reason:
+        lines.append(f"Invalid reason: {invalid_reason}.")
+    if missing_labels:
+        lines.append(f"Missing required fields: {', '.join(missing_labels)}.")
     if initiative_class == "approval_request":
+        source_gap_id = coerce_text(detail.get("sourceGapId")) or "grounded-sensor-upgrade"
         lines.extend(
             [
                 "This is an approval_request review for a meaningful non-automated action.",
+                "The judgment target is the approval request itself, not the output format.",
+                "If you mention the schema, format, missing fields, or prompt instructions, the review fails.",
+                f"If your answer drifts to any subject other than {source_gap_id}, the review fails.",
+                "If you say the action is missing, unspecified, or not concrete, the review fails because the canonical review object above is the action.",
                 "If the approval ask is bounded, explicitly approval-gated, and the stop boundary is clear, choose decision: promote_important.",
-                "Use operatorSummary to say the approval ask in first person as ME-ANNA.",
-                "Use whyNow to explain why approval is needed now.",
+                "Use operatorSummary to state the approval ask itself in first person as ME-ANNA.",
+                "Use whyNow to explain why approval is needed now for the bounded sensing move.",
                 "Use boundedNextAction to say exactly what would happen only after approval and what remains out of scope.",
+                "Use stopBoundary to restate the actual operational stop boundary.",
             ]
         )
     if previous_raw_text:
@@ -19251,31 +21076,47 @@ def operator_reciprocity_message_dedupe_key(detail: dict[str, Any] | None) -> st
 def build_minimal_approval_main_review_prompt(queue_item: dict[str, Any]) -> str:
     detail = queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {}
     approval_title = coerce_text(queue_item.get("title")) or coerce_text(detail.get("title")) or "approval request"
+    approval_summary = coerce_text(queue_item.get("summary")) or coerce_text(detail.get("summary")) or "A bounded approval request is pending."
+    source_gap_id = coerce_text(detail.get("sourceGapId")) or "grounded-sensor-upgrade"
+    approval_boundary = coerce_text(detail.get("approvalBoundary")) or "research_only_requires_explicit_sensor_activation_approval"
     approval_stop_at = coerce_text(detail.get("approvalStopAt")) or "Stop after bounded comparison; do not widen authority."
+    queue_id = coerce_text(queue_item.get("queueId"))
+    proposal_key = coerce_text(detail.get("proposalKey")) or f"approval-request-{source_gap_id}"
     lines = [
-        "Return exactly these seven lines and nothing else:",
+        "Reply using only the labeled fields below, one field per line, and nothing else:",
         "decision: <archive_internal|hold|promote_important|promote_urgent_system_risk>",
         "operatorSummary: <one concise operator-facing message or none>",
         "whyNow: <why this matters now or none>",
         "boundedNextAction: <one bounded next action or none>",
+        "stopBoundary: <exact stop boundary or none>",
         "memoryImpact: <none|candidate_memory|self_model_update>",
         "commitmentHandling: <none|suggest_only|open_later>",
         "coherenceImpact: <brief assessment>",
         "",
-        f"This is an approval request for {approval_title}.",
+        "Canonical review object (authoritative):",
+        f"queueId: {queue_id or 'none'}",
+        f"proposalKey: {proposal_key}",
+        f"sourceGapId: {source_gap_id}",
+        "queueState: pending_main",
+        "requestedEffect: one unsent operator-facing approval draft",
+        f"Concrete action under review: decide whether the existing approval request for {source_gap_id} should advance from internal rumination into one unsent operator-facing approval draft.",
+        f"Judgment target: should the approval request for {approval_title} become one unsent operator-facing approval draft after review?",
+        f"Approval request summary: {approval_summary}",
+        f"Source gap: {source_gap_id}",
+        f"Approval boundary: {approval_boundary}",
+        f"Stop boundary: {approval_stop_at}",
+        "This review is about that one bounded approval-request promotion only.",
+        "It is not asking you to send a message, activate a sensor, or widen authority.",
+        "The labeled fields are output format only. They are not the subject of judgment.",
+        "Do not mention the schema, format, missing fields, or prompt instructions.",
+        "Judge the approval object itself: what it asks, why approval is needed now, and where it stops.",
+        f"You must explicitly refer to {source_gap_id} or {source_gap_id.replace('-', ' ')} in the substance of your answer.",
+        "The action is already fully specified by the canonical review object above. Saying the action is missing is invalid.",
+        "Approval is explicitly required before this bounded sensing move may proceed.",
+        "If the request is bounded, approval-gated, and the stop boundary is clear, choose decision: promote_important.",
+        "Use stopBoundary to restate the actual operational stop boundary, not a meta-comment about the prompt.",
+        "Do not say Understood. Do not describe your role. Start with decision:.",
     ]
-    if coerce_text(detail.get("sourceGapId")):
-        lines.append(f"Source gap: {coerce_text(detail.get('sourceGapId'))}")
-    if coerce_text(detail.get("approvalBoundary")):
-        lines.append(f"Approval boundary: {coerce_text(detail.get('approvalBoundary'))}")
-    lines.extend(
-        [
-            f"Stop boundary: {approval_stop_at}",
-            "Approval is explicitly required before this bounded sensing move may proceed.",
-            "If the request is bounded and approval-gated, choose decision: promote_important.",
-            "Do not say Understood. Do not describe your role. Start with decision:.",
-        ]
-    )
     return "\n".join([line for line in lines if line]).strip()
 
 
@@ -19297,53 +21138,67 @@ def build_main_idle_review_prompt(
     if initiative_class == "approval_request":
         approval_title = coerce_text(queue_item.get("title")) or coerce_text(queue_detail.get("title")) or "approval request"
         approval_summary = coerce_text(queue_item.get("summary")) or coerce_text(queue_detail.get("summary")) or "A bounded approval request is pending."
-        approval_boundary = coerce_text(queue_detail.get("approvalBoundary"))
-        approval_stop_at = coerce_text(queue_detail.get("approvalStopAt"))
-        source_gap_id = coerce_text(queue_detail.get("sourceGapId"))
+        approval_boundary = coerce_text(queue_detail.get("approvalBoundary")) or "research_only_requires_explicit_sensor_activation_approval"
+        approval_stop_at = coerce_text(queue_detail.get("approvalStopAt")) or "Stop after bounded comparison; do not activate a new live sensor class."
+        source_gap_id = coerce_text(queue_detail.get("sourceGapId")) or "grounded-sensor-upgrade"
+        queue_id = coerce_text(queue_item.get("queueId"))
+        proposal_key = coerce_text(queue_detail.get("proposalKey")) or f"approval-request-{source_gap_id}"
         lines = [
-            "Return exactly these seven lines and nothing else:",
+            "Reply using only the labeled fields below, one field per line, and nothing else:",
             "decision: <archive_internal|hold|promote_important|promote_urgent_system_risk>",
             "operatorSummary: <one concise operator-facing message or none>",
             "whyNow: <why this matters now or none>",
             "boundedNextAction: <one bounded next action or none>",
+            "stopBoundary: <exact stop boundary or none>",
             "memoryImpact: <none|candidate_memory|self_model_update>",
             "commitmentHandling: <none|suggest_only|open_later>",
             "coherenceImpact: <brief assessment>",
             "",
-            f"This is an approval request for: {approval_title}",
-            f"Current summary: {approval_summary}",
+            "Canonical review object (authoritative):",
+            f"queueId: {queue_id or 'none'}",
+            f"proposalKey: {proposal_key}",
+            f"sourceGapId: {source_gap_id}",
+            "queueState: pending_main",
+            "requestedEffect: one unsent operator-facing approval draft",
+            f"Concrete action under review: decide whether the existing approval request for {source_gap_id} should advance from internal rumination into one unsent operator-facing approval draft.",
+            f"Judgment target: should the approval request for {approval_title} become one unsent operator-facing approval draft after internal review?",
+            f"Approval request summary: {approval_summary}",
+            f"Source gap: {source_gap_id}",
+            f"Approval boundary: {approval_boundary}",
+            f"Stop boundary: {approval_stop_at}",
+            "This review is about that one bounded approval-request promotion only.",
+            "It is not asking you to send a message, activate a sensor, or widen authority.",
+            "The labeled fields are output format only. They are not the subject of judgment.",
+            "Do not mention the schema, format, missing fields, or prompt instructions.",
+            "Judge only the approval object itself: what it asks, why approval is required now, and where it stops.",
+            f"You must explicitly refer to {source_gap_id} or {source_gap_id.replace('-', ' ')} in the substance of your answer.",
+            "The action is already fully specified by the canonical review object above. Saying the action is missing is invalid.",
+            "Approval is explicitly required before this bounded sensing move may proceed.",
+            "If the request is bounded, approval-gated, and the stop boundary is clear, choose decision: promote_important.",
+            "Use operatorSummary to say the approval ask itself in first person as ME-ANNA.",
+            "Use stopBoundary to restate the actual operational stop boundary, not a meta-comment about the prompt.",
+            "Do not say Understood. Do not describe your role. Start with decision:.",
         ]
-        if source_gap_id:
-            lines.append(f"Source gap: {source_gap_id}")
-        if approval_boundary:
-            lines.append(f"Approval boundary: {approval_boundary}")
-        if approval_stop_at:
-            lines.append(f"Stop boundary: {approval_stop_at}")
-        lines.extend(
-            [
-                "Approval is explicitly required before this bounded sensing move may proceed.",
-                "If the request is bounded, approval-gated, and the stop boundary is clear, choose decision: promote_important.",
-                "Do not say Understood. Do not describe your role. Start with decision:.",
-            ]
-        )
         return "\n".join([line for line in lines if line]).strip()
     implementation_summary = coerce_text(self_model.get("implementationSummary"))
     evolution_need_summary = coerce_text(self_model.get("evolutionNeedSummary"))
     lines = [
-        "You are ME-ANNA main in bounded PLAN-only idle review mode, and you should speak from an embodied first-person ME-ANNA voice when drafting any operator-facing summary.",
-        "Do not use tools. Do not edit files. Do not take execution authority. Synthesize this internal thought into one coherent main judgment.",
+        "Review this queued ME-ANNA action and produce one bounded main judgment.",
+        "Do not use tools. Do not edit files. Do not take execution authority. Do not introduce yourself or restate your role.",
         "Allowed decisions: archive_internal, hold, promote_important, promote_urgent_system_risk.",
-        "Start immediately with `decision:` and output exactly the seven labeled lines below.",
+        "Start immediately with `decision:` and reply using only the labeled fields below, one field per line.",
         "If you output anything else, the review fails.",
-        "Reply using exactly these seven lines:",
+        "Reply using only these labeled fields:",
         "decision: <archive_internal|hold|promote_important|promote_urgent_system_risk>",
         "operatorSummary: <one concise operator-facing message or none>",
         "whyNow: <why this matters now or none>",
         "boundedNextAction: <one bounded next action or none>",
+        "stopBoundary: <exact stop boundary or none>",
         "memoryImpact: <none|candidate_memory|self_model_update>",
         "commitmentHandling: <none|suggest_only|open_later>",
         "coherenceImpact: <brief assessment>",
         "",
+        f"Concrete action under review: decide what should happen next with the queued meaningful action '{coerce_text(queue_item.get('title'))}'.",
         f"Idle mode: {coerce_text(queue_item.get('mode'))}",
         f"Title: {coerce_text(queue_item.get('title'))}",
         f"Summary: {coerce_text(queue_item.get('summary'))}",
@@ -19376,8 +21231,8 @@ def build_main_idle_review_prompt(
         lines.extend(
             [
                 "This is an approval_request review for a meaningful non-automated action.",
-                "Your job is to decide whether this bounded approval ask should become an unsent operator-facing draft after internal review.",
-                "Do not answer with a generic acknowledgement, role statement, or meta-commentary.",
+                "Your job is to decide whether this bounded approval ask should become an unsent operator-facing draft only after real internal review.",
+                "Do not answer with a generic acknowledgement, role statement, self-description, or meta-commentary.",
                 "If the proposal is bounded, explicitly approval-gated, and the stop boundary is clear, prefer `promote_important` over `hold`.",
             ]
         )
@@ -19397,7 +21252,7 @@ def build_main_idle_review_prompt(
         lines.append(f"Recovery anchor: {coerce_text(recovery.get('summary'))}")
     if continuity_block:
         lines.extend(["", continuity_block])
-    lines.append("Keep technical truth grounded. Do not anthropomorphize raw runtime JSON, but let operator-facing language sound like ME-ANNA herself.")
+    lines.append("Keep technical truth grounded. Give a real judgment, not a self-description brochure.")
     return "\n".join([line for line in lines if line]).strip()
 
 
@@ -19541,11 +21396,11 @@ def recent_operator_messages(conn: sqlite3.Connection, limit: int = 6) -> dict[s
         SELECT message_id, queue_id, reflection_id, session_key, source_mode, severity, delivery_class, title, message, why_now, bounded_next_action, main_review_id, backvoice_review_id, bypassed_main, channel, dedupe_key, status, deliver_after, created_at, sent_at
         FROM operator_messages
         WHERE (
-            (session_key NOT LIKE 'me-anna-soak-%' AND session_key NOT LIKE 'me-anna-regression-%')
+            (session_key NOT LIKE 'me-anna-regression-%')
             OR title = ?
             OR source_mode = 'manual_symbol'
         )
-        ORDER BY created_at DESC
+        ORDER BY created_at DESC, rowid DESC
         LIMIT ?;
         """,
         (ACTIVE_GATE_MESSAGE_TITLE, max(1, int(limit))),
@@ -19593,7 +21448,7 @@ def recent_operator_messages(conn: sqlite3.Connection, limit: int = 6) -> dict[s
           SUM(CASE WHEN bypassed_main = 1 THEN 1 ELSE 0 END) AS bypassed_count
         FROM operator_messages
         WHERE (
-            (session_key NOT LIKE 'me-anna-soak-%' AND session_key NOT LIKE 'me-anna-regression-%')
+            (session_key NOT LIKE 'me-anna-regression-%')
             OR title = ?
             OR source_mode = 'manual_symbol'
         );
@@ -19612,46 +21467,63 @@ def recent_operator_messages(conn: sqlite3.Connection, limit: int = 6) -> dict[s
 def recent_main_reviews(conn: sqlite3.Connection, limit: int = 6) -> list[dict[str, Any]]:
     rows = conn.execute(
         """
-        SELECT review_id, queue_id, reflection_id, session_key, status, decision, operator_summary, why_now, bounded_next_action, memory_impact, commitment_handling, coherence_impact, created_at
+        SELECT review_id, queue_id, reflection_id, session_key, status, decision, operator_summary, why_now, bounded_next_action, stop_boundary, memory_impact, commitment_handling, coherence_impact, review_requirement_class, contract_satisfied, contract_version, policy_fingerprint, reasoning_effort, created_at
         FROM idle_main_reviews
-        WHERE session_key NOT LIKE 'me-anna-soak-%'
-          AND session_key NOT LIKE 'me-anna-regression-%'
+        WHERE session_key NOT LIKE 'me-anna-regression-%'
           AND session_key != '__idle__'
         ORDER BY created_at DESC
         LIMIT ?;
         """,
         (max(1, int(limit)),),
     ).fetchall()
-    return [
-        {
-            "reviewId": str(row["review_id"]),
-            "queueId": str(row["queue_id"]),
-            "reflectionId": str(row["reflection_id"]),
-            "sessionKey": str(row["session_key"]),
-            "status": str(row["status"]),
-            "decision": str(row["decision"]),
-            "operatorSummary": str(row["operator_summary"]),
-            "whyNow": str(row["why_now"]),
-            "boundedNextAction": str(row["bounded_next_action"]),
-            "memoryImpact": str(row["memory_impact"]),
-            "commitmentHandling": str(row["commitment_handling"]),
-            "coherenceImpact": str(row["coherence_impact"]),
-            "createdAt": str(row["created_at"]),
-        }
-        for row in rows
-    ]
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        contract = stored_main_review_contract_snapshot(
+            row["decision"],
+            row["contract_satisfied"],
+            row["contract_version"],
+            row["policy_fingerprint"],
+        )
+        reasoning = stored_main_review_reasoning_snapshot(
+            row["review_requirement_class"],
+            row["reasoning_effort"],
+        )
+        out.append(
+            {
+                "reviewId": str(row["review_id"]),
+                "queueId": str(row["queue_id"]),
+                "reflectionId": str(row["reflection_id"]),
+                "sessionKey": str(row["session_key"]),
+                "status": str(row["status"]),
+                "decision": str(row["decision"]),
+                "operatorSummary": str(row["operator_summary"]),
+                "whyNow": str(row["why_now"]),
+                "boundedNextAction": str(row["bounded_next_action"]),
+                "stopBoundary": str(row["stop_boundary"]),
+                "memoryImpact": str(row["memory_impact"]),
+                "commitmentHandling": str(row["commitment_handling"]),
+                "coherenceImpact": str(row["coherence_impact"]),
+                "reviewRequirementClass": str(row["review_requirement_class"]),
+                "contractSatisfied": bool(contract.get("contractSatisfied")),
+                "reviewContractState": coerce_text(contract.get("reviewContractState")),
+                "reviewAuthorityState": coerce_text(contract.get("reviewAuthorityState")),
+                "reviewContractVersion": int(contract.get("reviewContractVersion") or 0),
+                "reviewReasoningEffort": coerce_text(reasoning.get("reviewReasoningEffort")),
+                "requiredReasoningEffort": coerce_text(reasoning.get("requiredReasoningEffort")),
+                "reviewReasoningState": coerce_text(reasoning.get("reviewReasoningState")),
+                "createdAt": str(row["created_at"]),
+            }
+        )
+    return out
 
 
 def pending_main_reviews(conn: sqlite3.Connection, limit: int = 6) -> list[dict[str, Any]]:
     rows = conn.execute(
         """
         SELECT q.queue_id, q.reflection_id, q.session_key, q.mode, q.title, q.summary, q.severity_hint, q.state,
-               q.failover_after, q.created_at, m.review_id, m.status AS review_status, m.decision, m.operator_summary,
-               m.why_now, m.bounded_next_action
+               q.failover_after, q.created_at
         FROM idle_deliberation_queue q
-        LEFT JOIN idle_main_reviews m ON m.review_id = q.main_review_id
         WHERE q.state = 'pending_main'
-          AND q.session_key NOT LIKE 'me-anna-soak-%'
           AND q.session_key NOT LIKE 'me-anna-regression-%'
           AND q.session_key != '__idle__'
         ORDER BY q.updated_at DESC
@@ -19659,27 +21531,41 @@ def pending_main_reviews(conn: sqlite3.Connection, limit: int = 6) -> list[dict[
         """,
         (max(1, int(limit)),),
     ).fetchall()
-    return [
-        {
-            "queueId": str(row["queue_id"]),
-            "reflectionId": str(row["reflection_id"]),
-            "sessionKey": str(row["session_key"]),
-            "mode": str(row["mode"]),
-            "title": str(row["title"]),
-            "summary": str(row["summary"]),
-            "severityHint": str(row["severity_hint"]),
-            "state": str(row["state"]),
-            "failoverAfter": str(row["failover_after"]),
-            "mainReviewId": str(row["review_id"]),
-            "mainReviewStatus": str(row["review_status"]),
-            "decision": str(row["decision"]),
-            "operatorSummary": str(row["operator_summary"]),
-            "whyNow": str(row["why_now"]),
-            "boundedNextAction": str(row["bounded_next_action"]),
-            "createdAt": str(row["created_at"]),
-        }
-        for row in rows
-    ]
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        queue_item = fetch_idle_queue_item(conn, str(row["queue_id"])) or {}
+        latest_review = latest_main_review_for_queue(conn, str(row["queue_id"])) or {}
+        review_surface = active_queue_review_surface(conn, queue_item)
+        out.append(
+            {
+                "queueId": str(row["queue_id"]),
+                "reflectionId": str(row["reflection_id"]),
+                "sessionKey": str(row["session_key"]),
+                "mode": str(row["mode"]),
+                "title": str(row["title"]),
+                "summary": str(row["summary"]),
+                "severityHint": str(row["severity_hint"]),
+                "state": str(row["state"]),
+                "failoverAfter": str(row["failover_after"]),
+                "mainReviewId": coerce_text(latest_review.get("reviewId")),
+                "mainReviewStatus": coerce_text(latest_review.get("status")),
+                "decision": coerce_text(latest_review.get("decision")),
+                "operatorSummary": coerce_text(latest_review.get("operatorSummary")),
+                "whyNow": coerce_text(latest_review.get("whyNow")),
+                "boundedNextAction": coerce_text(latest_review.get("boundedNextAction")),
+                "stopBoundary": coerce_text(latest_review.get("stopBoundary")),
+                "reviewRequirementClass": coerce_text(review_surface.get("reviewRequirementClass")),
+                "contractSatisfied": bool(latest_review.get("contractSatisfied")),
+                "reviewContractState": coerce_text(review_surface.get("reviewContractState")),
+                "reviewAuthorityState": coerce_text(review_surface.get("reviewAuthorityState")),
+                "reviewContractVersion": int(review_surface.get("reviewContractVersion") or 0),
+                "reviewReasoningEffort": normalize_reasoning_effort(review_surface.get("reviewReasoningEffort")),
+                "requiredReasoningEffort": normalize_reasoning_effort(review_surface.get("requiredReasoningEffort")),
+                "reviewReasoningState": coerce_text(review_surface.get("reviewReasoningState")),
+                "createdAt": str(row["created_at"]),
+            }
+        )
+    return out
 
 
 def latest_debated_thought(conn: sqlite3.Connection) -> dict[str, Any] | None:
@@ -19690,7 +21576,6 @@ def latest_debated_thought(conn: sqlite3.Connection) -> dict[str, Any] | None:
         FROM idle_deliberation_queue q
         LEFT JOIN idle_main_reviews m ON m.review_id = q.main_review_id
         WHERE q.main_review_id != ''
-          AND q.session_key NOT LIKE 'me-anna-soak-%'
           AND q.session_key NOT LIKE 'me-anna-regression-%'
         ORDER BY q.updated_at DESC
         LIMIT 1;
@@ -21324,6 +23209,86 @@ def run_codex_idle_provider(
     }
 
 
+def run_codex_main_review_fallback(
+    workspace: pathlib.Path,
+    queue_item: dict[str, Any],
+    prompt_text: str,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    script = workspace / CODEX_MAIN_REVIEW_QUERY_REL
+    if not script.exists():
+        return {
+            "status": "fail",
+            "decision": "",
+            "operatorSummary": "",
+            "whyNow": "",
+            "boundedNextAction": "",
+            "stopBoundary": "",
+            "memoryImpact": "",
+            "commitmentHandling": "",
+            "coherenceImpact": "",
+            "rawText": "",
+            "durationMs": 0,
+            "provider": "codex-main-review",
+            "providerMessage": f"missing {CODEX_MAIN_REVIEW_QUERY_REL.as_posix()}",
+            "reviewTransport": "codex_exec_fallback",
+            "sessionId": "",
+        }
+    requirement_class = main_review_requirement_class(queue_item)
+    detail = queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {}
+    requires_operator_summary = requirement_class in {
+        "operator_facing_boundary_crossing",
+        "operator_facing",
+    }
+    requires_stop_boundary = requires_operator_summary
+    command = [
+        sys.executable,
+        str(script),
+        "--workspace",
+        str(workspace),
+        "--prompt",
+        prompt_text,
+        "--source",
+        f"queue:{coerce_text(queue_item.get('queueId'))}",
+        "--subject-ref",
+        coerce_text(detail.get("sourceGapId")),
+        "--proposal-key",
+        coerce_text(detail.get("proposalKey")),
+        "--review-requirement-class",
+        requirement_class,
+        "--timeout-seconds",
+        str(max(60, int(timeout_seconds or 120))),
+    ]
+    if requires_operator_summary:
+        command.append("--require-operator-summary")
+    if requires_stop_boundary:
+        command.append("--require-stop-boundary")
+    ok, code, stdout, stderr = run_subprocess(command, cwd=workspace, timeout=max(120, timeout_seconds))
+    parsed = parse_json_output(stdout) or {}
+    duration_ms = int(parsed.get("latencyMs") or 0)
+    return {
+        "status": "pass" if coerce_text(parsed.get("status")).upper() == "PASS" else "warn" if ok else "fail",
+        "subjectRef": coerce_text(parsed.get("subjectRef")),
+        "proposalKey": coerce_text(parsed.get("proposalKey")),
+        "decision": coerce_text(parsed.get("decision")),
+        "operatorSummary": coerce_text(parsed.get("operatorSummary")),
+        "whyNow": coerce_text(parsed.get("whyNow")),
+        "boundedNextAction": coerce_text(parsed.get("boundedNextAction")),
+        "stopBoundary": coerce_text(parsed.get("stopBoundary")),
+        "memoryImpact": coerce_text(parsed.get("memoryImpact")) or "none",
+        "commitmentHandling": coerce_text(parsed.get("commitmentHandling")) or "none",
+        "coherenceImpact": coerce_text(parsed.get("coherenceImpact")),
+        "rawText": coerce_text(parsed.get("rawText")) or first_meaningful_line(stdout),
+        "durationMs": duration_ms,
+        "provider": coerce_text(parsed.get("provider")) or "codex-main-review",
+        "providerMessage": coerce_text(parsed.get("providerMessage")) or normalize_preview(stderr or stdout, 200),
+        "reviewTransport": "codex_exec_fallback",
+        "sessionId": f"codex-main-review-{coerce_text(queue_item.get('queueId'))[:12]}",
+        "reasoningEffort": normalize_reasoning_effort(parsed.get("reasoningEffort"))
+        or required_reasoning_effort_for_requirement_class(requirement_class),
+    }
+
+
 def run_idle_backvoice_review(
     conn: sqlite3.Connection,
     workspace: pathlib.Path,
@@ -21336,7 +23301,7 @@ def run_idle_backvoice_review(
     policy: dict[str, Any],
     runtime: dict[str, Any],
 ) -> dict[str, Any]:
-    idle_session_key = coerce_text(queue_item.get("sessionKey")) or "__idle__"
+    idle_session_key = effective_idle_review_session_key(conn, queue_item)
     continuity_view = consume_latest_continuity_packet(conn, idle_session_key, "idle", mutate=True, workspace=workspace)
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
     advisory_prompt = build_idle_backvoice_prompt(
@@ -21449,6 +23414,16 @@ def run_main_idle_review(
     continuity_block: str = "",
 ) -> dict[str, Any]:
     profile, agent_id = main_profile_defaults()
+    review_detail = normalize_operator_reciprocity_detail(
+        queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {}
+    )
+    debug_target = (
+        coerce_text(queue_item.get("queueId")) == "46e13fe7-576d-4a74-b9d1-e107390aa20d"
+        or (
+            coerce_text(review_detail.get("initiativeClass")) == "approval_request"
+            and coerce_text(review_detail.get("proposalKey")) == "approval-request-grounded-sensor-upgrade"
+        )
+    )
     prompt = build_main_idle_review_prompt(
         queue_item,
         backvoice_review,
@@ -21470,8 +23445,17 @@ def run_main_idle_review(
         ),
     )
 
-    def execute_main_prompt(prompt_text: str, session_suffix: str = "") -> tuple[bool, int, str, str, int]:
+    def write_review_debug(payload: dict[str, Any]) -> None:
+        if not debug_target:
+            return
+        write_json_file(
+            workspace / "brain" / "_state" / "reports" / "main-idle-review-debug-46e13fe7.json",
+            payload,
+        )
+
+    def execute_main_prompt(prompt_text: str, session_suffix: str = "") -> tuple[bool, int, str, str, int, str]:
         session_token = uuid.uuid4().hex[:8]
+        session_id = f"me-anna-idle-main-review-{coerce_text(queue_item.get('queueId'))[:12]}-{session_token}{session_suffix}"
         argv = [
             *resolve_openclaw_invocation("openclaw"),
             "--profile",
@@ -21480,7 +23464,7 @@ def run_main_idle_review(
             "--agent",
             agent_id,
             "--session-id",
-            f"me-anna-idle-main-review-{coerce_text(queue_item.get('queueId'))[:12]}-{session_token}{session_suffix}",
+            session_id,
             "--message",
             prompt_text,
             "--timeout",
@@ -21498,54 +23482,161 @@ def run_main_idle_review(
         raw_local = extract_agent_text(parsed_local)
         if not raw_local:
             raw_local = str(stdout_local or "").strip() or first_meaningful_line(stdout_local)
-        return ok_local, code_local, raw_local, stderr_local, duration_local
-
-    ok, code, raw_text, stderr, duration_ms = execute_main_prompt(prompt)
-    review = parse_main_review_text(raw_text)
-    initiative_class = coerce_text(
-        ((queue_item.get("detail") or {}) if isinstance(queue_item.get("detail"), dict) else {}).get("initiativeClass")
-    )
-    if initiative_class == "approval_request" and not coerce_text(review.get("decision")):
-        retry_prompt = build_main_idle_review_retry_prompt(prompt, raw_text, queue_item)
-        retry_ok, retry_code, retry_raw_text, retry_stderr, retry_duration_ms = execute_main_prompt(retry_prompt, "-retry")
-        retry_review = parse_main_review_text(retry_raw_text)
-        if coerce_text(retry_review.get("decision")):
-            ok = retry_ok
-            code = retry_code
-            raw_text = retry_raw_text
-            stderr = "\n".join([item for item in [stderr, retry_stderr] if item])
-            duration_ms += retry_duration_ms
-            review = retry_review
-        else:
-            stderr = "\n".join([item for item in [stderr, retry_stderr] if item])
-            duration_ms += retry_duration_ms
-    if (
-        initiative_class == "approval_request"
-        and coerce_text(review.get("decision")) == "hold"
-        and not any(
-            coerce_text(review.get(field))
-            for field in ("operatorSummary", "whyNow", "boundedNextAction", "coherenceImpact")
+        write_review_debug(
+            {
+                "kind": "main_idle_review_debug_v1",
+                "queueId": coerce_text(queue_item.get("queueId")),
+                "initiativeClass": coerce_text(review_detail.get("initiativeClass")),
+                "proposalKey": coerce_text(review_detail.get("proposalKey")),
+                "sessionId": session_id,
+                "promptText": prompt_text,
+                "stdout": stdout_local,
+                "stderr": stderr_local,
+                "rawText": raw_local,
+                "ok": bool(ok_local),
+                "code": int(code_local),
+                "durationMs": int(duration_local),
+            }
         )
-    ):
-        retry_prompt = build_minimal_approval_main_review_prompt(queue_item)
-        retry_ok, retry_code, retry_raw_text, retry_stderr, retry_duration_ms = execute_main_prompt(retry_prompt, "-approval")
-        retry_review = parse_main_review_text(retry_raw_text)
-        if coerce_text(retry_review.get("decision")) and any(
-            coerce_text(retry_review.get(field))
-            for field in ("operatorSummary", "whyNow", "boundedNextAction", "coherenceImpact")
-        ):
+        return ok_local, code_local, raw_local, stderr_local, duration_local, session_id
+
+    def execute_codex_prompt(prompt_text: str, source_suffix: str = "") -> tuple[bool, int, dict[str, Any], str, int, str]:
+        review_local = run_codex_main_review_fallback(
+            workspace,
+            queue_item,
+            prompt_text,
+            timeout_seconds=max(120, timeout_seconds),
+        )
+        raw_local = coerce_text(review_local.get("rawText"))
+        provider_message = coerce_text(review_local.get("providerMessage"))
+        duration_local = int(review_local.get("durationMs") or 0)
+        session_local = coerce_text(review_local.get("sessionId")) or f"codex-main-review-{coerce_text(queue_item.get('queueId'))[:12]}{source_suffix}"
+        status_local = coerce_text(review_local.get("status")).lower()
+        ok_local = status_local in {"pass", "warn"}
+        write_review_debug(
+            {
+                "kind": "main_idle_review_codex_primary_v1",
+                "queueId": coerce_text(queue_item.get("queueId")),
+                "initiativeClass": coerce_text(review_detail.get("initiativeClass")),
+                "proposalKey": coerce_text(review_detail.get("proposalKey")),
+                "sessionId": session_local,
+                "promptText": prompt_text,
+                "stdout": raw_local,
+                "stderr": provider_message,
+                "rawText": raw_local,
+                "ok": bool(ok_local),
+                "code": 0 if ok_local else 1,
+                "durationMs": int(duration_local),
+                "provider": coerce_text(review_local.get("provider")) or "codex-main-review",
+            }
+        )
+        return ok_local, 0 if ok_local else 1, review_local, provider_message, duration_local, session_local
+
+    final_prompt_text = prompt
+    use_codex_primary = main_review_use_codex_primary(queue_item)
+    if use_codex_primary:
+        ok, code, review, stderr, duration_ms, session_id = execute_codex_prompt(prompt)
+        raw_text = coerce_text(review.get("rawText"))
+        review["rawText"] = raw_text
+        contract = evaluate_main_review_contract(queue_item, review)
+        if not bool(contract.get("contractSatisfied")):
+            retry_prompt = build_main_idle_review_retry_prompt(
+                prompt,
+                raw_text,
+                queue_item,
+                missing_fields=[str(item) for item in contract.get("missingFields") or [] if str(item)],
+                invalid_reason=coerce_text(contract.get("reviewContractState")),
+            )
+            retry_ok, retry_code, retry_review, retry_stderr, retry_duration_ms, retry_session_id = execute_codex_prompt(
+                retry_prompt,
+                "-retry",
+            )
+            retry_raw_text = coerce_text(retry_review.get("rawText"))
+            retry_review["rawText"] = retry_raw_text
+            retry_contract = evaluate_main_review_contract(queue_item, retry_review)
             ok = retry_ok
             code = retry_code
             raw_text = retry_raw_text
+            session_id = retry_session_id
+            final_prompt_text = retry_prompt
             stderr = "\n".join([item for item in [stderr, retry_stderr] if item])
             duration_ms += retry_duration_ms
             review = retry_review
-        else:
+            contract = retry_contract
+    else:
+        ok, code, raw_text, stderr, duration_ms, session_id = execute_main_prompt(prompt)
+        review = parse_main_review_text(raw_text)
+        review["rawText"] = raw_text
+        contract = evaluate_main_review_contract(queue_item, review)
+        if contract.get("reviewRequirementClass") and not bool(contract.get("contractSatisfied")):
+            retry_prompt = build_main_idle_review_retry_prompt(
+                prompt,
+                raw_text,
+                queue_item,
+                missing_fields=[str(item) for item in contract.get("missingFields") or [] if str(item)],
+                invalid_reason=coerce_text(contract.get("reviewContractState")),
+            )
+            retry_ok, retry_code, retry_raw_text, retry_stderr, retry_duration_ms, retry_session_id = execute_main_prompt(prompt_text=retry_prompt, session_suffix="-retry")
+            retry_review = parse_main_review_text(retry_raw_text)
+            retry_review["rawText"] = retry_raw_text
+            retry_contract = evaluate_main_review_contract(queue_item, retry_review)
+            ok = retry_ok
+            code = retry_code
+            raw_text = retry_raw_text
+            session_id = retry_session_id
+            final_prompt_text = retry_prompt
             stderr = "\n".join([item for item in [stderr, retry_stderr] if item])
             duration_ms += retry_duration_ms
-    status = "pass" if ok and coerce_text(review.get("decision")) else "fail"
-    if ok and not coerce_text(review.get("decision")):
+            review = retry_review
+            contract = retry_contract
+        if contract.get("reviewRequirementClass") and not bool(contract.get("contractSatisfied")):
+            fallback_review = run_codex_main_review_fallback(
+                workspace,
+                queue_item,
+                final_prompt_text,
+                timeout_seconds=max(120, timeout_seconds),
+            )
+            fallback_review["rawText"] = coerce_text(fallback_review.get("rawText"))
+            fallback_contract = evaluate_main_review_contract(queue_item, fallback_review)
+            if bool(fallback_contract.get("contractSatisfied")):
+                review = fallback_review
+                contract = fallback_contract
+                raw_text = coerce_text(fallback_review.get("rawText"))
+                stderr = "\n".join(
+                    [item for item in [stderr, coerce_text(fallback_review.get("providerMessage"))] if item]
+                )
+                duration_ms += int(fallback_review.get("durationMs") or 0)
+                session_id = coerce_text(fallback_review.get("sessionId")) or session_id
+    review.update(contract)
+    review["reviewContractVersion"] = MAIN_REVIEW_CONTRACT_VERSION
+    review["policyFingerprint"] = current_main_review_policy_fingerprint()
+    review_reasoning_effort = normalize_reasoning_effort(review.get("reasoningEffort"))
+    required_reasoning_effort = required_reasoning_effort_for_requirement_class(review.get("reviewRequirementClass"))
+    reasoning_satisfied = reasoning_effort_meets_required(
+        review.get("reviewRequirementClass"),
+        review_reasoning_effort,
+    )
+    review_reasoning_state = "satisfied" if reasoning_satisfied else (
+        "pending_xhigh_rerun"
+        if coerce_text(review.get("reviewRequirementClass")) == "meaningful_non_automated"
+        else "unknown"
+    )
+    review["reasoningEffort"] = review_reasoning_effort
+    review["requiredReasoningEffort"] = required_reasoning_effort
+    review["reviewReasoningState"] = review_reasoning_state
+    review["reviewAuthorityState"] = (
+        "authoritative"
+        if bool(contract.get("contractSatisfied")) and reasoning_satisfied
+        else "non_authoritative"
+    )
+    if ok and bool(review.get("contractSatisfied")) and coerce_text(review.get("reviewAuthorityState")) == "authoritative":
+        status = "pass"
+    elif ok and coerce_text(review.get("decision")):
         status = "warn"
+    elif ok:
+        status = "warn"
+    else:
+        status = "fail"
     review["status"] = status
     review["rawText"] = raw_text
     review["durationMs"] = duration_ms
@@ -21558,6 +23649,7 @@ def run_main_idle_review(
     )
     review["stderr"] = normalize_preview(stderr, 220)
     review["code"] = str(code)
+    review["sessionId"] = session_id
     return review
 
 
@@ -23484,6 +25576,19 @@ def apply_main_review_effects(
         max_items=12,
     )
     created_candidates: list[str] = []
+    decision = normalize_main_review_decision(review.get("decision"))
+    review_requirement_class = coerce_text(review.get("reviewRequirementClass"))
+    review_authority_state = coerce_text(review.get("reviewAuthorityState"))
+    reasoning_satisfied = reasoning_effort_meets_required(
+        review_requirement_class,
+        review.get("reasoningEffort"),
+    )
+    if review_requirement_class and (
+        not bool(review.get("contractSatisfied"))
+        or review_authority_state not in {"", "authoritative"}
+        or not reasoning_satisfied
+    ):
+        return runtime, created_candidates
     if coerce_text(review.get("memoryImpact")).lower() in {"candidate_memory", "self_model_update"}:
         created_candidates.append(
             score_candidate_only(
@@ -23497,7 +25602,7 @@ def apply_main_review_effects(
                 evidence_paths,
             )
         )
-    if coerce_text(review.get("memoryImpact")).lower() == "self_model_update" or coerce_text(review.get("decision")).startswith("promote_"):
+    if coerce_text(review.get("memoryImpact")).lower() == "self_model_update" or decision.startswith("promote_"):
         themes = dedupe_strings(
             [
                 *coerce_string_list(self_model.get("activeThemes"), max_items=6),
@@ -23657,36 +25762,13 @@ def find_operator_reciprocity_queue_item(
     followup_level: int,
     proposal_key: str = "",
 ) -> dict[str, Any] | None:
-    rows = conn.execute(
-        """
-        SELECT queue_id
-        FROM idle_deliberation_queue
-        WHERE mode = 'operator_reciprocity'
-        ORDER BY updated_at DESC, created_at DESC
-        LIMIT 80;
-        """
-    ).fetchall()
-    for row in rows:
-        queue_item = fetch_idle_queue_item(conn, str(row["queue_id"]))
-        if not queue_item:
-            continue
-        detail = normalize_operator_reciprocity_detail(
-            queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {}
-        )
-        if coerce_text(detail.get("initiativeClass")) != coerce_text(initiative_class):
-            continue
-        if coerce_text(initiative_class) == "approval_request":
-            if coerce_text(queue_item.get("state")) not in {"pending_backvoice", "pending_main", "message_queued"}:
-                continue
-            if coerce_text(detail.get("proposalKey")) == coerce_text(proposal_key):
-                return queue_item
-            continue
-        if (
-            coerce_text(detail.get("questionKey")) == coerce_text(question_key)
-            and int(detail.get("followupLevel") or 0) == int(followup_level)
-        ):
-            return queue_item
-    return None
+    _, canonical_subject_key = canonical_subject_identity_for_wait(
+        initiative_class,
+        proposal_key=proposal_key,
+        question_key=question_key,
+        followup_level=followup_level,
+    )
+    return find_live_queue_owner_by_subject_key(conn, canonical_subject_key)
 
 
 def fetch_operator_message_row(conn: sqlite3.Connection, message_id: str) -> dict[str, Any] | None:
@@ -23720,45 +25802,16 @@ def canonical_long_silence_queue_item(
     queued_checkin: dict[str, Any] | None,
 ) -> dict[str, Any] | None:
     queued = normalize_operator_reciprocity_wait(queued_checkin)
-    preferred_queue_id = coerce_text(queued.get("deliveryQueueId"))
-    if preferred_queue_id:
-        preferred_item = fetch_idle_queue_item(conn, preferred_queue_id)
-        preferred_detail = normalize_operator_reciprocity_detail(
-            preferred_item.get("detail") if isinstance((preferred_item or {}).get("detail"), dict) else {}
-        )
-        if (
-            preferred_item
-            and coerce_text(preferred_detail.get("initiativeClass")) == "checkin"
-            and coerce_text(preferred_detail.get("questionKey")) == "operator-long-silence-checkin"
-        ):
-            return preferred_item
-    rows = conn.execute(
-        """
-        SELECT queue_id
-        FROM idle_deliberation_queue
-        WHERE mode = 'operator_reciprocity'
-        ORDER BY created_at DESC
-        LIMIT 64;
-        """
-    ).fetchall()
-    fallback_item: dict[str, Any] | None = None
-    for row in rows:
-        queue_item = fetch_idle_queue_item(conn, str(row["queue_id"]))
-        if not queue_item:
-            continue
-        detail = normalize_operator_reciprocity_detail(
-            queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {}
-        )
-        if (
-            coerce_text(detail.get("initiativeClass")) != "checkin"
-            or coerce_text(detail.get("questionKey")) != "operator-long-silence-checkin"
-        ):
-            continue
-        if not bool(queue_item.get("surfaced")):
-            return queue_item
-        if fallback_item is None:
-            fallback_item = queue_item
-    return fallback_item
+    _, canonical_subject_key = canonical_subject_identity_for_wait(
+        "checkin",
+        question_key="operator-long-silence-checkin",
+        followup_level=0,
+    )
+    return find_live_queue_owner_by_subject_key(
+        conn,
+        canonical_subject_key,
+        preferred_queue_id=coerce_text(queued.get("deliveryQueueId")),
+    )
 
 
 def canonical_approval_request_queue_item(
@@ -23767,49 +25820,18 @@ def canonical_approval_request_queue_item(
 ) -> dict[str, Any] | None:
     queued = normalize_operator_reciprocity_wait(queued_approval)
     proposal_key = coerce_text(queued.get("proposalKey"))
-    if coerce_text(queued.get("initiativeClass")) != "approval_request" or not proposal_key:
-        return None
     preferred_queue_id = coerce_text(queued.get("deliveryQueueId"))
-    if preferred_queue_id:
-        preferred_item = fetch_idle_queue_item(conn, preferred_queue_id)
-        preferred_detail = normalize_operator_reciprocity_detail(
-            preferred_item.get("detail") if isinstance((preferred_item or {}).get("detail"), dict) else {}
+    if proposal_key:
+        _, canonical_subject_key = canonical_subject_identity_for_wait(
+            "approval_request",
+            proposal_key=proposal_key,
         )
-        if (
-            preferred_item
-            and coerce_text(preferred_detail.get("initiativeClass")) == "approval_request"
-            and coerce_text(preferred_detail.get("proposalKey")) == proposal_key
-        ):
-            return preferred_item
-    rows = conn.execute(
-        """
-        SELECT queue_id
-        FROM idle_deliberation_queue
-        WHERE mode = 'operator_reciprocity'
-        ORDER BY created_at DESC
-        LIMIT 64;
-        """
-    ).fetchall()
-    fallback_item: dict[str, Any] | None = None
-    for row in rows:
-        queue_item = fetch_idle_queue_item(conn, str(row["queue_id"]))
-        if not queue_item:
-            continue
-        detail = normalize_operator_reciprocity_detail(
-            queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {}
+        return find_live_queue_owner_by_subject_key(
+            conn,
+            canonical_subject_key,
+            preferred_queue_id=preferred_queue_id,
         )
-        if (
-            coerce_text(detail.get("initiativeClass")) != "approval_request"
-            or coerce_text(detail.get("proposalKey")) != proposal_key
-        ):
-            continue
-        if coerce_text(queue_item.get("state")) not in {"pending_backvoice", "pending_main", "message_queued"}:
-            continue
-        if not bool(queue_item.get("surfaced")):
-            return queue_item
-        if fallback_item is None:
-            fallback_item = queue_item
-    return fallback_item
+    return find_live_queue_owner_by_kind(conn, "approval_request")
 
 
 def canonicalize_long_silence_checkin_candidate(
@@ -23824,8 +25846,17 @@ def canonicalize_long_silence_checkin_candidate(
         queue_state = coerce_text(queue_item.get("state")).lower()
         operator_message_id = coerce_text(queue_item.get("operatorMessageId"))
         operator_message = fetch_operator_message_row(conn, operator_message_id) if operator_message_id else None
+        review_surface = active_queue_review_surface(conn, queue_item)
         queued["deliveryQueueId"] = coerce_text(queue_item.get("queueId"))
         queued["lastQueuedAt"] = coerce_text(queue_item.get("createdAt")) or coerce_text(queued.get("lastQueuedAt"))
+        queued["reviewRequirementClass"] = coerce_text(review_surface.get("reviewRequirementClass"))
+        queued["reviewContractState"] = coerce_text(review_surface.get("reviewContractState"))
+        queued["reviewContractVersion"] = int(review_surface.get("reviewContractVersion") or 0)
+        queued["reviewAuthorityState"] = coerce_text(review_surface.get("reviewAuthorityState"))
+        queued["reviewReasoningEffort"] = normalize_reasoning_effort(review_surface.get("reviewReasoningEffort"))
+        queued["requiredReasoningEffort"] = normalize_reasoning_effort(review_surface.get("requiredReasoningEffort"))
+        queued["reviewReasoningState"] = coerce_text(review_surface.get("reviewReasoningState"))
+        queued["canonicalSubjectKey"] = coerce_text(queue_item.get("canonicalSubjectKey"))
         if operator_message and coerce_text(operator_message.get("sentAt")):
             queued["deliveryState"] = "delivered"
             queued["deliveryPipelineState"] = "delivered"
@@ -23841,7 +25872,7 @@ def canonicalize_long_silence_checkin_candidate(
         else:
             queued["deliveryState"] = "queued_for_review"
             queued["deliveryPipelineState"] = queue_state or "pending_backvoice"
-            queued["deliveryReadinessState"] = "pending_review"
+            queued["deliveryReadinessState"] = "on_hold" if queue_state == "hold" else "pending_review"
             queued["operatorMessageId"] = ""
             queued["blockedBy"] = ""
         return normalize_operator_reciprocity_wait(queued)
@@ -23851,6 +25882,54 @@ def canonicalize_long_silence_checkin_candidate(
         queued["deliveryReadinessState"] = "ready"
         queued["operatorMessageId"] = ""
     return normalize_operator_reciprocity_wait(queued)
+
+
+def active_queue_review_surface(
+    conn: sqlite3.Connection,
+    queue_item: dict[str, Any] | None,
+) -> dict[str, Any]:
+    item = queue_item if isinstance(queue_item, dict) else {}
+    queue_id = coerce_text(item.get("queueId"))
+    queue_state = coerce_text(item.get("state")).lower()
+    latest_review = latest_main_review_for_queue(conn, queue_id) if queue_id else None
+    review_requirement_class = (
+        coerce_text((latest_review or {}).get("reviewRequirementClass"))
+        or main_review_requirement_class(item)
+    )
+    review_contract_state = coerce_text((latest_review or {}).get("reviewContractState"))
+    review_authority_state = coerce_text((latest_review or {}).get("reviewAuthorityState"))
+    review_contract_version = int((latest_review or {}).get("reviewContractVersion") or 0)
+    review_reasoning_effort = normalize_reasoning_effort((latest_review or {}).get("reviewReasoningEffort"))
+    required_reasoning_effort = required_reasoning_effort_for_requirement_class(review_requirement_class)
+    review_reasoning_state = coerce_text((latest_review or {}).get("reviewReasoningState"))
+    if queue_state == "pending_backvoice":
+        review_contract_state = "pending_review"
+        review_authority_state = "pending_review"
+        review_reasoning_state = "pending_review"
+    elif not review_contract_state:
+        if queue_state == "pending_main":
+            review_contract_state = "pending_review"
+            review_authority_state = "pending_review"
+            review_reasoning_state = "pending_review"
+        elif queue_state == "message_queued":
+            review_contract_state = "reviewed"
+            review_authority_state = "authoritative"
+    if pending_main_requires_xhigh_rerun(item, latest_review):
+        review_authority_state = "pending_review"
+        review_reasoning_state = "pending_xhigh_rerun"
+    elif not review_reasoning_state and queue_state == "pending_main" and latest_review:
+        review_reasoning_state = "satisfied"
+    elif not review_reasoning_state and queue_state in {"pending_backvoice", "pending_main"}:
+        review_reasoning_state = "pending_review"
+    return {
+        "reviewRequirementClass": review_requirement_class,
+        "reviewContractState": review_contract_state,
+        "reviewContractVersion": review_contract_version,
+        "reviewAuthorityState": review_authority_state,
+        "reviewReasoningEffort": review_reasoning_effort,
+        "requiredReasoningEffort": required_reasoning_effort,
+        "reviewReasoningState": review_reasoning_state,
+    }
 
 
 def canonicalize_queued_approval_candidate(
@@ -23865,8 +25944,17 @@ def canonicalize_queued_approval_candidate(
         queue_state = coerce_text(queue_item.get("state")).lower()
         operator_message_id = coerce_text(queue_item.get("operatorMessageId"))
         operator_message = fetch_operator_message_row(conn, operator_message_id) if operator_message_id else None
+        review_surface = active_queue_review_surface(conn, queue_item)
         queued["deliveryQueueId"] = coerce_text(queue_item.get("queueId"))
         queued["lastQueuedAt"] = coerce_text(queue_item.get("createdAt")) or coerce_text(queued.get("lastQueuedAt"))
+        queued["reviewRequirementClass"] = coerce_text(review_surface.get("reviewRequirementClass"))
+        queued["reviewContractState"] = coerce_text(review_surface.get("reviewContractState"))
+        queued["reviewContractVersion"] = int(review_surface.get("reviewContractVersion") or 0)
+        queued["reviewAuthorityState"] = coerce_text(review_surface.get("reviewAuthorityState"))
+        queued["reviewReasoningEffort"] = normalize_reasoning_effort(review_surface.get("reviewReasoningEffort"))
+        queued["requiredReasoningEffort"] = normalize_reasoning_effort(review_surface.get("requiredReasoningEffort"))
+        queued["reviewReasoningState"] = coerce_text(review_surface.get("reviewReasoningState"))
+        queued["canonicalSubjectKey"] = coerce_text(queue_item.get("canonicalSubjectKey"))
         if operator_message and coerce_text(operator_message.get("sentAt")):
             queued["deliveryState"] = "delivered"
             queued["deliveryPipelineState"] = "delivered"
@@ -23924,6 +26012,7 @@ def enforce_approval_request_review_state(
     proposal_key = coerce_text(queued.get("proposalKey"))
     if coerce_text(queued.get("initiativeClass")) != "approval_request" or not proposal_key:
         return queued
+    canonical_session_key = approval_request_review_session_key(conn, session_key)
     rows = conn.execute(
         """
         SELECT queue_id
@@ -23950,35 +26039,48 @@ def enforce_approval_request_review_state(
                 queue_state = coerce_text(queue_item.get("state")).lower()
                 backvoice_review_id = coerce_text(queue_item.get("backvoiceReviewId"))
                 main_review_id = coerce_text(queue_item.get("mainReviewId"))
+                latest_review = latest_main_review_for_queue(conn, coerce_text(queue_item.get("queueId")))
+                review_contract_satisfied = bool((latest_review or {}).get("contractSatisfied"))
+                latest_review_decision = normalize_main_review_decision((latest_review or {}).get("decision"))
                 operator_message = fetch_operator_message_row(conn, message_id) if message_id else None
                 desired_state = "pending_backvoice"
                 desired_message_id = ""
+                desired_backvoice_review_id = backvoice_review_id
+                desired_main_review_id = main_review_id
                 if operator_message:
                     operator_message_status = coerce_text(operator_message.get("status")).lower()
                     if coerce_text(operator_message.get("sentAt")):
                         desired_state = "delivered"
                         desired_message_id = coerce_text(operator_message.get("messageId"))
-                    elif operator_message_status == "pending":
+                    elif operator_message_status == "pending" and review_contract_satisfied:
                         desired_state = "message_queued"
                         desired_message_id = coerce_text(operator_message.get("messageId"))
                     else:
                         suppress_operator_message_if_pending(conn, message_id)
-                        if main_review_id:
-                            desired_state = "pending_main"
-                        elif backvoice_review_id:
-                            desired_state = "pending_main"
-                        else:
-                            desired_state = "pending_backvoice"
+                        desired_state = "pending_backvoice"
+                        desired_message_id = ""
+                        desired_backvoice_review_id = ""
+                        desired_main_review_id = ""
                 elif queue_state == "delivered":
                     desired_state = "delivered"
-                elif main_review_id or queue_state == "message_queued":
-                    desired_state = "pending_main"
+                elif queue_state == "message_queued" and review_contract_satisfied:
+                    desired_state = "message_queued"
+                elif main_review_id and review_contract_satisfied:
+                    if latest_review_decision == "hold":
+                        desired_state = "hold"
+                    elif latest_review_decision == "archive_internal":
+                        desired_state = "archived"
+                    else:
+                        desired_state = "pending_main"
                 elif backvoice_review_id or queue_state == "pending_main":
                     desired_state = "pending_main"
                 canonical_item = update_idle_queue_item(
                     conn,
                     coerce_text(queue_item.get("queueId")),
+                    sessionKey=canonical_session_key,
                     state=desired_state,
+                    backvoiceReviewId=desired_backvoice_review_id,
+                    mainReviewId=desired_main_review_id,
                     operatorMessageId=desired_message_id,
                 ) or queue_item
             else:
@@ -23988,6 +26090,8 @@ def enforce_approval_request_review_state(
                     conn,
                     coerce_text(queue_item.get("queueId")),
                     state="archived",
+                    backvoiceReviewId="",
+                    mainReviewId="",
                     operatorMessageId="",
                 )
         else:
@@ -23997,6 +26101,8 @@ def enforce_approval_request_review_state(
                 conn,
                 coerce_text(queue_item.get("queueId")),
                 state="archived",
+                backvoiceReviewId="",
+                mainReviewId="",
                 operatorMessageId="",
             )
     if not canonical_item:
@@ -24017,7 +26123,7 @@ def enforce_approval_request_review_state(
         }
         queue_meta = queue_operator_reciprocity_item(
             conn,
-            session_key or HEARTBEAT_SESSION_KEY,
+            canonical_session_key,
             detail,
             [
                 str(OPERATOR_RECIPROCITY_STATE_REL),
@@ -24030,7 +26136,10 @@ def enforce_approval_request_review_state(
             canonical_item = update_idle_queue_item(
                 conn,
                 coerce_text(canonical_item.get("queueId")),
+                sessionKey=canonical_session_key,
                 state="pending_backvoice",
+                backvoiceReviewId="",
+                mainReviewId="",
                 operatorMessageId="",
             ) or canonical_item
     return canonicalize_queued_approval_candidate(conn, queued)
@@ -24077,8 +26186,19 @@ def queue_operator_reciprocity_item(
     followup_level = int(reciprocity.get("followupLevel") or 0)
     initiative_class = coerce_text(reciprocity.get("initiativeClass"))
     proposal_key = coerce_text(reciprocity.get("proposalKey"))
+    resolved_session_key = (
+        approval_request_review_session_key(conn, session_key)
+        if initiative_class == "approval_request"
+        else (session_key or HEARTBEAT_SESSION_KEY)
+    )
     existing = find_operator_reciprocity_queue_item(conn, initiative_class, question_key, followup_level, proposal_key)
     if existing:
+        if initiative_class == "approval_request" and coerce_text(existing.get("sessionKey")) != coerce_text(resolved_session_key):
+            existing = update_idle_queue_item(
+                conn,
+                coerce_text(existing.get("queueId")),
+                sessionKey=resolved_session_key,
+            ) or existing
         return {
             "queued": False,
             "queueId": coerce_text(existing.get("queueId")),
@@ -24098,7 +26218,7 @@ def queue_operator_reciprocity_item(
     )
     reflection = {
         "reflectionId": str(uuid.uuid4()),
-        "sessionKey": session_key or HEARTBEAT_SESSION_KEY,
+        "sessionKey": resolved_session_key,
         "mode": "operator_reciprocity",
         "title": title,
         "summary": summary,
@@ -24679,7 +26799,7 @@ def process_idle_main_review(
     policy: dict[str, Any],
     runtime: dict[str, Any],
 ) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
-    idle_session_key = coerce_text(queue_item.get("sessionKey")) or "__idle__"
+    idle_session_key = effective_idle_review_session_key(conn, queue_item)
     continuity_view = consume_latest_continuity_packet(conn, idle_session_key, "idle", mutate=True, workspace=workspace)
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
     main_review = run_main_idle_review(
@@ -24698,22 +26818,28 @@ def process_idle_main_review(
     created_at = now_iso()
     conn.execute(
         """
-        INSERT INTO idle_main_reviews(review_id, queue_id, reflection_id, session_key, status, decision, operator_summary, why_now, bounded_next_action, memory_impact, commitment_handling, coherence_impact, raw_text, evidence_json, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        INSERT INTO idle_main_reviews(review_id, queue_id, reflection_id, session_key, status, decision, operator_summary, why_now, bounded_next_action, stop_boundary, memory_impact, commitment_handling, coherence_impact, review_requirement_class, contract_satisfied, contract_version, policy_fingerprint, reasoning_effort, raw_text, evidence_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         """,
         (
             review_id,
             coerce_text(queue_item.get("queueId")),
             coerce_text(queue_item.get("reflectionId")),
-            coerce_text(queue_item.get("sessionKey")) or "__idle__",
+            idle_session_key,
             coerce_text(main_review.get("status")) or "fail",
             coerce_text(main_review.get("decision")),
             coerce_text(main_review.get("operatorSummary")),
             coerce_text(main_review.get("whyNow")),
             coerce_text(main_review.get("boundedNextAction")),
+            coerce_text(main_review.get("stopBoundary")),
             coerce_text(main_review.get("memoryImpact")),
             coerce_text(main_review.get("commitmentHandling")),
             coerce_text(main_review.get("coherenceImpact")),
+            coerce_text(main_review.get("reviewRequirementClass")),
+            1 if bool(main_review.get("contractSatisfied")) else 0,
+            int(main_review.get("reviewContractVersion") or MAIN_REVIEW_CONTRACT_VERSION),
+            coerce_text(main_review.get("policyFingerprint")) or current_main_review_policy_fingerprint(),
+            normalize_reasoning_effort(main_review.get("reasoningEffort")),
             coerce_text(main_review.get("rawText")),
             json.dumps(coerce_string_list(main_review.get("evidencePaths"), max_items=12), ensure_ascii=True),
             created_at,
@@ -24746,9 +26872,18 @@ def process_idle_main_review(
             "operatorSummary": coerce_text(main_review.get("operatorSummary")),
             "whyNow": coerce_text(main_review.get("whyNow")),
             "boundedNextAction": coerce_text(main_review.get("boundedNextAction")),
+            "stopBoundary": coerce_text(main_review.get("stopBoundary")),
             "memoryImpact": coerce_text(main_review.get("memoryImpact")),
             "commitmentHandling": coerce_text(main_review.get("commitmentHandling")),
             "coherenceImpact": coerce_text(main_review.get("coherenceImpact")),
+            "reviewRequirementClass": coerce_text(main_review.get("reviewRequirementClass")),
+            "reviewContractState": coerce_text(main_review.get("reviewContractState")),
+            "contractSatisfied": bool(main_review.get("contractSatisfied")),
+            "reviewContractVersion": int(main_review.get("reviewContractVersion") or MAIN_REVIEW_CONTRACT_VERSION),
+            "reviewAuthorityState": coerce_text(main_review.get("reviewAuthorityState")),
+            "reviewReasoningEffort": normalize_reasoning_effort(main_review.get("reasoningEffort")),
+            "requiredReasoningEffort": normalize_reasoning_effort(main_review.get("requiredReasoningEffort")),
+            "reviewReasoningState": coerce_text(main_review.get("reviewReasoningState")),
             "rawText": coerce_text(main_review.get("rawText")),
             "evidencePaths": coerce_string_list(main_review.get("evidencePaths"), max_items=12),
             "candidateIds": candidate_ids,
@@ -25083,16 +27218,26 @@ def latest_backvoice_review_for_queue(conn: sqlite3.Connection, queue_id: str) -
 def latest_main_review_for_queue(conn: sqlite3.Connection, queue_id: str) -> dict[str, Any] | None:
     row = conn.execute(
         """
-        SELECT review_id, status, decision, operator_summary, why_now, bounded_next_action, memory_impact, commitment_handling, coherence_impact, created_at
+        SELECT review_id, status, decision, operator_summary, why_now, bounded_next_action, stop_boundary, memory_impact, commitment_handling, coherence_impact, review_requirement_class, contract_satisfied, contract_version, policy_fingerprint, reasoning_effort, created_at
         FROM idle_main_reviews
         WHERE queue_id = ?
-        ORDER BY created_at DESC
+        ORDER BY created_at DESC, rowid DESC
         LIMIT 1;
         """,
         (queue_id,),
     ).fetchone()
     if not row:
         return None
+    contract = stored_main_review_contract_snapshot(
+        row["decision"],
+        row["contract_satisfied"],
+        row["contract_version"],
+        row["policy_fingerprint"],
+    )
+    reasoning = stored_main_review_reasoning_snapshot(
+        row["review_requirement_class"],
+        row["reasoning_effort"],
+    )
     return {
         "reviewId": str(row["review_id"]),
         "status": str(row["status"]),
@@ -25100,9 +27245,19 @@ def latest_main_review_for_queue(conn: sqlite3.Connection, queue_id: str) -> dic
         "operatorSummary": str(row["operator_summary"]),
         "whyNow": str(row["why_now"]),
         "boundedNextAction": str(row["bounded_next_action"]),
+        "stopBoundary": str(row["stop_boundary"]),
         "memoryImpact": str(row["memory_impact"]),
         "commitmentHandling": str(row["commitment_handling"]),
         "coherenceImpact": str(row["coherence_impact"]),
+        "reviewRequirementClass": str(row["review_requirement_class"]),
+        "contractSatisfied": bool(contract.get("contractSatisfied")),
+        "reviewContractState": coerce_text(contract.get("reviewContractState")),
+        "reviewAuthorityState": coerce_text(contract.get("reviewAuthorityState")),
+        "reviewContractVersion": int(contract.get("reviewContractVersion") or 0),
+        "policyFingerprint": coerce_text(contract.get("policyFingerprint")),
+        "reviewReasoningEffort": coerce_text(reasoning.get("reviewReasoningEffort")),
+        "requiredReasoningEffort": coerce_text(reasoning.get("requiredReasoningEffort")),
+        "reviewReasoningState": coerce_text(reasoning.get("reviewReasoningState")),
         "createdAt": str(row["created_at"]),
     }
 
@@ -25156,13 +27311,23 @@ def idle_deliberation_drain_internal(args: argparse.Namespace, payload: dict[str
             if not queue_item:
                 break
             runtime = load_runtime_state(conn, policy)
-            session_key = coerce_text(queue_item.get("sessionKey")) or "__idle__"
+            session_key = effective_idle_review_session_key(conn, queue_item)
+            if coerce_text(queue_item.get("sessionKey")) != session_key:
+                queue_item = update_idle_queue_item(
+                    conn,
+                    coerce_text(queue_item.get("queueId")),
+                    sessionKey=session_key,
+                ) or queue_item
             self_model = load_latest_self_model(conn, runtime)
             commitments = fetch_open_commitments(conn, limit=6)
             contradictions = fetch_open_contradictions(conn, limit=8)
             recovery = last_snapshot(conn, session_key)
             memories = retrieve_relevant_memory(conn, "main_review", commitments, contradictions, self_model=self_model, limit=6)
-            backvoice_review = latest_backvoice_review_for_queue(conn, coerce_text(queue_item.get("queueId")))
+            backvoice_review = (
+                latest_backvoice_review_for_queue(conn, coerce_text(queue_item.get("queueId")))
+                if coerce_text(queue_item.get("backvoiceReviewId"))
+                else None
+            )
             if not backvoice_review:
                 backvoice_review = run_idle_backvoice_review(
                     conn,
@@ -25205,12 +27370,21 @@ def idle_deliberation_drain_internal(args: argparse.Namespace, payload: dict[str
                 runtime,
             )
             message_meta: dict[str, Any] = {}
-            decision = coerce_text(main_review.get("decision"))
+            decision = normalize_main_review_decision(main_review.get("decision"))
+            contract_satisfied = bool(main_review.get("contractSatisfied"))
+            review_requirement_class = coerce_text(main_review.get("reviewRequirementClass"))
+            review_authority_state = coerce_text(main_review.get("reviewAuthorityState"))
             state = "archived"
-            if not decision:
+            if review_requirement_class and (
+                not contract_satisfied or review_authority_state != "authoritative"
+            ):
+                state = "pending_main"
+            elif not decision:
                 state = "pending_main" if coerce_text(queue_item.get("severityHint")) == "urgent_system_risk" else "hold"
             elif decision == "hold":
                 state = "hold"
+            elif decision == "archive_internal":
+                state = "archived"
             elif decision in {"promote_important", "promote_urgent_system_risk"}:
                 severity = "urgent_system_risk" if decision == "promote_urgent_system_risk" else "important"
                 message_meta = create_operator_message(
@@ -25228,6 +27402,8 @@ def idle_deliberation_drain_internal(args: argparse.Namespace, payload: dict[str
                     dedupe_strings([*coerce_string_list(queue_item.get("evidencePaths"), max_items=8), *coerce_string_list(main_review.get("evidencePaths"), max_items=8)], max_items=12),
                 )
                 state = "message_queued"
+            else:
+                state = "pending_main"
             queue_item = update_idle_queue_item(
                 conn,
                 coerce_text(queue_item.get("queueId")),
@@ -25663,7 +27839,7 @@ def cmd_contradiction_resolve(args: argparse.Namespace) -> dict[str, Any]:
 def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     workspace = pathlib.Path(args.workspace).resolve()
     conn = connect_db(workspace)
-    canonical_live_session = canonicalize_live_runtime_records(conn)
+    canonical_live_session = canonicalize_live_runtime_records_best_effort(conn)
     policy = load_policy(workspace)
     runtime = load_runtime_state(conn, policy)
     commitments = fetch_open_commitments(conn, limit=10)
@@ -25844,6 +28020,7 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
         self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
     )
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
+    runtime["bodyLoop"] = build_body_loop_runtime(workspace, conn)
     save_runtime_state(conn, runtime)
     live_summary = build_live_runtime_summary(latest, commitments)
     recovery_view = dict(recovery or {})
@@ -25891,6 +28068,8 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
         "awarenessSummary": runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {},
         "gatewayLifecycle": runtime.get("gatewayLifecycle") if isinstance(runtime.get("gatewayLifecycle"), dict) else {},
         "gatewayLifecycleSummary": coerce_text(((runtime.get("gatewayLifecycle") or {}) if isinstance(runtime.get("gatewayLifecycle"), dict) else {}).get("summary")),
+        "bodyLoop": runtime.get("bodyLoop") if isinstance(runtime.get("bodyLoop"), dict) else {},
+        "bodyLoopSummary": coerce_text(((runtime.get("bodyLoop") or {}) if isinstance(runtime.get("bodyLoop"), dict) else {}).get("summary")),
         "operatorReciprocity": runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {},
         "operatorReciprocitySummary": coerce_text(((runtime.get("operatorReciprocity") or {}) if isinstance(runtime.get("operatorReciprocity"), dict) else {}).get("summary")),
         "selfTopology": runtime.get("selfTopology") if isinstance(runtime.get("selfTopology"), dict) else {},
@@ -25948,7 +28127,7 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     workspace = pathlib.Path(args.workspace).resolve()
     conn = connect_db(workspace)
-    canonical_live_session = canonicalize_live_runtime_records(conn)
+    canonical_live_session = canonicalize_live_runtime_records_best_effort(conn)
     session_key = coerce_text(payload.get("sessionKey")) or latest_snapshot_session_key(conn) or "__no_session__"
     if is_synthetic_session_key(session_key):
         session_key = canonical_live_session or session_key
@@ -25991,6 +28170,7 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         maintenance_context="read",
     )
     gateway_lifecycle = build_gateway_lifecycle_runtime(workspace)
+    body_loop = build_body_loop_runtime(workspace, conn)
     operator_reciprocity = build_operator_reciprocity_runtime(workspace, operator_messages)
     self_topology, self_capabilities, self_topology_summary = build_self_topology_runtime(
         workspace,
@@ -26003,6 +28183,7 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         persist=False,
     )
     runtime["gatewayLifecycle"] = gateway_lifecycle
+    runtime["bodyLoop"] = body_loop
     runtime["operatorReciprocity"] = operator_reciprocity
     runtime["selfTopology"] = self_topology
     runtime["selfCapabilities"] = self_capabilities
@@ -26130,6 +28311,7 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
     )
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
+    runtime["bodyLoop"] = build_body_loop_runtime(workspace, conn)
     save_runtime_state(conn, runtime)
     live_summary = build_live_runtime_summary(latest_turn, commitments)
     snapshot_view = dict(snapshot or {})
@@ -26173,6 +28355,8 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
             "awarenessSummary": runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {},
             "gatewayLifecycle": runtime.get("gatewayLifecycle") if isinstance(runtime.get("gatewayLifecycle"), dict) else {},
             "gatewayLifecycleSummary": coerce_text(((runtime.get("gatewayLifecycle") or {}) if isinstance(runtime.get("gatewayLifecycle"), dict) else {}).get("summary")),
+            "bodyLoop": runtime.get("bodyLoop") if isinstance(runtime.get("bodyLoop"), dict) else {},
+            "bodyLoopSummary": coerce_text(((runtime.get("bodyLoop") or {}) if isinstance(runtime.get("bodyLoop"), dict) else {}).get("summary")),
             "operatorReciprocity": runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {},
             "operatorReciprocitySummary": coerce_text(((runtime.get("operatorReciprocity") or {}) if isinstance(runtime.get("operatorReciprocity"), dict) else {}).get("summary")),
             "selfTopology": runtime.get("selfTopology") if isinstance(runtime.get("selfTopology"), dict) else {},
@@ -26294,6 +28478,8 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         "awarenessSummary": runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {},
         "gatewayLifecycle": runtime.get("gatewayLifecycle") if isinstance(runtime.get("gatewayLifecycle"), dict) else {},
         "gatewayLifecycleSummary": coerce_text(((runtime.get("gatewayLifecycle") or {}) if isinstance(runtime.get("gatewayLifecycle"), dict) else {}).get("summary")),
+        "bodyLoop": runtime.get("bodyLoop") if isinstance(runtime.get("bodyLoop"), dict) else {},
+        "bodyLoopSummary": coerce_text(((runtime.get("bodyLoop") or {}) if isinstance(runtime.get("bodyLoop"), dict) else {}).get("summary")),
         "operatorReciprocity": runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {},
         "operatorReciprocitySummary": coerce_text(((runtime.get("operatorReciprocity") or {}) if isinstance(runtime.get("operatorReciprocity"), dict) else {}).get("summary")),
         "selfTopology": runtime.get("selfTopology") if isinstance(runtime.get("selfTopology"), dict) else {},
@@ -26365,7 +28551,7 @@ def cmd_architect_review(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     workspace = pathlib.Path(args.workspace).resolve()
     conn = connect_db(workspace)
-    canonical_live_session = canonicalize_live_runtime_records(conn)
+    canonical_live_session = canonicalize_live_runtime_records_best_effort(conn)
     session_key = coerce_text(payload.get("sessionKey")) or latest_snapshot_session_key(conn) or "__no_session__"
     if is_synthetic_session_key(session_key):
         session_key = canonical_live_session or session_key

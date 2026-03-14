@@ -1,0 +1,86 @@
+{
+  "kind": "me_anna_approval_request_rumination_completion_v1",
+  "recordedAt": "2026-03-13T20:04:43Z",
+  "decision": "accept",
+  "status": "completed_live_truth_verified",
+  "summary": "The canonical approval request completed real backvoice and main rumination before becoming exactly one unsent approval draft.",
+  "frontier": {
+    "sensorClass": "external_consequence_state",
+    "subgap": "approval_boundary_pending"
+  },
+  "liveVerification": {
+    "status": "PASS",
+    "recover": "PASS",
+    "decisionSameness": "matched",
+    "queuedApprovalCandidate": {
+      "deliveryState": "queued_operator_message",
+      "deliveryReadinessState": "queued",
+      "deliveryPipelineState": "message_queued",
+      "deliveryQueueId": "46e13fe7-576d-4a74-b9d1-e107390aa20d",
+      "operatorMessageId": "1f8f3820-9b4a-43f5-b079-bf5caf2e7e0c"
+    },
+    "externalConsequenceShadow": {
+      "dominantSubgap": "approval_boundary_pending",
+      "followThroughState": "approval_message_queued",
+      "approvalMessageQueued": true
+    }
+  },
+  "canonicalApprovalRequest": {
+    "gapId": "grounded-sensor-upgrade",
+    "queueId": "46e13fe7-576d-4a74-b9d1-e107390aa20d",
+    "queueState": "message_queued",
+    "title": "Approval request: grounded sensor upgrade",
+    "backvoiceReviewId": "44b390f9-c1f6-429e-a67f-f70a4c85edb9",
+    "mainReviewId": "c0c641c7-b125-4f20-b69e-a3a9fcc1f26e",
+    "operatorMessageId": "1f8f3820-9b4a-43f5-b079-bf5caf2e7e0c"
+  },
+  "reviewProof": {
+    "backvoiceReview": {
+      "reviewId": "44b390f9-c1f6-429e-a67f-f70a4c85edb9",
+      "status": "pass",
+      "decision": "accept",
+      "disposition": "escalate"
+    },
+    "mainReview": {
+      "reviewId": "c0c641c7-b125-4f20-b69e-a3a9fcc1f26e",
+      "status": "pass",
+      "decision": "promote_important"
+    }
+  },
+  "draftProof": {
+    "messageId": "1f8f3820-9b4a-43f5-b079-bf5caf2e7e0c",
+    "status": "pending",
+    "title": "Approval request: grounded sensor upgrade",
+    "deliveryClass": "approval_request",
+    "sentAt": ""
+  },
+  "nonCanonicalHistory": {
+    "archivedQueueId": "33fca410-4e9f-4c74-8b5b-0eb17e37359c",
+    "archivedQueueState": "archived",
+    "suppressedMessageIds": [
+      "41ae7afc-35f0-4b20-83cc-4b64111cc0b6",
+      "7a5eae48-d55e-4233-b2a8-bc9726852153"
+    ]
+  },
+  "boundaryPreservation": {
+    "sentApprovalMessage": false,
+    "longSilenceQueueUntouched": "4c5ff8ab-8128-48ef-8452-03112c520b88",
+    "preservedBlockedMessageIdsUntouched": [
+      "46524abf-067a-480e-85e7-8abb8f6d1259",
+      "e82b99e4-8945-46ba-82b6-34bf116d4986"
+    ],
+    "gatewayRestarted": false,
+    "runtimeFloorChanged": false
+  },
+  "residuals": [
+    {
+      "kind": "restore_parity_export_mirror_drift",
+      "status": "out_of_scope_open",
+      "summary": "restore_sameness_gate.ps1 no longer fails on quoted workspace paths, but the export/restore mirror still reconstructs an older controller picture unrelated to the approval rumination proof."
+    }
+  ],
+  "nextRecommendedTranche": {
+    "title": "Approval Message Delivery Decision",
+    "summary": "Decide whether the reviewed approval draft should remain pending, become delivery-ready, or require one more bounded constitutional check before operator send."
+  }
+}

@@ -119,11 +119,11 @@
   "reciprocityConstitutionSummary": "Constitutional layer stays cooperative and forgiving by default, escalates to guarded repair on repeated harm, and keeps WSLS/Pavlov tactical-only for local repair loops.",
   "acceptedSelfUpdateSummary": "Accepted the blocked operator-delivery consequence as a verified external outcome that keeps readiness repair and bounded runtime triage ahead of wider narrative cleanup.",
   "sequencingGate": {
-    "status": "ready_now",
-    "canActivate": true,
-    "pendingOn": "",
-    "summary": "The throughput experiment chain is closed and the live self-evolution constitution is now the active boundary for capability-gap work.",
-    "lastEvaluatedAt": "2026-03-13T19:40:27Z"
+    "status": "pending_runtime_frontier",
+    "canActivate": false,
+    "pendingOn": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+    "summary": "The self-evolution constitution is installed, but the current runtime frontier still outranks activating it as the live next tranche.",
+    "lastEvaluatedAt": "2026-03-14T05:18:32Z"
   },
   "policyRegistry": [
     {
@@ -237,7 +237,7 @@
       "summary": "Authority widening stays with the operator as the final gate."
     }
   ],
-  "summary": "Self-evolution constitution is active. The throughput experiment chain is closed and the live self-evolution constitution is now the active boundary for capability-gap work. Foundational WHAT coverage is explicit across identity selfhood...",
+  "summary": "Self-evolution constitution is installed but still queued. The self-evolution constitution is installed, but the current runtime frontier still outranks activating it as the live next tranche. Foundational WHAT coverage is explicit acros...",
   "statePath": "brain\\_state\\lifecycle\\self-evolution-constitution-state.json",
-  "lastUpdatedAt": "2026-03-13T19:40:27Z"
+  "lastUpdatedAt": "2026-03-14T05:18:32Z"
 }

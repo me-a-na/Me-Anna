@@ -5,7 +5,7 @@ Use heartbeat for low-noise operational checks.
 ## Check List
 
 1. Fastlane gateway listener health (`127.0.0.1:18790`).
-2. Fastlane soak status if running (`brain/_state/soak/sqlite-soak-latest.json`).
+2. Body loop status and scheduler freshness (`brain/_state/body/body-loop-guardian-state.json`).
 3. Closeout-gate readiness drift warnings (if new failures appear).
 
 ## Response Policy

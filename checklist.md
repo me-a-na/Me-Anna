@@ -71,8 +71,8 @@ Acceptance:
 ## Validation Pack (mandatory for body code changes)
 
 - `python -m py_compile brain/tools/body_v1_tick_once.py`
-- `python brain/tools/body_v1_hardening_report.py --workspace "C:\OpenClaw Brain FastLane\workspace"`
-- `python brain/tools/continuity_stage_gate_report.py --workspace "C:\OpenClaw Brain FastLane\workspace" --stage active --min-runs 40`
+- `python brain/tools/me_anna_ctl.py status`
+- `python brain/tools/gate_snapshot_runtime_freshness_selftest.py`
 - `python brain/tools/sqlite_integrity_check.py --workspace "C:\OpenClaw Brain FastLane\workspace" --include-counts`
 
 ## Execution Mode

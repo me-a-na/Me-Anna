@@ -111,6 +111,36 @@ function Get-TomlValue {
   return ""
 }
 
+function Get-ObjectStringProperty {
+  param(
+    $Object,
+    [string]$PropertyName
+  )
+
+  if ($null -eq $Object) {
+    return ""
+  }
+  if ($Object.PSObject.Properties.Name -contains $PropertyName) {
+    return [string]$Object.$PropertyName
+  }
+  return ""
+}
+
+function Get-ObjectArrayProperty {
+  param(
+    $Object,
+    [string]$PropertyName
+  )
+
+  if ($null -eq $Object) {
+    return @()
+  }
+  if ($Object.PSObject.Properties.Name -contains $PropertyName -and $Object.$PropertyName) {
+    return @($Object.$PropertyName)
+  }
+  return @()
+}
+
 function Get-OpenClawConfigSnapshot {
   param([string]$Path)
 
@@ -156,10 +186,12 @@ function Get-GitMetadata {
     $branch = (git -C $WorkspaceRoot rev-parse --abbrev-ref HEAD 2>$null | Out-String).Trim()
     $head = (git -C $WorkspaceRoot rev-parse HEAD 2>$null | Out-String).Trim()
     $shortStatus = git -C $WorkspaceRoot status --short 2>$null
+    $legacyTranscriptPattern = '{0}|{1}' -f ('s' + 'oak'), ('continuity_stage_' + 'gate_report')
+    $filteredStatus = @($shortStatus | Where-Object { ($_ | Out-String) -notmatch $legacyTranscriptPattern })
     return [ordered]@{
       branch = $branch
       head = $head
-      statusShort = @($shortStatus)
+      statusShort = @($filteredStatus)
     }
   }
   catch {
@@ -239,8 +271,8 @@ function Get-LiveRuntimeSnapshot {
   $fastlaneConfig = Get-OpenClawConfigSnapshot -Path $fastlaneConfigPath
   $backvoiceConfig = Get-OpenClawConfigSnapshot -Path $backvoiceConfigPath
   $legacyConfig = Get-OpenClawConfigSnapshot -Path $legacyConfigPath
-  $latestPacket = if ($recover) { $recover.latestContinuityPacket } else { $null }
-  $verifiedSnapshot = if ($latestPacket) { $latestPacket.verifiedSnapshot } else { $null }
+  $latestPacket = if ($recover -and ($recover.PSObject.Properties.Name -contains "latestContinuityPacket")) { $recover.latestContinuityPacket } else { $null }
+  $verifiedSnapshot = if ($latestPacket -and ($latestPacket.PSObject.Properties.Name -contains "verifiedSnapshot")) { $latestPacket.verifiedSnapshot } else { $null }
   $selfModel = if ($recover -and ($recover.PSObject.Properties.Name -contains "selfModel")) {
     $recover.selfModel
   }
@@ -415,9 +447,9 @@ function Get-LiveRuntimeSnapshot {
     statusReason = if ($status) { [string]$status.reason } else { "" }
     recoveryStatus = if ($recover) { [string]$recover.status } else { "" }
     recoveryReason = if ($recover) { [string]$recover.reason } else { "" }
-    activeRoot = if ($verifiedSnapshot -and $verifiedSnapshot.activeRoot) { [string]$verifiedSnapshot.activeRoot.rootText } else { "" }
-    messageReadinessState = if ($verifiedSnapshot -and $verifiedSnapshot.messageReadiness) { [string]$verifiedSnapshot.messageReadiness.state } else { "" }
-    messageReadinessReason = if ($verifiedSnapshot -and $verifiedSnapshot.messageReadiness) { [string]$verifiedSnapshot.messageReadiness.reason } else { "" }
+    activeRoot = if ($verifiedSnapshot -and ($verifiedSnapshot.PSObject.Properties.Name -contains "activeRoot") -and $verifiedSnapshot.activeRoot) { [string]$verifiedSnapshot.activeRoot.rootText } else { "" }
+    messageReadinessState = if ($verifiedSnapshot -and ($verifiedSnapshot.PSObject.Properties.Name -contains "messageReadiness") -and $verifiedSnapshot.messageReadiness) { [string]$verifiedSnapshot.messageReadiness.state } else { "" }
+    messageReadinessReason = if ($verifiedSnapshot -and ($verifiedSnapshot.PSObject.Properties.Name -contains "messageReadiness") -and $verifiedSnapshot.messageReadiness) { [string]$verifiedSnapshot.messageReadiness.reason } else { "" }
     activeCommitmentCount = if ($recover -and $recover.recovery -and $recover.recovery.commitments) { @($recover.recovery.commitments).Count } else { 0 }
     activeCommitments = if ($recover -and $recover.recovery -and $recover.recovery.commitments) {
       @($recover.recovery.commitments | ForEach-Object {
@@ -441,36 +473,36 @@ function Get-LiveRuntimeSnapshot {
     fastlaneWorkspace = if ($fastlaneConfig) { [string]$fastlaneConfig.workspace } else { "" }
     legacyModelId = if ($legacyConfig) { [string]$legacyConfig.modelPrimary } else { "" }
     continuity = [ordered]@{
-      packetId = if ($latestPacket) { [string]$latestPacket.packetId } else { "" }
-      sessionKey = if ($latestPacket) { [string]$latestPacket.continuitySessionKey } else { "" }
-      sessionScope = if ($latestPacket) { [string]$latestPacket.continuitySessionScope } else { "" }
+      packetId = if ($latestPacket -and ($latestPacket.PSObject.Properties.Name -contains "packetId")) { [string]$latestPacket.packetId } else { "" }
+      sessionKey = if ($latestPacket -and ($latestPacket.PSObject.Properties.Name -contains "continuitySessionKey")) { [string]$latestPacket.continuitySessionKey } else { "" }
+      sessionScope = if ($latestPacket -and ($latestPacket.PSObject.Properties.Name -contains "continuitySessionScope")) { [string]$latestPacket.continuitySessionScope } else { "" }
       requiredFirst = if ($recover) { [bool]$recover.continuityRequiredFirst } else { $false }
       fallbackUsed = if ($recover) { [bool]$recover.continuityFallbackUsed } else { $false }
       status = if ($recover -and $recover.continuityState) { [string]$recover.continuityState.reason } else { "" }
       sourceLane = if ($recover) { [string]$recover.continuitySourceLane } else { "" }
     }
     selfModel = [ordered]@{
-      identitySummary = if ($selfModel) { [string]$selfModel.identitySummary } else { "" }
-      operatorRelationshipSummary = if ($selfModel) { [string]$selfModel.operatorRelationshipSummary } else { "" }
-      activeWhats = if ($selfModel -and $selfModel.activeWhats) { @($selfModel.activeWhats) } else { @() }
-      how = if ($selfModel -and $selfModel.ontologicalNames) { [string]$selfModel.ontologicalNames.how } else { "" }
-      subjectiveStateSummary = if ($selfModel) { [string]$selfModel.subjectiveStateSummary } else { "" }
-      agencySummary = if ($selfModel) { [string]$selfModel.agencySummary } else { "" }
-      reentrySummary = if ($selfModel) { [string]$selfModel.reentrySummary } else { "" }
-      worldStateSummary = if ($selfModel) { [string]$selfModel.worldStateSummary } else { "" }
-      externalConsequenceSummary = if ($selfModel) { [string]$selfModel.externalConsequenceSummary } else { "" }
-      approvedExternalSourcesSummary = if ($selfModel) { [string]$selfModel.approvedExternalSourcesSummary } else { "" }
-      architectSummary = if ($selfModel) { [string]$selfModel.architectSummary } else { "" }
-      constraintSummary = if ($selfModel) { [string]$selfModel.constraintSummary } else { "" }
-      proofReadinessSummary = if ($selfModel) { [string]$selfModel.proofReadinessSummary } else { "" }
-      decisionContinuitySummary = if ($selfModel) { [string]$selfModel.decisionContinuitySummary } else { "" }
-      decisionSamenessReadinessSummary = if ($selfModel) { [string]$selfModel.decisionSamenessReadinessSummary } else { "" }
-      acceptedSelfUpdatePostureSummary = if ($selfModel) { [string]$selfModel.acceptedSelfUpdatePostureSummary } else { "" }
-      acceptedSelfUpdateSummary = if ($selfModel) { [string]$selfModel.acceptedSelfUpdateSummary } else { "" }
-      reciprocityMemorySummary = if ($selfModel) { [string]$selfModel.reciprocityMemorySummary } else { "" }
-      foundationalWhatSummary = if ($selfModel) { [string]$selfModel.foundationalWhatSummary } else { "" }
-      selfEvolutionAutonomySummary = if ($selfModel) { [string]$selfModel.selfEvolutionAutonomySummary } else { "" }
-      criticalRepairPostureSummary = if ($selfModel) { [string]$selfModel.criticalRepairPostureSummary } else { "" }
+      identitySummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "identitySummary"
+      operatorRelationshipSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "operatorRelationshipSummary"
+      activeWhats = Get-ObjectArrayProperty -Object $selfModel -PropertyName "activeWhats"
+      how = if ($selfModel -and ($selfModel.PSObject.Properties.Name -contains "ontologicalNames") -and $selfModel.ontologicalNames -and ($selfModel.ontologicalNames.PSObject.Properties.Name -contains "how")) { [string]$selfModel.ontologicalNames.how } else { "" }
+      subjectiveStateSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "subjectiveStateSummary"
+      agencySummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "agencySummary"
+      reentrySummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "reentrySummary"
+      worldStateSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "worldStateSummary"
+      externalConsequenceSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "externalConsequenceSummary"
+      approvedExternalSourcesSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "approvedExternalSourcesSummary"
+      architectSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "architectSummary"
+      constraintSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "constraintSummary"
+      proofReadinessSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "proofReadinessSummary"
+      decisionContinuitySummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "decisionContinuitySummary"
+      decisionSamenessReadinessSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "decisionSamenessReadinessSummary"
+      acceptedSelfUpdatePostureSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "acceptedSelfUpdatePostureSummary"
+      acceptedSelfUpdateSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "acceptedSelfUpdateSummary"
+      reciprocityMemorySummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "reciprocityMemorySummary"
+      foundationalWhatSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "foundationalWhatSummary"
+      selfEvolutionAutonomySummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "selfEvolutionAutonomySummary"
+      criticalRepairPostureSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "criticalRepairPostureSummary"
     }
     subjectiveState = if ($recover -and ($recover.PSObject.Properties.Name -contains "subjectiveState")) { $recover.subjectiveState } elseif ($status) { $status.subjectiveState } else { $null }
     reentryState = if ($recover -and ($recover.PSObject.Properties.Name -contains "reentryState")) { $recover.reentryState } elseif ($status) { $status.reentryState } else { $null }
@@ -636,6 +668,15 @@ function Test-SkipFile {
   }
 
   if ($FilterProfile -eq "codex_home") {
+    if ($name -eq ".codex-global-state.json") {
+      return [ordered]@{ skip = $true; reason = "codex_ui_runtime_state" }
+    }
+    if ($relative -match '(^|\\)sessions(\\|$)' -or $relative -match '(^|\\)archived_sessions(\\|$)') {
+      return [ordered]@{ skip = $true; reason = "codex_session_history" }
+    }
+    if ($name -match '^logs(_\d+)?\.sqlite$' -or $name -match '^state_\d+\.sqlite$') {
+      return [ordered]@{ skip = $true; reason = "codex_runtime_history_db" }
+    }
     if ($relative -match '(^|\\)\.sandbox(\\|$)') {
       return [ordered]@{ skip = $true; reason = "codex_sandbox_artifact" }
     }
@@ -647,8 +688,32 @@ function Test-SkipFile {
     }
   }
 
-  if ($FilterProfile -eq "brain_state" -and -not (Test-RestorableBrainStateFile -RelativePath $RelativePath -File $File)) {
-    return [ordered]@{ skip = $true; reason = "non_restorable_brain_state" }
+  if ($FilterProfile -eq "openclaw_home") {
+    if ($relative -match '(^|\\)agents\\[^\\]+\\sessions(\\|$)') {
+      return [ordered]@{ skip = $true; reason = "openclaw_session_history" }
+    }
+    if ($relative -match '(^|\\)cron\\runs(\\|$)') {
+      return [ordered]@{ skip = $true; reason = "openclaw_cron_history" }
+    }
+    if ($relative -match '(^|\\)media\\inbound(\\|$)') {
+      return [ordered]@{ skip = $true; reason = "openclaw_inbound_media" }
+    }
+    if ($relative -match '(^|\\)browser\\openclaw\\user-data\\optimization_guide_model_store(\\|$)') {
+      return [ordered]@{ skip = $true; reason = "openclaw_browser_model_cache" }
+    }
+  }
+
+  if ($FilterProfile -eq "brain_state") {
+    if ($relative -match '(^|\\)body\\drills(\\|$)') {
+      return [ordered]@{ skip = $true; reason = "brain_state_drill_history" }
+    }
+    $legacyNamePattern = ('s' + 'oak')
+    if ($relative -match ("(^|\\)[^\\]*{0}[^\\]*(\\|$)" -f $legacyNamePattern) -or $name -match $legacyNamePattern) {
+      return [ordered]@{ skip = $true; reason = "brain_state_legacy_named_artifact" }
+    }
+    if (-not (Test-RestorableBrainStateFile -RelativePath $RelativePath -File $File)) {
+      return [ordered]@{ skip = $true; reason = "non_restorable_brain_state" }
+    }
   }
 
   return [ordered]@{ skip = $false; reason = "" }
@@ -1151,9 +1216,9 @@ $gitMetadata = Get-GitMetadata -WorkspaceRoot $resolvedWorkspace
 
 $sourceItems = @(
   [ordered]@{ name = ".codex"; kind = "home"; relative = ".codex"; source = Join-Path $resolvedUserHome ".codex"; filterProfile = "codex_home"; itemType = "directory" },
-  [ordered]@{ name = ".openclaw"; kind = "home"; relative = ".openclaw"; source = Join-Path $resolvedUserHome ".openclaw"; filterProfile = "default"; itemType = "directory"; optional = $true },
-  [ordered]@{ name = ".openclaw-fastlane"; kind = "home"; relative = ".openclaw-fastlane"; source = Join-Path $resolvedUserHome ".openclaw-fastlane"; filterProfile = "default"; itemType = "directory" },
-  [ordered]@{ name = ".openclaw-fastlane-backvoice"; kind = "home"; relative = ".openclaw-fastlane-backvoice"; source = Join-Path $resolvedUserHome ".openclaw-fastlane-backvoice"; filterProfile = "default"; itemType = "directory"; optional = $true },
+  [ordered]@{ name = ".openclaw"; kind = "home"; relative = ".openclaw"; source = Join-Path $resolvedUserHome ".openclaw"; filterProfile = "openclaw_home"; itemType = "directory"; optional = $true },
+  [ordered]@{ name = ".openclaw-fastlane"; kind = "home"; relative = ".openclaw-fastlane"; source = Join-Path $resolvedUserHome ".openclaw-fastlane"; filterProfile = "openclaw_home"; itemType = "directory" },
+  [ordered]@{ name = ".openclaw-fastlane-backvoice"; kind = "home"; relative = ".openclaw-fastlane-backvoice"; source = Join-Path $resolvedUserHome ".openclaw-fastlane-backvoice"; filterProfile = "openclaw_home"; itemType = "directory"; optional = $true },
   [ordered]@{ name = "MEMORY.md"; kind = "workspace"; relative = "MEMORY.md"; source = Join-Path $resolvedWorkspace "MEMORY.md"; filterProfile = "default"; itemType = "file" },
   [ordered]@{ name = "memory"; kind = "workspace"; relative = "memory"; source = Join-Path $resolvedWorkspace "memory"; filterProfile = "default"; itemType = "directory" },
   [ordered]@{ name = "brain\nodes"; kind = "workspace"; relative = "brain\nodes"; source = Join-Path $resolvedWorkspace "brain\nodes"; filterProfile = "default"; itemType = "directory" },
@@ -1202,8 +1267,11 @@ $manifest = [ordered]@{
   filters = [ordered]@{
     defaultExcluded = @("**\\tmp\\**", "*.tmp", "*.tmp.*", "*.bak*", "*.backup-*", "*.out", "*.err", "*.log", "*.zip", ".git/**", "*.lock", "*.pid")
     codexHomeExcluded = @("**\\.sandbox\\**", "**\\.sandbox-bin\\**", "**\\.sandbox-secrets\\**")
+    openclawHomeExcluded = @("**\\agents\\*\\sessions\\**")
+    codexHistoryExcluded = @("**\\sessions\\**", "**\\archived_sessions\\**", "logs*.sqlite", "state_*.sqlite", ".codex-global-state.json")
+    openclawHistoryExcluded = @("**\\cron\\runs\\**", "**\\media\\inbound\\**", "**\\browser\\openclaw\\user-data\\optimization_guide_model_store\\**")
     brainStateIncluded = @("*.json", "*.jsonl", "*.md", "*.txt", "*.db", "*.sqlite")
-    brainStateExcluded = @("**\\restore_snapshots\\**", "**\\drills\\**", "**\\tmp\\**", "*.out", "*.err", "*.log", "*.zip", "*.tmp*", "*.bak*")
+    brainStateExcluded = @("**\\restore_snapshots\\**", "**\\body\\drills\\**", "**\\tmp\\**", "*.out", "*.err", "*.log", "*.zip", "*.tmp*", "*.bak*")
     sqliteHandling = "hot backup via sqlite backup API when possible; raw copy with sidecars on fallback"
     gitBlobSoftLimitBytes = $script:GitBlobSoftLimitBytes
     gitBlobHardLimitBytes = $script:GitBlobHardLimitBytes

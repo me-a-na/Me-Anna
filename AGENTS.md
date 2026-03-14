@@ -29,7 +29,7 @@ This workspace is the upgraded fastlane lane. Operate it as the primary executio
 
 ## Safety Invariants
 
-- Never kill active soak parent, gateway, or server processes.
+- Never kill active gateway or server processes.
 - Never cross-merge runtime state between lanes.
 - Never declare production without strict closeout PASS.
 - Never run destructive git actions unless explicitly requested.

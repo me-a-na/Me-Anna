@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-13T02:26:55.394Z",
+  "updatedAt": "2026-03-14T04:49:35.057Z",
   "sessions": {
     "anon:default": {
       "canonicalSessionKey": "anon:default",
       "executionContext": "interactive",
-      "updatedAt": "2026-03-13T02:26:55.393Z",
-      "lastSeenAt": "2026-03-13T02:26:55.393Z",
+      "updatedAt": "2026-03-14T04:49:35.056Z",
+      "lastSeenAt": "2026-03-14T04:49:35.056Z",
       "runCount": 1,
       "recentPromptPreviews": [
         "zalouser canary probe 23. Reply only ok and use no tools."
@@ -29,9 +29,9 @@
         "brain/nodes/openclaw/autonomy/cognitive-d2-remediation-benign-negative-split-2026-03-02.md",
         "brain/nodes/openclaw/body/mutation-proof-verifier-gate-2026-02-27.md",
         "brain/nodes/openclaw/desktop/whatsapp-apk-send-workflow.md",
-        "vendor/openclaw-src/extensions/zalouser/src/monitor.ts",
-        "vendor/openclaw-src/extensions/zalouser/src/runtime.ts",
-        "vendor/openclaw-src/extensions/zalouser/src/send.ts"
+        "vendor/openclaw-src/extensions/zalouser/src/types.ts",
+        "vendor/openclaw-src/extensions/zalouser/src/send.ts",
+        "vendor/openclaw-src/extensions/zalouser/src/runtime.ts"
       ],
       "recentTouchedPaths": [
         "brain/nodes/capture/1886dee8dcf2.md",
@@ -51,9 +51,9 @@
         "brain/nodes/openclaw/autonomy/cognitive-d2-remediation-benign-negative-split-2026-03-02.md",
         "brain/nodes/openclaw/body/mutation-proof-verifier-gate-2026-02-27.md",
         "brain/nodes/openclaw/desktop/whatsapp-apk-send-workflow.md",
-        "vendor/openclaw-src/extensions/zalouser/src/monitor.ts",
-        "vendor/openclaw-src/extensions/zalouser/src/runtime.ts",
-        "vendor/openclaw-src/extensions/zalouser/src/send.ts"
+        "vendor/openclaw-src/extensions/zalouser/src/types.ts",
+        "vendor/openclaw-src/extensions/zalouser/src/send.ts",
+        "vendor/openclaw-src/extensions/zalouser/src/runtime.ts"
       ],
       "recentSignatures": [],
       "recentEpisodeRefs": [],
@@ -64,211 +64,211 @@
         {
           "value": "zalouser canary probe 23. Reply only ok and use no tools.",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         }
       ],
       "touchedPathStats": [
         {
           "value": "brain/nodes/capture/1886dee8dcf2.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/2026-02-06-openclaw-exec-windows.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/5cd92cd68c5a.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/60395d9420dc.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/a5a10ff0cd90.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/bfe9fa41e767.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/c1edc04f3afd.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/dca5b6e872ce.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/demo/canary.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/demo/reinforce-me.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/android/talk-hotfix7.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/autonomy/cognitive-d2-remediation-benign-negative-split-2026-03-02.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/body/mutation-proof-verifier-gate-2026-02-27.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/desktop/whatsapp-apk-send-workflow.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/identity.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
-        },
-        {
-          "value": "vendor/openclaw-src/extensions/zalouser/src/monitor.ts",
-          "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "vendor/openclaw-src/extensions/zalouser/src/runtime.ts",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "vendor/openclaw-src/extensions/zalouser/src/send.ts",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
+        },
+        {
+          "value": "vendor/openclaw-src/extensions/zalouser/src/types.ts",
+          "count": 1,
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         }
       ],
       "injectedPathStats": [
         {
           "value": "brain/nodes/capture/1886dee8dcf2.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/2026-02-06-openclaw-exec-windows.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/5cd92cd68c5a.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/60395d9420dc.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/a5a10ff0cd90.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/bfe9fa41e767.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/c1edc04f3afd.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/capture/dca5b6e872ce.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/demo/canary.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/demo/reinforce-me.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/lessons/2026-02-17-gateway-log-mistakes-and-fixes.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/android/talk-hotfix7.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/architecture/openclaw-code-locations-prompt-tools-reply-evidence-heartbeat-2026-03-01.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/autonomy/cognitive-d2-remediation-benign-negative-split-2026-03-02.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/body/mutation-proof-verifier-gate-2026-02-27.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/desktop/whatsapp-apk-send-workflow.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "brain/nodes/openclaw/identity.md",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
-        },
-        {
-          "value": "vendor/openclaw-src/extensions/zalouser/src/monitor.ts",
-          "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "vendor/openclaw-src/extensions/zalouser/src/runtime.ts",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         },
         {
           "value": "vendor/openclaw-src/extensions/zalouser/src/send.ts",
           "count": 1,
-          "lastSeenAt": "2026-03-13T02:26:55.393Z"
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
+        },
+        {
+          "value": "vendor/openclaw-src/extensions/zalouser/src/types.ts",
+          "count": 1,
+          "lastSeenAt": "2026-03-14T04:49:35.056Z"
         }
       ],
       "signatureStats": [],

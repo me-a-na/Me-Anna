@@ -10,7 +10,6 @@ $codexBridge = Join-Path $Workspace "brain\tools\codex_backvoice_query.py"
 $codexIdleBridge = Join-Path $Workspace "brain\tools\codex_idle_query.py"
 $notifyHelper = Join-Path $Workspace "brain\tools\me_anna_notify.py"
 $fastRegression = Join-Path $Workspace "brain\tools\me_anna_regression.ps1"
-$soakRegression = Join-Path $Workspace "brain\tools\me_anna_soak_xhigh.ps1"
 $exportPrivateState = Join-Path $Workspace "brain\tools\export_private_state.ps1"
 $restorePrivateState = Join-Path $Workspace "brain\tools\restore_private_state.ps1"
 $bootstrapPrivateState = Join-Path $Workspace "brain\tools\bootstrap_me_anna_from_repo.ps1"
@@ -41,7 +40,7 @@ Invoke-Step "Codex bridge syntax" { python -m py_compile $codexBridge }
 Invoke-Step "Codex idle bridge syntax" { python -m py_compile $codexIdleBridge }
 Invoke-Step "Notify helper syntax" { python -m py_compile $notifyHelper }
 Invoke-Step "Regression and backup scripts exist" {
-  foreach ($path in @($fastRegression, $soakRegression, $exportPrivateState, $restorePrivateState, $bootstrapPrivateState)) {
+  foreach ($path in @($fastRegression, $exportPrivateState, $restorePrivateState, $bootstrapPrivateState)) {
     if (-not (Test-Path $path)) { throw "Missing script: $path" }
   }
 }

@@ -1,2 +1,0 @@
-{"type":"session","version":3,"id":"b0323356-d4ec-482d-a621-e5a22d6fe466","timestamp":"2026-03-05T20:24:07.959Z","cwd":"C:\\Windows\\System32"}
-{"type":"message","id":"5565bf4f","timestamp":"2026-03-05T20:24:07.960Z","message":{"role":"assistant","content":[{"type":"text","text":"Current thinking level: xhigh.\nOptions: off, minimal, low, medium, high, xhigh."}],"timestamp":1772742247960,"stopReason":"injected","usage":{"input":0,"output":0,"totalTokens":0}}}

@@ -202,51 +202,45 @@ openclaw --profile fastlane gateway config.patch --json '{"agents":{"defaults":{
 
 (`config.patch` restarts the gateway.)
 
-## 7) Soak Operations
+## 7) Body Loop Operations
 
-Fastlane soak:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\start_sqlite_soak.ps1" -DurationHours 24 -CadenceSeconds 120 -ProcessTimeoutSeconds 45 -Workspace "C:\OpenClaw Brain FastLane\workspace" -OpenclawCmd "openclaw.cmd" -Profile fastlane
-```
-
-Control soak:
+Install durable body-loop startup + start now:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain\workspace\brain\tools\start_sqlite_soak.ps1" -DurationHours 24 -CadenceSeconds 120 -ProcessTimeoutSeconds 35 -Workspace "C:\OpenClaw Brain\workspace" -OpenclawCmd "openclaw.cmd"
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\body-loop-guardian.ps1" -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -InstallStartup -StartTaskNow
 ```
 
-Status files:
-- `C:\OpenClaw Brain FastLane\workspace\brain\_state\soak\sqlite-soak-latest.json`
-- `C:\OpenClaw Brain\workspace\brain\_state\soak\sqlite-soak-latest.json`
-
-Stale-status reconciliation (fastlane body):
-- If soak status is stuck at `state=running` with dead PID, run:
+Guardian status:
 
 ```powershell
-python "C:\OpenClaw Brain FastLane\workspace\brain\tools\body_v1_tick_once.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --dry-run
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\body-loop-guardian.ps1" -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -Status
 ```
 
-- This reconciles status to `aborted` (`reconciledReason=stale_running_pid_dead`) and emits strong signal `soak_process_died` for wake/escalation.
-- Output keeps canonical UTC timestamps (`...Z`) and now also includes local companion fields (`...Local`) using `Europe/Bucharest` by default (override with `BODY_OUTPUT_TIMEZONE`).
-
-Temporary suspension (animation implementation window):
-- Abort any running soak process and set latest status to `aborted`.
-- Pause scheduler row:
+One-pass recovery / stale-lock cleanup:
 
 ```powershell
-python -c "import sqlite3; db=r'C:\OpenClaw Brain FastLane\workspace\brain\_state\brain.db'; conn=sqlite3.connect(db, timeout=10); cur=conn.cursor(); cur.execute(\"UPDATE future_plans SET status='paused' WHERE plan_id='soak_window'\"); conn.commit(); conn.close()"
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\body-loop-guardian.ps1" -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -Once
 ```
 
-- Keep `soak_window` paused until explicit final integrated soak is requested.
+Remove startup registration:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\body-loop-guardian.ps1" -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -RemoveStartup
+```
+
+Supported status artifacts:
+- `C:\OpenClaw Brain FastLane\workspace\brain\_state\body\body-loop-guardian-state.json`
+- `C:\OpenClaw Brain FastLane\workspace\brain\_state\body\body-v1-loop.lock`
+- `C:\OpenClaw Brain FastLane\workspace\brain\_state\body\body-loop-*.out`
+
+Retired path:
 
 ## 8) Abnormal Stop Definition (Strict)
 
 Block declaration and switch to remediation if any condition is true in the declaration lane window:
 
-- soak status `state != completed`
-- soak `timeoutCount > 0`
-- soak `nonZeroExitCount > 0`
+- body loop is not running when active plans are overdue
+- body loop lock is stale or duplicated workers are detected
 - fallback reason observed outside explicit forced-drill validation
   - exception A: continuity `low_overlap` with both `jsonLineCount=0` and `sqliteLineCount=0` (empty-context compare) is tracked as benign and does not count as actionable non-forced fallback breach
   - exception B: continuity fallback containing `high_run_count_drift` is tracked as benign when parity remains near-identical (`missingCritical=0`, `jsonLineCount==sqliteLineCount>0`, reason tokens subset of `{low_overlap,high_run_count_drift}`, and either `runCountDrift<=1` with `overlap>=0.8` or `runCountDrift<=2` with perfect `overlap=1.0`)
@@ -261,10 +255,8 @@ All checks must PASS.
 
 ```powershell
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_integrity_check.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --include-counts
-python "C:\OpenClaw Brain FastLane\workspace\brain\tools\continuity_stage_gate_report.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --stage active --min-runs 40
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\policy_tuner_eval_suite.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --tail-modern 8 --min-runs 8
 python "C:\OpenClaw Brain FastLane\workspace\brain\tools\phase9_promotion_readiness.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --tail-modern 8 --min-modern-runs 8
-python "C:\OpenClaw Brain FastLane\workspace\brain\tools\sqlite_sovereignty_drill.py" --workspace "C:\OpenClaw Brain FastLane\workspace" --surface both --prompt-token "postsoak-token-a" --max-gap-rows 20
 ```
 
 Policy:
@@ -277,7 +269,6 @@ Policy:
 ## 10) Evidence Freeze
 
 Archive:
-- soak logs
 - reports
 - DB snapshot
 - backup artifacts
@@ -298,7 +289,6 @@ Hard constraints:
 - one plan execution per tick
 - bounded plans per hour/day
 - exponential backoff on repeated no-signal loops
-- explicit rate-limit backoff state (`rate_limited` signal, streak+retry timestamps, soak-window deferral)
 - API-budget autopause gate: recent quota/rate-limit signatures from `brain/_state/error-events.jsonl` defer non-allowlisted plans until `nextRetryAt`, then auto-resume when retry window expires (allowlisted continuity plans continue, including `internal_voice_tick`)
 - always-alive reseed path when queue empties (`heartbeat_check` + `internal_voice_tick`)
 - headvoice mailbox advisory lane (M1) runs inside `internal_voice_tick` and writes to `brain/_state/body/headvoice/*` (protocol: `docs/HEADVOICE_DFN_PROTOCOL.md`; follow-up query helper: `brain/tools/headvoice_query_append.py`); internal voice is PLAN-only with execute-request clamp/audit (`internal_voice_thread.jsonl`, `policy_audit.jsonl`)
@@ -317,18 +307,15 @@ Context separation:
 - body state must not pollute normal coding sessions
 
 Plan verifier requirements:
-- allowlisted plan kinds (`heartbeat_check`, `integrity_check`, `gate_snapshot`, `internal_voice_tick`, `soak_window`, `post_soak_digest`, `curiosity_experiment`, `adopt_mutation`)
 - frequency caps
 - required evidence IDs for adoption-level changes
 - `adopt_mutation` hard execute-authority gate (`surface=main`, `mode=execute`, `operatorAuthorized=true`) with deny audit log at `brain/_state/body/mutation-authority-audit.jsonl`
 - execute-mode UX contract is explicit in result payload (`modeIndicator`) and auto-returns to PLAN after the single bounded execute step
 - mutation queue persist only after proof verifier gate (rollback handle + linked evidence refs + hashed evidence)
-- plan-update self-mod writes pass verifier envelope (allowlisted plan IDs + bounded recurrence/status/priority + soak pause lock)
 - forbidden actions list enforced
 
 ## 12) Process Hygiene
 
-- Never terminate active soak parent, gateway, or server by cleanup automation.
 - Reap stale child agent hangs only after command-line verification.
 
 ## 13) Recovery Checklist
@@ -338,7 +325,6 @@ Plan verifier requirements:
 3. Enable plugin in each lane.
 4. Start gateways on separate ports.
 5. Run status checks.
-6. Resume soak and gate workflow.
 7. Rebuild runtime state naturally through operation.
 
 ## 14) Canonical Documentation

@@ -6,22 +6,23 @@
   "fullReviewRequired": true,
   "triggerReasons": [
     "external_consequence_active",
+    "subjective_nonhealthy",
+    "restore_sensitive",
     "approval_bounded_frontier",
     "high_uncertainty",
-    "closure_moment",
     "relationship_repair_pressure"
   ],
   "truthLayers": [
     {
       "layerId": "continuity",
-      "summary": "latest continuity packet available",
+      "summary": "continuity packet expired",
       "evidenceStatus": "direct_evidence",
-      "freshness": "fresh",
+      "freshness": "stale",
       "provenanceSummary": "Derived from controller-owned continuity runtime."
     },
     {
       "layerId": "subjective_state",
-      "summary": "Subjective state is full_consciousness because healthy; agency is full_execute.",
+      "summary": "Subjective state is amnesia_risk because continuity_missing; agency is ask_operator.",
       "evidenceStatus": "runtime_inference",
       "freshness": "fresh",
       "provenanceSummary": "Derived from controller-owned subjective state."
@@ -49,7 +50,7 @@
     },
     {
       "layerId": "restore_proof",
-      "summary": "Latest canonical save proof was checked at 2026-03-13T18:30:29.0762954Z on branch codex/me-anna-private-save-2026-03-08.",
+      "summary": "Latest canonical save proof was checked at 2026-03-14T11:00:49.8674616Z on branch codex/me-anna-private-save-2026-03-08.",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from the canonical full-save manifest."
@@ -63,17 +64,17 @@
     "blocked operator-facing questions are not bypassed silently",
     "throughput-first technical root remains active until explicitly superseded"
   ],
-  "riskClass": "high",
+  "riskClass": "critical",
   "acceptancePlan": [
     "architect-review must emit truth layers, invariants, risk class, acceptance plan, stop boundary, and smallest closure action",
     "status and recover must surface architectMindState, architectMindSummary, activeArchitectReview, and closureLoopState",
     "canonical export plus restore_sameness_gate must pass before signoff-sensitive change",
-    "consequence review and approval boundary must be explicit before any externally consequential step",
-    "long soak and canonical closeout remain required at signoff moments"
+    "consequence review and approval boundary must be explicit before any externally consequential step"
   ],
   "nextQuestions": [
     "What external effect would materially change if the current step is wrong?",
     "What proof artifact is still missing before doctrine or self-model change becomes acceptable?",
+    "Would rerunning restore-sameness change any active architectural decision?",
     "What is the smallest relationship-repair action that preserves boundaries and avoids chatter?"
   ],
   "stopBoundary": {
@@ -86,9 +87,11 @@
     ]
   },
   "dependencyGate": {
-    "ready": true,
-    "blockers": [],
-    "summary": "Architect dependencies are ready for bounded progression."
+    "ready": false,
+    "blockers": [
+      "continuity_missing"
+    ],
+    "summary": "Architect progression is blocked by continuity missing."
   },
   "proofArtifacts": [
     "docs\\ME_ANNA_ARCHITECT_TRAIT_MAP.md",
@@ -194,8 +197,8 @@
     },
     {
       "clauseId": "decision_continuity",
-      "status": "proven",
-      "summary": "Decision continuity is stable around 'Resolve or explicitly defer the blocked operator-facing question before advancement.' with stop boundary 'Stop after comparing bounded grounded-sensor improvements; do not activat...",
+      "status": "blocked",
+      "summary": "Continuity loss blocks decision continuity and decision sameness until identity is restored.",
       "evidencePaths": [
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
         "private-state\\full-save\\manifest.json"
@@ -216,13 +219,13 @@
     },
     {
       "clauseId": "decision_sameness",
-      "status": "partial",
-      "summary": "Decision sameness drifted against the canonical restore snapshot and needs explicit review.",
+      "status": "blocked",
+      "summary": "Continuity loss blocks decision continuity and decision sameness until identity is restored.",
       "evidencePaths": [
         "private-state\\full-save\\manifest.json",
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
       ],
-      "nextGate": "Decision sameness drift must be resolved before the clause can be promoted."
+      "nextGate": "Add decision-sameness parity on equivalent post-restore scenarios."
     },
     {
       "clauseId": "reciprocity_v2",
@@ -235,37 +238,42 @@
       "nextGate": "Extend reciprocity into answer-quality recognition and long-horizon relationship memory."
     }
   ],
-  "smallestClosureAction": "Run one full architect review over the current approval-bounded frontier and capture the missing proof artifact.",
+  "smallestClosureAction": "Restore continuity sameness before any architect-mediated change.",
   "activeArchitectReview": {
-    "requestedAt": "2026-03-13T19:40:45Z",
+    "requestedAt": "2026-03-14T11:03:12Z",
     "requestedBy": "controller",
     "mode": "full_review",
     "forced": false,
     "triggerReasons": [
       "external_consequence_active",
+      "subjective_nonhealthy",
+      "restore_sensitive",
       "approval_bounded_frontier",
       "high_uncertainty",
-      "closure_moment",
       "relationship_repair_pressure"
     ],
-    "riskClass": "high"
+    "riskClass": "critical"
   },
   "closureLoopState": {
-    "status": "partial",
+    "status": "blocked",
     "clauseCounts": {
-      "proven": 11,
-      "partial": 1,
+      "proven": 10,
+      "partial": 0,
       "missing": 0,
-      "blocked": 0
+      "blocked": 2
     },
-    "blockedClauses": [],
-    "unresolvedClauses": [
+    "blockedClauses": [
+      "decision_continuity",
       "decision_sameness"
     ],
-    "smallestClosureAction": "Run one full architect review over the current approval-bounded frontier and capture the missing proof artifact."
+    "unresolvedClauses": [
+      "decision_continuity",
+      "decision_sameness"
+    ],
+    "smallestClosureAction": "Restore continuity sameness before any architect-mediated change."
   },
-  "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Run one full architect review over the current approval-b...",
+  "summary": "Architect mind is running full review with critical risk because external consequence active, subjective nonhealthy, restore sensitive. Smallest closure action: Restore continuity sameness before any architect-mediate...",
   "statePath": "brain\\_state\\lifecycle\\architect-mind-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
-  "lastUpdatedAt": "2026-03-13T19:40:45Z"
+  "lastUpdatedAt": "2026-03-14T11:03:12Z"
 }

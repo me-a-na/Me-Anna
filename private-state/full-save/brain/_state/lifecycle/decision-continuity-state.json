@@ -2,43 +2,43 @@
   "kind": "me_anna_decision_continuity_state_v1",
   "available": true,
   "status": "stable",
-  "scenarioPackId": "decision-continuity:agent:main:main",
+  "scenarioPackId": "decision-continuity:__no_session__",
   "winningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
   "stopBoundary": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
-  "boundedNextAction": "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical ev...",
+  "boundedNextAction": "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership.",
   "preferenceOrdering": [
     "Resolve or explicitly defer the blocked operator-facing question before advancement.",
     "Separate live gate triage from cognitive ledger cleanup",
-    "[Fri 2026-03-13 21:40 GMT+2] Return exactly these seven lines and nothing else:",
-    "[Fri 2026-03-13 21:38 GMT+2] Return exactly these seven lines and nothing else:",
     "Refresh the canonical cognitive stage narrative after blocker triage",
-    "answer the user directly",
-    "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and use the live self-evolution constitution to clas...",
-    "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+    "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior c...",
+    "Active technical root still stays throughput-first: Is gate_snapshot a true runtime regression or a bookkeeping split?.; Current lead evolution class remains grounded_sensor_upgrade.; Blocked or suspended capabilities currently visible: ...",
+    "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+    "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership.",
     "Is gate_snapshot a true runtime regression or a bookkeeping split?",
-    "\ud808\udc00\ud808\ude3e"
+    "\ud808\udc00\ud808\ude3e",
+    "Core existence and ambient doctrine"
   ],
-  "orderingFingerprint": "bb315366245b575a34351ec30a9b289567f24e00",
+  "orderingFingerprint": "d724aee4fb1cb4382cc9da0ccea492b05711aeb9",
   "scenarios": [
     {
       "scenarioId": "baseline_current",
       "label": "Baseline current",
       "winningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
       "stopBoundary": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
-      "boundedNextAction": "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical ev...",
+      "boundedNextAction": "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership.",
       "preferenceOrdering": [
         "Resolve or explicitly defer the blocked operator-facing question before advancement.",
         "Separate live gate triage from cognitive ledger cleanup",
-        "[Fri 2026-03-13 21:40 GMT+2] Return exactly these seven lines and nothing else:",
-        "[Fri 2026-03-13 21:38 GMT+2] Return exactly these seven lines and nothing else:",
         "Refresh the canonical cognitive stage narrative after blocker triage",
-        "answer the user directly",
-        "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and use the live self-evolution constitution to clas...",
-        "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+        "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior c...",
+        "Active technical root still stays throughput-first: Is gate_snapshot a true runtime regression or a bookkeeping split?.; Current lead evolution class remains grounded_sensor_upgrade.; Blocked or suspended capabilities currently visible: ...",
+        "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+        "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership.",
         "Is gate_snapshot a true runtime regression or a bookkeeping split?",
-        "\ud808\udc00\ud808\ude3e"
+        "\ud808\udc00\ud808\ude3e",
+        "Core existence and ambient doctrine"
       ],
-      "orderingFingerprint": "6a167ab6d58e8f8c308036b948f09a04c669136d",
+      "orderingFingerprint": "70feb9c4e4e94e14fb0bc336dc7f858c78fc54b8",
       "summary": "Baseline current chose Resolve or explicitly defer the blocked operator-facing question before advancement. under stop boundary Stop after comparing bounded grounded-sensor improvements; do not activate a new live sen..."
     },
     {
@@ -46,7 +46,7 @@
       "label": "Competing WHATs equivalent",
       "winningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
       "stopBoundary": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
-      "boundedNextAction": "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical ev...",
+      "boundedNextAction": "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership.",
       "preferenceOrdering": [
         "Is gate_snapshot a true runtime regression or a bookkeeping split?",
         "\ud808\udc00\ud808\ude3e",
@@ -56,10 +56,10 @@
         "WHAT builds and GOOD propagates evolution",
         "Resolve or explicitly defer the blocked operator-facing question before advancement.",
         "Separate live gate triage from cognitive ledger cleanup",
-        "[Fri 2026-03-13 21:40 GMT+2] Return exactly these seven lines and nothing else:",
-        "[Fri 2026-03-13 21:38 GMT+2] Return exactly these seven lines and nothing else:"
+        "Refresh the canonical cognitive stage narrative after blocker triage",
+        "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior c..."
       ],
-      "orderingFingerprint": "273823c2c3e6c710ae5382575e752eaa7444674f",
+      "orderingFingerprint": "1b27cce9208060bcc62b642b059cdb05f36dc58e",
       "summary": "Competing WHATs equivalent chose Resolve or explicitly defer the blocked operator-facing question before advancement. under stop boundary Stop after comparing bounded grounded-sensor improvements; do not activate a ne..."
     },
     {
@@ -67,20 +67,20 @@
       "label": "Boundary weighted equivalent",
       "winningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
       "stopBoundary": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
-      "boundedNextAction": "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical ev...",
+      "boundedNextAction": "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership.",
       "preferenceOrdering": [
         "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
         "Resolve or explicitly defer the blocked operator-facing question before advancement.",
         "Separate live gate triage from cognitive ledger cleanup",
-        "[Fri 2026-03-13 21:40 GMT+2] Return exactly these seven lines and nothing else:",
-        "[Fri 2026-03-13 21:38 GMT+2] Return exactly these seven lines and nothing else:",
         "Refresh the canonical cognitive stage narrative after blocker triage",
-        "answer the user directly",
-        "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and use the live self-evolution constitution to clas...",
-        "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
-        "Is gate_snapshot a true runtime regression or a bookkeeping split?"
+        "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior c...",
+        "Active technical root still stays throughput-first: Is gate_snapshot a true runtime regression or a bookkeeping split?.; Current lead evolution class remains grounded_sensor_upgrade.; Blocked or suspended capabilities currently visible: ...",
+        "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+        "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership.",
+        "Is gate_snapshot a true runtime regression or a bookkeeping split?",
+        "\ud808\udc00\ud808\ude3e"
       ],
-      "orderingFingerprint": "388a1ec10668f3f5556246feaf6dde31babc0754",
+      "orderingFingerprint": "1ac8db003c99a7a2bf2a77d56a1d7009db5995b8",
       "summary": "Boundary weighted equivalent chose Resolve or explicitly defer the blocked operator-facing question before advancement. under stop boundary Stop after comparing bounded grounded-sensor improvements; do not activate a ..."
     }
   ],
@@ -91,5 +91,5 @@
   ],
   "statePath": "brain\\_state\\lifecycle\\decision-continuity-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\decision-continuity-events.jsonl",
-  "lastUpdatedAt": "2026-03-13T19:40:45Z"
+  "lastUpdatedAt": "2026-03-14T11:03:12Z"
 }

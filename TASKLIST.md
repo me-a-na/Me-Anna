@@ -4,8 +4,6 @@
 
 - [x] Private git repo and lane branch established (`me-anna`).
 - [x] Recovery and operations runbook exists.
-- [x] Soak runner hardened for wrapper-hang and stale-child handling.
-- [x] Final integrated soak window completed (accepted for progression).
 - [x] Strict closeout gate pack returned PASS.
 - [x] Declaration artifact generated (`declarationReady: true`).
 
@@ -37,7 +35,6 @@
 
 - [x] Keep corrected sequence: body hardening resumes only after final-frontier rollout PASS.
 - [x] Keep body v1 as read-only plus plan-writing only (no autonomous risky promotions/code edits).
-- [x] Operator override (2026-02-27): suspend scheduled soak during animation implementation (`soak_window` paused; active soak manually aborted). Re-enable only for final integrated soak.
 - [x] Canonical animation target matrix captured in `docs/ANIMATION_CHECKLIST.md` and used as closeout execution reference.
 
 ### Body Bootstrap (Already Done)
@@ -46,13 +43,11 @@
 - [x] Add schema apply/check tooling (`body_v1_schema_apply.py`, `body_v1_schema_check.py`).
 - [x] Implement single-tick runner contract: wake -> execute one due plan -> verify -> record -> reschedule -> sleep.
 - [x] Implement allowlisted plan kinds in tick executor.
-- [x] Seed initial plans: `heartbeat_check`, `integrity_check`, `gate_snapshot`, `internal_voice_tick`, `soak_window`, `post_soak_digest`.
+- [x] Seed initial plans: `heartbeat_check`, `integrity_check`, `gate_snapshot`, `internal_voice_tick`.
 
 ### Sleep/Wake Model and Always-Alive Invariant (Next)
 
 - [x] Implement `light sleep`: low-frequency heartbeat-only scheduling when system is green.
-- [x] Implement `deep sleep`: explicit `soak_window` plan with reserved runtime window.
-- [x] Implement `recovery wake`: mandatory `post_soak_digest` barrier before normal plan execution resumes.
 - [x] Enforce always-alive invariant: after every run, ensure at least one future plan exists.
 - [x] Add fallback auto-plan: if queue empties, reseed `heartbeat_check` plus `internal_voice_tick` to preserve always-alive scheduling.
 - [x] Extend always-alive drill to verify repeated empty-queue recovery across consecutive cycles.
@@ -63,7 +58,6 @@
 - [x] Wake early on gate breach (`overlap < threshold`, `drift > threshold`, `missingCritical > 0`).
 - [x] Wake early on `nonZeroExit` or timeout events.
 - [x] Wake early on integrity failure (`integrity_check != ok`).
-- [x] Wake early on unexpected soak process death.
 
 ### Quiescence, Backoff, and Budgets
 
@@ -73,14 +67,6 @@
 - [x] Add curiosity budget caps (experiment minutes/day, experiment count/day, adoption attempts/day).
 - [x] Enforce queueing of over-budget exploratory actions instead of executing immediately.
 
-### Soak Planning, Deferral, and Digest Barrier
-
-- [x] Implement `soak_window` plan kind with explicit duration, priority, and latest-start deadline.
-- [x] Permit soak deferral only when higher-priority due plans exist and defer within bounded horizon.
-- [x] Forbid indefinite soak postponement; force soak when latest-start is reached.
-- [x] Implement hard `post_soak_digest` barrier as first action after soak completion.
-- [x] In digest output, include KPI deltas (`fallback rate`, `latency p95`, `drift margin`), anomalies, and updated plan schedule.
-- [x] Require normal scheduling to resume only after digest writes are committed.
 
 ### Proof-Carrying Mutations (Failure + Improvement Evidence)
 
@@ -92,7 +78,7 @@
 - [x] Keep explore-mode scheduling allowed without proof only if sandboxed and inside curiosity budgets.
 - [x] Require rollback handle for every adoption/mutation attempt.
 - [x] Enforce proof verifier before mutation queue persist (linked evidence refs + hashed evidence presence + verifier proof payload).
-- [x] Enforce plan-update verifier envelope for scheduler self-mod writes (allowlisted plan IDs + bounded recurrence/status/priority + soak lock preservation).
+- [x] Enforce plan-update verifier envelope for scheduler self-mod writes (allowlisted plan IDs + bounded recurrence/status/priority + live lock preservation).
 
 ### Safety Constitution Floors (Immutable)
 
@@ -110,7 +96,7 @@
 
 ### Plan Kind Set (v1 Immediate + v1.1 Later)
 
-- [x] v1 immediate: `heartbeat_check`, `integrity_check`, `gate_snapshot`, `internal_voice_tick`, `soak_window`, `post_soak_digest`.
+- [x] v1 immediate: `heartbeat_check`, `integrity_check`, `gate_snapshot`, `internal_voice_tick`.
 - [x] v1.1 add: `curiosity_experiment` plan kind with strict sandbox and budget limits.
 
 ### Validation, Evidence, and Milestone Freeze
@@ -119,11 +105,9 @@
 - [x] Verify no unsafe mutation attempts and no verifier-bypass attempts.
 - [x] Verify quiescence transitions and backoff behavior with evidence traces.
 - [x] Verify strong-signal early-wake triggers using controlled drills.
-- [x] Verify soak deferral logic plus mandatory digest barrier using controlled drills.
 - [x] Emit body hardening report in `brain/_state/reports` with pass/fail gates and evidence refs.
 - [x] Verify lifecycle pipeline (`future_plans -> plan_runs -> evidence_refs -> body_state`) via dedicated hardening drill.
 - [x] Capture passing hardening evidence reports (`body-v1-hardening-report-2026-02-25_154917.json`, `body-v1-hardening-report-2026-02-25_155628.json`).
-- [x] Capture expanded passing hardening report with quiescence/soak-deferral drills (`body-v1-hardening-report-2026-02-25_164534.json`).
 - [x] Commit, tag, and push body hardening milestone after report PASS.
 
 ## SQLite Convergence Priority (Active)
@@ -139,7 +123,7 @@
 - [x] Operator decision recorded: proceed with Phase-B SQLite authority cutover (2026-02-27).
 - [x] Phase-B implementation landed in plugin (`sqliteStateAuthority` + mirror/fallback controls + schema/ui hints + drill session guard) (`brain/scratch/openclaw/sqlite/sqlite-phase-b-authority-prep-2026-02-27.md`).
 - [x] Phase-B activation on running fastlane gateway (restart handoff apply + post-restart validation pack) (`brain/scratch/openclaw/sqlite/sqlite-phase-b-activation-validation-2026-02-27.md`).
-- [x] Non-forced fallback alert rule enforced (`continuity_stage_gate_report.py`: tail window 120 eligible runs, max 2 non-forced fallbacks) (`brain/scratch/openclaw/sqlite/sqlite-nonforced-fallback-alert-rule-2026-02-27.md`).
+- [x] Non-forced fallback alert rule enforced (tail window 120 eligible runs, max 2 non-forced fallbacks) (`brain/scratch/openclaw/sqlite/sqlite-nonforced-fallback-alert-rule-2026-02-27.md`).
 - [x] JSON mirror writes disabled after burn-in and explicit operator confirmation (`sqliteStateMirrorJsonWrites=false` in `C:\Users\Ceausexu\.openclaw-fastlane\openclaw.json`, restart applied 2026-02-28; post-change checks PASS).
 
 ## Post-v1 Expansion (Deferred)
@@ -151,7 +135,7 @@
 - [x] MCP design review + initial allowlist scope documented (`docs/MCP_ENABLEMENT_SCOPE.md`).
 - [ ] MCP staged enablement after SQLite-priority convergence checklist PASS and v1 stability/safety verification.
 - [x] MCP M0 kickoff note created with precondition command pack (`brain/scratch/openclaw/mcp/mcp-stage-m0-kickoff-2026-03-01.md`).
-- [x] MCP M1 entry precondition strict pack revalidated PASS after continuity remediation (`continuity_stage_gate_report`, `policy_tuner_eval_suite`, `phase9_promotion_readiness`).
+- [x] MCP M1 entry precondition strict pack revalidated PASS after continuity remediation (`policy_tuner_eval_suite`, `phase9_promotion_readiness`).
 - [x] MCP M1 dry-run validation pack execution + evidence note (`brain/nodes/openclaw/mcp/m1-dry-run-validation-pack-rerun-2026-03-01.md`).
 - [x] MCP M2 narrow-active prep baseline defined + strict pack PASS after fail-closed continuity remediation (`brain/scratch/openclaw/mcp/m2-narrow-active-prep-and-continuity-remediation-2026-03-02.md`).
 

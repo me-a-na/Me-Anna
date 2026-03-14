@@ -1,5 +1,0 @@
-(node:164212) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
-[90m2026-02-22T22:54:07.594Z[39m [31m[bonjour][39m [33mgateway name conflict resolved; newName="DESKTOP-OEIMPDI (OpenClaw) (2)"[39m
-[90m2026-02-22T22:54:07.610Z[39m [31m[bonjour][39m [33mgateway hostname conflict resolved; newHostname="openclaw-(2)"[39m
-^C

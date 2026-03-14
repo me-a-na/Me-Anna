@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed Body v1 scheduler plans (sleep/wake + soak/digest)."""
+"""Seed Body v1 scheduler plans."""
 
 from __future__ import annotations
 
@@ -85,36 +85,10 @@ DEFAULT_PLANS = (
             "d3MicroActionIntegrityStaleMinutes": 360,
         },
     },
-    {
-        "plan_id": "soak_window",
-        "kind": "soak_window",
-        "recurrence": "daily",
-        "priority": 80,
-        "status": "active",
-        "payload": {
-            "v": 1,
-            "mode": "read_only",
-            "durationHours": 2,
-            "cadenceSeconds": 60,
-            "processTimeoutSeconds": 45,
-            "latestStartMinutes": 360,
-            "profile": "fastlane",
-            "openclawCmd": "openclaw.cmd",
-        },
-    },
-    {
-        "plan_id": "post_soak_digest",
-        "kind": "post_soak_digest",
-        "recurrence": "once",
-        "priority": 1000,
-        "status": "paused",
-        "payload": {"v": 1, "mode": "read_only"},
-    },
 )
 
 
 LEGACY_IDS = (
-    "watch_soak_status",
     "check_fallback_rate",
     "check_integrity_wal",
     "distill_run_summary",
@@ -157,12 +131,6 @@ def upsert_plan(cur: sqlite3.Cursor, item: dict[str, Any], ts: str) -> bool:
     cur.execute("SELECT plan_id, status FROM future_plans WHERE plan_id = ?;", (plan_id,))
     row = cur.fetchone()
     exists = row is not None
-    effective_status = status
-    if exists and plan_id == "soak_window":
-        current_status = str((row[1] if isinstance(row, tuple) else row["status"]) or "").strip().lower()
-        if current_status == "paused":
-            effective_status = "paused"
-
     if exists:
         cur.execute(
             """
@@ -170,7 +138,7 @@ def upsert_plan(cur: sqlite3.Cursor, item: dict[str, Any], ts: str) -> bool:
             SET kind = ?, recurrence = ?, priority = ?, payload_json = ?, status = ?, updated_at = ?
             WHERE plan_id = ?;
             """,
-            (kind, recurrence, priority, payload_json, effective_status, ts, plan_id),
+            (kind, recurrence, priority, payload_json, status, ts, plan_id),
         )
     else:
         cur.execute(
@@ -180,7 +148,7 @@ def upsert_plan(cur: sqlite3.Cursor, item: dict[str, Any], ts: str) -> bool:
                 cooldown_until, last_run_at, last_status, run_count, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, 0, ?, ?);
             """,
-            (plan_id, ts, recurrence, kind, priority, payload_json, effective_status, ts, ts),
+            (plan_id, ts, recurrence, kind, priority, payload_json, status, ts, ts),
         )
     return not exists
 

@@ -40,7 +40,7 @@ openclaw.cmd --profile fastlane status --json
 ## 5) Keep Invariants
 
 - Do not copy runtime state across lanes.
-- Do not stop active soak parent/gateway/server without explicit intent.
+- Do not stop active gateway/server processes without explicit intent.
 - Do not declare readiness without strict closeout PASS.
 
 ## 6) If Anything Looks Outdated

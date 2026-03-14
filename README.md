@@ -32,5 +32,5 @@ Runtime state is intentionally excluded from git:
 ## Non-Negotiables
 
 - Never merge runtime state across lanes.
-- Never kill active soak parent or gateway/server processes.
+- Never kill active gateway/server processes.
 - Never declare production without strict closeout gate PASS.

@@ -52,7 +52,7 @@
         "cadence",
         "health",
         "status",
-        "soak",
+        "stability",
         "integrity",
         "latency",
         "fallback",

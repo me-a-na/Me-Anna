@@ -31,16 +31,5 @@
         "xmlRelative":  "scheduled-tasks\\OpenClaw_Headvoice_Script_Waker_fastlane_.xml",
         "xmlExported":  true,
         "xmlError":  ""
-    },
-    {
-        "taskName":  "OpenClaw Temp Probe",
-        "taskPath":  "\\",
-        "fullTaskName":  "OpenClaw Temp Probe",
-        "state":  "Ready",
-        "enabled":  true,
-        "restoreStrategy":  "task_xml_snapshot",
-        "xmlRelative":  "scheduled-tasks\\OpenClaw_Temp_Probe.xml",
-        "xmlExported":  true,
-        "xmlError":  ""
     }
 ]

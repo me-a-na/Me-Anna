@@ -7,7 +7,7 @@ This is the current merge/cutover safety contract for upgraded ME-ANNA (fastlane
 - Fastlane (`me-anna`) is the acceleration and convergence lane.
 - Control (`jarvis`) remains conservative rollback anchor.
 - Lanes are code-compatible but runtime-isolated.
-- Clone-while-soaking is valid only with strict lane isolation.
+- Clone-while-running is valid only with strict lane isolation.
 
 ## Absolute Isolation Rules
 
@@ -41,7 +41,7 @@ Everything else requires explicit review.
 
 Before any control-lane modification:
 
-1. Snapshot current control soak evidence.
+1. Snapshot current control runtime evidence.
 2. Create full control workspace backup.
 3. Only then apply merge/cutover action.
 
@@ -49,9 +49,9 @@ Before any control-lane modification:
 
 Treat as abnormal and block declaration if any are true in the target lane window:
 
-- soak status `state != completed`
-- any soak non-zero exit count > 0
-- any soak timeout count > 0
+- runtime probe status `state != completed`
+- any runtime probe non-zero exit count > 0
+- any runtime probe timeout count > 0
 - any fallback reason other than explicit forced drill during sovereignty validation
 - any continuity gate breach (`overlap`, `drift`, `missing-critical`, coverage gap)
 
@@ -60,7 +60,7 @@ Treat as abnormal and block declaration if any are true in the target lane windo
 For target lane declaration, all must PASS:
 
 - integrity/WAL check
-- continuity stage gate report
+- continuity validation status
 - policy/contract eval suite
 - promotion-readiness aggregate
 - sovereignty forced-fallback and clean recovery check
@@ -83,7 +83,7 @@ Use when fastlane is fully green and selected as production baseline:
 2. Take fresh backups of both lane roots.
 3. Shift active service/workspace to fastlane root.
 4. Start gateway and run smoke checks.
-5. Run short post-cutover confirmation soak.
+5. Run short post-cutover confirmation check.
 
 ## Declaration Artifact Requirements
 

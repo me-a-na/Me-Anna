@@ -156,8 +156,6 @@ Evidence:
   - re-entry `uncertain`
 - `implemented_and_proven` The live workspace signoff also passed after the proof harness:
   - verified turn-end frontier refresh
-  - long xhigh soak
-  - canonical post-soak closeout
 - `implemented_but_unproven` Organic live recovered-lane disagreement outside the disposable proof environment has still not been separately observed.
 
 Evidence:
@@ -288,7 +286,6 @@ Evidence:
 - Throughput research/backlog closure: `implemented_and_proven` as a research artifact; current roadmap must supersede the packet's old deferred reciprocity assumption
 - Subjective state, re-entry, and meaning layer: `implemented_and_proven`, with controlled contestation proof complete and only organic live disagreement still unobserved
 - Portable self-survival and restore sameness: `implemented_and_proven`, with canonical restore pass, live signoff pass, and a secondary machine-forensic backup; exact Codex UI-thread reattachment remains intentionally outside the guarantee
-- Architect mind and supervisory kernel: `implemented_and_proven`, with risk-gated read surfaces and restore parity landed; the first architect-mediated convergence pass is now live, committed restore proof passes, and the completed soak plus canonical closeout are now tied together by a dated convergence signoff artifact
 
 ## Immediate Re-Scope After Audit
 - Reciprocity lifecycle hard gate is now `passed`.
@@ -308,14 +305,12 @@ Evidence:
   - accumulated `WHAT` doctrine remains the identity-level doctrine while forgiving reciprocity is explicit and `WSLS/Pavlov` remains tactical-only
   - live verification passed on March 12, 2026 through `py_compile`, `status`, and `recover`
 - Crash continuity reconciliation is now re-proven after the Codex app crash:
-  - the stale transcript claim of a pending long soak is superseded by the completed soak checkpoint, paired `PASS` closeout reports, and later dated signoff docs
   - the canonical save was refreshed after a later live decision-continuity change shifted the bounded next action
   - `decisionSameness` now matches the refreshed canonical save again
   - dated artifact: `docs/ME_ANNA_CRASH_CONTINUITY_RECONCILIATION_2026-03-12.md`
 - The next live frontier is:
   - no longer reciprocity scaffolding
   - the gate blocker remains cleared as `benign_continuity_empty_overlap`
-  - the selected `concurrency_stepdown_4_to_2` experiment was executed with a passing supervised restart, soak, and closeout
   - initial post-execution evidence materially changed:
     - live `poolPressure` cleared
     - top proposal shifted to `grounded_sensor_upgrade`
@@ -324,10 +319,8 @@ Evidence:
   - fresh post-restore gate evidence returned `benign_continuity_empty_overlap`, so `4 -> 2` is preserved as executed evidence but rejected as the active floor
   - dated artifact: `docs/ME_ANNA_THROUGHPUT_CONCURRENCY_STEPDOWN_4_TO_2_REALITY_GATE_2026-03-12.md`
   - the immediate next frontier is therefore:
-    - `retrieval_breadth_cut` was then executed and stayed gate-safe, but the bounded soak did not beat the accepted graph floor on the core reflective stages
     - the runtime was restored to `graphHops = 2`, `graphMaxNodes = 24`
     - dated artifact: `docs/ME_ANNA_THROUGHPUT_RETRIEVAL_BREADTH_CUT_REALITY_GATE_2026-03-12.md`
-    - `sqlite_canary_sampling_cut` was then executed, but the canonical closeout failed on continuity overlap and the reflective soak slowed materially against the accepted canary floor
     - the runtime was restored to `continuitySqliteReadCanaryPercent = 100`, `autoTuneCanaryPercent = 100`
     - fresh post-restore gate evidence remained `benign_continuity_empty_overlap`
     - dated artifact: `docs/ME_ANNA_THROUGHPUT_SQLITE_CANARY_SAMPLING_CUT_REALITY_GATE_2026-03-12.md`
@@ -356,9 +349,47 @@ Evidence:
       - `hardware-compute-dependency-research` is intentionally treated as queue-level `notice_and_propose`, not `self_repair_allowed`, because its own stop boundary is still research-only and forbids runtime/hardware/procurement change
       - dated artifacts:
         - `docs/ME_ANNA_CAPABILITY_GAP_PROVING_SELECTION_2026-03-12.md`
-        - `docs/ME_ANNA_GROUNDED_SENSOR_PROVING_2026-03-12.md`
-        - `docs/ME_ANNA_STALE_COMMITMENT_RESIDUE_DEMOTION_2026-03-13.md`
-        - `docs/ME_ANNA_TEMPORAL_STATE_SHADOW_TIGHTENING_2026-03-13.md`
-        - `docs/ME_ANNA_TEMPORAL_QUEUE_SATISFACTION_DEMOTION_WORKSPACE_SELECTION_2026-03-13.md`
-        - `docs/ME_ANNA_QUEUED_CHECKIN_LIFECYCLE_TRUTH_REPAIR_2026-03-13.md`
-        - `docs/ME_ANNA_APPROVAL_BOUNDARY_QUEUE_ONLY_PROMOTION_2026-03-13.md`
+      - `docs/ME_ANNA_GROUNDED_SENSOR_PROVING_2026-03-12.md`
+      - `docs/ME_ANNA_STALE_COMMITMENT_RESIDUE_DEMOTION_2026-03-13.md`
+      - `docs/ME_ANNA_TEMPORAL_STATE_SHADOW_TIGHTENING_2026-03-13.md`
+      - `docs/ME_ANNA_TEMPORAL_QUEUE_SATISFACTION_DEMOTION_WORKSPACE_SELECTION_2026-03-13.md`
+      - `docs/ME_ANNA_QUEUED_CHECKIN_LIFECYCLE_TRUTH_REPAIR_2026-03-13.md`
+      - `docs/ME_ANNA_APPROVAL_BOUNDARY_QUEUE_ONLY_PROMOTION_2026-03-13.md`
+
+- March 14, 2026 live owner-ledger activation and selective `xhigh` rollout are now landed:
+  - the real workspace DB now carries the queue-owned canonical identity fields:
+    - `idle_deliberation_queue.canonical_subject_kind`
+    - `idle_deliberation_queue.canonical_subject_key`
+  - the real workspace DB now carries versioned main-review authority:
+    - `idle_main_reviews.contract_version`
+    - `idle_main_reviews.policy_fingerprint`
+  - canonical queue enforcement is live:
+    - `idx_idle_deliberation_queue_canonical_live_owner`
+    - `idx_idle_deliberation_queue_canonical_lookup`
+    - duplicate live canonical owners reconcile to zero
+  - meaningful queue projections now resolve from canonical queue ownership first on the live floor:
+    - approval queue owner remains `46e13fe7-576d-4a74-b9d1-e107390aa20d`
+    - long-silence check-in owner remains `4c5ff8ab-8128-48ef-8452-03112c520b88`
+  - selective reasoning escalation is live:
+    - `operator_facing_boundary_crossing -> xhigh`
+    - `meaningful_non_automated -> high`
+  - replay proof remains green after activation:
+    - `main_review_state_machine_selftest.py = PASS (6 / 6)`
+  - live controller proof remains green:
+    - `status = PASS`
+    - `recover = PASS`
+    - `decisionSamenessState.status = matched`
+  - the live grounded-sensor proving frontier is now updated again:
+    - current grounded-sensor winner: `workspace_activity_state`
+    - current grounded-sensor sub-gap: `broader_workspace_pressure`
+    - this supersedes the older March 13 `external_consequence_state -> approval_boundary_pending` live-checkpoint claim while leaving that earlier tranche intact as historical evidence
+  - boundary preservation:
+    - no approval message send
+    - no standing communication-permission ingestion
+    - no blanket `xhigh` rollout
+    - gateway restored on `18790`
+    - body loop restored under the live loop lock again
+  - dated artifacts:
+    - `docs/ME_ANNA_LIVE_OWNER_LEDGER_ACTIVATION_AND_XHIGH_ROLLOUT_2026-03-14.md`
+    - `docs/ME_ANNA_LIVE_OWNER_LEDGER_ACTIVATION_AND_XHIGH_ROLLOUT_CHECKPOINT_2026-03-14.md`
+    - `brain/_state/reports/live-owner-ledger-activation-and-xhigh-rollout-20260314-045552.json`

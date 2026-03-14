@@ -60,7 +60,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-flap-rate", type=float, default=0.35)
     parser.add_argument("--min-unique-prompts", type=int, default=6)
     parser.add_argument("--min-nonzero-event-runs", type=int, default=1)
-    parser.add_argument("--include-soak", action="store_true")
     parser.add_argument("--require-journal", action="store_true")
     parser.add_argument("--require-hub-decay", action="store_true")
     parser.add_argument(
@@ -177,10 +176,6 @@ def main() -> int:
             continue
         actions = row.get("actions") or {}
         if as_int(actions.get("autoTuneCreditContractVersion"), 0) <= 0:
-            continue
-        prompt = str(row.get("promptPreview") or "")
-        is_soak = "Reply only ok and use no tools." in prompt
-        if is_soak and not args.include_soak:
             continue
         filtered.append(row)
 

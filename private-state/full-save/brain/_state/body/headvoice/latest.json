@@ -1,14 +1,14 @@
 {
   "kind": "headvoice_reply_v1",
-  "id": "codex_29b25158d996",
-  "created_at": "2026-03-13T19:37:29Z",
-  "reply_to": "me_anna_ctl_a03c145b-23f1-4fdb-a8d1-a6570af17738",
+  "id": "codex_7711381f5e7b",
+  "created_at": "2026-03-14T00:17:43Z",
+  "reply_to": "me_anna_ctl_33fca410-4e9f-4c74-8b5b-0eb17e37359c",
   "answer": [
-    "Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing."
+    "HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract."
   ],
-  "recommendation": "Send the bounded question or controller consult payload; I will return one backvoice decision with concrete risks and a single next action.",
-  "confidence": 0.98,
-  "source": "me_anna_ctl.turn-start",
+  "recommendation": "Provide the first controller-scoped question, artifact, or runtime issue to review; I will return bounded advisory output only.",
+  "confidence": 0.88,
+  "source": "me_anna_ctl.idle-deliberation",
   "surface": "internal_voice",
   "thread_id": "internal_voice",
   "requested_mode": "PLAN",
@@ -27,7 +27,7 @@
     "execute_request_detected": false
   },
   "context": {
-    "dispatch_id": "codex_shadow_a03c145b-23f1-4fdb-a8d1-a6570af17738",
+    "dispatch_id": "codex_shadow_33fca410-4e9f-4c74-8b5b-0eb17e37359c",
     "distinct_context": true
   }
 }

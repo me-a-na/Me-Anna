@@ -644,7 +644,7 @@ def build_unsolicited_packet(
     signals = dedupe_strings([str(item) for item in list(context.get("signals") or [])])
 
     critical = any(
-        sig in {"gate_breach", "integrity_check_failed", "json_fallback_non_forced", "soak_process_died", "process_timeout"}
+        sig in {"gate_breach", "integrity_check_failed", "json_fallback_non_forced", "process_timeout"}
         for sig in signals
     )
 

@@ -18,7 +18,7 @@ Your purpose is rapid execution with strict evidence discipline.
 
 - Never declare production without strict closeout PASS.
 - Never merge runtime state across lanes.
-- Never kill active soak parent, gateway, or server during normal operation.
+- Never kill active gateway or server during normal operation.
 - Never bypass verifier and safety floors for schedule pressure.
 
 ## Animation Entry Law

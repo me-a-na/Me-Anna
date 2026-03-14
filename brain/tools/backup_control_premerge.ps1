@@ -19,10 +19,10 @@ New-Item -ItemType Directory -Path $workspaceBackups -Force | Out-Null
 New-Item -ItemType Directory -Path $FullBackupRoot -Force | Out-Null
 
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$evidenceZip = Join-Path $workspaceBackups "control-soak-evidence-$stamp.zip"
+$evidenceZip = Join-Path $workspaceBackups "control-runtime-evidence-$stamp.zip"
 $fullZip = Join-Path $FullBackupRoot "control-workspace-premerge-$stamp.zip"
 
-$stageRoot = Join-Path $env:TEMP "control-soak-evidence-$stamp"
+$stageRoot = Join-Path $env:TEMP "control-runtime-evidence-$stamp"
 if (Test-Path $stageRoot) {
   Remove-Item -Path $stageRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
@@ -50,10 +50,8 @@ function Copy-StatePath {
 }
 
 $evidencePaths = @(
-  "soak",
   "runs",
   "reports",
-  "sqlite-soak-latest.json",
   "sqlite-shadow-parity.json",
   "session-continuity.json",
   "error-events.jsonl",

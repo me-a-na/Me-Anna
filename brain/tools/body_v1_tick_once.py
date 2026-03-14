@@ -60,21 +60,19 @@ ROLLBACK_FIRST_MODE = "shadow"
 
 FRESHNESS_STALE_MINUTES = {
     "runtime": 20,
-    "soak": 30,
     "integrity": 45,
 }
 SURFACE_SIGNAL_MAP = {
     "runtime": {"json_fallback_non_forced", "gate_breach", "cadence_floor_drift", "api_budget_exhausted"},
-    "soak": {"process_timeout", "process_nonzero_exit", "rate_limited", "soak_process_died", "soak_state_abnormal"},
     "integrity": {"integrity_check_failed"},
 }
-GATE_STRUCTURAL_NEXT_ACTION = "Isolate the exact structural shadow / critical-path mismatch keeping gate_snapshot in json_fallback_non_forced, and separate it from stale soak / inherited rate_limited residue."
+GATE_STRUCTURAL_NEXT_ACTION = "Isolate the exact structural shadow / critical-path mismatch keeping gate_snapshot in json_fallback_non_forced."
 GATE_CONTINUITY_NEXT_ACTION = "Isolate why continuity comparison is producing zero comparable lines / zero sqlite-shadow counts while structural comparison remains healthy."
+GATE_RUNTIME_STALE_NEXT_ACTION = "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership."
 GATE_THROUGHPUT_NEXT_ACTION = "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and stop before any fourth live runtime cut or restart in this tranche; the next roadmap tranche is the controller-owned self-evolution constitution."
 GATE_MESSAGE_DISPOSITION = "keep_pending_preclassification_message_unsent"
 STARVATION_FORCE_AGE_MINUTES = {
     "runtime": 90,
-    "soak": 120,
     "integrity": 150,
 }
 STARVATION_FORCE_STREAK = 2
@@ -94,7 +92,6 @@ MUTATION_EVIDENCE_REQUIRED_FIELDS = {
 MUTATION_EVIDENCE_REQUIRED_FIELDS_LOWER = {item.lower() for item in MUTATION_EVIDENCE_REQUIRED_FIELDS}
 
 LEGACY_KIND_ALIASES = {
-    "watch_soak_status": "heartbeat_check",
     "check_integrity_wal": "integrity_check",
     "check_fallback_rate": "gate_snapshot",
     "run_matrix_snapshot": "gate_snapshot",
@@ -162,31 +159,6 @@ DEFAULT_PLAN_DEFS = (
         },
         "status": "active",
     },
-    {
-        "plan_id": "soak_window",
-        "kind": "soak_window",
-        "recurrence": "daily",
-        "priority": 80,
-        "payload": {
-            "v": 1,
-            "mode": "read_only",
-            "durationHours": 2,
-            "cadenceSeconds": 60,
-            "processTimeoutSeconds": 45,
-            "latestStartMinutes": 360,
-            "profile": "fastlane",
-            "openclawCmd": "openclaw.cmd",
-        },
-        "status": "active",
-    },
-    {
-        "plan_id": "post_soak_digest",
-        "kind": "post_soak_digest",
-        "recurrence": "once",
-        "priority": 1000,
-        "payload": {"v": 1, "mode": "read_only"},
-        "status": "paused",
-    },
 )
 
 DEFAULT_LIMITS = {
@@ -228,7 +200,8 @@ DEFAULT_CONSTITUTION_STATE = {
     "lastUpdatedAt": "",
 }
 
-EMERGENCY_PLAN_KINDS = {"post_soak_digest", "integrity_check"}
+RETIRED_PLAN_IDS: set[str] = set()
+EMERGENCY_PLAN_KINDS = {"integrity_check"}
 MUTATION_PLAN_KINDS = {"adopt_mutation"}
 EXPERIMENT_PLAN_KINDS = {"curiosity_experiment"}
 
@@ -237,18 +210,14 @@ BRAIN_BODY_PLAN_KINDS = {
     "integrity_check",
     "gate_snapshot",
     "internal_voice_tick",
-    "soak_window",
-    "post_soak_digest",
     "curiosity_experiment",
 }
 
 CHECKPOINT_OBJECTIVE_BY_KIND = {
-    "heartbeat_check": "Assess runtime, soak, and integrity health without side effects.",
+    "heartbeat_check": "Assess runtime and integrity health without side effects.",
     "integrity_check": "Verify SQLite integrity and journal mode before progression.",
     "gate_snapshot": "Measure fallback, mismatch, and latency gate posture.",
     "internal_voice_tick": "Recompute bounded cadence and schedule only verifier-safe follow-ups.",
-    "soak_window": "Start or attach a bounded soak window with strict runtime limits.",
-    "post_soak_digest": "Digest soak outcomes and safely re-arm scheduler cadence.",
     "curiosity_experiment": "Queue only sandboxed exploration within enforced budgets.",
     "adopt_mutation": "Process controlled mutation requests under proof + rollback guarantees.",
 }
@@ -877,27 +846,6 @@ def collect_api_budget_snapshot(workspace: pathlib.Path) -> tuple[dict[str, Any]
     return snapshot, evidence
 
 
-def classify_soak_turn_rate_limit(turn: dict[str, Any]) -> dict[str, Any]:
-    signatures: list[str] = []
-
-    exit_code = safe_int(turn.get("exitCode"), 0)
-    if exit_code == 429:
-        signatures.append("429")
-
-    for key in ("error", "message", "stderrPreview", "stdoutPreview", "stderr", "stdout"):
-        value = str(turn.get(key) or "")
-        if not value:
-            continue
-        signatures.extend(find_rate_limit_signatures(value))
-
-    signatures = dedupe_strings(signatures)
-    return {
-        "isRateLimited": bool(signatures),
-        "signatures": signatures,
-        "classification": "rate_limited" if signatures else "",
-    }
-
-
 def process_alive_windows(pid: int) -> bool:
     if pid <= 0:
         return False
@@ -1063,121 +1011,6 @@ def load_run_rows(workspace: pathlib.Path, limit: int = 400) -> list[dict[str, A
     return rows
 
 
-def load_latest_soak_status(workspace: pathlib.Path) -> dict[str, Any]:
-    payload = load_json(workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json")
-    return payload if isinstance(payload, dict) else {}
-
-
-def resolve_latest_soak_log_path(workspace: pathlib.Path, soak_status: dict[str, Any]) -> pathlib.Path | None:
-    log_path = pathlib.Path(str(soak_status.get("logPath") or ""))
-    if str(log_path) and log_path.exists():
-        return log_path
-    soak_dir = workspace / "brain" / "_state" / "soak"
-    logs = sorted(soak_dir.glob("sqlite-soak-*.jsonl"), key=lambda p: p.stat().st_mtime)
-    return logs[-1] if logs else None
-
-
-def reconcile_stale_soak_status(
-    workspace: pathlib.Path,
-    status: dict[str, Any],
-    *,
-    process_alive_now: bool,
-    now_iso: str,
-) -> tuple[dict[str, Any], bool]:
-    status_path = workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json"
-    current_state = str(status.get("state") or "unknown").strip().lower()
-    process_id = safe_int(status.get("processId"), 0)
-    if current_state != "running" or process_id <= 0 or process_alive_now:
-        return status, False
-
-    reconciled = dict(status)
-    reconciled["state"] = "aborted"
-    reconciled["now"] = now_iso
-    reconciled["remainingSeconds"] = 0
-    reconciled["processAlive"] = False
-    reconciled["reconciledAt"] = now_iso
-    reconciled["reconciledReason"] = "stale_running_pid_dead"
-    reconciled["reconciledBy"] = BODY_CONTEXT
-    try:
-        write_json(status_path, reconciled)
-    except Exception:
-        return status, False
-    return reconciled, True
-
-
-def collect_soak_snapshot(workspace: pathlib.Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
-    status = load_latest_soak_status(workspace)
-    now_iso = to_iso(now_utc())
-    process_id = safe_int(status.get("processId"), 0)
-    process_alive_now = process_alive(process_id) if process_id > 0 else False
-    status, reconciled = reconcile_stale_soak_status(
-        workspace,
-        status,
-        process_alive_now=process_alive_now,
-        now_iso=now_iso,
-    )
-
-    log_path = resolve_latest_soak_log_path(workspace, status)
-    turns: list[dict[str, Any]] = []
-    if log_path is not None:
-        rows = read_jsonl_tail(log_path, max_lines=600)
-        turns = [row for row in rows if row.get("event") == "turn"]
-
-    timeout_count = 0
-    nonzero_count = 0
-    rate_limit_turn_count = 0
-    rate_limit_last_at = ""
-    rate_limit_signatures: list[str] = []
-    durations: list[float] = []
-
-    for row in turns:
-        timed_out = bool(row.get("processTimedOut"))
-        if timed_out:
-            timeout_count += 1
-
-        rate_info = classify_soak_turn_rate_limit(row)
-        if bool(rate_info.get("isRateLimited")):
-            rate_limit_turn_count += 1
-            rate_limit_signatures.extend(list(rate_info.get("signatures") or []))
-            candidate_at = str(row.get("at") or "").strip()
-            if candidate_at:
-                rate_limit_last_at = candidate_at
-        elif safe_int(row.get("exitCode"), 0) != 0:
-            nonzero_count += 1
-
-        duration = safe_float(row.get("durationMs"), 0.0)
-        if duration > 0:
-            durations.append(duration)
-
-    state = str(status.get("state") or "unknown")
-    snapshot = {
-        "state": state,
-        "processId": process_id,
-        "processAlive": process_alive_now,
-        "run": safe_int(status.get("run"), 0),
-        "remainingSeconds": safe_int(status.get("remainingSeconds"), 0),
-        "timeoutCount": timeout_count,
-        "nonZeroExitCount": nonzero_count,
-        "durationP95Ms": round(percentile(durations, 0.95), 3),
-        "startedAt": status.get("startedAt"),
-        "plannedEndAt": status.get("plannedEndAt"),
-        "statusPath": str(workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json"),
-        "logPath": str(log_path) if log_path else "",
-        "rateLimitDetected": rate_limit_turn_count > 0,
-        "rateLimitTurnCount": rate_limit_turn_count,
-        "rateLimitLastAt": rate_limit_last_at,
-        "rateLimitSignatures": dedupe_strings(rate_limit_signatures),
-        "statusReconciled": reconciled,
-        "statusReconciledAt": str(status.get("reconciledAt") or "") if reconciled else "",
-    }
-    evidence = [
-        {"type": "file", "path": str(workspace / "brain" / "_state" / "soak" / "sqlite-soak-latest.json")},
-    ]
-    if log_path:
-        evidence.append({"type": "file", "path": str(log_path)})
-    return snapshot, evidence
-
-
 def is_benign_continuity_fallback(actions: dict[str, Any], reason: str) -> bool:
     reason_raw = str(reason or "").strip().lower()
     if not reason_raw:
@@ -1279,6 +1112,11 @@ def collect_runtime_snapshot(
     limit: int = 120,
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
     rows = load_run_rows(workspace, limit=limit)
+    freshness_cutoff = now_utc() - timedelta(minutes=max(5, safe_int(FRESHNESS_STALE_MINUTES.get("runtime"), 20)))
+    fresh_rows = [row for row in rows if (parse_iso(str(row.get("at") or "")) or now_utc()) >= freshness_cutoff]
+    stale_rows_dropped = max(0, len(rows) - len(fresh_rows))
+    if stale_rows_dropped > 0:
+        rows = fresh_rows
     sample = len(rows)
     non_forced_fallback = 0
     forced_fallback = 0
@@ -1415,6 +1253,8 @@ def collect_runtime_snapshot(
         "apiBudgetRateLimitLastAt": str(api_budget_snapshot.get("lastMatchAt") or ""),
         "apiBudgetRateLimitMarkers": dedupe_strings(list(api_budget_snapshot.get("markers") or [])),
         "apiBudgetRateLimitSignatures": dedupe_strings(list(api_budget_snapshot.get("signatures") or [])),
+        "freshnessCutoffAt": to_iso(freshness_cutoff),
+        "staleRowsDropped": stale_rows_dropped,
     }
     evidence = [{"type": "directory", "path": str(workspace / "brain" / "_state" / "runs")}]
     evidence.extend(api_budget_evidence)
@@ -1790,7 +1630,6 @@ def verify_mutation_request_proof(
 
 def build_strong_signals(
     runtime_snapshot: dict[str, Any],
-    soak_snapshot: dict[str, Any],
     integrity_snapshot: dict[str, Any],
     transition_signals: list[str],
 ) -> list[str]:
@@ -1802,12 +1641,6 @@ def build_strong_signals(
     if safe_bool(runtime_snapshot.get("apiBudgetRateLimitDetected"), False):
         signals.append("rate_limited")
         signals.append("api_budget_exhausted")
-    if safe_int(soak_snapshot.get("timeoutCount"), 0) > 0:
-        signals.append("process_timeout")
-    if safe_int(soak_snapshot.get("nonZeroExitCount"), 0) > 0:
-        signals.append("process_nonzero_exit")
-    if safe_bool(soak_snapshot.get("rateLimitDetected"), False):
-        signals.append("rate_limited")
     if integrity_snapshot.get("ok") is False:
         signals.append("integrity_check_failed")
     for sig in transition_signals:
@@ -1817,21 +1650,18 @@ def build_strong_signals(
 
 def classify_primary_fault(
     runtime_snapshot: dict[str, Any],
-    soak_snapshot: dict[str, Any],
     integrity_snapshot: dict[str, Any],
     strong_signals: list[str],
 ) -> dict[str, Any]:
     runtime_snapshot = dict(runtime_snapshot or {})
-    soak_snapshot = dict(soak_snapshot or {})
     integrity_snapshot = dict(integrity_snapshot or {})
     strong_signals = dedupe_strings(list(strong_signals or []))
 
     runtime_rate_limited = safe_bool(runtime_snapshot.get("apiBudgetRateLimitDetected"), False)
-    soak_rate_limited = safe_bool(soak_snapshot.get("rateLimitDetected"), False)
-    soak_completed = str(soak_snapshot.get("state") or "").strip().lower() == "completed"
-    soak_process_alive = safe_bool(soak_snapshot.get("processAlive"), False)
     continuity_fallback_rows = safe_int(runtime_snapshot.get("continuityFallbackRows"), 0)
     structural_fallback_rows = safe_int(runtime_snapshot.get("structuralFallbackRows"), 0)
+    runtime_sample_size = safe_int(runtime_snapshot.get("sampleSize"), 0)
+    stale_rows_dropped = safe_int(runtime_snapshot.get("staleRowsDropped"), 0)
     benign_continuity_fallback_count = safe_int(runtime_snapshot.get("benignContinuityFallbackCount"), 0)
     continuity_zero_comparable_rows = safe_int(runtime_snapshot.get("continuityZeroComparableRows"), 0)
     structural_zero_comparable_rows = safe_int(runtime_snapshot.get("structuralZeroComparableRows"), 0)
@@ -1843,6 +1673,7 @@ def classify_primary_fault(
         structural_gate_breach_count > 0
         or structural_zero_comparable_rows > 0
     )
+    runtime_window_stale = bool(runtime_sample_size <= 0 and stale_rows_dropped > 0)
     continuity_dominates = continuity_fallback_rows > structural_fallback_rows
     continuity_all_benign = bool(
         continuity_fallback_rows > 0
@@ -1863,14 +1694,6 @@ def classify_primary_fault(
     )
 
     residue_signals: list[str] = []
-    if soak_rate_limited and not runtime_rate_limited:
-        residue_signals.append(
-            "historical_soak_rate_limited"
-            if soak_completed and not soak_process_alive
-            else "active_soak_rate_limited_residue"
-        )
-    if soak_completed and not soak_process_alive and not safe_bool(soak_snapshot.get("statusReconciled"), True):
-        residue_signals.append("unreconciled_completed_soak_status")
     if "rate_limited" in strong_signals and not runtime_rate_limited:
         residue_signals.append("inherited_rate_limited_signal")
 
@@ -1886,11 +1709,7 @@ def classify_primary_fault(
         fault_domain = "structural"
         confidence = 0.97 if continuity_gate_breach_count <= 0 else 0.91
         blocking_impact = "message_readiness_blocked_until_structural_shadow_isolated"
-        summary = (
-            "Primary fault is a live structural gate breach; continuity fallback residue is secondary."
-            if residue_signals
-            else "Primary fault is a live structural gate breach."
-        )
+        summary = "Primary fault is a live structural gate breach."
         uncertainty_class = "grounded"
         next_action = GATE_STRUCTURAL_NEXT_ACTION
     elif continuity_dominates and continuity_zero_comparable_gap and continuity_all_benign and not structural_specific_breach:
@@ -1913,6 +1732,16 @@ def classify_primary_fault(
         )
         uncertainty_class = "grounded"
         next_action = GATE_CONTINUITY_NEXT_ACTION
+    elif runtime_window_stale:
+        primary_fault = "runtime_surface_stale"
+        fault_domain = "runtime"
+        confidence = 0.9
+        blocking_impact = "message_readiness_deferred_until_runtime_surface_refreshed"
+        summary = (
+            "Current runtime evidence is stale: the fresh runtime window is empty after dropping stale rows, so no older structural row should own the live gate blocker."
+        )
+        uncertainty_class = "grounded"
+        next_action = GATE_RUNTIME_STALE_NEXT_ACTION
     elif runtime_rate_limited:
         primary_fault = "runtime_rate_limited"
         fault_domain = "runtime"
@@ -1920,12 +1749,6 @@ def classify_primary_fault(
         blocking_impact = "message_readiness_blocked_by_live_rate_limit_backoff"
         summary = "Primary fault is live runtime/API rate limiting."
         uncertainty_class = "grounded"
-    elif soak_rate_limited and not soak_completed:
-        primary_fault = "active_soak_rate_limited"
-        fault_domain = "soak"
-        confidence = 0.78
-        blocking_impact = "message_readiness_blocked_by_active_soak_rate_limit"
-        summary = "Primary fault is active soak-side rate limiting."
     elif integrity_failed:
         primary_fault = "integrity_check_failed"
         fault_domain = "integrity"
@@ -2223,30 +2046,6 @@ def normalize_quiescence_state(raw: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def default_soak_state() -> dict[str, Any]:
-    return {
-        "windowId": "",
-        "running": False,
-        "startedAt": "",
-        "expectedEndAt": "",
-        "digestRequired": False,
-        "digestCompletedAt": "",
-        "lastKnownSoakState": "unknown",
-        "lastStatusUpdatedAt": "",
-        "baselineSnapshot": {},
-    }
-
-
-def normalize_soak_state(raw: dict[str, Any]) -> dict[str, Any]:
-    out = default_soak_state()
-    out.update(raw or {})
-    out["running"] = bool(out.get("running"))
-    out["digestRequired"] = bool(out.get("digestRequired"))
-    if not isinstance(out.get("baselineSnapshot"), dict):
-        out["baselineSnapshot"] = {}
-    return out
-
-
 def default_rate_limit_state() -> dict[str, Any]:
     return {
         "rateLimitStreak": 0,
@@ -2263,13 +2062,10 @@ def default_sensing_coverage_state(now: datetime) -> dict[str, Any]:
         "windowStart": to_iso(hour),
         "windowMinutes": 60,
         "runtimeCountDay": 0,
-        "soakCountDay": 0,
         "integrityCountDay": 0,
         "runtimeCountWindow": 0,
-        "soakCountWindow": 0,
         "integrityCountWindow": 0,
         "runtimeLastSeenAt": "",
-        "soakLastSeenAt": "",
         "integrityLastSeenAt": "",
         "lastUpdatedAt": "",
     }
@@ -2283,7 +2079,6 @@ def normalize_sensing_coverage_state(raw: dict[str, Any], now: datetime) -> dict
     if str(out.get("day") or "") != day:
         out["day"] = day
         out["runtimeCountDay"] = 0
-        out["soakCountDay"] = 0
         out["integrityCountDay"] = 0
 
     window_start = parse_iso(str(out.get("windowStart") or ""))
@@ -2291,20 +2086,17 @@ def normalize_sensing_coverage_state(raw: dict[str, Any], now: datetime) -> dict
     if not window_start or window_start < current_hour:
         out["windowStart"] = to_iso(current_hour)
         out["runtimeCountWindow"] = 0
-        out["soakCountWindow"] = 0
         out["integrityCountWindow"] = 0
 
     for key in (
         "runtimeCountDay",
-        "soakCountDay",
         "integrityCountDay",
         "runtimeCountWindow",
-        "soakCountWindow",
         "integrityCountWindow",
     ):
         out[key] = max(0, safe_int(out.get(key), 0))
 
-    for key in ("runtimeLastSeenAt", "soakLastSeenAt", "integrityLastSeenAt"):
+    for key in ("runtimeLastSeenAt", "integrityLastSeenAt"):
         value = str(out.get(key) or "").strip()
         out[key] = value if parse_iso(value) else ""
 
@@ -2316,7 +2108,6 @@ def apply_sensing_coverage_counts(
     state: dict[str, Any],
     *,
     runtime_seen: bool,
-    soak_seen: bool,
     integrity_seen: bool,
     at_iso: str,
 ) -> dict[str, Any]:
@@ -2325,10 +2116,6 @@ def apply_sensing_coverage_counts(
         out["runtimeCountDay"] = safe_int(out.get("runtimeCountDay"), 0) + 1
         out["runtimeCountWindow"] = safe_int(out.get("runtimeCountWindow"), 0) + 1
         out["runtimeLastSeenAt"] = at_iso
-    if soak_seen:
-        out["soakCountDay"] = safe_int(out.get("soakCountDay"), 0) + 1
-        out["soakCountWindow"] = safe_int(out.get("soakCountWindow"), 0) + 1
-        out["soakLastSeenAt"] = at_iso
     if integrity_seen:
         out["integrityCountDay"] = safe_int(out.get("integrityCountDay"), 0) + 1
         out["integrityCountWindow"] = safe_int(out.get("integrityCountWindow"), 0) + 1
@@ -2340,7 +2127,6 @@ def apply_sensing_coverage_counts(
 def default_sensing_freshness_state() -> dict[str, Any]:
     return {
         "runtimeLastAt": "",
-        "soakLastAt": "",
         "integrityLastAt": "",
         "thresholdSeconds": 300,
         "lastUpdatedAt": "",
@@ -2358,15 +2144,12 @@ def apply_sensing_freshness(
     state: dict[str, Any],
     *,
     runtime_seen: bool,
-    soak_seen: bool,
     integrity_seen: bool,
     at_iso: str,
 ) -> dict[str, Any]:
     out = dict(state)
     if runtime_seen:
         out["runtimeLastAt"] = at_iso
-    if soak_seen:
-        out["soakLastAt"] = at_iso
     if integrity_seen:
         out["integrityLastAt"] = at_iso
     out["lastUpdatedAt"] = at_iso
@@ -2386,14 +2169,12 @@ def freshness_view(state: dict[str, Any], now_iso: str) -> dict[str, Any]:
         return {"ageSeconds": age, "stale": age > threshold}
 
     runtime = build("runtimeLastAt")
-    soak = build("soakLastAt")
     integrity = build("integrityLastAt")
-    any_stale = bool(runtime.get("stale") or soak.get("stale") or integrity.get("stale"))
+    any_stale = bool(runtime.get("stale") or integrity.get("stale"))
 
     return {
         "thresholdSeconds": threshold,
         "runtime": runtime,
-        "soak": soak,
         "integrity": integrity,
         "anyStale": any_stale,
         "wakeBiasRequired": any_stale,
@@ -2409,7 +2190,7 @@ def build_surface_freshness_metrics(
     signals = {str(item or "").strip() for item in list(strong_signals or []) if str(item or "").strip()}
     freshness: dict[str, Any] = {}
 
-    for surface in ("runtime", "soak", "integrity"):
+    for surface in ("runtime", "integrity"):
         last_seen_raw = str(sensing_coverage_state.get(f"{surface}LastSeenAt") or "").strip()
         last_seen_dt = parse_iso(last_seen_raw)
         age_seconds = None if last_seen_dt is None else max(0.0, (at_dt - last_seen_dt).total_seconds())
@@ -2427,7 +2208,7 @@ def build_surface_freshness_metrics(
 
     freshness["wakeBiasRequired"] = any(
         bool((freshness.get(surface) or {}).get("stale")) or bool((freshness.get(surface) or {}).get("anomalous"))
-        for surface in ("runtime", "soak", "integrity")
+        for surface in ("runtime", "integrity")
     )
     return freshness
 
@@ -2437,7 +2218,7 @@ def default_sensing_fusion_state() -> dict[str, Any]:
         "lastHealthScore": 0,
         "lastUrgency": "",
         "lastUpdatedAt": "",
-        "starvationStreakBySurface": {"runtime": 0, "soak": 0, "integrity": 0},
+        "starvationStreakBySurface": {"runtime": 0, "integrity": 0},
         "lastForcedAttentionAt": "",
     }
 
@@ -2451,7 +2232,6 @@ def normalize_sensing_fusion_state(raw: dict[str, Any]) -> dict[str, Any]:
     streaks = dict(out.get("starvationStreakBySurface") or {})
     out["starvationStreakBySurface"] = {
         "runtime": max(0, safe_int(streaks.get("runtime"), 0)),
-        "soak": max(0, safe_int(streaks.get("soak"), 0)),
         "integrity": max(0, safe_int(streaks.get("integrity"), 0)),
     }
     forced_at = str(out.get("lastForcedAttentionAt") or "").strip()
@@ -2466,7 +2246,7 @@ def build_sensing_fusion_snapshot(
     strong_signals: list[str] | None = None,
     previous_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    surfaces = ("runtime", "soak", "integrity")
+    surfaces = ("runtime", "integrity")
     stale_surfaces = [surface for surface in surfaces if bool((freshness_snapshot.get(surface) or {}).get("stale"))]
     anomalous_surfaces = [surface for surface in surfaces if bool((freshness_snapshot.get(surface) or {}).get("anomalous"))]
 
@@ -2698,12 +2478,6 @@ def should_defer_plan_for_api_budget(
 
 
 def rate_limit_event_at_from_result(result_payload: dict[str, Any], default_iso: str) -> str:
-    soak_raw = result_payload.get("soak")
-    soak = soak_raw if isinstance(soak_raw, dict) else {}
-    event_at = str(soak.get("rateLimitLastAt") or "").strip()
-    if parse_iso(event_at):
-        return event_at
-
     runtime_raw = result_payload.get("runtime")
     runtime = runtime_raw if isinstance(runtime_raw, dict) else {}
     runtime_event_at = str(runtime.get("apiBudgetRateLimitLastAt") or "").strip()
@@ -2711,25 +2485,6 @@ def rate_limit_event_at_from_result(result_payload: dict[str, Any], default_iso:
         return runtime_event_at
 
     return default_iso
-
-
-def reschedule_soak_window_for_rate_limit(cur: sqlite3.Cursor, *, now_iso: str, next_retry_at: str) -> bool:
-    retry_dt = parse_iso(next_retry_at)
-    if not retry_dt:
-        return False
-
-    cur.execute(f"{PLAN_SELECT} WHERE plan_id = 'soak_window' LIMIT 1;")
-    row = cur.fetchone()
-    if row is None:
-        return False
-
-    current_due = parse_iso(str(row["due_at"] or ""))
-    current_status = str(row["status"] or "")
-    if current_due and current_due >= retry_dt and current_status == "active":
-        return False
-
-    due_at = next_retry_at if (not current_due or retry_dt >= current_due) else to_iso(current_due)
-    return schedule_plan(cur, "soak_window", due_at=due_at, now_iso=now_iso, status="active")
 
 
 def ensure_plan_exists(cur: sqlite3.Cursor, definition: dict[str, Any], now_iso: str) -> bool:
@@ -2764,7 +2519,7 @@ def ensure_plan_exists(cur: sqlite3.Cursor, definition: dict[str, Any], now_iso:
         changed = True
     if row_payload_json != payload_json:
         changed = True
-    if str(row["status"] or "") != status and plan_id == "post_soak_digest":
+    if str(row["status"] or "") != status:
         changed = True
     if not changed:
         return False
@@ -2773,7 +2528,7 @@ def ensure_plan_exists(cur: sqlite3.Cursor, definition: dict[str, Any], now_iso:
         """
         UPDATE future_plans
         SET kind = ?, recurrence = ?, priority = ?, payload_json = ?,
-            status = CASE WHEN plan_id = 'post_soak_digest' THEN ? ELSE status END,
+            status = ?,
             updated_at = ?
         WHERE plan_id = ?;
         """,
@@ -2824,7 +2579,6 @@ def ensure_default_plans(cur: sqlite3.Cursor, now_iso: str) -> int:
             writes += 1
 
     for legacy_id in (
-        "watch_soak_status",
         "check_fallback_rate",
         "check_integrity_wal",
         "distill_run_summary",
@@ -2836,67 +2590,15 @@ def ensure_default_plans(cur: sqlite3.Cursor, now_iso: str) -> int:
         )
         if safe_int(cur.rowcount, 0) > 0:
             writes += 1
+    for retired_id in RETIRED_PLAN_IDS:
+        cur.execute("DELETE FROM future_plans WHERE plan_id = ?;", (retired_id,))
+        if safe_int(cur.rowcount, 0) > 0:
+            writes += 1
     return writes
-
-
-def sync_soak_state(
-    soak_state: dict[str, Any],
-    soak_snapshot: dict[str, Any],
-    now_iso: str,
-) -> tuple[dict[str, Any], list[str]]:
-    state = normalize_soak_state(soak_state)
-    signals: list[str] = []
-
-    current = str(soak_snapshot.get("state") or "unknown")
-    currently_running = current == "running"
-    was_running = bool(state.get("running"))
-
-    if was_running and not currently_running:
-        state["running"] = False
-        state["digestRequired"] = True
-        if current != "completed":
-            signals.append("soak_process_died")
-
-    if currently_running:
-        state["running"] = True
-
-    state["lastKnownSoakState"] = current
-    state["lastStatusUpdatedAt"] = now_iso
-    return state, signals
-
-
-def get_latest_start_time(plan: dict[str, Any]) -> datetime | None:
-    payload = dict(plan.get("payload") or {})
-    latest_start = parse_iso(str(payload.get("latestStartAt") or ""))
-    if latest_start:
-        return latest_start
-    due_at = parse_iso(str(plan.get("due_at") or ""))
-    if not due_at:
-        return None
-    latest_minutes = max(1, safe_int(payload.get("latestStartMinutes"), 360))
-    return due_at + timedelta(minutes=latest_minutes)
-
-
-def pick_plan(cur: sqlite3.Cursor, now_iso: str, digest_required: bool, forced_plan_id: str) -> dict[str, Any] | None:
+def pick_plan(cur: sqlite3.Cursor, now_iso: str, forced_plan_id: str) -> dict[str, Any] | None:
     if forced_plan_id:
         cur.execute(f"{PLAN_SELECT} WHERE plan_id = ? LIMIT 1;", (forced_plan_id,))
         return row_to_plan(cur.fetchone())
-
-    if digest_required:
-        cur.execute(f"{PLAN_SELECT} WHERE plan_id = 'post_soak_digest' LIMIT 1;")
-        return row_to_plan(cur.fetchone())
-
-    now_dt = parse_iso(now_iso) or now_utc()
-    cur.execute(
-        f"{PLAN_SELECT} WHERE status = 'active' AND due_at <= ? AND kind = 'soak_window' ORDER BY due_at ASC LIMIT 20;",
-        (now_iso,),
-    )
-    soak_candidates = [row_to_plan(row) for row in cur.fetchall()]
-    soak_candidates = [plan for plan in soak_candidates if plan is not None]
-    for plan in soak_candidates:
-        latest_start = get_latest_start_time(plan)
-        if latest_start and now_dt >= latest_start:
-            return plan
 
     cur.execute(
         f"{PLAN_SELECT} "
@@ -3113,9 +2815,6 @@ def validate_plan_update_item(
         return None, "plan_update_verifier_denied:plan_missing"
 
     current_status = str(row["status"] or "").strip().lower()
-    if plan_id == "soak_window" and current_status == "paused" and status == "active":
-        return None, "plan_update_verifier_denied:soak_window_locked_paused"
-
     normalized: dict[str, Any] = {
         "plan_id": plan_id,
         "due_at": to_iso(due_dt),
@@ -3165,10 +2864,6 @@ def checkpoint_pass_criteria_for_kind(kind: str) -> str:
         return "Proof verifier remains active and all evidence/rollback requirements are satisfied."
     if kind == "internal_voice_tick":
         return "Cadence and any scheduler updates remain bounded and verifier-approved."
-    if kind == "post_soak_digest":
-        return "Digest is written and follow-up cadence updates stay inside verifier envelope."
-    if kind == "soak_window":
-        return "Soak run starts/attaches cleanly under bounded duration and timeout controls."
     return "Plan step completes with status PASS and no verifier-floor violation."
 
 
@@ -3356,16 +3051,10 @@ def plan_heartbeat_check(
         guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
         guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
     )
-    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
     integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
-    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
+    signals = build_strong_signals(runtime_snapshot, integrity_snapshot, transition_signals)
 
-    critical = {
-        "process_timeout",
-        "process_nonzero_exit",
-        "integrity_check_failed",
-    }
-    if any(sig in critical for sig in signals):
+    if "integrity_check_failed" in signals:
         status = "FAIL"
     elif signals:
         status = "WARN"
@@ -3374,12 +3063,11 @@ def plan_heartbeat_check(
 
     result = {
         "runtime": runtime_snapshot,
-        "soak": soak_snapshot,
         "integrity": integrity_snapshot,
         "strongSignals": signals,
     }
     summary = f"heartbeat signals={len(signals)}"
-    evidence = runtime_evidence + soak_evidence + integrity_evidence
+    evidence = runtime_evidence + integrity_evidence
     return plan_result(status=status, summary=summary, result=result, evidence=evidence, strong_signals=signals)
 
 
@@ -3416,15 +3104,17 @@ def plan_gate_snapshot(
         guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
         guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
     )
-    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
     integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
-    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
+    signals = build_strong_signals(runtime_snapshot, integrity_snapshot, transition_signals)
 
     fallback_rate = safe_float(runtime_snapshot.get("fallbackRate"), 0.0)
     mismatch_rate = safe_float(runtime_snapshot.get("mismatchRate"), 0.0)
-    latency_p95 = safe_float(soak_snapshot.get("durationP95Ms"), 0.0)
+    latency_p95 = 0.0
+    classification = classify_primary_fault(runtime_snapshot, integrity_snapshot, signals)
 
-    if any(sig in {"process_timeout", "process_nonzero_exit", "integrity_check_failed"} for sig in signals):
+    if str(classification.get("primaryFault") or "").strip() == "runtime_surface_stale":
+        status = "WARN"
+    elif "integrity_check_failed" in signals:
         status = "FAIL"
     elif fallback_rate > 0.05 or mismatch_rate > 0.05:
         status = "WARN"
@@ -3436,92 +3126,16 @@ def plan_gate_snapshot(
         "mismatchRate": round(mismatch_rate, 4),
         "latencyP95Ms": round(latency_p95, 3),
         "runtime": runtime_snapshot,
-        "soak": soak_snapshot,
         "integrity": integrity_snapshot,
+        "classification": classification,
         "strongSignals": signals,
     }
     summary = (
         f"fallbackRate={fallback_rate:.4f}, mismatchRate={mismatch_rate:.4f}, "
-        f"latencyP95Ms={latency_p95:.1f}"
+        f"latencyP95Ms={latency_p95:.1f}; class={str(classification.get('primaryFault') or '').strip() or 'unknown'}"
     )
-    evidence = runtime_evidence + soak_evidence + integrity_evidence
+    evidence = runtime_evidence + integrity_evidence
     return plan_result(status=status, summary=summary, result=result, evidence=evidence, strong_signals=signals)
-
-
-def run_soak_window_command(workspace: pathlib.Path, payload: dict[str, Any]) -> tuple[bool, dict[str, Any], str]:
-    script = workspace / "brain" / "tools" / "start_sqlite_soak.ps1"
-    if not script.exists():
-        return False, {}, f"missing script: {script}"
-
-    duration = max(0.5, safe_float(payload.get("durationHours"), 2.0))
-    cadence = max(30, safe_int(payload.get("cadenceSeconds"), 60))
-    timeout_seconds = max(10, safe_int(payload.get("processTimeoutSeconds"), 45))
-    profile = str(payload.get("profile") or "fastlane")
-    openclaw_cmd = str(payload.get("openclawCmd") or "openclaw.cmd")
-
-    cmd = [
-        "powershell",
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        str(script),
-        "-DurationHours",
-        str(duration),
-        "-CadenceSeconds",
-        str(cadence),
-        "-ProcessTimeoutSeconds",
-        str(timeout_seconds),
-        "-Workspace",
-        str(workspace),
-        "-OpenclawCmd",
-        openclaw_cmd,
-        "-Profile",
-        profile,
-    ]
-    launcher_timeout = max(30, safe_int(payload.get("launcherTimeoutSeconds"), 120))
-
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=str(workspace),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=launcher_timeout,
-            check=False,
-        )
-    except subprocess.TimeoutExpired as exc:
-        stderr_tail = str(exc.stderr or "").strip()[-500:]
-        stdout_tail = str(exc.stdout or "").strip()[-500:]
-        detail = f"soak launcher timed out after {launcher_timeout}s"
-        if stderr_tail:
-            detail += f"; stderr={stderr_tail}"
-        elif stdout_tail:
-            detail += f"; stdout={stdout_tail}"
-        return False, {}, detail
-    except Exception as exc:
-        return False, {}, f"soak launcher exception: {exc}"
-
-    output_payload: dict[str, Any] = {}
-    for raw in (proc.stdout or "").splitlines():
-        line = raw.strip()
-        if not (line.startswith("{") and line.endswith("}")):
-            continue
-        try:
-            obj = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(obj, dict):
-            output_payload = obj
-
-    detail = (proc.stderr or "").strip()
-    if not detail:
-        detail = (proc.stdout or "").strip()[-500:]
-
-    ok = bool(proc.returncode == 0 and output_payload)
-    return ok, output_payload, detail
 
 
 def run_headvoice_mailbox_tick(
@@ -3737,178 +3351,6 @@ def run_headvoice_mailbox_tick(
     return parsed
 
 
-def plan_soak_window(
-    workspace: pathlib.Path,
-    plan: dict[str, Any],
-    soak_state: dict[str, Any],
-    constitution: dict[str, Any],
-) -> dict[str, Any]:
-    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
-    current_state = str(soak_snapshot.get("state") or "unknown")
-    if current_state == "running":
-        return plan_result(
-            status="PASS",
-            summary="soak already running",
-            result={"soak": soak_snapshot, "action": "observe"},
-            evidence=soak_evidence,
-        )
-
-    payload = dict(plan.get("payload") or {})
-    if not bool(constitution.get("verifierEnabled", True)):
-        return plan_result(
-            status="FAIL",
-            summary="constitution denied soak start: verifier disabled",
-            result={"reason": "verifier disabled"},
-            strong_signals=["constitution_verifier_disabled"],
-        )
-
-    runtime_snapshot, _ = collect_runtime_snapshot(
-        workspace,
-        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
-        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
-        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
-    )
-
-    ok, start_payload, detail = run_soak_window_command(workspace, payload)
-    if not ok:
-        return plan_result(
-            status="FAIL",
-            summary="failed to start soak window",
-            result={"error": detail, "soak": soak_snapshot},
-            evidence=soak_evidence,
-            strong_signals=["soak_process_died"],
-        )
-
-    duration = max(0.5, safe_float(payload.get("durationHours"), 2.0))
-    started_at = now_utc()
-    updates = normalize_soak_state(soak_state)
-    updates["windowId"] = str(uuid.uuid4())
-    updates["running"] = True
-    updates["startedAt"] = to_iso(started_at)
-    updates["expectedEndAt"] = to_iso(started_at + timedelta(hours=duration))
-    updates["digestRequired"] = False
-    updates["baselineSnapshot"] = {
-        "runtime": runtime_snapshot,
-        "soakLatencyP95Ms": soak_snapshot.get("durationP95Ms"),
-    }
-
-    return plan_result(
-        status="PASS",
-        summary="soak window started",
-        result={"start": start_payload, "durationHours": duration},
-        evidence=soak_evidence,
-        state_updates={"soak_state": updates},
-    )
-
-
-def plan_post_soak_digest(
-    workspace: pathlib.Path,
-    db_path: pathlib.Path,
-    soak_state: dict[str, Any],
-    transition_signals: list[str],
-    constitution: dict[str, Any],
-) -> dict[str, Any]:
-    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
-    runtime_snapshot, runtime_evidence = collect_runtime_snapshot(
-        workspace,
-        guard_min_overlap=safe_float(constitution.get("minGuardOverlap"), MIN_GUARD_OVERLAP),
-        guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
-        guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
-    )
-    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
-    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
-
-    state = normalize_soak_state(soak_state)
-    baseline_raw = state.get("baselineSnapshot")
-    baseline = baseline_raw if isinstance(baseline_raw, dict) else {}
-    baseline_runtime_raw = baseline.get("runtime")
-    baseline_runtime = baseline_runtime_raw if isinstance(baseline_runtime_raw, dict) else {}
-    baseline_soak_latency = safe_float(baseline.get("soakLatencyP95Ms"), 0.0)
-
-    fallback_delta = safe_float(runtime_snapshot.get("fallbackRate"), 0.0) - safe_float(
-        baseline_runtime.get("fallbackRate"), 0.0
-    )
-    mismatch_delta = safe_float(runtime_snapshot.get("mismatchRate"), 0.0) - safe_float(
-        baseline_runtime.get("mismatchRate"), 0.0
-    )
-    latency_delta = safe_float(soak_snapshot.get("durationP95Ms"), 0.0) - baseline_soak_latency
-
-    anomalies = list(signals)
-    if str(soak_snapshot.get("state") or "") not in {"completed", "running", "unknown"}:
-        anomalies.append("soak_state_abnormal")
-    anomalies = dedupe_strings(anomalies)
-
-    now_iso = to_iso(now_utc())
-    plan_updates: list[dict[str, Any]] = []
-    if anomalies:
-        plan_updates.append(
-            {
-                "plan_id": "heartbeat_check",
-                "due_at": now_iso,
-                "status": "active",
-                "recurrence": "every_30m",
-            }
-        )
-        plan_updates.append(
-            {
-                "plan_id": "gate_snapshot",
-                "due_at": now_iso,
-                "status": "active",
-                "recurrence": "every_30m",
-            }
-        )
-        mode = "active"
-        status = "WARN"
-    else:
-        plan_updates.append(
-            {
-                "plan_id": "heartbeat_check",
-                "due_at": to_iso((parse_iso(now_iso) or now_utc()) + timedelta(minutes=120)),
-                "status": "active",
-                "recurrence": "every_4h",
-            }
-        )
-        plan_updates.append(
-            {
-                "plan_id": "gate_snapshot",
-                "due_at": to_iso((parse_iso(now_iso) or now_utc()) + timedelta(minutes=240)),
-                "status": "active",
-                "recurrence": "every_4h",
-            }
-        )
-        mode = "quiescent"
-        status = "PASS"
-
-    state["running"] = False
-    state["digestRequired"] = False
-    state["digestCompletedAt"] = now_iso
-
-    result = {
-        "kpiDeltas": {
-            "fallbackRateDelta": round(fallback_delta, 4),
-            "mismatchRateDelta": round(mismatch_delta, 4),
-            "latencyP95MsDelta": round(latency_delta, 3),
-        },
-        "anomalies": anomalies,
-        "runtime": runtime_snapshot,
-        "soak": soak_snapshot,
-        "integrity": integrity_snapshot,
-        "updatedSchedule": plan_updates,
-        "quiescenceMode": mode,
-    }
-    summary = f"post-soak digest anomalies={len(anomalies)}"
-    evidence = runtime_evidence + soak_evidence + integrity_evidence
-    return plan_result(
-        status=status,
-        summary=summary,
-        result=result,
-        evidence=evidence,
-        strong_signals=anomalies,
-        state_updates={"soak_state": state, "quiescence_mode": mode},
-        plan_updates=plan_updates,
-    )
-
-
 def plan_internal_voice_tick(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
@@ -3924,21 +3366,17 @@ def plan_internal_voice_tick(
         guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
         guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
     )
-    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
     integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
-    signals = build_strong_signals(runtime_snapshot, soak_snapshot, integrity_snapshot, transition_signals)
+    signals = build_strong_signals(runtime_snapshot, integrity_snapshot, transition_signals)
 
     fallback_rate = safe_float(runtime_snapshot.get("fallbackRate"), 0.0)
     mismatch_rate = safe_float(runtime_snapshot.get("mismatchRate"), 0.0)
-    latency_p95 = safe_float(soak_snapshot.get("durationP95Ms"), 0.0)
+    latency_p95 = 0.0
 
     critical_signals = {
-        "process_timeout",
-        "process_nonzero_exit",
         "integrity_check_failed",
         "json_fallback_non_forced",
         "gate_breach",
-        "soak_process_died",
     }
     has_critical = any(sig in critical_signals for sig in signals)
 
@@ -4093,7 +3531,6 @@ def plan_internal_voice_tick(
             "latencyP95Ms": round(latency_p95, 3),
         },
         "runtime": runtime_snapshot,
-        "soak": soak_snapshot,
         "integrity": integrity_snapshot,
         "strongSignals": signals,
         "headvoice": headvoice_tick,
@@ -4111,7 +3548,7 @@ def plan_internal_voice_tick(
     if d3_executed:
         summary += "; d3=request_integrity_refresh_once"
 
-    evidence = runtime_evidence + soak_evidence + integrity_evidence
+    evidence = runtime_evidence + integrity_evidence
     for ref_path in list(headvoice_tick.get("evidencePaths") or []):
         path = str(ref_path or "").strip()
         if not path:
@@ -4167,12 +3604,10 @@ def plan_adopt_mutation(
         guard_max_drift=safe_float(constitution.get("maxGuardDrift"), MAX_GUARD_DRIFT),
         guard_max_missing_critical=safe_int(constitution.get("maxGuardMissingCritical"), MAX_GUARD_MISSING_CRITICAL),
     )
-    soak_snapshot, soak_evidence = collect_soak_snapshot(workspace)
     integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
-    proof_evidence = runtime_evidence + soak_evidence + integrity_evidence
+    proof_evidence = runtime_evidence + integrity_evidence
     proof_context = {
         "runtime": runtime_snapshot,
-        "soak": soak_snapshot,
         "integrity": integrity_snapshot,
     }
 
@@ -4351,7 +3786,6 @@ def execute_plan(
     plan: dict[str, Any],
     workspace: pathlib.Path,
     db_path: pathlib.Path,
-    soak_state: dict[str, Any],
     transition_signals: list[str],
     constitution: dict[str, Any],
 ) -> dict[str, Any]:
@@ -4375,10 +3809,6 @@ def execute_plan(
         result = plan_gate_snapshot(workspace, db_path, transition_signals, constitution)
     elif kind == "internal_voice_tick":
         result = plan_internal_voice_tick(workspace, db_path, plan, transition_signals, constitution)
-    elif kind == "soak_window":
-        result = plan_soak_window(workspace, plan, soak_state, constitution)
-    elif kind == "post_soak_digest":
-        result = plan_post_soak_digest(workspace, db_path, soak_state, transition_signals, constitution)
     elif kind == "curiosity_experiment":
         result = plan_curiosity_experiment(plan)
     elif kind == "adopt_mutation":
@@ -4642,7 +4072,6 @@ def run_tick_once(
             load_body_state(cur, "body/latency_budget", default_latency_budget_state())
         )
         quiescence_state = normalize_quiescence_state(load_body_state(cur, "body/quiescence", default_quiescence_state()))
-        soak_state = normalize_soak_state(load_body_state(cur, "body/soak_state", default_soak_state()))
         novelty_state = load_body_state(cur, "body/plan_novelty", {"perPlan": {}})
         rate_limit_state = normalize_rate_limit_state(load_body_state(cur, "body/rate_limit", default_rate_limit_state()))
         sensing_coverage_state = normalize_sensing_coverage_state(
@@ -4656,8 +4085,7 @@ def run_tick_once(
             load_body_state(cur, "body/sensing_fusion", default_sensing_fusion_state())
         )
 
-        soak_snapshot, _ = collect_soak_snapshot(workspace)
-        soak_state, transition_signals = sync_soak_state(soak_state, soak_snapshot, started_iso)
+        transition_signals: list[str] = []
         freshness_snapshot = build_surface_freshness_metrics(
             sensing_coverage_state,
             at_dt=started,
@@ -4693,15 +4121,11 @@ def run_tick_once(
         rate_limit_state = cool_rate_limit_state(
             rate_limit_state,
             now_iso=started_iso,
-            has_rate_limit=safe_bool(soak_snapshot.get("rateLimitDetected"), False),
+            has_rate_limit=False,
         )
         api_pause_active, api_pause_until = rate_limit_pause_window(rate_limit_state, now_iso=started_iso)
 
-        if soak_state.get("digestRequired"):
-            if schedule_plan(cur, "post_soak_digest", due_at=started_iso, now_iso=started_iso, status="active", priority=1000):
-                plan_writes += 1
-
-        selected = pick_plan(cur, started_iso, bool(soak_state.get("digestRequired")), forced_plan_id.strip())
+        selected = pick_plan(cur, started_iso, forced_plan_id.strip())
         cadence_floor_minutes = 0
         cadence_allowed_drift_minutes = 0
         selected_kind = ""
@@ -4716,7 +4140,6 @@ def run_tick_once(
             if not dry_run:
                 save_body_state(cur, "body/budgets", budget_state, started_iso)
                 save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
-                save_body_state(cur, "body/soak_state", soak_state, started_iso)
                 save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
                 save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
                 save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
@@ -4740,12 +4163,10 @@ def run_tick_once(
                     "apiBudgetPauseUntil": str(api_pause_until or ""),
                     "sensingCoverageWindow": {
                         "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
-                        "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
                     },
                     "sensingCoverageDay": {
                         "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
-                        "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                     },
                     "surfaceFreshness": freshness_snapshot,
@@ -4795,7 +4216,6 @@ def run_tick_once(
             if not dry_run:
                 save_body_state(cur, "body/budgets", budget_state, started_iso)
                 save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
-                save_body_state(cur, "body/soak_state", soak_state, started_iso)
                 save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
                 save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
                 save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
@@ -4819,12 +4239,10 @@ def run_tick_once(
                     "apiBudgetPauseUntil": retry_at,
                     "sensingCoverageWindow": {
                         "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
-                        "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
                     },
                     "sensingCoverageDay": {
                         "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
-                        "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                     },
                     "surfaceFreshness": freshness_snapshot,
@@ -4873,7 +4291,6 @@ def run_tick_once(
             if not dry_run:
                 save_body_state(cur, "body/budgets", budget_state, started_iso)
                 save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
-                save_body_state(cur, "body/soak_state", soak_state, started_iso)
                 save_body_state(cur, "body/plan_novelty", novelty_state, started_iso)
                 save_body_state(cur, "body/rate_limit", rate_limit_state, started_iso)
                 save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
@@ -4898,12 +4315,10 @@ def run_tick_once(
                     "apiBudgetPauseUntil": str(api_pause_until or ""),
                     "sensingCoverageWindow": {
                         "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
-                        "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
                     },
                     "sensingCoverageDay": {
                         "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
-                        "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
                         "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                     },
                     "surfaceFreshness": freshness_snapshot,
@@ -4929,7 +4344,7 @@ def run_tick_once(
             }
             return finalize_output_payload(payload), 0
 
-        result = execute_plan(selected, workspace, db_path, soak_state, transition_signals, constitution)
+        result = execute_plan(selected, workspace, db_path, transition_signals, constitution)
         tool_finished_at = now_utc()
         run_status = str(result.get("status") or "FAIL").upper()
         summary = str(result.get("summary") or "")
@@ -4973,17 +4388,13 @@ def run_tick_once(
 
         classification = classify_primary_fault(
             result_payload.get("runtime") if isinstance(result_payload.get("runtime"), dict) else {},
-            result_payload.get("soak") if isinstance(result_payload.get("soak"), dict) else {},
             result_payload.get("integrity") if isinstance(result_payload.get("integrity"), dict) else {},
             strong_signals,
         )
         result_payload["classification"] = classification
 
         rate_limit_detected = "rate_limited" in strong_signals
-        rate_limit_primary = str(classification.get("primaryFault") or "").strip() in {
-            "runtime_rate_limited",
-            "active_soak_rate_limited",
-        }
+        rate_limit_primary = str(classification.get("primaryFault") or "").strip() == "runtime_rate_limited"
         if rate_limit_detected and rate_limit_primary:
             rate_event_at = rate_limit_event_at_from_result(result_payload, finished_iso)
             rate_limit_state = update_rate_limit_state(
@@ -5060,21 +4471,18 @@ def run_tick_once(
         }
 
         runtime_seen = isinstance(result_payload.get("runtime"), dict)
-        soak_seen = isinstance(result_payload.get("soak"), dict)
         integrity_seen = isinstance(result_payload.get("integrity"), dict) or (
             "integrityCheck" in result_payload and "quickCheck" in result_payload
         )
         sensing_coverage_state = apply_sensing_coverage_counts(
             sensing_coverage_state,
             runtime_seen=runtime_seen,
-            soak_seen=soak_seen,
             integrity_seen=integrity_seen,
             at_iso=finished_iso,
         )
         sensing_freshness_state = apply_sensing_freshness(
             sensing_freshness_state,
             runtime_seen=runtime_seen,
-            soak_seen=soak_seen,
             integrity_seen=integrity_seen,
             at_iso=finished_iso,
         )
@@ -5082,10 +4490,8 @@ def run_tick_once(
 
         result_payload["sensingCoverage"] = {
             "runtimeCountWindow": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
-            "soakCountWindow": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
             "integrityCountWindow": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
             "runtimeCountDay": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
-            "soakCountDay": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
             "integrityCountDay": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
         }
         freshness_snapshot = build_surface_freshness_metrics(
@@ -5155,14 +4561,6 @@ def run_tick_once(
             next_due = to_iso(finished + timedelta(minutes=next_minutes))
             next_status = "active"
 
-        if rate_limit_detected and str(selected.get("plan_id") or "") == "soak_window":
-            retry_at = str(rate_limit_state.get("nextRetryAt") or "")
-            retry_dt = parse_iso(retry_at)
-            scheduled_dt = parse_iso(next_due)
-            if retry_dt and (scheduled_dt is None or retry_dt > scheduled_dt):
-                next_due = retry_at
-                next_status = "active"
-
         requested_mode = str(state_updates.get("quiescence_mode") or "").strip().lower()
         quiescence_state = calc_quiescence_mode(
             quiescence_state,
@@ -5171,9 +4569,6 @@ def run_tick_once(
             now_iso=finished_iso,
             requested_mode=requested_mode,
         )
-
-        if "soak_state" in state_updates and isinstance(state_updates.get("soak_state"), dict):
-            soak_state = normalize_soak_state(state_updates.get("soak_state") or {})
 
         extra_plan_writes = 0
         extra_watcher_adds = 0
@@ -5201,15 +4596,6 @@ def run_tick_once(
                     extra_plan_writes += 1
             else:
                 budget_skip_reasons.append("plan_write_budget_exceeded")
-
-        if rate_limit_detected and str(selected.get("plan_id") or "") != "soak_window":
-            retry_at = str(rate_limit_state.get("nextRetryAt") or "")
-            if retry_at:
-                if remaining_plan_writes > extra_plan_writes:
-                    if reschedule_soak_window_for_rate_limit(cur, now_iso=finished_iso, next_retry_at=retry_at):
-                        extra_plan_writes += 1
-                else:
-                    budget_skip_reasons.append("plan_write_budget_exceeded")
 
         remaining_for_updates = max(0, remaining_plan_writes - extra_plan_writes)
         remaining_watcher_for_updates = max(0, remaining_watcher_adds - extra_watcher_adds)
@@ -5330,7 +4716,6 @@ def run_tick_once(
 
             save_body_state(cur, "body/budgets", budget_state, finished_iso)
             save_body_state(cur, "body/quiescence", quiescence_state, finished_iso)
-            save_body_state(cur, "body/soak_state", soak_state, finished_iso)
             save_body_state(cur, "body/plan_novelty", novelty_state, finished_iso)
             save_body_state(cur, "body/rate_limit", rate_limit_state, finished_iso)
             save_body_state(cur, "body/sensing_coverage", sensing_coverage_state, finished_iso)
@@ -5420,12 +4805,10 @@ def run_tick_once(
                 "cadenceDriftBreached": cadence_drift_breached,
                 "sensingCoverageWindow": {
                     "runtime": safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0),
-                    "soak": safe_int(sensing_coverage_state.get("soakCountWindow"), 0),
                     "integrity": safe_int(sensing_coverage_state.get("integrityCountWindow"), 0),
                 },
                 "sensingCoverageDay": {
                     "runtime": safe_int(sensing_coverage_state.get("runtimeCountDay"), 0),
-                    "soak": safe_int(sensing_coverage_state.get("soakCountDay"), 0),
                     "integrity": safe_int(sensing_coverage_state.get("integrityCountDay"), 0),
                 },
                 "surfaceFreshness": freshness_snapshot,

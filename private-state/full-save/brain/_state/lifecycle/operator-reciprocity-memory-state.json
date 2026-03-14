@@ -197,7 +197,7 @@
     "replyResolutionThreshold": 0.55,
     "challengePersistence": "standard",
     "summary": "question cadence x1.00 / challenge cadence x0.85 / check-in cadence x1.35 / reply threshold 0.55 / challenge persistence standard",
-    "lastUpdatedAt": "2026-03-13T19:40:46Z"
+    "lastUpdatedAt": "2026-03-13T22:17:08Z"
   },
   "transcriptEvidence": {
     "activeSessionKeys": [
@@ -210,13 +210,15 @@
       "brain\\_state\\body\\headvoice\\continuity_latest.json",
       "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md"
     ],
-    "matchedPaths": [],
-    "promptOverlapScore": 0.1042,
+    "matchedPaths": [
+      "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md"
+    ],
+    "promptOverlapScore": 0.1771,
     "transcriptOverlapScore": 0.0,
-    "summary": "Transcript anchors are available across 5 path(s), but they did not materially overlap the current reciprocity context."
+    "summary": "Transcript anchors matched 1 path(s) against the active reciprocity context."
   },
   "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.00 / challenge cadence x0.85 / check-in cadence x1....",
   "statePath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-events.jsonl",
-  "lastUpdatedAt": "2026-03-13T19:40:46Z"
+  "lastUpdatedAt": "2026-03-13T22:17:08Z"
 }

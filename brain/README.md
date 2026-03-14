@@ -24,7 +24,7 @@ Current operation is evidence-driven and script-backed, with lane-isolated runti
 ## What Must Stay Out of Git
 
 - live DB files
-- soak logs, run logs, state snapshots
+- run logs, state snapshots
 - local backup zips
 - machine-local config outside repository root
 

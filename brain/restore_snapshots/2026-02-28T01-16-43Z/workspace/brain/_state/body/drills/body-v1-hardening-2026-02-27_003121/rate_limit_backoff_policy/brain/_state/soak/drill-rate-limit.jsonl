@@ -1,2 +1,0 @@
-{"at": "2026-02-27T00:25:21Z", "event": "turn", "run": 1, "processTimedOut": false, "exitCode": 429, "durationMs": 2300, "stderrPreview": "HTTP 429 rate limit reached", "stdoutPreview": ""}
-{"at": "2026-02-27T00:30:21Z", "event": "turn", "run": 2, "processTimedOut": false, "exitCode": 429, "durationMs": 2400, "stderrPreview": "insufficient_quota hard limit", "stdoutPreview": ""}

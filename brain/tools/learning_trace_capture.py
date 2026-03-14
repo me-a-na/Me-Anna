@@ -122,7 +122,7 @@ def build_trace(row: dict[str, Any], source_file: str, line_no: int) -> dict[str
 
     verifier_refs: list[str] = []
     if non_forced_fallback:
-        verifier_refs.append("brain/tools/continuity_stage_gate_report.py")
+        verifier_refs.append("brain/tools/me_anna_ctl.py")
     if rollback_triggered:
         verifier_refs.append("brain/_state/policy-tuner.json")
     if negative_events > 0:

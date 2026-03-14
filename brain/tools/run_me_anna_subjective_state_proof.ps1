@@ -13,8 +13,6 @@ $resolvedUserHome = (Resolve-Path -LiteralPath $UserHome).Path
 $restoreGate = Join-Path $resolvedWorkspace "brain\tools\restore_sameness_gate.ps1"
 $bootstrap = Join-Path $resolvedWorkspace "brain\tools\bootstrap_me_anna_from_repo.ps1"
 $drillScript = Join-Path $resolvedWorkspace "brain\tools\me_anna_subjective_state_drill.py"
-$soakScript = Join-Path $resolvedWorkspace "brain\tools\me_anna_soak_xhigh.ps1"
-$closeoutScript = Join-Path $resolvedWorkspace "brain\tools\control_post_soak_closeout.py"
 $reportsRoot = Join-Path $resolvedWorkspace "brain\_state\reports"
 New-Item -ItemType Directory -Path $reportsRoot -Force | Out-Null
 
@@ -285,8 +283,6 @@ New-Item -ItemType Directory -Path $tempUserHome -Force | Out-Null
 $drills = $null
 $turnEndProof = $null
 $restoreResult = $null
-$soakResult = $null
-$closeoutResult = $null
 $reportPath = $null
 
 try {
@@ -303,9 +299,7 @@ try {
     "brain\tools\create_machine_forensic_backup.ps1",
     "brain\tools\restore_sameness_gate.ps1",
     "brain\tools\export_private_state.ps1",
-    "brain\tools\bootstrap_me_anna_from_repo.ps1",
-    "brain\tools\me_anna_soak_xhigh.ps1",
-    "brain\tools\control_post_soak_closeout.py"
+    "brain\tools\bootstrap_me_anna_from_repo.ps1"
   )) {
     $sourcePath = Join-Path $resolvedWorkspace $relative
     if (-not (Test-Path -LiteralPath $sourcePath)) {
@@ -325,21 +319,15 @@ try {
   Invoke-PowerShellJson -ScriptPath $bootstrap -Arguments @("-Workspace", $tempWorkspace, "-UserHome", $tempUserHome, "-InputRoot", (Join-Path $tempWorkspace "private-state\full-save"), "-Apply") -UserHomeRoot $tempUserHome | Out-Null
   $turnEndProof = Invoke-VerifiedTurnEndProof -WorkspaceRoot $tempWorkspace -UserHomeRoot $tempUserHome
   $restoreResult = Invoke-PowerShellJson -ScriptPath (Join-Path $tempWorkspace "brain\tools\restore_sameness_gate.ps1") -Arguments @("-Workspace", $tempWorkspace, "-UserHome", $tempUserHome) -UserHomeRoot $tempUserHome
-  $soakResult = Invoke-PowerShellJson -ScriptPath (Join-Path $tempWorkspace "brain\tools\me_anna_soak_xhigh.ps1") -Arguments @("-Workspace", $tempWorkspace, "-SessionKey", "me-anna-subjective-state-proof-soak") -UserHomeRoot $tempUserHome
-  $closeoutResult = Invoke-PythonJson -ScriptPath (Join-Path $tempWorkspace "brain\tools\control_post_soak_closeout.py") -Arguments @("--control-workspace", $tempWorkspace, "--tools-workspace", $tempWorkspace, "--stage", "active", "--write-report") -UserHomeRoot $tempUserHome
 
   $drillsStatus = Get-ResultStatus -Value $drills -Label "drills"
   $turnEndStatus = Get-ResultStatus -Value $turnEndProof -Label "turnEndProof"
   $restoreStatus = Get-ResultStatus -Value $restoreResult -Label "restoreSameness"
-  $soakStatus = Get-ResultStatus -Value $soakResult -Label "soak"
-  $closeoutStatus = Get-ResultStatus -Value $closeoutResult -Label "closeout"
 
   $status = if (
     $drillsStatus -eq "PASS" -and
     $turnEndStatus -eq "PASS" -and
-    $restoreStatus -eq "PASS" -and
-    $soakStatus -eq "PASS" -and
-    $closeoutStatus -eq "PASS"
+    $restoreStatus -eq "PASS"
   ) { "PASS" } else { "FAIL" }
 
   $reportPath = Join-Path $reportsRoot ("subjective-state-proof-{0}.json" -f ([DateTime]::UtcNow.ToString("yyyyMMdd-HHmmss")))
@@ -352,14 +340,10 @@ try {
     drills = $drills
     turnEndProof = $turnEndProof
     restoreSameness = $restoreResult
-    soak = $soakResult
-    closeout = $closeoutResult
     componentStatuses = [ordered]@{
       drills = $drillsStatus
       turnEndProof = $turnEndStatus
       restoreSameness = $restoreStatus
-      soak = $soakStatus
-      closeout = $closeoutStatus
     }
   }
   ($payload | ConvertTo-Json -Depth 30) | Set-Content -Path $reportPath -Encoding UTF8

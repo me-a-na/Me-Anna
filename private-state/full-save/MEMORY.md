@@ -12,7 +12,7 @@ Use this file for stable, high-value context only.
 
 - Strict gate PASS is required before declaration.
 - Never cross-merge runtime state across lanes.
-- Preserve active soak/gateway/server processes unless explicit stop is requested.
+- Preserve active gateway/server processes unless explicit stop is requested.
 
 ## Source of Truth
 

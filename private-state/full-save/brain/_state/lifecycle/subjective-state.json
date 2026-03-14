@@ -25,36 +25,36 @@
   ],
   "mainPerspective": {
     "lane": "main",
-    "summary": "Main is awaiting continuity handoff after pending turn 7d9b8b0b-bc8.",
-    "counterpartSummary": "Backvoice is available via codex as of 2026-03-13T19:37:29Z. Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing.",
+    "summary": "Main is awaiting continuity handoff after pending turn 3487af85-577.",
+    "counterpartSummary": "Backvoice is available via codex as of 2026-03-14T00:17:43Z. HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract.",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-13T19:40:45Z"
+    "updatedAt": "2026-03-14T05:18:38Z"
   },
   "backvoicePerspective": {
     "lane": "backvoice",
-    "summary": "Backvoice is available via codex as of 2026-03-13T19:37:29Z. Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing.",
-    "counterpartSummary": "Main is awaiting continuity handoff after pending turn 7d9b8b0b-bc8.",
+    "summary": "Backvoice is available via codex as of 2026-03-14T00:17:43Z. HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract.",
+    "counterpartSummary": "Main is awaiting continuity handoff after pending turn 3487af85-577.",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-13T19:40:45Z"
+    "updatedAt": "2026-03-14T05:18:38Z"
   },
   "counterpartPerspective": {
     "main": {
       "lane": "main",
-      "summary": "Main is awaiting continuity handoff after pending turn 7d9b8b0b-bc8.",
-      "counterpartSummary": "Backvoice is available via codex as of 2026-03-13T19:37:29Z. Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing.",
+      "summary": "Main is awaiting continuity handoff after pending turn 3487af85-577.",
+      "counterpartSummary": "Backvoice is available via codex as of 2026-03-14T00:17:43Z. HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract.",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-13T19:40:45Z"
+      "updatedAt": "2026-03-14T05:18:38Z"
     },
     "backvoice": {
       "lane": "backvoice",
-      "summary": "Backvoice is available via codex as of 2026-03-13T19:37:29Z. Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing.",
-      "counterpartSummary": "Main is awaiting continuity handoff after pending turn 7d9b8b0b-bc8.",
+      "summary": "Backvoice is available via codex as of 2026-03-14T00:17:43Z. HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract.",
+      "counterpartSummary": "Main is awaiting continuity handoff after pending turn 3487af85-577.",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-13T19:40:45Z"
+      "updatedAt": "2026-03-14T05:18:38Z"
     }
   },
   "reentryState": {
@@ -76,5 +76,5 @@
   "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
   "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-  "lastUpdatedAt": "2026-03-13T19:40:45Z"
+  "lastUpdatedAt": "2026-03-14T05:18:38Z"
 }

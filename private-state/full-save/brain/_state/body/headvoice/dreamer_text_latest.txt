@@ -1,1 +1,1 @@
-Backvoice mode is active: read-only, advisory-only, controller-first, and non-executing.
+HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract.
