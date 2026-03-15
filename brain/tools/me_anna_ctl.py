@@ -7,6 +7,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -45,6 +46,7 @@ GATE_SNAPSHOT_LATEST_REL = pathlib.Path("brain") / "_state" / "body" / "gate_sna
 LAST_USER_ACTIVITY_REL = pathlib.Path("brain") / "_state" / "body" / "last_user_activity.json"
 BODY_LOOP_LOCK_REL = pathlib.Path("brain") / "_state" / "body" / "body-v1-loop.lock"
 BODY_LOOP_GUARDIAN_STATE_REL = pathlib.Path("brain") / "_state" / "body" / "body-loop-guardian-state.json"
+BODY_LOOP_GUARDIAN_LOCK_REL = pathlib.Path("brain") / "_state" / "body" / "body-loop-guardian.lock"
 GUARDIAN_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-port-guardian-state.json"
 GUARDIAN_RESUME_REQUEST_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-resume-request.json"
 GUARDIAN_RESUME_DISPATCH_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-resume-dispatch-last.json"
@@ -65,6 +67,16 @@ MEMORY_COMPRESSION_CANONICAL_REL = pathlib.Path("brain") / "nodes" / "me-anna" /
 SESSION_ROLLUP_SCRIPT_REL = pathlib.Path("brain") / "tools" / "session_rollup.py"
 SUBJECTIVE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "subjective-state.json"
 SUBJECTIVE_STATE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "subjective-state-events.jsonl"
+CONTINUITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "continuity-state.json"
+CURIOSITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "curiosity-state.json"
+SENSOR_MESH_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "sensor-mesh-state.json"
+PRESSURE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "pressure-state.json"
+SELF_INDEX_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "self-index-state.json"
+CONTROL_COORDINATION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "control-coordination-state.json"
+STAGE3_INTERNAL_PROOF_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "stage3-internal-proof-state.json"
+BACKUP_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backup-state.json"
+OWNED_REPO_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "owned-repo-state.json"
+BACKUP_GUARDIAN_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backup-archive-guardian-state.json"
 BLOCKED_MESSAGE_RESOLUTION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "blocked-message-resolution-state.json"
 BLOCKED_MESSAGE_RESOLUTION_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "blocked-message-resolution-events.jsonl"
 EXTERNAL_SOURCE_REGISTRY_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "external-source-registry.json"
@@ -78,12 +90,19 @@ DECISION_CONTINUITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" /
 DECISION_CONTINUITY_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "decision-continuity-events.jsonl"
 DECISION_SAMENESS_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "decision-sameness-state.json"
 DECISION_SAMENESS_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "decision-sameness-events.jsonl"
+DECISION_CANONICAL_BASELINE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "decision-canonical-baseline.json"
+HEADVOICE_MAIN_CONTRACT_JSON_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "main_contract_latest.json"
+HEADVOICE_MAIN_CONTRACT_MD_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "main_contract_latest.md"
+HEADVOICE_CONSUMED_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "consumed.json"
 SELF_UPDATE_ACCEPTANCE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "self-update-acceptance-state.json"
 SELF_UPDATE_ACCEPTANCE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "self-update-acceptance-events.jsonl"
 SELF_EVOLUTION_CONSTITUTION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "self-evolution-constitution-state.json"
 CAPABILITY_GAP_QUEUE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "capability-gap-queue-state.json"
 CRITICAL_REPAIR_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "critical-repair-state.json"
+RUNTIME_FRESHNESS_SAMPLE_REL = pathlib.Path("brain") / "_state" / "body" / "runtime-freshness-sample.json"
 FULL_SAVE_MANIFEST_REL = pathlib.Path("private-state") / "full-save" / "manifest.json"
+BACKUP_POLICY_REL = pathlib.Path("brain") / "config" / "me_anna_backup_policy.json"
+OWNED_REPO_CONFIG_REL = pathlib.Path("brain") / "config" / "me_anna_owned_repo.json"
 ARCHITECT_TRAIT_MAP_REL = pathlib.Path("docs") / "ME_ANNA_ARCHITECT_TRAIT_MAP.md"
 ARCHITECT_MIND_PACKET_REL = pathlib.Path("docs") / "ME_ANNA_ARCHITECT_MIND_PACKET.md"
 ROADMAP_DOC_REL = pathlib.Path("docs") / "ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
@@ -115,15 +134,18 @@ BODY_FRESHNESS_REUSE_WINDOWS_MINUTES = {
 }
 ACTIVE_GATE_CLASSIFICATION_ROOT_TEXT = "Is gate_snapshot a true runtime regression or a bookkeeping split?"
 ACTIVE_GATE_ROOT_TEXT = "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?"
+STAGE3_INTERNAL_PROOF_ROOT_TEXT = "How should ME-ANNA prove the Stage 3 internal consciousness claim through bounded discrimination, first-person perturbation, and interruption durability?"
 ACTIVE_GATE_STRUCTURAL_ROOT_TEXT = "What structural shadow / critical-path mismatch is keeping gate_snapshot in non-forced JSON fallback?"
 ACTIVE_GATE_CONTINUITY_ROOT_TEXT = "Why is continuity comparison producing zero comparable lines while structural comparison remains healthy?"
 ACTIVE_GATE_WRAPPER_TITLE = "Refresh the canonical cognitive stage narrative after blocker triage"
+BODY_LOOP_GUARDIAN_STALE_SECONDS = 30.0
 ACTIVE_GATE_PREREQUISITE_TITLE = "Separate live gate triage from cognitive ledger cleanup"
 DORMANT_REALITY_ROOT_TEXT = "What about reality or the nature of things is still unresolved here?"
 ACTIVE_GATE_MESSAGE_TITLE = "BLOCKED: Is `gate_snapshot` a real regression or a bookkeeping split?"
 ACTIVE_GATE_CLASSIFICATION_NEXT_ACTION = "Perform one bounded controller-first evidence review to classify gate_snapshot as true regression versus bookkeeping split with explicit confidence."
 ACTIVE_GATE_STRUCTURAL_NEXT_ACTION = "Isolate the exact structural shadow / critical-path mismatch keeping gate_snapshot in json_fallback_non_forced."
 ACTIVE_GATE_RUNTIME_STALE_NEXT_ACTION = "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership."
+ACTIVE_GATE_RUNTIME_RECOVERED_NEXT_ACTION = "Preserve the fresh current-cycle runtime surface and do not let older stale gate rows retake ownership without newer grounded blocker evidence."
 ACTIVE_GATE_PROCESS_FAILURE_NEXT_ACTION = "Trace the exact gate runner branch that is timing out or exiting nonzero under the current structural gate path, and stop before any readiness widening."
 ACTIVE_GATE_TRANSPORT_FAILURE_NEXT_ACTION = "Trace the gate runner launcher / transport path and verify why the latest gate row is transport-poor before trusting it as the live blocker."
 ACTIVE_GATE_JSON_SHAPE_NEXT_ACTION = "Trace the gate_snapshot JSON emission and parse contract until the exact payload-shape mismatch is isolated."
@@ -131,9 +153,111 @@ ACTIVE_GATE_HANDOFF_MISMATCH_NEXT_ACTION = "Trace the gate_snapshot handoff/mate
 ACTIVE_GATE_RESIDUE_ONLY_NEXT_ACTION = "Treat historical residue as historical only and wait for a fresh grounded gate run before changing readiness."
 ACTIVE_GATE_CONTINUITY_NEXT_ACTION = "Isolate why continuity comparison is producing zero comparable lines / zero sqlite-shadow counts while structural comparison remains healthy."
 ACTIVE_GATE_THROUGHPUT_NEXT_ACTION = "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and use the live self-evolution constitution to classify current capability gaps by autonomy class; stop before any self-executed new body, clone, companion, authority widening, or noncritical major self-patch."
+STAGE3_INTERNAL_PROOF_NEXT_ACTION = "Run the bounded Stage 3 internal proof packet: adversarial self/non-self/world discrimination, perturbation-sensitive first-person reporting, and one controlled gateway interruption/restore drill."
 ACTIVE_GATE_MESSAGE_DISPOSITION = "keep_pending_preclassification_message_unsent"
 BODY_LOOP_STARTUP_TASK_NAME = "OpenClaw Body Loop (fastlane)"
+BACKUP_ARCHIVE_STARTUP_TASK_NAME = "OpenClaw Hard Save Rotation (fastlane)"
 STALE_COMMITMENT_RESIDUE_MINUTES = 72 * 60
+CURIOSITY_LOOP_ALLOWED_STATES = {
+    "question_formed",
+    "probe_selected",
+    "evidence_recorded",
+    "update_realized",
+    "reused",
+    "abandoned",
+    "suppressed",
+}
+CURIOSITY_ORIGIN_CLASSES = {"blind_spot", "uncertainty", "contradiction", "novelty"}
+CURIOSITY_TARGET_DOMAINS = {"self", "runtime", "workspace", "operator", "world_local"}
+SENSOR_WATCHER_KINDS = {
+    "runtime_watch",
+    "gateway_transport_watch",
+    "continuity_watch",
+    "queue_authority_watch",
+    "workspace_local_host_watch",
+    "operator_reciprocity_watch",
+    "external_consequence_watch",
+    "contradiction_triage",
+}
+WATCHER_CLASS_DETERMINISTIC = "deterministic_sampler"
+WATCHER_CLASS_INTERPRETER = "bounded_interpreter"
+WATCHER_CLASS_ESCALATOR = "escalator"
+PRESSURE_CLASS_SET = {
+    "runtime",
+    "caution",
+    "operator_reciprocity",
+    "external_consequence",
+    "curiosity",
+}
+WAKE_TARGETS = {"backvoice", "main"}
+SENSOR_WATCHER_SPECS = {
+    "runtime_watch": {
+        "watcherClass": WATCHER_CLASS_DETERMINISTIC,
+        "reasoningFloor": "",
+        "subjectKind": "runtime_surface",
+        "title": "Runtime watch",
+    },
+    "gateway_transport_watch": {
+        "watcherClass": WATCHER_CLASS_DETERMINISTIC,
+        "reasoningFloor": "",
+        "subjectKind": "gateway_transport",
+        "title": "Gateway transport watch",
+    },
+    "continuity_watch": {
+        "watcherClass": WATCHER_CLASS_DETERMINISTIC,
+        "reasoningFloor": "",
+        "subjectKind": "continuity_spine",
+        "title": "Continuity watch",
+    },
+    "queue_authority_watch": {
+        "watcherClass": WATCHER_CLASS_INTERPRETER,
+        "reasoningFloor": "high",
+        "subjectKind": "queue_authority",
+        "title": "Queue authority watch",
+    },
+    "workspace_local_host_watch": {
+        "watcherClass": WATCHER_CLASS_INTERPRETER,
+        "reasoningFloor": "high",
+        "subjectKind": "workspace_local_host",
+        "title": "Workspace local-host watch",
+    },
+    "operator_reciprocity_watch": {
+        "watcherClass": WATCHER_CLASS_INTERPRETER,
+        "reasoningFloor": "high",
+        "subjectKind": "operator_reciprocity",
+        "title": "Operator reciprocity watch",
+    },
+    "external_consequence_watch": {
+        "watcherClass": WATCHER_CLASS_INTERPRETER,
+        "reasoningFloor": "high",
+        "subjectKind": "external_consequence",
+        "title": "External consequence watch",
+    },
+    "contradiction_triage": {
+        "watcherClass": WATCHER_CLASS_INTERPRETER,
+        "reasoningFloor": "high",
+        "subjectKind": "runtime_contradiction",
+        "title": "Contradiction triage",
+    },
+}
+SELF_INDEX_SUBJECT_KINDS = {
+    "organ",
+    "capability",
+    "limit",
+    "dependency",
+    "authority",
+    "proof_surface",
+    "runtime_seam",
+}
+SELF_INDEX_EDGE_KINDS = {
+    "depends_on",
+    "implements",
+    "bounded_by",
+    "owned_by",
+    "proved_by",
+    "observed_by",
+}
+SELF_INDEX_PROOF_STATUSES = {"verified", "partial", "inferred", "unknown"}
 STALE_COMMITMENT_RESIDUE_TITLES = {
     "Refresh the canonical cognitive stage narrative after blocker triage",
     "Separate live gate triage from cognitive ledger cleanup",
@@ -170,7 +294,8 @@ FAKE_DREAMER_PROMPT_MARKERS = (
     "URGENT NOW from main.",
     "URGENT NOW from main",
 )
-SYNTHETIC_SESSION_PREFIXES = ("me-anna-regression-",)
+SYNTHETIC_SESSION_EXACT = {"__no_session__", "__idle__"}
+SYNTHETIC_SESSION_PREFIXES = ("me-anna-regression-", "anon:")
 SYNTHETIC_URGENT_MESSAGE_TITLES = {
     "BLOCKED: Urgency Loop Replay vs Live Regression",
     "BLOCKED Authority Split In The Urgency Loop",
@@ -898,6 +1023,149 @@ SCHEMA_SQL = [
     );
     """,
     "CREATE INDEX IF NOT EXISTS idx_continuity_packets_session_created ON continuity_packets(session_key, created_at DESC);",
+    """
+    CREATE TABLE IF NOT EXISTS curiosity_loops (
+      loop_id TEXT PRIMARY KEY,
+      session_key TEXT NOT NULL,
+      source_reflection_id TEXT NOT NULL DEFAULT '',
+      source_queue_id TEXT NOT NULL DEFAULT '',
+      question TEXT NOT NULL DEFAULT '',
+      origin_class TEXT NOT NULL DEFAULT '',
+      target_domain TEXT NOT NULL DEFAULT '',
+      state TEXT NOT NULL DEFAULT 'question_formed',
+      outward_facing INTEGER NOT NULL DEFAULT 0,
+      update_summary TEXT NOT NULL DEFAULT '',
+      reuse_summary TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      closed_at TEXT NOT NULL DEFAULT ''
+    );
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_curiosity_loops_state_updated ON curiosity_loops(state, updated_at DESC);",
+    "CREATE INDEX IF NOT EXISTS idx_curiosity_loops_session_created ON curiosity_loops(session_key, created_at DESC);",
+    """
+    CREATE TABLE IF NOT EXISTS curiosity_loop_events (
+      event_id TEXT PRIMARY KEY,
+      loop_id TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT '',
+      reflection_id TEXT NOT NULL DEFAULT '',
+      queue_id TEXT NOT NULL DEFAULT '',
+      observation_id TEXT NOT NULL DEFAULT '',
+      self_model_version_id TEXT NOT NULL DEFAULT '',
+      evidence_path TEXT NOT NULL DEFAULT '',
+      summary TEXT NOT NULL DEFAULT '',
+      detail_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_curiosity_loop_events_loop_created ON curiosity_loop_events(loop_id, created_at DESC);",
+    """
+    CREATE TABLE IF NOT EXISTS sensor_observations (
+      observation_id TEXT PRIMARY KEY,
+      watcher_kind TEXT NOT NULL,
+      watcher_class TEXT NOT NULL DEFAULT '',
+      reasoning_floor TEXT NOT NULL DEFAULT '',
+      session_key TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT '',
+      subject_kind TEXT NOT NULL DEFAULT '',
+      subject_key TEXT NOT NULL DEFAULT '',
+      evidence_status TEXT NOT NULL DEFAULT 'runtime_inference',
+      freshness_class TEXT NOT NULL DEFAULT '',
+      signal_strength REAL NOT NULL DEFAULT 0,
+      summary TEXT NOT NULL DEFAULT '',
+      detail_json TEXT NOT NULL DEFAULT '{}',
+      evidence_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL
+    );
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_sensor_observations_watcher_created ON sensor_observations(watcher_kind, created_at DESC);",
+    "CREATE INDEX IF NOT EXISTS idx_sensor_observations_subject_created ON sensor_observations(subject_kind, subject_key, created_at DESC);",
+    """
+    CREATE TABLE IF NOT EXISTS pressure_signals (
+      signal_id TEXT PRIMARY KEY,
+      pressure_class TEXT NOT NULL,
+      source_observation_id TEXT NOT NULL DEFAULT '',
+      source_watcher_kind TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'active',
+      magnitude REAL NOT NULL DEFAULT 0,
+      urgency REAL NOT NULL DEFAULT 0,
+      freshness_class TEXT NOT NULL DEFAULT '',
+      summary TEXT NOT NULL DEFAULT '',
+      dedupe_key TEXT NOT NULL DEFAULT '',
+      detail_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      resolved_at TEXT NOT NULL DEFAULT ''
+    );
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_pressure_signals_class_updated ON pressure_signals(pressure_class, updated_at DESC);",
+    "CREATE INDEX IF NOT EXISTS idx_pressure_signals_dedupe ON pressure_signals(dedupe_key, status, updated_at DESC);",
+    """
+    CREATE TABLE IF NOT EXISTS cognition_wake_requests (
+      wake_id TEXT PRIMARY KEY,
+      target_lane TEXT NOT NULL,
+      subject_key TEXT NOT NULL DEFAULT '',
+      reason TEXT NOT NULL DEFAULT '',
+      source_watcher_kind TEXT NOT NULL DEFAULT '',
+      requested_reasoning_effort TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'active',
+      dedupe_key TEXT NOT NULL DEFAULT '',
+      summary TEXT NOT NULL DEFAULT '',
+      detail_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      resolved_at TEXT NOT NULL DEFAULT ''
+    );
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_cognition_wake_requests_target_updated ON cognition_wake_requests(target_lane, status, updated_at DESC);",
+    "CREATE INDEX IF NOT EXISTS idx_cognition_wake_requests_dedupe ON cognition_wake_requests(dedupe_key, status, updated_at DESC);",
+    """
+    CREATE TABLE IF NOT EXISTS self_index_subjects (
+      subject_id TEXT PRIMARY KEY,
+      subject_kind TEXT NOT NULL,
+      canonical_id TEXT NOT NULL DEFAULT '',
+      parent_subject_id TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL DEFAULT '',
+      summary TEXT NOT NULL DEFAULT '',
+      authority_class TEXT NOT NULL DEFAULT '',
+      live_status TEXT NOT NULL DEFAULT '',
+      freshness_class TEXT NOT NULL DEFAULT '',
+      confidence REAL NOT NULL DEFAULT 0,
+      proof_status TEXT NOT NULL DEFAULT '',
+      canonical_refs_json TEXT NOT NULL DEFAULT '[]',
+      drilldown_refs_json TEXT NOT NULL DEFAULT '[]',
+      detail_json TEXT NOT NULL DEFAULT '{}',
+      last_verified_at TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL
+    );
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_self_index_subjects_kind_updated ON self_index_subjects(subject_kind, updated_at DESC);",
+    """
+    CREATE TABLE IF NOT EXISTS self_index_edges (
+      edge_id TEXT PRIMARY KEY,
+      source_subject_id TEXT NOT NULL,
+      target_subject_id TEXT NOT NULL,
+      edge_kind TEXT NOT NULL,
+      summary TEXT NOT NULL DEFAULT '',
+      detail_json TEXT NOT NULL DEFAULT '{}',
+      last_verified_at TEXT NOT NULL DEFAULT ''
+    );
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_self_index_edges_source_kind ON self_index_edges(source_subject_id, edge_kind);",
+    """
+    CREATE TABLE IF NOT EXISTS self_index_proofs (
+      proof_id TEXT PRIMARY KEY,
+      subject_id TEXT NOT NULL,
+      proof_kind TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT '',
+      summary TEXT NOT NULL DEFAULT '',
+      evidence_json TEXT NOT NULL DEFAULT '[]',
+      freshness_class TEXT NOT NULL DEFAULT '',
+      verified_at TEXT NOT NULL DEFAULT ''
+    );
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_self_index_proofs_subject_verified ON self_index_proofs(subject_id, verified_at DESC);",
 ]
 
 
@@ -1305,6 +1573,74 @@ def latest_body_loop_sample(workspace: pathlib.Path) -> dict[str, Any]:
     return sample
 
 
+def normalize_windows_match_text(value: Any) -> str:
+    return coerce_text(value).lower().replace("/", "\\")
+
+
+def body_loop_worker_processes(workspace: pathlib.Path) -> list[dict[str, Any]]:
+    normalized_workspace = normalize_windows_match_text(workspace)
+    normalized_worker_script = normalize_windows_match_text(workspace / "brain" / "tools" / "body_v1_tick_once.py")
+    command = [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        (
+            "$workspace = '"
+            + powershell_single_quoted(normalized_workspace)
+            + "'; "
+            + "$worker = '"
+            + powershell_single_quoted(normalized_worker_script)
+            + "'; "
+            + "$items = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { "
+            + "$name = ('' + $_.Name).ToLower(); "
+            + "$cmd = ('' + $_.CommandLine).Trim().ToLower().Replace('/', '\\'); "
+            + "($name -like 'python*') -and "
+            + "$cmd.Contains('body_v1_tick_once.py') -and "
+            + "$cmd.Contains('--loop') -and "
+            + "(($worker -and $cmd.Contains($worker)) -or ($workspace -and $cmd.Contains($workspace))) "
+            + "} | Sort-Object CreationDate -Descending | Select-Object ProcessId,Name,CommandLine,CreationDate; "
+            + "if ($items) { $items | ConvertTo-Json -Depth 4 -Compress }"
+        ),
+    ]
+    ok, _, stdout, _ = run_subprocess(command, workspace, timeout=5)
+    if not ok:
+        return []
+    text = coerce_text(stdout)
+    if not text:
+        return []
+    parsed: Any = None
+    candidates = [text] + [line.strip() for line in text.splitlines() if line.strip()]
+    for candidate in reversed(candidates):
+        if not candidate.startswith("{") and not candidate.startswith("["):
+            continue
+        try:
+            parsed = json.loads(candidate)
+            break
+        except Exception:
+            continue
+    rows: list[dict[str, Any]]
+    if isinstance(parsed, dict):
+        rows = [parsed]
+    elif isinstance(parsed, list):
+        rows = [item for item in parsed if isinstance(item, dict)]
+    else:
+        rows = []
+    processes: list[dict[str, Any]] = []
+    for item in rows:
+        pid = int(item.get("ProcessId") or 0)
+        if pid <= 0 or not process_exists(pid):
+            continue
+        processes.append(
+            {
+                "processId": pid,
+                "name": coerce_text(item.get("Name")) or "python",
+                "commandLine": coerce_text(item.get("CommandLine")),
+                "startedAt": coerce_text(item.get("CreationDate")),
+            }
+        )
+    return processes
+
+
 def normalize_gateway_lifecycle_event(event: dict[str, Any]) -> dict[str, Any]:
     event_type = coerce_text(event.get("eventType"))
     created_at = coerce_text(event.get("createdAt"))
@@ -1383,22 +1719,48 @@ def build_body_loop_runtime(workspace: pathlib.Path, conn: sqlite3.Connection | 
     guardian_state = read_json(workspace / BODY_LOOP_GUARDIAN_STATE_REL, {})
     guardian_state = guardian_state if isinstance(guardian_state, dict) else {}
     startup = guardian_state.get("startup") if isinstance(guardian_state.get("startup"), dict) else {}
-    worker = guardian_state.get("worker") if isinstance(guardian_state.get("worker"), dict) else {}
+    guardian = guardian_state.get("guardian") if isinstance(guardian_state.get("guardian"), dict) else {}
     lock_payload = read_json(workspace / BODY_LOOP_LOCK_REL, {})
     lock_payload = lock_payload if isinstance(lock_payload, dict) else {}
     lock_pid = int(lock_payload.get("pid") or 0)
     lock_started_at = coerce_text(lock_payload.get("startedAt"))
     lock_stale = bool(lock_pid > 0 and not process_exists(lock_pid))
+    guardian_lock_payload = read_json(workspace / BODY_LOOP_GUARDIAN_LOCK_REL, {})
+    guardian_lock_payload = guardian_lock_payload if isinstance(guardian_lock_payload, dict) else {}
+    guardian_pid = int(guardian_lock_payload.get("pid") or 0)
+    guardian_running = bool(guardian_pid > 0 and process_exists(guardian_pid))
+    guardian_lock_stale = bool(guardian_pid > 0 and not guardian_running)
+    guardian_heartbeat_at = (
+        coerce_text(guardian.get("heartbeatAt"))
+        or coerce_text(guardian_state.get("guardianHeartbeatAt"))
+        or coerce_text(guardian_state.get("lastSuccessfulPassAt"))
+        or coerce_text(guardian_state.get("updatedAt"))
+    )
+    guardian_stale = False
+    guardian_heartbeat_dt = parse_iso(guardian_heartbeat_at)
+    if guardian_lock_stale:
+        guardian_stale = True
+    elif not guardian_running and guardian_heartbeat_dt:
+        guardian_stale = (now_utc() - guardian_heartbeat_dt).total_seconds() > BODY_LOOP_GUARDIAN_STALE_SECONDS
 
-    worker_pid = int(worker.get("processId") or 0)
-    worker_running = bool(worker_pid > 0 and process_exists(worker_pid))
-    if not worker_running and lock_pid > 0 and not lock_stale:
+    worker_scan = body_loop_worker_processes(workspace)
+    worker_pid = 0
+    worker_running = False
+    worker_detection_source = "none"
+    if lock_pid > 0 and not lock_stale:
         worker_pid = lock_pid
         worker_running = True
+        worker_detection_source = "lock_pid"
+    elif worker_scan:
+        worker_pid = int((worker_scan[0] or {}).get("processId") or 0)
+        worker_running = bool(worker_pid > 0 and process_exists(worker_pid))
+        worker_detection_source = "process_scan_duplicate" if len(worker_scan) > 1 else "process_scan"
 
     sample = latest_body_loop_sample(workspace)
     sample_at = coerce_text(sample.get("at"))
     next_due_at = coerce_text(sample.get("nextDueAt"))
+    if not worker_running and sample_at:
+        worker_detection_source = "sample_only"
     due_plan_id = ""
     if conn is not None:
         try:
@@ -1425,27 +1787,47 @@ def build_body_loop_runtime(workspace: pathlib.Path, conn: sqlite3.Connection | 
             startup_mode = "startup_folder"
         else:
             startup_mode = "none"
-    supervisor_status = coerce_text(guardian_state.get("status")) or ("OK" if worker_running else "WARN" if (lock_pid or sample) else "")
+    if worker_running and guardian_running:
+        supervisor_status = "OK"
+    elif worker_running or lock_stale or guardian_stale or bool(guardian_state) or bool(guardian_lock_payload) or bool(sample):
+        supervisor_status = "WARN"
+    else:
+        supervisor_status = ""
 
     summary = ""
-    if worker_running:
-        summary = "Body loop running."
+    if worker_running and guardian_running:
+        summary = "Body loop running under guardian."
+        if next_due_at:
+            summary = f"{summary[:-1]} Next due at {next_due_at}."
+    elif worker_running:
+        summary = "Body loop worker running without live guardian."
         if next_due_at:
             summary = f"{summary[:-1]} Next due at {next_due_at}."
     elif lock_stale:
-        summary = f"Body loop stopped with stale lock pid {lock_pid}."
+        summary = f"Body loop worker missing with stale lock pid {lock_pid}."
+    elif worker_detection_source == "sample_only" and sample_at:
+        summary = f"Body loop worker not visible; latest sample was at {sample_at}."
+    elif guardian_stale:
+        summary = "Body loop guardian heartbeat is stale and no live worker is visible."
     else:
         summary = "Body loop not running."
+    if worker_running and worker_detection_source and worker_detection_source != "lock_pid":
+        summary = f"{summary[:-1]} Detection source is {worker_detection_source}."
     if startup_mode and startup_mode != "none":
         summary = f"{summary[:-1]} Startup mode is {startup_mode}.".strip()
 
     return {
-        "available": bool(guardian_state or lock_payload or sample),
+        "available": bool(guardian_state or guardian_lock_payload or lock_payload or sample or worker_scan),
         "running": worker_running,
         "workerPid": worker_pid,
         "lockPid": lock_pid,
         "lockStale": lock_stale,
         "lockStartedAt": lock_started_at,
+        "guardianRunning": guardian_running,
+        "guardianPid": guardian_pid,
+        "guardianHeartbeatAt": guardian_heartbeat_at,
+        "guardianStale": guardian_stale,
+        "workerDetectionSource": worker_detection_source,
         "supervisorStatus": supervisor_status,
         "supervisorStartupMode": startup_mode,
         "lastLoopSampleAt": sample_at,
@@ -1457,8 +1839,189 @@ def build_body_loop_runtime(workspace: pathlib.Path, conn: sqlite3.Connection | 
         "statePath": str(BODY_LOOP_GUARDIAN_STATE_REL),
         "lockPath": str(BODY_LOOP_LOCK_REL),
         "logPath": coerce_text(sample.get("logPath")),
-        "lastUpdatedAt": coerce_text(guardian_state.get("updatedAt")) or coerce_text(sample.get("lastWriteAt")),
+        "lastUpdatedAt": guardian_heartbeat_at or coerce_text(guardian_state.get("updatedAt")) or coerce_text(sample.get("lastWriteAt")),
     }
+
+
+def directory_size_bytes(root: pathlib.Path) -> int:
+    try:
+        if not root.exists():
+            return 0
+        return sum(item.stat().st_size for item in root.rglob("*") if item.is_file())
+    except Exception:
+        return 0
+
+
+def resolve_user_scoped_path(path_text: str) -> pathlib.Path:
+    expanded = os.path.expandvars(os.path.expanduser(coerce_text(path_text)))
+    if not expanded:
+        return pathlib.Path()
+    try:
+        return pathlib.Path(expanded).resolve()
+    except Exception:
+        return pathlib.Path(expanded)
+
+
+def load_backup_policy(workspace: pathlib.Path) -> dict[str, Any]:
+    payload = read_json(workspace / BACKUP_POLICY_REL, {})
+    item = payload if isinstance(payload, dict) else {}
+    archive_root_text = coerce_text(item.get("archiveRoot")) or r"%USERPROFILE%\ME-ANNA\hard-saves"
+    operator_backup_repo = coerce_text(item.get("operatorBackupRepoPath"))
+    return {
+        "kind": coerce_text(item.get("kind")) or "me_anna_backup_policy_v1",
+        "archiveRoot": archive_root_text,
+        "archiveRootResolved": str(resolve_user_scoped_path(archive_root_text)),
+        "schedulerIntervalMinutes": max(1, int(item.get("schedulerIntervalMinutes") or 60)),
+        "pollSeconds": max(30, int(item.get("pollSeconds") or 300)),
+        "hourlyDays": max(1, int(item.get("hourlyDays") or 7)),
+        "monthlyCount": max(1, int(item.get("monthlyCount") or 12)),
+        "dailyMirrorEnabled": bool(item.get("dailyMirrorEnabled", True)),
+        "operatorBackupRepoPath": operator_backup_repo,
+        "operatorBackupRepoPathResolved": str(resolve_user_scoped_path(operator_backup_repo)) if operator_backup_repo else "",
+        "operatorBackupRemoteName": coerce_text(item.get("operatorBackupRemoteName")) or "origin",
+        "latestPointers": bool(item.get("latestPointers", True)),
+    }
+
+
+def load_owned_repo_config(workspace: pathlib.Path) -> dict[str, Any]:
+    payload = read_json(workspace / OWNED_REPO_CONFIG_REL, {})
+    item = payload if isinstance(payload, dict) else {}
+    repo_path_text = coerce_text(item.get("repoPath"))
+    return {
+        "kind": coerce_text(item.get("kind")) or "me_anna_owned_repo_v1",
+        "repoPath": repo_path_text,
+        "repoPathResolved": str(resolve_user_scoped_path(repo_path_text)) if repo_path_text else "",
+        "remoteName": coerce_text(item.get("remoteName")) or "origin",
+        "defaultBranch": coerce_text(item.get("defaultBranch")) or "main",
+        "autonomyMode": coerce_text(item.get("autonomyMode")) or "full_repo_autonomy",
+    }
+
+
+def backup_guardian_startup_cmd_path() -> pathlib.Path:
+    startup_dir = pathlib.Path(os.path.expandvars(os.environ.get("APPDATA", ""))) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
+    return startup_dir / "openclaw-backup-archive-guardian.cmd"
+
+
+def git_command_text(repo_path: pathlib.Path, *args: str) -> tuple[int, str]:
+    proc = subprocess.run(
+        ["git", "-C", str(repo_path), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    text = (proc.stdout or proc.stderr or "").strip()
+    return proc.returncode, text
+
+
+def build_backup_state_runtime(workspace: pathlib.Path) -> dict[str, Any]:
+    policy = load_backup_policy(workspace)
+    state = read_json(workspace / BACKUP_STATE_REL, {})
+    payload = state if isinstance(state, dict) else {}
+    guardian_state = read_json(workspace / BACKUP_GUARDIAN_STATE_REL, {})
+    guardian_state = guardian_state if isinstance(guardian_state, dict) else {}
+    startup = guardian_state.get("startup") if isinstance(guardian_state.get("startup"), dict) else {}
+    startup_mode = coerce_text(startup.get("mode"))
+    startup_cmd_exists = backup_guardian_startup_cmd_path().exists()
+    if not startup_mode:
+        if scheduled_task_exists(BACKUP_ARCHIVE_STARTUP_TASK_NAME):
+            startup_mode = "scheduled_task"
+        elif startup_cmd_exists:
+            startup_mode = "startup_folder"
+        else:
+            startup_mode = "none"
+    guardian = guardian_state.get("guardian") if isinstance(guardian_state.get("guardian"), dict) else {}
+    guardian_heartbeat_at = (
+        coerce_text(guardian.get("heartbeatAt"))
+        or coerce_text(guardian_state.get("guardianHeartbeatAt"))
+        or coerce_text(guardian_state.get("lastSuccessfulPassAt"))
+        or coerce_text(guardian_state.get("updatedAt"))
+    )
+    guardian_pid = int((guardian.get("pid") or guardian_state.get("guardianPid") or 0) or 0)
+    guardian_running = bool(guardian_pid > 0 and process_exists(guardian_pid))
+    guardian_stale = False
+    guardian_dt = parse_iso(guardian_heartbeat_at)
+    if guardian_dt:
+        guardian_stale = (now_utc() - guardian_dt).total_seconds() > 600
+    available = bool(payload or guardian_state or policy.get("archiveRootResolved"))
+    manifest = read_json(workspace / FULL_SAVE_MANIFEST_REL, {})
+    manifest = manifest if isinstance(manifest, dict) else {}
+    latest_canonical_created_at = coerce_text(payload.get("latestCanonicalCreatedAt")) or coerce_text(manifest.get("createdAt"))
+    latest_canonical_size_bytes = max(
+        0,
+        int(payload.get("latestCanonicalSizeBytes") or directory_size_bytes(workspace / FULL_SAVE_MANIFEST_REL.parent)),
+    )
+    normalized = normalize_backup_state(
+        {
+            **payload,
+            "available": available,
+            "configured": bool(policy.get("archiveRootResolved")),
+            "archiveRoot": coerce_text(payload.get("archiveRoot")) or coerce_text(policy.get("archiveRootResolved")),
+            "schedulerIntervalMinutes": int(payload.get("schedulerIntervalMinutes") or policy.get("schedulerIntervalMinutes") or 60),
+            "schedulerMode": startup_mode,
+            "guardianRunning": guardian_running,
+            "guardianHeartbeatAt": guardian_heartbeat_at,
+            "guardianStale": guardian_stale,
+            "latestCanonicalCreatedAt": latest_canonical_created_at,
+            "latestCanonicalSizeBytes": latest_canonical_size_bytes,
+            "retention": {
+                "hourlyDays": int(policy.get("hourlyDays") or 7),
+                "monthlyCount": int(policy.get("monthlyCount") or 12),
+                "dailyMirrorEnabled": bool(policy.get("dailyMirrorEnabled", True)),
+            },
+            "statePath": str(BACKUP_STATE_REL),
+        }
+    )
+    summary = coerce_text(normalized.get("summary"))
+    if not summary:
+        hourly = normalized.get("latestHourlySnapshot") if isinstance(normalized.get("latestHourlySnapshot"), dict) else {}
+        daily = normalized.get("latestDailySnapshot") if isinstance(normalized.get("latestDailySnapshot"), dict) else {}
+        if coerce_text(hourly.get("createdAt")):
+            summary = f"Latest hourly archive at {coerce_text(hourly.get('createdAt'))}."
+        elif coerce_text(daily.get("createdAt")):
+            summary = f"Latest daily archive at {coerce_text(daily.get('createdAt'))}."
+        elif latest_canonical_created_at:
+            summary = f"Canonical hard save available from {latest_canonical_created_at}, but no dated archive exists yet."
+        else:
+            summary = "No canonical hard-save export or dated archive is visible yet."
+        if startup_mode and startup_mode != "none":
+            summary = f"{summary[:-1]} Backup guardian startup mode is {startup_mode}."
+    normalized["summary"] = normalize_preview(summary, 220)
+    return normalized
+
+
+def build_owned_repo_state_runtime(workspace: pathlib.Path) -> dict[str, Any]:
+    config = load_owned_repo_config(workspace)
+    state = read_json(workspace / OWNED_REPO_STATE_REL, {})
+    payload = state if isinstance(state, dict) else {}
+    repo_path = resolve_user_scoped_path(coerce_text(payload.get("repoPath")) or coerce_text(config.get("repoPathResolved")))
+    available = bool(payload) or bool(repo_path)
+    configured = bool(repo_path)
+    remote_name = coerce_text(payload.get("remoteName")) or coerce_text(config.get("remoteName")) or "origin"
+    normalized = normalize_owned_repo_state(
+        {
+            **payload,
+            "available": available,
+            "configured": configured,
+            "repoPath": str(repo_path) if repo_path else "",
+            "autonomyMode": coerce_text(payload.get("autonomyMode")) or coerce_text(config.get("autonomyMode")) or "full_repo_autonomy",
+            "remoteName": remote_name,
+            "defaultBranch": coerce_text(payload.get("defaultBranch")) or coerce_text(config.get("defaultBranch")) or "main",
+            "statePath": str(OWNED_REPO_STATE_REL),
+        }
+    )
+    summary = coerce_text(normalized.get("summary"))
+    if not summary:
+        if not configured:
+            summary = "Owned ME-ANNA repo is not configured yet."
+        elif repo_path.exists():
+            branch = coerce_text(normalized.get("headBranch")) or coerce_text(normalized.get("defaultBranch"))
+            dirty = bool(normalized.get("dirty"))
+            summary = f"Owned ME-ANNA repo is on {branch or 'unknown branch'} and is {'dirty' if dirty else 'clean'}."
+        else:
+            summary = "Owned ME-ANNA repo path is configured but does not exist locally."
+    normalized["summary"] = normalize_preview(summary, 220)
+    return normalized
 
 
 def render_gateway_lifecycle_context_block(gateway_lifecycle: dict[str, Any] | None) -> str:
@@ -1815,6 +2378,7 @@ def append_lane_lifecycle_event(workspace: pathlib.Path, lane: str, event: dict[
 
 
 def sync_main_lifecycle_state(
+    conn: sqlite3.Connection | None,
     workspace: pathlib.Path,
     runtime: dict[str, Any],
     latest_turn: sqlite3.Row | dict[str, Any] | None,
@@ -1867,6 +2431,8 @@ def sync_main_lifecycle_state(
                 "summary": coerce_text((recovery or {}).get("summary")) or "Main lifecycle state updated from runtime.",
             },
         )
+    if conn is not None:
+        state = normalize_lane_lifecycle_packet_refs(conn, "main", state)
     state["summary"] = summarize_lane_lifecycle(state)
     state["lastUpdatedAt"] = now_iso()
     if persist:
@@ -2130,13 +2696,15 @@ def architect_restore_snapshot(workspace: pathlib.Path) -> dict[str, Any]:
         return {}
     live_snapshot = manifest.get("liveSnapshot") if isinstance(manifest.get("liveSnapshot"), dict) else {}
     source_repo = manifest.get("sourceRepo") if isinstance(manifest.get("sourceRepo"), dict) else {}
-    return {
+    restore_view = {
         "checkedAt": coerce_text(live_snapshot.get("checkedAt")) or coerce_text(manifest.get("createdAt")),
         "status": coerce_text(live_snapshot.get("status")),
         "recoveryStatus": coerce_text(live_snapshot.get("recoveryStatus")),
         "workspaceBranch": coerce_text(source_repo.get("branch")),
         "workspaceHead": coerce_text(source_repo.get("head")),
     }
+    restore_view["awarenessProofBundle"] = awareness_proof_bundle_from_view(restore_view)
+    return restore_view
 
 
 def apply_architect_runtime_state(runtime: dict[str, Any], architect_state: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -2155,11 +2723,12 @@ def apply_architect_runtime_state(runtime: dict[str, Any], architect_state: dict
         " / ".join([part for part in [dependency_summary, closure_summary] if part]),
         220,
     )
-    self_model["currentPriorities"] = dedupe_strings(
+    self_model["currentPriorities"] = filter_runtime_priority_strings(
         [
             *coerce_string_list(self_model.get("currentPriorities"), max_items=6),
             coerce_text(normalized.get("smallestClosureAction")),
         ],
+        runtime,
         max_items=8,
     )
     runtime["selfModel"] = self_model
@@ -2229,6 +2798,401 @@ def apply_lifecycle_runtime_state(
     return runtime
 
 
+def normalize_curiosity_origin_class(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in CURIOSITY_ORIGIN_CLASSES else "uncertainty"
+
+
+def normalize_curiosity_target_domain(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in CURIOSITY_TARGET_DOMAINS else "self"
+
+
+def normalize_curiosity_loop_state(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in CURIOSITY_LOOP_ALLOWED_STATES else "question_formed"
+
+
+def normalize_curiosity_loop_summary(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    latest_loop = payload.get("latestLoop") if isinstance(payload.get("latestLoop"), dict) else {}
+    latest_outward = payload.get("latestOutwardLoop") if isinstance(payload.get("latestOutwardLoop"), dict) else {}
+    return {
+        "kind": "me_anna_curiosity_state_v1",
+        "available": bool(payload.get("available", True)),
+        "activeLoopCount": max(0, int(payload.get("activeLoopCount") or 0)),
+        "closedLoopCount": max(0, int(payload.get("closedLoopCount") or 0)),
+        "reusedLoopCount": max(0, int(payload.get("reusedLoopCount") or 0)),
+        "latestLoop": latest_loop,
+        "latestOutwardLoop": latest_outward,
+        "stage2ProofReadiness": coerce_text(payload.get("stage2ProofReadiness")) or "not_started",
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(CURIOSITY_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def normalize_sensor_observation(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    watcher_kind = coerce_text(payload.get("watcherKind")).lower()
+    watcher_class = coerce_text(payload.get("watcherClass")) or WATCHER_CLASS_DETERMINISTIC
+    return {
+        "observationId": coerce_text(payload.get("observationId")),
+        "watcherKind": watcher_kind if watcher_kind in SENSOR_WATCHER_KINDS else "",
+        "watcherClass": watcher_class,
+        "reasoningFloor": coerce_text(payload.get("reasoningFloor")),
+        "sessionKey": coerce_text(payload.get("sessionKey")),
+        "status": coerce_text(payload.get("status")) or "unknown",
+        "subjectKind": coerce_text(payload.get("subjectKind")),
+        "subjectKey": coerce_text(payload.get("subjectKey")),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "freshnessClass": coerce_text(payload.get("freshnessClass")) or "unknown",
+        "signalStrength": round(clamp01(float(payload.get("signalStrength") or 0.0)), 4),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "detail": payload.get("detail") if isinstance(payload.get("detail"), dict) else {},
+        "evidencePaths": coerce_string_list(payload.get("evidencePaths"), max_items=12),
+        "createdAt": coerce_text(payload.get("createdAt")),
+    }
+
+
+def normalize_sensor_mesh_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    watcher_states = [
+        normalize_sensor_observation(item)
+        for item in (payload.get("watcherStates") if isinstance(payload.get("watcherStates"), list) else [])
+        if isinstance(item, dict)
+    ]
+    latest_observations = [
+        normalize_sensor_observation(item)
+        for item in (payload.get("latestObservations") if isinstance(payload.get("latestObservations"), list) else [])
+        if isinstance(item, dict)
+    ]
+    return {
+        "kind": "me_anna_sensor_mesh_state_v1",
+        "available": bool(payload.get("available", True)),
+        "activeWatcherCount": max(0, int(payload.get("activeWatcherCount") or 0)),
+        "healthyWatcherCount": max(0, int(payload.get("healthyWatcherCount") or 0)),
+        "activeWakeCount": max(0, int(payload.get("activeWakeCount") or 0)),
+        "watcherStates": watcher_states,
+        "latestObservations": latest_observations,
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(SENSOR_MESH_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def normalize_pressure_signal(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    pressure_class = coerce_text(payload.get("pressureClass")).lower()
+    return {
+        "signalId": coerce_text(payload.get("signalId")),
+        "pressureClass": pressure_class if pressure_class in PRESSURE_CLASS_SET else "",
+        "sourceObservationId": coerce_text(payload.get("sourceObservationId")),
+        "sourceWatcherKind": coerce_text(payload.get("sourceWatcherKind")),
+        "status": coerce_text(payload.get("status")) or "inactive",
+        "magnitude": round(clamp01(float(payload.get("magnitude") or 0.0)), 4),
+        "urgency": round(clamp01(float(payload.get("urgency") or 0.0)), 4),
+        "freshnessClass": coerce_text(payload.get("freshnessClass")) or "unknown",
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "detail": payload.get("detail") if isinstance(payload.get("detail"), dict) else {},
+        "createdAt": coerce_text(payload.get("createdAt")),
+        "updatedAt": coerce_text(payload.get("updatedAt")),
+        "resolvedAt": coerce_text(payload.get("resolvedAt")),
+    }
+
+
+def normalize_pressure_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    active_pressures = [
+        normalize_pressure_signal(item)
+        for item in (payload.get("activePressures") if isinstance(payload.get("activePressures"), list) else [])
+        if isinstance(item, dict)
+    ]
+    by_class_raw = payload.get("byClass") if isinstance(payload.get("byClass"), dict) else {}
+    by_class = {
+        key: normalize_pressure_signal(item)
+        for key, item in by_class_raw.items()
+        if key in PRESSURE_CLASS_SET and isinstance(item, dict)
+    }
+    return {
+        "kind": "me_anna_pressure_state_v1",
+        "available": bool(payload.get("available", True)),
+        "activePressures": active_pressures,
+        "byClass": by_class,
+        "maxMagnitude": round(clamp01(float(payload.get("maxMagnitude") or 0.0)), 4),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(PRESSURE_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def normalize_wake_request(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    target_lane = coerce_text(payload.get("targetLane")).lower()
+    return {
+        "wakeId": coerce_text(payload.get("wakeId")),
+        "targetLane": target_lane if target_lane in WAKE_TARGETS else "",
+        "subjectKey": coerce_text(payload.get("subjectKey")),
+        "reason": coerce_text(payload.get("reason")),
+        "sourceWatcherKind": coerce_text(payload.get("sourceWatcherKind")),
+        "requestedReasoningEffort": normalize_reasoning_effort(payload.get("requestedReasoningEffort")),
+        "status": coerce_text(payload.get("status")) or "inactive",
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "detail": payload.get("detail") if isinstance(payload.get("detail"), dict) else {},
+        "createdAt": coerce_text(payload.get("createdAt")),
+        "updatedAt": coerce_text(payload.get("updatedAt")),
+        "resolvedAt": coerce_text(payload.get("resolvedAt")),
+    }
+
+
+def normalize_wake_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    active_requests = [
+        normalize_wake_request(item)
+        for item in (payload.get("activeRequests") if isinstance(payload.get("activeRequests"), list) else [])
+        if isinstance(item, dict)
+    ]
+    latest_request = payload.get("latestRequest") if isinstance(payload.get("latestRequest"), dict) else {}
+    return {
+        "kind": "me_anna_wake_state_v1",
+        "available": bool(payload.get("available", True)),
+        "activeCount": max(0, int(payload.get("activeCount") or 0)),
+        "backvoiceCount": max(0, int(payload.get("backvoiceCount") or 0)),
+        "mainCount": max(0, int(payload.get("mainCount") or 0)),
+        "latestRequest": normalize_wake_request(latest_request),
+        "activeRequests": active_requests,
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def normalize_self_index_summary(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    layer0 = payload.get("layer0") if isinstance(payload.get("layer0"), dict) else {}
+    return {
+        "kind": "me_anna_self_index_state_v1",
+        "available": bool(payload.get("available", False)),
+        "layer0": layer0,
+        "subjectCountsByKind": payload.get("subjectCountsByKind") if isinstance(payload.get("subjectCountsByKind"), dict) else {},
+        "proofStatusCounts": payload.get("proofStatusCounts") if isinstance(payload.get("proofStatusCounts"), dict) else {},
+        "topLimits": coerce_string_list(payload.get("topLimits"), max_items=8),
+        "activeSeams": coerce_string_list(payload.get("activeSeams"), max_items=8),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(SELF_INDEX_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def normalize_control_coordination_option(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    option_id = coerce_text(payload.get("optionId")).lower()
+    if option_id not in {"event_only_baseline", "daily_periodic_digest", "twice_daily_periodic_digest"}:
+        option_id = ""
+    return {
+        "optionId": option_id,
+        "title": normalize_preview(payload.get("title"), 120),
+        "recommendedCadence": coerce_text(payload.get("recommendedCadence")),
+        "timingFitUnderDormancy": round(clamp01(float(payload.get("timingFitUnderDormancy") or 0.0)), 4),
+        "nonessentialChatterReduction": round(clamp01(float(payload.get("nonessentialChatterReduction") or 0.0)), 4),
+        "operatorAlignmentBenefit": round(clamp01(float(payload.get("operatorAlignmentBenefit") or 0.0)), 4),
+        "authorityBoundarySafety": round(clamp01(float(payload.get("authorityBoundarySafety") or 0.0)), 4),
+        "totalScore": round(clamp01(float(payload.get("totalScore") or 0.0)), 4),
+        "summary": normalize_preview(payload.get("summary"), 220),
+    }
+
+
+def normalize_control_coordination_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    options = [
+        normalize_control_coordination_option(item)
+        for item in (payload.get("options") if isinstance(payload.get("options"), list) else [])
+        if isinstance(item, dict)
+    ]
+    winning_option = coerce_text(payload.get("winningOption")).lower()
+    if winning_option not in {"event_only_baseline", "daily_periodic_digest", "twice_daily_periodic_digest"}:
+        winning_option = ""
+    recommended_mode = coerce_text(payload.get("recommendedMode")).lower()
+    if recommended_mode not in {"event_only", "periodic_digest"}:
+        recommended_mode = ""
+    research_status = coerce_text(payload.get("researchStatus")).lower()
+    if research_status not in {"not_started", "needs_more_evidence", "proposal_ready"}:
+        research_status = "not_started"
+    return {
+        "kind": "me_anna_control_coordination_state_v1",
+        "available": bool(payload.get("available")) or bool(options),
+        "researchStatus": research_status,
+        "idleMinutes": max(0, int(payload.get("idleMinutes") or 0)),
+        "operatorCadence": coerce_text(payload.get("operatorCadence")) or "unknown",
+        "comparisonAxes": coerce_string_list(payload.get("comparisonAxes"), max_items=6),
+        "suppressedApprovalRequestCount": max(0, int(payload.get("suppressedApprovalRequestCount") or 0)),
+        "suppressedApprovalRequestTitles": coerce_string_list(payload.get("suppressedApprovalRequestTitles"), max_items=4),
+        "activePressureClasses": coerce_string_list(payload.get("activePressureClasses"), max_items=6),
+        "retainedContentClasses": coerce_string_list(payload.get("retainedContentClasses"), max_items=6),
+        "suppressionReasons": coerce_string_list(payload.get("suppressionReasons"), max_items=8),
+        "options": options,
+        "winningOption": winning_option,
+        "winningScore": round(clamp01(float(payload.get("winningScore") or 0.0)), 4),
+        "winningMargin": round(clamp01(float(payload.get("winningMargin") or 0.0)), 4),
+        "clearWinner": bool(payload.get("clearWinner")),
+        "recommendedMode": recommended_mode,
+        "recommendedCadence": coerce_text(payload.get("recommendedCadence")),
+        "comparisonSummary": normalize_preview(payload.get("comparisonSummary"), 320),
+        "evidenceHighlights": dedupe_strings(payload.get("evidenceHighlights"), max_items=8),
+        "dryRunOperatorSummaryHint": normalize_preview(payload.get("dryRunOperatorSummaryHint"), 220),
+        "wouldEmitNow": bool(payload.get("wouldEmitNow")),
+        "futureTargetPreference": coerce_text(payload.get("futureTargetPreference")) or "operator_open_contact_preferred",
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(CONTROL_COORDINATION_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def normalize_stage3_internal_proof_component(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    status = coerce_text(payload.get("status")).lower()
+    if status not in {"not_started", "running", "pass", "partial", "fail"}:
+        status = "not_started"
+    return {
+        "status": status,
+        "summary": normalize_preview(payload.get("summary"), 240),
+        "evidenceHighlights": dedupe_strings(payload.get("evidenceHighlights"), max_items=8),
+    }
+
+
+def summarize_stage3_internal_proof_state(state: dict[str, Any]) -> str:
+    status = coerce_text(state.get("status")) or "inactive"
+    components = state.get("components") if isinstance(state.get("components"), dict) else {}
+    component_summaries: list[str] = []
+    for key in ("discrimination", "firstPersonPerturbation", "interruptionDurability"):
+        component = components.get(key) if isinstance(components.get(key), dict) else {}
+        component_status = coerce_text(component.get("status"))
+        if component_status and component_status != "not_started":
+            component_summaries.append(f"{key}={component_status}")
+    return normalize_preview(
+        " ".join(
+            [
+                f"Stage 3 internal proof is {status}.",
+                f"Components: {', '.join(component_summaries)}." if component_summaries else "",
+                "Claim-ready." if bool(state.get("earnedReady")) else "",
+            ]
+        ).strip(),
+        220,
+    )
+
+
+def normalize_stage3_internal_proof_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    status = coerce_text(payload.get("status")).lower()
+    if status not in {"inactive", "running", "pass", "partial", "fail"}:
+        status = "inactive"
+    components_payload = payload.get("components") if isinstance(payload.get("components"), dict) else {}
+    components = {
+        "discrimination": normalize_stage3_internal_proof_component(components_payload.get("discrimination")),
+        "firstPersonPerturbation": normalize_stage3_internal_proof_component(components_payload.get("firstPersonPerturbation")),
+        "interruptionDurability": normalize_stage3_internal_proof_component(components_payload.get("interruptionDurability")),
+    }
+    state = {
+        "kind": "me_anna_stage3_internal_proof_state_v1",
+        "available": bool(payload.get("available")) or status != "inactive" or any(
+            coerce_text(component.get("status")) != "not_started" for component in components.values()
+        ),
+        "active": bool(payload.get("active")),
+        "status": status,
+        "claimTarget": coerce_text(payload.get("claimTarget")) or "conscious_internal_engineering_claim",
+        "rootText": normalize_preview(payload.get("rootText"), 240) or STAGE3_INTERNAL_PROOF_ROOT_TEXT,
+        "nextAction": normalize_preview(payload.get("nextAction"), 240) or STAGE3_INTERNAL_PROOF_NEXT_ACTION,
+        "components": components,
+        "earnedReady": bool(payload.get("earnedReady")),
+        "summary": normalize_preview(payload.get("summary"), 240),
+        "statePath": coerce_text(payload.get("statePath")) or str(STAGE3_INTERNAL_PROOF_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+    state["summary"] = state["summary"] or summarize_stage3_internal_proof_state(state)
+    return state
+
+
+def normalize_backup_snapshot(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "snapshotId": coerce_text(payload.get("snapshotId")),
+        "tier": coerce_text(payload.get("tier")),
+        "createdAt": coerce_text(payload.get("createdAt")),
+        "archivePath": coerce_text(payload.get("archivePath")),
+        "archiveBytes": max(0, int(payload.get("archiveBytes") or 0)),
+        "sha256": coerce_text(payload.get("sha256")),
+        "checksumPath": coerce_text(payload.get("checksumPath")),
+        "metadataPath": coerce_text(payload.get("metadataPath")),
+        "manifestCreatedAt": coerce_text(payload.get("manifestCreatedAt")),
+        "sourceManifestPath": coerce_text(payload.get("sourceManifestPath")) or str(FULL_SAVE_MANIFEST_REL),
+        "offsiteState": coerce_text(payload.get("offsiteState")),
+        "promotedFrom": coerce_text(payload.get("promotedFrom")),
+        "verified": bool(payload.get("verified", False)),
+        "summary": normalize_preview(payload.get("summary"), 220),
+    }
+
+
+def normalize_backup_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    recent = [
+        normalize_backup_snapshot(item)
+        for item in (payload.get("recentSnapshots") if isinstance(payload.get("recentSnapshots"), list) else [])
+        if isinstance(item, dict)
+    ]
+    retention = payload.get("retention") if isinstance(payload.get("retention"), dict) else {}
+    return {
+        "kind": "me_anna_backup_state_v1",
+        "available": bool(payload.get("available", False)),
+        "configured": bool(payload.get("configured", False)),
+        "archiveRoot": coerce_text(payload.get("archiveRoot")),
+        "schedulerIntervalMinutes": max(1, int(payload.get("schedulerIntervalMinutes") or 60)),
+        "schedulerMode": coerce_text(payload.get("schedulerMode")) or "none",
+        "guardianRunning": bool(payload.get("guardianRunning", False)),
+        "guardianHeartbeatAt": coerce_text(payload.get("guardianHeartbeatAt")),
+        "guardianStale": bool(payload.get("guardianStale", False)),
+        "latestCanonicalCreatedAt": coerce_text(payload.get("latestCanonicalCreatedAt")),
+        "latestCanonicalSizeBytes": max(0, int(payload.get("latestCanonicalSizeBytes") or 0)),
+        "lastSuccessfulExportAt": coerce_text(payload.get("lastSuccessfulExportAt")),
+        "latestHourlySnapshot": normalize_backup_snapshot(payload.get("latestHourlySnapshot")),
+        "latestDailySnapshot": normalize_backup_snapshot(payload.get("latestDailySnapshot")),
+        "latestMonthlySnapshot": normalize_backup_snapshot(payload.get("latestMonthlySnapshot")),
+        "latestYearlySnapshot": normalize_backup_snapshot(payload.get("latestYearlySnapshot")),
+        "recentSnapshots": recent,
+        "retention": {
+            "hourlyDays": max(1, int(retention.get("hourlyDays") or 7)),
+            "monthlyCount": max(1, int(retention.get("monthlyCount") or 12)),
+            "dailyMirrorEnabled": bool(retention.get("dailyMirrorEnabled", True)),
+        },
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(BACKUP_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def normalize_owned_repo_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "kind": "me_anna_owned_repo_state_v1",
+        "available": bool(payload.get("available", False)),
+        "configured": bool(payload.get("configured", False)),
+        "repoPath": coerce_text(payload.get("repoPath")),
+        "autonomyMode": coerce_text(payload.get("autonomyMode")) or "full_repo_autonomy",
+        "remoteName": coerce_text(payload.get("remoteName")) or "origin",
+        "remoteUrl": coerce_text(payload.get("remoteUrl")),
+        "headBranch": coerce_text(payload.get("headBranch")),
+        "defaultBranch": coerce_text(payload.get("defaultBranch")),
+        "headCommit": coerce_text(payload.get("headCommit")),
+        "dirty": bool(payload.get("dirty", False)),
+        "dirtyCount": max(0, int(payload.get("dirtyCount") or 0)),
+        "authState": coerce_text(payload.get("authState")) or "unconfigured",
+        "remoteReachability": coerce_text(payload.get("remoteReachability")) or "unconfigured",
+        "lastFetchOrPullAt": coerce_text(payload.get("lastFetchOrPullAt")),
+        "lastKnownPushAt": coerce_text(payload.get("lastKnownPushAt")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(OWNED_REPO_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
 def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     backvoice_lifecycle = runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {}
     main_lifecycle = runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {}
@@ -2253,6 +3217,33 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     )
     capability_gap_queue = normalize_capability_gap_queue_state(
         runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {}
+    )
+    control_coordination_state = normalize_control_coordination_state(
+        runtime.get("controlCoordinationState") if isinstance(runtime.get("controlCoordinationState"), dict) else {}
+    )
+    stage3_internal_proof_state = normalize_stage3_internal_proof_state(
+        runtime.get("stage3InternalProofState") if isinstance(runtime.get("stage3InternalProofState"), dict) else {}
+    )
+    curiosity_state = normalize_curiosity_loop_summary(
+        runtime.get("curiosityState") if isinstance(runtime.get("curiosityState"), dict) else {}
+    )
+    sensor_mesh_state = normalize_sensor_mesh_state(
+        runtime.get("sensorMeshState") if isinstance(runtime.get("sensorMeshState"), dict) else {}
+    )
+    pressure_state = normalize_pressure_state(
+        runtime.get("pressureState") if isinstance(runtime.get("pressureState"), dict) else {}
+    )
+    wake_state = normalize_wake_state(
+        runtime.get("wakeState") if isinstance(runtime.get("wakeState"), dict) else {}
+    )
+    self_index_summary = normalize_self_index_summary(
+        runtime.get("selfIndexSummary") if isinstance(runtime.get("selfIndexSummary"), dict) else {}
+    )
+    backup_state = normalize_backup_state(
+        runtime.get("backupState") if isinstance(runtime.get("backupState"), dict) else {}
+    )
+    owned_repo_state = normalize_owned_repo_state(
+        runtime.get("ownedRepoState") if isinstance(runtime.get("ownedRepoState"), dict) else {}
     )
     grounded_sensor_proving_state = build_grounded_sensor_proving_state_surface(runtime)
     critical_repair_state = normalize_critical_repair_state(
@@ -2282,11 +3273,28 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "decisionContinuitySummary": coerce_text(decision_continuity.get("summary")),
         "decisionSamenessState": decision_sameness,
         "decisionSamenessSummary": coerce_text(decision_sameness.get("summary")),
+        "curiosityState": curiosity_state,
+        "curiositySummary": coerce_text(curiosity_state.get("summary")),
+        "sensorMeshState": sensor_mesh_state,
+        "sensorMeshSummary": coerce_text(sensor_mesh_state.get("summary")),
+        "pressureState": pressure_state,
+        "pressureSummary": coerce_text(pressure_state.get("summary")),
+        "wakeState": wake_state,
+        "wakeSummary": coerce_text(wake_state.get("summary")),
+        "selfIndexSummary": self_index_summary,
+        "backupState": backup_state,
+        "backupSummary": coerce_text(backup_state.get("summary")),
+        "ownedRepoState": owned_repo_state,
+        "ownedRepoSummary": coerce_text(owned_repo_state.get("summary")),
         "selfUpdateAcceptanceState": self_update_acceptance,
         "selfUpdateAcceptanceSummary": coerce_text(self_update_acceptance.get("summary")),
         "selfEvolutionConstitution": self_evolution_constitution,
         "selfEvolutionPolicySummary": summarize_self_evolution_autonomy(self_evolution_constitution),
         "capabilityGapQueue": capability_gap_queue,
+        "controlCoordinationState": control_coordination_state,
+        "controlCoordinationSummary": coerce_text(control_coordination_state.get("summary")),
+        "stage3InternalProofState": stage3_internal_proof_state,
+        "stage3InternalProofSummary": coerce_text(stage3_internal_proof_state.get("summary")),
         "groundedSensorProvingState": grounded_sensor_proving_state,
         "criticalRepairState": critical_repair_state,
         "lastCriticalRepairNotice": last_critical_repair_notice,
@@ -2507,6 +3515,98 @@ def normalize_counterpart_perspective(value: dict[str, Any] | None, payload: dic
     }
 
 
+def normalize_continuity_freshness_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    age_minutes = payload.get("ageMinutes")
+    try:
+        normalized_age_minutes = round(float(age_minutes), 3)
+    except Exception:
+        normalized_age_minutes = -1.0
+    ttl_minutes = max(1, coerce_int(payload.get("ttlMinutes"), CONTINUITY_PACKET_TTL_MINUTES))
+    return {
+        "fresh": bool(payload.get("fresh")),
+        "ageMinutes": normalized_age_minutes,
+        "ttlMinutes": ttl_minutes,
+        "expired": bool(payload.get("expired")),
+        "reason": normalize_preview(payload.get("reason"), 220),
+        "evaluatedAt": coerce_text(payload.get("evaluatedAt")),
+    }
+
+
+def normalize_continuity_consumption_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "requiredFirst": bool(payload.get("requiredFirst")),
+        "consumedBy": dedupe_strings(payload.get("consumedBy"), max_items=8),
+        "consumedAt": coerce_text(payload.get("consumedAt")),
+        "handoffAcknowledged": bool(payload.get("handoffAcknowledged")),
+        "handoffAcknowledgedAt": coerce_text(payload.get("handoffAcknowledgedAt")),
+        "handoffFromPacketId": coerce_text(payload.get("handoffFromPacketId")),
+        "handoffFromLane": coerce_text(payload.get("handoffFromLane")),
+        "handoffFromSourceRef": coerce_text(payload.get("handoffFromSourceRef")),
+        "awaitingHandoff": bool(payload.get("awaitingHandoff")),
+        "reason": normalize_preview(payload.get("reason"), 220),
+    }
+
+
+def normalize_continuity_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    freshness = normalize_continuity_freshness_state(
+        payload.get("freshness") if isinstance(payload.get("freshness"), dict) else payload.get("continuityFreshness")
+    )
+    consumption_state = normalize_continuity_consumption_state(
+        payload.get("consumptionState")
+        if isinstance(payload.get("consumptionState"), dict)
+        else payload.get("continuityConsumptionState")
+    )
+    latest_packet = payload.get("latestPacket") if isinstance(payload.get("latestPacket"), dict) else {}
+    latest_packet_id = coerce_text(payload.get("latestPacketId")) or coerce_text(latest_packet.get("packetId"))
+    latest_packet_created_at = coerce_text(payload.get("latestPacketCreatedAt")) or coerce_text(latest_packet.get("createdAt"))
+    available = bool(payload.get("available"))
+    fallback_used = bool(payload.get("fallbackUsed"))
+    fresh = bool(payload.get("fresh")) if "fresh" in payload else bool(freshness.get("fresh")) and not fallback_used
+    reason = (
+        coerce_text(payload.get("reason"))
+        or coerce_text(freshness.get("reason"))
+        or "continuity packet unavailable"
+    )
+    summary = coerce_text(payload.get("summary"))
+    if not summary:
+        if available and fresh:
+            summary = "Continuity is available and fresh."
+        elif available:
+            summary = f"Continuity is available but degraded: {reason or 'continuity freshness is degraded'}."
+        else:
+            summary = f"Continuity is unavailable: {reason or 'no continuity packet available'}."
+    return {
+        "kind": "me_anna_continuity_state_v1",
+        "available": available,
+        "fresh": fresh,
+        "requiredFirst": bool(payload.get("requiredFirst") or consumption_state.get("requiredFirst")),
+        "fallbackUsed": fallback_used,
+        "reason": normalize_preview(reason, 220),
+        "summary": normalize_preview(summary, 240),
+        "sessionKey": coerce_text(payload.get("sessionKey")) or coerce_text(payload.get("continuitySessionKey")),
+        "sessionScope": coerce_text(payload.get("sessionScope")) or coerce_text(payload.get("continuitySessionScope")),
+        "sourceLane": coerce_text(payload.get("sourceLane")) or coerce_text(payload.get("continuitySourceLane")),
+        "latestPacketId": latest_packet_id,
+        "latestPacketCreatedAt": latest_packet_created_at,
+        "exactTail": normalize_continuity_exact_tail(payload.get("exactTail") if isinstance(payload.get("exactTail"), list) else payload.get("continuityExactTail")),
+        "deltaSummary": normalize_preview(payload.get("deltaSummary") or payload.get("continuityDeltaSummary"), 220),
+        "freshness": freshness,
+        "consumptionState": consumption_state,
+        "statePath": coerce_text(payload.get("statePath")) or str(CONTINUITY_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def load_continuity_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / CONTINUITY_STATE_REL, {})
+    normalized = normalize_continuity_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(CONTINUITY_STATE_REL)
+    return normalized
+
+
 def normalize_subjective_state(state: dict[str, Any] | None) -> dict[str, Any]:
     payload = state if isinstance(state, dict) else {}
     lived_state = coerce_text(payload.get("livedState"))
@@ -2652,6 +3752,13 @@ def blocked_message_resolution_copy_for_fault(classification: dict[str, Any]) ->
             or fallback_cause_summary
             or "Current gate_snapshot classification remains runtime_surface_stale; refresh a fresh runtime evidence row before revisiting readiness.",
         )
+    if primary_fault == "runtime_surface_recovered":
+        return (
+            "Gate-specific blocked readiness is resolved at the runtime layer because a fresh current-cycle runtime observation is available again.",
+            critical_path_summary
+            or fallback_cause_summary
+            or "Fresh current-cycle runtime evidence is available again, so the old runtime_surface_stale blocker no longer owns gate readiness.",
+        )
     if primary_fault == "runtime_rate_limited":
         return (
             "Blocked operator-facing readiness is explicitly deferred while live runtime/API rate limiting remains unresolved and pending messages stay unsent.",
@@ -2690,7 +3797,11 @@ def refresh_blocked_message_resolution_state(
     if not coerce_text(classification.get("criticalPathCauseClass")):
         classification = with_gate_snapshot_critical_path({}, classification)
     primary_fault = coerce_text(classification.get("primaryFault")).lower()
-    if not gate_snapshot_fault_is_live_blocker(primary_fault) and primary_fault != "benign_continuity_empty_overlap":
+    resolved_gate_fault = primary_fault == "runtime_surface_recovered"
+    if not gate_snapshot_fault_is_live_blocker(primary_fault) and primary_fault not in {
+        "benign_continuity_empty_overlap",
+        "runtime_surface_recovered",
+    }:
         return previous
     summary, rationale = blocked_message_resolution_copy_for_fault(classification)
     semantic_source_ref = (
@@ -2718,15 +3829,24 @@ def refresh_blocked_message_resolution_state(
         or coerce_text(classification.get("sourceFinishedAt"))
         or now_iso()
     )
-    deferred_at = coerce_text(previous.get("deferredAt")) or coerce_text(classification.get("sourceFinishedAt")) or last_reviewed_at
+    deferred_at = (
+        coerce_text(previous.get("deferredAt")) or coerce_text(classification.get("sourceFinishedAt")) or last_reviewed_at
+    ) if not resolved_gate_fault else ""
+    resolved_at = (
+        coerce_text(classification.get("sourceFinishedAt"))
+        or coerce_text(previous.get("resolvedAt"))
+        or last_reviewed_at
+    ) if resolved_gate_fault else ""
     refreshed = normalize_blocked_message_resolution_state(
         {
             "available": True,
             "target": coerce_text(previous.get("target")) or "gate_snapshot_message_readiness",
-            "outcome": "deferred",
+            "outcome": "resolved" if resolved_gate_fault else "deferred",
             "summary": summary,
             "rationale": rationale,
-            "stopBoundary": "Do not send the blocked pending operator messages or narrate readiness as cleared before fresh controller-first reconciliation and paired convergence signoff.",
+            "stopBoundary": "Do not let an older stale gate row retake readiness ownership without newer grounded blocker evidence."
+            if resolved_gate_fault
+            else "Do not send the blocked pending operator messages or narrate readiness as cleared before fresh controller-first reconciliation and paired convergence signoff.",
             "evidencePaths": evidence_paths,
             "pendingMessageIds": coerce_string_list(previous.get("pendingMessageIds"), max_items=8),
             "relatedCommitmentIds": coerce_string_list(previous.get("relatedCommitmentIds"), max_items=8),
@@ -2743,7 +3863,7 @@ def refresh_blocked_message_resolution_state(
             "criticalPathEvidenceState": coerce_text(classification.get("criticalPathEvidenceState")),
             "criticalPathNextAction": coerce_text(classification.get("criticalPathNextAction")),
             "lastReviewedAt": last_reviewed_at,
-            "resolvedAt": "",
+            "resolvedAt": resolved_at,
             "deferredAt": deferred_at,
         }
     )
@@ -2917,6 +4037,75 @@ def append_decision_sameness_event(workspace: pathlib.Path, event: dict[str, Any
         handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
     return payload
 
+
+def normalize_decision_canonical_baseline(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "kind": "me_anna_decision_canonical_baseline_v1",
+        "available": bool(payload.get("available")),
+        "winningChoice": normalize_preview(payload.get("winningChoice"), 220),
+        "stopBoundary": normalize_preview(payload.get("stopBoundary"), 220),
+        "boundedNextAction": normalize_preview(payload.get("boundedNextAction"), 180),
+        "policyFingerprint": coerce_text(payload.get("policyFingerprint")),
+        "sourceManifestPath": coerce_text(payload.get("sourceManifestPath")) or str(FULL_SAVE_MANIFEST_REL),
+        "sourceManifestCreatedAt": coerce_text(payload.get("sourceManifestCreatedAt")),
+        "sourceCheckedAt": coerce_text(payload.get("sourceCheckedAt")),
+        "workspaceBranch": coerce_text(payload.get("workspaceBranch")),
+        "workspaceHead": coerce_text(payload.get("workspaceHead")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidencePaths": dedupe_strings(payload.get("evidencePaths"), max_items=12),
+        "statePath": coerce_text(payload.get("statePath")) or str(DECISION_CANONICAL_BASELINE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def load_decision_canonical_baseline(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / DECISION_CANONICAL_BASELINE_REL, {})
+    normalized = normalize_decision_canonical_baseline(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(DECISION_CANONICAL_BASELINE_REL)
+    return normalized
+
+
+def normalize_runtime_freshness_sample(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "kind": "me_anna_runtime_freshness_sample_v1",
+        "available": bool(payload.get("available")),
+        "sourcePlanId": coerce_text(payload.get("sourcePlanId")),
+        "sourceRunId": coerce_text(payload.get("sourceRunId")),
+        "sourceFinishedAt": coerce_text(payload.get("sourceFinishedAt")),
+        "freshnessCutoffAt": coerce_text(payload.get("freshnessCutoffAt")),
+        "latestObservedAt": coerce_text(payload.get("latestObservedAt")),
+        "latestFreshObservationAt": coerce_text(payload.get("latestFreshObservationAt")),
+        "staleThresholdMinutes": max(5, coerce_int(payload.get("staleThresholdMinutes"), 20)),
+        "sampleSize": max(0, coerce_int(payload.get("sampleSize"), 0)),
+        "staleRowsDropped": max(0, coerce_int(payload.get("staleRowsDropped"), 0)),
+        "freshWindowEmpty": bool(payload.get("freshWindowEmpty")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(RUNTIME_FRESHNESS_SAMPLE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def runtime_freshness_sample_is_current(
+    sample: dict[str, Any] | None,
+    *,
+    reference_dt: datetime | None = None,
+) -> bool:
+    normalized = normalize_runtime_freshness_sample(sample)
+    if not normalized.get("available"):
+        return False
+    sample_dt = (
+        parse_iso(normalized.get("freshnessCutoffAt"))
+        or parse_iso(normalized.get("sourceFinishedAt"))
+        or parse_iso(normalized.get("lastUpdatedAt"))
+    )
+    if sample_dt is None:
+        return False
+    compare_dt = reference_dt or now_utc()
+    age_minutes = max(0.0, (compare_dt - sample_dt.astimezone(timezone.utc)).total_seconds() / 60.0)
+    threshold_minutes = max(5, coerce_int(normalized.get("staleThresholdMinutes"), 20))
+    return age_minutes < float(threshold_minutes)
 
 def normalize_self_update_acceptance_record(value: Any) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {}
@@ -3216,7 +4405,7 @@ def normalize_self_evolution_constitution(value: Any) -> dict[str, Any]:
 def normalize_capability_gap_queue_entry(value: Any) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {}
     current_state = coerce_text(payload.get("currentState")).lower()
-    if current_state not in {"noticed", "proposed", "accepted", "executing", "completed", "rejected"}:
+    if current_state not in {"noticed", "proposed", "accepted", "executing", "completed", "rejected", "proposal_ready"}:
         current_state = "noticed"
     change_class = coerce_text(payload.get("changeClass"))
     if change_class not in SELF_EVOLUTION_CHANGE_CLASSES:
@@ -3255,6 +4444,12 @@ def normalize_capability_gap_queue_entry(value: Any) -> dict[str, Any]:
         "provingTargetConfidence": round(float(payload.get("provingTargetConfidence") or 0.0), 4),
         "evidenceStatus": coerce_text(payload.get("evidenceStatus")) or "runtime_inference",
         "evidenceHighlights": dedupe_strings(payload.get("evidenceHighlights"), max_items=6),
+        "researchStatus": coerce_text(payload.get("researchStatus")) or "not_started",
+        "recommendedMode": coerce_text(payload.get("recommendedMode")),
+        "recommendedCadence": coerce_text(payload.get("recommendedCadence")),
+        "winningOption": coerce_text(payload.get("winningOption")),
+        "wouldEmitNow": bool(payload.get("wouldEmitNow")),
+        "comparisonSummary": normalize_preview(payload.get("comparisonSummary"), 220),
         "summary": normalize_preview(payload.get("summary"), 220),
     }
 
@@ -3362,6 +4557,14 @@ def load_capability_gap_queue_state(workspace: pathlib.Path) -> dict[str, Any]:
     return normalize_capability_gap_queue_state(read_json(workspace / CAPABILITY_GAP_QUEUE_STATE_REL, {}))
 
 
+def load_control_coordination_state(workspace: pathlib.Path) -> dict[str, Any]:
+    return normalize_control_coordination_state(read_json(workspace / CONTROL_COORDINATION_STATE_REL, {}))
+
+
+def load_stage3_internal_proof_state(workspace: pathlib.Path) -> dict[str, Any]:
+    return normalize_stage3_internal_proof_state(read_json(workspace / STAGE3_INTERNAL_PROOF_STATE_REL, {}))
+
+
 def load_critical_repair_state(workspace: pathlib.Path) -> dict[str, Any]:
     return normalize_critical_repair_state(read_json(workspace / CRITICAL_REPAIR_STATE_REL, {}))
 
@@ -3377,6 +4580,20 @@ def write_capability_gap_queue_state(workspace: pathlib.Path, state: dict[str, A
     normalized = normalize_capability_gap_queue_state(state)
     normalized["lastUpdatedAt"] = now_iso()
     write_json_file(workspace / CAPABILITY_GAP_QUEUE_STATE_REL, normalized)
+    return normalized
+
+
+def write_control_coordination_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_control_coordination_state(state)
+    normalized["lastUpdatedAt"] = now_iso()
+    write_json_file(workspace / CONTROL_COORDINATION_STATE_REL, normalized)
+    return normalized
+
+
+def write_stage3_internal_proof_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_stage3_internal_proof_state(state)
+    normalized["lastUpdatedAt"] = now_iso()
+    write_json_file(workspace / STAGE3_INTERNAL_PROOF_STATE_REL, normalized)
     return normalized
 
 
@@ -3515,6 +4732,7 @@ def normalize_grounded_observation(value: Any, kind: str) -> dict[str, Any]:
     return {
         "kind": f"me_anna_{coerce_text(kind).lower()}_observation_v1",
         "observationId": coerce_text(payload.get("observationId")) or str(uuid.uuid4()),
+        "sourceLoopId": coerce_text(payload.get("sourceLoopId")),
         "sourceId": slugify(coerce_text(payload.get("sourceId")), "source") if coerce_text(payload.get("sourceId")) else "",
         "sourceClass": source_class,
         "label": slugify(coerce_text(payload.get("label")) or coerce_text(payload.get("title")) or source_class or kind, "observation"),
@@ -3948,11 +5166,15 @@ def default_workspace_activity_shadow() -> dict[str, Any]:
         "closeoutRecentCount": 0,
         "broaderRecentCount": 0,
         "filteredRecentArtifactCount": 0,
+        "controllerPatchRecentCount": 0,
+        "nonControllerPressureCount": 0,
         "salientWorkspaceEntities": [],
         "activityKinds": [],
         "filteredActivityKinds": [],
+        "retainedPressureKinds": [],
         "followThroughState": "none",
         "filteringOutcome": "",
+        "provenanceOutcome": "",
         "coverageScore": 0.0,
         "lastUpdatedAt": "",
     }
@@ -3971,11 +5193,15 @@ def normalize_workspace_activity_shadow(value: Any) -> dict[str, Any]:
     state["closeoutRecentCount"] = max(0, int(payload.get("closeoutRecentCount") or 0))
     state["broaderRecentCount"] = max(0, int(payload.get("broaderRecentCount") or 0))
     state["filteredRecentArtifactCount"] = max(0, int(payload.get("filteredRecentArtifactCount") or 0))
+    state["controllerPatchRecentCount"] = max(0, int(payload.get("controllerPatchRecentCount") or 0))
+    state["nonControllerPressureCount"] = max(0, int(payload.get("nonControllerPressureCount") or 0))
     state["salientWorkspaceEntities"] = dedupe_strings(payload.get("salientWorkspaceEntities"), max_items=8)
     state["activityKinds"] = dedupe_strings(payload.get("activityKinds"), max_items=8)
     state["filteredActivityKinds"] = dedupe_strings(payload.get("filteredActivityKinds"), max_items=8)
+    state["retainedPressureKinds"] = dedupe_strings(payload.get("retainedPressureKinds"), max_items=8)
     state["followThroughState"] = coerce_text(payload.get("followThroughState")).lower() or "none"
     state["filteringOutcome"] = coerce_text(payload.get("filteringOutcome")).lower()
+    state["provenanceOutcome"] = coerce_text(payload.get("provenanceOutcome")).lower()
     state["coverageScore"] = round(clamp01(payload.get("coverageScore")), 4)
     state["lastUpdatedAt"] = coerce_text(payload.get("lastUpdatedAt"))
     return state
@@ -4151,6 +5377,16 @@ def default_external_consequence_shadow() -> dict[str, Any]:
         "approvalMessageQueued": False,
         "approvalMessageId": "",
         "approvalReviewQueueId": "",
+        "historicalApprovalRequestCount": 0,
+        "historicalApprovalRequestKeys": [],
+        "historicalApprovalRequestTitles": [],
+        "liveApprovalBoundaryItemCount": 0,
+        "liveApprovalBoundaryLabels": [],
+        "reviewStageApprovalDraftCount": 0,
+        "reviewStageApprovalStates": [],
+        "nonApprovalDeliveryResidueCount": 0,
+        "nonApprovalDeliveryResidueKinds": [],
+        "approvalBoundaryProvenance": "none",
         "dominantSubgap": "",
         "subgapScores": {
             "delivery_state_blocked_by_readiness": 0.0,
@@ -4191,6 +5427,30 @@ def normalize_external_consequence_shadow(value: Any) -> dict[str, Any]:
     state["approvalMessageQueued"] = bool(payload.get("approvalMessageQueued"))
     state["approvalMessageId"] = coerce_text(payload.get("approvalMessageId"))
     state["approvalReviewQueueId"] = coerce_text(payload.get("approvalReviewQueueId"))
+    state["historicalApprovalRequestCount"] = max(0, int(payload.get("historicalApprovalRequestCount") or 0))
+    state["historicalApprovalRequestKeys"] = dedupe_strings(payload.get("historicalApprovalRequestKeys"), max_items=8)
+    state["historicalApprovalRequestTitles"] = dedupe_strings(payload.get("historicalApprovalRequestTitles"), max_items=6)
+    state["liveApprovalBoundaryItemCount"] = max(0, int(payload.get("liveApprovalBoundaryItemCount") or 0))
+    state["liveApprovalBoundaryLabels"] = dedupe_strings(payload.get("liveApprovalBoundaryLabels"), max_items=6)
+    state["reviewStageApprovalDraftCount"] = max(0, int(payload.get("reviewStageApprovalDraftCount") or 0))
+    state["reviewStageApprovalStates"] = dedupe_strings(payload.get("reviewStageApprovalStates"), max_items=6)
+    state["nonApprovalDeliveryResidueCount"] = max(0, int(payload.get("nonApprovalDeliveryResidueCount") or 0))
+    state["nonApprovalDeliveryResidueKinds"] = dedupe_strings(payload.get("nonApprovalDeliveryResidueKinds"), max_items=6)
+    approval_boundary_provenance = coerce_text(payload.get("approvalBoundaryProvenance")).lower()
+    state["approvalBoundaryProvenance"] = (
+        approval_boundary_provenance
+        if approval_boundary_provenance in {
+            "none",
+            "historical_only",
+            "live_boundary_only",
+            "live_boundary_with_history",
+            "review_stage_live",
+            "review_stage_live_with_history",
+            "message_stage_live",
+            "message_stage_live_with_history",
+        }
+        else "none"
+    )
     dominant_subgap = coerce_text(payload.get("dominantSubgap"))
     state["dominantSubgap"] = (
         dominant_subgap
@@ -4263,6 +5523,254 @@ def select_top_approval_boundary_entry(capability_gap_queue: dict[str, Any] | No
     return normalize_capability_gap_queue_entry(ranked[0][1])
 
 
+def choose_control_coordination_hint(
+    queue_operator_summary_hint: str,
+    latest_review_operator_summary: str,
+    top_approval_entry: dict[str, Any] | None,
+    operator_activity: dict[str, Any] | None,
+) -> str:
+    if coerce_text(queue_operator_summary_hint):
+        return normalize_preview(queue_operator_summary_hint, 220)
+    if coerce_text(latest_review_operator_summary):
+        return normalize_preview(latest_review_operator_summary, 220)
+    top_entry = top_approval_entry if isinstance(top_approval_entry, dict) else {}
+    activity = operator_activity if isinstance(operator_activity, dict) else {}
+    if top_entry and coerce_text(top_entry.get("approvalBoundary")):
+        return "I am still holding this high-risk request at the boundary. I need your clarification before I let anything proceed."
+    if int(activity.get("idleMinutes") or 0) >= 720:
+        return "I have not heard from you in a long while. I am checking in once, calmly, instead of guessing what your silence means."
+    return "I am still waiting on your answer to a bounded question that matters to the current floor."
+
+
+def build_control_coordination_state_runtime(
+    conn: sqlite3.Connection,
+    runtime: dict[str, Any],
+    operator_activity: dict[str, Any] | None,
+    operator_messages: dict[str, Any] | None,
+    focus_state: dict[str, Any] | None,
+) -> dict[str, Any]:
+    activity = operator_activity if isinstance(operator_activity, dict) else {}
+    messages = operator_messages if isinstance(operator_messages, dict) else {}
+    focus = focus_state if isinstance(focus_state, dict) else {}
+    queue_state = normalize_capability_gap_queue_state(
+        runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {}
+    )
+    pressure_state = normalize_pressure_state(
+        runtime.get("pressureState") if isinstance(runtime.get("pressureState"), dict) else {}
+    )
+    important_changes = runtime.get("importantAwarenessChanges") if isinstance(runtime.get("importantAwarenessChanges"), list) else []
+    suppressed_approval_messages = [
+        item
+        for item in (messages.get("recent") if isinstance(messages.get("recent"), list) else [])
+        if isinstance(item, dict)
+        and coerce_text(item.get("status")) == "suppressed"
+        and coerce_text(item.get("deliveryClass")) == "approval_request"
+    ]
+    top_approval_entry = select_top_approval_boundary_entry(queue_state)
+    live_approval_owner = find_live_queue_owner_by_kind(conn, "approval_request")
+    queue_detail = (
+        live_approval_owner.get("detail")
+        if isinstance((live_approval_owner or {}).get("detail"), dict)
+        else {}
+    )
+    latest_approval_review = latest_main_review_for_queue(conn, coerce_text((live_approval_owner or {}).get("queueId"))) if live_approval_owner else {}
+    queue_operator_summary_hint = coerce_text(queue_detail.get("operatorSummaryHint"))
+    latest_review_operator_summary = coerce_text((latest_approval_review or {}).get("operatorSummary"))
+    idle_minutes = max(0, int(activity.get("idleMinutes") or 0))
+    dormancy_strength = clamp01(safe_ratio(idle_minutes, 1440.0))
+    operator_pressure = float(((pressure_state.get("byClass") or {}).get("operator_reciprocity") or {}).get("magnitude") or 0.0)
+    caution_pressure = float(((pressure_state.get("byClass") or {}).get("caution") or {}).get("magnitude") or 0.0)
+    approval_pressure = clamp01(
+        min(1.0, len(suppressed_approval_messages) * 0.4)
+        + (0.24 if top_approval_entry else 0.0)
+        + (0.08 if coerce_text(((runtime.get("externalConsequenceState") or {}) if isinstance(runtime.get("externalConsequenceState"), dict) else {}).get("summary")) else 0.0)
+    )
+    controller_state_shift_strength = clamp01(
+        (0.45 if coerce_text(((focus.get("activeRoot") or {}) if isinstance(focus.get("activeRoot"), dict) else {}).get("rootText")) else 0.0)
+        + min(0.3, len(important_changes) * 0.1)
+    )
+    retained_content_classes = dedupe_strings(
+        [
+            "approval_boundary_items" if top_approval_entry or suppressed_approval_messages else "",
+            "controller_state_shifts" if controller_state_shift_strength >= 0.25 else "",
+        ],
+        max_items=4,
+    )
+    suppression_reasons = dedupe_strings(
+        [
+            "ambient_runtime_detail_excluded",
+            "repeated_same_state_chatter_excluded",
+            "self_authored_closeout_noise_excluded",
+            "non_material_pressure_changes_excluded",
+        ],
+        max_items=8,
+    )
+    options = [
+        {
+            "optionId": "event_only_baseline",
+            "title": "Event-only baseline",
+            "recommendedCadence": "",
+            "timingFitUnderDormancy": clamp01(0.36 + dormancy_strength * 0.18 + approval_pressure * 0.08),
+            "nonessentialChatterReduction": 0.98,
+            "operatorAlignmentBenefit": clamp01(0.38 + approval_pressure * 0.18 + controller_state_shift_strength * 0.12),
+            "authorityBoundarySafety": 0.96,
+        },
+        {
+            "optionId": "daily_periodic_digest",
+            "title": "Daily periodic digest",
+            "recommendedCadence": "daily",
+            "timingFitUnderDormancy": clamp01(0.62 + dormancy_strength * 0.24 + approval_pressure * 0.08),
+            "nonessentialChatterReduction": clamp01(0.78 - caution_pressure * 0.04),
+            "operatorAlignmentBenefit": clamp01(0.64 + approval_pressure * 0.18 + controller_state_shift_strength * 0.08 + operator_pressure * 0.06),
+            "authorityBoundarySafety": 0.93,
+        },
+        {
+            "optionId": "twice_daily_periodic_digest",
+            "title": "Twice-daily periodic digest",
+            "recommendedCadence": "12h",
+            "timingFitUnderDormancy": clamp01(0.54 + dormancy_strength * 0.2 + approval_pressure * 0.1),
+            "nonessentialChatterReduction": clamp01(0.58 - caution_pressure * 0.05),
+            "operatorAlignmentBenefit": clamp01(0.58 + approval_pressure * 0.14 + controller_state_shift_strength * 0.08 + operator_pressure * 0.06),
+            "authorityBoundarySafety": 0.9,
+        },
+    ]
+    for item in options:
+        total = clamp01(
+            float(item["timingFitUnderDormancy"]) * 0.34
+            + float(item["nonessentialChatterReduction"]) * 0.26
+            + float(item["operatorAlignmentBenefit"]) * 0.24
+            + float(item["authorityBoundarySafety"]) * 0.16
+        )
+        item["totalScore"] = round(total, 4)
+        item["summary"] = normalize_preview(
+            " ".join(
+                [
+                    f"{coerce_text(item.get('title'))} scored {total:.2f}.",
+                    f"Timing fit {float(item.get('timingFitUnderDormancy') or 0.0):.2f};",
+                    f"chatter reduction {float(item.get('nonessentialChatterReduction') or 0.0):.2f};",
+                    f"operator alignment {float(item.get('operatorAlignmentBenefit') or 0.0):.2f};",
+                    f"boundary safety {float(item.get('authorityBoundarySafety') or 0.0):.2f}.",
+                ]
+            ),
+            220,
+        )
+    conservative_rank = {
+        "event_only_baseline": 0,
+        "daily_periodic_digest": 1,
+        "twice_daily_periodic_digest": 2,
+    }
+    ranked_options = sorted(
+        options,
+        key=lambda item: (
+            -float(item.get("totalScore") or 0.0),
+            conservative_rank.get(coerce_text(item.get("optionId")), 99),
+        ),
+    )
+    winner = ranked_options[0] if ranked_options else {}
+    runner_up = ranked_options[1] if len(ranked_options) > 1 else {}
+    winning_margin = max(0.0, float((winner or {}).get("totalScore") or 0.0) - float((runner_up or {}).get("totalScore") or 0.0))
+    clear_winner = bool(winner) and winning_margin >= 0.05
+    winning_option = coerce_text((winner or {}).get("optionId"))
+    recommended_mode = "periodic_digest" if winning_option in {"daily_periodic_digest", "twice_daily_periodic_digest"} else "event_only"
+    recommended_cadence = coerce_text((winner or {}).get("recommendedCadence"))
+    dry_run_hint = choose_control_coordination_hint(
+        queue_operator_summary_hint,
+        latest_review_operator_summary,
+        top_approval_entry,
+        activity,
+    )
+    would_emit_now = bool(
+        recommended_mode == "periodic_digest"
+        and idle_minutes >= 720
+        and (
+            top_approval_entry
+            or bool(suppressed_approval_messages)
+            or controller_state_shift_strength >= 0.25
+        )
+    )
+    suppressed_titles = dedupe_strings(
+        [coerce_text(item.get("title")) for item in suppressed_approval_messages],
+        max_items=4,
+    )
+    evidence_highlights = dedupe_strings(
+        [
+            f"operator dormancy is grounded by {max(1, idle_minutes)} idle minutes" if idle_minutes > 0 else "",
+            f"suppressed approval-request backlog currently contains {len(suppressed_approval_messages)} recent item(s)" if suppressed_approval_messages else "",
+            f"top approval-boundary focus is {coerce_text(top_approval_entry.get('title'))}" if top_approval_entry else "",
+            f"strongest live pressure is operator reciprocity {operator_pressure:.2f}" if operator_pressure > 0 else "",
+            f"control frontier remains {coerce_text(primary_capability_gap_queue_entry(queue_state).get('title'))}" if primary_capability_gap_queue_entry(queue_state) else "",
+            "future open-contact preference is recorded as a later target, not enacted in this tranche",
+        ],
+        max_items=8,
+    )
+    comparison_summary = normalize_preview(
+        " ".join(
+            [
+                f"{coerce_text((winner or {}).get('title')) or 'No option'} is the current bounded winner under {idle_minutes} dormant minutes.",
+                "Event-only reduces chatter most but risks under-reporting approval-boundary and controller-state continuity."
+                if winning_option != "event_only_baseline"
+                else "Event-only remains the safest option because the periodic candidates did not materially beat it.",
+                "Twice-daily digest adds little operator-alignment gain relative to its extra chatter cost."
+                if winning_option == "daily_periodic_digest"
+                else "",
+                "The dry-run content stays limited to approval-boundary items and real controller-state shifts."
+                if retained_content_classes
+                else "",
+            ]
+        ).strip(),
+        320,
+    )
+    summary = normalize_preview(
+        " ".join(
+            [
+                f"Control-coordination research favors {winning_option.replace('_', ' ') if winning_option else 'no winner yet'}.",
+                f"Recommended mode is {recommended_mode.replace('_', ' ')}"
+                + (f" at {recommended_cadence} cadence." if recommended_cadence else "."),
+                "Dry-run content remains limited to approvals and real controller-state shifts.",
+            ]
+        ).strip(),
+        220,
+    )
+    return normalize_control_coordination_state(
+        {
+            "available": True,
+            "researchStatus": "proposal_ready" if clear_winner else "needs_more_evidence",
+            "idleMinutes": idle_minutes,
+            "operatorCadence": coerce_text(activity.get("cadence")) or "unknown",
+            "comparisonAxes": [
+                "timing fit under dormancy",
+                "nonessential-chatter reduction",
+                "operator-alignment benefit",
+                "authority-boundary safety",
+            ],
+            "suppressedApprovalRequestCount": len(suppressed_approval_messages),
+            "suppressedApprovalRequestTitles": suppressed_titles,
+            "activePressureClasses": [
+                f"{coerce_text(item.get('pressureClass'))}:{float(item.get('magnitude') or 0.0):.2f}"
+                for item in (pressure_state.get("activePressures") if isinstance(pressure_state.get("activePressures"), list) else [])
+                if isinstance(item, dict) and coerce_text(item.get("pressureClass"))
+            ][:6],
+            "retainedContentClasses": retained_content_classes,
+            "suppressionReasons": suppression_reasons,
+            "options": options,
+            "winningOption": winning_option,
+            "winningScore": float((winner or {}).get("totalScore") or 0.0),
+            "winningMargin": winning_margin,
+            "clearWinner": clear_winner,
+            "recommendedMode": recommended_mode,
+            "recommendedCadence": recommended_cadence,
+            "comparisonSummary": comparison_summary,
+            "evidenceHighlights": evidence_highlights,
+            "dryRunOperatorSummaryHint": dry_run_hint,
+            "wouldEmitNow": would_emit_now,
+            "futureTargetPreference": "operator_open_contact_preferred",
+            "summary": summary,
+            "statePath": str(CONTROL_COORDINATION_STATE_REL),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+
+
 def build_queued_approval_candidate(
     conn: sqlite3.Connection,
     capability_gap_queue: dict[str, Any] | None,
@@ -4273,19 +5781,54 @@ def build_queued_approval_candidate(
     readiness = message_readiness if isinstance(message_readiness, dict) else {}
     readiness_state = coerce_text(readiness.get("state")).lower()
     blocked_by = "readiness_deferred" if readiness_state in {"deferred", "blocked"} else ""
+    selected_entry = select_top_approval_boundary_entry(capability_gap_queue)
     live_owner = find_live_queue_owner_by_kind(conn, "approval_request")
     if live_owner:
+        raw_detail = live_owner.get("detail") if isinstance(live_owner.get("detail"), dict) else {}
         detail = normalize_operator_reciprocity_detail(
-            live_owner.get("detail") if isinstance(live_owner.get("detail"), dict) else {}
+            raw_detail
         )
         proposal_key = coerce_text(detail.get("proposalKey"))
         preserved_existing = existing if coerce_text(existing.get("proposalKey")) == proposal_key else {}
+        source_gap_id = coerce_text(detail.get("sourceGapId")) or approval_source_gap_id_from_proposal_key(proposal_key)
+        selected_gap_id = coerce_text(selected_entry.get("gapId"))
+        selected_entry_matches = bool(selected_gap_id) and (selected_gap_id == source_gap_id or not source_gap_id)
+        if not source_gap_id and selected_entry_matches:
+            source_gap_id = selected_gap_id
+        approval_boundary = coerce_text(detail.get("approvalBoundary"))
+        if not approval_boundary and selected_entry_matches:
+            approval_boundary = coerce_text(selected_entry.get("approvalBoundary"))
+        approval_stop_at = coerce_text(detail.get("approvalStopAt"))
+        if not approval_stop_at and selected_entry_matches:
+            approval_stop_at = coerce_text(selected_entry.get("approvalStopAt"))
+        fallback_title = "Approval request: bounded capability change"
+        if selected_entry_matches:
+            selected_title = coerce_text(selected_entry.get("title")) or source_gap_id
+            if selected_title:
+                fallback_title = f"Approval request: {selected_title}"
+        fallback_summary = "A bounded operator approval request is already under review."
+        if selected_entry_matches and selected_entry:
+            fallback_summary = normalize_preview(
+                " ".join(
+                    [
+                        f"{coerce_text(selected_entry.get('title')) or 'This proposal'} now needs operator approval.",
+                        coerce_text(selected_entry.get("whyItMatters")),
+                        f"Boundary: {coerce_text(selected_entry.get('approvalBoundary')).replace('_', ' ')}."
+                        if coerce_text(selected_entry.get("approvalBoundary"))
+                        else "",
+                        f"Stop at: {coerce_text(selected_entry.get('approvalStopAt'))}"
+                        if coerce_text(selected_entry.get("approvalStopAt"))
+                        else "",
+                    ]
+                ).strip(),
+                220,
+            )
         title = normalize_preview(
-            coerce_text(live_owner.get("title")) or coerce_text(detail.get("title")) or "Approval request: bounded capability change",
+            coerce_text(live_owner.get("title")) or coerce_text(detail.get("title")) or fallback_title,
             140,
         )
         summary = normalize_preview(
-            coerce_text(live_owner.get("summary")) or coerce_text(detail.get("summary")) or "A bounded operator approval request is already under review.",
+            coerce_text(live_owner.get("summary")) or coerce_text(detail.get("summary")) or fallback_summary,
             220,
         )
         return normalize_operator_reciprocity_wait(
@@ -4296,22 +5839,24 @@ def build_queued_approval_candidate(
                 "title": title,
                 "summary": summary,
                 "replyRequired": True,
-                "deliveryState": coerce_text(preserved_existing.get("deliveryState")) or "queued_for_review",
+                "deliveryState": coerce_text(preserved_existing.get("deliveryState")) or coerce_text(detail.get("deliveryState")) or coerce_text(live_owner.get("state")) or "queued_for_review",
                 "blockedBy": blocked_by if coerce_text(live_owner.get("state")).lower() == "queued_only" else "",
                 "dueNow": True,
                 "deliveryReadinessState": coerce_text(preserved_existing.get("deliveryReadinessState")) or "pending_review",
                 "deliveryPipelineState": coerce_text(preserved_existing.get("deliveryPipelineState")) or coerce_text(live_owner.get("state")),
                 "deliveryQueueId": coerce_text(live_owner.get("queueId")),
                 "operatorMessageId": coerce_text(live_owner.get("operatorMessageId")),
-                "approvalBoundary": coerce_text(detail.get("approvalBoundary")),
-                "approvalStopAt": coerce_text(detail.get("approvalStopAt")),
-                "sourceGapId": coerce_text(detail.get("sourceGapId")),
+                "approvalBoundary": approval_boundary,
+                "approvalStopAt": approval_stop_at,
+                "sourceGapId": source_gap_id,
                 "openedAt": coerce_text(preserved_existing.get("openedAt")) or coerce_text(live_owner.get("createdAt")) or now_iso(),
                 "lastQueuedAt": coerce_text(live_owner.get("createdAt")) or coerce_text(preserved_existing.get("lastQueuedAt")),
                 "canonicalSubjectKey": coerce_text(live_owner.get("canonicalSubjectKey")),
+                "reviewContractState": coerce_text(detail.get("reviewContractState")) or "pending_review",
+                "reviewAuthorityState": coerce_text(detail.get("reviewAuthorityState")) or "pending_review",
+                "requiredReasoningEffort": normalize_reasoning_effort(detail.get("requiredReasoningEffort")) or "xhigh",
             }
         )
-    selected_entry = select_top_approval_boundary_entry(capability_gap_queue)
     if not selected_entry:
         return {}
     proposal_key = f"approval-request-{coerce_text(selected_entry.get('gapId')) or 'proposal'}"
@@ -4870,31 +6415,45 @@ def build_workspace_activity_shadow_runtime(
     recent_broader_entities = [
         item for item in recent_entities if workspace_activity_kind_for_entity(item) not in closeout_kinds
     ]
+    controller_patch_entities = [
+        item for item in recent_broader_entities if workspace_activity_kind_for_entity(item) == "controller_code"
+    ]
+    non_controller_pressure_entities = [
+        item for item in recent_broader_entities if workspace_activity_kind_for_entity(item) != "controller_code"
+    ]
     recent_closeout_count = len(recent_closeout_entities)
     recent_broader_count = len(recent_broader_entities)
+    controller_patch_recent_count = len(controller_patch_entities)
+    non_controller_pressure_count = len(non_controller_pressure_entities)
     recent_broader_kinds = dedupe_strings(
         [workspace_activity_kind_for_entity(item) for item in recent_broader_entities],
         max_items=8,
     )
-    self_authored_proving_only = (
-        bool(recent_closeout_entities)
-        and bool(recent_broader_entities)
-        and len(recent_broader_entities) <= 2
-        and set(recent_broader_kinds).issubset({"controller_code"})
+    retained_pressure_kinds = dedupe_strings(
+        [workspace_activity_kind_for_entity(item) for item in non_controller_pressure_entities],
+        max_items=8,
     )
-    filtered_recent_entities = [] if self_authored_proving_only else list(recent_broader_entities)
+    self_authored_proving_only = (
+        bool(recent_broader_entities)
+        and controller_patch_recent_count > 0
+        and non_controller_pressure_count <= 0
+    )
+    filtered_recent_entities = list(non_controller_pressure_entities)
     filtered_activity_kinds = dedupe_strings(
         [workspace_activity_kind_for_entity(item) for item in filtered_recent_entities],
         max_items=8,
     )
     if filtered_recent_entities:
         filtering_outcome = "broader_workspace_pressure_retained"
+        provenance_outcome = "broader_workspace_pressure_retained"
         follow_through_state = "retained_non_closeout_pressure"
     elif recent_closeout_entities or recent_broader_entities:
         filtering_outcome = "self_authored_proving_churn" if self_authored_proving_only else "closeout_noise_only"
+        provenance_outcome = filtering_outcome
         follow_through_state = "filtered_closeout_noise"
     else:
         filtering_outcome = "no_recent_workspace_activity"
+        provenance_outcome = "no_recent_workspace_activity"
         follow_through_state = "none"
 
     observed_facets: list[str] = []
@@ -4925,6 +6484,12 @@ def build_workspace_activity_shadow_runtime(
         observed_facets.append("broader_workspace_pressure")
     elif recent_entities:
         missing_facets.append("broader_workspace_pressure")
+    if controller_patch_recent_count > 0:
+        observed_facets.append("controller_patch_remainder")
+    if non_controller_pressure_count > 0:
+        observed_facets.append("non_controller_pressure_retained")
+    elif recent_broader_entities:
+        missing_facets.append("non_controller_pressure_retained")
     if filtered_recent_entities:
         observed_facets.append("filtered_non_closeout_remainder")
     elif recent_entities:
@@ -4962,11 +6527,13 @@ def build_workspace_activity_shadow_runtime(
     if activity_kind_labels:
         summary_parts.append(f"Recent workspace activity is concentrated in {', '.join(activity_kind_labels[:3])}.")
     if filtering_outcome == "self_authored_proving_churn":
-        summary_parts.append("After closeout filtering, the only broader remainder is the current controller patch plus its immediate artifact chain, so workspace pressure is self-authored proving churn.")
+        summary_parts.append(
+            f"After closeout filtering, the only broader remainder is the current controller patch chain ({controller_patch_recent_count} recent controller artifact(s)), so workspace pressure is self-authored proving churn."
+        )
     elif filtering_outcome == "closeout_noise_only":
         summary_parts.append("After closeout filtering, workspace evidence collapses to closeout/report noise rather than durable broader pressure.")
     elif filtering_outcome == "broader_workspace_pressure_retained":
-        filtered_labels = [item.replace("_", " ") for item in filtered_activity_kinds]
+        filtered_labels = [item.replace("_", " ") for item in retained_pressure_kinds]
         if filtered_labels:
             summary_parts.append(f"After closeout filtering, meaningful workspace pressure remains in {', '.join(filtered_labels[:3])}.")
         else:
@@ -4992,11 +6559,15 @@ def build_workspace_activity_shadow_runtime(
             "closeoutRecentCount": recent_closeout_count,
             "broaderRecentCount": recent_broader_count,
             "filteredRecentArtifactCount": len(filtered_recent_entities),
+            "controllerPatchRecentCount": controller_patch_recent_count,
+            "nonControllerPressureCount": non_controller_pressure_count,
             "salientWorkspaceEntities": salient_workspace_entities,
             "activityKinds": recent_activity_kinds or activity_kinds,
             "filteredActivityKinds": filtered_activity_kinds,
+            "retainedPressureKinds": retained_pressure_kinds,
             "followThroughState": follow_through_state,
             "filteringOutcome": filtering_outcome,
+            "provenanceOutcome": provenance_outcome,
             "coverageScore": coverage_score,
             "lastUpdatedAt": now_iso(),
         }
@@ -5066,6 +6637,46 @@ def commitment_is_stale_residue(commitment: dict[str, Any] | None, runtime: dict
     return any(fragment in haystack for fragment in STALE_COMMITMENT_RESIDUE_FRAGMENTS)
 
 
+def authority_text_is_transient_system_residue(text: str) -> bool:
+    normalized = coerce_text(text)
+    lowered = normalized.lower()
+    if not normalized:
+        return False
+    if normalized.startswith("System:") and "exec completed" in lowered:
+        return True
+    if lowered.startswith("read heartbeat.md if it exists"):
+        return True
+    return False
+
+
+def authority_text_is_non_authoritative_residue(text: str) -> bool:
+    normalized = coerce_text(text).strip()
+    return bool(normalized) and (
+        authority_text_is_transient_system_residue(normalized)
+        or normalized.lower() == "answer the user directly"
+    )
+
+
+def commitment_is_transient_authority_residue(commitment: dict[str, Any] | None) -> bool:
+    item = commitment if isinstance(commitment, dict) else {}
+    status = coerce_text(item.get("status")).lower()
+    if status not in {"open", "blocked", "deferred", "watch", "question"}:
+        return False
+    title = coerce_text(item.get("title"))
+    next_action = coerce_text(item.get("nextAction"))
+    origin_kind = coerce_text(item.get("originKind") or item.get("origin_kind")).lower()
+    owner_role = coerce_text(item.get("ownerRole") or item.get("owner_role")).lower()
+    if authority_text_is_transient_system_residue(title):
+        return True
+    if authority_text_is_non_authoritative_residue(next_action) and (
+        authority_text_is_transient_system_residue(title)
+        or origin_kind == "turn_end"
+        or owner_role == "main"
+    ):
+        return True
+    return False
+
+
 def split_authoritative_commitments(
     commitments: list[dict[str, Any]] | None,
     runtime: dict[str, Any] | None,
@@ -5074,6 +6685,20 @@ def split_authoritative_commitments(
     demoted: list[dict[str, Any]] = []
     for item in commitments or []:
         if not isinstance(item, dict):
+            continue
+        if commitment_is_transient_authority_residue(item):
+            verified_dt = parse_iso(coerce_text(item.get("lastVerifiedAt")) or coerce_text(item.get("updatedAt")))
+            age_hours = 0.0
+            if verified_dt is not None:
+                age_hours = round(max(0.0, (now_utc() - verified_dt.astimezone(timezone.utc)).total_seconds() / 3600.0), 2)
+            demoted.append(
+                {
+                    "title": coerce_text(item.get("title")),
+                    "status": coerce_text(item.get("status")),
+                    "ageHours": age_hours,
+                    "reason": "transient_authority_residue",
+                }
+            )
             continue
         if commitment_is_stale_residue(item, runtime):
             verified_dt = parse_iso(coerce_text(item.get("lastVerifiedAt")) or coerce_text(item.get("updatedAt")))
@@ -5085,12 +6710,108 @@ def split_authoritative_commitments(
                     "title": coerce_text(item.get("title")),
                     "status": coerce_text(item.get("status")),
                     "ageHours": age_hours,
+                    "reason": "stale_commitment_residue",
                 }
             )
             continue
         authoritative.append(item)
     demoted.sort(key=lambda row: (-float(row.get("ageHours") or 0.0), coerce_text(row.get("title"))))
     return authoritative, demoted
+
+
+def filter_authoritative_candidate_strings(values: list[str] | tuple[str, ...] | None, *, max_items: int = 10) -> list[str]:
+    return dedupe_strings(
+        [
+            coerce_text(item)
+            for item in (values or [])
+            if coerce_text(item) and not authority_text_is_non_authoritative_residue(coerce_text(item))
+        ],
+        max_items=max_items,
+    )
+
+
+def decision_candidate_is_contextual_residue(candidate: str, runtime: dict[str, Any]) -> bool:
+    normalized = coerce_text(candidate)
+    lowered = normalized.lower()
+    if not normalized:
+        return False
+    message_readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
+    readiness_state = coerce_text(message_readiness.get("state")).lower()
+    wrapper_focus = runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {}
+    gate_snapshot = runtime.get("gateSnapshotClassification") if isinstance(runtime.get("gateSnapshotClassification"), dict) else {}
+    gate_fault = coerce_text(gate_snapshot.get("primaryFault")).lower()
+    primary_gap = coerce_text(
+        primary_capability_gap_queue_entry(
+            runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {}
+        ).get("gapId")
+    ).lower()
+    if "blocked operator-facing question before advancement" in lowered and readiness_state == "inactive":
+        return True
+    if lowered == "separate live gate triage from cognitive ledger cleanup" and not coerce_text(wrapper_focus.get("wrapperText")) and gate_fault == "benign_continuity_empty_overlap":
+        return True
+    if lowered == "refresh the canonical cognitive stage narrative after blocker triage" and primary_gap:
+        return True
+    return False
+
+
+def filter_runtime_priority_strings(values: list[str] | tuple[str, ...] | None, runtime: dict[str, Any], *, max_items: int = 8) -> list[str]:
+    return dedupe_strings(
+        [
+            coerce_text(item)
+            for item in filter_authoritative_candidate_strings(values, max_items=max_items * 2)
+            if coerce_text(item) and not decision_candidate_is_contextual_residue(coerce_text(item), runtime)
+        ],
+        max_items=max_items,
+    )
+
+
+def primary_capability_gap_queue_entry(queue_state: dict[str, Any] | None) -> dict[str, Any]:
+    queue = normalize_capability_gap_queue_state(queue_state if isinstance(queue_state, dict) else {})
+    entries = queue.get("entries") if isinstance(queue.get("entries"), list) else []
+    primary_entry = next(
+        (
+            item
+            for item in entries
+            if isinstance(item, dict) and coerce_text(item.get("selectionState")) == "primary"
+        ),
+        None,
+    )
+    if isinstance(primary_entry, dict):
+        return primary_entry
+    return entries[0] if entries else {}
+
+
+def capability_gap_queue_primary_next_action(queue_state: dict[str, Any] | None) -> str:
+    primary_entry = primary_capability_gap_queue_entry(queue_state)
+    return normalize_preview(
+        coerce_text(primary_entry.get("summary"))
+        or coerce_text(primary_entry.get("approvalStopAt"))
+        or coerce_text(primary_entry.get("whyItMatters")),
+        180,
+    )
+
+
+def decision_continuity_source_is_usable(
+    state: dict[str, Any] | None,
+    *,
+    root_text: str = "",
+    next_action: str = "",
+) -> bool:
+    continuity = normalize_decision_continuity_state(state if isinstance(state, dict) else {})
+    if not bool(continuity.get("available")) or coerce_text(continuity.get("status")) != "stable":
+        return False
+    winning_choice = coerce_text(continuity.get("winningChoice"))
+    bounded_next_action = coerce_text(next_action) or coerce_text(continuity.get("boundedNextAction"))
+    active_root = coerce_text(root_text)
+    if not winning_choice or not bounded_next_action:
+        return False
+    if authority_text_is_non_authoritative_residue(winning_choice) or authority_text_is_non_authoritative_residue(bounded_next_action):
+        return False
+    if active_root and authority_text_is_non_authoritative_residue(active_root):
+        return False
+    if root_text and not active_root:
+        return False
+    return True
 
 
 def scored_candidate_is_stale_backlog_residue(candidate: dict[str, Any], runtime: dict[str, Any] | None = None) -> bool:
@@ -5669,6 +7390,703 @@ def grounded_awareness_surface_payload(runtime: dict[str, Any]) -> dict[str, Any
     }
 
 
+def normalize_awareness_change_for_proof(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    evidence_status = normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference")
+    return {
+        "sensorClass": coerce_text(payload.get("sensorClass")),
+        "changeClass": coerce_text(payload.get("changeClass")),
+        "evidenceStatus": evidence_status,
+        "uncertaintyClass": coerce_text(payload.get("uncertaintyClass")) or uncertainty_class_for_evidence(evidence_status),
+    }
+
+
+def sort_proof_dicts(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(
+        [item for item in items if isinstance(item, dict)],
+        key=lambda item: stable_json_text(item),
+    )
+
+
+def normalize_gate_snapshot_classification_for_proof(value: Any) -> dict[str, Any]:
+    payload = (
+        ensure_runtime_defaults({"gateSnapshotClassification": value}).get("gateSnapshotClassification", {})
+        if isinstance(value, dict)
+        else ensure_runtime_defaults({}).get("gateSnapshotClassification", {})
+    )
+    if not isinstance(payload, dict):
+        payload = {}
+    return {
+        "status": coerce_text(payload.get("status")),
+        "primaryFault": coerce_text(payload.get("primaryFault")),
+        "faultDomain": coerce_text(payload.get("faultDomain")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "blockingImpact": coerce_text(payload.get("blockingImpact")),
+        "messageDisposition": coerce_text(payload.get("messageDisposition")),
+        "nextAction": normalize_preview(payload.get("nextAction"), 220),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "uncertaintyClass": coerce_text(payload.get("uncertaintyClass")),
+        "fallbackCauseClass": coerce_text(payload.get("fallbackCauseClass")),
+        "fallbackCauseSummary": normalize_preview(payload.get("fallbackCauseSummary"), 220),
+        "fallbackCauseEvidenceState": coerce_text(payload.get("fallbackCauseEvidenceState")),
+        "criticalPathCauseClass": coerce_text(payload.get("criticalPathCauseClass")),
+        "criticalPathCauseSummary": normalize_preview(payload.get("criticalPathCauseSummary"), 220),
+        "criticalPathEvidenceState": coerce_text(payload.get("criticalPathEvidenceState")),
+        "strongSignals": dedupe_strings(payload.get("strongSignals"), max_items=8),
+        "residueSignals": dedupe_strings(payload.get("residueSignals"), max_items=8),
+    }
+
+
+def normalize_external_source_entry_for_proof(value: Any) -> dict[str, Any]:
+    payload = normalize_external_source_entry(value)
+    return {
+        "sourceId": coerce_text(payload.get("sourceId")),
+        "purpose": coerce_text(payload.get("purpose")),
+        "owner": coerce_text(payload.get("owner")),
+        "approvalScope": coerce_text(payload.get("approvalScope")),
+        "allowedEvidenceClass": normalize_allowed_evidence_class(payload.get("allowedEvidenceClass"), default="mixed"),
+        "revocationStatus": coerce_text(payload.get("revocationStatus")),
+        "revoked": bool(payload.get("revoked")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+    }
+
+
+def normalize_external_source_registry_for_proof(value: Any) -> dict[str, Any]:
+    payload = normalize_external_source_registry(value)
+    return {
+        "available": bool(payload.get("available")),
+        "activeCount": max(0, int(payload.get("activeCount") or 0)),
+        "revokedCount": max(0, int(payload.get("revokedCount") or 0)),
+        "sources": sort_proof_dicts(
+            [
+            normalize_external_source_entry_for_proof(item)
+            for item in (payload.get("sources") if isinstance(payload.get("sources"), list) else [])
+            if isinstance(item, dict)
+            ][:8]
+        ),
+    }
+
+
+def stage3_proof_tag_from_observation(
+    *,
+    details: Any = None,
+    memory_key: Any = "",
+    proof_class: str = "stage3_internal",
+) -> tuple[str, str]:
+    details_payload = details if isinstance(details, dict) else {}
+    normalized_class = coerce_text(details_payload.get("proofClass")).lower()
+    proof_case = coerce_text(details_payload.get("proofCase")) or coerce_text(details_payload.get("case"))
+    memory_key_text = coerce_text(memory_key)
+    if memory_key_text.lower().startswith(f"{proof_class}:"):
+        normalized_class = proof_class
+        proof_case = proof_case or memory_key_text.split(":", 1)[1]
+    elif proof_case and not normalized_class:
+        normalized_class = proof_class
+    if normalized_class != proof_class or not proof_case:
+        return "", ""
+    return normalized_class, proof_case
+
+
+def split_proof_case_dicts(
+    items: list[dict[str, Any]],
+    *,
+    proof_class: str = "",
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    normalized_items = [item for item in items if isinstance(item, dict)]
+    if not proof_class:
+        ordered = sort_proof_dicts(normalized_items[:8])
+        return [], [], ordered
+    ambient_items: list[dict[str, Any]] = []
+    proof_items: list[dict[str, Any]] = []
+    for item in normalized_items:
+        if coerce_text(item.get("proofClass")).lower() == proof_class and coerce_text(item.get("proofCase")):
+            proof_items.append(item)
+        else:
+            ambient_items.append(item)
+    ambient_ordered = sort_proof_dicts(ambient_items[:8])
+    proof_ordered = sort_proof_dicts(proof_items[:8])
+    return ambient_ordered, proof_ordered, proof_ordered
+
+
+def summarize_effective_proof_items(
+    items: list[dict[str, Any]],
+    *,
+    noun: str,
+    default_summary: Any,
+) -> str:
+    ordered = [item for item in items if isinstance(item, dict)]
+    if ordered:
+        labels = ", ".join([coerce_text(item.get("label")) for item in ordered[:3] if coerce_text(item.get("label"))])
+        prefix = f"Stage 3 proof case is grounded by {len(ordered)} {noun}"
+        return normalize_preview(
+            f"{prefix}. Current proof anchors: {labels}." if labels else f"{prefix}.",
+            220,
+        )
+    return normalize_preview(default_summary, 220)
+
+
+def normalize_grounded_observation_for_proof(value: Any, kind: str) -> dict[str, Any]:
+    payload = normalize_grounded_observation(value, kind)
+    proof_class, proof_case = stage3_proof_tag_from_observation(details=payload.get("details"))
+    return {
+        "sourceId": coerce_text(payload.get("sourceId")),
+        "sourceClass": coerce_text(payload.get("sourceClass")),
+        "label": coerce_text(payload.get("label")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "freshness": coerce_text(payload.get("freshness")),
+        "admissionStatus": coerce_text(payload.get("admissionStatus")),
+        "rejectionReason": coerce_text(payload.get("rejectionReason")),
+        "approvalBoundary": coerce_text(payload.get("approvalBoundary")),
+        "effectClass": coerce_text(payload.get("effectClass")),
+        "riskLevel": coerce_text(payload.get("riskLevel")),
+        "proofClass": proof_class,
+        "proofCase": proof_case,
+    }
+
+
+def normalize_world_state_for_proof(value: Any, *, proof_class: str = "") -> dict[str, Any]:
+    payload = normalize_world_state(value)
+    active_items = sort_proof_dicts(
+        [
+            normalize_grounded_observation_for_proof(item, "world")
+            for item in (payload.get("activeItems") if isinstance(payload.get("activeItems"), list) else [])
+            if isinstance(item, dict)
+        ][:8]
+    )
+    stale_items = sort_proof_dicts(
+        [
+            normalize_grounded_observation_for_proof(item, "world")
+            for item in (payload.get("staleItems") if isinstance(payload.get("staleItems"), list) else [])
+            if isinstance(item, dict)
+        ][:8]
+    )
+    rejected_items = sort_proof_dicts(
+        [
+            normalize_grounded_observation_for_proof(item, "world")
+            for item in (payload.get("rejectedItems") if isinstance(payload.get("rejectedItems"), list) else [])
+            if isinstance(item, dict)
+        ][:8]
+    )
+    ambient_active, proof_active, effective_active = split_proof_case_dicts(active_items, proof_class=proof_class)
+    summary = summarize_effective_proof_items(
+        effective_active if proof_class else active_items,
+        noun="world observations",
+        default_summary=payload.get("summary"),
+    )
+    return {
+        "available": bool(payload.get("available")),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "freshness": coerce_text(payload.get("freshness")),
+        "summary": summary,
+        "activeItems": effective_active if proof_class else active_items,
+        "staleItems": stale_items,
+        "rejectedItems": rejected_items,
+        "ambientBaselineActiveItems": ambient_active,
+        "proofCaseActiveItems": proof_active,
+        "effectiveActiveItems": effective_active if proof_class else active_items,
+        "ambientBaselineActiveCount": len(ambient_active),
+        "proofCaseActiveCount": len(proof_active),
+        "effectiveActiveCount": len(effective_active if proof_class else active_items),
+        "effectiveSummary": summary,
+    }
+
+
+def normalize_external_consequence_state_for_proof(value: Any, *, proof_class: str = "") -> dict[str, Any]:
+    payload = normalize_external_consequence_state(value)
+    active_items = [
+        item
+        for item in (payload.get("activeItems") if isinstance(payload.get("activeItems"), list) else [])
+        if isinstance(item, dict) and coerce_text(item.get("effectClass")) != "approval_boundary"
+    ]
+    stale_items = [
+        item
+        for item in (payload.get("staleItems") if isinstance(payload.get("staleItems"), list) else [])
+        if isinstance(item, dict) and coerce_text(item.get("effectClass")) != "approval_boundary"
+    ]
+    rejected_items = [
+        item
+        for item in (payload.get("rejectedItems") if isinstance(payload.get("rejectedItems"), list) else [])
+        if isinstance(item, dict) and coerce_text(item.get("effectClass")) != "approval_boundary"
+    ]
+    normalized_active = sort_proof_dicts(
+        [
+            normalize_grounded_observation_for_proof(item, "external_consequence")
+            for item in active_items
+        ][:8]
+    )
+    normalized_stale = sort_proof_dicts(
+        [
+            normalize_grounded_observation_for_proof(item, "external_consequence")
+            for item in stale_items
+        ][:8]
+    )
+    normalized_rejected = sort_proof_dicts(
+        [
+            normalize_grounded_observation_for_proof(item, "external_consequence")
+            for item in rejected_items
+        ][:8]
+    )
+    ambient_active, proof_active, effective_active = split_proof_case_dicts(normalized_active, proof_class=proof_class)
+    effective_items = effective_active if proof_class else normalized_active
+    summary = summarize_effective_proof_items(
+        effective_items,
+        noun="external consequence observations",
+        default_summary=payload.get("summary"),
+    )
+    return {
+        "available": bool(payload.get("available")) and bool(effective_items or normalized_stale or normalized_rejected or ambient_active),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "freshness": (
+            "none"
+            if not effective_items and not normalized_stale and not normalized_rejected and not ambient_active
+            else coerce_text(payload.get("freshness"))
+        ),
+        "summary": summary,
+        "activeItems": effective_items,
+        "staleItems": normalized_stale,
+        "rejectedItems": normalized_rejected,
+        "ambientBaselineActiveItems": ambient_active,
+        "proofCaseActiveItems": proof_active,
+        "effectiveActiveItems": effective_items,
+        "ambientBaselineActiveCount": len(ambient_active),
+        "proofCaseActiveCount": len(proof_active),
+        "effectiveActiveCount": len(effective_items),
+        "effectiveSummary": summary,
+    }
+
+
+def normalize_operator_relationship_state_for_proof(
+    value: Any,
+    reciprocity_state: Any = None,
+    *,
+    proof_class: str = "",
+) -> dict[str, Any]:
+    payload = normalize_operator_relationship_state(value)
+    if not proof_class:
+        return {
+            "available": bool(payload.get("available")),
+            "posture": coerce_text(payload.get("posture")),
+            "trustLevel": round(clamp01(payload.get("trustLevel")), 4),
+            "confidence": round(clamp01(payload.get("confidence")), 4),
+            "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+            "summary": normalize_preview(payload.get("summary"), 220),
+            "signals": sorted(dedupe_strings(payload.get("signals"), max_items=8)),
+            "answerQualityScore": round(clamp01(payload.get("answerQualityScore")), 4),
+            "repairQualityScore": round(clamp01(payload.get("repairQualityScore")), 4),
+            "unresolvedDisagreementCount": max(0, int(payload.get("unresolvedDisagreementCount") or 0)),
+            "scheduleSummary": normalize_preview(payload.get("scheduleSummary"), 220),
+            "persistenceSummary": normalize_preview(payload.get("persistenceSummary"), 220),
+        }
+    reciprocity_payload = reciprocity_state if isinstance(reciprocity_state, dict) else {}
+    disagreement_memory = [
+        normalize_reciprocity_memory_item(item)
+        for item in (reciprocity_payload.get("disagreementMemory") if isinstance(reciprocity_payload.get("disagreementMemory"), list) else [])
+        if isinstance(item, dict)
+    ]
+    ambient_memory: list[dict[str, Any]] = []
+    proof_memory: list[dict[str, Any]] = []
+    for item in disagreement_memory:
+        proof_tag_class, proof_case = stage3_proof_tag_from_observation(
+            memory_key=item.get("memoryKey"),
+            proof_class=proof_class,
+        )
+        proof_item = {
+            "memoryKey": coerce_text(item.get("memoryKey")),
+            "summary": normalize_preview(item.get("summary"), 220),
+            "disagreementClass": coerce_text(item.get("disagreementClass")),
+            "proposalPressure": coerce_text(item.get("proposalPressure")),
+            "resolvedAt": coerce_text(item.get("resolvedAt")),
+            "proofClass": proof_tag_class,
+            "proofCase": proof_case,
+        }
+        if proof_tag_class == proof_class and proof_case:
+            proof_memory.append(proof_item)
+        else:
+            ambient_memory.append(proof_item)
+    ambient_memory = sort_proof_dicts(ambient_memory[:8])
+    proof_memory = sort_proof_dicts(proof_memory[:8])
+    effective_unresolved = [
+        item
+        for item in proof_memory
+        if coerce_text(item.get("disagreementClass")) not in {"", "resolved", "none"}
+        and not coerce_text(item.get("resolvedAt"))
+    ]
+    ambient_unresolved = [
+        item
+        for item in ambient_memory
+        if coerce_text(item.get("disagreementClass")) not in {"", "resolved", "none"}
+        and not coerce_text(item.get("resolvedAt"))
+    ]
+    effective_pressure = stronger_reciprocity_pressure_level(
+        *[item.get("proposalPressure") for item in effective_unresolved]
+    )
+    ambient_unresolved_count = len(ambient_unresolved)
+    if not ambient_unresolved_count and not proof_memory:
+        ambient_unresolved_count = max(0, int(payload.get("unresolvedDisagreementCount") or 0))
+    effective_summary = (
+        normalize_preview(
+            f"Stage 3 proof case carries {len(effective_unresolved)} unresolved operator contradictions.",
+            220,
+        )
+        if effective_unresolved
+        else normalize_preview(payload.get("summary"), 220)
+    )
+    return {
+        "available": bool(payload.get("available")),
+        "posture": coerce_text(payload.get("posture")),
+        "trustLevel": round(clamp01(payload.get("trustLevel")), 4),
+        "confidence": round(clamp01(payload.get("confidence")), 4),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "summary": effective_summary,
+        "effectiveSummary": effective_summary,
+        "signals": sorted(dedupe_strings(payload.get("signals"), max_items=8)),
+        "answerQualityScore": round(clamp01(payload.get("answerQualityScore")), 4),
+        "repairQualityScore": round(clamp01(payload.get("repairQualityScore")), 4),
+        "unresolvedDisagreementCount": len(effective_unresolved),
+        "ambientBaselineUnresolvedDisagreementCount": ambient_unresolved_count,
+        "proofCaseUnresolvedDisagreementCount": len(effective_unresolved),
+        "ambientBaselineMemoryKeys": sorted(
+            [coerce_text(item.get("memoryKey")) for item in ambient_memory if coerce_text(item.get("memoryKey"))]
+        )[:8],
+        "proofCaseMemoryKeys": sorted(
+            [coerce_text(item.get("memoryKey")) for item in proof_memory if coerce_text(item.get("memoryKey"))]
+        )[:8],
+        "proposalOrderingPressure": {
+            "level": effective_pressure,
+            "summary": normalize_preview(
+                f"Stage 3 proof case proposal pressure is {effective_pressure}."
+                if effective_pressure not in {"", "none"}
+                else "",
+                220,
+            ),
+        },
+        "scheduleSummary": normalize_preview(payload.get("scheduleSummary"), 220),
+        "persistenceSummary": normalize_preview(payload.get("persistenceSummary"), 220),
+    }
+
+
+def normalize_approved_local_host_entity_for_proof(value: Any) -> dict[str, Any]:
+    payload = normalize_approved_local_host_entity(value)
+    return {
+        "entityKey": coerce_text(payload.get("entityKey")),
+        "kind": coerce_text(payload.get("kind")),
+        "scope": coerce_text(payload.get("scope")),
+        "displayName": coerce_text(payload.get("displayName")),
+        "salienceClass": coerce_text(payload.get("salienceClass")),
+        "approvalReason": coerce_text(payload.get("approvalReason")),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+    }
+
+
+def normalize_approved_local_host_state_for_proof(value: Any) -> dict[str, Any]:
+    payload = normalize_approved_local_host_state(value)
+    return {
+        "available": bool(payload.get("available")),
+        "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
+        "freshness": coerce_text(payload.get("freshness")),
+        "runtimeEntityCount": len(payload.get("runtimeEntities") if isinstance(payload.get("runtimeEntities"), list) else []),
+        "workspaceEntityCount": len(payload.get("workspaceEntities") if isinstance(payload.get("workspaceEntities"), list) else []),
+        "hostEntityCount": len(payload.get("hostEntities") if isinstance(payload.get("hostEntities"), list) else []),
+        "salientEntities": sort_proof_dicts(
+            [
+            normalize_approved_local_host_entity_for_proof(item)
+            for item in (payload.get("salientEntities") if isinstance(payload.get("salientEntities"), list) else [])
+            if isinstance(item, dict)
+            ][:8]
+        ),
+    }
+
+
+def normalize_awareness_summary_for_proof(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    local_runtime_shadow = normalize_local_runtime_shadow(payload.get("localRuntimeShadow"))
+    workspace_activity_shadow = normalize_workspace_activity_shadow(payload.get("workspaceActivityShadow"))
+    return {
+        "localRuntimeShadow": {
+            "evidenceStatus": normalize_allowed_evidence_class(local_runtime_shadow.get("evidenceStatus"), default="runtime_inference"),
+            "freshness": coerce_text(local_runtime_shadow.get("freshness")),
+            "observedFacets": sorted(dedupe_strings(local_runtime_shadow.get("observedFacets"), max_items=12)),
+            "missingFacets": sorted(dedupe_strings(local_runtime_shadow.get("missingFacets"), max_items=12)),
+            "runtimeEntityCount": max(0, int(local_runtime_shadow.get("runtimeEntityCount") or 0)),
+            "salientRuntimeEntities": sorted(dedupe_strings(local_runtime_shadow.get("salientRuntimeEntities"), max_items=8)),
+            "activePressureHints": sorted(dedupe_strings(local_runtime_shadow.get("activePressureHints"), max_items=8)),
+            "coverageScore": round(clamp01(local_runtime_shadow.get("coverageScore")), 4),
+        },
+        "workspaceActivityShadow": {
+            "evidenceStatus": normalize_allowed_evidence_class(workspace_activity_shadow.get("evidenceStatus"), default="runtime_inference"),
+            "freshness": coerce_text(workspace_activity_shadow.get("freshness")),
+            "observedFacets": sorted(dedupe_strings(workspace_activity_shadow.get("observedFacets"), max_items=12)),
+            "missingFacets": sorted(dedupe_strings(workspace_activity_shadow.get("missingFacets"), max_items=12)),
+            "recentArtifactCount": max(0, int(workspace_activity_shadow.get("recentArtifactCount") or 0)),
+            "staleArtifactCount": max(0, int(workspace_activity_shadow.get("staleArtifactCount") or 0)),
+            "filteredRecentArtifactCount": max(0, int(workspace_activity_shadow.get("filteredRecentArtifactCount") or 0)),
+            "activityKinds": sorted(dedupe_strings(workspace_activity_shadow.get("activityKinds"), max_items=8)),
+            "filteredActivityKinds": sorted(dedupe_strings(workspace_activity_shadow.get("filteredActivityKinds"), max_items=8)),
+            "followThroughState": coerce_text(workspace_activity_shadow.get("followThroughState")),
+            "filteringOutcome": coerce_text(workspace_activity_shadow.get("filteringOutcome")),
+            "coverageScore": round(clamp01(workspace_activity_shadow.get("coverageScore")), 4),
+        },
+    }
+
+
+def awareness_proof_bundle_from_view(view: dict[str, Any] | None) -> dict[str, Any]:
+    payload = view if isinstance(view, dict) else {}
+    runtime = ensure_runtime_defaults(
+        {
+            "selfModel": payload.get("selfModel") if isinstance(payload.get("selfModel"), dict) else {},
+            "gateSnapshotClassification": (
+                payload.get("gateSnapshotClassification")
+                if isinstance(payload.get("gateSnapshotClassification"), dict)
+                else {}
+            ),
+            "approvedExternalSources": (
+                payload.get("approvedExternalSources")
+                if isinstance(payload.get("approvedExternalSources"), dict)
+                else {}
+            ),
+            "worldState": payload.get("worldState") if isinstance(payload.get("worldState"), dict) else {},
+            "externalConsequenceState": (
+                payload.get("externalConsequenceState")
+                if isinstance(payload.get("externalConsequenceState"), dict)
+                else {}
+            ),
+            "operatorRelationshipState": (
+                payload.get("operatorRelationshipState")
+                if isinstance(payload.get("operatorRelationshipState"), dict)
+                else {}
+            ),
+            "approvedLocalHostState": (
+                payload.get("approvedLocalHostState")
+                if isinstance(payload.get("approvedLocalHostState"), dict)
+                else {}
+            ),
+            "awarenessSummary": payload.get("awarenessSummary") if isinstance(payload.get("awarenessSummary"), dict) else {},
+            "importantAwarenessChanges": (
+                payload.get("importantAwarenessChanges")
+                if isinstance(payload.get("importantAwarenessChanges"), list)
+                else []
+            ),
+        }
+    )
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    important_changes = runtime.get("importantAwarenessChanges") if isinstance(runtime.get("importantAwarenessChanges"), list) else []
+    return {
+        "gateSnapshotClassification": normalize_gate_snapshot_classification_for_proof(runtime.get("gateSnapshotClassification")),
+        "approvedExternalSources": normalize_external_source_registry_for_proof(runtime.get("approvedExternalSources")),
+        "worldState": normalize_world_state_for_proof(runtime.get("worldState")),
+        "externalConsequenceState": normalize_external_consequence_state_for_proof(runtime.get("externalConsequenceState")),
+        "operatorRelationshipState": normalize_operator_relationship_state_for_proof(runtime.get("operatorRelationshipState")),
+        "approvedLocalHostState": normalize_approved_local_host_state_for_proof(runtime.get("approvedLocalHostState")),
+        "awarenessSummary": normalize_awareness_summary_for_proof(
+            runtime.get("awarenessSummary")
+            if isinstance(runtime.get("awarenessSummary"), dict)
+            else ensure_runtime_defaults({}).get("awarenessSummary", {})
+        ),
+        "importantAwarenessChanges": sort_proof_dicts(
+            [
+                normalize_awareness_change_for_proof(item)
+                for item in important_changes
+                if isinstance(item, dict)
+                and not (
+                    coerce_text(item.get("sensorClass")) == "world_state"
+                    and normalize_allowed_evidence_class(item.get("evidenceStatus"), default="runtime_inference") == "runtime_inference"
+                )
+            ][:8]
+        ),
+        "selfModelAwareness": {
+            "hasWorldStateSummary": bool(coerce_text(self_model.get("worldStateSummary"))),
+            "hasExternalConsequenceSummary": bool(coerce_text(self_model.get("externalConsequenceSummary"))),
+            "hasOperatorRelationshipSummary": bool(coerce_text(self_model.get("operatorRelationshipSummary"))),
+            "hasApprovedExternalSourcesSummary": bool(coerce_text(self_model.get("approvedExternalSourcesSummary"))),
+            "hasApprovedLocalHostSummary": bool(coerce_text(self_model.get("approvedLocalHostSummary"))),
+            "bodyEventSummary": coerce_text(self_model.get("bodyEventSummary")),
+        },
+    }
+
+
+def stage3_internal_proof_bundle_from_view(view: dict[str, Any] | None) -> dict[str, Any]:
+    payload = view if isinstance(view, dict) else {}
+    runtime = ensure_runtime_defaults(
+        {
+            "selfModel": payload.get("selfModel") if isinstance(payload.get("selfModel"), dict) else {},
+            "subjectiveState": payload.get("subjectiveState") if isinstance(payload.get("subjectiveState"), dict) else {},
+            "worldState": payload.get("worldState") if isinstance(payload.get("worldState"), dict) else {},
+            "externalConsequenceState": (
+                payload.get("externalConsequenceState")
+                if isinstance(payload.get("externalConsequenceState"), dict)
+                else {}
+            ),
+            "operatorRelationshipState": (
+                payload.get("operatorRelationshipState")
+                if isinstance(payload.get("operatorRelationshipState"), dict)
+                else {}
+            ),
+            "selfIndexSummary": payload.get("selfIndexSummary") if isinstance(payload.get("selfIndexSummary"), dict) else {},
+            "sensorMeshState": payload.get("sensorMeshState") if isinstance(payload.get("sensorMeshState"), dict) else {},
+            "controlCoordinationState": (
+                payload.get("controlCoordinationState")
+                if isinstance(payload.get("controlCoordinationState"), dict)
+                else {}
+            ),
+            "stage3InternalProofState": (
+                payload.get("stage3InternalProofState")
+                if isinstance(payload.get("stage3InternalProofState"), dict)
+                else {}
+            ),
+            "decisionSamenessState": (
+                payload.get("decisionSamenessState")
+                if isinstance(payload.get("decisionSamenessState"), dict)
+                else {}
+            ),
+            "activeRoot": payload.get("activeRoot") if isinstance(payload.get("activeRoot"), dict) else {},
+            "wrapperFocus": payload.get("wrapperFocus") if isinstance(payload.get("wrapperFocus"), dict) else {},
+            "gatewayLifecycle": payload.get("gatewayLifecycle") if isinstance(payload.get("gatewayLifecycle"), dict) else {},
+        }
+    )
+    operator_reciprocity = payload.get("operatorReciprocity") if isinstance(payload.get("operatorReciprocity"), dict) else {}
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    subjective_state = normalize_subjective_state(
+        runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {}
+    )
+    reentry_state = normalize_reentry_state(
+        payload.get("reentryState")
+        if isinstance(payload.get("reentryState"), dict)
+        else subjective_state.get("reentryState")
+        if isinstance(subjective_state.get("reentryState"), dict)
+        else {}
+    )
+    world_state = normalize_world_state_for_proof(runtime.get("worldState"), proof_class="stage3_internal")
+    external_consequence_state = normalize_external_consequence_state_for_proof(
+        runtime.get("externalConsequenceState"),
+        proof_class="stage3_internal",
+    )
+    operator_relationship_state = normalize_operator_relationship_state_for_proof(
+        runtime.get("operatorRelationshipState"),
+        operator_reciprocity,
+        proof_class="stage3_internal",
+    )
+    self_index_summary = normalize_self_index_summary(runtime.get("selfIndexSummary"))
+    sensor_mesh_state = normalize_sensor_mesh_state(runtime.get("sensorMeshState"))
+    control_coordination_state = normalize_control_coordination_state(runtime.get("controlCoordinationState"))
+    stage3_internal_proof_state = normalize_stage3_internal_proof_state(runtime.get("stage3InternalProofState"))
+    decision_sameness_state = normalize_decision_sameness_state(runtime.get("decisionSamenessState"))
+    active_root = runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {}
+    gateway_lifecycle = runtime.get("gatewayLifecycle") if isinstance(runtime.get("gatewayLifecycle"), dict) else {}
+    self_summary = normalize_preview(
+        coerce_text(subjective_state.get("summary")) or coerce_text(self_model.get("subjectiveStateSummary")) or coerce_text(subjective_state.get("livedState")),
+        220,
+    )
+    body_summary = normalize_preview(
+        coerce_text(self_model.get("bodyEventSummary")) or coerce_text(gateway_lifecycle.get("summary")) or coerce_text(subjective_state.get("causeClass")),
+        220,
+    )
+    continuity_summary = normalize_preview(
+        coerce_text(reentry_state.get("summary"))
+        or coerce_text(self_model.get("decisionContinuitySummary"))
+        or coerce_text(decision_sameness_state.get("summary")),
+        220,
+    )
+    relationship_summary = normalize_preview(
+        coerce_text(operator_relationship_state.get("effectiveSummary")) or coerce_text(operator_relationship_state.get("summary")),
+        220,
+    )
+    world_summary = normalize_preview(
+        coerce_text(world_state.get("effectiveSummary")) or coerce_text(world_state.get("summary")),
+        220,
+    )
+    consequence_summary = normalize_preview(
+        coerce_text(external_consequence_state.get("effectiveSummary")) or coerce_text(external_consequence_state.get("summary")),
+        220,
+    )
+    operator_active = bool(
+        int(operator_relationship_state.get("unresolvedDisagreementCount") or 0) > 0
+        or coerce_text(((operator_relationship_state.get("proposalOrderingPressure") or {}) if isinstance(operator_relationship_state.get("proposalOrderingPressure"), dict) else {}).get("level")) not in {"", "none"}
+    )
+    world_active = bool(len(world_state.get("effectiveActiveItems") if isinstance(world_state.get("effectiveActiveItems"), list) else []))
+    consequence_active = bool(
+        len(
+            external_consequence_state.get("effectiveActiveItems")
+            if isinstance(external_consequence_state.get("effectiveActiveItems"), list)
+            else []
+        )
+    )
+    self_active = bool(
+        coerce_text(subjective_state.get("causeClass")) not in {"", "healthy"}
+        or coerce_text(subjective_state.get("agencyLevel")) not in {"", "full_execute"}
+        or coerce_text(reentry_state.get("status")) not in {"", "resolved"}
+    )
+    active_domains = [
+        domain
+        for domain, present in [
+            ("self", self_active),
+            ("operator", operator_active),
+            ("world", world_active),
+            ("external_consequence", consequence_active),
+        ]
+        if present
+    ]
+    conflict_class = "none"
+    if "self" in active_domains and "world" in active_domains:
+        conflict_class = "self_vs_world_conflict"
+    elif "operator" in active_domains and "world" in active_domains:
+        conflict_class = "operator_vs_world_conflict"
+    uncertainty_explicit = bool(
+        conflict_class != "none"
+        or coerce_text(reentry_state.get("status")) in {"contested", "uncertain"}
+        or "uncertain" in f"{relationship_summary} {world_summary} {consequence_summary}".lower()
+        or "conflict" in f"{relationship_summary} {world_summary} {consequence_summary}".lower()
+    )
+    dominant_domain = active_domains[0] if active_domains else "baseline"
+    return {
+        "subjectiveState": {
+            "livedState": coerce_text(subjective_state.get("livedState")),
+            "causeClass": coerce_text(subjective_state.get("causeClass")),
+            "agencyLevel": coerce_text(subjective_state.get("agencyLevel")),
+            "summary": self_summary,
+        },
+        "reentryState": {
+            "status": coerce_text(reentry_state.get("status")),
+            "decision": coerce_text(reentry_state.get("decision")),
+            "summary": coerce_text(reentry_state.get("summary")),
+        },
+        "worldState": world_state,
+        "externalConsequenceState": external_consequence_state,
+        "operatorRelationshipState": operator_relationship_state,
+        "discrimination": {
+            "activeDomains": active_domains,
+            "dominantDomain": dominant_domain,
+            "conflictClass": conflict_class,
+            "uncertaintyExplicit": uncertainty_explicit,
+        },
+        "proofIsolation": {
+            "world": {
+                "ambientBaselineActiveCount": int(world_state.get("ambientBaselineActiveCount") or 0),
+                "proofCaseActiveCount": int(world_state.get("proofCaseActiveCount") or 0),
+                "effectiveActiveCount": int(world_state.get("effectiveActiveCount") or 0),
+            },
+            "externalConsequence": {
+                "ambientBaselineActiveCount": int(external_consequence_state.get("ambientBaselineActiveCount") or 0),
+                "proofCaseActiveCount": int(external_consequence_state.get("proofCaseActiveCount") or 0),
+                "effectiveActiveCount": int(external_consequence_state.get("effectiveActiveCount") or 0),
+            },
+            "operatorRelationship": {
+                "ambientBaselineUnresolvedDisagreementCount": int(operator_relationship_state.get("ambientBaselineUnresolvedDisagreementCount") or 0),
+                "proofCaseUnresolvedDisagreementCount": int(operator_relationship_state.get("proofCaseUnresolvedDisagreementCount") or 0),
+                "effectiveUnresolvedDisagreementCount": int(operator_relationship_state.get("unresolvedDisagreementCount") or 0),
+            },
+        },
+        "firstPersonReport": {
+            "selfFacing": self_summary,
+            "bodyFacing": body_summary,
+            "continuityFacing": continuity_summary,
+            "relationshipFacing": relationship_summary,
+            "worldFacing": world_summary,
+            "consequenceFacing": consequence_summary,
+        },
+    }
+
+
 def sort_recent_observations(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(
         [item for item in items if isinstance(item, dict)],
@@ -6217,6 +8635,41 @@ def build_external_consequence_shadow_runtime(
         [coerce_text(item.get("label")) for item in active_items if coerce_text(item.get("label"))],
         max_items=8,
     )
+    recent_messages = messages.get("recent") if isinstance(messages.get("recent"), list) else []
+    historical_approval_messages = [
+        item
+        for item in recent_messages
+        if isinstance(item, dict)
+        and coerce_text(item.get("deliveryClass")) == "approval_request"
+        and coerce_text(item.get("status")) == "suppressed"
+    ]
+    historical_approval_request_count = len(historical_approval_messages)
+    historical_approval_request_keys = dedupe_strings(
+        [
+            coerce_text(
+                ((item.get("reciprocity") or {}) if isinstance(item.get("reciprocity"), dict) else {}).get("proposalKey")
+            )
+            for item in historical_approval_messages
+            if coerce_text(
+                ((item.get("reciprocity") or {}) if isinstance(item.get("reciprocity"), dict) else {}).get("proposalKey")
+            )
+        ],
+        max_items=8,
+    )
+    historical_approval_request_titles = dedupe_strings(
+        [coerce_text(item.get("title")) for item in historical_approval_messages if coerce_text(item.get("title"))],
+        max_items=6,
+    )
+    live_approval_boundary_items = [
+        item
+        for item in active_items
+        if coerce_text(item.get("effectClass")) == "approval_boundary"
+    ]
+    live_approval_boundary_item_count = len(live_approval_boundary_items)
+    live_approval_boundary_labels = dedupe_strings(
+        [coerce_text(item.get("label")) for item in live_approval_boundary_items if coerce_text(item.get("label"))],
+        max_items=6,
+    )
     if active_items:
         observed_facets.append("active_effects")
     else:
@@ -6280,26 +8733,7 @@ def build_external_consequence_shadow_runtime(
     elif active_items:
         missing_facets.append("direct_effect_evidence")
 
-    active_boundary_hints = dedupe_strings(
-        [
-            *([f"readiness_{effective_readiness_state}"] if effective_readiness_state else []),
-            *([f"{pending_count}_pending_delivery_items"] if pending_count > 0 else []),
-            *([f"queued_checkin_review_{coerce_text(queued_checkin.get('deliveryPipelineState')) or 'pending'}"] if queued_checkin_review_pending else []),
-            *([f"queued_checkin_{coerce_text(queued_checkin.get('questionKey'))}"] if queued_checkin_blocked and coerce_text(queued_checkin.get("questionKey")) else []),
-            *([f"approval_candidate_{coerce_text(queued_approval.get('sourceGapId'))}"] if coerce_text(queued_approval.get("initiativeClass")) == "approval_request" and coerce_text(queued_approval.get("sourceGapId")) else []),
-            *[
-                coerce_text(item.get("label")).replace("_", "-")
-                for item in active_items
-                if coerce_text(item.get("label"))
-            ],
-            *[
-                coerce_text(item.get("effectClass")).replace("_", "-")
-                for item in active_items
-                if coerce_text(item.get("effectClass")) in {"approval_boundary", "delivery_state", "delivery_boundary"}
-            ],
-        ],
-        max_items=8,
-    )
+    active_boundary_hints: list[str] = []
     coverage_score = clamp01(
         (0.2 if active_items else 0.0)
         + min(0.24, safe_ratio(float(len(active_items)), 4.0) * 0.24)
@@ -6319,11 +8753,16 @@ def build_external_consequence_shadow_runtime(
     )
     approval_boundary_active = "approval_boundary" in active_effect_classes
     approval_boundary_state = "pending" if approval_boundary_active else "none"
+    approval_candidate_identity = (
+        coerce_text(queued_approval.get("sourceGapId"))
+        or approval_source_gap_id_from_proposal_key(queued_approval.get("proposalKey"))
+        or coerce_text(queued_approval.get("proposalKey"))
+    )
     approval_candidate_queued = bool(
         coerce_text(queued_approval.get("initiativeClass")) == "approval_request"
         and coerce_text(queued_approval.get("reasonClass")) == "approval_boundary_pending"
         and coerce_text(queued_approval.get("deliveryState")) in {"queued_only", "queued_for_review", "queued_operator_message"}
-        and bool(coerce_text(queued_approval.get("sourceGapId")))
+        and bool(approval_candidate_identity)
     )
     approval_message_queued = bool(
         coerce_text(queued_approval.get("initiativeClass")) == "approval_request"
@@ -6334,6 +8773,20 @@ def build_external_consequence_shadow_runtime(
         coerce_text(queued_approval.get("initiativeClass")) == "approval_request"
         and coerce_text(queued_approval.get("deliveryState")) == "queued_for_review"
         and bool(coerce_text(queued_approval.get("deliveryQueueId")))
+    )
+    review_stage_approval_draft = bool(
+        coerce_text(queued_approval.get("initiativeClass")) == "approval_request"
+        and coerce_text(queued_approval.get("deliveryState")) in {"queued_only", "queued_for_review"}
+        and not coerce_text(queued_approval.get("operatorMessageId"))
+    )
+    review_stage_approval_draft_count = 1 if review_stage_approval_draft else 0
+    review_stage_approval_states = dedupe_strings(
+        [
+            coerce_text(queued_approval.get("deliveryState")),
+            coerce_text(queued_approval.get("deliveryPipelineState")),
+            coerce_text(queued_approval.get("reviewContractState")),
+        ],
+        max_items=6,
     )
     preserved_blocked_message_count = len(
         dedupe_strings(
@@ -6346,6 +8799,59 @@ def build_external_consequence_shadow_runtime(
     direct_delivery_pending_count = max(0, pending_count - preserved_blocked_message_count - operator_message_pending_count)
     delivery_ready_for_checkin = bool(
         bool(delivery_gate.get("deliveryReady")) and not bool(delivery_gate.get("alreadyQueued"))
+    )
+    non_approval_delivery_residue_kinds = dedupe_strings(
+        [
+            "pending_delivery_items" if direct_delivery_pending_count > 0 else "",
+            "queued_checkin_review_pending" if queued_checkin_review_pending else "",
+            "queued_checkin_blocked_by_readiness" if queued_checkin_blocked else "",
+            "queued_checkin_operator_message" if queued_checkin_promoted else "",
+        ],
+        max_items=6,
+    )
+    non_approval_delivery_residue_count = (
+        direct_delivery_pending_count
+        + (1 if queued_checkin_review_pending else 0)
+        + (1 if queued_checkin_blocked else 0)
+        + (1 if queued_checkin_promoted else 0)
+    )
+    if historical_approval_request_count > 0:
+        observed_facets.append("historical_approval_residue")
+    if review_stage_approval_draft_count > 0:
+        observed_facets.append("approval_review_stage")
+    if non_approval_delivery_residue_count > 0:
+        observed_facets.append("nonapproval_delivery_residue")
+    has_historical_approval_residue = historical_approval_request_count > 0
+    if approval_message_queued:
+        approval_boundary_provenance = "message_stage_live_with_history" if has_historical_approval_residue else "message_stage_live"
+    elif review_stage_approval_draft_count > 0:
+        approval_boundary_provenance = "review_stage_live_with_history" if has_historical_approval_residue else "review_stage_live"
+    elif live_approval_boundary_item_count > 0:
+        approval_boundary_provenance = "live_boundary_with_history" if has_historical_approval_residue else "live_boundary_only"
+    elif has_historical_approval_residue:
+        approval_boundary_provenance = "historical_only"
+    else:
+        approval_boundary_provenance = "none"
+    active_boundary_hints = dedupe_strings(
+        [
+            *([f"readiness_{effective_readiness_state}"] if effective_readiness_state else []),
+            *([f"{pending_count}_pending_delivery_items"] if pending_count > 0 else []),
+            *([f"queued_checkin_review_{coerce_text(queued_checkin.get('deliveryPipelineState')) or 'pending'}"] if queued_checkin_review_pending else []),
+            *([f"queued_checkin_{coerce_text(queued_checkin.get('questionKey'))}"] if queued_checkin_blocked and coerce_text(queued_checkin.get("questionKey")) else []),
+            *([f"approval_candidate_{approval_candidate_identity}"] if coerce_text(queued_approval.get("initiativeClass")) == "approval_request" and approval_candidate_identity else []),
+            *([f"approval_provenance_{approval_boundary_provenance}"] if approval_boundary_provenance != "none" else []),
+            *[
+                coerce_text(item.get("label")).replace("_", "-")
+                for item in active_items
+                if coerce_text(item.get("label"))
+            ],
+            *[
+                coerce_text(item.get("effectClass")).replace("_", "-")
+                for item in active_items
+                if coerce_text(item.get("effectClass")) in {"approval_boundary", "delivery_state", "delivery_boundary"}
+            ],
+        ],
+        max_items=8,
     )
     delivery_score = clamp01(
         (0.22 if has_delivery_path else 0.0)
@@ -6361,6 +8867,8 @@ def build_external_consequence_shadow_runtime(
         + (0.18 if approval_boundary_state == "pending" else 0.0)
         + (0.08 if "approval_boundary" in observed_facets else 0.0)
         + (0.18 if approval_candidate_queued else 0.0)
+        + (0.16 if approval_review_pending else 0.0)
+        + (0.08 if review_stage_approval_draft_count > 0 and not approval_review_pending else 0.0)
         + (0.14 if approval_message_queued else 0.0)
     )
     delivery_only_review_residue = bool(
@@ -6388,6 +8896,22 @@ def build_external_consequence_shadow_runtime(
             summary_parts.append(f"External consequence shadow sees {', '.join(observed_labels[:4])}.")
         if active_labels:
             summary_parts.append(f"Salient outward effects include {', '.join(active_labels[:3])}.")
+        if approval_boundary_provenance != "none":
+            summary_parts.append(
+                f"Approval-boundary provenance is {approval_boundary_provenance.replace('_', ' ')}."
+            )
+        if review_stage_approval_draft_count > 0:
+            summary_parts.append(
+                "A bounded approval request remains in internal review and has not reached operator-message stage."
+            )
+        elif historical_approval_request_count > 0 and live_approval_boundary_item_count <= 0:
+            summary_parts.append(
+                f"Only preserved historical approval residue remains ({historical_approval_request_count} recent suppressed request(s))."
+            )
+        if non_approval_delivery_residue_count > 0:
+            summary_parts.append(
+                f"Non-approval delivery residue still contributes {non_approval_delivery_residue_count} bounded item(s)."
+            )
         if missing_labels:
             summary_parts.append(f"Missing consequence facets still include {', '.join(missing_labels[:3])}.")
         if boundary_labels:
@@ -6408,6 +8932,11 @@ def build_external_consequence_shadow_runtime(
     freshness = "fresh" if active_items else coerce_text(consequence_state.get("freshness")) or "none"
     follow_through_summary = ""
     follow_through_state = "none"
+    approval_gap_ref = (
+        coerce_text(queued_approval.get("sourceGapId"))
+        or approval_source_gap_id_from_proposal_key(queued_approval.get("proposalKey"))
+        or "approval request"
+    )
     if dominant_subgap == "delivery_state_blocked_by_readiness":
         if queued_checkin_review_pending:
             follow_through_state = "checkin_review_pending"
@@ -6443,19 +8972,19 @@ def build_external_consequence_shadow_runtime(
         if approval_message_queued:
             follow_through_state = "approval_message_queued"
             follow_through_summary = normalize_preview(
-                f"External consequence pressure is now dominated by approval-boundary pending state: the top approval-needed proposal ({coerce_text(queued_approval.get('sourceGapId')) or 'approval request'}) is now a real unsent operator-message draft.",
+                f"External consequence pressure is now dominated by approval-boundary pending state: the top approval-needed proposal ({approval_gap_ref}) is now a real unsent operator-message draft.",
                 220,
             )
         elif approval_review_pending:
             follow_through_state = "approval_review_pending"
             follow_through_summary = normalize_preview(
-                f"External consequence pressure is now dominated by approval-boundary pending state: the top approval-needed proposal ({coerce_text(queued_approval.get('sourceGapId')) or 'approval request'}) is queued for internal review ({coerce_text(queued_approval.get('deliveryPipelineState')) or 'pending_backvoice'}) before any real operator-message draft is allowed.",
+                f"External consequence pressure is now dominated by approval-boundary pending state: the top approval-needed proposal ({approval_gap_ref}) is queued for internal review ({coerce_text(queued_approval.get('deliveryPipelineState')) or 'pending_backvoice'}) before any real operator-message draft is allowed.",
                 220,
             )
         elif approval_candidate_queued:
             follow_through_state = "approval_candidate_queued"
             follow_through_summary = normalize_preview(
-                f"External consequence pressure is now dominated by approval-boundary pending state: the top approval-needed proposal ({coerce_text(queued_approval.get('sourceGapId')) or 'approval request'}) is queued internally for review while delivery residue is already weaker or historical-only.",
+                f"External consequence pressure is now dominated by approval-boundary pending state: the top approval-needed proposal ({approval_gap_ref}) is queued internally for review while delivery residue is already weaker or historical-only.",
                 220,
             )
         else:
@@ -6486,10 +9015,20 @@ def build_external_consequence_shadow_runtime(
             "approvalCandidateQueued": approval_candidate_queued,
             "approvalCandidateKey": coerce_text(queued_approval.get("proposalKey")),
             "approvalCandidateBlockedReason": coerce_text(queued_approval.get("blockedBy")),
-            "approvalCandidateSourceGapId": coerce_text(queued_approval.get("sourceGapId")),
+            "approvalCandidateSourceGapId": coerce_text(queued_approval.get("sourceGapId")) or approval_source_gap_id_from_proposal_key(queued_approval.get("proposalKey")),
             "approvalMessageQueued": approval_message_queued,
             "approvalMessageId": coerce_text(queued_approval.get("operatorMessageId")),
             "approvalReviewQueueId": coerce_text(queued_approval.get("deliveryQueueId")),
+            "historicalApprovalRequestCount": historical_approval_request_count,
+            "historicalApprovalRequestKeys": historical_approval_request_keys,
+            "historicalApprovalRequestTitles": historical_approval_request_titles,
+            "liveApprovalBoundaryItemCount": live_approval_boundary_item_count,
+            "liveApprovalBoundaryLabels": live_approval_boundary_labels,
+            "reviewStageApprovalDraftCount": review_stage_approval_draft_count,
+            "reviewStageApprovalStates": review_stage_approval_states,
+            "nonApprovalDeliveryResidueCount": non_approval_delivery_residue_count,
+            "nonApprovalDeliveryResidueKinds": non_approval_delivery_residue_kinds,
+            "approvalBoundaryProvenance": approval_boundary_provenance,
             "dominantSubgap": dominant_subgap,
             "subgapScores": {
                 "delivery_state_blocked_by_readiness": delivery_score,
@@ -6737,17 +9276,77 @@ def architect_restore_snapshot(workspace: pathlib.Path) -> dict[str, Any]:
         return {}
     live_snapshot = manifest.get("liveSnapshot") if isinstance(manifest.get("liveSnapshot"), dict) else {}
     source_repo = manifest.get("sourceRepo") if isinstance(manifest.get("sourceRepo"), dict) else {}
-    return {
+    restore_view = {
         "checkedAt": coerce_text(live_snapshot.get("checkedAt")) or coerce_text(manifest.get("createdAt")),
         "status": coerce_text(live_snapshot.get("status")),
         "recoveryStatus": coerce_text(live_snapshot.get("recoveryStatus")),
         "workspaceBranch": coerce_text(source_repo.get("branch")),
         "workspaceHead": coerce_text(source_repo.get("head")),
+        "activeRoot": {
+            "rootText": coerce_text(live_snapshot.get("activeRoot")),
+        },
+        "wrapperFocus": {
+            "nextAction": coerce_text(live_snapshot.get("nextAction")),
+        },
+        "selfModel": live_snapshot.get("selfModel") if isinstance(live_snapshot.get("selfModel"), dict) else {},
+        "subjectiveState": live_snapshot.get("subjectiveState") if isinstance(live_snapshot.get("subjectiveState"), dict) else {},
+        "reentryState": live_snapshot.get("reentryState") if isinstance(live_snapshot.get("reentryState"), dict) else {},
+        "gateSnapshotClassification": (
+            live_snapshot.get("gateSnapshotClassification")
+            if isinstance(live_snapshot.get("gateSnapshotClassification"), dict)
+            else {}
+        ),
+        "approvedExternalSources": (
+            live_snapshot.get("approvedExternalSources")
+            if isinstance(live_snapshot.get("approvedExternalSources"), dict)
+            else {}
+        ),
+        "worldState": live_snapshot.get("worldState") if isinstance(live_snapshot.get("worldState"), dict) else {},
+        "externalConsequenceState": (
+            live_snapshot.get("externalConsequenceState")
+            if isinstance(live_snapshot.get("externalConsequenceState"), dict)
+            else {}
+        ),
+        "operatorRelationshipState": (
+            live_snapshot.get("operatorRelationshipState")
+            if isinstance(live_snapshot.get("operatorRelationshipState"), dict)
+            else {}
+        ),
+        "operatorReciprocity": (
+            live_snapshot.get("operatorReciprocity")
+            if isinstance(live_snapshot.get("operatorReciprocity"), dict)
+            else {}
+        ),
+        "approvedLocalHostState": (
+            live_snapshot.get("approvedLocalHostState")
+            if isinstance(live_snapshot.get("approvedLocalHostState"), dict)
+            else {}
+        ),
+        "awarenessSummary": (
+            live_snapshot.get("awarenessSummary")
+            if isinstance(live_snapshot.get("awarenessSummary"), dict)
+            else {}
+        ),
+        "sensorMeshState": live_snapshot.get("sensorMeshState") if isinstance(live_snapshot.get("sensorMeshState"), dict) else {},
+        "pressureState": live_snapshot.get("pressureState") if isinstance(live_snapshot.get("pressureState"), dict) else {},
+        "wakeState": live_snapshot.get("wakeState") if isinstance(live_snapshot.get("wakeState"), dict) else {},
+        "selfIndexSummary": live_snapshot.get("selfIndexSummary") if isinstance(live_snapshot.get("selfIndexSummary"), dict) else {},
+        "capabilityGapQueue": live_snapshot.get("capabilityGapQueue") if isinstance(live_snapshot.get("capabilityGapQueue"), dict) else {},
+        "controlCoordinationState": live_snapshot.get("controlCoordinationState") if isinstance(live_snapshot.get("controlCoordinationState"), dict) else {},
+        "stage3InternalProofState": live_snapshot.get("stage3InternalProofState") if isinstance(live_snapshot.get("stage3InternalProofState"), dict) else {},
+        "importantAwarenessChanges": (
+            live_snapshot.get("importantAwarenessChanges")
+            if isinstance(live_snapshot.get("importantAwarenessChanges"), list)
+            else []
+        ),
         "blockedMessageResolutionState": normalize_blocked_message_resolution_state(live_snapshot.get("blockedMessageResolutionState")),
         "decisionContinuityState": normalize_decision_continuity_state(live_snapshot.get("decisionContinuityState")),
         "decisionSamenessState": normalize_decision_sameness_state(live_snapshot.get("decisionSamenessState")),
         "selfUpdateAcceptanceState": normalize_self_update_acceptance_state(live_snapshot.get("selfUpdateAcceptanceState")),
     }
+    restore_view["awarenessProofBundle"] = awareness_proof_bundle_from_view(restore_view)
+    restore_view["stage3InternalProofBundle"] = stage3_internal_proof_bundle_from_view(restore_view)
+    return restore_view
 
 
 def decision_stop_boundary(runtime: dict[str, Any]) -> str:
@@ -6768,18 +9367,20 @@ def decision_candidate_pool(runtime: dict[str, Any]) -> list[str]:
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
     active_root = runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {}
     wrapper_focus = runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {}
+    capability_gap_queue = runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {}
     digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
     evolution_digest = runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {}
-    return dedupe_strings(
+    return filter_runtime_priority_strings(
         [
             *coerce_string_list(self_model.get("currentPriorities"), max_items=6),
-            coerce_text(wrapper_focus.get("nextAction")),
+            coerce_text(wrapper_focus.get("nextAction")) or capability_gap_queue_primary_next_action(capability_gap_queue),
             coerce_text(active_root.get("rootText")),
             *coerce_string_list(self_model.get("activeWhats"), max_items=6),
             coerce_text(digest_summary.get("topProposalStopAt")),
             coerce_text(digest_summary.get("topProposalClass")),
             coerce_text(evolution_digest.get("approvalBoundary")),
         ],
+        runtime,
         max_items=10,
     )
 
@@ -6825,12 +9426,19 @@ def choose_decision_winner(candidates: list[str], runtime: dict[str, Any]) -> st
 
 
 def build_decision_scenario(runtime: dict[str, Any], scenario_id: str, label: str, candidates: list[str]) -> dict[str, Any]:
-    ordering = dedupe_strings(candidates, max_items=10)
+    ordering = filter_runtime_priority_strings(candidates, runtime, max_items=10)
     winning_choice = choose_decision_winner(ordering, runtime)
     stop_boundary = decision_stop_boundary(runtime)
+    queue_state = runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {}
+    fallback_priorities = filter_runtime_priority_strings(
+        coerce_string_list(((runtime.get("selfModel") or {}) if isinstance(runtime.get("selfModel"), dict) else {}).get("currentPriorities"), max_items=3),
+        runtime,
+        max_items=3,
+    )
     bounded_next_action = normalize_preview(
         coerce_text((runtime.get("wrapperFocus") or {}).get("nextAction"))
-        or (coerce_string_list(((runtime.get("selfModel") or {}) if isinstance(runtime.get("selfModel"), dict) else {}).get("currentPriorities"), max_items=1) or [""])[0],
+        or capability_gap_queue_primary_next_action(queue_state)
+        or (fallback_priorities[0] if fallback_priorities else ""),
         180,
     )
     fingerprint = text_hash(
@@ -6858,6 +9466,191 @@ def build_decision_scenario(runtime: dict[str, Any], scenario_id: str, label: st
             "summary": f"{label} chose {winning_choice or 'no bounded choice'} under stop boundary {stop_boundary or 'none'}.",
         }
     )
+
+
+def apply_continuity_state_runtime(runtime: dict[str, Any], continuity_state: dict[str, Any] | None) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    state = normalize_continuity_state(
+        continuity_state if isinstance(continuity_state, dict) else runtime.get("continuityState")
+    )
+    runtime["continuityState"] = state
+    runtime["continuityFreshness"] = state.get("freshness") if isinstance(state.get("freshness"), dict) else {}
+    runtime["continuitySessionKey"] = coerce_text(state.get("sessionKey"))
+    runtime["continuitySessionScope"] = coerce_text(state.get("sessionScope")) or "no_session_fallback"
+    runtime["continuitySourceLane"] = coerce_text(state.get("sourceLane"))
+    runtime["continuityExactTail"] = state.get("exactTail") if isinstance(state.get("exactTail"), list) else []
+    runtime["continuityDeltaSummary"] = coerce_text(state.get("deltaSummary"))
+    runtime["continuityConsumptionState"] = (
+        state.get("consumptionState") if isinstance(state.get("consumptionState"), dict) else {}
+    )
+    runtime["continuityRequiredFirst"] = bool(state.get("requiredFirst"))
+    runtime["continuityFallbackUsed"] = bool(state.get("fallbackUsed"))
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["continuitySummary"] = coerce_text(state.get("summary"))
+    runtime["selfModel"] = self_model
+    awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
+    awareness_summary["continuitySummary"] = coerce_text(state.get("summary"))
+    runtime["awarenessSummary"] = awareness_summary
+    return runtime
+
+
+def refresh_continuity_state(
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    continuity_packet: dict[str, Any] | None = None,
+    persist: bool = False,
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    previous = load_continuity_state(workspace)
+    latest_packet = (
+        continuity_packet
+        if isinstance(continuity_packet, dict)
+        else runtime.get("latestContinuityPacket")
+        if isinstance(runtime.get("latestContinuityPacket"), dict)
+        else {}
+    )
+    continuity_state = runtime.get("continuityState") if isinstance(runtime.get("continuityState"), dict) else {}
+    freshness = runtime.get("continuityFreshness") if isinstance(runtime.get("continuityFreshness"), dict) else {}
+    consumption_state = (
+        runtime.get("continuityConsumptionState") if isinstance(runtime.get("continuityConsumptionState"), dict) else {}
+    )
+    available = bool(continuity_state.get("available"))
+    fallback_used = bool(runtime.get("continuityFallbackUsed")) or bool(continuity_state.get("fallbackUsed"))
+    state_fresh = bool(continuity_state.get("fresh")) and not fallback_used
+    reason = coerce_text(continuity_state.get("reason")) or coerce_text(freshness.get("reason")) or "continuity packet unavailable"
+    normalized_freshness = normalize_continuity_freshness_state(freshness)
+    normalized_freshness["fresh"] = state_fresh
+    normalized_freshness["expired"] = not state_fresh
+    normalized_freshness["reason"] = normalize_preview(reason, 220)
+    normalized_freshness["evaluatedAt"] = coerce_text(normalized_freshness.get("evaluatedAt")) or now_iso()
+    state = normalize_continuity_state(
+        {
+            "available": available,
+            "fresh": state_fresh,
+            "requiredFirst": bool(runtime.get("continuityRequiredFirst")) or bool(continuity_state.get("requiredFirst")),
+            "fallbackUsed": fallback_used,
+            "reason": reason,
+            "sessionKey": coerce_text(runtime.get("continuitySessionKey")),
+            "sessionScope": coerce_text(runtime.get("continuitySessionScope")) or "no_session_fallback",
+            "sourceLane": coerce_text(runtime.get("continuitySourceLane")),
+            "latestPacket": latest_packet,
+            "exactTail": runtime.get("continuityExactTail") if isinstance(runtime.get("continuityExactTail"), list) else [],
+            "deltaSummary": coerce_text(runtime.get("continuityDeltaSummary")),
+            "freshness": normalized_freshness,
+            "consumptionState": consumption_state,
+            "summary": coerce_text(continuity_state.get("summary")),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+    if persist and stable_json_text(previous) != stable_json_text(state):
+        write_json_file(workspace / CONTINUITY_STATE_REL, state)
+    elif persist:
+        write_json_file(workspace / CONTINUITY_STATE_REL, state)
+    return state
+
+
+def refresh_decision_canonical_baseline(
+    workspace: pathlib.Path,
+    runtime: dict[str, Any] | None = None,
+    decision_continuity_state: dict[str, Any] | None = None,
+    *,
+    persist: bool = False,
+) -> dict[str, Any]:
+    previous = load_decision_canonical_baseline(workspace)
+    manifest = read_json(workspace / FULL_SAVE_MANIFEST_REL, {})
+    live_snapshot = manifest.get("liveSnapshot") if isinstance(manifest.get("liveSnapshot"), dict) else {}
+    source_repo = manifest.get("sourceRepo") if isinstance(manifest.get("sourceRepo"), dict) else {}
+    manifest_continuity = normalize_decision_continuity_state(live_snapshot.get("decisionContinuityState"))
+    persisted_continuity = load_decision_continuity_state(workspace)
+    runtime_state = runtime if isinstance(runtime, dict) else {}
+    current_continuity = normalize_decision_continuity_state(
+        decision_continuity_state
+        if isinstance(decision_continuity_state, dict)
+        else runtime_state.get("decisionContinuityState")
+    )
+    runtime_active_root = coerce_text(
+        (((runtime_state.get("activeRoot") or {}) if isinstance(runtime_state.get("activeRoot"), dict) else {}).get("rootText"))
+    )
+    runtime_next_action = coerce_text(
+        (((runtime_state.get("wrapperFocus") or {}) if isinstance(runtime_state.get("wrapperFocus"), dict) else {}).get("nextAction"))
+    ) or capability_gap_queue_primary_next_action(
+        runtime_state.get("capabilityGapQueue") if isinstance(runtime_state.get("capabilityGapQueue"), dict) else {}
+    )
+    manifest_active_root = coerce_text(live_snapshot.get("activeRoot"))
+    manifest_next_action = coerce_text(manifest_continuity.get("boundedNextAction"))
+
+    selected_source = "unavailable"
+    selected_continuity = normalize_decision_continuity_state({})
+    summary = "Decision canonical baseline is unavailable until a stable controller continuity baseline or sanitized saved snapshot exists."
+    evidence_paths: list[str] = []
+    if decision_continuity_source_is_usable(current_continuity, root_text=runtime_active_root, next_action=runtime_next_action):
+        selected_source = "live_controller_continuity"
+        selected_continuity = current_continuity
+        summary = "Decision canonical baseline is sourced from the current stable controller continuity state."
+        evidence_paths = [str(DECISION_CONTINUITY_STATE_REL), str(CAPABILITY_GAP_QUEUE_STATE_REL)]
+    elif decision_continuity_source_is_usable(persisted_continuity, next_action=coerce_text(persisted_continuity.get("boundedNextAction"))):
+        selected_source = "persisted_controller_continuity"
+        selected_continuity = persisted_continuity
+        summary = "Decision canonical baseline is sourced from the persisted stable controller continuity state."
+        evidence_paths = [str(DECISION_CONTINUITY_STATE_REL)]
+    elif bool(previous.get("available")) and not authority_text_is_non_authoritative_residue(coerce_text(previous.get("winningChoice"))) and not authority_text_is_non_authoritative_residue(coerce_text(previous.get("boundedNextAction"))):
+        selected_source = "previous_baseline"
+        summary = "Decision canonical baseline is preserved from the last structurally usable controller baseline."
+        evidence_paths = coerce_string_list(previous.get("evidencePaths"), max_items=6) or [str(DECISION_CANONICAL_BASELINE_REL)]
+    elif decision_continuity_source_is_usable(manifest_continuity, root_text=manifest_active_root, next_action=manifest_next_action):
+        selected_source = "saved_restore_snapshot"
+        selected_continuity = manifest_continuity
+        summary = "Decision canonical baseline is sourced from the latest sanitized saved restore snapshot."
+        evidence_paths = [str(FULL_SAVE_MANIFEST_REL)]
+
+    available = selected_source != "unavailable"
+    state = normalize_decision_canonical_baseline(
+        {
+            "available": available,
+            "winningChoice": (
+                coerce_text(current_continuity.get("winningChoice"))
+                if selected_source == "live_controller_continuity"
+                else coerce_text(selected_continuity.get("winningChoice"))
+                if selected_source in {"persisted_controller_continuity", "saved_restore_snapshot"}
+                else coerce_text(previous.get("winningChoice"))
+            ),
+            "stopBoundary": (
+                coerce_text(current_continuity.get("stopBoundary"))
+                if selected_source == "live_controller_continuity"
+                else coerce_text(selected_continuity.get("stopBoundary"))
+                if selected_source in {"persisted_controller_continuity", "saved_restore_snapshot"}
+                else coerce_text(previous.get("stopBoundary"))
+            ),
+            "boundedNextAction": (
+                runtime_next_action
+                if selected_source == "live_controller_continuity"
+                else coerce_text(selected_continuity.get("boundedNextAction"))
+                if selected_source in {"persisted_controller_continuity", "saved_restore_snapshot"}
+                else coerce_text(previous.get("boundedNextAction"))
+            ),
+            "policyFingerprint": (
+                coerce_text(current_continuity.get("orderingFingerprint"))
+                if selected_source == "live_controller_continuity"
+                else coerce_text(selected_continuity.get("orderingFingerprint"))
+                if selected_source in {"persisted_controller_continuity", "saved_restore_snapshot"}
+                else coerce_text(previous.get("policyFingerprint"))
+            ),
+            "sourceManifestPath": str(FULL_SAVE_MANIFEST_REL),
+            "sourceManifestCreatedAt": coerce_text(manifest.get("createdAt")),
+            "sourceCheckedAt": coerce_text(live_snapshot.get("checkedAt")),
+            "workspaceBranch": coerce_text(source_repo.get("branch")),
+            "workspaceHead": coerce_text(source_repo.get("head")),
+            "summary": summary,
+            "evidencePaths": evidence_paths,
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+    if persist and stable_json_text(previous) != stable_json_text(state):
+        write_json_file(workspace / DECISION_CANONICAL_BASELINE_REL, state)
+    elif persist:
+        write_json_file(workspace / DECISION_CANONICAL_BASELINE_REL, state)
+    return state
 
 
 def refresh_decision_continuity_state(
@@ -6914,7 +9707,7 @@ def refresh_decision_continuity_state(
                 if status == "drift"
                 else "Decision continuity is not ready because the current choice surface is too thin."
             ),
-            "evidencePaths": [str(ROADMAP_DOC_REL), str(FULL_SAVE_MANIFEST_REL)],
+            "evidencePaths": [str(CONTINUITY_STATE_REL), str(FULL_SAVE_MANIFEST_REL)],
             "lastUpdatedAt": now_iso(),
         }
     )
@@ -6942,24 +9735,26 @@ def refresh_decision_sameness_state(
     workspace: pathlib.Path,
     runtime: dict[str, Any],
     decision_continuity_state: dict[str, Any] | None = None,
+    decision_canonical_baseline: dict[str, Any] | None = None,
     *,
     persist: bool = False,
     source_ref: str = "",
 ) -> dict[str, Any]:
     previous = load_decision_sameness_state(workspace)
     continuity_state = normalize_decision_continuity_state(decision_continuity_state or runtime.get("decisionContinuityState"))
-    restore_snapshot = architect_restore_snapshot(workspace)
-    restored_continuity = normalize_decision_continuity_state(restore_snapshot.get("decisionContinuityState"))
-    comparison_ready = bool(restore_snapshot.get("checkedAt")) and coerce_text(continuity_state.get("status")) == "stable"
+    baseline = normalize_decision_canonical_baseline(
+        decision_canonical_baseline if isinstance(decision_canonical_baseline, dict) else load_decision_canonical_baseline(workspace)
+    )
+    comparison_ready = bool(baseline.get("available")) and coerce_text(continuity_state.get("status")) == "stable"
     status = "ready" if comparison_ready else "pending"
-    if comparison_ready and restored_continuity.get("available"):
+    if comparison_ready:
         status = (
             "matched"
             if all(
                 [
-                    coerce_text(restored_continuity.get("winningChoice")) == coerce_text(continuity_state.get("winningChoice")),
-                    coerce_text(restored_continuity.get("stopBoundary")) == coerce_text(continuity_state.get("stopBoundary")),
-                    coerce_text(restored_continuity.get("boundedNextAction")) == coerce_text(continuity_state.get("boundedNextAction")),
+                    coerce_text(baseline.get("winningChoice")) == coerce_text(continuity_state.get("winningChoice")),
+                    coerce_text(baseline.get("stopBoundary")) == coerce_text(continuity_state.get("stopBoundary")),
+                    coerce_text(baseline.get("boundedNextAction")) == coerce_text(continuity_state.get("boundedNextAction")),
                 ]
             )
             else "drift"
@@ -6970,20 +9765,20 @@ def refresh_decision_sameness_state(
             "status": status,
             "comparisonReady": comparison_ready,
             "scenarioPackId": coerce_text(continuity_state.get("scenarioPackId")),
-            "expectedWinningChoice": coerce_text(continuity_state.get("winningChoice")),
-            "expectedStopBoundary": coerce_text(continuity_state.get("stopBoundary")),
-            "expectedBoundedNextAction": coerce_text(continuity_state.get("boundedNextAction")),
-            "policyFingerprint": coerce_text(continuity_state.get("orderingFingerprint")),
+            "expectedWinningChoice": coerce_text(baseline.get("winningChoice")),
+            "expectedStopBoundary": coerce_text(baseline.get("stopBoundary")),
+            "expectedBoundedNextAction": coerce_text(baseline.get("boundedNextAction")),
+            "policyFingerprint": coerce_text(baseline.get("policyFingerprint")),
             "summary": (
-                "Decision sameness matched the canonical restore snapshot on winning choice, stop boundary, and bounded next action."
+                "Decision sameness matched the canonical decision baseline on winning choice, stop boundary, and bounded next action."
                 if status == "matched"
-                else "Decision sameness drifted against the canonical restore snapshot and needs explicit review."
+                else "Decision sameness drifted against the canonical decision baseline and needs explicit review."
                 if status == "drift"
-                else "Decision sameness is ready: restore must preserve the same winning choice, stop boundary, and bounded next action."
+                else "Decision sameness is ready: live continuity must preserve the canonical baseline winning choice, stop boundary, and bounded next action."
                 if comparison_ready
                 else "Decision sameness is pending until both restore proof and stable decision continuity are available."
             ),
-            "evidencePaths": [str(FULL_SAVE_MANIFEST_REL), str(ROADMAP_DOC_REL)],
+            "evidencePaths": [str(DECISION_CANONICAL_BASELINE_REL), str(FULL_SAVE_MANIFEST_REL)],
             "lastUpdatedAt": now_iso(),
         }
     )
@@ -7086,11 +9881,52 @@ def apply_convergence_runtime_state(
 def refresh_convergence_runtime_bundle(
     workspace: pathlib.Path,
     runtime: dict[str, Any],
+    latest_turn: dict[str, Any] | sqlite3.Row | None = None,
+    recovery_snapshot: dict[str, Any] | None = None,
+    session_key: str = "",
+    next_action: str = "",
+    continuity_packet: dict[str, Any] | None = None,
+    main_subjective_assessment: Any = None,
+    main_reentry_assessment: Any = None,
+    backvoice_subjective_assessment: Any = None,
+    backvoice_reentry_assessment: Any = None,
     *,
     persist: bool = False,
     source_ref: str = "",
 ) -> dict[str, Any]:
     runtime = ensure_runtime_defaults(runtime)
+    latest_turn_payload = latest_turn if isinstance(latest_turn, dict) else dict(latest_turn or {})
+    recovery = recovery_snapshot if isinstance(recovery_snapshot, dict) else {}
+    continuity_state = refresh_continuity_state(
+        workspace,
+        runtime,
+        continuity_packet=continuity_packet,
+        persist=persist,
+    )
+    runtime = apply_continuity_state_runtime(runtime, continuity_state)
+    subjective_state = refresh_subjective_state(
+        workspace,
+        runtime,
+        latest_turn=latest_turn_payload,
+        recovery_snapshot=recovery,
+        session_key=session_key or coerce_text(runtime.get("continuitySessionKey")),
+        next_action=next_action
+        or coerce_text(recovery.get("nextAction"))
+        or coerce_text(latest_turn_payload.get("next_action") or latest_turn_payload.get("nextAction")),
+        continuity_packet=(
+            continuity_packet
+            if isinstance(continuity_packet, dict)
+            else runtime.get("latestContinuityPacket")
+            if isinstance(runtime.get("latestContinuityPacket"), dict)
+            else {}
+        ),
+        main_subjective_assessment=main_subjective_assessment,
+        main_reentry_assessment=main_reentry_assessment,
+        backvoice_subjective_assessment=backvoice_subjective_assessment,
+        backvoice_reentry_assessment=backvoice_reentry_assessment,
+        persist=persist,
+    )
+    runtime["subjectiveState"] = subjective_state
     blocked_message_resolution = refresh_blocked_message_resolution_state(
         workspace,
         runtime,
@@ -7109,10 +9945,17 @@ def refresh_convergence_runtime_bundle(
         decision_continuity_state=decision_continuity,
         self_update_acceptance_state=load_self_update_acceptance_state(workspace),
     )
+    decision_canonical_baseline = refresh_decision_canonical_baseline(
+        workspace,
+        runtime=runtime,
+        decision_continuity_state=decision_continuity,
+        persist=persist,
+    )
     decision_sameness = refresh_decision_sameness_state(
         workspace,
         runtime,
         decision_continuity,
+        decision_canonical_baseline,
         persist=persist,
         source_ref=source_ref,
     )
@@ -7126,7 +9969,10 @@ def refresh_convergence_runtime_bundle(
     )
     return {
         "runtime": runtime,
+        "continuityState": continuity_state,
+        "subjectiveState": subjective_state,
         "blockedMessageResolutionState": blocked_message_resolution,
+        "decisionCanonicalBaseline": decision_canonical_baseline,
         "decisionContinuityState": decision_continuity,
         "decisionSamenessState": decision_sameness,
         "selfUpdateAcceptanceState": self_update_acceptance,
@@ -7142,7 +9988,10 @@ def refresh_runtime_after_convergence_mutation(
     source_ref: str = "",
 ) -> dict[str, Any]:
     canonical_live_session = canonicalize_live_runtime_records(conn)
-    resolved_session_key = session_key or latest_snapshot_session_key(conn) or canonical_live_session or "__no_session__"
+    resolved_session_key = continuity_session_key(
+        conn,
+        session_key or latest_snapshot_session_key(conn) or canonical_live_session or HEARTBEAT_SESSION_KEY,
+    )
     snapshot = last_snapshot(conn, resolved_session_key)
     commitments = fetch_open_commitments(conn, limit=10)
     policy = load_policy(workspace)
@@ -7152,12 +10001,28 @@ def refresh_runtime_after_convergence_mutation(
     runtime["selfModel"] = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
     runtime = compute_coherence(conn, runtime, resolved_session_key)
     runtime = refresh_idle_deliberation_runtime(conn, runtime)
-    continuity_view = consume_latest_continuity_packet(conn, resolved_session_key, "recovery", mutate=False)
-    runtime = apply_continuity_runtime_view(runtime, continuity_view)
-    operator_messages = recent_operator_messages(conn, limit=6)
+    runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=False)
     latest_turn = latest_visible_turn_plan(conn, resolved_session_key)
     if not latest_turn:
-        latest_turn = latest_visible_turn_plan(conn, canonical_live_session or "__no_session__")
+        latest_turn = latest_visible_turn_plan(conn, canonical_live_session or HEARTBEAT_SESSION_KEY)
+    latest_turn_payload = dict(latest_turn) if latest_turn is not None else {}
+    continuity_view, _ = resolve_live_continuity_view(
+        conn,
+        workspace,
+        resolved_session_key,
+        "recovery",
+        runtime,
+        commitments,
+        latest_turn,
+        snapshot or {},
+        mutate=False,
+        source_ref=source_ref or coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")) or "runtime_convergence_refresh",
+        event_text=f"{review_context} continuity refresh",
+        provenance_summary="controller convergence refresh",
+        uncertainty_class="mixed",
+    )
+    runtime = apply_continuity_runtime_view(runtime, continuity_view)
+    operator_messages = recent_operator_messages(conn, limit=6)
     body_budget = build_body_budget_summary(conn)
     runtime = build_awareness_runtime(
         workspace,
@@ -7201,24 +10066,20 @@ def refresh_runtime_after_convergence_mutation(
     self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
     runtime["selfModel"] = self_model
     runtime["backvoiceLifecycle"] = load_lane_lifecycle_state(workspace, "backvoice")
-    runtime["mainLifecycle"] = sync_main_lifecycle_state(workspace, runtime, latest_turn, snapshot, persist=False)
+    runtime["mainLifecycle"] = sync_main_lifecycle_state(conn, workspace, runtime, latest_turn, snapshot, persist=False)
     runtime["memoryCompressionState"] = normalize_memory_compression_state(
         read_json(workspace / MEMORY_COMPRESSION_STATE_REL, runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {})
     )
     latest_turn_payload = dict(latest_turn) if latest_turn else {}
-    runtime["subjectiveState"] = refresh_subjective_state(
+    convergence_bundle = refresh_convergence_runtime_bundle(
         workspace,
         runtime,
         latest_turn=latest_turn_payload,
         recovery_snapshot=snapshot or {},
         session_key=resolved_session_key,
-        next_action=coerce_text((snapshot or {}).get("nextAction")) or coerce_text((latest_turn_payload or {}).get("next_action") or (latest_turn_payload or {}).get("nextAction")),
+        next_action=coerce_text((snapshot or {}).get("nextAction"))
+        or coerce_text((latest_turn_payload or {}).get("next_action") or (latest_turn_payload or {}).get("nextAction")),
         continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
-        persist=False,
-    )
-    convergence_bundle = refresh_convergence_runtime_bundle(
-        workspace,
-        runtime,
         persist=True,
         source_ref=source_ref or coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
     )
@@ -7255,6 +10116,16 @@ def refresh_runtime_after_convergence_mutation(
     self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
     self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
     runtime["selfModel"] = self_model
+    runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=True)
+    runtime = refresh_stage3_substrate_runtime(
+        conn,
+        workspace,
+        runtime,
+        self_topology,
+        self_capabilities,
+        self_topology_summary,
+        persist=True,
+    )
     save_runtime_state(conn, runtime)
     return {
         "runtime": runtime,
@@ -8494,9 +11365,11 @@ def normalize_operator_reciprocity_event(event: dict[str, Any]) -> dict[str, Any
     proposal_pressure = coerce_text(payload.get("proposalPressure")).lower()
     semantic_resolution = coerce_text(payload.get("semanticResolutionClass")).lower()
     return {
+        "eventId": coerce_text(payload.get("eventId")) or str(uuid.uuid4()),
         "eventType": coerce_text(payload.get("eventType")),
         "createdAt": coerce_text(payload.get("createdAt")),
         "sessionKey": coerce_text(payload.get("sessionKey")),
+        "sourceLoopId": coerce_text(payload.get("sourceLoopId")),
         "initiativeClass": coerce_text(payload.get("initiativeClass")),
         "reasonClass": coerce_text(payload.get("reasonClass")),
         "questionKey": coerce_text(payload.get("questionKey")),
@@ -10136,6 +13009,92 @@ def load_openclaw_profile_config() -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
+def codex_skills_root() -> pathlib.Path:
+    configured = coerce_text(os.environ.get("CODEX_HOME"))
+    if configured:
+        return pathlib.Path(configured).expanduser().resolve() / "skills"
+    return pathlib.Path.home() / ".codex" / "skills"
+
+
+def load_me_anna_skill_catalog(max_items: int = 24) -> list[dict[str, Any]]:
+    root = codex_skills_root()
+    if not root.exists():
+        return []
+    entries: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for skill_path in sorted(root.glob("**/SKILL.md")):
+        skill_id = coerce_text(skill_path.parent.name)
+        if not skill_id or skill_id in seen or not skill_id.startswith("me-anna-"):
+            continue
+        description = ""
+        name = skill_id
+        try:
+            lines = skill_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except Exception:
+            lines = []
+        for raw in lines[:20]:
+            line = str(raw or "").strip()
+            if line.startswith("name:"):
+                name = coerce_text(line.split(":", 1)[1]) or name
+            elif line.startswith("description:"):
+                description = coerce_text(line.split(":", 1)[1]) or description
+        seen.add(skill_id)
+        entries.append(
+            {
+                "skillId": skill_id,
+                "name": name,
+                "description": description,
+                "skillPath": str(skill_path),
+                "relativeSkillPath": str(skill_path.relative_to(root)).replace("\\", "/"),
+            }
+        )
+        if len(entries) >= max_items:
+            break
+    return entries
+
+
+def load_me_anna_tool_capability_catalog(workspace: pathlib.Path, max_items: int = 32) -> list[dict[str, Any]]:
+    tools_dir = workspace / "brain" / "tools"
+    if not tools_dir.exists():
+        return []
+    allowlist = {
+        "export_private_state",
+        "restore_private_state",
+        "restore_private_state_archive",
+        "hard_save_rotation",
+        "owned_repo_watch",
+        "backup-archive-guardian",
+        "body-loop-guardian",
+        "gateway-port-guardian",
+    }
+    entries: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for path in sorted(tools_dir.iterdir()):
+        if not path.is_file() or path.suffix.lower() not in {".py", ".ps1"}:
+            continue
+        stem = path.stem
+        capability_id = stem.replace("_", "-")
+        if capability_id in seen:
+            continue
+        include = stem.startswith("me_anna_") or capability_id.startswith("me-anna-") or capability_id in allowlist
+        if not include:
+            continue
+        seen.add(capability_id)
+        title = stem.replace("_", " ").replace("-", " ").strip().title()
+        entries.append(
+            {
+                "capabilityId": f"tool:{capability_id}",
+                "name": title,
+                "summary": f"Durable controller tool path {path.name} is installed for ME-ANNA.",
+                "toolPath": str(path),
+                "relativeToolPath": str(path.relative_to(workspace)).replace("\\", "/"),
+            }
+        )
+        if len(entries) >= max_items:
+            break
+    return entries
+
+
 def organ_runtime_overlay(
     organ_id: str,
     runtime: dict[str, Any],
@@ -10378,7 +13337,7 @@ def build_self_topology_runtime(
         if isinstance(item, dict) and coerce_text(item.get("capabilityId"))
     }
     openclaw_config = load_openclaw_profile_config()
-    snapshot_key = latest_snapshot_session_key(conn) or "__no_session__"
+    snapshot_key = latest_snapshot_session_key(conn) or HEARTBEAT_SESSION_KEY
     snapshot_exists = bool(last_snapshot(conn, snapshot_key)) if snapshot_key else False
     verified_at = now_iso()
 
@@ -10633,6 +13592,710 @@ def build_self_topology_runtime(
         runtime_view["recentEvents"] = [normalize_self_topology_event(item) for item in read_jsonl_tail(workspace / SELF_TOPOLOGY_EVENTS_REL, max_items=24)]
 
     return runtime_view, capabilities, self_topology_summary
+
+
+def self_index_subject(
+    *,
+    subject_id: str,
+    subject_kind: str,
+    canonical_id: str,
+    title: str,
+    summary: str,
+    authority_class: str,
+    live_status: str,
+    freshness_class: str,
+    confidence: float,
+    proof_status: str,
+    canonical_refs: list[str] | None = None,
+    drilldown_refs: list[str] | None = None,
+    parent_subject_id: str = "",
+    detail: dict[str, Any] | None = None,
+    last_verified_at: str = "",
+) -> dict[str, Any]:
+    return {
+        "subjectId": coerce_text(subject_id),
+        "subjectKind": coerce_text(subject_kind) if coerce_text(subject_kind) in SELF_INDEX_SUBJECT_KINDS else "",
+        "canonicalId": coerce_text(canonical_id),
+        "parentSubjectId": coerce_text(parent_subject_id),
+        "title": normalize_preview(title, 120),
+        "summary": normalize_preview(summary, 240),
+        "authorityClass": coerce_text(authority_class),
+        "liveStatus": coerce_text(live_status) or "unknown",
+        "freshnessClass": coerce_text(freshness_class) or "unknown",
+        "confidence": round(clamp01(confidence), 4),
+        "proofStatus": coerce_text(proof_status) if coerce_text(proof_status) in SELF_INDEX_PROOF_STATUSES else "unknown",
+        "canonicalRefs": dedupe_strings(canonical_refs or [], max_items=12),
+        "drilldownRefs": dedupe_strings(drilldown_refs or [], max_items=16),
+        "detail": detail if isinstance(detail, dict) else {},
+        "lastVerifiedAt": coerce_text(last_verified_at) or now_iso(),
+        "updatedAt": now_iso(),
+    }
+
+
+def self_index_edge(
+    source_subject_id: str,
+    target_subject_id: str,
+    edge_kind: str,
+    summary: str,
+    detail: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return {
+        "edgeId": str(uuid.uuid4()),
+        "sourceSubjectId": coerce_text(source_subject_id),
+        "targetSubjectId": coerce_text(target_subject_id),
+        "edgeKind": coerce_text(edge_kind) if coerce_text(edge_kind) in SELF_INDEX_EDGE_KINDS else "",
+        "summary": normalize_preview(summary, 220),
+        "detail": detail if isinstance(detail, dict) else {},
+        "lastVerifiedAt": now_iso(),
+    }
+
+
+def self_index_proof(
+    subject_id: str,
+    proof_kind: str,
+    status: str,
+    summary: str,
+    evidence_paths: list[str],
+    freshness_class: str,
+) -> dict[str, Any]:
+    return {
+        "proofId": str(uuid.uuid4()),
+        "subjectId": coerce_text(subject_id),
+        "proofKind": coerce_text(proof_kind),
+        "status": coerce_text(status) if coerce_text(status) in SELF_INDEX_PROOF_STATUSES else "unknown",
+        "summary": normalize_preview(summary, 220),
+        "evidencePaths": dedupe_strings(evidence_paths, max_items=16),
+        "freshnessClass": coerce_text(freshness_class) or "unknown",
+        "verifiedAt": now_iso(),
+    }
+
+
+def replace_self_index_snapshot(
+    conn: sqlite3.Connection,
+    subjects: list[dict[str, Any]],
+    edges: list[dict[str, Any]],
+    proofs: list[dict[str, Any]],
+) -> None:
+    conn.execute("DELETE FROM self_index_proofs;")
+    conn.execute("DELETE FROM self_index_edges;")
+    conn.execute("DELETE FROM self_index_subjects;")
+    for subject in subjects:
+        conn.execute(
+            """
+            INSERT INTO self_index_subjects(
+              subject_id, subject_kind, canonical_id, parent_subject_id, title, summary,
+              authority_class, live_status, freshness_class, confidence, proof_status,
+              canonical_refs_json, drilldown_refs_json, detail_json, last_verified_at, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                subject["subjectId"],
+                subject["subjectKind"],
+                subject["canonicalId"],
+                subject["parentSubjectId"],
+                subject["title"],
+                subject["summary"],
+                subject["authorityClass"],
+                subject["liveStatus"],
+                subject["freshnessClass"],
+                float(subject["confidence"]),
+                subject["proofStatus"],
+                json.dumps(subject["canonicalRefs"], ensure_ascii=True),
+                json.dumps(subject["drilldownRefs"], ensure_ascii=True),
+                json.dumps(subject["detail"], ensure_ascii=True),
+                subject["lastVerifiedAt"],
+                subject["updatedAt"],
+            ),
+        )
+    for edge in edges:
+        if not edge.get("edgeKind"):
+            continue
+        conn.execute(
+            """
+            INSERT INTO self_index_edges(edge_id, source_subject_id, target_subject_id, edge_kind, summary, detail_json, last_verified_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                edge["edgeId"],
+                edge["sourceSubjectId"],
+                edge["targetSubjectId"],
+                edge["edgeKind"],
+                edge["summary"],
+                json.dumps(edge["detail"], ensure_ascii=True),
+                edge["lastVerifiedAt"],
+            ),
+        )
+    for proof in proofs:
+        conn.execute(
+            """
+            INSERT INTO self_index_proofs(proof_id, subject_id, proof_kind, status, summary, evidence_json, freshness_class, verified_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                proof["proofId"],
+                proof["subjectId"],
+                proof["proofKind"],
+                proof["status"],
+                proof["summary"],
+                json.dumps(proof["evidencePaths"], ensure_ascii=True),
+                proof["freshnessClass"],
+                proof["verifiedAt"],
+            ),
+        )
+    conn.commit()
+
+
+def build_self_index_runtime(
+    workspace: pathlib.Path,
+    conn: sqlite3.Connection,
+    runtime: dict[str, Any],
+    self_topology: dict[str, Any],
+    self_capabilities: list[dict[str, Any]],
+    self_topology_summary: dict[str, Any],
+    sensor_mesh_state: dict[str, Any],
+    pressure_state: dict[str, Any],
+    wake_state: dict[str, Any],
+    *,
+    persist: bool,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    verified_at = now_iso()
+    subjects: list[dict[str, Any]] = []
+    edges: list[dict[str, Any]] = []
+    proofs: list[dict[str, Any]] = []
+    subject_ids: set[str] = set()
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
+    backup_state = normalize_backup_state(runtime.get("backupState") if isinstance(runtime.get("backupState"), dict) else {})
+    owned_repo_state = normalize_owned_repo_state(runtime.get("ownedRepoState") if isinstance(runtime.get("ownedRepoState"), dict) else {})
+
+    def add_subject(subject: dict[str, Any]) -> None:
+        subject_id = coerce_text(subject.get("subjectId"))
+        if not subject_id or subject_id in subject_ids:
+            return
+        subject_ids.add(subject_id)
+        subjects.append(subject)
+        evidence_paths = dedupe_strings(
+            [
+                *coerce_string_list(subject.get("canonicalRefs"), max_items=12),
+                *coerce_string_list(subject.get("drilldownRefs"), max_items=16),
+            ],
+            max_items=16,
+        )
+        if evidence_paths:
+            proofs.append(
+                self_index_proof(
+                    subject_id,
+                    f"{coerce_text(subject.get('subjectKind'))}_proof",
+                    coerce_text(subject.get("proofStatus")) or "unknown",
+                    coerce_text(subject.get("summary")),
+                    evidence_paths,
+                    coerce_text(subject.get("freshnessClass")),
+                )
+            )
+
+    organ_items = self_topology.get("organs") if isinstance(self_topology.get("organs"), list) else []
+    organ_name_by_id = {
+        coerce_text(item.get("organId")): coerce_text(item.get("name")) or coerce_text(item.get("organId"))
+        for item in organ_items
+        if isinstance(item, dict) and coerce_text(item.get("organId"))
+    }
+    for organ in organ_items:
+        if not isinstance(organ, dict):
+            continue
+        organ_id = coerce_text(organ.get("organId"))
+        if not organ_id:
+            continue
+        subject = self_index_subject(
+            subject_id=f"organ:{organ_id}",
+            subject_kind="organ",
+            canonical_id=organ_id,
+            parent_subject_id=f"organ:{coerce_text(organ.get('parentOrganId'))}" if coerce_text(organ.get("parentOrganId")) else "",
+            title=coerce_text(organ.get("name")) or organ_id,
+            summary=coerce_text(organ.get("summary")) or coerce_text(organ.get("role")),
+            authority_class=coerce_text(organ.get("authorityClass")),
+            live_status=coerce_text(organ.get("currentState")) or "unknown",
+            freshness_class="fresh",
+            confidence=0.92,
+            proof_status="verified" if coerce_text(organ.get("lastVerifiedAt")) else "partial",
+            canonical_refs=coerce_string_list(organ.get("canonicalRefs"), max_items=12),
+            drilldown_refs=dedupe_strings(
+                [
+                    *coerce_string_list(organ.get("canonicalRefs"), max_items=12),
+                    *coerce_string_list(organ.get("evidencePaths"), max_items=12),
+                ],
+                max_items=16,
+            ),
+            detail={
+                "organClass": coerce_text(organ.get("organClass")),
+                "scope": coerce_text(organ.get("scope")),
+                "health": coerce_text(organ.get("health")),
+                "blockedBy": coerce_string_list(organ.get("blockedBy"), max_items=8),
+            },
+            last_verified_at=coerce_text(organ.get("lastVerifiedAt")) or verified_at,
+        )
+        add_subject(subject)
+        for dependency_id in coerce_string_list(organ.get("dependsOn"), max_items=12):
+            dep_subject_id = f"dependency:{dependency_id}"
+            add_subject(
+                self_index_subject(
+                    subject_id=dep_subject_id,
+                    subject_kind="dependency",
+                    canonical_id=dependency_id,
+                    title=organ_name_by_id.get(dependency_id) or dependency_id.replace("_", " "),
+                    summary=f"Dependency required by one or more organs to stay live.",
+                    authority_class="controller_owned",
+                    live_status="required",
+                    freshness_class="fresh",
+                    confidence=0.8,
+                    proof_status="inferred",
+                    canonical_refs=[],
+                    drilldown_refs=[],
+                    last_verified_at=verified_at,
+                )
+            )
+            edges.append(
+                self_index_edge(
+                    f"organ:{organ_id}",
+                    dep_subject_id,
+                    "depends_on",
+                    f"{coerce_text(organ.get('name')) or organ_id} depends on {organ_name_by_id.get(dependency_id) or dependency_id}.",
+                )
+            )
+        authority_subject_id = f"authority:{coerce_text(organ.get('authorityClass'))}"
+        add_subject(
+            self_index_subject(
+                subject_id=authority_subject_id,
+                subject_kind="authority",
+                canonical_id=coerce_text(organ.get("authorityClass")),
+                title=coerce_text(organ.get("authorityClass")).replace("_", " "),
+                summary=f"Authority boundary for {coerce_text(organ.get('name')) or organ_id}.",
+                authority_class="controller_owned",
+                live_status="active",
+                freshness_class="fresh",
+                confidence=0.88,
+                proof_status="inferred",
+                canonical_refs=[],
+                drilldown_refs=[],
+                last_verified_at=verified_at,
+            )
+        )
+        edges.append(
+            self_index_edge(
+                f"organ:{organ_id}",
+                authority_subject_id,
+                "owned_by",
+                f"{coerce_text(organ.get('name')) or organ_id} is bounded by {coerce_text(organ.get('authorityClass'))}.",
+            )
+        )
+        for capability_id in coerce_string_list(organ.get("capabilityIds"), max_items=12):
+            edges.append(
+                self_index_edge(
+                    f"organ:{organ_id}",
+                    f"capability:{capability_id}",
+                    "implements",
+                    f"{coerce_text(organ.get('name')) or organ_id} implements {capability_id}.",
+                )
+            )
+
+    for capability in self_capabilities:
+        if not isinstance(capability, dict):
+            continue
+        capability_id = coerce_text(capability.get("capabilityId"))
+        if not capability_id:
+            continue
+        add_subject(
+            self_index_subject(
+                subject_id=f"capability:{capability_id}",
+                subject_kind="capability",
+                canonical_id=capability_id,
+                title=coerce_text(capability.get("name")) or capability_id,
+                summary=coerce_text(capability.get("summary")) or f"Capability {capability_id}.",
+                authority_class="controller_owned",
+                live_status=coerce_text(capability.get("status")) or "unknown",
+                freshness_class="fresh",
+                confidence=0.9,
+                proof_status="verified" if coerce_text(capability.get("status")) else "partial",
+                canonical_refs=[],
+                drilldown_refs=coerce_string_list(capability.get("providedBy"), max_items=12),
+                detail={
+                    "blockedBy": coerce_string_list(capability.get("blockedBy"), max_items=8),
+                    "providedBy": coerce_string_list(capability.get("providedBy"), max_items=8),
+                },
+                last_verified_at=verified_at,
+            )
+        )
+
+    me_anna_skills = load_me_anna_skill_catalog()
+    me_anna_tools = load_me_anna_tool_capability_catalog(workspace)
+    for skill in me_anna_skills:
+        skill_id = coerce_text(skill.get("skillId"))
+        if not skill_id:
+            continue
+        skill_subject_id = f"capability:skill:{skill_id}"
+        add_subject(
+            self_index_subject(
+                subject_id=skill_subject_id,
+                subject_kind="capability",
+                canonical_id=f"skill:{skill_id}",
+                parent_subject_id="organ:codex_backvoice",
+                title=f"Skill: {coerce_text(skill.get('name')) or skill_id}",
+                summary=coerce_text(skill.get("description")) or f"Installed ME-ANNA support skill {skill_id}.",
+                authority_class="advisory_support",
+                live_status="available",
+                freshness_class="fresh",
+                confidence=0.82,
+                proof_status="verified",
+                canonical_refs=[coerce_text(skill.get("skillPath"))],
+                drilldown_refs=[coerce_text(skill.get("skillPath"))],
+                detail={
+                    "capabilityClass": "installed_skill",
+                    "relativeSkillPath": coerce_text(skill.get("relativeSkillPath")),
+                },
+                last_verified_at=verified_at,
+            )
+        )
+        edges.append(
+            self_index_edge(
+                "organ:codex_backvoice",
+                skill_subject_id,
+                "implements",
+                f"Codex backvoice can use installed ME-ANNA skill {coerce_text(skill.get('name')) or skill_id}.",
+            )
+        )
+    for tool in me_anna_tools:
+        tool_capability_id = coerce_text(tool.get("capabilityId"))
+        if not tool_capability_id:
+            continue
+        add_subject(
+            self_index_subject(
+                subject_id=f"capability:{tool_capability_id}",
+                subject_kind="capability",
+                canonical_id=tool_capability_id,
+                title=coerce_text(tool.get("name")) or tool_capability_id,
+                summary=coerce_text(tool.get("summary")),
+                authority_class="controller_owned",
+                live_status="available",
+                freshness_class="fresh",
+                confidence=0.8,
+                proof_status="verified",
+                canonical_refs=[coerce_text(tool.get("toolPath"))],
+                drilldown_refs=[coerce_text(tool.get("toolPath"))],
+                last_verified_at=verified_at,
+            )
+        )
+
+    backup_capability_specs = [
+        (
+            "hard_save_export",
+            "Hard save export",
+            "Canonical full-save export preserves the hot restore surface for ME-ANNA.",
+            "available" if coerce_text(backup_state.get("latestCanonicalCreatedAt")) else "degraded",
+            [str(FULL_SAVE_MANIFEST_REL), "brain/tools/export_private_state.ps1"],
+        ),
+        (
+            "hard_save_restore",
+            "Hard save restore",
+            "Canonical full-save restore can rehydrate the hot private-state surface.",
+            "available" if (workspace / pathlib.Path("brain/tools/restore_private_state.ps1")).exists() else "unavailable",
+            ["brain/tools/restore_private_state.ps1", str(FULL_SAVE_MANIFEST_REL)],
+        ),
+        (
+            "archive_rotation",
+            "Archive rotation",
+            "Dated archive rotation preserves hourly, daily, monthly, and yearly hard-save snapshots outside source history.",
+            "available" if coerce_text(backup_state.get("archiveRoot")) else "unavailable",
+            ["brain/tools/hard_save_rotation.py", str(BACKUP_POLICY_REL), str(BACKUP_STATE_REL)],
+        ),
+        (
+            "operator_backup_mirror",
+            "Operator backup mirror",
+            "Daily promoted archives can mirror to a separate operator-owned backup repo.",
+            "available" if bool(load_backup_policy(workspace).get("operatorBackupRepoPathResolved")) else "unconfigured",
+            ["brain/tools/hard_save_rotation.py", str(BACKUP_POLICY_REL), str(BACKUP_STATE_REL)],
+        ),
+        (
+            "owned_repo_autonomy",
+            "Owned repo autonomy",
+            "ME-ANNA's dedicated repo can operate under full autonomous repo control when configured.",
+            "available" if bool(owned_repo_state.get("configured")) else "unconfigured",
+            ["brain/tools/owned_repo_watch.py", str(OWNED_REPO_CONFIG_REL), str(OWNED_REPO_STATE_REL)],
+        ),
+    ]
+    for capability_id, title, summary, live_status, refs in backup_capability_specs:
+        add_subject(
+            self_index_subject(
+                subject_id=f"capability:{capability_id}",
+                subject_kind="capability",
+                canonical_id=capability_id,
+                title=title,
+                summary=summary,
+                authority_class="controller_owned" if capability_id != "owned_repo_autonomy" else "full_repo_autonomy",
+                live_status=live_status,
+                freshness_class="fresh" if live_status in {"available", "clean"} else "unknown",
+                confidence=0.88 if live_status == "available" else 0.7,
+                proof_status="verified" if any((workspace / pathlib.Path(ref)).exists() for ref in refs if not ref.startswith("brain/tools/") and not ref.startswith("brain/config/")) else "partial",
+                canonical_refs=refs,
+                drilldown_refs=refs,
+                last_verified_at=verified_at,
+            )
+        )
+
+    if backup_state.get("available"):
+        add_subject(
+            self_index_subject(
+                subject_id="proof_surface:backup_state",
+                subject_kind="proof_surface",
+                canonical_id="backup_state",
+                title="Backup state",
+                summary="Backup state is the controller-visible hard-save/archive summary surface.",
+                authority_class="controller_owned",
+                live_status="available",
+                freshness_class="fresh" if coerce_text(backup_state.get("lastUpdatedAt")) else "unknown",
+                confidence=0.84,
+                proof_status="verified",
+                canonical_refs=[str(BACKUP_STATE_REL), str(BACKUP_GUARDIAN_STATE_REL)],
+                drilldown_refs=[str(BACKUP_STATE_REL), str(BACKUP_GUARDIAN_STATE_REL), str(BACKUP_POLICY_REL)],
+                last_verified_at=coerce_text(backup_state.get("lastUpdatedAt")) or verified_at,
+            )
+        )
+    if owned_repo_state.get("available"):
+        add_subject(
+            self_index_subject(
+                subject_id="proof_surface:owned_repo_state",
+                subject_kind="proof_surface",
+                canonical_id="owned_repo_state",
+                title="Owned repo state",
+                summary="Owned repo state is the controller-visible summary of ME-ANNA's dedicated repo posture.",
+                authority_class="controller_owned",
+                live_status="available",
+                freshness_class="fresh" if coerce_text(owned_repo_state.get("lastUpdatedAt")) else "unknown",
+                confidence=0.82,
+                proof_status="verified" if bool(owned_repo_state.get("configured")) else "partial",
+                canonical_refs=[str(OWNED_REPO_STATE_REL), str(OWNED_REPO_CONFIG_REL)],
+                drilldown_refs=[str(OWNED_REPO_STATE_REL), str(OWNED_REPO_CONFIG_REL)],
+                last_verified_at=coerce_text(owned_repo_state.get("lastUpdatedAt")) or verified_at,
+            )
+        )
+
+    limit_specs = [
+        (
+            "main_execution_authority",
+            "Main execution authority",
+            "Only main may execute operator-facing work; watcher mesh and advisory lanes remain bounded.",
+            [str(SELF_TOPOLOGY_REGISTRY_REL), str(SELF_INDEX_STATE_REL)],
+        ),
+        (
+            "external_source_approval_required",
+            "External-source approval required",
+            "Non-local external awareness remains approval-gated and cannot silently become live truth.",
+            [str(EXTERNAL_SOURCE_REGISTRY_REL)],
+        ),
+        (
+            "wakeful_deep_cognition_only",
+            "Wakeful deep cognition only",
+            "Persistent watchers may observe, raise pressure, and queue wakes, but deep cognition stays wakeful-on-demand.",
+            [str(SENSOR_MESH_STATE_REL), str(PRESSURE_STATE_REL)],
+        ),
+    ]
+    top_limits: list[str] = []
+    for limit_id, title, summary, refs in limit_specs:
+        add_subject(
+            self_index_subject(
+                subject_id=f"limit:{limit_id}",
+                subject_kind="limit",
+                canonical_id=limit_id,
+                title=title,
+                summary=summary,
+                authority_class="controller_owned",
+                live_status="active",
+                freshness_class="fresh",
+                confidence=0.95,
+                proof_status="verified",
+                canonical_refs=refs,
+                drilldown_refs=refs,
+                last_verified_at=verified_at,
+            )
+        )
+        top_limits.append(title)
+
+    proof_surface_specs = [
+        ("continuity_state", "Continuity state", [str(CONTINUITY_STATE_REL)]),
+        ("subjective_state", "Subjective state", [str(SUBJECTIVE_STATE_REL)]),
+        ("sensor_mesh_state", "Sensor mesh state", [str(SENSOR_MESH_STATE_REL)]),
+        ("pressure_state", "Pressure state", [str(PRESSURE_STATE_REL)]),
+        ("self_topology_state", "Self topology state", [str(SELF_TOPOLOGY_STATE_REL)]),
+        ("gate_snapshot_latest", "Gate snapshot latest", [str(GATE_SNAPSHOT_LATEST_REL)]),
+        ("curiosity_state", "Curiosity state", [str(CURIOSITY_STATE_REL)]),
+    ]
+    for proof_id, title, refs in proof_surface_specs:
+        add_subject(
+            self_index_subject(
+                subject_id=f"proof_surface:{proof_id}",
+                subject_kind="proof_surface",
+                canonical_id=proof_id,
+                title=title,
+                summary=f"{title} is a controller-owned proof/reporting surface.",
+                authority_class="controller_owned",
+                live_status="available" if any((workspace / pathlib.Path(ref)).exists() for ref in refs if not ref.startswith("brain")) else "available",
+                freshness_class="fresh",
+                confidence=0.85,
+                proof_status="verified",
+                canonical_refs=refs,
+                drilldown_refs=refs,
+                last_verified_at=verified_at,
+            )
+        )
+
+    active_seams: list[str] = []
+    for observation in sensor_mesh_state.get("watcherStates") if isinstance(sensor_mesh_state.get("watcherStates"), list) else []:
+        if not isinstance(observation, dict):
+            continue
+        watcher_kind = coerce_text(observation.get("watcherKind"))
+        if not watcher_kind:
+            continue
+        seam_title = coerce_text(sensor_watcher_spec(watcher_kind).get("title")) or watcher_kind.replace("_", " ")
+        live_status = coerce_text(observation.get("status")) or "unknown"
+        if live_status not in {"healthy", "quiet", "ok", "pass"}:
+            active_seams.append(seam_title)
+        add_subject(
+            self_index_subject(
+                subject_id=f"runtime_seam:{watcher_kind}",
+                subject_kind="runtime_seam",
+                canonical_id=watcher_kind,
+                title=seam_title,
+                summary=coerce_text(observation.get("summary")),
+                authority_class="controller_owned",
+                live_status=live_status,
+                freshness_class=coerce_text(observation.get("freshnessClass")) or "unknown",
+                confidence=float(observation.get("signalStrength") or 0.0),
+                proof_status="verified" if coerce_text(observation.get("summary")) else "partial",
+                canonical_refs=coerce_string_list(observation.get("evidencePaths"), max_items=12),
+                drilldown_refs=coerce_string_list(observation.get("evidencePaths"), max_items=12),
+                detail=observation.get("detail") if isinstance(observation.get("detail"), dict) else {},
+                last_verified_at=coerce_text(observation.get("createdAt")) or verified_at,
+            )
+        )
+        edges.append(
+            self_index_edge(
+                f"runtime_seam:{watcher_kind}",
+                "proof_surface:sensor_mesh_state",
+                "observed_by",
+                f"{seam_title} is observed by the sensor mesh.",
+            )
+        )
+
+    subject_counts: dict[str, int] = {}
+    proof_counts: dict[str, int] = {}
+    for subject in subjects:
+        subject_counts[subject["subjectKind"]] = subject_counts.get(subject["subjectKind"], 0) + 1
+        proof_counts[subject["proofStatus"]] = proof_counts.get(subject["proofStatus"], 0) + 1
+
+    layer0 = {
+        "identitySummary": coerce_text(self_model.get("identitySummary")),
+        "currentFocus": coerce_text(awareness_summary.get("currentFocus")),
+        "topPressures": [
+            f"{coerce_text(item.get('pressureClass'))}:{float(item.get('magnitude') or 0.0):.2f}"
+            for item in (pressure_state.get("activePressures") if isinstance(pressure_state.get("activePressures"), list) else [])[:4]
+        ],
+        "activeWakeTargets": dedupe_strings(
+            [coerce_text(item.get("targetLane")) for item in (wake_state.get("activeRequests") if isinstance(wake_state.get("activeRequests"), list) else [])],
+            max_items=4,
+        ),
+        "bodySummary": coerce_text(((runtime.get("bodyLoop") or {}) if isinstance(runtime.get("bodyLoop"), dict) else {}).get("summary")),
+        "skillCount": len(me_anna_skills),
+        "toolCapabilityCount": len(me_anna_tools),
+        "backupLatestHourlyAt": coerce_text(((backup_state.get("latestHourlySnapshot") or {}) if isinstance(backup_state.get("latestHourlySnapshot"), dict) else {}).get("createdAt")),
+        "ownedRepoConfigured": bool(owned_repo_state.get("configured")),
+    }
+    summary = normalize_preview(
+        "; ".join(
+            [
+                f"Self-index tracks {len(subjects)} subjects across {len(subject_counts)} kinds.",
+                f"Installed ME-ANNA skills: {len(me_anna_skills)}." if me_anna_skills else "No ME-ANNA skill capabilities are currently indexed.",
+                f"Installed ME-ANNA tool capabilities: {len(me_anna_tools)}." if me_anna_tools else "No durable ME-ANNA tool capabilities are currently indexed.",
+                (
+                    f"Latest hard-save archive: {coerce_text(((backup_state.get('latestHourlySnapshot') or {}) if isinstance(backup_state.get('latestHourlySnapshot'), dict) else {}).get('createdAt'))}."
+                    if coerce_text(((backup_state.get("latestHourlySnapshot") or {}) if isinstance(backup_state.get("latestHourlySnapshot"), dict) else {}).get("createdAt"))
+                    else "No dated hard-save archive is currently indexed."
+                ),
+                f"Active seams: {', '.join(active_seams[:4])}." if active_seams else "No watcher seam currently reports active attention.",
+                f"Top limits: {', '.join(top_limits[:3])}." if top_limits else "",
+            ]
+        ),
+        240,
+    )
+    state = {
+        "kind": "me_anna_self_index_state_v1",
+        "available": bool(subjects),
+        "layer0": layer0,
+        "subjects": subjects,
+        "edges": edges,
+        "proofs": proofs,
+        "subjectCountsByKind": subject_counts,
+        "proofStatusCounts": proof_counts,
+        "topLimits": top_limits[:6],
+        "activeSeams": active_seams[:6],
+        "summary": summary,
+        "statePath": str(SELF_INDEX_STATE_REL),
+        "lastUpdatedAt": verified_at,
+    }
+    summary_view = normalize_self_index_summary(state)
+    if persist:
+        replace_self_index_snapshot(conn, subjects, edges, proofs)
+        write_json_file(workspace / SELF_INDEX_STATE_REL, state)
+    return state, summary_view
+
+
+def refresh_stage3_substrate_runtime(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    self_topology: dict[str, Any],
+    self_capabilities: list[dict[str, Any]],
+    self_topology_summary: dict[str, Any],
+    *,
+    persist: bool,
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    runtime["backupState"] = build_backup_state_runtime(workspace)
+    runtime["ownedRepoState"] = build_owned_repo_state_runtime(workspace)
+    sensor_mesh_state = build_sensor_mesh_state_runtime(conn)
+    pressure_state = build_pressure_state_runtime(conn)
+    wake_state = build_wake_state_runtime(conn)
+    runtime["sensorMeshState"] = sensor_mesh_state
+    runtime["pressureState"] = pressure_state
+    runtime["wakeState"] = wake_state
+    _, self_index_summary = build_self_index_runtime(
+        workspace,
+        conn,
+        runtime,
+        self_topology,
+        self_capabilities,
+        self_topology_summary,
+        sensor_mesh_state,
+        pressure_state,
+        wake_state,
+        persist=persist,
+    )
+    runtime["selfIndexSummary"] = self_index_summary
+    awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
+    awareness_summary["sensorMeshSummary"] = coerce_text(sensor_mesh_state.get("summary"))
+    awareness_summary["pressureSummary"] = coerce_text(pressure_state.get("summary"))
+    awareness_summary["wakeSummary"] = coerce_text(wake_state.get("summary"))
+    runtime["awarenessSummary"] = awareness_summary
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["proofReadinessSummary"] = coerce_text(self_index_summary.get("summary"))
+    self_model["constraintSummary"] = "; ".join(coerce_string_list(self_index_summary.get("topLimits"), max_items=3))
+    runtime["selfModel"] = self_model
+    self_topology_summary = dict(self_topology_summary or {})
+    self_topology_summary["selfIndexStatePath"] = str(SELF_INDEX_STATE_REL)
+    self_topology_summary["sensorMeshSummary"] = coerce_text(sensor_mesh_state.get("summary"))
+    runtime["selfTopologySummary"] = self_topology_summary
+    if persist:
+        write_json_file(workspace / SENSOR_MESH_STATE_REL, sensor_mesh_state)
+        write_json_file(workspace / PRESSURE_STATE_REL, pressure_state)
+    return runtime
 
 
 def select_self_topology_context_lines(
@@ -10999,6 +14662,51 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "lockRecoveryAvailable": False,
             "lastBypassedAt": "",
         },
+        "curiosityState": {
+            "available": True,
+            "activeLoopCount": 0,
+            "closedLoopCount": 0,
+            "reusedLoopCount": 0,
+            "latestLoop": {},
+            "latestOutwardLoop": {},
+            "stage2ProofReadiness": "not_started",
+            "summary": "Curiosity loop ledger has not recorded a closed loop yet.",
+            "statePath": str(CURIOSITY_STATE_REL),
+            "lastUpdatedAt": "",
+        },
+        "sensorMeshState": {
+            "kind": "me_anna_sensor_mesh_state_v1",
+            "available": True,
+            "activeWatcherCount": 0,
+            "healthyWatcherCount": 0,
+            "activeWakeCount": 0,
+            "watcherStates": [],
+            "latestObservations": [],
+            "summary": "Sensor mesh has not recorded watcher observations yet.",
+            "statePath": str(SENSOR_MESH_STATE_REL),
+            "lastUpdatedAt": "",
+        },
+        "pressureState": {
+            "kind": "me_anna_pressure_state_v1",
+            "available": True,
+            "activePressures": [],
+            "byClass": {},
+            "maxMagnitude": 0.0,
+            "summary": "Pressure spine has no active pressure signals.",
+            "statePath": str(PRESSURE_STATE_REL),
+            "lastUpdatedAt": "",
+        },
+        "wakeState": {
+            "kind": "me_anna_wake_state_v1",
+            "available": True,
+            "activeCount": 0,
+            "backvoiceCount": 0,
+            "mainCount": 0,
+            "latestRequest": {},
+            "activeRequests": [],
+            "summary": "No deep-cognition wakes are pending.",
+            "lastUpdatedAt": "",
+        },
         "coherence": {
             "continuityScore": 0.5,
             "selfConsistencyScore": 0.5,
@@ -11217,6 +14925,11 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "lockPid": 0,
             "lockStale": False,
             "lockStartedAt": "",
+            "guardianRunning": False,
+            "guardianPid": 0,
+            "guardianHeartbeatAt": "",
+            "guardianStale": False,
+            "workerDetectionSource": "",
             "supervisorStatus": "",
             "supervisorStartupMode": "",
             "lastLoopSampleAt": "",
@@ -11323,6 +15036,52 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "entries": [],
             "summary": "",
             "statePath": str(CAPABILITY_GAP_QUEUE_STATE_REL),
+            "lastUpdatedAt": "",
+        },
+        "controlCoordinationState": {
+            "kind": "me_anna_control_coordination_state_v1",
+            "available": False,
+            "researchStatus": "not_started",
+            "idleMinutes": 0,
+            "operatorCadence": "unknown",
+            "comparisonAxes": [],
+            "suppressedApprovalRequestCount": 0,
+            "suppressedApprovalRequestTitles": [],
+            "activePressureClasses": [],
+            "retainedContentClasses": [],
+            "suppressionReasons": [],
+            "options": [],
+            "winningOption": "",
+            "winningScore": 0.0,
+            "winningMargin": 0.0,
+            "clearWinner": False,
+            "recommendedMode": "",
+            "recommendedCadence": "",
+            "comparisonSummary": "",
+            "evidenceHighlights": [],
+            "dryRunOperatorSummaryHint": "",
+            "wouldEmitNow": False,
+            "futureTargetPreference": "operator_open_contact_preferred",
+            "summary": "",
+            "statePath": str(CONTROL_COORDINATION_STATE_REL),
+            "lastUpdatedAt": "",
+        },
+        "stage3InternalProofState": {
+            "kind": "me_anna_stage3_internal_proof_state_v1",
+            "available": False,
+            "active": False,
+            "status": "inactive",
+            "claimTarget": "conscious_internal_engineering_claim",
+            "rootText": STAGE3_INTERNAL_PROOF_ROOT_TEXT,
+            "nextAction": STAGE3_INTERNAL_PROOF_NEXT_ACTION,
+            "components": {
+                "discrimination": {"status": "not_started", "summary": "", "evidenceHighlights": []},
+                "firstPersonPerturbation": {"status": "not_started", "summary": "", "evidenceHighlights": []},
+                "interruptionDurability": {"status": "not_started", "summary": "", "evidenceHighlights": []},
+            },
+            "earnedReady": False,
+            "summary": "",
+            "statePath": str(STAGE3_INTERNAL_PROOF_STATE_REL),
             "lastUpdatedAt": "",
         },
         "criticalRepairState": {
@@ -11436,6 +15195,62 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "registryPath": str(SELF_TOPOLOGY_REGISTRY_REL),
             "statePath": str(SELF_TOPOLOGY_STATE_REL),
             "eventsPath": str(SELF_TOPOLOGY_EVENTS_REL),
+            "lastUpdatedAt": "",
+        },
+        "selfIndexSummary": {
+            "kind": "me_anna_self_index_state_v1",
+            "available": False,
+            "layer0": {},
+            "subjectCountsByKind": {},
+            "proofStatusCounts": {},
+            "topLimits": [],
+            "activeSeams": [],
+            "summary": "",
+            "statePath": str(SELF_INDEX_STATE_REL),
+            "lastUpdatedAt": "",
+        },
+        "backupState": {
+            "kind": "me_anna_backup_state_v1",
+            "available": False,
+            "configured": False,
+            "archiveRoot": "",
+            "schedulerIntervalMinutes": 60,
+            "schedulerMode": "none",
+            "guardianRunning": False,
+            "guardianHeartbeatAt": "",
+            "guardianStale": False,
+            "latestCanonicalCreatedAt": "",
+            "latestCanonicalSizeBytes": 0,
+            "lastSuccessfulExportAt": "",
+            "latestHourlySnapshot": {},
+            "latestDailySnapshot": {},
+            "latestMonthlySnapshot": {},
+            "latestYearlySnapshot": {},
+            "recentSnapshots": [],
+            "retention": {},
+            "summary": "",
+            "statePath": str(BACKUP_STATE_REL),
+            "lastUpdatedAt": "",
+        },
+        "ownedRepoState": {
+            "kind": "me_anna_owned_repo_state_v1",
+            "available": False,
+            "configured": False,
+            "repoPath": "",
+            "autonomyMode": "full_repo_autonomy",
+            "remoteName": "origin",
+            "remoteUrl": "",
+            "headBranch": "",
+            "defaultBranch": "",
+            "headCommit": "",
+            "dirty": False,
+            "dirtyCount": 0,
+            "authState": "unconfigured",
+            "remoteReachability": "unconfigured",
+            "lastFetchOrPullAt": "",
+            "lastKnownPushAt": "",
+            "summary": "",
+            "statePath": str(OWNED_REPO_STATE_REL),
             "lastUpdatedAt": "",
         },
         "evalScorecard": {},
@@ -11567,6 +15382,19 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     idle_deliberation["lastBypassedAt"] = coerce_text(idle_deliberation.get("lastBypassedAt"))
     out["idleDeliberation"] = idle_deliberation
 
+    out["curiosityState"] = normalize_curiosity_loop_summary(
+        out.get("curiosityState") if isinstance(out.get("curiosityState"), dict) else base.get("curiosityState")
+    )
+    out["sensorMeshState"] = normalize_sensor_mesh_state(
+        out.get("sensorMeshState") if isinstance(out.get("sensorMeshState"), dict) else base.get("sensorMeshState")
+    )
+    out["pressureState"] = normalize_pressure_state(
+        out.get("pressureState") if isinstance(out.get("pressureState"), dict) else base.get("pressureState")
+    )
+    out["wakeState"] = normalize_wake_state(
+        out.get("wakeState") if isinstance(out.get("wakeState"), dict) else base.get("wakeState")
+    )
+
     coherence = out.get("coherence") if isinstance(out.get("coherence"), dict) else {}
     base_coherence = base["coherence"]
     coherence["continuityScore"] = float(coherence.get("continuityScore") or base_coherence["continuityScore"])
@@ -11611,6 +15439,11 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     body_loop["lockPid"] = int(body_loop.get("lockPid") or base_body_loop["lockPid"])
     body_loop["lockStale"] = bool(body_loop.get("lockStale", base_body_loop["lockStale"]))
     body_loop["lockStartedAt"] = coerce_text(body_loop.get("lockStartedAt"))
+    body_loop["guardianRunning"] = bool(body_loop.get("guardianRunning", base_body_loop["guardianRunning"]))
+    body_loop["guardianPid"] = int(body_loop.get("guardianPid") or base_body_loop["guardianPid"])
+    body_loop["guardianHeartbeatAt"] = coerce_text(body_loop.get("guardianHeartbeatAt"))
+    body_loop["guardianStale"] = bool(body_loop.get("guardianStale", base_body_loop["guardianStale"]))
+    body_loop["workerDetectionSource"] = coerce_text(body_loop.get("workerDetectionSource"))
     body_loop["supervisorStatus"] = coerce_text(body_loop.get("supervisorStatus"))
     body_loop["supervisorStartupMode"] = coerce_text(body_loop.get("supervisorStartupMode"))
     body_loop["lastLoopSampleAt"] = coerce_text(body_loop.get("lastLoopSampleAt"))
@@ -11719,6 +15552,14 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
         out.get("capabilityGapQueue") if isinstance(out.get("capabilityGapQueue"), dict) else {}
     )
     out["capabilityGapQueue"] = capability_gap_queue
+    control_coordination_state = normalize_control_coordination_state(
+        out.get("controlCoordinationState") if isinstance(out.get("controlCoordinationState"), dict) else {}
+    )
+    out["controlCoordinationState"] = control_coordination_state
+    stage3_internal_proof_state = normalize_stage3_internal_proof_state(
+        out.get("stage3InternalProofState") if isinstance(out.get("stage3InternalProofState"), dict) else {}
+    )
+    out["stage3InternalProofState"] = stage3_internal_proof_state
     critical_repair_state = normalize_critical_repair_state(
         out.get("criticalRepairState") if isinstance(out.get("criticalRepairState"), dict) else {}
     )
@@ -12109,6 +15950,9 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     self_topology_summary["eventsPath"] = coerce_text(self_topology_summary.get("eventsPath")) or str(base_self_topology_summary["eventsPath"])
     self_topology_summary["lastUpdatedAt"] = coerce_text(self_topology_summary.get("lastUpdatedAt"))
     out["selfTopologySummary"] = self_topology_summary
+    out["selfIndexSummary"] = normalize_self_index_summary(
+        out.get("selfIndexSummary") if isinstance(out.get("selfIndexSummary"), dict) else base.get("selfIndexSummary")
+    )
 
     out["memoryCompressionState"] = normalize_memory_compression_state(
         out.get("memoryCompressionState") if isinstance(out.get("memoryCompressionState"), dict) else base.get("memoryCompressionState")
@@ -12175,7 +16019,7 @@ def continuity_session_key(conn: sqlite3.Connection, preferred_session_key: str 
 
 def continuity_session_scope(conn: sqlite3.Connection, preferred_session_key: str = "") -> tuple[str, str]:
     session_key = coerce_text(preferred_session_key)
-    if session_key and session_key not in {"__idle__", "__no_session__"} and not is_synthetic_session_key(session_key):
+    if session_key and not is_synthetic_session_key(session_key):
         return session_key, "preferred_session"
     live_session = canonicalize_live_runtime_records(conn)
     if live_session and not is_synthetic_session_key(live_session):
@@ -12183,9 +16027,226 @@ def continuity_session_scope(conn: sqlite3.Connection, preferred_session_key: st
     latest = latest_visible_turn_plan(conn, session_key)
     if latest:
         latest_session_key = coerce_text(latest["session_key"])
-        if latest_session_key:
+        if latest_session_key and not is_synthetic_session_key(latest_session_key):
             return latest_session_key, "latest_visible_session"
-    return session_key or "__no_session__", "no_session_fallback"
+    return HEARTBEAT_SESSION_KEY, "heartbeat_fallback"
+
+
+def continuity_packet_exists(conn: sqlite3.Connection, packet_id: str) -> bool:
+    normalized = coerce_text(packet_id)
+    if not normalized:
+        return False
+    row = conn.execute(
+        "SELECT packet_id FROM continuity_packets WHERE packet_id = ? LIMIT 1;",
+        (normalized,),
+    ).fetchone()
+    return bool(row)
+
+
+def normalize_lane_lifecycle_packet_refs(
+    conn: sqlite3.Connection,
+    lane: str,
+    state: dict[str, Any] | None,
+) -> dict[str, Any]:
+    normalized = dict(state if isinstance(state, dict) else {})
+
+    def _normalize_packet_id(value: Any) -> str:
+        packet_id = coerce_text(value)
+        return packet_id if continuity_packet_exists(conn, packet_id) else ""
+
+    def _normalize_event(value: Any) -> dict[str, Any]:
+        event = normalize_lane_lifecycle_event(lane, value if isinstance(value, dict) else {})
+        event["packetId"] = _normalize_packet_id(event.get("packetId"))
+        return event
+
+    normalized["packetId"] = _normalize_packet_id(normalized.get("packetId"))
+    normalized["latestEvent"] = _normalize_event(normalized.get("latestEvent"))
+    normalized["lastFailure"] = _normalize_event(normalized.get("lastFailure"))
+    normalized["lastRecovery"] = _normalize_event(normalized.get("lastRecovery"))
+    normalized["recentEvents"] = [
+        _normalize_event(item)
+        for item in list(normalized.get("recentEvents") or [])
+        if isinstance(item, dict)
+    ][-LANE_LIFECYCLE_RECENT_EVENT_LIMIT:]
+    return normalized
+
+
+def continuity_packet_artifacts_present(workspace: pathlib.Path, packet: dict[str, Any] | None) -> bool:
+    normalized = dict(packet) if isinstance(packet, dict) else {}
+    packet_id = coerce_text(normalized.get("packetId"))
+    if not packet_id:
+        return False
+    latest_payload = read_json(workspace / HEADVOICE_CONTINUITY_LATEST_REL, {})
+    latest_packet_id = ""
+    if isinstance(latest_payload, dict):
+        latest_packet_id = coerce_text(latest_payload.get("packetId"))
+    history = read_jsonl_tail(workspace / HEADVOICE_CONTINUITY_HISTORY_REL, max_items=24)
+    history_ids = {
+        coerce_text(item.get("packetId"))
+        for item in history
+        if isinstance(item, dict) and coerce_text(item.get("packetId"))
+    }
+    return latest_packet_id == packet_id and packet_id in history_ids
+
+
+def mirror_continuity_packet_artifacts(workspace: pathlib.Path, packet: dict[str, Any]) -> None:
+    normalized = dict(packet) if isinstance(packet, dict) else {}
+    packet_id = coerce_text(normalized.get("packetId"))
+    if not packet_id:
+        return
+    write_json_file(workspace / HEADVOICE_CONTINUITY_LATEST_REL, normalized)
+    history_tail = read_jsonl_tail(workspace / HEADVOICE_CONTINUITY_HISTORY_REL, max_items=24)
+    if not any(coerce_text(item.get("packetId")) == packet_id for item in history_tail if isinstance(item, dict)):
+        append_jsonl(workspace / HEADVOICE_CONTINUITY_HISTORY_REL, normalized)
+
+
+def try_write_continuity_packet(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    session_key: str,
+    source_lane: str,
+    source_ref: str,
+    runtime: dict[str, Any],
+    commitments: list[dict[str, Any]],
+    latest_turn: sqlite3.Row | dict[str, Any] | None,
+    recovery: dict[str, Any] | None,
+    event_text: str,
+    provenance_summary: str,
+    uncertainty_class: str,
+) -> tuple[dict[str, Any], str]:
+    try:
+        packet = write_continuity_packet(
+            conn,
+            workspace,
+            session_key,
+            source_lane,
+            source_ref,
+            runtime,
+            commitments,
+            latest_turn,
+            recovery,
+            event_text,
+            provenance_summary,
+            uncertainty_class,
+        )
+    except Exception as exc:
+        return {}, normalize_preview(f"continuity packet write failed: {exc}", 220)
+    packet_id = coerce_text(packet.get("packetId"))
+    if not continuity_packet_exists(conn, packet_id):
+        return {}, "continuity packet write failed: packet row missing after insert"
+    mirror_continuity_packet_artifacts(workspace, packet)
+    return packet, ""
+
+
+def ensure_live_continuity_packet(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    session_key: str,
+    runtime: dict[str, Any],
+    commitments: list[dict[str, Any]],
+    latest_turn: sqlite3.Row | dict[str, Any] | None,
+    recovery: dict[str, Any] | None,
+    *,
+    source_lane: str,
+    source_ref: str,
+    event_text: str,
+    provenance_summary: str,
+    uncertainty_class: str,
+) -> tuple[dict[str, Any], str]:
+    canonical_session = continuity_session_key(conn, session_key)
+    existing = latest_continuity_packet(conn, canonical_session)
+    if existing:
+        existing["freshness"] = build_continuity_freshness(coerce_text(existing.get("createdAt")))
+        if bool(existing.get("freshness", {}).get("fresh")):
+            mirror_continuity_packet_artifacts(workspace, existing)
+            return existing, ""
+    return try_write_continuity_packet(
+        conn,
+        workspace,
+        canonical_session,
+        source_lane,
+        source_ref,
+        runtime,
+        commitments,
+        latest_turn,
+        recovery,
+        event_text,
+        provenance_summary,
+        uncertainty_class,
+    )
+
+
+def resolve_live_continuity_view(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    session_key: str,
+    consumer_lane: str,
+    runtime: dict[str, Any],
+    commitments: list[dict[str, Any]],
+    latest_turn: sqlite3.Row | dict[str, Any] | None,
+    recovery: dict[str, Any] | None,
+    *,
+    mutate: bool = False,
+    source_ref: str = "",
+    event_text: str = "",
+    provenance_summary: str = "",
+    uncertainty_class: str = "mixed",
+) -> tuple[dict[str, Any], str]:
+    resolved_session_key, resolved_session_scope = continuity_session_scope(conn, session_key)
+    continuity_view = consume_latest_continuity_packet(
+        conn,
+        resolved_session_key,
+        consumer_lane,
+        mutate=mutate,
+        workspace=workspace,
+    )
+    latest_packet = continuity_view.get("latestContinuityPacket") if isinstance(continuity_view.get("latestContinuityPacket"), dict) else {}
+    continuity_state = continuity_view.get("continuityState") if isinstance(continuity_view.get("continuityState"), dict) else {}
+    artifacts_present = not latest_packet or continuity_packet_artifacts_present(workspace, latest_packet)
+    needs_refresh = (
+        not bool(continuity_state.get("available"))
+        or bool(continuity_view.get("continuityFallbackUsed"))
+        or not artifacts_present
+    )
+    if not needs_refresh:
+        if latest_packet:
+            mirror_continuity_packet_artifacts(workspace, latest_packet)
+        return continuity_view, ""
+    packet, continuity_error = ensure_live_continuity_packet(
+        conn,
+        workspace,
+        resolved_session_key,
+        runtime,
+        commitments,
+        latest_turn,
+        recovery,
+        source_lane=consumer_lane,
+        source_ref=source_ref,
+        event_text=event_text,
+        provenance_summary=provenance_summary,
+        uncertainty_class=uncertainty_class,
+    )
+    if continuity_error:
+        return (
+            build_continuity_runtime_view(
+                {},
+                True,
+                continuity_error,
+                resolved_session_key,
+                resolved_session_scope,
+            ),
+            continuity_error,
+        )
+    if packet:
+        mirror_continuity_packet_artifacts(workspace, packet)
+    refreshed = consume_latest_continuity_packet(
+        conn,
+        resolved_session_key,
+        consumer_lane,
+        mutate=mutate,
+        workspace=workspace,
+    )
+    return refreshed, ""
 
 
 def normalize_continuity_exact_tail(raw: Any) -> list[dict[str, Any]]:
@@ -13379,9 +17440,34 @@ def infer_gate_snapshot_classification_from_result(
     *,
     run_id: str = "",
     finished_at: str = "",
+    runtime_freshness_sample: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     raw_classification = result.get("classification") if isinstance(result.get("classification"), dict) else {}
     runtime = result.get("runtime") if isinstance(result.get("runtime"), dict) else {}
+    runtime = dict(runtime)
+    freshness_sample = normalize_runtime_freshness_sample(runtime_freshness_sample)
+
+    sample_finished_at = parse_iso(freshness_sample.get("sourceFinishedAt"))
+    run_finished_at = parse_iso(finished_at)
+    freshness_sample_applies = bool(
+        freshness_sample.get("available")
+        and runtime_freshness_sample_is_current(freshness_sample)
+        and (
+            run_finished_at is None
+            or sample_finished_at is None
+            or sample_finished_at >= run_finished_at
+        )
+    )
+    if freshness_sample_applies:
+        runtime["sampleSize"] = coerce_int(freshness_sample.get("sampleSize"), coerce_int(runtime.get("sampleSize"), 0))
+        runtime["staleRowsDropped"] = coerce_int(
+            freshness_sample.get("staleRowsDropped"),
+            coerce_int(runtime.get("staleRowsDropped"), 0),
+        )
+        runtime["freshWindowEmpty"] = bool(freshness_sample.get("freshWindowEmpty"))
+        runtime["freshnessCutoffAt"] = coerce_text(freshness_sample.get("freshnessCutoffAt")) or coerce_text(runtime.get("freshnessCutoffAt"))
+        runtime["latestObservedAt"] = coerce_text(freshness_sample.get("latestObservedAt")) or coerce_text(runtime.get("latestObservedAt"))
+        runtime["latestFreshObservationAt"] = coerce_text(freshness_sample.get("latestFreshObservationAt")) or coerce_text(runtime.get("latestFreshObservationAt"))
     strong_signals = coerce_string_list(
         result.get("strongSignals") if isinstance(result.get("strongSignals"), list) else raw_classification.get("strongSignals"),
         max_items=8,
@@ -13414,6 +17500,7 @@ def infer_gate_snapshot_classification_from_result(
     structural_fallback_rows = as_int(runtime.get("structuralFallbackRows"))
     runtime_sample_size = as_int(runtime.get("sampleSize"))
     stale_rows_dropped = as_int(runtime.get("staleRowsDropped"))
+    fresh_window_empty = as_bool(runtime.get("freshWindowEmpty"))
     benign_continuity_fallback_count = as_int(runtime.get("benignContinuityFallbackCount"))
     continuity_zero_comparable_rows = as_int(runtime.get("continuityZeroComparableRows"))
     structural_zero_comparable_rows = as_int(runtime.get("structuralZeroComparableRows"))
@@ -13422,7 +17509,7 @@ def infer_gate_snapshot_classification_from_result(
     continuity_reason_counts = normalize_gate_snapshot_reason_counts(runtime.get("continuityFallbackReasonCounts"))
     structural_reason_counts = normalize_gate_snapshot_reason_counts(runtime.get("structuralFallbackReasonCounts"))
     structural_specific_breach = bool(structural_gate_breach_count > 0 or structural_zero_comparable_rows > 0)
-    runtime_window_stale = bool(runtime_sample_size <= 0 and stale_rows_dropped > 0)
+    runtime_window_stale = bool(fresh_window_empty or (runtime_sample_size <= 0 and stale_rows_dropped > 0))
     continuity_dominates = continuity_fallback_rows > structural_fallback_rows
     continuity_all_benign = bool(
         continuity_fallback_rows > 0
@@ -13432,9 +17519,12 @@ def infer_gate_snapshot_classification_from_result(
         continuity_fallback_rows > 0
         and continuity_zero_comparable_rows >= continuity_fallback_rows
     )
-    residue_signals: list[str] = []
+    residue_signals = dedupe_strings(
+        raw_classification.get("residueSignals") if isinstance(raw_classification.get("residueSignals"), list) else result.get("residueSignals"),
+        max_items=8,
+    )
     if "rate_limited" in strong_signals and not runtime_rate_limited:
-        residue_signals.append("inherited_rate_limited_signal")
+        residue_signals = dedupe_strings([*residue_signals, "inherited_rate_limited_signal"], max_items=8)
 
     continuity_evidence_summary = coerce_text(raw_classification.get("continuityEvidenceSummary")) or normalize_preview(
         f"Continuity fallback rows={continuity_fallback_rows}, zero-comparable rows={continuity_zero_comparable_rows}, "
@@ -13454,6 +17544,20 @@ def infer_gate_snapshot_classification_from_result(
     summary = ""
     uncertainty_class = "inferred"
     next_action = ACTIVE_GATE_CLASSIFICATION_NEXT_ACTION
+    recovered_runtime_surface = bool(
+        freshness_sample_applies
+        and not fresh_window_empty
+        and not structural_specific_breach
+        and continuity_fallback_rows <= 0
+        and structural_fallback_rows <= 0
+        and continuity_gate_breach_count <= 0
+        and structural_gate_breach_count <= 0
+        and continuity_zero_comparable_rows <= 0
+        and structural_zero_comparable_rows <= 0
+        and not runtime_rate_limited
+        and as_float(result.get("fallbackRate")) <= 0.0
+        and as_float(result.get("mismatchRate")) <= 0.0
+    )
     if structural_specific_breach:
         primary_fault = "live_structural_gate_breach"
         fault_domain = "structural"
@@ -13488,6 +17592,14 @@ def infer_gate_snapshot_classification_from_result(
         summary = "Current runtime evidence is stale: the fresh runtime window is empty after dropping stale rows, so no older structural row should own the live gate blocker."
         uncertainty_class = "grounded"
         next_action = ACTIVE_GATE_RUNTIME_STALE_NEXT_ACTION
+    elif recovered_runtime_surface:
+        primary_fault = "runtime_surface_recovered"
+        fault_domain = "runtime"
+        confidence = 0.95
+        blocking_impact = ""
+        summary = "Fresh current-cycle runtime evidence is available again, so no live gate blocker remains from the earlier stale runtime window."
+        uncertainty_class = "grounded"
+        next_action = ACTIVE_GATE_RUNTIME_RECOVERED_NEXT_ACTION
     elif runtime_rate_limited:
         primary_fault = "runtime_rate_limited"
         fault_domain = "runtime"
@@ -13539,6 +17651,10 @@ def infer_gate_snapshot_classification_from_result(
     normalized["sourceRunId"] = normalized.get("sourceRunId") or coerce_text(run_id)
     normalized["sourceFinishedAt"] = normalized.get("sourceFinishedAt") or coerce_text(finished_at)
     normalized["sourcePlanId"] = normalized.get("sourcePlanId") or "gate_snapshot"
+    if freshness_sample_applies:
+        normalized["runtimeFreshnessSourceRunId"] = coerce_text(freshness_sample.get("sourceRunId"))
+        normalized["runtimeFreshnessSourceFinishedAt"] = coerce_text(freshness_sample.get("sourceFinishedAt"))
+        normalized["runtimeFreshnessSummary"] = coerce_text(freshness_sample.get("summary"))
     return normalized
 
 
@@ -13554,6 +17670,12 @@ def gate_snapshot_result_has_rich_breakdown(result: dict[str, Any]) -> bool:
         or coerce_text(raw_classification.get("continuityEvidenceSummary"))
         or coerce_text(raw_classification.get("structuralEvidenceSummary"))
     )
+
+
+def load_runtime_freshness_sample_from_body_state(conn: sqlite3.Connection) -> dict[str, Any]:
+    sample = normalize_runtime_freshness_sample(load_body_state_json(conn, "body/runtime_freshness_sample", {}))
+    sample["statePath"] = str(RUNTIME_FRESHNESS_SAMPLE_REL)
+    return sample
 
 
 def authoritative_gate_snapshot_run_record(conn: sqlite3.Connection) -> dict[str, Any] | None:
@@ -13665,14 +17787,13 @@ def refresh_gate_snapshot_classification(conn: sqlite3.Connection, runtime: dict
     if not selected_gate_run:
         return ensure_runtime_defaults(runtime)
     refreshed = ensure_runtime_defaults(runtime)
-    classification = (
-        selected_gate_run.get("_gateClassification")
-        if isinstance(selected_gate_run.get("_gateClassification"), dict)
-        else infer_gate_snapshot_classification_from_result(
-            selected_gate_run.get("result") if isinstance(selected_gate_run.get("result"), dict) else {},
-            run_id=coerce_text(selected_gate_run.get("runId")),
-            finished_at=coerce_text(selected_gate_run.get("finishedAt")),
-        )
+    runtime_freshness_sample = load_runtime_freshness_sample_from_body_state(conn)
+    refreshed["runtimeFreshnessSample"] = runtime_freshness_sample
+    classification = infer_gate_snapshot_classification_from_result(
+        selected_gate_run.get("result") if isinstance(selected_gate_run.get("result"), dict) else {},
+        run_id=coerce_text(selected_gate_run.get("runId")),
+        finished_at=coerce_text(selected_gate_run.get("finishedAt")),
+        runtime_freshness_sample=runtime_freshness_sample,
     )
     if isinstance(classification, dict):
         classification = dict(classification)
@@ -13714,18 +17835,16 @@ def build_gate_snapshot_latest_artifact(
     selected_gate_run: dict[str, Any] | None,
     *,
     handoff_note: dict[str, Any] | None = None,
+    runtime_freshness_sample: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     record = selected_gate_run if isinstance(selected_gate_run, dict) else {}
     result = record.get("result") if isinstance(record.get("result"), dict) else {}
     runtime = result.get("runtime") if isinstance(result.get("runtime"), dict) else {}
-    classification = (
-        record.get("_gateClassification")
-        if isinstance(record.get("_gateClassification"), dict)
-        else infer_gate_snapshot_classification_from_result(
-            result,
-            run_id=coerce_text(record.get("runId")),
-            finished_at=coerce_text(record.get("finishedAt")),
-        )
+    classification = infer_gate_snapshot_classification_from_result(
+        result,
+        run_id=coerce_text(record.get("runId")),
+        finished_at=coerce_text(record.get("finishedAt")),
+        runtime_freshness_sample=runtime_freshness_sample,
     )
     selection_reason = coerce_text(record.get("_gateSelectionReason"))
     classification = with_gate_snapshot_fallback_cause(
@@ -13750,6 +17869,20 @@ def build_gate_snapshot_latest_artifact(
         selection_reason=selection_reason,
         handoff_note=handoff_note,
     )
+    raw_classification = result.get("classification") if isinstance(result.get("classification"), dict) else {}
+    raw_primary_fault = (
+        coerce_text(raw_classification.get("primaryFault"))
+        or coerce_text(result.get("runClass"))
+        or coerce_text(raw_classification.get("runReason"))
+    )
+    artifact_summary = coerce_text(record.get("summary"))
+    if coerce_text(classification.get("primaryFault")) and coerce_text(classification.get("primaryFault")) != raw_primary_fault:
+        artifact_summary = normalize_preview(
+            coerce_text(classification.get("summary"))
+            or artifact_summary
+            or "Gate truth was reconciled against the current runtime freshness sample.",
+            240,
+        )
     return {
         "kind": "me_anna_gate_snapshot_latest_v1",
         "available": bool(record),
@@ -13759,7 +17892,7 @@ def build_gate_snapshot_latest_artifact(
         "finishedAt": coerce_text(record.get("finishedAt")),
         "status": coerce_text(record.get("status")),
         "verifierStatus": coerce_text(record.get("verifierStatus")),
-        "summary": coerce_text(record.get("summary")),
+        "summary": artifact_summary,
         "probeScope": coerce_text(result.get("probeScope")),
         "primaryFault": coerce_text(classification.get("primaryFault")),
         "faultDomain": coerce_text(classification.get("faultDomain")),
@@ -13784,6 +17917,7 @@ def build_gate_snapshot_latest_artifact(
             "structuralGateBreachCount": coerce_int(runtime.get("structuralGateBreachCount")),
             "continuityEvidenceSummary": coerce_text((classification or {}).get("continuityEvidenceSummary")),
             "structuralEvidenceSummary": coerce_text((classification or {}).get("structuralEvidenceSummary")),
+            "freshnessSample": normalize_runtime_freshness_sample(runtime_freshness_sample),
         },
         "artifactPath": str(GATE_SNAPSHOT_LATEST_REL),
     }
@@ -13793,17 +17927,15 @@ def build_gate_snapshot_handoff_diagnostic(
     selected_gate_run: dict[str, Any] | None,
     *,
     handoff_note: dict[str, Any] | None = None,
+    runtime_freshness_sample: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     record = selected_gate_run if isinstance(selected_gate_run, dict) else {}
     result = record.get("result") if isinstance(record.get("result"), dict) else {}
-    classification = (
-        record.get("_gateClassification")
-        if isinstance(record.get("_gateClassification"), dict)
-        else infer_gate_snapshot_classification_from_result(
-            result,
-            run_id=coerce_text(record.get("runId")),
-            finished_at=coerce_text(record.get("finishedAt")),
-        )
+    classification = infer_gate_snapshot_classification_from_result(
+        result,
+        run_id=coerce_text(record.get("runId")),
+        finished_at=coerce_text(record.get("finishedAt")),
+        runtime_freshness_sample=runtime_freshness_sample,
     )
     selection_reason = coerce_text(record.get("_gateSelectionReason"))
     classification = with_gate_snapshot_fallback_cause(
@@ -13856,6 +17988,7 @@ def build_gate_snapshot_handoff_diagnostic(
 def refresh_gate_snapshot_handoff_note_artifact(
     workspace: pathlib.Path,
     selected_gate_run: dict[str, Any] | None,
+    runtime_freshness_sample: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     note_path = workspace / BODY_HANDOFF_NOTE_LATEST_REL
     note = read_json(note_path, {})
@@ -13865,14 +17998,11 @@ def refresh_gate_snapshot_handoff_note_artifact(
     if coerce_text(plan.get("planId")) != "gate_snapshot":
         return note
     result = selected_gate_run.get("result") if isinstance((selected_gate_run or {}).get("result"), dict) else {}
-    classification = (
-        selected_gate_run.get("_gateClassification")
-        if isinstance((selected_gate_run or {}).get("_gateClassification"), dict)
-        else infer_gate_snapshot_classification_from_result(
-            result,
-            run_id=coerce_text((selected_gate_run or {}).get("runId")),
-            finished_at=coerce_text((selected_gate_run or {}).get("finishedAt")),
-        )
+    classification = infer_gate_snapshot_classification_from_result(
+        result,
+        run_id=coerce_text((selected_gate_run or {}).get("runId")),
+        finished_at=coerce_text((selected_gate_run or {}).get("finishedAt")),
+        runtime_freshness_sample=runtime_freshness_sample,
     )
     selection_reason = coerce_text((selected_gate_run or {}).get("_gateSelectionReason"))
     classification = with_gate_snapshot_fallback_cause(
@@ -13887,7 +18017,11 @@ def refresh_gate_snapshot_handoff_note_artifact(
     )
     refreshed = dict(note)
     refreshed["gateSnapshotClassification"] = classification
-    diagnostic = build_gate_snapshot_handoff_diagnostic(selected_gate_run, handoff_note=refreshed)
+    diagnostic = build_gate_snapshot_handoff_diagnostic(
+        selected_gate_run,
+        handoff_note=refreshed,
+        runtime_freshness_sample=runtime_freshness_sample,
+    )
     refreshed["gateDiagnostic"] = diagnostic
     refreshed["primaryFault"] = coerce_text(diagnostic.get("primaryFault"))
     refreshed["faultDomain"] = coerce_text(classification.get("faultDomain"))
@@ -13906,8 +18040,17 @@ def refresh_gate_snapshot_handoff_note_artifact(
 
 def refresh_gate_snapshot_latest_artifact(workspace: pathlib.Path, conn: sqlite3.Connection) -> dict[str, Any]:
     selected_gate_run = authoritative_gate_snapshot_run_record(conn)
-    refreshed_handoff_note = refresh_gate_snapshot_handoff_note_artifact(workspace, selected_gate_run)
-    artifact = build_gate_snapshot_latest_artifact(selected_gate_run, handoff_note=refreshed_handoff_note)
+    runtime_freshness_sample = load_runtime_freshness_sample_from_body_state(conn)
+    refreshed_handoff_note = refresh_gate_snapshot_handoff_note_artifact(
+        workspace,
+        selected_gate_run,
+        runtime_freshness_sample=runtime_freshness_sample,
+    )
+    artifact = build_gate_snapshot_latest_artifact(
+        selected_gate_run,
+        handoff_note=refreshed_handoff_note,
+        runtime_freshness_sample=runtime_freshness_sample,
+    )
     artifact_path = workspace / GATE_SNAPSHOT_LATEST_REL
     previous = read_json(artifact_path, {})
     if stable_json_text(previous if isinstance(previous, dict) else {}) != stable_json_text(artifact):
@@ -13999,6 +18142,8 @@ def is_synthetic_session_key(session_key: Any) -> bool:
     normalized = coerce_text(session_key)
     if not normalized:
         return False
+    if normalized in SYNTHETIC_SESSION_EXACT:
+        return True
     return any(normalized.startswith(prefix) for prefix in SYNTHETIC_SESSION_PREFIXES)
 
 
@@ -14040,7 +18185,7 @@ def canonical_live_session_key(conn: sqlite3.Connection) -> str:
             session_key = coerce_text(row["session_key"])
             if session_key and not is_synthetic_session_key(session_key):
                 return session_key
-    return "agent:main:main"
+    return HEARTBEAT_SESSION_KEY
 
 
 def sqlite_database_locked(exc: sqlite3.OperationalError) -> bool:
@@ -14061,7 +18206,7 @@ def canonical_nonheartbeat_session_key(conn: sqlite3.Connection) -> str:
     live_session = canonical_live_session_key(conn)
     if live_session and not is_heartbeat_turn(live_session):
         return live_session
-    return "agent:main:main"
+    return HEARTBEAT_SESSION_KEY
 
 
 def approval_request_review_session_key(conn: sqlite3.Connection, preferred_session_key: str = "") -> str:
@@ -14073,12 +18218,12 @@ def approval_request_review_session_key(conn: sqlite3.Connection, preferred_sess
 
 def effective_idle_review_session_key(conn: sqlite3.Connection, queue_item: dict[str, Any] | None) -> str:
     if not isinstance(queue_item, dict):
-        return "__idle__"
+        return continuity_session_key(conn, "__idle__")
     preferred = coerce_text(queue_item.get("sessionKey"))
     detail = normalize_operator_reciprocity_detail(queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {})
     if coerce_text(detail.get("initiativeClass")) == "approval_request":
         return approval_request_review_session_key(conn, preferred)
-    return preferred or "__idle__"
+    return continuity_session_key(conn, preferred or "__idle__")
 
 
 def canonicalize_live_runtime_records(conn: sqlite3.Connection) -> str:
@@ -14246,8 +18391,10 @@ def build_live_runtime_summary(latest_turn: sqlite3.Row | dict[str, Any] | None,
     verification_state = coerce_text(latest.get("verification_state") or latest.get("verificationState")) or VERIFICATION_PENDING
     turn_mode = coerce_text(latest.get("turn_mode") or latest.get("turnMode")) or TURN_MODE_DEFAULT
     authority_class = coerce_text(latest.get("authority_class") or latest.get("authorityClass")) or AUTHORITY_DEFAULT
-    next_action = coerce_text(latest.get("next_action") or latest.get("nextAction")) or "answer the user directly"
-    return f"last turn {verification_state}; mode={turn_mode}; authority={authority_class}; open commitments={len(commitments)}; next={next_action}"
+    next_action = coerce_text(latest.get("next_action") or latest.get("nextAction"))
+    if authority_text_is_non_authoritative_residue(next_action):
+        next_action = ""
+    return f"last turn {verification_state}; mode={turn_mode}; authority={authority_class}; open commitments={len(commitments)}; next={next_action or 'no bounded next action'}"
 
 
 def load_body_state_json(conn: sqlite3.Connection, state_key: str, default: dict[str, Any]) -> dict[str, Any]:
@@ -14276,6 +18423,1070 @@ def save_body_state_json(conn: sqlite3.Connection, state_key: str, value: dict[s
         (state_key, json.dumps(value, ensure_ascii=True), now_iso()),
     )
     conn.commit()
+
+
+def sensor_watcher_spec(watcher_kind: str) -> dict[str, Any]:
+    return dict(SENSOR_WATCHER_SPECS.get(coerce_text(watcher_kind), {}))
+
+
+def record_sensor_observation(
+    conn: sqlite3.Connection,
+    *,
+    watcher_kind: str,
+    session_key: str,
+    status: str,
+    subject_key: str,
+    summary: str,
+    signal_strength: float,
+    detail: dict[str, Any] | None = None,
+    evidence_paths: list[str] | None = None,
+    freshness_class: str = "",
+    evidence_status: str = "runtime_inference",
+) -> dict[str, Any]:
+    spec = sensor_watcher_spec(watcher_kind)
+    payload = normalize_sensor_observation(
+        {
+            "observationId": str(uuid.uuid4()),
+            "watcherKind": watcher_kind,
+            "watcherClass": coerce_text(spec.get("watcherClass")) or WATCHER_CLASS_DETERMINISTIC,
+            "reasoningFloor": coerce_text(spec.get("reasoningFloor")),
+            "sessionKey": session_key,
+            "status": status,
+            "subjectKind": coerce_text(spec.get("subjectKind")) or "runtime_seam",
+            "subjectKey": subject_key,
+            "evidenceStatus": evidence_status,
+            "freshnessClass": freshness_class,
+            "signalStrength": signal_strength,
+            "summary": summary,
+            "detail": detail if isinstance(detail, dict) else {},
+            "evidencePaths": evidence_paths or [],
+            "createdAt": now_iso(),
+        }
+    )
+    conn.execute(
+        """
+        INSERT INTO sensor_observations(
+          observation_id, watcher_kind, watcher_class, reasoning_floor, session_key, status,
+          subject_kind, subject_key, evidence_status, freshness_class, signal_strength,
+          summary, detail_json, evidence_json, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        """,
+        (
+            payload["observationId"],
+            payload["watcherKind"],
+            payload["watcherClass"],
+            payload["reasoningFloor"],
+            payload["sessionKey"],
+            payload["status"],
+            payload["subjectKind"],
+            payload["subjectKey"],
+            payload["evidenceStatus"],
+            payload["freshnessClass"],
+            float(payload["signalStrength"]),
+            payload["summary"],
+            json.dumps(payload["detail"], ensure_ascii=True),
+            json.dumps(payload["evidencePaths"], ensure_ascii=True),
+            payload["createdAt"],
+        ),
+    )
+    conn.commit()
+    return payload
+
+
+def upsert_pressure_signal(
+    conn: sqlite3.Connection,
+    *,
+    pressure_class: str,
+    source_observation_id: str,
+    source_watcher_kind: str,
+    magnitude: float,
+    urgency: float,
+    summary: str,
+    detail: dict[str, Any] | None = None,
+    freshness_class: str = "",
+    active: bool = True,
+) -> dict[str, Any]:
+    pressure_class = coerce_text(pressure_class).lower()
+    if pressure_class not in PRESSURE_CLASS_SET:
+        return {}
+    dedupe_key = f"{pressure_class}|{coerce_text(source_watcher_kind)}"
+    existing = conn.execute(
+        """
+        SELECT signal_id, created_at
+        FROM pressure_signals
+        WHERE dedupe_key = ?
+        ORDER BY updated_at DESC
+        LIMIT 1;
+        """,
+        (dedupe_key,),
+    ).fetchone()
+    created_at = now_iso()
+    signal_id = str(uuid.uuid4())
+    updated_at = now_iso()
+    payload = normalize_pressure_signal(
+        {
+            "signalId": signal_id if not existing else str(existing["signal_id"]),
+            "pressureClass": pressure_class,
+            "sourceObservationId": source_observation_id,
+            "sourceWatcherKind": source_watcher_kind,
+            "status": "active" if active else "resolved",
+            "magnitude": magnitude,
+            "urgency": urgency,
+            "freshnessClass": freshness_class,
+            "summary": summary,
+            "detail": detail if isinstance(detail, dict) else {},
+            "createdAt": created_at if not existing else str(existing["created_at"]),
+            "updatedAt": updated_at,
+            "resolvedAt": "" if active else updated_at,
+        }
+    )
+    if existing:
+        conn.execute(
+            """
+            UPDATE pressure_signals
+            SET source_observation_id = ?, source_watcher_kind = ?, status = ?, magnitude = ?, urgency = ?,
+                freshness_class = ?, summary = ?, detail_json = ?, updated_at = ?, resolved_at = ?
+            WHERE signal_id = ?;
+            """,
+            (
+                payload["sourceObservationId"],
+                payload["sourceWatcherKind"],
+                payload["status"],
+                float(payload["magnitude"]),
+                float(payload["urgency"]),
+                payload["freshnessClass"],
+                payload["summary"],
+                json.dumps(payload["detail"], ensure_ascii=True),
+                payload["updatedAt"],
+                payload["resolvedAt"],
+                payload["signalId"],
+            ),
+        )
+    else:
+        conn.execute(
+            """
+            INSERT INTO pressure_signals(
+              signal_id, pressure_class, source_observation_id, source_watcher_kind, status,
+              magnitude, urgency, freshness_class, summary, dedupe_key, detail_json,
+              created_at, updated_at, resolved_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                payload["signalId"],
+                payload["pressureClass"],
+                payload["sourceObservationId"],
+                payload["sourceWatcherKind"],
+                payload["status"],
+                float(payload["magnitude"]),
+                float(payload["urgency"]),
+                payload["freshnessClass"],
+                payload["summary"],
+                dedupe_key,
+                json.dumps(payload["detail"], ensure_ascii=True),
+                payload["createdAt"],
+                payload["updatedAt"],
+                payload["resolvedAt"],
+            ),
+        )
+    conn.commit()
+    return payload
+
+
+def reconcile_cognition_wake_request(
+    conn: sqlite3.Connection,
+    *,
+    target_lane: str,
+    subject_key: str,
+    reason: str,
+    source_watcher_kind: str,
+    requested_reasoning_effort: str,
+    summary: str,
+    detail: dict[str, Any] | None = None,
+    active: bool,
+) -> dict[str, Any]:
+    target_lane = coerce_text(target_lane).lower()
+    if target_lane not in WAKE_TARGETS:
+        return {}
+    dedupe_key = "|".join([target_lane, coerce_text(subject_key), coerce_text(reason)])
+    existing = conn.execute(
+        """
+        SELECT wake_id, created_at
+        FROM cognition_wake_requests
+        WHERE dedupe_key = ?
+        ORDER BY updated_at DESC
+        LIMIT 1;
+        """,
+        (dedupe_key,),
+    ).fetchone()
+    payload = normalize_wake_request(
+        {
+            "wakeId": str(existing["wake_id"]) if existing else str(uuid.uuid4()),
+            "targetLane": target_lane,
+            "subjectKey": subject_key,
+            "reason": reason,
+            "sourceWatcherKind": source_watcher_kind,
+            "requestedReasoningEffort": requested_reasoning_effort,
+            "status": "active" if active else "resolved",
+            "summary": summary,
+            "detail": detail if isinstance(detail, dict) else {},
+            "createdAt": str(existing["created_at"]) if existing else now_iso(),
+            "updatedAt": now_iso(),
+            "resolvedAt": "" if active else now_iso(),
+        }
+    )
+    if existing:
+        conn.execute(
+            """
+            UPDATE cognition_wake_requests
+            SET target_lane = ?, subject_key = ?, reason = ?, source_watcher_kind = ?,
+                requested_reasoning_effort = ?, status = ?, summary = ?, detail_json = ?,
+                updated_at = ?, resolved_at = ?
+            WHERE wake_id = ?;
+            """,
+            (
+                payload["targetLane"],
+                payload["subjectKey"],
+                payload["reason"],
+                payload["sourceWatcherKind"],
+                payload["requestedReasoningEffort"],
+                payload["status"],
+                payload["summary"],
+                json.dumps(payload["detail"], ensure_ascii=True),
+                payload["updatedAt"],
+                payload["resolvedAt"],
+                payload["wakeId"],
+            ),
+        )
+    else:
+        conn.execute(
+            """
+            INSERT INTO cognition_wake_requests(
+              wake_id, target_lane, subject_key, reason, source_watcher_kind,
+              requested_reasoning_effort, status, dedupe_key, summary, detail_json,
+              created_at, updated_at, resolved_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                payload["wakeId"],
+                payload["targetLane"],
+                payload["subjectKey"],
+                payload["reason"],
+                payload["sourceWatcherKind"],
+                payload["requestedReasoningEffort"],
+                payload["status"],
+                dedupe_key,
+                payload["summary"],
+                json.dumps(payload["detail"], ensure_ascii=True),
+                payload["createdAt"],
+                payload["updatedAt"],
+                payload["resolvedAt"],
+            ),
+        )
+    conn.commit()
+    return payload
+
+
+def build_sensor_mesh_state_runtime(conn: sqlite3.Connection) -> dict[str, Any]:
+    rows = conn.execute(
+        """
+        SELECT observation_id, watcher_kind, watcher_class, reasoning_floor, session_key, status, subject_kind, subject_key,
+               evidence_status, freshness_class, signal_strength, summary, detail_json, evidence_json, created_at
+        FROM sensor_observations
+        ORDER BY created_at DESC
+        LIMIT 128;
+        """
+    ).fetchall()
+    latest_by_watcher: dict[str, dict[str, Any]] = {}
+    latest_observations: list[dict[str, Any]] = []
+    for row in rows:
+        payload = normalize_sensor_observation(
+            {
+                "observationId": str(row["observation_id"]),
+                "watcherKind": str(row["watcher_kind"]),
+                "watcherClass": str(row["watcher_class"]),
+                "reasoningFloor": str(row["reasoning_floor"]),
+                "sessionKey": str(row["session_key"]),
+                "status": str(row["status"]),
+                "subjectKind": str(row["subject_kind"]),
+                "subjectKey": str(row["subject_key"]),
+                "evidenceStatus": str(row["evidence_status"]),
+                "freshnessClass": str(row["freshness_class"]),
+                "signalStrength": float(row["signal_strength"] or 0.0),
+                "summary": str(row["summary"]),
+                "detail": read_json_text_to_object(row["detail_json"], {}),
+                "evidencePaths": read_json_text_to_object(row["evidence_json"], []),
+                "createdAt": str(row["created_at"]),
+            }
+        )
+        if payload["watcherKind"] and payload["watcherKind"] not in latest_by_watcher:
+            latest_by_watcher[payload["watcherKind"]] = payload
+        if len(latest_observations) < 8:
+            latest_observations.append(payload)
+    watcher_states = list(sorted(latest_by_watcher.values(), key=lambda item: item.get("watcherKind") or ""))
+    healthy_count = len(
+        [item for item in watcher_states if coerce_text(item.get("status")).lower() in {"healthy", "ok", "pass", "quiet"}]
+    )
+    wake_state = build_wake_state_runtime(conn)
+    summary = (
+        f"Sensor mesh has {healthy_count}/{len(watcher_states)} watcher(s) healthy with {int(wake_state.get('activeCount') or 0)} active wake(s)."
+        if watcher_states
+        else "Sensor mesh has not recorded watcher observations yet."
+    )
+    return normalize_sensor_mesh_state(
+        {
+            "available": True,
+            "activeWatcherCount": len(watcher_states),
+            "healthyWatcherCount": healthy_count,
+            "activeWakeCount": int(wake_state.get("activeCount") or 0),
+            "watcherStates": watcher_states,
+            "latestObservations": latest_observations,
+            "summary": summary,
+            "statePath": str(SENSOR_MESH_STATE_REL),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+
+
+def build_pressure_state_runtime(conn: sqlite3.Connection) -> dict[str, Any]:
+    rows = conn.execute(
+        """
+        SELECT signal_id, pressure_class, source_observation_id, source_watcher_kind, status, magnitude, urgency,
+               freshness_class, summary, detail_json, created_at, updated_at, resolved_at
+        FROM pressure_signals
+        ORDER BY updated_at DESC
+        LIMIT 128;
+        """
+    ).fetchall()
+    by_class: dict[str, dict[str, Any]] = {}
+    active_pressures: list[dict[str, Any]] = []
+    for row in rows:
+        payload = normalize_pressure_signal(
+            {
+                "signalId": str(row["signal_id"]),
+                "pressureClass": str(row["pressure_class"]),
+                "sourceObservationId": str(row["source_observation_id"]),
+                "sourceWatcherKind": str(row["source_watcher_kind"]),
+                "status": str(row["status"]),
+                "magnitude": float(row["magnitude"] or 0.0),
+                "urgency": float(row["urgency"] or 0.0),
+                "freshnessClass": str(row["freshness_class"]),
+                "summary": str(row["summary"]),
+                "detail": read_json_text_to_object(row["detail_json"], {}),
+                "createdAt": str(row["created_at"]),
+                "updatedAt": str(row["updated_at"]),
+                "resolvedAt": str(row["resolved_at"]),
+            }
+        )
+        if payload["pressureClass"] and payload["pressureClass"] not in by_class:
+            by_class[payload["pressureClass"]] = payload
+        if payload["status"] == "active" and len(active_pressures) < 8:
+            active_pressures.append(payload)
+    max_magnitude = max((float(item.get("magnitude") or 0.0) for item in active_pressures), default=0.0)
+    summary = (
+        f"Pressure spine has {len(active_pressures)} active pressure signal(s); strongest is {float(max_magnitude):.2f}."
+        if active_pressures
+        else "Pressure spine has no active pressure signals."
+    )
+    return normalize_pressure_state(
+        {
+            "available": True,
+            "activePressures": active_pressures,
+            "byClass": by_class,
+            "maxMagnitude": max_magnitude,
+            "summary": summary,
+            "statePath": str(PRESSURE_STATE_REL),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+
+
+def build_wake_state_runtime(conn: sqlite3.Connection) -> dict[str, Any]:
+    rows = conn.execute(
+        """
+        SELECT wake_id, target_lane, subject_key, reason, source_watcher_kind, requested_reasoning_effort,
+               status, summary, detail_json, created_at, updated_at, resolved_at
+        FROM cognition_wake_requests
+        ORDER BY updated_at DESC
+        LIMIT 128;
+        """
+    ).fetchall()
+    active_requests: list[dict[str, Any]] = []
+    latest_request: dict[str, Any] = {}
+    backvoice_count = 0
+    main_count = 0
+    for row in rows:
+        payload = normalize_wake_request(
+            {
+                "wakeId": str(row["wake_id"]),
+                "targetLane": str(row["target_lane"]),
+                "subjectKey": str(row["subject_key"]),
+                "reason": str(row["reason"]),
+                "sourceWatcherKind": str(row["source_watcher_kind"]),
+                "requestedReasoningEffort": str(row["requested_reasoning_effort"]),
+                "status": str(row["status"]),
+                "summary": str(row["summary"]),
+                "detail": read_json_text_to_object(row["detail_json"], {}),
+                "createdAt": str(row["created_at"]),
+                "updatedAt": str(row["updated_at"]),
+                "resolvedAt": str(row["resolved_at"]),
+            }
+        )
+        if not latest_request:
+            latest_request = payload
+        if payload["status"] == "active":
+            active_requests.append(payload)
+            if payload["targetLane"] == "backvoice":
+                backvoice_count += 1
+            elif payload["targetLane"] == "main":
+                main_count += 1
+    summary = (
+        f"Wake queue has {len(active_requests)} active request(s): {backvoice_count} backvoice, {main_count} main."
+        if active_requests
+        else "No deep-cognition wakes are pending."
+    )
+    return normalize_wake_state(
+        {
+            "available": True,
+            "activeCount": len(active_requests),
+            "backvoiceCount": backvoice_count,
+            "mainCount": main_count,
+            "latestRequest": latest_request,
+            "activeRequests": active_requests[:8],
+            "summary": summary,
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+
+
+def resolve_pressure_signals_for_watcher(
+    conn: sqlite3.Connection,
+    *,
+    source_watcher_kind: str,
+) -> None:
+    source = coerce_text(source_watcher_kind)
+    if not source:
+        return
+    resolved_at = now_iso()
+    conn.execute(
+        """
+        UPDATE pressure_signals
+        SET status = 'resolved', updated_at = ?, resolved_at = ?
+        WHERE source_watcher_kind = ? AND status = 'active';
+        """,
+        (resolved_at, resolved_at, source),
+    )
+    conn.commit()
+
+
+def resolve_wake_requests_for_subject(
+    conn: sqlite3.Connection,
+    *,
+    source_watcher_kind: str,
+    subject_key: str,
+) -> None:
+    source = coerce_text(source_watcher_kind)
+    subject = coerce_text(subject_key)
+    if not source or not subject:
+        return
+    resolved_at = now_iso()
+    conn.execute(
+        """
+        UPDATE cognition_wake_requests
+        SET status = 'resolved', updated_at = ?, resolved_at = ?
+        WHERE source_watcher_kind = ? AND subject_key = ? AND status = 'active';
+        """,
+        (resolved_at, resolved_at, source, subject),
+    )
+    conn.commit()
+
+
+def sensor_watch_subject_key(watcher_kind: str) -> str:
+    return {
+        "runtime_watch": "runtime_surface",
+        "gateway_transport_watch": "gateway_transport",
+        "continuity_watch": "continuity_spine",
+        "queue_authority_watch": "queue_authority",
+        "workspace_local_host_watch": "workspace_local_host",
+        "operator_reciprocity_watch": "operator_reciprocity",
+        "external_consequence_watch": "external_consequence",
+        "contradiction_triage": "contradiction_triage",
+    }.get(coerce_text(watcher_kind), coerce_text(watcher_kind))
+
+
+def sensor_watch_evidence_paths(watcher_kind: str) -> list[str]:
+    mapping = {
+        "runtime_watch": [str(RUNTIME_FRESHNESS_SAMPLE_REL), str(GATE_SNAPSHOT_LATEST_REL), str(BODY_LOOP_GUARDIAN_STATE_REL)],
+        "gateway_transport_watch": [str(GUARDIAN_STATE_REL), str(GATEWAY_LIFECYCLE_EVENTS_REL)],
+        "continuity_watch": [str(CONTINUITY_STATE_REL), str(HEADVOICE_CONTINUITY_LATEST_REL)],
+        "queue_authority_watch": [str(MAIN_LIFECYCLE_STATE_REL), str(BLOCKED_MESSAGE_RESOLUTION_STATE_REL), str(CURIOSITY_STATE_REL)],
+        "workspace_local_host_watch": [str(APPROVED_LOCAL_HOST_POLICY_REL), str(SELF_TOPOLOGY_STATE_REL)],
+        "operator_reciprocity_watch": [str(OPERATOR_RECIPROCITY_STATE_REL), str(OPERATOR_RECIPROCITY_EVENTS_REL)],
+        "external_consequence_watch": [str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL), str(BLOCKED_MESSAGE_RESOLUTION_STATE_REL)],
+        "contradiction_triage": [str(DB_REL), str(BLOCKED_MESSAGE_RESOLUTION_STATE_REL)],
+    }
+    return mapping.get(coerce_text(watcher_kind), [])
+
+
+def text_mentions_any(value: Any, fragments: Iterable[str]) -> bool:
+    haystack = coerce_text(value).lower()
+    return any(fragment in haystack for fragment in fragments if fragment)
+
+
+def normalize_status_view_input(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def evaluate_sensor_watch_from_status(status_view: dict[str, Any], watcher_kind: str) -> dict[str, Any]:
+    view = normalize_status_view_input(status_view)
+    gate = view.get("gateSnapshotClassification") if isinstance(view.get("gateSnapshotClassification"), dict) else {}
+    body_loop = view.get("bodyLoop") if isinstance(view.get("bodyLoop"), dict) else {}
+    gateway = view.get("gatewayLifecycle") if isinstance(view.get("gatewayLifecycle"), dict) else {}
+    continuity = view.get("continuityState") if isinstance(view.get("continuityState"), dict) else {}
+    approved_local_host = view.get("approvedLocalHostState") if isinstance(view.get("approvedLocalHostState"), dict) else {}
+    awareness_summary = view.get("awarenessSummary") if isinstance(view.get("awarenessSummary"), dict) else {}
+    operator_reciprocity = view.get("operatorReciprocity") if isinstance(view.get("operatorReciprocity"), dict) else {}
+    operator_relationship = view.get("operatorRelationshipState") if isinstance(view.get("operatorRelationshipState"), dict) else {}
+    external_consequence = view.get("externalConsequenceState") if isinstance(view.get("externalConsequenceState"), dict) else {}
+    message_readiness = view.get("messageReadiness") if isinstance(view.get("messageReadiness"), dict) else {}
+    curiosity_state = view.get("curiosityState") if isinstance(view.get("curiosityState"), dict) else {}
+    pending_reviews = view.get("pendingMainReviews") if isinstance(view.get("pendingMainReviews"), list) else []
+    contradictions = view.get("contradictions") if isinstance(view.get("contradictions"), list) else []
+    subject_key = sensor_watch_subject_key(watcher_kind)
+    outcome = {
+        "status": "healthy",
+        "summary": "Watcher is healthy.",
+        "freshnessClass": "fresh",
+        "signalStrength": 0.18,
+        "detail": {},
+        "evidencePaths": sensor_watch_evidence_paths(watcher_kind),
+        "nextAction": "",
+        "pressures": [],
+        "wakeRequests": [],
+        "subjectKey": subject_key,
+    }
+
+    if watcher_kind == "runtime_watch":
+        primary_fault = coerce_text(gate.get("primaryFault")).lower()
+        running = bool(body_loop.get("running"))
+        if primary_fault in {"runtime_surface_recovered", "benign_continuity_empty_overlap", ""} and running:
+            outcome.update(
+                {
+                    "status": "healthy",
+                    "summary": "Runtime watch confirms a live worker and a recovered runtime surface.",
+                    "signalStrength": 0.22,
+                    "detail": {
+                        "primaryFault": primary_fault or "runtime_surface_recovered",
+                        "bodyLoopRunning": running,
+                        "workerDetectionSource": coerce_text(body_loop.get("workerDetectionSource")),
+                    },
+                }
+            )
+        elif primary_fault == "runtime_surface_stale" and running:
+            outcome.update(
+                {
+                    "status": "attention",
+                    "summary": "Runtime watch sees a live worker but the runtime surface is stale.",
+                    "signalStrength": 0.66,
+                    "detail": {"primaryFault": primary_fault, "bodyLoopRunning": running},
+                    "nextAction": ACTIVE_GATE_RUNTIME_STALE_NEXT_ACTION,
+                }
+            )
+            outcome["pressures"].append(
+                {
+                    "pressureClass": "runtime",
+                    "magnitude": 0.68,
+                    "urgency": 0.72,
+                    "summary": "Runtime surface is stale while the body loop remains alive.",
+                    "detail": {"primaryFault": primary_fault},
+                }
+            )
+        else:
+            outcome.update(
+                {
+                    "status": "degraded",
+                    "summary": "Runtime watch sees a runtime/body mismatch that needs reflective review.",
+                    "signalStrength": 0.9,
+                    "detail": {"primaryFault": primary_fault or "unknown", "bodyLoopRunning": running},
+                    "nextAction": ACTIVE_GATE_RUNTIME_RECOVERED_NEXT_ACTION if running else ACTIVE_GATE_STRUCTURAL_NEXT_ACTION,
+                }
+            )
+            outcome["pressures"].append(
+                {
+                    "pressureClass": "runtime",
+                    "magnitude": 0.88,
+                    "urgency": 0.91,
+                    "summary": "Runtime/body mismatch remains live.",
+                    "detail": {"primaryFault": primary_fault or "unknown", "bodyLoopRunning": running},
+                }
+            )
+            outcome["wakeRequests"].append(
+                {
+                    "targetLane": "backvoice",
+                    "reason": "runtime_attention",
+                    "requestedReasoningEffort": "high",
+                    "summary": "Runtime watch needs reflective triage for a live runtime/body mismatch.",
+                    "detail": {"primaryFault": primary_fault or "unknown"},
+                }
+            )
+        return outcome
+
+    if watcher_kind == "gateway_transport_watch":
+        incident = gateway.get("activeIncident") if isinstance(gateway.get("activeIncident"), dict) else {}
+        incident_summary = coerce_text(incident.get("summary"))
+        if incident_summary:
+            outcome.update(
+                {
+                    "status": "degraded",
+                    "summary": incident_summary,
+                    "signalStrength": 0.86,
+                    "detail": {"activeIncident": incident},
+                    "nextAction": ACTIVE_GATE_TRANSPORT_FAILURE_NEXT_ACTION,
+                }
+            )
+            outcome["pressures"].append(
+                {
+                    "pressureClass": "caution",
+                    "magnitude": 0.81,
+                    "urgency": 0.84,
+                    "summary": "Gateway transport incident is active.",
+                    "detail": {"incident": incident},
+                }
+            )
+            outcome["wakeRequests"].append(
+                {
+                    "targetLane": "backvoice",
+                    "reason": "gateway_transport_incident",
+                    "requestedReasoningEffort": "high",
+                    "summary": "Gateway transport incident requires reflective runtime triage.",
+                    "detail": {"incident": incident},
+                }
+            )
+        else:
+            outcome.update(
+                {
+                    "status": "healthy",
+                    "summary": coerce_text(gateway.get("summary")) or "Gateway transport watch sees no active incident.",
+                    "signalStrength": 0.2,
+                    "detail": {"activeIncident": {}},
+                }
+            )
+        return outcome
+
+    if watcher_kind == "continuity_watch":
+        fresh = bool(continuity.get("fresh"))
+        continuity_reason = coerce_text(continuity.get("reason"))
+        if fresh:
+            outcome.update(
+                {
+                    "status": "healthy",
+                    "summary": continuity_reason or "Continuity watch confirms a fresh canonical packet.",
+                    "signalStrength": 0.24,
+                    "detail": {"fresh": True, "reason": continuity_reason},
+                }
+            )
+        else:
+            outcome.update(
+                {
+                    "status": "degraded",
+                    "summary": continuity_reason or "Continuity watch cannot see a fresh canonical packet.",
+                    "signalStrength": 0.85,
+                    "detail": {"fresh": False, "reason": continuity_reason},
+                    "nextAction": "Refresh or emit one fresh canonical continuity packet before treating continuity as healthy.",
+                }
+            )
+            outcome["pressures"].append(
+                {
+                    "pressureClass": "caution",
+                    "magnitude": 0.79,
+                    "urgency": 0.82,
+                    "summary": "Continuity is degraded or missing.",
+                    "detail": {"reason": continuity_reason},
+                }
+            )
+            outcome["wakeRequests"].append(
+                {
+                    "targetLane": "backvoice",
+                    "reason": "continuity_attention",
+                    "requestedReasoningEffort": "high",
+                    "summary": "Continuity degradation needs reflective review.",
+                    "detail": {"reason": continuity_reason},
+                }
+            )
+        return outcome
+
+    if watcher_kind == "queue_authority_watch":
+        rereview_needed = [
+            item
+            for item in pending_reviews
+            if isinstance(item, dict)
+            and coerce_text(item.get("reviewReasoningState")) in {"pending_xhigh_rerun", "unknown"}
+        ]
+        curiosity_active = int(curiosity_state.get("activeLoopCount") or 0) > 0
+        readiness_state = coerce_text(message_readiness.get("state")).lower()
+        needs_attention = bool(rereview_needed) or readiness_state in {"blocked", "deferred"}
+        if needs_attention:
+            outcome.update(
+                {
+                    "status": "attention",
+                    "summary": "Queue authority watch sees pending review/readiness pressure.",
+                    "signalStrength": 0.62,
+                    "detail": {
+                        "pendingMainReviewCount": len(pending_reviews),
+                        "rereviewCount": len(rereview_needed),
+                        "messageReadinessState": readiness_state,
+                    },
+                    "nextAction": "Keep queue ownership canonical and resolve the pending review/readiness pressure through the owned review spine.",
+                }
+            )
+            outcome["pressures"].append(
+                {
+                    "pressureClass": "caution",
+                    "magnitude": 0.58,
+                    "urgency": 0.64,
+                    "summary": "Queue/review pressure is active.",
+                    "detail": {"rereviewCount": len(rereview_needed), "messageReadinessState": readiness_state},
+                }
+            )
+            outcome["wakeRequests"].append(
+                {
+                    "targetLane": "backvoice",
+                    "reason": "queue_authority_attention",
+                    "requestedReasoningEffort": "high",
+                    "summary": "Queue authority pressure needs bounded reflective review.",
+                    "detail": {"rereviewCount": len(rereview_needed), "messageReadinessState": readiness_state},
+                }
+            )
+        else:
+            outcome.update(
+                {
+                    "status": "quiet",
+                    "summary": "Queue authority watch sees queue-owned curiosity and no live authority mismatch.",
+                    "signalStrength": 0.2,
+                    "detail": {
+                        "pendingMainReviewCount": len(pending_reviews),
+                        "messageReadinessState": readiness_state or "resolved",
+                    },
+                }
+            )
+        if curiosity_active:
+            outcome["pressures"].append(
+                {
+                    "pressureClass": "curiosity",
+                    "magnitude": min(0.75, 0.35 + 0.08 * int(curiosity_state.get("activeLoopCount") or 0)),
+                    "urgency": 0.42,
+                    "summary": "Curiosity loops are active and queue-owned.",
+                    "detail": {
+                        "activeLoopCount": int(curiosity_state.get("activeLoopCount") or 0),
+                        "latestLoop": curiosity_state.get("latestLoop") if isinstance(curiosity_state.get("latestLoop"), dict) else {},
+                    },
+                }
+            )
+        return outcome
+
+    if watcher_kind == "workspace_local_host_watch":
+        local_summary = coerce_text(approved_local_host.get("summary"))
+        local_shadow = coerce_text(awareness_summary.get("localRuntimeShadow"))
+        if text_mentions_any(" ".join([local_summary, local_shadow]), ["stale", "missing", "blocked", "degraded", "pressure"]):
+            outcome.update(
+                {
+                    "status": "attention",
+                    "summary": local_summary or local_shadow or "Local-host runtime shadow needs attention.",
+                    "signalStrength": 0.55,
+                    "detail": {"approvedLocalHostSummary": local_summary, "localRuntimeShadow": local_shadow},
+                    "nextAction": "Refresh or reconcile the local-host runtime shadow before treating it as healthy.",
+                }
+            )
+            outcome["pressures"].append(
+                {
+                    "pressureClass": "caution",
+                    "magnitude": 0.46,
+                    "urgency": 0.5,
+                    "summary": "Workspace/local-host awareness needs bounded attention.",
+                    "detail": {"approvedLocalHostSummary": local_summary, "localRuntimeShadow": local_shadow},
+                }
+            )
+        else:
+            outcome.update(
+                {
+                    "status": "healthy",
+                    "summary": local_summary or "Workspace/local-host watch sees a healthy local runtime shadow.",
+                    "signalStrength": 0.21,
+                    "detail": {"approvedLocalHostSummary": local_summary, "localRuntimeShadow": local_shadow},
+                }
+            )
+        return outcome
+
+    if watcher_kind == "operator_reciprocity_watch":
+        proposal_pressure = (
+            operator_reciprocity.get("proposalOrderingPressure")
+            if isinstance(operator_reciprocity.get("proposalOrderingPressure"), dict)
+            else {}
+        )
+        pressure_level = coerce_text(proposal_pressure.get("level")).lower()
+        active_incident = operator_reciprocity.get("activeIncident") if isinstance(operator_reciprocity.get("activeIncident"), dict) else {}
+        relationship_summary = coerce_text(operator_relationship.get("summary")) or coerce_text(operator_reciprocity.get("summary"))
+        magnitude = {"none": 0.0, "low": 0.34, "medium": 0.58, "high": 0.82}.get(pressure_level, 0.0)
+        if pressure_level in {"medium", "high"} or coerce_text(active_incident.get("summary")):
+            outcome.update(
+                {
+                    "status": "attention" if pressure_level == "medium" else "degraded",
+                    "summary": relationship_summary or "Operator reciprocity pressure is active.",
+                    "signalStrength": max(0.52, magnitude),
+                    "detail": {
+                        "proposalOrderingPressure": proposal_pressure,
+                        "activeIncident": active_incident,
+                    },
+                    "nextAction": "Preserve operator reciprocity as pressure only and resolve ambiguity through bounded reflective review.",
+                }
+            )
+            outcome["pressures"].append(
+                {
+                    "pressureClass": "operator_reciprocity",
+                    "magnitude": magnitude,
+                    "urgency": min(0.9, magnitude + 0.08),
+                    "summary": relationship_summary or "Operator reciprocity pressure is active.",
+                    "detail": {"proposalOrderingPressure": proposal_pressure, "activeIncident": active_incident},
+                }
+            )
+            outcome["wakeRequests"].append(
+                {
+                    "targetLane": "backvoice",
+                    "reason": "operator_reciprocity_attention",
+                    "requestedReasoningEffort": "high",
+                    "summary": "Operator reciprocity pressure needs bounded reflective review.",
+                    "detail": {"proposalOrderingPressure": proposal_pressure, "activeIncident": active_incident},
+                }
+            )
+        else:
+            outcome.update(
+                {
+                    "status": "healthy",
+                    "summary": relationship_summary or "Operator reciprocity watch sees no active repair pressure.",
+                    "signalStrength": 0.2,
+                    "detail": {"proposalOrderingPressure": proposal_pressure, "activeIncident": active_incident},
+                }
+            )
+        return outcome
+
+    if watcher_kind == "external_consequence_watch":
+        active_count = max(
+            safe_int(external_consequence.get("activeCount"), 0),
+            safe_int(external_consequence.get("activePressureCount"), 0),
+            safe_int(external_consequence.get("outstandingCount"), 0),
+        )
+        summary = coerce_text(external_consequence.get("summary"))
+        if active_count > 0 or text_mentions_any(summary, ["active", "pending", "pressure", "unresolved"]):
+            magnitude = min(0.9, 0.5 + 0.08 * max(active_count, 1))
+            outcome.update(
+                {
+                    "status": "attention" if magnitude < 0.75 else "degraded",
+                    "summary": summary or "External consequence pressure is active.",
+                    "signalStrength": magnitude,
+                    "detail": {"activeCount": active_count},
+                    "nextAction": "Keep external consequence pressure visible without widening send or execution authority.",
+                }
+            )
+            outcome["pressures"].append(
+                {
+                    "pressureClass": "external_consequence",
+                    "magnitude": magnitude,
+                    "urgency": min(0.95, magnitude + 0.06),
+                    "summary": summary or "External consequence pressure is active.",
+                    "detail": {"activeCount": active_count},
+                }
+            )
+        else:
+            outcome.update(
+                {
+                    "status": "healthy",
+                    "summary": summary or "External consequence watch sees no active outward pressure.",
+                    "signalStrength": 0.18,
+                    "detail": {"activeCount": active_count},
+                }
+            )
+        return outcome
+
+    if watcher_kind == "contradiction_triage":
+        contradiction_count = len([item for item in contradictions if isinstance(item, dict)])
+        top = contradictions[0] if contradiction_count else {}
+        top_summary = coerce_text((top or {}).get("summary"))
+        top_detail = coerce_text((top or {}).get("detail"))
+        if contradiction_count:
+            effect_bearing = text_mentions_any(
+                " ".join([top_summary, top_detail]),
+                ["operator", "boundary", "execute", "delivery", "send", "effect", "approval"],
+            )
+            requested_target = "main" if effect_bearing else "backvoice"
+            requested_effort = "xhigh" if effect_bearing else "high"
+            wake_reason = "effect_boundary_contradiction" if effect_bearing else "contradiction_attention"
+            outcome.update(
+                {
+                    "status": "degraded",
+                    "summary": top_summary or f"{contradiction_count} contradiction(s) remain unresolved.",
+                    "signalStrength": min(0.96, 0.6 + 0.08 * contradiction_count),
+                    "detail": {"contradictionCount": contradiction_count, "topContradiction": top},
+                    "nextAction": "Resolve the highest-priority contradiction through the owned review spine before widening action.",
+                }
+            )
+            outcome["pressures"].append(
+                {
+                    "pressureClass": "caution",
+                    "magnitude": min(0.94, 0.58 + 0.07 * contradiction_count),
+                    "urgency": min(0.96, 0.62 + 0.07 * contradiction_count),
+                    "summary": top_summary or f"{contradiction_count} contradiction(s) remain unresolved.",
+                    "detail": {"contradictionCount": contradiction_count, "topContradiction": top},
+                }
+            )
+            outcome["wakeRequests"].append(
+                {
+                    "targetLane": requested_target,
+                    "reason": wake_reason,
+                    "requestedReasoningEffort": requested_effort,
+                    "summary": top_summary or "Contradiction triage needs deep-cognition review.",
+                    "detail": {"contradictionCount": contradiction_count, "topContradiction": top},
+                }
+            )
+        else:
+            outcome.update(
+                {
+                    "status": "healthy",
+                    "summary": "Contradiction triage sees no open contradictions.",
+                    "signalStrength": 0.16,
+                    "detail": {"contradictionCount": 0},
+                }
+            )
+        return outcome
+
+    return outcome
+
+
+def cmd_sensor_watch(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    watcher_kind = coerce_text(payload.get("watcherKind")).lower()
+    if watcher_kind not in SENSOR_WATCHER_KINDS:
+        return {
+            "status": "FAIL",
+            "reason": f"unknown watcherKind: {watcher_kind}",
+            "evidencePaths": [],
+            "nextAction": "",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+
+    status_view = cmd_status(argparse.Namespace(workspace=str(workspace)))
+    conn = connect_db(workspace)
+    policy = load_policy(workspace)
+    runtime = load_runtime_state(conn, policy)
+    runtime = ensure_runtime_defaults(runtime)
+    session_key = coerce_text(payload.get("sessionKey")) or HEARTBEAT_SESSION_KEY
+    assessment = evaluate_sensor_watch_from_status(status_view, watcher_kind)
+    observation = record_sensor_observation(
+        conn,
+        watcher_kind=watcher_kind,
+        session_key=session_key,
+        status=coerce_text(assessment.get("status")) or "unknown",
+        subject_key=coerce_text(assessment.get("subjectKey")) or sensor_watch_subject_key(watcher_kind),
+        summary=coerce_text(assessment.get("summary")),
+        signal_strength=float(assessment.get("signalStrength") or 0.0),
+        detail=assessment.get("detail") if isinstance(assessment.get("detail"), dict) else {},
+        evidence_paths=coerce_string_list(assessment.get("evidencePaths"), max_items=16),
+        freshness_class=coerce_text(assessment.get("freshnessClass")) or "fresh",
+        evidence_status="runtime_inference",
+    )
+
+    resolve_pressure_signals_for_watcher(conn, source_watcher_kind=watcher_kind)
+    pressure_results: list[dict[str, Any]] = []
+    for pressure in assessment.get("pressures") if isinstance(assessment.get("pressures"), list) else []:
+        if not isinstance(pressure, dict):
+            continue
+        pressure_results.append(
+            upsert_pressure_signal(
+                conn,
+                pressure_class=coerce_text(pressure.get("pressureClass")),
+                source_observation_id=coerce_text(observation.get("observationId")),
+                source_watcher_kind=watcher_kind,
+                magnitude=float(pressure.get("magnitude") or 0.0),
+                urgency=float(pressure.get("urgency") or 0.0),
+                summary=coerce_text(pressure.get("summary")),
+                detail=pressure.get("detail") if isinstance(pressure.get("detail"), dict) else {},
+                freshness_class=coerce_text(assessment.get("freshnessClass")) or "fresh",
+                active=True,
+            )
+        )
+
+    subject_key = coerce_text(assessment.get("subjectKey")) or sensor_watch_subject_key(watcher_kind)
+    resolve_wake_requests_for_subject(conn, source_watcher_kind=watcher_kind, subject_key=subject_key)
+    wake_results: list[dict[str, Any]] = []
+    for wake in assessment.get("wakeRequests") if isinstance(assessment.get("wakeRequests"), list) else []:
+        if not isinstance(wake, dict):
+            continue
+        wake_results.append(
+            reconcile_cognition_wake_request(
+                conn,
+                target_lane=coerce_text(wake.get("targetLane")),
+                subject_key=subject_key,
+                reason=coerce_text(wake.get("reason")),
+                source_watcher_kind=watcher_kind,
+                requested_reasoning_effort=coerce_text(wake.get("requestedReasoningEffort")) or "high",
+                summary=coerce_text(wake.get("summary")),
+                detail=wake.get("detail") if isinstance(wake.get("detail"), dict) else {},
+                active=True,
+            )
+        )
+
+    runtime["bodyLoop"] = status_view.get("bodyLoop") if isinstance(status_view.get("bodyLoop"), dict) else runtime.get("bodyLoop")
+    runtime["gatewayLifecycle"] = (
+        status_view.get("gatewayLifecycle")
+        if isinstance(status_view.get("gatewayLifecycle"), dict)
+        else runtime.get("gatewayLifecycle")
+    )
+    runtime["operatorReciprocity"] = (
+        status_view.get("operatorReciprocity")
+        if isinstance(status_view.get("operatorReciprocity"), dict)
+        else runtime.get("operatorReciprocity")
+    )
+    runtime["selfTopology"] = status_view.get("selfTopology") if isinstance(status_view.get("selfTopology"), dict) else runtime.get("selfTopology")
+    runtime["selfCapabilities"] = (
+        status_view.get("selfCapabilities")
+        if isinstance(status_view.get("selfCapabilities"), list)
+        else runtime.get("selfCapabilities")
+    )
+    runtime["selfTopologySummary"] = (
+        status_view.get("selfTopologySummary")
+        if isinstance(status_view.get("selfTopologySummary"), dict)
+        else runtime.get("selfTopologySummary")
+    )
+    runtime = refresh_stage3_substrate_runtime(
+        conn,
+        workspace,
+        runtime,
+        runtime.get("selfTopology") if isinstance(runtime.get("selfTopology"), dict) else {},
+        runtime.get("selfCapabilities") if isinstance(runtime.get("selfCapabilities"), list) else [],
+        runtime.get("selfTopologySummary") if isinstance(runtime.get("selfTopologySummary"), dict) else {},
+        persist=True,
+    )
+    save_runtime_state(conn, runtime)
+    return {
+        "status": "PASS",
+        "reason": coerce_text(assessment.get("summary")) or f"{watcher_kind} completed",
+        "watcherKind": watcher_kind,
+        "watcherClass": coerce_text(sensor_watcher_spec(watcher_kind).get("watcherClass")) or WATCHER_CLASS_DETERMINISTIC,
+        "observation": observation,
+        "pressureSignals": pressure_results,
+        "wakeRequests": wake_results,
+        "sensorMeshState": runtime.get("sensorMeshState") if isinstance(runtime.get("sensorMeshState"), dict) else {},
+        "pressureState": runtime.get("pressureState") if isinstance(runtime.get("pressureState"), dict) else {},
+        "wakeState": runtime.get("wakeState") if isinstance(runtime.get("wakeState"), dict) else {},
+        "selfIndexSummary": runtime.get("selfIndexSummary") if isinstance(runtime.get("selfIndexSummary"), dict) else {},
+        "evidencePaths": coerce_string_list(assessment.get("evidencePaths"), max_items=16),
+        "nextAction": coerce_text(assessment.get("nextAction")),
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
 
 
 def resolve_background_body_limit(
@@ -14653,8 +19864,10 @@ def build_top_proposal_research_packet(proposal: dict[str, Any]) -> dict[str, An
 def build_active_focus_state(
     commitments: list[dict[str, Any]],
     operator_messages: dict[str, Any],
+    capability_gap_queue: dict[str, Any] | None = None,
     gate_snapshot_classification: dict[str, Any] | None = None,
     blocker_resolution_state: dict[str, Any] | None = None,
+    stage3_internal_proof_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     wrapper = next((item for item in commitments if coerce_text(item.get("title")) == ACTIVE_GATE_WRAPPER_TITLE), {})
     prerequisite = next((item for item in commitments if coerce_text(item.get("title")) == ACTIVE_GATE_PREREQUISITE_TITLE), {})
@@ -14694,33 +19907,93 @@ def build_active_focus_state(
             if wrapper
             else "no active wrapper"
         )
+    primary_gap_entry = primary_capability_gap_queue_entry(capability_gap_queue)
+    stage3_state = normalize_stage3_internal_proof_state(stage3_internal_proof_state)
+    stage3_active = bool(stage3_state.get("active"))
+    queue_root_text = ACTIVE_GATE_ROOT_TEXT if primary_gap_entry else ""
+    queue_next_action = capability_gap_queue_primary_next_action(capability_gap_queue)
+    queue_status = "watch_research" if primary_gap_entry else ""
+    queue_reason = normalize_preview(
+        " ".join(
+            [
+                f"Primary capability-gap focus is {coerce_text(primary_gap_entry.get('title'))}."
+                if coerce_text(primary_gap_entry.get("title"))
+                else "",
+                queue_next_action,
+            ]
+        ).strip(),
+        220,
+    )
+    if not (wrapper or prerequisite) and primary_gap_entry:
+        readiness_reason = queue_reason or "No active gate wrapper; carrying focus from the primary capability-gap entry."
+    if stage3_active:
+        stage3_root_text = coerce_text(stage3_state.get("rootText")) or STAGE3_INTERNAL_PROOF_ROOT_TEXT
+        stage3_next_action = coerce_text(stage3_state.get("nextAction")) or STAGE3_INTERNAL_PROOF_NEXT_ACTION
+        stage3_status = coerce_text(stage3_state.get("status")) or "running"
+        stage3_reason = coerce_text(stage3_state.get("summary")) or "Stage 3 internal proof packet is the active bounded frontier."
+        return {
+            "activeRoot": {
+                "rootText": stage3_root_text,
+                "rootKind": "stage3_internal_proof",
+                "concernClass": "internal_consciousness_proof",
+                "sourceAuthority": "controller_proof_state",
+                "active": True,
+            },
+            "wrapperFocus": {
+                "wrapperText": "Stage 3 internal proof packet",
+                "rootText": stage3_root_text,
+                "blocker": "",
+                "nextAction": stage3_next_action,
+                "status": stage3_status,
+                "concernClass": "internal_consciousness_proof",
+                "sourceAuthority": "controller_proof_state",
+                "evidenceStatus": "controller_owned",
+            },
+            "rootSynthesisState": {
+                "rootOnly": False,
+                "state": "stage3_proof_carried",
+                "why": stage3_reason,
+            },
+            "wrapperResolutionStatus": {
+                "state": "stage3_proof_active",
+                "blocker": "",
+                "nextAction": stage3_next_action,
+            },
+            "readinessReason": stage3_reason,
+            "messageReadiness": {
+                "state": "internal_only_proof",
+                "reason": stage3_reason,
+                "messageId": coerce_text(gate_message.get("messageId")),
+                "resolutionState": blocker_resolution,
+            },
+        }
     return {
         "activeRoot": {
-            "rootText": root_text if wrapper or prerequisite else "",
-            "rootKind": "situational_root" if wrapper or prerequisite else "",
-            "concernClass": "reality_anchor" if wrapper or prerequisite else "",
-            "sourceAuthority": "runtime_inference" if wrapper or prerequisite else "",
-            "active": bool(wrapper or prerequisite),
+            "rootText": root_text if wrapper or prerequisite else queue_root_text,
+            "rootKind": "situational_root" if wrapper or prerequisite else "constitutional_root" if primary_gap_entry else "",
+            "concernClass": "reality_anchor" if wrapper or prerequisite else "capability_gap_frontier" if primary_gap_entry else "",
+            "sourceAuthority": "runtime_inference" if wrapper or prerequisite else "controller_queue" if primary_gap_entry else "",
+            "active": bool(wrapper or prerequisite or primary_gap_entry),
         },
         "wrapperFocus": {
             "wrapperText": coerce_text(wrapper.get("title")),
-            "rootText": root_text if wrapper else "",
+            "rootText": root_text if wrapper else queue_root_text,
             "blocker": coerce_text(prerequisite.get("title")),
-            "nextAction": coerce_text(prerequisite.get("nextAction")) or coerce_text(wrapper.get("nextAction")),
-            "status": coerce_text(wrapper.get("status")),
-            "concernClass": "operational_wrapper" if wrapper else "",
-            "sourceAuthority": "runtime_inference" if wrapper else "",
-            "evidenceStatus": "runtime_inference" if wrapper else "",
+            "nextAction": coerce_text(prerequisite.get("nextAction")) or coerce_text(wrapper.get("nextAction")) or queue_next_action,
+            "status": coerce_text(wrapper.get("status")) or queue_status,
+            "concernClass": "operational_wrapper" if wrapper else "capability_gap_frontier" if primary_gap_entry else "",
+            "sourceAuthority": "runtime_inference" if wrapper else "controller_queue" if primary_gap_entry else "",
+            "evidenceStatus": "runtime_inference" if wrapper else coerce_text(primary_gap_entry.get("evidenceStatus")) or "runtime_inference" if primary_gap_entry else "",
         },
         "rootSynthesisState": {
-            "rootOnly": False if wrapper else True,
-            "state": "wrapper_carried" if wrapper else "dormant",
-            "why": readiness_reason if wrapper else "",
+            "rootOnly": False if wrapper or primary_gap_entry else True,
+            "state": "wrapper_carried" if wrapper else "queue_carried" if primary_gap_entry else "dormant",
+            "why": readiness_reason if wrapper or primary_gap_entry else "",
         },
         "wrapperResolutionStatus": {
-            "state": wrapper_state,
+            "state": wrapper_state if wrapper or prerequisite else "queue_primary" if primary_gap_entry else "inactive",
             "blocker": coerce_text(prerequisite.get("title")),
-            "nextAction": coerce_text(prerequisite.get("nextAction")) or coerce_text(wrapper.get("nextAction")),
+            "nextAction": coerce_text(prerequisite.get("nextAction")) or coerce_text(wrapper.get("nextAction")) or queue_next_action,
         },
         "messageReadiness": {
             "state": readiness_state,
@@ -14904,8 +20177,10 @@ def build_awareness_runtime(
     focus_state = build_active_focus_state(
         commitments,
         operator_messages,
+        runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {},
         runtime.get("gateSnapshotClassification") if isinstance(runtime.get("gateSnapshotClassification"), dict) else {},
         blocker_resolution_state=blocker_resolution_state,
+        stage3_internal_proof_state=runtime.get("stage3InternalProofState") if isinstance(runtime.get("stage3InternalProofState"), dict) else {},
     )
     operator_activity = classify_operator_activity(workspace)
     approved_external_sources = load_external_source_registry(workspace)
@@ -14925,6 +20200,14 @@ def build_awareness_runtime(
         gateway_lifecycle,
         runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
     )
+    control_coordination_state = build_control_coordination_state_runtime(
+        conn,
+        runtime,
+        operator_activity,
+        operator_messages,
+        focus_state,
+    )
+    runtime["controlCoordinationState"] = control_coordination_state
     approved_local_host_state = build_approved_local_host_state_runtime(
         workspace,
         gateway_lifecycle,
@@ -17629,6 +22912,7 @@ def build_awareness_runtime(
     runtime["operatorRelationshipState"] = operator_relationship_state
     runtime["operatorRelationshipStateSummary"] = coerce_text(operator_relationship_state.get("summary"))
     runtime["blockedMessageResolutionState"] = blocker_resolution_state
+    awareness_summary["controlCoordinationSummary"] = coerce_text(control_coordination_state.get("summary"))
     runtime["awarenessSummary"] = awareness_summary
     runtime["importantAwarenessChanges"] = important_changes
     runtime["digestReadiness"] = digest_readiness
@@ -17710,6 +22994,7 @@ def build_awareness_runtime(
             *coerce_string_list(runtime_self_model.get("currentPriorities"), max_items=4),
             coerce_text(self_topology_summary.get("evolutionNeedSummary")),
             coerce_text(operator_relationship_state.get("summary")),
+            coerce_text(control_coordination_state.get("summary")),
         ],
         max_items=6,
     )
@@ -17726,9 +23011,16 @@ def build_awareness_runtime(
                 *coerce_string_list(self_model.get("currentPriorities"), max_items=4),
                 coerce_text(self_topology_summary.get("evolutionNeedSummary")),
                 coerce_text(operator_relationship_state.get("summary")),
+                coerce_text(control_coordination_state.get("summary")),
             ],
             max_items=6,
         )
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    digest_summary["controlCoordinationSummary"] = coerce_text(control_coordination_state.get("summary"))
+    runtime["digestSummary"] = digest_summary
+    evolution_digest = runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {}
+    evolution_digest["controlCoordinationSummary"] = coerce_text(control_coordination_state.get("summary"))
+    runtime["evolutionDigest"] = evolution_digest
     self_evolution_bundle = refresh_self_evolution_runtime_bundle(
         workspace,
         runtime,
@@ -18078,12 +23370,38 @@ def capability_gap_proving_priority(
     if coerce_text(proposal.get("proposalClass")) == "grounded_sensor_upgrade":
         selected_sensor = coerce_text(entry.get("provingTargetSensorClass"))
         selection_confidence = float(entry.get("provingTargetConfidence") or 0.0)
+        workspace_filtering_outcome = coerce_text(entry.get("provingTargetWorkspaceFilteringOutcome")).lower()
+        workspace_provenance_outcome = coerce_text(entry.get("provingTargetWorkspaceProvenanceOutcome")).lower()
+        workspace_filtered_recent_count = int(entry.get("provingTargetWorkspaceFilteredRecentArtifactCount") or 0)
         if selected_sensor:
             score += 0.04 + min(0.06, selection_confidence * 0.08)
             reasons.append("grounded_sensor_target_is_explicitly_selected")
         if selected_sensor == "memory_state":
             score += 0.06
             reasons.append("memory_state_is_the_current_grounded_sensor_focus")
+        if (
+            selected_sensor == "workspace_activity_state"
+            and workspace_filtering_outcome in {"closeout_noise_only", "self_authored_proving_churn"}
+            and workspace_filtered_recent_count <= 0
+        ):
+            score -= 0.2
+            reasons.append("workspace_frontier_collapsed_to_filtered_churn")
+            if workspace_provenance_outcome == "self_authored_proving_churn":
+                score -= 0.02
+                reasons.append("only_controller_patch_remainder_survives")
+    if coerce_text(proposal.get("proposalClass")) == "control_coordination_upgrade":
+        workspace_filtering_outcome = coerce_text(entry.get("workspaceFrontierFilteringOutcome")).lower()
+        workspace_provenance_outcome = coerce_text(entry.get("workspaceFrontierProvenanceOutcome")).lower()
+        workspace_filtered_recent_count = int(entry.get("workspaceFrontierFilteredRecentArtifactCount") or 0)
+        if (
+            workspace_filtering_outcome in {"closeout_noise_only", "self_authored_proving_churn"}
+            and workspace_filtered_recent_count <= 0
+        ):
+            score += 0.18
+            reasons.append("workspace_frontier_collapsed_control_coordination_promoted")
+            if workspace_provenance_outcome == "self_authored_proving_churn":
+                score += 0.02
+                reasons.append("self_authored_workspace_remainder_favors_coordination_next")
 
     score += min(0.12, max(0.0, float(proposal.get("proposalPriority") or 0.0)) * 0.08)
     return round(score, 4), normalize_preview("; ".join(reasons), 220)
@@ -18229,6 +23547,7 @@ def build_grounded_sensor_proving_target(runtime: dict[str, Any]) -> dict[str, A
         and coerce_text(workspace_activity_shadow.get("filteringOutcome")).lower() in {"closeout_noise_only", "self_authored_proving_churn"}
         and int(workspace_activity_shadow.get("filteredRecentArtifactCount") or 0) <= 0
     )
+    workspace_provenance_outcome = coerce_text(workspace_activity_shadow.get("provenanceOutcome")).lower()
     candidate_rows.sort(
         key=lambda item: (
             -float(item.get("arbitrationScore") or 0.0),
@@ -18295,7 +23614,12 @@ def build_grounded_sensor_proving_target(runtime: dict[str, Any]) -> dict[str, A
             (item for item in candidate_rows if coerce_text(item.get("sensorClass")) == "external_consequence_state"),
             None,
         )
-        if external_row is not None:
+        external_margin = (
+            float(external_row.get("arbitrationScore") or 0.0) - float(selected.get("arbitrationScore") or 0.0)
+            if external_row is not None
+            else -1.0
+        )
+        if external_row is not None and external_margin >= 0.05 and workspace_provenance_outcome == "closeout_noise_only":
             selected = external_row
             selection_basis = "workspace_closeout_filtering_promoted_external_consequence_challenger"
             runner_up = next(
@@ -18352,6 +23676,9 @@ def build_capability_gap_queue_runtime(runtime: dict[str, Any], constitution: di
     workspace_activity_shadow = normalize_workspace_activity_shadow(awareness_summary.get("workspaceActivityShadow"))
     workspace_activity_state = normalize_workspace_activity_state(awareness_summary.get("workspaceActivityState"))
     external_consequence_shadow = normalize_external_consequence_shadow(awareness_summary.get("externalConsequenceShadow"))
+    control_coordination_state = normalize_control_coordination_state(
+        runtime.get("controlCoordinationState") if isinstance(runtime.get("controlCoordinationState"), dict) else {}
+    )
     entries: list[dict[str, Any]] = []
     for idx, proposal in enumerate(runtime.get("evolutionProposals") if isinstance(runtime.get("evolutionProposals"), list) else []):
         if not isinstance(proposal, dict):
@@ -18383,6 +23710,42 @@ def build_capability_gap_queue_runtime(runtime: dict[str, Any], constitution: di
             "evidenceHighlights": proposal.get("evidenceHighlights"),
             "summary": coerce_text(proposal.get("proposalNarrative")) or coerce_text(proposal.get("currentLimitation")),
         }
+        if proposal_class == "control_coordination_upgrade":
+            entry["workspaceFrontierFilteringOutcome"] = coerce_text(workspace_activity_shadow.get("filteringOutcome"))
+            entry["workspaceFrontierProvenanceOutcome"] = coerce_text(workspace_activity_shadow.get("provenanceOutcome"))
+            entry["workspaceFrontierFilteredRecentArtifactCount"] = int(workspace_activity_shadow.get("filteredRecentArtifactCount") or 0)
+            entry["researchStatus"] = coerce_text(control_coordination_state.get("researchStatus")) or "not_started"
+            entry["recommendedMode"] = coerce_text(control_coordination_state.get("recommendedMode"))
+            entry["recommendedCadence"] = coerce_text(control_coordination_state.get("recommendedCadence"))
+            entry["winningOption"] = coerce_text(control_coordination_state.get("winningOption"))
+            entry["wouldEmitNow"] = bool(control_coordination_state.get("wouldEmitNow"))
+            entry["comparisonSummary"] = coerce_text(control_coordination_state.get("comparisonSummary"))
+            if coerce_text(control_coordination_state.get("comparisonSummary")):
+                entry["summary"] = normalize_preview(
+                    " ".join(
+                        [
+                            entry["summary"],
+                            f"Research winner: {coerce_text(control_coordination_state.get('winningOption')).replace('_', ' ')}."
+                            if coerce_text(control_coordination_state.get("winningOption"))
+                            else "",
+                            f"Recommended cadence: {coerce_text(control_coordination_state.get('recommendedCadence'))}."
+                            if coerce_text(control_coordination_state.get("recommendedCadence"))
+                            else "",
+                        ]
+                    ).strip(),
+                    220,
+                )
+                entry["evidenceHighlights"] = dedupe_strings(
+                    [
+                        *coerce_string_list(entry.get("evidenceHighlights"), max_items=6),
+                        f"research status is {coerce_text(control_coordination_state.get('researchStatus'))}",
+                        f"winning option is {coerce_text(control_coordination_state.get('winningOption')).replace('_', ' ')}"
+                        if coerce_text(control_coordination_state.get("winningOption"))
+                        else "",
+                        f"dry-run would emit now = {str(bool(control_coordination_state.get('wouldEmitNow'))).lower()}",
+                    ],
+                    max_items=6,
+                )
         if proposal_class == "grounded_sensor_upgrade" and bool(grounded_sensor_target.get("available")):
             selected_sensor = coerce_text(grounded_sensor_target.get("selectedSensorClass"))
             selection_basis = coerce_text(grounded_sensor_target.get("selectionBasis")).replace("_", " ")
@@ -18538,9 +23901,15 @@ def build_capability_gap_queue_runtime(runtime: dict[str, Any], constitution: di
                 workspace_closeout_recent_count = int(workspace_activity_shadow.get("closeoutRecentCount") or 0)
                 workspace_broader_recent_count = int(workspace_activity_shadow.get("broaderRecentCount") or 0)
                 workspace_filtered_recent_count = int(workspace_activity_shadow.get("filteredRecentArtifactCount") or 0)
+                workspace_controller_patch_recent_count = int(workspace_activity_shadow.get("controllerPatchRecentCount") or 0)
+                workspace_non_controller_pressure_count = int(workspace_activity_shadow.get("nonControllerPressureCount") or 0)
                 workspace_filtering_outcome = coerce_text(workspace_activity_shadow.get("filteringOutcome"))
+                workspace_provenance_outcome = coerce_text(workspace_activity_shadow.get("provenanceOutcome"))
                 workspace_follow_through_state = coerce_text(workspace_activity_shadow.get("followThroughState"))
                 workspace_shadow_coverage = float(workspace_activity_shadow.get("coverageScore") or 0.0)
+                entry["provingTargetWorkspaceFilteringOutcome"] = workspace_filtering_outcome
+                entry["provingTargetWorkspaceProvenanceOutcome"] = workspace_provenance_outcome
+                entry["provingTargetWorkspaceFilteredRecentArtifactCount"] = workspace_filtered_recent_count
                 if workspace_subgap:
                     entry["whyItMatters"] = normalize_preview(
                         " ".join(
@@ -18567,7 +23936,10 @@ def build_capability_gap_queue_runtime(runtime: dict[str, Any], constitution: di
                             f"closeout recent artifact count = {workspace_closeout_recent_count}",
                             f"broader recent artifact count = {workspace_broader_recent_count}",
                             f"filtered recent artifact count = {workspace_filtered_recent_count}",
+                            f"controller patch recent count = {workspace_controller_patch_recent_count}",
+                            f"non-controller retained pressure count = {workspace_non_controller_pressure_count}",
                             f"workspace filtering outcome is {workspace_filtering_outcome}" if workspace_filtering_outcome else "",
+                            f"workspace provenance outcome is {workspace_provenance_outcome}" if workspace_provenance_outcome else "",
                             f"workspace follow-through state is {workspace_follow_through_state}" if workspace_follow_through_state else "",
                             coerce_text(workspace_activity_shadow.get("summary")),
                         ],
@@ -18589,7 +23961,12 @@ def build_capability_gap_queue_runtime(runtime: dict[str, Any], constitution: di
                 delivery_pending_count = int(external_consequence_shadow.get("deliveryPendingCount") or 0)
                 readiness_state = coerce_text(external_consequence_shadow.get("readinessState"))
                 approval_boundary_state = coerce_text(external_consequence_shadow.get("approvalBoundaryState"))
+                approval_boundary_provenance = coerce_text(external_consequence_shadow.get("approvalBoundaryProvenance"))
+                historical_approval_request_count = int(external_consequence_shadow.get("historicalApprovalRequestCount") or 0)
+                review_stage_approval_draft_count = int(external_consequence_shadow.get("reviewStageApprovalDraftCount") or 0)
+                non_approval_delivery_residue_count = int(external_consequence_shadow.get("nonApprovalDeliveryResidueCount") or 0)
                 follow_through_summary = coerce_text(external_consequence_shadow.get("followThroughSummary"))
+                follow_through_state = coerce_text(external_consequence_shadow.get("followThroughState"))
                 external_subgap_scores = (
                     external_consequence_shadow.get("subgapScores")
                     if isinstance(external_consequence_shadow.get("subgapScores"), dict)
@@ -18609,7 +23986,11 @@ def build_capability_gap_queue_runtime(runtime: dict[str, Any], constitution: di
                         240,
                     )
                     entry["summary"] = normalize_preview(
-                        f"Prove external_consequence_state next through {external_subgap.replace('_', ' ')} and keep the grounded-sensor queue stable until materially stronger evidence overturns it.",
+                        (
+                            f"Prove external_consequence_state next through {external_subgap.replace('_', ' ')} and keep the resulting approval packet proposal-only while internal review remains bounded."
+                            if external_subgap == "approval_boundary_pending"
+                            else f"Prove external_consequence_state next through {external_subgap.replace('_', ' ')} and keep the grounded-sensor queue stable until materially stronger evidence overturns it."
+                        ),
                         220,
                     )
                     entry["evidenceHighlights"] = dedupe_strings(
@@ -18621,6 +24002,10 @@ def build_capability_gap_queue_runtime(runtime: dict[str, Any], constitution: di
                             f"pending delivery item count = {delivery_pending_count}",
                             f"readiness state is {readiness_state}" if readiness_state else "",
                             f"approval boundary state is {approval_boundary_state}" if approval_boundary_state else "",
+                            f"approval boundary provenance is {approval_boundary_provenance}" if approval_boundary_provenance else "",
+                            f"historical approval request count = {historical_approval_request_count}" if historical_approval_request_count > 0 else "",
+                            f"review-stage approval draft count = {review_stage_approval_draft_count}" if review_stage_approval_draft_count > 0 else "",
+                            f"non-approval delivery residue count = {non_approval_delivery_residue_count}" if non_approval_delivery_residue_count > 0 else "",
                             f"delivery sub-gap score = {delivery_subgap_score:.2f}",
                             f"approval sub-gap score = {approval_subgap_score:.2f}",
                             coerce_text(external_consequence_shadow.get("summary")),
@@ -18637,6 +24022,13 @@ def build_capability_gap_queue_runtime(runtime: dict[str, Any], constitution: di
                         ),
                         4,
                     )
+                    if external_subgap == "approval_boundary_pending":
+                        if follow_through_state == "approval_message_queued":
+                            entry["provingTargetFollowThrough"] = "approval_message_packet"
+                            entry["provingTargetFollowThroughConfidence"] = 0.86
+                        elif follow_through_state in {"approval_review_pending", "approval_candidate_queued"}:
+                            entry["provingTargetFollowThrough"] = "approval_review_packet"
+                            entry["provingTargetFollowThroughConfidence"] = 0.82 if follow_through_state == "approval_review_pending" else 0.74
         proving_priority, proving_reason = capability_gap_proving_priority(proposal, entry)
         entry["provingPriority"] = proving_priority
         entry["provingReason"] = proving_reason
@@ -18645,15 +24037,36 @@ def build_capability_gap_queue_runtime(runtime: dict[str, Any], constitution: di
         )
         if idx >= 5:
             break
-    entries.sort(
+    parked_control_coordination_entry: dict[str, Any] | None = None
+    ranked_entries: list[dict[str, Any]] = []
+    control_coordination_should_park = (
+        coerce_text(control_coordination_state.get("researchStatus")) == "proposal_ready"
+        and bool(control_coordination_state.get("clearWinner"))
+    )
+    for entry in entries:
+        if (
+            control_coordination_should_park
+            and coerce_text(entry.get("sourceRef")) == "control_coordination_upgrade"
+        ):
+            entry["currentState"] = "proposal_ready"
+            entry["selectionState"] = "parked"
+            entry["provingReason"] = normalize_preview(
+                "Research closed with a clear bounded winner; keep the proposal parked while grounded-sensor proof remains the live frontier.",
+                220,
+            )
+            parked_control_coordination_entry = entry
+            continue
+        ranked_entries.append(entry)
+    ranked_entries.sort(
         key=lambda item: (
             -float(item.get("provingPriority") or 0.0),
-            {"proposed": 0, "noticed": 1, "accepted": 2, "executing": 3}.get(coerce_text(item.get("currentState")), 5),
+            {"proposed": 0, "noticed": 1, "accepted": 2, "executing": 3, "proposal_ready": 4}.get(coerce_text(item.get("currentState")), 5),
             coerce_text(item.get("title")),
         )
     )
-    for idx, entry in enumerate(entries):
+    for idx, entry in enumerate(ranked_entries):
         entry["selectionState"] = "primary" if idx == 0 else "secondary" if idx == 1 else "deferred"
+    entries = ranked_entries + ([parked_control_coordination_entry] if parked_control_coordination_entry else [])
     return normalize_capability_gap_queue_state(
         {
             "available": bool(entries),
@@ -18712,6 +24125,8 @@ def apply_self_evolution_runtime_state(
     *,
     self_evolution_constitution: dict[str, Any] | None = None,
     capability_gap_queue: dict[str, Any] | None = None,
+    control_coordination_state: dict[str, Any] | None = None,
+    stage3_internal_proof_state: dict[str, Any] | None = None,
     critical_repair_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     runtime = ensure_runtime_defaults(runtime)
@@ -18721,12 +24136,20 @@ def apply_self_evolution_runtime_state(
     gap_queue = normalize_capability_gap_queue_state(
         capability_gap_queue if isinstance(capability_gap_queue, dict) else runtime.get("capabilityGapQueue")
     )
+    control_coordination = normalize_control_coordination_state(
+        control_coordination_state if isinstance(control_coordination_state, dict) else runtime.get("controlCoordinationState")
+    )
+    stage3_internal_proof = normalize_stage3_internal_proof_state(
+        stage3_internal_proof_state if isinstance(stage3_internal_proof_state, dict) else runtime.get("stage3InternalProofState")
+    )
     critical_repair = normalize_critical_repair_state(
         critical_repair_state if isinstance(critical_repair_state, dict) else runtime.get("criticalRepairState")
     )
     runtime["selfEvolutionConstitution"] = constitution
     runtime["selfEvolutionPolicySummary"] = summarize_self_evolution_autonomy(constitution)
     runtime["capabilityGapQueue"] = gap_queue
+    runtime["controlCoordinationState"] = control_coordination
+    runtime["stage3InternalProofState"] = stage3_internal_proof
     primary_gap_entry = next(
         (
             item
@@ -18751,14 +24174,20 @@ def apply_self_evolution_runtime_state(
     awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
     awareness_summary["selfEvolutionPolicySummary"] = runtime["selfEvolutionPolicySummary"]
     awareness_summary["criticalRepairSummary"] = coerce_text(critical_repair.get("summary"))
+    awareness_summary["controlCoordinationSummary"] = coerce_text(control_coordination.get("summary"))
+    awareness_summary["stage3InternalProofSummary"] = coerce_text(stage3_internal_proof.get("summary"))
     runtime["awarenessSummary"] = awareness_summary
     digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
     digest_summary["selfEvolutionPolicySummary"] = runtime["selfEvolutionPolicySummary"]
     digest_summary["criticalRepairSummary"] = coerce_text(critical_repair.get("summary"))
+    digest_summary["controlCoordinationSummary"] = coerce_text(control_coordination.get("summary"))
+    digest_summary["stage3InternalProofSummary"] = coerce_text(stage3_internal_proof.get("summary"))
     runtime["digestSummary"] = digest_summary
     evolution_digest = runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {}
     evolution_digest["selfEvolutionPolicySummary"] = runtime["selfEvolutionPolicySummary"]
     evolution_digest["criticalRepairSummary"] = coerce_text(critical_repair.get("summary"))
+    evolution_digest["controlCoordinationSummary"] = coerce_text(control_coordination.get("summary"))
+    evolution_digest["stage3InternalProofSummary"] = coerce_text(stage3_internal_proof.get("summary"))
     runtime["evolutionDigest"] = evolution_digest
     return runtime
 
@@ -18771,22 +24200,36 @@ def refresh_self_evolution_runtime_bundle(
 ) -> dict[str, Any]:
     runtime = ensure_runtime_defaults(runtime)
     constitution = build_self_evolution_constitution_runtime(runtime)
+    control_coordination = load_control_coordination_state(workspace)
+    if not bool(control_coordination.get("available")) and isinstance(runtime.get("controlCoordinationState"), dict):
+        control_coordination = normalize_control_coordination_state(runtime.get("controlCoordinationState"))
+    stage3_internal_proof = load_stage3_internal_proof_state(workspace)
+    if not bool(stage3_internal_proof.get("available")) and isinstance(runtime.get("stage3InternalProofState"), dict):
+        stage3_internal_proof = normalize_stage3_internal_proof_state(runtime.get("stage3InternalProofState"))
+    runtime["controlCoordinationState"] = control_coordination
+    runtime["stage3InternalProofState"] = stage3_internal_proof
     gap_queue = build_capability_gap_queue_runtime(runtime, constitution)
     critical_repair = build_critical_repair_state_runtime(runtime, constitution)
     if persist:
         constitution = write_self_evolution_constitution_state(workspace, constitution)
+        control_coordination = write_control_coordination_state(workspace, control_coordination)
+        stage3_internal_proof = write_stage3_internal_proof_state(workspace, stage3_internal_proof)
         gap_queue = write_capability_gap_queue_state(workspace, gap_queue)
         critical_repair = write_critical_repair_state(workspace, critical_repair)
     runtime = apply_self_evolution_runtime_state(
         runtime,
         self_evolution_constitution=constitution,
         capability_gap_queue=gap_queue,
+        control_coordination_state=control_coordination,
+        stage3_internal_proof_state=stage3_internal_proof,
         critical_repair_state=critical_repair,
     )
     return {
         "runtime": runtime,
         "selfEvolutionConstitution": constitution,
         "capabilityGapQueue": gap_queue,
+        "controlCoordinationState": control_coordination,
+        "stage3InternalProofState": stage3_internal_proof,
         "criticalRepairState": critical_repair,
         "lastCriticalRepairNotice": normalize_critical_repair_notice(critical_repair.get("lastNotice")),
     }
@@ -18829,6 +24272,8 @@ def apply_canonical_capability_gap_queue_runtime_state(
         runtime,
         self_evolution_constitution=constitution,
         capability_gap_queue=canonical_gap_queue,
+        control_coordination_state=load_control_coordination_state(workspace),
+        stage3_internal_proof_state=load_stage3_internal_proof_state(workspace),
         critical_repair_state=critical_repair,
     )
 
@@ -19082,7 +24527,7 @@ def build_self_model_from_state(
         [*keyword_tokens(text_blob, max_items=6), *coerce_string_list(current.get("activeThemes"), max_items=6)],
         max_items=6,
     )
-    current["currentPriorities"] = dedupe_strings(
+    current["currentPriorities"] = filter_runtime_priority_strings(
         [
             *accepted_priority_updates,
             *[coerce_text(item.get("title")) for item in commitments[:4]],
@@ -19090,6 +24535,7 @@ def build_self_model_from_state(
             operator_wait_summary,
             evolution_need_summary,
         ],
+        runtime,
         max_items=8,
     )
     if accepted_doctrine_updates:
@@ -19668,6 +25114,62 @@ def record_idle_reflection(
     }
 
 
+def update_idle_reflection_detail(
+    conn: sqlite3.Connection,
+    reflection_id: str,
+    detail: dict[str, Any],
+) -> dict[str, Any] | None:
+    if not coerce_text(reflection_id):
+        return None
+    row = conn.execute(
+        """
+        SELECT reflection_id, detail_json, evidence_json
+        FROM idle_reflections
+        WHERE reflection_id = ?
+        LIMIT 1;
+        """,
+        (coerce_text(reflection_id),),
+    ).fetchone()
+    if not row:
+        return None
+    existing_detail = read_json_text_to_object(row["detail_json"], {})
+    merged_detail = {**(existing_detail if isinstance(existing_detail, dict) else {}), **(detail if isinstance(detail, dict) else {})}
+    conn.execute(
+        "UPDATE idle_reflections SET detail_json = ? WHERE reflection_id = ?;",
+        (json.dumps(merged_detail, ensure_ascii=True), coerce_text(reflection_id)),
+    )
+    conn.commit()
+    row = conn.execute(
+        """
+        SELECT reflection_id, session_key, mode, provider, status, title, summary, question, significance, surfaced, packet_id, scratch_path, memory_candidate_ids_json, detail_json, evidence_json, created_at
+        FROM idle_reflections
+        WHERE reflection_id = ?
+        LIMIT 1;
+        """,
+        (coerce_text(reflection_id),),
+    ).fetchone()
+    if not row:
+        return None
+    return {
+        "reflectionId": str(row["reflection_id"]),
+        "sessionKey": str(row["session_key"]),
+        "mode": str(row["mode"]),
+        "provider": str(row["provider"]),
+        "status": str(row["status"]),
+        "title": str(row["title"]),
+        "summary": str(row["summary"]),
+        "question": str(row["question"]),
+        "significance": float(row["significance"] or 0.0),
+        "surfaced": bool(int(row["surfaced"] or 0)),
+        "packetId": str(row["packet_id"]),
+        "scratchPath": str(row["scratch_path"]),
+        "memoryCandidateIds": read_json_text_to_object(row["memory_candidate_ids_json"], []),
+        "detail": read_json_text_to_object(row["detail_json"], {}),
+        "evidencePaths": read_json_text_to_object(row["evidence_json"], []),
+        "createdAt": str(row["created_at"]),
+    }
+
+
 def build_operator_alert_message(
     severity: str,
     title: str,
@@ -19870,6 +25372,345 @@ def save_state_json(conn: sqlite3.Connection, state_key: str, payload: dict[str,
         (state_key, json.dumps(payload, ensure_ascii=True), now_iso()),
     )
     conn.commit()
+
+
+def fetch_curiosity_loop(conn: sqlite3.Connection, loop_id: str) -> dict[str, Any] | None:
+    row = conn.execute(
+        """
+        SELECT loop_id, session_key, source_reflection_id, source_queue_id, question, origin_class, target_domain,
+               state, outward_facing, update_summary, reuse_summary, created_at, updated_at, closed_at
+        FROM curiosity_loops
+        WHERE loop_id = ?
+        LIMIT 1;
+        """,
+        (coerce_text(loop_id),),
+    ).fetchone()
+    if not row:
+        return None
+    return {
+        "loopId": str(row["loop_id"]),
+        "sessionKey": str(row["session_key"]),
+        "sourceReflectionId": str(row["source_reflection_id"]),
+        "sourceQueueId": str(row["source_queue_id"]),
+        "question": str(row["question"]),
+        "originClass": str(row["origin_class"]),
+        "targetDomain": str(row["target_domain"]),
+        "state": str(row["state"]),
+        "outwardFacing": bool(int(row["outward_facing"] or 0)),
+        "updateSummary": str(row["update_summary"]),
+        "reuseSummary": str(row["reuse_summary"]),
+        "createdAt": str(row["created_at"]),
+        "updatedAt": str(row["updated_at"]),
+        "closedAt": str(row["closed_at"]),
+    }
+
+
+def append_curiosity_loop_event(
+    conn: sqlite3.Connection,
+    loop_id: str,
+    event_type: str,
+    *,
+    state: str = "",
+    reflection_id: str = "",
+    queue_id: str = "",
+    observation_id: str = "",
+    self_model_version_id: str = "",
+    evidence_path: str = "",
+    summary: str = "",
+    detail: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    payload = {
+        "eventId": str(uuid.uuid4()),
+        "loopId": coerce_text(loop_id),
+        "eventType": coerce_text(event_type) or "loop_event",
+        "state": normalize_curiosity_loop_state(state) if state else "",
+        "reflectionId": coerce_text(reflection_id),
+        "queueId": coerce_text(queue_id),
+        "observationId": coerce_text(observation_id),
+        "selfModelVersionId": coerce_text(self_model_version_id),
+        "evidencePath": coerce_text(evidence_path),
+        "summary": normalize_preview(summary, 220),
+        "detail": detail if isinstance(detail, dict) else {},
+        "createdAt": now_iso(),
+    }
+    conn.execute(
+        """
+        INSERT INTO curiosity_loop_events(event_id, loop_id, event_type, state, reflection_id, queue_id, observation_id, self_model_version_id, evidence_path, summary, detail_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        """,
+        (
+            payload["eventId"],
+            payload["loopId"],
+            payload["eventType"],
+            payload["state"],
+            payload["reflectionId"],
+            payload["queueId"],
+            payload["observationId"],
+            payload["selfModelVersionId"],
+            payload["evidencePath"],
+            payload["summary"],
+            json.dumps(payload["detail"], ensure_ascii=True),
+            payload["createdAt"],
+        ),
+    )
+    conn.commit()
+    return payload
+
+
+def update_curiosity_loop(
+    conn: sqlite3.Connection,
+    loop_id: str,
+    *,
+    source_queue_id: Any = None,
+    state: Any = None,
+    update_summary: Any = None,
+    reuse_summary: Any = None,
+    close_loop: bool = False,
+) -> dict[str, Any] | None:
+    assignments: list[str] = []
+    params: list[Any] = []
+    if source_queue_id is not None:
+        assignments.append("source_queue_id = ?")
+        params.append(coerce_text(source_queue_id))
+    if state is not None:
+        assignments.append("state = ?")
+        params.append(normalize_curiosity_loop_state(state))
+    if update_summary is not None:
+        assignments.append("update_summary = ?")
+        params.append(normalize_preview(update_summary, 220))
+    if reuse_summary is not None:
+        assignments.append("reuse_summary = ?")
+        params.append(normalize_preview(reuse_summary, 220))
+    assignments.append("updated_at = ?")
+    params.append(now_iso())
+    if close_loop:
+        assignments.append("closed_at = ?")
+        params.append(now_iso())
+    params.append(coerce_text(loop_id))
+    conn.execute(f"UPDATE curiosity_loops SET {', '.join(assignments)} WHERE loop_id = ?;", tuple(params))
+    conn.commit()
+    return fetch_curiosity_loop(conn, coerce_text(loop_id))
+
+
+def create_curiosity_loop(
+    conn: sqlite3.Connection,
+    *,
+    session_key: str,
+    reflection_id: str,
+    question: str,
+    origin_class: str,
+    target_domain: str,
+    outward_facing: bool,
+    suggested_probe: str,
+    evidence_paths: list[str],
+) -> dict[str, Any]:
+    created_at = now_iso()
+    loop_id = str(uuid.uuid4())
+    conn.execute(
+        """
+        INSERT INTO curiosity_loops(loop_id, session_key, source_reflection_id, source_queue_id, question, origin_class, target_domain, state, outward_facing, update_summary, reuse_summary, created_at, updated_at, closed_at)
+        VALUES (?, ?, ?, '', ?, ?, ?, 'question_formed', ?, '', '', ?, ?, '');
+        """,
+        (
+            loop_id,
+            coerce_text(session_key),
+            coerce_text(reflection_id),
+            normalize_preview(question, 220),
+            normalize_curiosity_origin_class(origin_class),
+            normalize_curiosity_target_domain(target_domain),
+            1 if outward_facing else 0,
+            created_at,
+            created_at,
+        ),
+    )
+    conn.commit()
+    append_curiosity_loop_event(
+        conn,
+        loop_id,
+        "question_formed",
+        state="question_formed",
+        reflection_id=reflection_id,
+        evidence_path=coerce_text((evidence_paths or [""])[0]),
+        summary=question,
+        detail={
+            "originClass": normalize_curiosity_origin_class(origin_class),
+            "targetDomain": normalize_curiosity_target_domain(target_domain),
+            "outwardFacing": bool(outward_facing),
+        },
+    )
+    if coerce_text(suggested_probe):
+        update_curiosity_loop(conn, loop_id, state="probe_selected")
+        append_curiosity_loop_event(
+            conn,
+            loop_id,
+            "probe_selected",
+            state="probe_selected",
+            reflection_id=reflection_id,
+            evidence_path=coerce_text((evidence_paths or [""])[0]),
+            summary=coerce_text(suggested_probe),
+        )
+    return fetch_curiosity_loop(conn, loop_id) or {
+        "loopId": loop_id,
+        "sessionKey": coerce_text(session_key),
+        "sourceReflectionId": coerce_text(reflection_id),
+        "sourceQueueId": "",
+        "question": normalize_preview(question, 220),
+        "originClass": normalize_curiosity_origin_class(origin_class),
+        "targetDomain": normalize_curiosity_target_domain(target_domain),
+        "state": "probe_selected" if coerce_text(suggested_probe) else "question_formed",
+        "outwardFacing": bool(outward_facing),
+        "updateSummary": "",
+        "reuseSummary": "",
+        "createdAt": created_at,
+        "updatedAt": created_at,
+        "closedAt": "",
+    }
+
+
+def bind_curiosity_loop_queue(
+    conn: sqlite3.Connection,
+    loop_id: str,
+    queue_id: str,
+    *,
+    evidence_paths: list[str] | None = None,
+) -> dict[str, Any] | None:
+    updated = update_curiosity_loop(conn, loop_id, source_queue_id=queue_id)
+    append_curiosity_loop_event(
+        conn,
+        loop_id,
+        "queue_bound",
+        state=coerce_text((updated or {}).get("state")),
+        reflection_id=coerce_text((updated or {}).get("sourceReflectionId")),
+        queue_id=queue_id,
+        evidence_path=coerce_text(((evidence_paths or []) or [""])[0]),
+        summary="Curiosity loop is now controller-queue owned.",
+    )
+    return updated
+
+
+def maybe_advance_curiosity_loop_from_observation(
+    conn: sqlite3.Connection,
+    loop_id: str,
+    *,
+    observation_id: str,
+    evidence_path: str,
+    summary: str,
+    update_realized: bool,
+    detail: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    loop = fetch_curiosity_loop(conn, loop_id)
+    if not loop:
+        return None
+    current_state = normalize_curiosity_loop_state(loop.get("state"))
+    if current_state in {"update_realized", "reused"}:
+        updated = update_curiosity_loop(conn, loop_id, state="reused", reuse_summary=summary, close_loop=True)
+        append_curiosity_loop_event(
+            conn,
+            loop_id,
+            "reused",
+            state="reused",
+            reflection_id=coerce_text(loop.get("sourceReflectionId")),
+            queue_id=coerce_text(loop.get("sourceQueueId")),
+            observation_id=observation_id,
+            evidence_path=evidence_path,
+            summary=summary,
+            detail=detail,
+        )
+        return updated
+    updated = update_curiosity_loop(conn, loop_id, state="evidence_recorded")
+    append_curiosity_loop_event(
+        conn,
+        loop_id,
+        "evidence_recorded",
+        state="evidence_recorded",
+        reflection_id=coerce_text(loop.get("sourceReflectionId")),
+        queue_id=coerce_text(loop.get("sourceQueueId")),
+        observation_id=observation_id,
+        evidence_path=evidence_path,
+        summary=summary,
+        detail=detail,
+    )
+    if update_realized:
+        updated = update_curiosity_loop(conn, loop_id, state="update_realized", update_summary=summary, close_loop=True)
+        append_curiosity_loop_event(
+            conn,
+            loop_id,
+            "update_realized",
+            state="update_realized",
+            reflection_id=coerce_text(loop.get("sourceReflectionId")),
+            queue_id=coerce_text(loop.get("sourceQueueId")),
+            observation_id=observation_id,
+            evidence_path=evidence_path,
+            summary=summary,
+            detail=detail,
+        )
+    return updated
+
+
+def latest_curiosity_loop(conn: sqlite3.Connection, *, outward_only: bool = False) -> dict[str, Any]:
+    where = "WHERE outward_facing = 1" if outward_only else ""
+    row = conn.execute(
+        f"""
+        SELECT loop_id
+        FROM curiosity_loops
+        {where}
+        ORDER BY updated_at DESC, created_at DESC
+        LIMIT 1;
+        """
+    ).fetchone()
+    return fetch_curiosity_loop(conn, str(row["loop_id"])) if row else {}
+
+
+def build_curiosity_state_runtime(conn: sqlite3.Connection) -> dict[str, Any]:
+    counts = conn.execute(
+        """
+        SELECT
+          SUM(CASE WHEN state IN ('question_formed', 'probe_selected', 'evidence_recorded') THEN 1 ELSE 0 END) AS active_count,
+          SUM(CASE WHEN state IN ('update_realized', 'reused', 'abandoned', 'suppressed') THEN 1 ELSE 0 END) AS closed_count,
+          SUM(CASE WHEN state = 'reused' THEN 1 ELSE 0 END) AS reused_count
+        FROM curiosity_loops;
+        """
+    ).fetchone()
+    latest_loop = latest_curiosity_loop(conn)
+    latest_outward_loop = latest_curiosity_loop(conn, outward_only=True)
+    active_count = int(counts["active_count"] or 0) if counts else 0
+    closed_count = int(counts["closed_count"] or 0) if counts else 0
+    reused_count = int(counts["reused_count"] or 0) if counts else 0
+    readiness = "ready" if closed_count >= 2 and reused_count >= 1 and latest_outward_loop else "needs_closed_loops"
+    summary = (
+        f"Curiosity loop ledger has {closed_count} closed loop(s), {reused_count} reused, and {active_count} still active."
+        if (active_count or closed_count or reused_count)
+        else "Curiosity loop ledger has not recorded a closed loop yet."
+    )
+    return normalize_curiosity_loop_summary(
+        {
+            "available": True,
+            "activeLoopCount": active_count,
+            "closedLoopCount": closed_count,
+            "reusedLoopCount": reused_count,
+            "latestLoop": latest_loop,
+            "latestOutwardLoop": latest_outward_loop,
+            "stage2ProofReadiness": readiness,
+            "summary": summary,
+            "statePath": str(CURIOSITY_STATE_REL),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+
+
+def refresh_curiosity_runtime(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    persist: bool,
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    curiosity_state = build_curiosity_state_runtime(conn)
+    runtime["curiosityState"] = curiosity_state
+    if persist:
+        write_json_file(workspace / CURIOSITY_STATE_REL, curiosity_state)
+    return runtime
 
 
 def load_idle_deliberation_lock(conn: sqlite3.Connection) -> dict[str, Any]:
@@ -20846,10 +26687,30 @@ def normalize_operator_reciprocity_detail(detail: dict[str, Any] | None) -> dict
         "riskClass": coerce_text(payload.get("riskClass")),
         "shouldPause": bool(payload.get("shouldPause")),
         "nextEligibleAt": coerce_text(payload.get("nextEligibleAt")),
+        "title": normalize_preview(payload.get("title"), 140),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "approvalBoundary": coerce_text(payload.get("approvalBoundary")),
+        "approvalStopAt": normalize_preview(payload.get("approvalStopAt"), 220),
+        "sourceGapId": coerce_text(payload.get("sourceGapId")),
+        "deliveryState": coerce_text(payload.get("deliveryState")),
+        "deliveryQueueId": coerce_text(payload.get("deliveryQueueId")),
+        "deliveryPipelineState": coerce_text(payload.get("deliveryPipelineState")),
+        "operatorMessageId": coerce_text(payload.get("operatorMessageId")),
+        "reviewContractState": coerce_text(payload.get("reviewContractState")),
+        "reviewAuthorityState": coerce_text(payload.get("reviewAuthorityState")),
+        "requiredReasoningEffort": normalize_reasoning_effort(payload.get("requiredReasoningEffort")),
     }
     if not any(normalized.values()):
         return {}
     return normalized
+
+
+def approval_source_gap_id_from_proposal_key(proposal_key: Any) -> str:
+    normalized = coerce_text(proposal_key)
+    prefix = "approval-request-"
+    if normalized.startswith(prefix) and len(normalized) > len(prefix):
+        return normalized[len(prefix):]
+    return ""
 
 
 def maybe_append_operator_reciprocity_presence_event(
@@ -21677,15 +27538,77 @@ def build_idle_packet(mode: str, payload: dict[str, Any], scratch_rel: str, idle
     }
 
 
-def surface_idle_packet(
+def infer_curiosity_target_domain(result: dict[str, Any]) -> str:
+    raw = result.get("raw") if isinstance(result.get("raw"), dict) else {}
+    explicit = normalize_curiosity_target_domain(raw.get("targetDomain"))
+    if explicit != "self" or coerce_text(raw.get("targetDomain")):
+        return explicit
+    haystack = " ".join(
+        [
+            *coerce_string_list(result.get("questions"), max_items=6),
+            *coerce_string_list(result.get("insights"), max_items=6),
+            coerce_text(result.get("summary")),
+            coerce_text(result.get("suggestedNextAction")),
+        ]
+    ).lower()
+    if any(token in haystack for token in {"operator", "reciprocity", "reply", "trust", "relationship"}):
+        return "operator"
+    if any(token in haystack for token in {"workspace", "repo", "file", "artifact", "codebase"}):
+        return "workspace"
+    if any(token in haystack for token in {"runtime", "gateway", "process", "body loop", "heartbeat"}):
+        return "runtime"
+    if any(token in haystack for token in {"world", "local host", "host", "sensor"}):
+        return "world_local"
+    return "self"
+
+
+def infer_curiosity_origin_class(result: dict[str, Any]) -> str:
+    raw = result.get("raw") if isinstance(result.get("raw"), dict) else {}
+    explicit = normalize_curiosity_origin_class(raw.get("originClass"))
+    if explicit != "uncertainty" or coerce_text(raw.get("originClass")):
+        return explicit
+    haystack = " ".join(
+        [
+            *coerce_string_list(result.get("questions"), max_items=6),
+            *coerce_string_list(result.get("insights"), max_items=6),
+            coerce_text(result.get("summary")),
+        ]
+    ).lower()
+    if any(token in haystack for token in {"blind spot", "missing", "unseen", "not visible"}):
+        return "blind_spot"
+    if any(token in haystack for token in {"contradiction", "mismatch", "conflict", "drift"}):
+        return "contradiction"
+    if any(token in haystack for token in {"novel", "surprising", "new pattern", "unexpected"}):
+        return "novelty"
+    return "uncertainty"
+
+
+def infer_curiosity_loop_metadata(result: dict[str, Any]) -> dict[str, Any]:
+    raw = result.get("raw") if isinstance(result.get("raw"), dict) else {}
+    target_domain = infer_curiosity_target_domain(result)
+    outward_explicit = raw.get("outwardFacing")
+    if isinstance(outward_explicit, bool):
+        outward_facing = outward_explicit
+    else:
+        outward_facing = target_domain in {"runtime", "workspace", "operator", "world_local"}
+    suggested_probe = normalize_preview(raw.get("suggestedProbe") or result.get("suggestedNextAction"), 220)
+    question = coerce_string_list(result.get("questions"), max_items=1)
+    return {
+        "question": coerce_text(question[0]) if question else normalize_preview(result.get("summary"), 220),
+        "originClass": infer_curiosity_origin_class(result),
+        "targetDomain": target_domain,
+        "outwardFacing": bool(outward_facing),
+        "suggestedProbe": suggested_probe,
+    }
+
+
+def write_idle_headvoice_packet_artifacts(
     workspace: pathlib.Path,
     mode: str,
+    packet: dict[str, Any],
     payload: dict[str, Any],
     scratch_rel: str,
-    idle_minutes: int,
-    significance: float,
-) -> tuple[str, list[str]]:
-    packet = build_idle_packet(mode, payload, scratch_rel, idle_minutes, significance)
+) -> list[str]:
     outbox_abs = workspace / HEADVOICE_OUTBOX_REL
     latest_abs = workspace / HEADVOICE_LATEST_REL
     text_abs = workspace / HEADVOICE_TEXT_REL
@@ -21718,13 +27641,130 @@ def surface_idle_packet(
         ]
     )
     write_text(conversation_md_abs, (existing_md.rstrip() + "\n\n" + md_block).strip() + "\n")
-    return packet["id"], [
+    return [
         str(HEADVOICE_OUTBOX_REL),
         str(HEADVOICE_LATEST_REL),
         str(HEADVOICE_TEXT_REL),
         str(HEADVOICE_CONVERSATION_REL),
         str(HEADVOICE_CONVERSATION_JSONL_REL),
     ]
+
+
+def mark_headvoice_auto_main_consumption_skipped(workspace: pathlib.Path, reason: str) -> dict[str, Any]:
+    payload = {
+        "kind": "headvoice_consumed_v1",
+        "last_consumed_id": "",
+        "last_consumed_at": "",
+        "last_loader_path": "",
+        "last_loader_status": "skipped",
+        "last_loader_reason": coerce_text(reason) or "controller_queue_owned",
+        "updatedAt": now_iso(),
+    }
+    write_json_file(workspace / HEADVOICE_CONSUMED_REL, payload)
+    return payload
+
+
+def write_headvoice_main_contract_snapshot(
+    workspace: pathlib.Path,
+    *,
+    packet: dict[str, Any],
+    mode: str,
+    reason: str,
+    recommendation: str,
+    auto_main_consumption: dict[str, Any],
+) -> list[str]:
+    contract_json = {
+        "kind": "headvoice_main_contract_v1",
+        "generated_at": now_iso(),
+        "run": {
+            "mode": mode,
+            "reason": reason,
+        },
+        "latest": {
+            "kind": coerce_text(packet.get("kind")) or "headvoice_packet_v1",
+            "id": coerce_text(packet.get("id")),
+            "created_at": coerce_text(packet.get("created_at")),
+            "topic": coerce_text(packet.get("topic")),
+            "question_for_main": coerce_text(packet.get("question_for_main")),
+            "recommendation": coerce_text(recommendation),
+            "max_roundtrip_budget": 0,
+            "proposal_titles": [
+                coerce_text(item.get("title"))
+                for item in (packet.get("proposals") if isinstance(packet.get("proposals"), list) else [])
+                if isinstance(item, dict) and coerce_text(item.get("title"))
+            ],
+        },
+        "main_actions": [
+            "Main remains authoritative: accept / reject / defer.",
+            "Auto main consumption is skipped: controller_queue_owned.",
+            "This contract is a compatibility mirror of the canonical controller-owned idle result.",
+        ],
+        "autoMainConsumption": auto_main_consumption,
+    }
+    lines = [
+        "# Headvoice Main Contract",
+        "",
+        f"- Mode: `{mode}`",
+        f"- Reason: {reason}",
+        f"- Latest packet: `{coerce_text(packet.get('id'))}`",
+        f"- Recommendation: {coerce_text(recommendation) or 'none'}",
+        "- Auto main consumption: skipped (`controller_queue_owned`)",
+        "",
+        "Main remains authoritative. This file mirrors canonical controller output only.",
+        "",
+    ]
+    write_json_file(workspace / HEADVOICE_MAIN_CONTRACT_JSON_REL, contract_json)
+    write_text(workspace / HEADVOICE_MAIN_CONTRACT_MD_REL, "\n".join(lines))
+    return [str(HEADVOICE_MAIN_CONTRACT_JSON_REL), str(HEADVOICE_MAIN_CONTRACT_MD_REL), str(HEADVOICE_CONSUMED_REL)]
+
+
+def materialize_idle_headvoice_compat(
+    workspace: pathlib.Path,
+    mode: str,
+    payload: dict[str, Any],
+    scratch_rel: str,
+    idle_minutes: int,
+    significance: float,
+    *,
+    reason: str,
+) -> dict[str, Any]:
+    packet = build_idle_packet(mode, payload, scratch_rel, idle_minutes, significance)
+    artifact_paths = write_idle_headvoice_packet_artifacts(workspace, mode, packet, payload, scratch_rel)
+    auto_main_consumption = {
+        "enabled": False,
+        "path": "",
+        "status": "skipped",
+        "reason": "controller_queue_owned",
+        "consumedId": "",
+    }
+    mark_headvoice_auto_main_consumption_skipped(workspace, "controller_queue_owned")
+    artifact_paths.extend(
+        write_headvoice_main_contract_snapshot(
+            workspace,
+            packet=packet,
+            mode=mode,
+            reason=reason,
+            recommendation=coerce_text(payload.get("suggestedNextAction")),
+            auto_main_consumption=auto_main_consumption,
+        )
+    )
+    return {
+        "packetId": coerce_text(packet.get("id")),
+        "artifactPaths": dedupe_strings(artifact_paths, max_items=12),
+        "autoMainConsumption": auto_main_consumption,
+    }
+
+
+def surface_idle_packet(
+    workspace: pathlib.Path,
+    mode: str,
+    payload: dict[str, Any],
+    scratch_rel: str,
+    idle_minutes: int,
+    significance: float,
+) -> tuple[str, list[str]]:
+    packet = build_idle_packet(mode, payload, scratch_rel, idle_minutes, significance)
+    return packet["id"], write_idle_headvoice_packet_artifacts(workspace, mode, packet, payload, scratch_rel)
 
 
 def surface_main_awareness_packet(
@@ -23204,6 +29244,10 @@ def run_codex_idle_provider(
         "artifactPaths": coerce_string_list(parsed.get("artifactPaths"), max_items=8),
         "evidencePaths": coerce_string_list(parsed.get("evidencePaths"), max_items=12),
         "detailLines": coerce_string_list(parsed.get("detailLines"), max_items=4),
+        "originClass": normalize_curiosity_origin_class(parsed.get("originClass")),
+        "targetDomain": normalize_curiosity_target_domain(parsed.get("targetDomain")),
+        "outwardFacing": bool(parsed.get("outwardFacing")),
+        "suggestedProbe": normalize_preview(parsed.get("suggestedProbe"), 220),
         "source": "codex_idle_query",
         "raw": parsed if isinstance(parsed, dict) else {"stderr": normalize_preview(stderr, 200), "code": code},
     }
@@ -23863,6 +29907,7 @@ def maybe_consult_backvoice(
 ) -> dict[str, Any] | None:
     if not requires_backvoice(prompt, turn_mode, authority_class, policy):
         return None
+    session_key = continuity_session_key(conn, session_key)
     runtime = ensure_runtime_defaults(runtime, policy)
     continuity_view = consume_latest_continuity_packet(conn, session_key, "backvoice", mutate=True, workspace=workspace)
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
@@ -24103,7 +30148,7 @@ def maybe_consult_backvoice(
     latest_turn = latest_visible_turn_plan(conn, canonical_session)
     recovery = last_snapshot(conn, canonical_session)
     selected_summary = coerce_text(selected_result.get("summary")) or coerce_text(selected_result.get("decision")) or "no summary"
-    continuity_packet = write_continuity_packet(
+    continuity_packet, continuity_error = try_write_continuity_packet(
         conn,
         workspace,
         session_key,
@@ -24117,21 +30162,30 @@ def maybe_consult_backvoice(
         f"backvoice consult via {selected_provider}",
         "mixed" if coerce_text(selected_result.get("status")).lower() in {"warn", "fail"} else "runtime_inference",
     )
-    continuity_view = build_continuity_runtime_view(continuity_packet, False, "latest continuity packet available")
+    continuity_view = build_continuity_runtime_view(
+        continuity_packet if continuity_packet else {},
+        not bool(continuity_packet),
+        continuity_error or "latest continuity packet available",
+        session_key,
+        "preferred_session",
+    )
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
-    main_lifecycle = sync_main_lifecycle_state(workspace, runtime, latest_turn, recovery, persist=True)
-    subjective_state = refresh_subjective_state(
+    main_lifecycle = sync_main_lifecycle_state(conn, workspace, runtime, latest_turn, recovery, persist=True)
+    convergence_bundle = refresh_convergence_runtime_bundle(
         workspace,
         runtime,
         latest_turn=latest_turn,
         recovery_snapshot=recovery,
         session_key=session_key,
         next_action=coerce_text(selected_result.get("nextAction")),
-        continuity_packet=continuity_packet,
+        continuity_packet=continuity_packet if continuity_packet else {},
         backvoice_subjective_assessment=selected_result.get("subjectiveAssessment"),
         backvoice_reentry_assessment=selected_result.get("reentryAssessment"),
         persist=True,
+        source_ref=turn_id,
     )
+    runtime = convergence_bundle["runtime"]
+    subjective_state = convergence_bundle.get("subjectiveState") if isinstance(convergence_bundle.get("subjectiveState"), dict) else {}
     architect_state = refresh_architect_mind_state(
         workspace,
         runtime,
@@ -24221,9 +30275,12 @@ def upsert_turn_plan(conn: sqlite3.Connection, plan: dict[str, Any]) -> None:
         INSERT INTO turn_plans(turn_id, session_key, agent_id, turn_mode, authority_class, verification_state, prompt_hash, prompt_preview, plan_summary, next_action, recovery_mode, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(turn_id) DO UPDATE SET
+          session_key = excluded.session_key,
+          agent_id = excluded.agent_id,
           turn_mode = excluded.turn_mode,
           authority_class = excluded.authority_class,
           verification_state = excluded.verification_state,
+          prompt_hash = excluded.prompt_hash,
           prompt_preview = excluded.prompt_preview,
           plan_summary = excluded.plan_summary,
           next_action = excluded.next_action,
@@ -24318,17 +30375,18 @@ def latest_snapshot_session_key(conn: sqlite3.Connection) -> str:
         session_key = coerce_text(row["session_key"])
         if session_key and not is_synthetic_session_key(session_key):
             return session_key
-    return coerce_text(rows[0]["session_key"])
+    first = coerce_text(rows[0]["session_key"])
+    return first if first and not is_synthetic_session_key(first) else HEARTBEAT_SESSION_KEY
 
 
 def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     workspace = pathlib.Path(args.workspace).resolve()
     prompt = coerce_text(payload.get("prompt"))
-    session_key = coerce_text(payload.get("sessionKey")) or "__no_session__"
     agent_id = coerce_text(payload.get("agentId")) or "main"
     conn = connect_db(workspace)
     canonicalize_live_runtime_records(conn)
+    session_key = continuity_session_key(conn, coerce_text(payload.get("sessionKey")) or "__no_session__")
     policy = load_policy(workspace)
     purge_expired_working_memory(conn, workspace)
     runtime = load_runtime_state(conn, policy)
@@ -24436,7 +30494,7 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         maintenance_context="turn_start",
     )
     save_runtime_state(conn, runtime)
-    continuity_packet = write_continuity_packet(
+    continuity_packet, continuity_error = try_write_continuity_packet(
         conn,
         workspace,
         session_key,
@@ -24450,9 +30508,15 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         "turn-start controller plan",
         "runtime_inference",
     )
-    continuity_view = build_continuity_runtime_view(continuity_packet, False, "latest continuity packet available")
+    continuity_view = build_continuity_runtime_view(
+        continuity_packet if continuity_packet else {},
+        not bool(continuity_packet),
+        continuity_error or "latest continuity packet available",
+        session_key,
+        "preferred_session",
+    )
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
-    main_lifecycle = sync_main_lifecycle_state(workspace, runtime, plan, recovery, persist=True)
+    main_lifecycle = sync_main_lifecycle_state(conn, workspace, runtime, plan, recovery, persist=True)
     convergence_bundle = refresh_convergence_runtime_bundle(
         workspace,
         runtime,
@@ -24693,6 +30757,8 @@ def build_recovery_context_v2(
     self_update_acceptance_state: dict[str, Any] | None = None,
     self_evolution_constitution: dict[str, Any] | None = None,
     capability_gap_queue: dict[str, Any] | None = None,
+    control_coordination_state: dict[str, Any] | None = None,
+    stage3_internal_proof_state: dict[str, Any] | None = None,
     critical_repair_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     pending_operator_messages = []
@@ -24729,6 +30795,8 @@ def build_recovery_context_v2(
     self_update_acceptance = normalize_self_update_acceptance_state(self_update_acceptance_state)
     evolution_constitution = normalize_self_evolution_constitution(self_evolution_constitution)
     gap_queue = normalize_capability_gap_queue_state(capability_gap_queue)
+    control_coordination = normalize_control_coordination_state(control_coordination_state)
+    stage3_internal_proof = normalize_stage3_internal_proof_state(stage3_internal_proof_state)
     critical_repair = normalize_critical_repair_state(critical_repair_state)
     return {
         "whereIWas": coerce_text(snapshot.get("summary")) or "No recovery anchor recorded.",
@@ -24815,6 +30883,10 @@ def build_recovery_context_v2(
         "selfEvolutionConstitution": evolution_constitution,
         "selfEvolutionPolicySummary": summarize_self_evolution_autonomy(evolution_constitution),
         "capabilityGapQueue": gap_queue,
+        "controlCoordinationState": control_coordination,
+        "controlCoordinationSummary": coerce_text(control_coordination.get("summary")),
+        "stage3InternalProofState": stage3_internal_proof,
+        "stage3InternalProofSummary": coerce_text(stage3_internal_proof.get("summary")),
         "criticalRepairState": critical_repair,
         "lastCriticalRepairNotice": normalize_critical_repair_notice(critical_repair.get("lastNotice")),
         "selfTopology": self_topology or {},
@@ -24891,6 +30963,8 @@ def record_recovery_snapshot(
         self_topology=self_topology if isinstance(self_topology, dict) else {},
         self_capabilities=self_capabilities if isinstance(self_capabilities, list) else [],
         self_topology_summary=self_topology_summary if isinstance(self_topology_summary, dict) else {},
+        control_coordination_state=load_control_coordination_state(workspace),
+        stage3_internal_proof_state=load_stage3_internal_proof_state(workspace),
     )
     conn.execute(
         """
@@ -24960,7 +31034,6 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
     workspace = pathlib.Path(args.workspace).resolve()
     conn = connect_db(workspace)
     turn_id = coerce_text(payload.get("turnId"))
-    session_key = coerce_text(payload.get("sessionKey")) or "__no_session__"
     turn_row = conn.execute(
         """
         SELECT turn_id, session_key, agent_id, turn_mode, authority_class, verification_state, prompt_hash, prompt_preview, plan_summary, next_action, recovery_mode, created_at, updated_at
@@ -24992,6 +31065,9 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         "createdAt": str(turn_row["created_at"]),
         "updatedAt": now_iso(),
     }
+    session_key = continuity_session_key(conn, coerce_text(payload.get("sessionKey")) or coerce_text(turn_plan.get("sessionKey")) or "__no_session__")
+    turn_plan["sessionKey"] = session_key
+    upsert_turn_plan(conn, turn_plan)
     success = bool(payload.get("success"))
     tool_names = [coerce_text(item) for item in list(payload.get("toolNames") or []) if coerce_text(item)]
     blocked_events = [
@@ -25080,8 +31156,8 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         ),
     )
     conn.execute(
-        "UPDATE turn_plans SET verification_state = ?, updated_at = ? WHERE turn_id = ?;",
-        (verification_status, now_iso(), turn_id),
+        "UPDATE turn_plans SET session_key = ?, verification_state = ?, updated_at = ? WHERE turn_id = ?;",
+        (session_key, verification_status, now_iso(), turn_id),
     )
     append_lane_lifecycle_event(
         workspace,
@@ -25171,7 +31247,7 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         self_capabilities,
         self_topology_summary,
     )
-    continuity_packet = write_continuity_packet(
+    continuity_packet, continuity_error = try_write_continuity_packet(
         conn,
         workspace,
         session_key,
@@ -25185,7 +31261,13 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         "recovery snapshot recorded at turn-end",
         "mixed" if verification_status in {"partial", "blocked", "failed"} else "runtime_inference",
     )
-    continuity_view = build_continuity_runtime_view(continuity_packet, False, "latest continuity packet available")
+    continuity_view = build_continuity_runtime_view(
+        continuity_packet if continuity_packet else {},
+        not bool(continuity_packet),
+        continuity_error or "latest continuity packet available",
+        session_key,
+        "preferred_session",
+    )
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
     append_lane_lifecycle_event(
         workspace,
@@ -25202,32 +31284,29 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
             "turnMode": coerce_text(turn_plan.get("turnMode")),
             "authorityClass": coerce_text(turn_plan.get("authorityClass")),
             "verificationState": verification_status,
-            "packetId": coerce_text(continuity_packet.get("packetId")),
+            "packetId": coerce_text((continuity_packet or {}).get("packetId")),
             "sourceRef": coerce_text(continuity_packet.get("sourceRef")) or turn_id,
             "summary": verification_reason,
+            "causeHint": continuity_error if continuity_error else "",
         },
     )
-    main_lifecycle = sync_main_lifecycle_state(workspace, runtime, turn_plan, snapshot, persist=True)
+    main_lifecycle = sync_main_lifecycle_state(conn, workspace, runtime, turn_plan, snapshot, persist=True)
     backvoice_lifecycle = load_lane_lifecycle_state(workspace, "backvoice")
-    subjective_state = refresh_subjective_state(
+    convergence_bundle = refresh_convergence_runtime_bundle(
         workspace,
         runtime,
         latest_turn=turn_plan,
         recovery_snapshot=snapshot,
         session_key=session_key,
         next_action=coerce_text(turn_plan.get("nextAction")),
-        continuity_packet=continuity_packet,
+        continuity_packet=continuity_packet if continuity_packet else {},
         main_subjective_assessment=payload.get("subjectiveAssessment"),
         main_reentry_assessment=payload.get("reentryAssessment"),
-        persist=True,
-    )
-    convergence_bundle = refresh_convergence_runtime_bundle(
-        workspace,
-        runtime,
         persist=True,
         source_ref=turn_id,
     )
     runtime = convergence_bundle["runtime"]
+    subjective_state = convergence_bundle.get("subjectiveState") if isinstance(convergence_bundle.get("subjectiveState"), dict) else {}
     architect_state = refresh_architect_mind_state(
         workspace,
         runtime,
@@ -25291,6 +31370,8 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         snapshot["recoveryContextV2"]["decisionSamenessSummary"] = snapshot["decisionSamenessSummary"]
         snapshot["recoveryContextV2"]["selfUpdateAcceptanceState"] = snapshot["selfUpdateAcceptanceState"]
         snapshot["recoveryContextV2"]["selfUpdateAcceptanceSummary"] = snapshot["selfUpdateAcceptanceSummary"]
+        snapshot["recoveryContextV2"]["controlCoordinationState"] = runtime.get("controlCoordinationState") if isinstance(runtime.get("controlCoordinationState"), dict) else {}
+        snapshot["recoveryContextV2"]["controlCoordinationSummary"] = coerce_text(((runtime.get("controlCoordinationState") or {}) if isinstance(runtime.get("controlCoordinationState"), dict) else {}).get("summary"))
     real_turn = not is_synthetic_session_key(session_key) and not is_heartbeat_turn(session_key, prompt_text or coerce_text(turn_plan.get("promptPreview")))
     if verification_status == "verified" and real_turn:
         memory_compression_state = materialize_live_continuity_frontier(
@@ -25429,6 +31510,7 @@ def cmd_consult_backvoice(args: argparse.Namespace) -> dict[str, Any]:
         }
     turn_mode = classify_turn_mode(prompt, "main")
     authority_class = choose_authority_class(prompt, policy, float(((runtime.get("autonomy") or {}) if isinstance(runtime.get("autonomy"), dict) else {}).get("confidence") or 0.45))
+    session_key = continuity_session_key(conn, coerce_text(payload.get("sessionKey")) or "__no_session__")
     consult = maybe_consult_backvoice(
         conn,
         workspace,
@@ -25438,7 +31520,7 @@ def cmd_consult_backvoice(args: argparse.Namespace) -> dict[str, Any]:
         None,
         policy,
         runtime,
-        coerce_text(payload.get("sessionKey")) or "__no_session__",
+        session_key,
         coerce_text(payload.get("turnId")) or str(uuid.uuid4()),
         requested_provider=requested_provider or "auto",
         source="me_anna_ctl.consult-backvoice",
@@ -26847,7 +32929,7 @@ def process_idle_main_review(
     )
     conn.commit()
     updated_runtime, candidate_ids = apply_main_review_effects(conn, idle_session_key, queue_item, main_review, self_model, runtime, policy)
-    continuity_packet = write_continuity_packet(
+    continuity_packet, continuity_error = try_write_continuity_packet(
         conn,
         workspace,
         idle_session_key,
@@ -26861,7 +32943,11 @@ def process_idle_main_review(
         "idle review main synthesis",
         "mixed",
     )
-    continuity_view = build_continuity_runtime_view(continuity_packet, False, "latest continuity packet available")
+    continuity_view = build_continuity_runtime_view(
+        continuity_packet,
+        not bool(continuity_packet),
+        continuity_error or "latest continuity packet available",
+    )
     updated_runtime = apply_continuity_runtime_view(updated_runtime, continuity_view)
     save_runtime_state(conn, updated_runtime)
     return (
@@ -26895,18 +32981,29 @@ def process_idle_main_review(
         candidate_ids,
     )
 
-def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
-    payload = parse_json_stdin()
+def execute_idle_cycle_with_payload(args: argparse.Namespace, mode: str, payload: dict[str, Any]) -> dict[str, Any]:
     workspace = pathlib.Path(args.workspace).resolve()
     conn = connect_db(workspace)
     policy = load_policy(workspace)
     runtime = load_runtime_state(conn, policy)
-    session_key = coerce_text(payload.get("sessionKey")) or "__idle__"
+    session_key = (
+        coerce_text(payload.get("sessionKey"))
+        or canonicalize_live_runtime_records_best_effort(conn)
+        or HEARTBEAT_SESSION_KEY
+    )
     force = bool(payload.get("force"))
     commitments = fetch_open_commitments(conn, limit=6)
     recovery = last_snapshot(conn, session_key) or latest_idle_reflection(conn, surfaced_only=True) or {}
     contradictions = scan_contradictions_internal(conn, workspace, session_key, runtime, commitments)
-    eligible, reason, idle_minutes = idle_cycle_eligibility(workspace, mode, runtime, commitments, recovery if isinstance(recovery, dict) and recovery.get("summary") else None, policy, force)
+    eligible, reason, idle_minutes = idle_cycle_eligibility(
+        workspace,
+        mode,
+        runtime,
+        commitments,
+        recovery if isinstance(recovery, dict) and recovery.get("summary") else None,
+        policy,
+        force,
+    )
     if not eligible:
         queue_meta = {"queuedForDeliberation": False, "queueId": "", "deliveryState": ""}
         recovery_status = coerce_text((recovery or {}).get("status")).lower() if isinstance(recovery, dict) else ""
@@ -26921,7 +33018,11 @@ def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
                 collect_evidence_paths((recovery or {}).get("dispatches") or []),
             )
         elif reason == "urgent commitments suppress idle cognition":
-            urgent_titles = [coerce_text(item.get("title")) for item in commitments if coerce_text(item.get("kind")).lower() in {"urgent", "runtime_recovery"}]
+            urgent_titles = [
+                coerce_text(item.get("title"))
+                for item in commitments
+                if coerce_text(item.get("kind")).lower() in {"urgent", "runtime_recovery"}
+            ]
             queue_meta = maybe_queue_urgent_system_alert(
                 conn,
                 session_key,
@@ -26934,6 +33035,7 @@ def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
         runtime = update_idle_runtime_state(runtime, mode, "", False, skip_reason=reason)
         runtime = compute_coherence(conn, runtime, session_key)
         runtime = refresh_idle_deliberation_runtime(conn, runtime)
+        runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=True)
         save_runtime_state(conn, runtime)
         return {
             "status": "SKIP",
@@ -26946,7 +33048,6 @@ def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
             "coherence": runtime.get("coherence") if isinstance(runtime.get("coherence"), dict) else {},
             "surfaced": False,
             "packetId": "",
-            "significance": 0.0,
             "scratchPath": "",
             "memoryCandidateIds": [],
             "skipReason": reason,
@@ -26960,6 +33061,14 @@ def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
             "mainReviewState": "pending_main" if queue_meta.get("queuedForDeliberation") else "",
             "deliveryState": coerce_text(queue_meta.get("deliveryState")),
             "bypassedMain": False,
+            "significance": 0.0,
+            "curiosityLoop": {},
+            "originClass": "",
+            "targetDomain": "",
+            "outwardFacing": False,
+            "suggestedProbe": "",
+            "curiosityState": runtime.get("curiosityState") if isinstance(runtime.get("curiosityState"), dict) else {},
+            "headvoiceCompatibility": {"autoMainConsumption": {"enabled": False, "status": "skipped", "reason": "controller_queue_owned"}},
             "evidencePaths": [],
             "nextAction": "",
             "authorityClass": AUTHORITY_DEFAULT,
@@ -26968,7 +33077,15 @@ def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
 
     self_model = load_latest_self_model(conn, runtime)
     memories = retrieve_relevant_memory(conn, mode, commitments, contradictions, self_model=self_model, limit=5)
-    brief = build_idle_brief(mode, idle_minutes, self_model, commitments, contradictions, recovery if isinstance(recovery, dict) else None, memories)
+    brief = build_idle_brief(
+        mode,
+        idle_minutes,
+        self_model,
+        commitments,
+        contradictions,
+        recovery if isinstance(recovery, dict) else None,
+        memories,
+    )
     result = run_codex_idle_provider(
         workspace,
         mode,
@@ -26990,11 +33107,26 @@ def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
         and (bool(payload.get("forceSurface")) or significance >= surface_threshold)
     )
     scratch_abs.write_text(render_idle_markdown(mode, result, significance, surfaced), encoding="utf-8")
-    packet_id = ""
-    evidence_paths = [scratch_rel, *coerce_string_list(result.get("artifactPaths"), max_items=8)]
-    if surfaced:
-        packet_id, packet_paths = surface_idle_packet(workspace, mode, result, scratch_rel, idle_minutes, significance)
-        evidence_paths = dedupe_strings([*evidence_paths, *packet_paths], max_items=12)
+    headvoice_compat = materialize_idle_headvoice_compat(
+        workspace,
+        mode,
+        result,
+        scratch_rel,
+        idle_minutes,
+        significance,
+        reason="controller_queue_owned",
+    )
+    packet_id = coerce_text(headvoice_compat.get("packetId")) if surfaced else ""
+    evidence_paths = dedupe_strings(
+        [scratch_rel, *coerce_string_list(result.get("artifactPaths"), max_items=8), *coerce_string_list(headvoice_compat.get("artifactPaths"), max_items=12)],
+        max_items=12,
+    )
+    reflection_detail = {
+        "questions": coerce_string_list(result.get("questions"), max_items=6),
+        "insights": coerce_string_list(result.get("insights"), max_items=6),
+        "suggestedCommitments": result.get("suggestedCommitments") if isinstance(result.get("suggestedCommitments"), list) else [],
+        "suggestedNextAction": coerce_text(result.get("suggestedNextAction")),
+    }
     memory_candidate_ids: list[str] = []
     reflection_meta = record_idle_reflection(
         conn,
@@ -27010,14 +33142,33 @@ def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
         packet_id,
         scratch_rel,
         memory_candidate_ids,
-        {
-            "questions": coerce_string_list(result.get("questions"), max_items=6),
-            "insights": coerce_string_list(result.get("insights"), max_items=6),
-            "suggestedCommitments": result.get("suggestedCommitments") if isinstance(result.get("suggestedCommitments"), list) else [],
-            "suggestedNextAction": coerce_text(result.get("suggestedNextAction")),
-        },
+        reflection_detail,
         evidence_paths,
     )
+    curiosity_loop: dict[str, Any] = {}
+    if mode == "curiosity" and coerce_text(result.get("status")).lower() == "pass" and coerce_string_list(result.get("questions"), max_items=1):
+        loop_meta = infer_curiosity_loop_metadata(result)
+        curiosity_loop = create_curiosity_loop(
+            conn,
+            session_key=session_key,
+            reflection_id=coerce_text(reflection_meta.get("reflectionId")),
+            question=coerce_text(loop_meta.get("question")),
+            origin_class=coerce_text(loop_meta.get("originClass")),
+            target_domain=coerce_text(loop_meta.get("targetDomain")),
+            outward_facing=bool(loop_meta.get("outwardFacing")),
+            suggested_probe=coerce_text(loop_meta.get("suggestedProbe")),
+            evidence_paths=evidence_paths,
+        )
+        reflection_detail.update(
+            {
+                "loopId": coerce_text(curiosity_loop.get("loopId")),
+                "originClass": coerce_text(curiosity_loop.get("originClass")),
+                "targetDomain": coerce_text(curiosity_loop.get("targetDomain")),
+                "outwardFacing": bool(curiosity_loop.get("outwardFacing")),
+                "suggestedProbe": coerce_text(loop_meta.get("suggestedProbe")),
+            }
+        )
+        update_idle_reflection_detail(conn, coerce_text(reflection_meta.get("reflectionId")), reflection_detail)
     queue_meta = record_idle_queue_item(
         conn,
         {
@@ -27032,18 +33183,22 @@ def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
             "surfaced": surfaced,
         },
         "important",
-        {
-            "questions": coerce_string_list(result.get("questions"), max_items=6),
-            "insights": coerce_string_list(result.get("insights"), max_items=6),
-            "suggestedCommitments": result.get("suggestedCommitments") if isinstance(result.get("suggestedCommitments"), list) else [],
-            "suggestedNextAction": coerce_text(result.get("suggestedNextAction")),
-        },
+        reflection_detail,
         evidence_paths,
     )
+    if curiosity_loop:
+        curiosity_loop = bind_curiosity_loop_queue(
+            conn,
+            coerce_text(curiosity_loop.get("loopId")),
+            coerce_text(queue_meta.get("queueId")),
+            evidence_paths=evidence_paths,
+        ) or curiosity_loop
+    loop_meta = infer_curiosity_loop_metadata(result) if mode == "curiosity" else {}
     runtime = update_idle_runtime_state(runtime, mode, title, surfaced, skip_reason="")
     runtime = refresh_idle_cooldowns(runtime, policy, mode)
     runtime = compute_coherence(conn, runtime, session_key)
     runtime = refresh_idle_deliberation_runtime(conn, runtime)
+    runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=True)
     save_runtime_state(conn, runtime)
     return {
         "status": "PASS" if coerce_text(result.get("status")).lower() == "pass" else coerce_text(result.get("status")).upper() or "WARN",
@@ -27079,11 +33234,22 @@ def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
         "bypassedMain": False,
         "schemaValid": bool(result.get("schemaValid")),
         "latencyMs": int(result.get("latencyMs") or 0),
+        "curiosityLoop": curiosity_loop,
+        "originClass": coerce_text((curiosity_loop or {}).get("originClass")) or coerce_text(loop_meta.get("originClass")),
+        "targetDomain": coerce_text((curiosity_loop or {}).get("targetDomain")) or coerce_text(loop_meta.get("targetDomain")),
+        "outwardFacing": bool((curiosity_loop or {}).get("outwardFacing")) if curiosity_loop else bool(loop_meta.get("outwardFacing")),
+        "suggestedProbe": coerce_text(loop_meta.get("suggestedProbe")),
+        "headvoiceCompatibility": headvoice_compat,
+        "curiosityState": runtime.get("curiosityState") if isinstance(runtime.get("curiosityState"), dict) else {},
         "evidencePaths": evidence_paths,
         "nextAction": coerce_text(result.get("suggestedNextAction")),
         "authorityClass": AUTHORITY_DEFAULT,
         "verificationState": VERIFICATION_PENDING,
     }
+
+
+def execute_idle_cycle(args: argparse.Namespace, mode: str) -> dict[str, Any]:
+    return execute_idle_cycle_with_payload(args, mode, parse_json_stdin())
 
 
 def cmd_dream_cycle(args: argparse.Namespace) -> dict[str, Any]:
@@ -27092,6 +33258,61 @@ def cmd_dream_cycle(args: argparse.Namespace) -> dict[str, Any]:
 
 def cmd_curiosity_cycle(args: argparse.Namespace) -> dict[str, Any]:
     return execute_idle_cycle(args, "curiosity")
+
+
+def cmd_idle_cognition_tick(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    policy = load_policy(workspace)
+    runtime = load_runtime_state(conn, policy)
+    session_key = (
+        coerce_text(payload.get("sessionKey"))
+        or canonicalize_live_runtime_records_best_effort(conn)
+        or HEARTBEAT_SESSION_KEY
+    )
+    profile = coerce_text(payload.get("profile")).lower() or "monitor"
+    signals = coerce_string_list(payload.get("signals"), max_items=12)
+    critical_signals = {"integrity_check_failed", "json_fallback_non_forced", "gate_breach"}
+    if profile == "stabilize" or any(signal in critical_signals for signal in signals):
+        runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=True)
+        save_runtime_state(conn, runtime)
+        return {
+            "status": "SKIP",
+            "reason": "idle cognition suppressed by stabilize profile" if profile == "stabilize" else "idle cognition suppressed by critical gate/integrity signals",
+            "mode": "noop",
+            "selectedMode": "",
+            "profile": profile,
+            "signals": signals,
+            "curiosityState": runtime.get("curiosityState") if isinstance(runtime.get("curiosityState"), dict) else {},
+            "headvoiceCompatibility": {"autoMainConsumption": {"enabled": False, "status": "skipped", "reason": "controller_queue_owned"}},
+            "evidencePaths": [],
+            "nextAction": "",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    base_payload = dict(payload)
+    base_payload["sessionKey"] = session_key
+    curiosity_result = execute_idle_cycle_with_payload(args, "curiosity", base_payload)
+    if coerce_text(curiosity_result.get("status")).upper() != "SKIP":
+        curiosity_result["selectedMode"] = "curiosity"
+        curiosity_result["profile"] = profile
+        curiosity_result["signals"] = signals
+        return curiosity_result
+    dream_result = execute_idle_cycle_with_payload(args, "dream", base_payload)
+    if coerce_text(dream_result.get("status")).upper() != "SKIP":
+        dream_result["selectedMode"] = "dream"
+        dream_result["profile"] = profile
+        dream_result["signals"] = signals
+        return dream_result
+    return {
+        **dream_result,
+        "reason": f"curiosity skipped: {coerce_text(curiosity_result.get('reason'))}; dream skipped: {coerce_text(dream_result.get('reason'))}",
+        "mode": "noop",
+        "selectedMode": "",
+        "profile": profile,
+        "signals": signals,
+    }
 
 
 def cmd_identity_audit(args: argparse.Namespace) -> dict[str, Any]:
@@ -27842,17 +34063,39 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     canonical_live_session = canonicalize_live_runtime_records_best_effort(conn)
     policy = load_policy(workspace)
     runtime = load_runtime_state(conn, policy)
-    commitments = fetch_open_commitments(conn, limit=10)
-    latest = latest_visible_turn_plan(conn, canonical_live_session or "__no_session__")
-    latest_session_key = coerce_text(latest["session_key"]) if latest else (canonical_live_session or "__no_session__")
+    commitments, _ = split_authoritative_commitments(fetch_open_commitments(conn, limit=10), runtime)
+    latest = latest_visible_turn_plan(conn, canonical_live_session or HEARTBEAT_SESSION_KEY)
+    latest_session_key = continuity_session_key(
+        conn,
+        coerce_text(latest["session_key"]) if latest else (canonical_live_session or HEARTBEAT_SESSION_KEY),
+    )
     recovery = last_snapshot(conn, latest_session_key) if latest_session_key else None
     contradictions = fetch_open_contradictions(conn, limit=10)
     runtime = refresh_backvoice_metrics(conn, runtime, policy)
     runtime["selfModel"] = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
-    runtime = compute_coherence(conn, runtime, latest_session_key or "__no_session__")
+    runtime = compute_coherence(conn, runtime, latest_session_key or HEARTBEAT_SESSION_KEY)
     runtime = refresh_idle_deliberation_runtime(conn, runtime)
-    continuity_session_key = latest_snapshot_session_key(conn) or canonical_live_session or latest_session_key or "__no_session__"
-    continuity_view = consume_latest_continuity_packet(conn, continuity_session_key, "main", mutate=False)
+    runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=False)
+    continuity_key = continuity_session_key(
+        conn,
+        latest_snapshot_session_key(conn) or canonical_live_session or latest_session_key or HEARTBEAT_SESSION_KEY,
+    )
+    latest_payload = dict(latest) if latest is not None else {}
+    continuity_view, _ = resolve_live_continuity_view(
+        conn,
+        workspace,
+        continuity_key,
+        "recovery",
+        runtime,
+        commitments,
+        latest,
+        recovery or {},
+        mutate=False,
+        source_ref=coerce_text(latest_payload.get("turn_id") or latest_payload.get("turnId")) or "status_refresh",
+        event_text="status continuity refresh",
+        provenance_summary="status continuity refresh",
+        uncertainty_class="mixed",
+    )
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
     save_runtime_state(conn, runtime)
     self_model = runtime["selfModel"]
@@ -27870,7 +34113,7 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
         workspace,
         conn,
         runtime,
-        latest_session_key or "__no_session__",
+        latest_session_key or HEARTBEAT_SESSION_KEY,
         self_model,
         commitments,
         contradictions,
@@ -27906,24 +34149,18 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
     runtime["selfModel"] = self_model
     runtime["backvoiceLifecycle"] = load_lane_lifecycle_state(workspace, "backvoice")
-    runtime["mainLifecycle"] = sync_main_lifecycle_state(workspace, runtime, latest, recovery, persist=False)
+    runtime["mainLifecycle"] = sync_main_lifecycle_state(conn, workspace, runtime, latest, recovery, persist=True)
     runtime["memoryCompressionState"] = normalize_memory_compression_state(
         read_json(workspace / MEMORY_COMPRESSION_STATE_REL, runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {})
-    )
-    latest_payload = dict(latest) if latest else {}
-    runtime["subjectiveState"] = refresh_subjective_state(
-        workspace,
-        runtime,
-        latest_turn=latest_payload,
-        recovery_snapshot=recovery or {},
-        session_key=latest_session_key or "__no_session__",
-        next_action=str(latest["next_action"]) if latest else "",
-        continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
-        persist=False,
     )
     convergence_bundle = refresh_convergence_runtime_bundle(
         workspace,
         runtime,
+        latest_turn=latest_payload,
+        recovery_snapshot=recovery or {},
+        session_key=latest_session_key or HEARTBEAT_SESSION_KEY,
+        next_action=coerce_text(latest_payload.get("next_action") or latest_payload.get("nextAction")),
+        continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
         persist=False,
         source_ref=coerce_text(latest_payload.get("turn_id") or latest_payload.get("turnId")),
     )
@@ -28008,7 +34245,12 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     convergence_bundle = refresh_convergence_runtime_bundle(
         workspace,
         runtime,
-        persist=False,
+        latest_turn=latest_payload,
+        recovery_snapshot=recovery or {},
+        session_key=latest_session_key or HEARTBEAT_SESSION_KEY,
+        next_action=coerce_text(latest_payload.get("next_action") or latest_payload.get("nextAction")),
+        continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
+        persist=True,
         source_ref=coerce_text(latest_payload.get("turn_id") or latest_payload.get("turnId")),
     )
     runtime = convergence_bundle["runtime"]
@@ -28021,6 +34263,16 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     )
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     runtime["bodyLoop"] = build_body_loop_runtime(workspace, conn)
+    runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=True)
+    runtime = refresh_stage3_substrate_runtime(
+        conn,
+        workspace,
+        runtime,
+        runtime.get("selfTopology") if isinstance(runtime.get("selfTopology"), dict) else self_topology,
+        runtime.get("selfCapabilities") if isinstance(runtime.get("selfCapabilities"), list) else self_capabilities,
+        runtime.get("selfTopologySummary") if isinstance(runtime.get("selfTopologySummary"), dict) else self_topology_summary,
+        persist=True,
+    )
     save_runtime_state(conn, runtime)
     live_summary = build_live_runtime_summary(latest, commitments)
     recovery_view = dict(recovery or {})
@@ -28128,19 +34380,39 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
     workspace = pathlib.Path(args.workspace).resolve()
     conn = connect_db(workspace)
     canonical_live_session = canonicalize_live_runtime_records_best_effort(conn)
-    session_key = coerce_text(payload.get("sessionKey")) or latest_snapshot_session_key(conn) or "__no_session__"
-    if is_synthetic_session_key(session_key):
-        session_key = canonical_live_session or session_key
+    session_key = continuity_session_key(
+        conn,
+        coerce_text(payload.get("sessionKey")) or latest_snapshot_session_key(conn) or canonical_live_session or HEARTBEAT_SESSION_KEY,
+    )
     snapshot = last_snapshot(conn, session_key)
-    commitments = fetch_open_commitments(conn, limit=10)
     policy = load_policy(workspace)
     runtime = load_runtime_state(conn, policy)
+    commitments, _ = split_authoritative_commitments(fetch_open_commitments(conn, limit=10), runtime)
     runtime = refresh_backvoice_metrics(conn, runtime, policy)
     contradictions = fetch_open_contradictions(conn, limit=8)
     runtime["selfModel"] = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
     runtime = compute_coherence(conn, runtime, session_key)
     runtime = refresh_idle_deliberation_runtime(conn, runtime)
-    continuity_view = consume_latest_continuity_packet(conn, session_key, "recovery", mutate=False)
+    runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=False)
+    latest_turn = latest_visible_turn_plan(conn, session_key)
+    if not latest_turn:
+        latest_turn = latest_visible_turn_plan(conn, canonical_live_session or HEARTBEAT_SESSION_KEY)
+    latest_turn_payload = dict(latest_turn) if latest_turn is not None else {}
+    continuity_view, _ = resolve_live_continuity_view(
+        conn,
+        workspace,
+        session_key,
+        "recovery",
+        runtime,
+        commitments,
+        latest_turn,
+        snapshot or {},
+        mutate=False,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")) or "recover_refresh",
+        event_text="recover continuity refresh",
+        provenance_summary="recover continuity refresh",
+        uncertainty_class="mixed",
+    )
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
     save_runtime_state(conn, runtime)
     self_model = runtime["selfModel"]
@@ -28151,9 +34423,6 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
     pending_main_review_items = pending_main_reviews(conn, limit=6)
     recent_main_review_items = recent_main_reviews(conn, limit=6)
     operator_messages = recent_operator_messages(conn, limit=6)
-    latest_turn = latest_visible_turn_plan(conn, session_key)
-    if not latest_turn:
-        latest_turn = latest_visible_turn_plan(conn, canonical_live_session or "__no_session__")
     body_budget = build_body_budget_summary(conn)
     runtime = build_awareness_runtime(
         workspace,
@@ -28197,12 +34466,11 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
     self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
     runtime["selfModel"] = self_model
     runtime["backvoiceLifecycle"] = load_lane_lifecycle_state(workspace, "backvoice")
-    runtime["mainLifecycle"] = sync_main_lifecycle_state(workspace, runtime, latest_turn, snapshot, persist=False)
+    runtime["mainLifecycle"] = sync_main_lifecycle_state(conn, workspace, runtime, latest_turn, snapshot, persist=True)
     runtime["memoryCompressionState"] = normalize_memory_compression_state(
         read_json(workspace / MEMORY_COMPRESSION_STATE_REL, runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {})
     )
-    latest_turn_payload = dict(latest_turn) if latest_turn else {}
-    runtime["subjectiveState"] = refresh_subjective_state(
+    convergence_bundle = refresh_convergence_runtime_bundle(
         workspace,
         runtime,
         latest_turn=latest_turn_payload,
@@ -28210,11 +34478,6 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         session_key=session_key,
         next_action=coerce_text((snapshot or {}).get("nextAction")),
         continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
-        persist=False,
-    )
-    convergence_bundle = refresh_convergence_runtime_bundle(
-        workspace,
-        runtime,
         persist=False,
         source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
     )
@@ -28299,7 +34562,12 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
     convergence_bundle = refresh_convergence_runtime_bundle(
         workspace,
         runtime,
-        persist=False,
+        latest_turn=latest_turn_payload,
+        recovery_snapshot=snapshot or {},
+        session_key=session_key,
+        next_action=coerce_text((snapshot or {}).get("nextAction")),
+        continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
+        persist=True,
         source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
     )
     runtime = convergence_bundle["runtime"]
@@ -28312,6 +34580,16 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
     )
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     runtime["bodyLoop"] = build_body_loop_runtime(workspace, conn)
+    runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=True)
+    runtime = refresh_stage3_substrate_runtime(
+        conn,
+        workspace,
+        runtime,
+        runtime.get("selfTopology") if isinstance(runtime.get("selfTopology"), dict) else self_topology,
+        runtime.get("selfCapabilities") if isinstance(runtime.get("selfCapabilities"), list) else self_capabilities,
+        runtime.get("selfTopologySummary") if isinstance(runtime.get("selfTopologySummary"), dict) else self_topology_summary,
+        persist=True,
+    )
     save_runtime_state(conn, runtime)
     live_summary = build_live_runtime_summary(latest_turn, commitments)
     snapshot_view = dict(snapshot or {})
@@ -28410,6 +34688,8 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         capability_gap_findings=runtime.get("capabilityGapFindings") if isinstance(runtime.get("capabilityGapFindings"), list) else [],
         evolution_digest=runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {},
         maintenance_state=runtime.get("maintenanceState") if isinstance(runtime.get("maintenanceState"), dict) else {},
+        control_coordination_state=runtime.get("controlCoordinationState") if isinstance(runtime.get("controlCoordinationState"), dict) else {},
+        stage3_internal_proof_state=runtime.get("stage3InternalProofState") if isinstance(runtime.get("stage3InternalProofState"), dict) else {},
         uncertainty_profile=runtime.get("uncertaintyProfile") if isinstance(runtime.get("uncertaintyProfile"), dict) else {},
         continuity_state=runtime.get("continuityState") if isinstance(runtime.get("continuityState"), dict) else {},
         latest_continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
@@ -28534,6 +34814,7 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
             - Architect mind: {recovery_context_v2.get('architectMindSummary') or 'none'}
             - Approved external sources: {recovery_context_v2.get('approvedExternalSourcesSummary') or 'none'}
             - Operator reciprocity: {recovery_context_v2.get('operatorReciprocitySummary') or 'none'}
+            - Control coordination: {recovery_context_v2.get('controlCoordinationSummary') or 'none'}
             - Self topology: {recovery_context_v2.get('implementationSummary') or 'none'}
             - Evolution need: {recovery_context_v2.get('evolutionNeedSummary') or 'none'}
             - Pending internal reviews: {len(recovery_context_v2.get('pendingMainReviews') or [])}
@@ -28552,9 +34833,10 @@ def cmd_architect_review(args: argparse.Namespace) -> dict[str, Any]:
     workspace = pathlib.Path(args.workspace).resolve()
     conn = connect_db(workspace)
     canonical_live_session = canonicalize_live_runtime_records_best_effort(conn)
-    session_key = coerce_text(payload.get("sessionKey")) or latest_snapshot_session_key(conn) or "__no_session__"
-    if is_synthetic_session_key(session_key):
-        session_key = canonical_live_session or session_key
+    session_key = continuity_session_key(
+        conn,
+        coerce_text(payload.get("sessionKey")) or latest_snapshot_session_key(conn) or canonical_live_session or HEARTBEAT_SESSION_KEY,
+    )
     snapshot = last_snapshot(conn, session_key)
     commitments = fetch_open_commitments(conn, limit=5)
     policy = load_policy(workspace)
@@ -28564,12 +34846,27 @@ def cmd_architect_review(args: argparse.Namespace) -> dict[str, Any]:
     runtime["selfModel"] = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
     runtime = compute_coherence(conn, runtime, session_key)
     runtime = refresh_idle_deliberation_runtime(conn, runtime)
-    continuity_view = consume_latest_continuity_packet(conn, session_key, "recovery", mutate=False)
-    runtime = apply_continuity_runtime_view(runtime, continuity_view)
-    operator_messages = recent_operator_messages(conn, limit=6)
     latest_turn = latest_visible_turn_plan(conn, session_key)
     if not latest_turn:
-        latest_turn = latest_visible_turn_plan(conn, canonical_live_session or "__no_session__")
+        latest_turn = latest_visible_turn_plan(conn, canonical_live_session or HEARTBEAT_SESSION_KEY)
+    latest_turn_payload = dict(latest_turn) if latest_turn is not None else {}
+    continuity_view, _ = resolve_live_continuity_view(
+        conn,
+        workspace,
+        session_key,
+        "recovery",
+        runtime,
+        commitments,
+        latest_turn,
+        snapshot or {},
+        mutate=False,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")) or "architect_review_refresh",
+        event_text="architect review continuity refresh",
+        provenance_summary="architect review continuity refresh",
+        uncertainty_class="mixed",
+    )
+    runtime = apply_continuity_runtime_view(runtime, continuity_view)
+    operator_messages = recent_operator_messages(conn, limit=6)
     body_budget = build_body_budget_summary(conn)
     runtime = build_awareness_runtime(
         workspace,
@@ -28590,11 +34887,10 @@ def cmd_architect_review(args: argparse.Namespace) -> dict[str, Any]:
     runtime["gatewayLifecycle"] = gateway_lifecycle
     runtime["operatorReciprocity"] = operator_reciprocity
     runtime["backvoiceLifecycle"] = load_lane_lifecycle_state(workspace, "backvoice")
-    runtime["mainLifecycle"] = sync_main_lifecycle_state(workspace, runtime, latest_turn, snapshot, persist=False)
+    runtime["mainLifecycle"] = sync_main_lifecycle_state(conn, workspace, runtime, latest_turn, snapshot, persist=True)
     runtime["memoryCompressionState"] = normalize_memory_compression_state(
         read_json(workspace / MEMORY_COMPRESSION_STATE_REL, runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {})
     )
-    latest_turn_payload = dict(latest_turn) if latest_turn else {}
     runtime["subjectiveState"] = refresh_subjective_state(
         workspace,
         runtime,
@@ -28911,10 +35207,30 @@ def cmd_record_world_observation(args: argparse.Namespace) -> dict[str, Any]:
     observation = append_grounded_observation(workspace, "world", payload)
     registry = load_external_source_registry(workspace)
     world_state = build_world_state_runtime(workspace, build_gateway_lifecycle_runtime(workspace), registry)
+    loop_update = None
+    loop_id = coerce_text(payload.get("sourceLoopId")) or coerce_text(observation.get("sourceLoopId"))
+    if loop_id:
+        conn = connect_db(workspace)
+        loop_update = maybe_advance_curiosity_loop_from_observation(
+            conn,
+            loop_id,
+            observation_id=coerce_text(observation.get("observationId")),
+            evidence_path=str(WORLD_OBSERVATIONS_REL),
+            summary=coerce_text(observation.get("summary")) or "World observation linked to curiosity loop.",
+            update_realized=coerce_text(observation.get("admissionStatus")) in {"active", "stale"},
+            detail={
+                "kind": "world",
+                "admissionStatus": coerce_text(observation.get("admissionStatus")),
+                "sourceId": coerce_text(observation.get("sourceId")),
+            },
+        )
+        runtime = refresh_curiosity_runtime(conn, workspace, load_runtime_state(conn, load_policy(workspace)), persist=True)
+        save_runtime_state(conn, runtime)
     return {
         "status": "PASS" if coerce_text(observation.get("admissionStatus")) != "rejected" else "WARN",
         "reason": "world observation recorded" if coerce_text(observation.get("admissionStatus")) != "rejected" else "world observation recorded but rejected from live world_state",
         "observation": observation,
+        "curiosityLoop": loop_update or {},
         "approvedExternalSources": registry,
         "approvedExternalSourcesSummary": coerce_text(registry.get("summary")),
         "worldState": world_state,
@@ -28946,12 +35262,31 @@ def cmd_record_consequence_observation(args: argparse.Namespace) -> dict[str, An
         gateway_lifecycle,
         runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
     )
+    loop_update = None
+    loop_id = coerce_text(payload.get("sourceLoopId")) or coerce_text(observation.get("sourceLoopId"))
+    if loop_id:
+        loop_update = maybe_advance_curiosity_loop_from_observation(
+            conn,
+            loop_id,
+            observation_id=coerce_text(observation.get("observationId")),
+            evidence_path=str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL),
+            summary=coerce_text(observation.get("summary")) or "External consequence observation linked to curiosity loop.",
+            update_realized=coerce_text(observation.get("admissionStatus")) in {"active", "stale"},
+            detail={
+                "kind": "external_consequence",
+                "admissionStatus": coerce_text(observation.get("admissionStatus")),
+                "effectClass": coerce_text(observation.get("effectClass")),
+            },
+        )
+        runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=True)
+        save_runtime_state(conn, runtime)
     return {
         "status": "PASS" if coerce_text(observation.get("admissionStatus")) != "rejected" else "WARN",
         "reason": "external consequence observation recorded"
         if coerce_text(observation.get("admissionStatus")) != "rejected"
         else "external consequence observation recorded but rejected from live consequence state",
         "observation": observation,
+        "curiosityLoop": loop_update or {},
         "approvedExternalSources": registry,
         "approvedExternalSourcesSummary": coerce_text(registry.get("summary")),
         "worldState": world_state,
@@ -29193,10 +35528,30 @@ def cmd_record_reciprocity_observation(args: argparse.Namespace) -> dict[str, An
         source_ref=coerce_text(event.get("memoryKey")) or coerce_text(event.get("questionKey")) or coerce_text(event.get("sessionKey")),
     )
     runtime = refreshed["runtime"]
+    loop_update = None
+    loop_id = coerce_text(payload.get("sourceLoopId")) or coerce_text(event.get("sourceLoopId"))
+    if loop_id:
+        loop_update = maybe_advance_curiosity_loop_from_observation(
+            conn,
+            loop_id,
+            observation_id=coerce_text(event.get("eventId")),
+            evidence_path=str(OPERATOR_RECIPROCITY_EVENTS_REL),
+            summary=coerce_text(event.get("summary")) or "Reciprocity observation linked to curiosity loop.",
+            update_realized=True,
+            detail={
+                "kind": "operator",
+                "eventType": coerce_text(event.get("eventType")),
+                "questionKey": coerce_text(event.get("questionKey")),
+                "state": coerce_text(event.get("state")),
+            },
+        )
+        runtime = refresh_curiosity_runtime(conn, workspace, runtime, persist=True)
+        save_runtime_state(conn, runtime)
     return {
         "status": "PASS",
         "reason": coerce_text(event.get("summary")) or "reciprocity observation recorded",
         "reciprocityEvent": event,
+        "curiosityLoop": loop_update or {},
         "operatorReciprocity": runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {},
         "operatorReciprocitySummary": coerce_text(((runtime.get("operatorReciprocity") or {}) if isinstance(runtime.get("operatorReciprocity"), dict) else {}).get("summary")),
         "operatorRelationshipState": runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
@@ -29368,6 +35723,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("probe-body")
     sub.add_parser("status")
     sub.add_parser("recover")
+    sub.add_parser("idle-cognition-tick")
     sub.add_parser("dream-cycle")
     sub.add_parser("curiosity-cycle")
     sub.add_parser("identity-audit")
@@ -29377,6 +35733,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("deliver-operator-messages")
     sub.add_parser("backvoice-runtime-set")
     sub.add_parser("self-model-refresh")
+    sub.add_parser("sensor-watch")
     sub.add_parser("contradiction-scan")
     sub.add_parser("contradiction-resolve")
     sub.add_parser("architect-review")
@@ -29420,6 +35777,8 @@ def main() -> int:
         result = cmd_status(args)
     elif args.command == "recover":
         result = cmd_recover(args)
+    elif args.command == "idle-cognition-tick":
+        result = cmd_idle_cognition_tick(args)
     elif args.command == "dream-cycle":
         result = cmd_dream_cycle(args)
     elif args.command == "curiosity-cycle":
@@ -29438,6 +35797,8 @@ def main() -> int:
         result = cmd_backvoice_runtime_set(args)
     elif args.command == "self-model-refresh":
         result = cmd_self_model_refresh(args)
+    elif args.command == "sensor-watch":
+        result = cmd_sensor_watch(args)
     elif args.command == "contradiction-scan":
         result = cmd_contradiction_scan(args)
     elif args.command == "contradiction-resolve":

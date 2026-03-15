@@ -164,6 +164,111 @@ function Normalize-ScenarioPackIdForParity {
   return $value
 }
 
+function Test-IsTransientAuthorityResidueCommitment {
+  param($Commitment)
+
+  if ($null -eq $Commitment -or $null -eq $Commitment.PSObject -or $null -eq $Commitment.PSObject.Properties) {
+    return $false
+  }
+
+  $title = if ($Commitment.PSObject.Properties.Name -contains "title") { [string]$Commitment.title } else { "" }
+  $nextAction = if ($Commitment.PSObject.Properties.Name -contains "nextAction") { [string]$Commitment.nextAction } else { "" }
+  $originKind = if ($Commitment.PSObject.Properties.Name -contains "originKind") { [string]$Commitment.originKind } elseif ($Commitment.PSObject.Properties.Name -contains "origin_kind") { [string]$Commitment.origin_kind } else { "" }
+  $ownerRole = if ($Commitment.PSObject.Properties.Name -contains "ownerRole") { [string]$Commitment.ownerRole } elseif ($Commitment.PSObject.Properties.Name -contains "owner_role") { [string]$Commitment.owner_role } else { "" }
+  $titleLower = $title.ToLowerInvariant()
+  $nextLower = $nextAction.Trim().ToLowerInvariant()
+
+  if ($title.StartsWith("System:") -and $titleLower.Contains("exec completed")) {
+    return $true
+  }
+  if ($titleLower.StartsWith("read heartbeat.md if it exists")) {
+    return $true
+  }
+  if ($nextLower -eq "answer the user directly" -and (($title.StartsWith("System:")) -or $titleLower.StartsWith("read heartbeat.md if it exists") -or $originKind -eq "turn_end" -or $ownerRole -eq "main")) {
+    return $true
+  }
+  return $false
+}
+
+function Get-SanitizedAuthorityCommitments {
+  param($Commitments)
+
+  if ($null -eq $Commitments) {
+    return @()
+  }
+
+  $items = if ($Commitments -is [System.Collections.IDictionary]) {
+    @($Commitments.Values)
+  }
+  else {
+    @($Commitments)
+  }
+
+  return @(
+    $items | Where-Object {
+      $_ -and $_.PSObject -and $_.PSObject.Properties -and -not (Test-IsTransientAuthorityResidueCommitment -Commitment $_)
+    }
+  )
+}
+
+function Convert-StringSequenceForParity {
+  param($Value)
+
+  if ($null -eq $Value) {
+    return @()
+  }
+
+  $items = if ($Value -is [System.Collections.IDictionary]) {
+    @($Value.Values)
+  }
+  else {
+    @($Value)
+  }
+
+  return @(
+    $items |
+      ForEach-Object { [string]$_ } |
+      Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+      Sort-Object -Unique
+  )
+}
+
+function Test-IsStableTranscriptPathForParity {
+  param([string]$PathValue)
+
+  $value = [string]$PathValue
+  if ([string]::IsNullOrWhiteSpace($value)) {
+    return $false
+  }
+  $lower = $value.ToLowerInvariant()
+  if ($lower.Contains("<userhome>\.codex\sessions\") -or $lower.Contains("<userhome>\.codex\memories\")) {
+    return $false
+  }
+  return $true
+}
+
+function Get-ArchitectParitySummary {
+  param($State)
+
+  if (-not $State) {
+    return ""
+  }
+
+  $triggerReasons = if ($State.PSObject.Properties.Name -contains "triggerReasons") {
+    @($State.triggerReasons | ForEach-Object { [string]$_ } | Where-Object { $_ -and $_ -ne "mutation_class_turn" } | Sort-Object -Unique)
+  }
+  else {
+    @()
+  }
+  return [string](
+    "review={0}; risk={1}; closure={2}; triggers={3}" -f
+    ([string]$State.reviewMode),
+    ([string]$State.riskClass),
+    ([string]$State.smallestClosureAction),
+    ($triggerReasons -join ",")
+  )
+}
+
 function Ensure-ParentDirectory {
   param([string]$Path)
 
@@ -628,8 +733,8 @@ function Convert-ArchitectMindStateForParity {
     reviewMode = [string]$State.reviewMode
     fullReviewRequired = if ($State.PSObject.Properties.Name -contains "fullReviewRequired") { [bool]$State.fullReviewRequired } else { $false }
     riskClass = [string]$State.riskClass
-    triggerReasons = if ($State.PSObject.Properties.Name -contains "triggerReasons") { @($State.triggerReasons | ForEach-Object { [string]$_ } | Sort-Object -Unique) } else { @() }
-    summary = [string]$State.summary
+    triggerReasons = if ($State.PSObject.Properties.Name -contains "triggerReasons") { @($State.triggerReasons | ForEach-Object { [string]$_ } | Where-Object { $_ -and $_ -ne "mutation_class_turn" } | Sort-Object -Unique) } else { @() }
+    summary = Get-ArchitectParitySummary -State $State
     smallestClosureAction = [string]$State.smallestClosureAction
     closureStatus = if ($closure) { [string]$closure.status } else { "" }
   }
@@ -855,6 +960,74 @@ function Convert-CapabilityGapQueueStateForParity {
   }
 }
 
+function Convert-ControlCoordinationStateForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  return [ordered]@{
+    available = if ($State.PSObject.Properties.Name -contains "available") { [bool]$State.available } else { $false }
+    researchStatus = [string]$State.researchStatus
+    idleMinutes = if ($State.PSObject.Properties.Name -contains "idleMinutes") { [int]$State.idleMinutes } else { 0 }
+    operatorCadence = [string]$State.operatorCadence
+    winningOption = [string]$State.winningOption
+    recommendedMode = [string]$State.recommendedMode
+    recommendedCadence = [string]$State.recommendedCadence
+    clearWinner = if ($State.PSObject.Properties.Name -contains "clearWinner") { [bool]$State.clearWinner } else { $false }
+    wouldEmitNow = if ($State.PSObject.Properties.Name -contains "wouldEmitNow") { [bool]$State.wouldEmitNow } else { $false }
+    retainedContentClasses = if ($State.PSObject.Properties.Name -contains "retainedContentClasses") { @($State.retainedContentClasses | ForEach-Object { [string]$_ } | Sort-Object -Unique) } else { @() }
+    suppressionReasons = if ($State.PSObject.Properties.Name -contains "suppressionReasons") { @($State.suppressionReasons | ForEach-Object { [string]$_ } | Sort-Object -Unique) } else { @() }
+    futureTargetPreference = [string]$State.futureTargetPreference
+    summary = [string]$State.summary
+  }
+}
+
+function Convert-Stage3InternalProofComponentForParity {
+  param($Component)
+
+  if (-not $Component) {
+    return $null
+  }
+
+  return [ordered]@{
+    status = [string]$Component.status
+    summary = [string]$Component.summary
+  }
+}
+
+function Convert-Stage3InternalProofStateForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  $components = if ($State.PSObject.Properties.Name -contains "components" -and $State.components) {
+    $State.components
+  }
+  else {
+    $null
+  }
+
+  return [ordered]@{
+    available = if ($State.PSObject.Properties.Name -contains "available") { [bool]$State.available } else { $false }
+    active = if ($State.PSObject.Properties.Name -contains "active") { [bool]$State.active } else { $false }
+    status = [string]$State.status
+    claimTarget = [string]$State.claimTarget
+    rootText = [string]$State.rootText
+    nextAction = [string]$State.nextAction
+    earnedReady = if ($State.PSObject.Properties.Name -contains "earnedReady") { [bool]$State.earnedReady } else { $false }
+    components = [ordered]@{
+      discrimination = Convert-Stage3InternalProofComponentForParity -Component $(if ($components -and ($components.PSObject.Properties.Name -contains "discrimination")) { $components.discrimination } else { $null })
+      firstPersonPerturbation = Convert-Stage3InternalProofComponentForParity -Component $(if ($components -and ($components.PSObject.Properties.Name -contains "firstPersonPerturbation")) { $components.firstPersonPerturbation } else { $null })
+      interruptionDurability = Convert-Stage3InternalProofComponentForParity -Component $(if ($components -and ($components.PSObject.Properties.Name -contains "interruptionDurability")) { $components.interruptionDurability } else { $null })
+    }
+    summary = [string]$State.summary
+  }
+}
+
 function Convert-CriticalRepairNoticeForParity {
   param($Notice)
 
@@ -961,6 +1134,8 @@ function Get-ParityView {
   $selfUpdateAcceptanceState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "selfUpdateAcceptanceState")) { $Recover.selfUpdateAcceptanceState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "selfUpdateAcceptanceState")) { $Status.selfUpdateAcceptanceState } else { $null }
   $selfEvolutionConstitution = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "selfEvolutionConstitution")) { $Recover.selfEvolutionConstitution } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "selfEvolutionConstitution")) { $Status.selfEvolutionConstitution } else { $null }
   $capabilityGapQueue = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "capabilityGapQueue")) { $Recover.capabilityGapQueue } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "capabilityGapQueue")) { $Status.capabilityGapQueue } else { $null }
+  $controlCoordinationState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "controlCoordinationState")) { $Recover.controlCoordinationState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "controlCoordinationState")) { $Status.controlCoordinationState } else { $null }
+  $stage3InternalProofState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "stage3InternalProofState")) { $Recover.stage3InternalProofState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "stage3InternalProofState")) { $Status.stage3InternalProofState } else { $null }
   $criticalRepairState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "criticalRepairState")) { $Recover.criticalRepairState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "criticalRepairState")) { $Status.criticalRepairState } else { $null }
   $lastCriticalRepairNotice = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "lastCriticalRepairNotice")) { $Recover.lastCriticalRepairNotice } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "lastCriticalRepairNotice")) { $Status.lastCriticalRepairNotice } else { $null }
   $savedTranscriptPaths = Get-LatestTranscriptPaths -Roots @(
@@ -974,7 +1149,7 @@ function Get-ParityView {
   return [ordered]@{
     identitySummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.identitySummary } else { "" }
     operatorRelationshipSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.operatorRelationshipSummary } else { "" }
-    architectSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.architectSummary } else { "" }
+    architectSummary = if ($architectMindState) { Get-ArchitectParitySummary -State $architectMindState } elseif ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.architectSummary } else { "" }
     constraintSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.constraintSummary } else { "" }
     proofReadinessSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.proofReadinessSummary } else { "" }
     decisionContinuitySummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.decisionContinuitySummary } else { "" }
@@ -984,11 +1159,11 @@ function Get-ParityView {
     foundationalWhatSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.foundationalWhatSummary } else { "" }
     selfEvolutionAutonomySummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.selfEvolutionAutonomySummary } else { "" }
     criticalRepairPostureSummary = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel) { [string]$Recover.recovery.selfModel.criticalRepairPostureSummary } else { "" }
-    activeWhats = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel -and $Recover.recovery.selfModel.activeWhats) { @($Recover.recovery.selfModel.activeWhats) } else { @() }
-    how = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel -and $Recover.recovery.selfModel.ontologicalNames) { [string]$Recover.recovery.selfModel.ontologicalNames.how } else { "" }
+    activeWhats = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel -and ($Recover.recovery.selfModel.PSObject.Properties.Name -contains "activeWhats")) { Convert-StringSequenceForParity -Value $Recover.recovery.selfModel.activeWhats } else { @() }
+    how = if ($Recover -and $Recover.recovery -and $Recover.recovery.selfModel -and ($Recover.recovery.selfModel.PSObject.Properties.Name -contains "ontologicalNames") -and $Recover.recovery.selfModel.ontologicalNames) { [string]$Recover.recovery.selfModel.ontologicalNames.how } else { "" }
     activeRoot = if ($Recover -and $Recover.activeRoot) { [string]$Recover.activeRoot.rootText } elseif ($Status -and $Status.activeRoot) { [string]$Status.activeRoot.rootText } else { "" }
     activeCommitments = if ($Recover -and $Recover.recovery -and $Recover.recovery.commitments) {
-      @($Recover.recovery.commitments | ForEach-Object {
+      @(Get-SanitizedAuthorityCommitments -Commitments $Recover.recovery.commitments | ForEach-Object {
           [ordered]@{
             title = [string]$_.title
             status = [string]$_.status
@@ -1040,7 +1215,7 @@ function Get-ParityView {
               @()
             }
           ) + $savedTranscriptPaths
-        ) | Sort-Object -Unique
+        ) | Where-Object { Test-IsStableTranscriptPathForParity -PathValue ([string]$_) } | Sort-Object -Unique
         continuityFrontierPath = Normalize-AnchorPath -PathValue ([string]$anchors.continuityFrontierPath) -WorkspaceRoot $WorkspaceRoot -UserHomeRoot $UserHomeRoot
         expectedNextReplySummary = [string]$anchors.expectedNextReplySummary
       }
@@ -1057,6 +1232,8 @@ function Get-ParityView {
     selfUpdateAcceptanceState = Convert-SelfUpdateAcceptanceStateForParity -State $selfUpdateAcceptanceState
     selfEvolutionConstitution = Convert-SelfEvolutionConstitutionForParity -State $selfEvolutionConstitution
     capabilityGapQueue = Convert-CapabilityGapQueueStateForParity -State $capabilityGapQueue
+    controlCoordinationState = Convert-ControlCoordinationStateForParity -State $controlCoordinationState
+    stage3InternalProofState = Convert-Stage3InternalProofStateForParity -State $stage3InternalProofState
     criticalRepairState = Convert-CriticalRepairStateForParity -State $criticalRepairState
     lastCriticalRepairNotice = Convert-CriticalRepairNoticeForParity -Notice $lastCriticalRepairNotice
   }
@@ -1087,13 +1264,15 @@ function Get-LiveSnapshotParityView {
   $selfUpdateAcceptanceState = if ($LiveSnapshot -and $LiveSnapshot.selfUpdateAcceptanceState) { $LiveSnapshot.selfUpdateAcceptanceState } else { $null }
   $selfEvolutionConstitution = if ($LiveSnapshot -and $LiveSnapshot.selfEvolutionConstitution) { $LiveSnapshot.selfEvolutionConstitution } else { $null }
   $capabilityGapQueue = if ($LiveSnapshot -and $LiveSnapshot.capabilityGapQueue) { $LiveSnapshot.capabilityGapQueue } else { $null }
+  $controlCoordinationState = if ($LiveSnapshot -and $LiveSnapshot.controlCoordinationState) { $LiveSnapshot.controlCoordinationState } else { $null }
+  $stage3InternalProofState = if ($LiveSnapshot -and $LiveSnapshot.stage3InternalProofState) { $LiveSnapshot.stage3InternalProofState } else { $null }
   $criticalRepairState = if ($LiveSnapshot -and $LiveSnapshot.criticalRepairState) { $LiveSnapshot.criticalRepairState } else { $null }
   $lastCriticalRepairNotice = if ($LiveSnapshot -and $LiveSnapshot.lastCriticalRepairNotice) { $LiveSnapshot.lastCriticalRepairNotice } else { $null }
 
   return [ordered]@{
     identitySummary = if ($selfModel) { [string]$selfModel.identitySummary } else { "" }
     operatorRelationshipSummary = if ($selfModel) { [string]$selfModel.operatorRelationshipSummary } else { "" }
-    architectSummary = if ($selfModel) { [string]$selfModel.architectSummary } else { "" }
+    architectSummary = if ($architectMindState) { Get-ArchitectParitySummary -State $architectMindState } elseif ($selfModel) { [string]$selfModel.architectSummary } else { "" }
     constraintSummary = if ($selfModel) { [string]$selfModel.constraintSummary } else { "" }
     proofReadinessSummary = if ($selfModel) { [string]$selfModel.proofReadinessSummary } else { "" }
     decisionContinuitySummary = if ($selfModel) { [string]$selfModel.decisionContinuitySummary } else { "" }
@@ -1103,11 +1282,11 @@ function Get-LiveSnapshotParityView {
     foundationalWhatSummary = if ($selfModel) { [string]$selfModel.foundationalWhatSummary } else { "" }
     selfEvolutionAutonomySummary = if ($selfModel) { [string]$selfModel.selfEvolutionAutonomySummary } else { "" }
     criticalRepairPostureSummary = if ($selfModel) { [string]$selfModel.criticalRepairPostureSummary } else { "" }
-    activeWhats = if ($selfModel -and $selfModel.activeWhats) { @($selfModel.activeWhats) } else { @() }
-    how = if ($selfModel) { [string]$selfModel.how } else { "" }
+    activeWhats = if ($selfModel -and ($selfModel.PSObject.Properties.Name -contains "activeWhats")) { Convert-StringSequenceForParity -Value $selfModel.activeWhats } else { @() }
+    how = if ($selfModel -and ($selfModel.PSObject.Properties.Name -contains "how")) { [string]$selfModel.how } else { "" }
     activeRoot = if ($LiveSnapshot) { [string]$LiveSnapshot.activeRoot } else { "" }
     activeCommitments = if ($LiveSnapshot -and $LiveSnapshot.activeCommitments) {
-      @($LiveSnapshot.activeCommitments | ForEach-Object {
+      @(Get-SanitizedAuthorityCommitments -Commitments $LiveSnapshot.activeCommitments | ForEach-Object {
           [ordered]@{
             title = [string]$_.title
             status = [string]$_.status
@@ -1151,7 +1330,7 @@ function Get-LiveSnapshotParityView {
       [ordered]@{
         activeSessionKeys = if ($anchors.activeSessionKeys) { @($anchors.activeSessionKeys | Sort-Object -Unique) } else { @() }
         transcriptPaths = if ($anchors.transcriptPaths) {
-          @($anchors.transcriptPaths | ForEach-Object { Normalize-AnchorPath -PathValue ([string]$_) -WorkspaceRoot $WorkspaceRoot -UserHomeRoot $UserHomeRoot } | Sort-Object -Unique)
+          @($anchors.transcriptPaths | ForEach-Object { Normalize-AnchorPath -PathValue ([string]$_) -WorkspaceRoot $WorkspaceRoot -UserHomeRoot $UserHomeRoot } | Where-Object { Test-IsStableTranscriptPathForParity -PathValue ([string]$_) } | Sort-Object -Unique)
         } else { @() }
         continuityFrontierPath = Normalize-AnchorPath -PathValue ([string]$anchors.continuityFrontierPath) -WorkspaceRoot $WorkspaceRoot -UserHomeRoot $UserHomeRoot
         expectedNextReplySummary = [string]$anchors.expectedNextReplySummary
@@ -1169,6 +1348,8 @@ function Get-LiveSnapshotParityView {
     selfUpdateAcceptanceState = Convert-SelfUpdateAcceptanceStateForParity -State $selfUpdateAcceptanceState
     selfEvolutionConstitution = Convert-SelfEvolutionConstitutionForParity -State $selfEvolutionConstitution
     capabilityGapQueue = Convert-CapabilityGapQueueStateForParity -State $capabilityGapQueue
+    controlCoordinationState = Convert-ControlCoordinationStateForParity -State $controlCoordinationState
+    stage3InternalProofState = Convert-Stage3InternalProofStateForParity -State $stage3InternalProofState
     criticalRepairState = Convert-CriticalRepairStateForParity -State $criticalRepairState
     lastCriticalRepairNotice = Convert-CriticalRepairNoticeForParity -Notice $lastCriticalRepairNotice
   }

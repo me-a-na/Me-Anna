@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "updatedAt": "2026-03-14T17:19:04.623Z",
+  "entries": {
+    "exec.shell.parse-error": {
+      "signature": "exec.shell.parse-error",
+      "toolName": "exec",
+      "category": "shell_syntax",
+      "title": "Shell parsing failure",
+      "fixHint": "Use shell-native syntax for the current runtime and avoid long fragile one-liners.",
+      "action": "none",
+      "policyLevel": "preflight",
+      "policyReason": "promote:suggest->preflight; consecutive_failures=2; thresholds=1/2/4; confidence=0.57; fails=2; succ=0; thresholds=1/2/4",
+      "policy": {
+        "version": 1,
+        "level": "preflight",
+        "confidence": 0.5700000000000001,
+        "promotedAt": "2026-03-14T17:11:32.472Z",
+        "lastTransitionAt": "2026-03-14T17:11:32.472Z",
+        "holdUntil": "2026-03-14T17:26:32.472Z",
+        "cooldownUntil": "2026-03-14T17:21:32.472Z"
+      },
+      "sample": "python \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\cmdlog_runner.py\" -- powershell -NoProfile -ExecutionPolicy Bypass -Command \"& { $conn = Get-NetTCPConnection -LocalPort 18790 -State Listen -ErrorAction SilentlyContinue; if ($null -ne $conn) { $conn | Select-Object -Fi...",
+      "stats": {
+        "firstSeenAt": "2026-03-14T17:11:10.734Z",
+        "lastSeenAt": "2026-03-14T17:11:32.472Z",
+        "totalHits": 2,
+        "failureHits": 2,
+        "blockedHits": 0,
+        "successHits": 0,
+        "consecutiveFailures": 2,
+        "consecutiveSuccesses": 0,
+        "uniqueSessionKeys": [
+          "agent:main:heartbeat-monitor"
+        ]
+      },
+      "updatedAt": "2026-03-14T17:11:32.472Z"
+    },
+    "tool.exec.error.035147d672": {
+      "signature": "tool.exec.error.035147d672",
+      "toolName": "exec",
+      "category": "tool_error",
+      "title": "exec error pattern",
+      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
+      "action": "none",
+      "policyLevel": "suggest",
+      "policyReason": "promote:observe->suggest; consecutive_failures=1; thresholds=1/2/4; confidence=0.41; fails=1; succ=0; thresholds=1/2/4",
+      "policy": {
+        "version": 1,
+        "level": "suggest",
+        "confidence": 0.41000000000000003,
+        "promotedAt": "2026-03-14T17:11:51.719Z",
+        "lastTransitionAt": "2026-03-14T17:11:51.719Z",
+        "holdUntil": "2026-03-14T17:16:51.719Z",
+        "cooldownUntil": "2026-03-14T17:16:51.719Z"
+      },
+      "sample": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\gateway-fastlane",
+      "stats": {
+        "firstSeenAt": "2026-03-14T17:11:51.719Z",
+        "lastSeenAt": "2026-03-14T17:11:51.719Z",
+        "totalHits": 1,
+        "failureHits": 1,
+        "blockedHits": 0,
+        "successHits": 0,
+        "consecutiveFailures": 1,
+        "consecutiveSuccesses": 0,
+        "uniqueSessionKeys": [
+          "agent:main:heartbeat-monitor"
+        ]
+      },
+      "updatedAt": "2026-03-14T17:11:51.719Z"
+    },
+    "tool.exec.error.5673752467": {
+      "signature": "tool.exec.error.5673752467",
+      "toolName": "exec",
+      "category": "tool_error",
+      "title": "exec error pattern",
+      "fixHint": "Inspect stderr/details and adjust arguments, environment, or command structure before retrying.",
+      "action": "none",
+      "policyLevel": "suggest",
+      "policyReason": "promote:observe->suggest; consecutive_failures=1; thresholds=1/2/4; confidence=0.41; fails=1; succ=0; thresholds=1/2/4",
+      "policy": {
+        "version": 1,
+        "level": "suggest",
+        "confidence": 0.41000000000000003,
+        "promotedAt": "2026-03-14T17:19:04.619Z",
+        "lastTransitionAt": "2026-03-14T17:19:04.619Z",
+        "holdUntil": "2026-03-14T17:24:04.619Z",
+        "cooldownUntil": "2026-03-14T17:24:04.619Z"
+      },
+      "sample": "Traceback (most recent call last):",
+      "stats": {
+        "firstSeenAt": "2026-03-14T17:19:04.619Z",
+        "lastSeenAt": "2026-03-14T17:19:04.619Z",
+        "totalHits": 1,
+        "failureHits": 1,
+        "blockedHits": 0,
+        "successHits": 0,
+        "consecutiveFailures": 1,
+        "consecutiveSuccesses": 0,
+        "uniqueSessionKeys": [
+          "agent:main:heartbeat-monitor"
+        ]
+      },
+      "updatedAt": "2026-03-14T17:19:04.619Z"
+    }
+  }
+}

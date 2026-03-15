@@ -1,0 +1,13 @@
+{
+  "kind": "me_anna_curiosity_state_v1",
+  "available": true,
+  "activeLoopCount": 0,
+  "closedLoopCount": 0,
+  "reusedLoopCount": 0,
+  "latestLoop": {},
+  "latestOutwardLoop": {},
+  "stage2ProofReadiness": "needs_closed_loops",
+  "summary": "Curiosity loop ledger has not recorded a closed loop yet.",
+  "statePath": "brain\\_state\\lifecycle\\curiosity-state.json",
+  "lastUpdatedAt": "2026-03-15T13:48:24Z"
+}

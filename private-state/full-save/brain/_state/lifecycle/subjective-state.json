@@ -25,36 +25,36 @@
   ],
   "mainPerspective": {
     "lane": "main",
-    "summary": "Main is awaiting continuity handoff after pending turn 3487af85-577.",
-    "counterpartSummary": "Backvoice is available via codex as of 2026-03-14T00:17:43Z. HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract.",
+    "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: System: [2026-03-15 15:45:58 GMT+2] Exec completed (young-sa, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [:...",
+    "counterpartSummary": "Backvoice is available via codex as of 2026-03-15T13:15:12Z. Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority.",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-14T05:18:38Z"
+    "updatedAt": "2026-03-15T13:48:23Z"
   },
   "backvoicePerspective": {
     "lane": "backvoice",
-    "summary": "Backvoice is available via codex as of 2026-03-14T00:17:43Z. HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract.",
-    "counterpartSummary": "Main is awaiting continuity handoff after pending turn 3487af85-577.",
+    "summary": "Backvoice is available via codex as of 2026-03-15T13:15:12Z. Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority.",
+    "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: System: [2026-03-15 15:45:58 GMT+2] Exec completed (young-sa, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [:...",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-14T05:18:38Z"
+    "updatedAt": "2026-03-15T13:48:23Z"
   },
   "counterpartPerspective": {
     "main": {
       "lane": "main",
-      "summary": "Main is awaiting continuity handoff after pending turn 3487af85-577.",
-      "counterpartSummary": "Backvoice is available via codex as of 2026-03-14T00:17:43Z. HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract.",
+      "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: System: [2026-03-15 15:45:58 GMT+2] Exec completed (young-sa, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [:...",
+      "counterpartSummary": "Backvoice is available via codex as of 2026-03-15T13:15:12Z. Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority.",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-14T05:18:38Z"
+      "updatedAt": "2026-03-15T13:48:23Z"
     },
     "backvoice": {
       "lane": "backvoice",
-      "summary": "Backvoice is available via codex as of 2026-03-14T00:17:43Z. HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract.",
-      "counterpartSummary": "Main is awaiting continuity handoff after pending turn 3487af85-577.",
+      "summary": "Backvoice is available via codex as of 2026-03-15T13:15:12Z. Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority.",
+      "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: System: [2026-03-15 15:45:58 GMT+2] Exec completed (young-sa, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [:...",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-14T05:18:38Z"
+      "updatedAt": "2026-03-15T13:48:23Z"
     }
   },
   "reentryState": {
@@ -76,5 +76,5 @@
   "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
   "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-  "lastUpdatedAt": "2026-03-14T05:18:38Z"
+  "lastUpdatedAt": "2026-03-15T13:48:23Z"
 }

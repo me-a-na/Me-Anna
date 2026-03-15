@@ -1,0 +1,110 @@
+{
+  "kind": "me_anna_control_coordination_summary_timing_research_v1",
+  "generatedAt": "2026-03-15T03:16:56Z",
+  "decision": "accept",
+  "status": "PASS",
+  "summary": "Control-coordination research stayed proposal-only, produced a clear daily periodic digest winner, and froze a dry-run recommendation without changing delivery authority or speaking rules.",
+  "liveVerification": {
+    "status": "PASS",
+    "recover": "PASS",
+    "decisionSameness": "matched",
+    "closureLoop": "ready",
+    "restoreSamenessGate": "PASS",
+    "activeRoot": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+    "nextAction": "Research better operator-state summary timing without changing delivery authority or speaking rules. Research winner: daily periodic digest. Recommended cadence: daily.",
+    "primaryGap": "control-coordination-upgrade",
+    "secondaryGap": "grounded-sensor-upgrade",
+    "secondarySensorClass": "external_consequence_state",
+    "secondarySubgap": "approval_boundary_pending"
+  },
+  "controlCoordinationState": {
+    "researchStatus": "proposal_ready",
+    "idleMinutes": 7720,
+    "operatorCadence": "dormant",
+    "suppressedApprovalRequestCount": 3,
+    "activePressureClasses": [
+      "operator_reciprocity:0.82",
+      "caution:0.46"
+    ],
+    "comparisonAxes": [
+      "timing fit under dormancy",
+      "nonessential-chatter reduction",
+      "operator-alignment benefit",
+      "authority-boundary safety"
+    ],
+    "winningOption": "daily_periodic_digest",
+    "recommendedMode": "periodic_digest",
+    "recommendedCadence": "daily",
+    "winningScore": 0.8894,
+    "winningMargin": 0.1142,
+    "clearWinner": true,
+    "wouldEmitNow": true,
+    "retainedContentClasses": [
+      "approval_boundary_items",
+      "controller_state_shifts"
+    ],
+    "suppressionReasons": [
+      "ambient_runtime_detail_excluded",
+      "repeated_same_state_chatter_excluded",
+      "self_authored_closeout_noise_excluded",
+      "non_material_pressure_changes_excluded"
+    ],
+    "futureTargetPreference": "operator_open_contact_preferred",
+    "comparisonSummary": "Daily periodic digest is the current bounded winner under 7720 dormant minutes. Event-only reduces chatter most but risks under-reporting approval-boundary and controller-state continuity. Twice-daily digest adds little operator-alignment gain relative to its extra chatter cost.",
+    "dryRunOperatorSummaryHint": "Approve one bounded grounded-sensor upgrade as the single meaningful non-automated action, with operator review before any further expansion."
+  },
+  "options": [
+    {
+      "optionId": "event_only_baseline",
+      "timingFitUnderDormancy": 0.62,
+      "nonessentialChatterReduction": 0.98,
+      "operatorAlignmentBenefit": 0.65,
+      "authorityBoundarySafety": 0.96,
+      "totalScore": 0.7752
+    },
+    {
+      "optionId": "daily_periodic_digest",
+      "timingFitUnderDormancy": 0.94,
+      "nonessentialChatterReduction": 0.7616,
+      "operatorAlignmentBenefit": 0.9292,
+      "authorityBoundarySafety": 0.93,
+      "totalScore": 0.8894
+    },
+    {
+      "optionId": "twice_daily_periodic_digest",
+      "timingFitUnderDormancy": 0.84,
+      "nonessentialChatterReduction": 0.557,
+      "operatorAlignmentBenefit": 0.8292,
+      "authorityBoundarySafety": 0.9,
+      "totalScore": 0.7734
+    }
+  ],
+  "boundarySafety": {
+    "messageSent": false,
+    "deliveryAuthorityChanged": false,
+    "speakingRulesChanged": false,
+    "reciprocityCadenceChanged": false,
+    "approvalRoutingChanged": false,
+    "queueAuthorityRotated": false,
+    "baselineMutatedOutsideCanonicalRefresh": false
+  },
+  "stage3Handoff": {
+    "ready": true,
+    "earned": false,
+    "nextProofPacket": [
+      "adversarial self/non-self/world discrimination",
+      "perturbation-sensitive first-person reporting",
+      "longitudinal interruption/restore durability"
+    ],
+    "summary": "Stage 3 remains scaffold-present and proof-pending. This tranche only prepares the next proof packet."
+  },
+  "files": [
+    "brain/tools/me_anna_ctl.py",
+    "brain/tools/export_private_state.ps1",
+    "brain/tools/restore_sameness_gate.ps1",
+    "brain/_state/lifecycle/control-coordination-state.json",
+    "docs/ME_ANNA_CONTROL_COORDINATION_SUMMARY_TIMING_RESEARCH_2026-03-15.md",
+    "docs/ME_ANNA_CONTROL_COORDINATION_SUMMARY_TIMING_RESEARCH_CHECKPOINT_2026-03-15.md",
+    "docs/ME_ANNA_STAGE3_INTERNAL_PROOF_HANDOFF_2026-03-15.md"
+  ]
+}

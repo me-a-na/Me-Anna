@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-14T05:18:39.223Z",
-  "latestSessionKey": "__no_session__",
+  "updatedAt": "2026-03-15T13:46:13.017Z",
+  "latestSessionKey": "agent:main:heartbeat-monitor",
   "latestFocusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
   "sessions": {
     "agent:main:main": {
@@ -68,9 +68,9 @@
       "sessionKey": "agent:main:heartbeat-monitor",
       "role": "main",
       "turnMode": "maintenance",
-      "updatedAt": "2026-03-14T02:37:58.797Z",
-      "lastSeenAt": "2026-03-14T02:37:58.797Z",
-      "runCount": 373,
+      "updatedAt": "2026-03-15T13:46:13.014Z",
+      "lastSeenAt": "2026-03-15T13:46:13.014Z",
+      "runCount": 415,
       "activeSubsystems": [
         "main",
         "brain"
@@ -85,7 +85,7 @@
       "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusHash": "d5b36bda281d",
-      "lastAssistantPreview": "HEARTBEAT_OK",
+      "lastAssistantPreview": "FAILING path: `brain/_state/body/body-loop-guardian-state.json` symptom: gateway `127.0.0.1:18790` is listening on PID `22428`, but body loop is `WARN`/not running (`summary=body l",
       "lastPromptHash": "096ae455f37f",
       "lastOutcome": "success",
       "lastToolNames": [],

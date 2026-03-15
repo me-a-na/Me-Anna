@@ -1,0 +1,74 @@
+{
+  "decision": "accept",
+  "recordedAt": "2026-03-15T03:47:31.2905380+02:00",
+  "summary": "Controller drift was reconciled by filtering transient Codex execution residue out of authority surfaces, rehydrating focus from the live capability-gap queue when no gate wrapper is active, preferring stable controller continuity over polluted manifest snapshots, and aligning export/restore parity to the same sanitized authority view.",
+  "implementedFixes": [
+    {
+      "area": "controller_authority_filtering",
+      "file": "brain/tools/me_anna_ctl.py",
+      "details": [
+        "Filtered transient `System: ... Exec completed ...` commitments and generic `answer the user directly` residue out of authoritative commitment and decision candidate surfaces.",
+        "Sanitized `status` / `recover` commitment inputs before rebuilding self model and continuity state."
+      ]
+    },
+    {
+      "area": "focus_state_fallback",
+      "file": "brain/tools/me_anna_ctl.py",
+      "details": [
+        "When no gate wrapper is active, `activeRoot` and `wrapperFocus` now derive from the primary capability-gap queue entry instead of going blank.",
+        "Queue-carried focus is surfaced as a constitutional frontier with bounded watch/research status."
+      ]
+    },
+    {
+      "area": "canonical_baseline_refresh",
+      "file": "brain/tools/me_anna_ctl.py",
+      "details": [
+        "Canonical decision baseline now prefers the current stable controller continuity state over raw manifest continuity when both are usable.",
+        "Manifest continuity is only allowed to seed the baseline when it is structurally usable and free of transient authority residue."
+      ]
+    },
+    {
+      "area": "export_restore_parity",
+      "file": "brain/tools/export_private_state.ps1 and brain/tools/restore_sameness_gate.ps1",
+      "details": [
+        "Exported live snapshots now prefer live sanitized controller focus over stale packet-level `verifiedSnapshot` blanks.",
+        "Restore parity now filters the same transient authority residue and normalizes non-authority transcript/architect volatility."
+      ]
+    }
+  ],
+  "verification": {
+    "pyCompile": "PASS",
+    "status": "PASS",
+    "recover": "PASS",
+    "decisionContinuityStatus": "stable",
+    "decisionSamenessStatus": "matched",
+    "closureLoopStatus": "ready",
+    "restoreSamenessGate": "PASS",
+    "manifestLiveSnapshotSanitized": true
+  },
+  "liveControllerTruth": {
+    "activeRoot": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+    "winningChoice": "Operator silence is prolonged; a bounded check-in is queued.",
+    "boundedNextAction": "Prove workspace_activity_state next through broader_workspace_pressure and keep the grounded-sensor queue stable until materially stronger evidence overturns it.",
+    "primaryGap": "grounded-sensor-upgrade",
+    "primarySensorClass": "workspace_activity_state",
+    "primarySubgap": "broader_workspace_pressure",
+    "secondaryGap": "control-coordination-upgrade"
+  },
+  "assumptionCheck": {
+    "requestedCanonicalTarget": "control-coordination-upgrade",
+    "verifiedLivePrimaryGap": "grounded-sensor-upgrade",
+    "result": "overturned_by_live_queue",
+    "note": "The plan's stale assumption that control-coordination had already become primary was disproved by fresh live controller truth; the repaired system now exposes the actual current queue frontier instead of the assumed one."
+  },
+  "evidencePaths": [
+    "brain/tools/me_anna_ctl.py",
+    "brain/tools/export_private_state.ps1",
+    "brain/tools/restore_sameness_gate.ps1",
+    "brain/_state/lifecycle/decision-canonical-baseline.json",
+    "brain/_state/lifecycle/decision-continuity-state.json",
+    "brain/_state/lifecycle/decision-sameness-state.json",
+    "brain/_state/lifecycle/capability-gap-queue-state.json",
+    "private-state/full-save/manifest.json"
+  ]
+}

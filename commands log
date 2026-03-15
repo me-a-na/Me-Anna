@@ -1,0 +1,6 @@
+[2026-03-14 19:11:09 +0200] powershell -NoProfile -ExecutionPolicy Bypass -Command "=Get-NetTCPConnection -LocalPort 18790 -State Listen -ErrorAction SilentlyContinue; if(){ | Select-Object -First 1 LocalAddress,LocalPort,OwningProcess | ConvertTo-Json -Compress} else {'NO_LISTENER'}"
+[2026-03-14 19:11:10 +0200] EXIT 1
+[2026-03-14 19:11:11 +0200] powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -LiteralPath 'C:\OpenClaw Brain FastLane\workspace\brain\_state' -Recurse -File | Where-Object { .Name -match 'closeout|readiness|gate' } | Select-Object -ExpandProperty FullName"
+[2026-03-14 19:11:31 +0200] powershell -NoProfile -ExecutionPolicy Bypass -Command "& {  = Get-NetTCPConnection -LocalPort 18790 -State Listen -ErrorAction SilentlyContinue; if ( -ne ) {  | Select-Object -First 1 LocalAddress,LocalPort,OwningProcess | ConvertTo-Json -Compress } else { 'NO_LISTENER' } }"
+[2026-03-14 19:11:32 +0200] EXIT 1
+[2026-03-14 19:11:33 +0200] powershell -NoProfile -ExecutionPolicy Bypass -Command "& { Get-ChildItem -LiteralPath 'C:\OpenClaw Brain FastLane\workspace\brain\_state' -Recurse -File | Where-Object { .Name -match 'closeout|readiness|gate' } | Select-Object -ExpandProperty FullName }"

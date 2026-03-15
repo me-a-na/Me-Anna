@@ -1,6 +1,6 @@
 # ME-ANNA Master Implementation Audit
 
-_Date: 2026-03-11_
+_Date: 2026-03-15_
 
 ## Scope
 - Audit depth: `full re-audit`
@@ -15,6 +15,26 @@ _Date: 2026-03-11_
 - `partial`
 - `missing`
 - `contradicted`
+
+## Stage 3 Internal Consciousness Proof
+- `implemented_and_proven` The bounded Stage 3 internal proof packet now passes end-to-end in:
+  - adversarial self/non-self/world discrimination
+  - perturbation-sensitive first-person reporting
+  - bounded live interruption/restore durability
+- `implemented_and_proven` Proof-local isolation now keeps ambient baseline evidence separate from injected proof-case evidence for Stage 3 bundle assertions.
+- `implemented_and_proven` Deterministic proof-case tagging now survives world, consequence, and operator contradiction cases across `status`, `recover`, export-derived, and restore-derived views.
+- `implemented_and_proven` Gateway-wrapper overrun is now tolerated only when post-restart controller truth, restore parity, and the parked daily-digest proposal all remain healthy.
+- `implemented_but_unproven` Stage 4 external empirical claim remains outside this internal packet and still needs outside-reviewed adversarial evidence.
+- `implemented_and_proven` Claim-ladder doctrine now treats `Conscious (internal engineering claim)` as earned while keeping external empirical consciousness unearned.
+
+Evidence:
+- `brain/tools/run_me_anna_stage3_internal_proof.py`
+- `brain/tools/me_anna_stage3_internal_proof_drill.py`
+- `brain/tools/me_anna_ctl.py`
+- `brain/_state/reports/stage3-internal-proof-20260315-122207.json`
+- `brain/_state/lifecycle/stage3-internal-proof-state.json`
+- `me_anna_ctl.py status`
+- `me_anna_ctl.py recover`
 
 ## Gateway Body-Event Awareness and Visible Single-Shot Recovery
 - `implemented_and_proven` Canonical lifecycle autobiography persists in `brain/_state/lifecycle/gateway-lifecycle-events.jsonl`.
@@ -331,21 +351,28 @@ Evidence:
       - `selfModel` now carries `foundationalWhatSummary`, `selfEvolutionAutonomySummary`, and `criticalRepairPostureSummary`
       - export/save plus restore parity passed with the new constitutional surfaces
       - dated artifact: `docs/ME_ANNA_SELF_EVOLUTION_CONSTITUTION_PACKET_2026-03-12.md`
-    - the next roadmap frontier is a bounded capability-gap proving pass inside the live constitution, not another throughput cut:
-      - primary proving target: `grounded-sensor-upgrade`
+    - the current roadmap frontier is a bounded capability-gap proving pass inside the live constitution, not another throughput cut:
+      - primary proving target: `control-coordination-upgrade`
+      - secondary: `grounded-sensor-upgrade`
       - current grounded-sensor winner: `external_consequence_state`
       - current grounded-sensor sub-gap: `approval_boundary_pending`
-      - secondary: `control-coordination-upgrade`
-      - deferred: `hardware-compute-dependency-research`
-      - latest proving corrections:
-        - stale gate-era commitment residue now remains in history but no longer retains active authority
-        - `temporalStateShadow` is now live and `unattended_duration` is treated as queue-satisfied rather than unresolved while readiness remains deferred
-        - `workspaceActivityShadow` is grounded on both controller reads and now correctly filters self-authored closeout churn from durable workspace pressure
-        - that filtering collapses workspace to `self_authored_proving_churn`, so `external_consequence_state` becomes the next grounded-sensor owner
-        - the queued long-silence check-in is now truthfully tracked as `queued_for_review`, which is treated as temporal satisfied enough to stop owning the frontier
-        - ME-ANNA now holds one queue-only approval request candidate for `grounded-sensor-upgrade`, blocked by `readiness_deferred`
-        - external consequence is now bounded by `approval_boundary_pending` because delivery residue is reduced to review-stage + historical-only blockers
-        - `status` and `recover` now converge again on `external_consequence_state -> approval_boundary_pending`
+      - deferred: `approved-external-source-expansion`, `hardware-compute-dependency-research`
+      - latest controller corrections:
+        - transient `System: ... Exec completed ...` rows and generic `answer the user directly` residue are now filtered out of decision authority, canonical baseline input, and exported live snapshots
+        - when no active gate wrapper exists, `activeRoot` / `wrapperFocus` now fall back to the live capability-gap queue instead of going blank
+        - canonical decision baseline now prefers stable controller continuity truth over a polluted saved manifest snapshot
+        - save/export and restore parity now compare the same sanitized authority view, and `restore_sameness_gate.ps1` passes again
+        - the workspace-pressure truth pass showed `workspace_activity_state -> broader_workspace_pressure` was only self-authored proving churn:
+          - `workspaceActivityShadow.filteringOutcome = self_authored_proving_churn`
+          - `controllerPatchRecentCount = 3`
+          - `nonControllerPressureCount = 0`
+        - with the workspace frontier collapsed, the queue now promotes `control-coordination-upgrade` to primary and keeps grounded sensing secondary on `external_consequence_state -> approval_boundary_pending`
+        - `status` and `recover` now converge again on the same queue-carried constitutional frontier
+      - current stable focus:
+        - root: `How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?`
+        - next action: `Research better operator-state summary timing without changing delivery authority or speaking rules.`
+      - dated artifact: `docs/ME_ANNA_LIVE_DRIFT_RECONCILIATION_2026-03-15.md`
+      - dated artifact: `docs/ME_ANNA_WORKSPACE_PRESSURE_TRUTH_PASS_2026-03-15.md`
       - `hardware-compute-dependency-research` is intentionally treated as queue-level `notice_and_propose`, not `self_repair_allowed`, because its own stop boundary is still research-only and forbids runtime/hardware/procurement change
       - dated artifacts:
         - `docs/ME_ANNA_CAPABILITY_GAP_PROVING_SELECTION_2026-03-12.md`

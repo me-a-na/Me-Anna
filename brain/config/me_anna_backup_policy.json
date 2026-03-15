@@ -1,0 +1,12 @@
+{
+  "kind": "me_anna_backup_policy_v1",
+  "archiveRoot": "%USERPROFILE%\\ME-ANNA\\hard-saves",
+  "schedulerIntervalMinutes": 60,
+  "pollSeconds": 300,
+  "hourlyDays": 7,
+  "monthlyCount": 12,
+  "dailyMirrorEnabled": true,
+  "operatorBackupRepoPath": "",
+  "operatorBackupRemoteName": "origin",
+  "latestPointers": true
+}

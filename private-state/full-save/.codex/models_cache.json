@@ -1,7 +1,7 @@
 {
-  "fetched_at": "2026-03-14T13:06:38.615183500Z",
+  "fetched_at": "2026-03-15T13:48:14.874779300Z",
   "etag": "W/\"99ea47a4632d188d44d512946f2740e2\"",
-  "client_version": "0.115.0",
+  "client_version": "0.110.0",
   "models": [
     {
       "slug": "gpt-5.4",
@@ -46,7 +46,6 @@
       "support_verbosity": true,
       "default_verbosity": "low",
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text_and_image",
       "truncation_policy": {
         "mode": "tokens",
         "limit": 10000
@@ -108,7 +107,6 @@
       "support_verbosity": true,
       "default_verbosity": "low",
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "tokens",
         "limit": 10000
@@ -167,7 +165,6 @@
       "support_verbosity": true,
       "default_verbosity": "low",
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "tokens",
         "limit": 10000
@@ -228,7 +225,6 @@
       "support_verbosity": false,
       "default_verbosity": null,
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "tokens",
         "limit": 10000
@@ -282,7 +278,6 @@
       "support_verbosity": true,
       "default_verbosity": "low",
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "bytes",
         "limit": 10000
@@ -336,7 +331,6 @@
       "support_verbosity": false,
       "default_verbosity": null,
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "tokens",
         "limit": 10000
@@ -386,7 +380,6 @@
       "support_verbosity": false,
       "default_verbosity": null,
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "tokens",
         "limit": 10000
@@ -436,7 +429,6 @@
       "support_verbosity": true,
       "default_verbosity": "low",
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "bytes",
         "limit": 10000
@@ -486,7 +478,6 @@
       "support_verbosity": false,
       "default_verbosity": null,
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "tokens",
         "limit": 10000
@@ -540,7 +531,6 @@
       "support_verbosity": true,
       "default_verbosity": null,
       "apply_patch_tool_type": null,
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "bytes",
         "limit": 10000
@@ -586,7 +576,6 @@
       "support_verbosity": false,
       "default_verbosity": null,
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "tokens",
         "limit": 10000
@@ -632,7 +621,6 @@
       "support_verbosity": false,
       "default_verbosity": null,
       "apply_patch_tool_type": "freeform",
-      "web_search_tool_type": "text",
       "truncation_policy": {
         "mode": "tokens",
         "limit": 10000

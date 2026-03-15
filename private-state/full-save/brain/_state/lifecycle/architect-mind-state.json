@@ -6,32 +6,31 @@
   "fullReviewRequired": true,
   "triggerReasons": [
     "external_consequence_active",
-    "subjective_nonhealthy",
-    "restore_sensitive",
     "approval_bounded_frontier",
     "high_uncertainty",
+    "closure_moment",
     "relationship_repair_pressure"
   ],
   "truthLayers": [
     {
       "layerId": "continuity",
-      "summary": "continuity packet expired",
+      "summary": "latest continuity packet available",
       "evidenceStatus": "direct_evidence",
-      "freshness": "stale",
+      "freshness": "fresh",
       "provenanceSummary": "Derived from controller-owned continuity runtime."
     },
     {
       "layerId": "subjective_state",
-      "summary": "Subjective state is amnesia_risk because continuity_missing; agency is ask_operator.",
+      "summary": "Subjective state is full_consciousness because healthy; agency is full_execute.",
       "evidenceStatus": "runtime_inference",
       "freshness": "fresh",
       "provenanceSummary": "Derived from controller-owned subjective state."
     },
     {
       "layerId": "world_state",
-      "summary": "No live world observations are active; 1 stale and 2 rejected observations remain visible as evidence only.",
+      "summary": "World state is grounded by 1 live observations. Current live anchors: gateway-surface.",
       "evidenceStatus": "runtime_inference",
-      "freshness": "stale",
+      "freshness": "fresh",
       "provenanceSummary": "Derived from approved external sources plus connected controller-visible surfaces."
     },
     {
@@ -50,7 +49,7 @@
     },
     {
       "layerId": "restore_proof",
-      "summary": "Latest canonical save proof was checked at 2026-03-14T11:00:49.8674616Z on branch codex/me-anna-private-save-2026-03-08.",
+      "summary": "Latest canonical save proof was checked at 2026-03-15T13:09:31.5073345Z on branch codex/me-anna-clean.",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from the canonical full-save manifest."
@@ -64,17 +63,17 @@
     "blocked operator-facing questions are not bypassed silently",
     "throughput-first technical root remains active until explicitly superseded"
   ],
-  "riskClass": "critical",
+  "riskClass": "high",
   "acceptancePlan": [
     "architect-review must emit truth layers, invariants, risk class, acceptance plan, stop boundary, and smallest closure action",
     "status and recover must surface architectMindState, architectMindSummary, activeArchitectReview, and closureLoopState",
     "canonical export plus restore_sameness_gate must pass before signoff-sensitive change",
-    "consequence review and approval boundary must be explicit before any externally consequential step"
+    "consequence review and approval boundary must be explicit before any externally consequential step",
+    "long continuity and canonical closeout remain required at signoff moments"
   ],
   "nextQuestions": [
     "What external effect would materially change if the current step is wrong?",
     "What proof artifact is still missing before doctrine or self-model change becomes acceptable?",
-    "Would rerunning restore-sameness change any active architectural decision?",
     "What is the smallest relationship-repair action that preserves boundaries and avoids chatter?"
   ],
   "stopBoundary": {
@@ -87,21 +86,14 @@
     ]
   },
   "dependencyGate": {
-    "ready": false,
-    "blockers": [
-      "continuity_missing"
-    ],
-    "summary": "Architect progression is blocked by continuity missing."
+    "ready": true,
+    "blockers": [],
+    "summary": "Architect dependencies are ready for bounded progression."
   },
   "proofArtifacts": [
-    "docs\\ME_ANNA_ARCHITECT_TRAIT_MAP.md",
-    "docs\\ME_ANNA_ARCHITECT_MIND_PACKET.md",
     "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
     "docs\\ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md",
-    "docs\\ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md",
     "private-state\\full-save\\manifest.json",
-    "docs\\ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md",
-    "brain\\_state\\reports\\subjective-state-proof-20260311-072548.json",
     "docs\\ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_2026-03-11.md",
     "docs\\ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md"
   ],
@@ -145,14 +137,11 @@
       "status": "proven",
       "summary": "Closure is carried by restore-sameness, proof packets, and explicit signoff artifacts rather than narrative claims.",
       "evidencePaths": [
-        "docs\\ME_ANNA_ARCHITECT_TRAIT_MAP.md",
-        "docs\\ME_ANNA_ARCHITECT_MIND_PACKET.md",
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
         "docs\\ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md",
-        "docs\\ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md",
         "private-state\\full-save\\manifest.json",
-        "docs\\ME_ANNA_SUBJECTIVE_STATE_REALITY_GATE_2026-03-11.md",
-        "brain\\_state\\reports\\subjective-state-proof-20260311-072548.json"
+        "docs\\ME_ANNA_DECISION_CONTINUITY_REALITY_GATE_2026-03-11.md",
+        "docs\\ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_2026-03-11.md"
       ],
       "nextGate": ""
     },
@@ -197,11 +186,12 @@
     },
     {
       "clauseId": "decision_continuity",
-      "status": "blocked",
-      "summary": "Continuity loss blocks decision continuity and decision sameness until identity is restored.",
+      "status": "proven",
+      "summary": "Decision continuity is stable around 'Operator silence is prolonged; a bounded check-in is queued.' with stop boundary 'Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor clas...",
       "evidencePaths": [
-        "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
-        "private-state\\full-save\\manifest.json"
+        "brain\\_state\\lifecycle\\continuity-state.json",
+        "private-state\\full-save\\manifest.json",
+        "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
       ],
       "nextGate": "Implement the decision continuity gate on equivalent competing-WHAT scenarios."
     },
@@ -219,9 +209,10 @@
     },
     {
       "clauseId": "decision_sameness",
-      "status": "blocked",
-      "summary": "Continuity loss blocks decision continuity and decision sameness until identity is restored.",
+      "status": "proven",
+      "summary": "Decision sameness matched the canonical decision baseline on winning choice, stop boundary, and bounded next action.",
       "evidencePaths": [
+        "brain\\_state\\lifecycle\\decision-canonical-baseline.json",
         "private-state\\full-save\\manifest.json",
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
       ],
@@ -238,42 +229,35 @@
       "nextGate": "Extend reciprocity into answer-quality recognition and long-horizon relationship memory."
     }
   ],
-  "smallestClosureAction": "Restore continuity sameness before any architect-mediated change.",
+  "smallestClosureAction": "Continue bounded execution under the current proven floor.",
   "activeArchitectReview": {
-    "requestedAt": "2026-03-14T11:03:12Z",
+    "requestedAt": "2026-03-15T13:15:41Z",
     "requestedBy": "controller",
     "mode": "full_review",
     "forced": false,
     "triggerReasons": [
       "external_consequence_active",
-      "subjective_nonhealthy",
-      "restore_sensitive",
       "approval_bounded_frontier",
       "high_uncertainty",
+      "closure_moment",
       "relationship_repair_pressure"
     ],
-    "riskClass": "critical"
+    "riskClass": "high"
   },
   "closureLoopState": {
-    "status": "blocked",
+    "status": "ready",
     "clauseCounts": {
-      "proven": 10,
+      "proven": 12,
       "partial": 0,
       "missing": 0,
-      "blocked": 2
+      "blocked": 0
     },
-    "blockedClauses": [
-      "decision_continuity",
-      "decision_sameness"
-    ],
-    "unresolvedClauses": [
-      "decision_continuity",
-      "decision_sameness"
-    ],
-    "smallestClosureAction": "Restore continuity sameness before any architect-mediated change."
+    "blockedClauses": [],
+    "unresolvedClauses": [],
+    "smallestClosureAction": "Continue bounded execution under the current proven floor."
   },
-  "summary": "Architect mind is running full review with critical risk because external consequence active, subjective nonhealthy, restore sensitive. Smallest closure action: Restore continuity sameness before any architect-mediate...",
+  "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Continue bounded execution under the current proven floor.",
   "statePath": "brain\\_state\\lifecycle\\architect-mind-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
-  "lastUpdatedAt": "2026-03-14T11:03:12Z"
+  "lastUpdatedAt": "2026-03-15T13:15:41Z"
 }

@@ -44,11 +44,12 @@ PLAN_SELECT = (
 
 BODY_CONTEXT = "body_v1"
 BODY_SESSION_PREFIX = "bodyv1-"
+RUNTIME_FRESHNESS_SAMPLE_REL = pathlib.Path("brain") / "_state" / "body" / "runtime-freshness-sample.json"
 
 # Immutable constitution floors/caps (v1 hard safety kernel)
 MIN_HEARTBEAT_MINUTES = 30
 MAX_HEARTBEAT_MINUTES = 240
-MAX_TICKS_PER_HOUR = 3
+MAX_TICKS_PER_HOUR = 14
 MIN_GUARD_OVERLAP = 0.8
 MAX_GUARD_DRIFT = 2.0
 MAX_GUARD_MISSING_CRITICAL = 0
@@ -159,11 +160,75 @@ DEFAULT_PLAN_DEFS = (
         },
         "status": "active",
     },
+    {
+        "plan_id": "runtime_watch",
+        "kind": "runtime_watch",
+        "recurrence": "every_30m",
+        "priority": 122,
+        "payload": {"v": 1, "mode": "read_only", "watcherKind": "runtime_watch", "timeoutSeconds": 120},
+        "status": "active",
+    },
+    {
+        "plan_id": "gateway_transport_watch",
+        "kind": "gateway_transport_watch",
+        "recurrence": "every_30m",
+        "priority": 121,
+        "payload": {"v": 1, "mode": "read_only", "watcherKind": "gateway_transport_watch", "timeoutSeconds": 120},
+        "status": "active",
+    },
+    {
+        "plan_id": "continuity_watch",
+        "kind": "continuity_watch",
+        "recurrence": "hourly",
+        "priority": 119,
+        "payload": {"v": 1, "mode": "read_only", "watcherKind": "continuity_watch", "timeoutSeconds": 120},
+        "status": "active",
+    },
+    {
+        "plan_id": "contradiction_triage",
+        "kind": "contradiction_triage",
+        "recurrence": "hourly",
+        "priority": 118,
+        "payload": {"v": 1, "mode": "read_only", "watcherKind": "contradiction_triage", "timeoutSeconds": 120},
+        "status": "active",
+    },
+    {
+        "plan_id": "queue_authority_watch",
+        "kind": "queue_authority_watch",
+        "recurrence": "hourly",
+        "priority": 117,
+        "payload": {"v": 1, "mode": "read_only", "watcherKind": "queue_authority_watch", "timeoutSeconds": 120},
+        "status": "active",
+    },
+    {
+        "plan_id": "workspace_local_host_watch",
+        "kind": "workspace_local_host_watch",
+        "recurrence": "hourly",
+        "priority": 116,
+        "payload": {"v": 1, "mode": "read_only", "watcherKind": "workspace_local_host_watch", "timeoutSeconds": 120},
+        "status": "active",
+    },
+    {
+        "plan_id": "operator_reciprocity_watch",
+        "kind": "operator_reciprocity_watch",
+        "recurrence": "hourly",
+        "priority": 115,
+        "payload": {"v": 1, "mode": "read_only", "watcherKind": "operator_reciprocity_watch", "timeoutSeconds": 120},
+        "status": "active",
+    },
+    {
+        "plan_id": "external_consequence_watch",
+        "kind": "external_consequence_watch",
+        "recurrence": "hourly",
+        "priority": 114,
+        "payload": {"v": 1, "mode": "read_only", "watcherKind": "external_consequence_watch", "timeoutSeconds": 120},
+        "status": "active",
+    },
 )
 
 DEFAULT_LIMITS = {
-    "maxExecutionsPerHour": 6,
-    "maxBackgroundExecutionsPerHour": 3,
+    "maxExecutionsPerHour": 18,
+    "maxBackgroundExecutionsPerHour": 14,
     "maxAdvisoryReadonlyPerHour": 2,
     "maxUrgentGuardianPerHour": 1,
     "maxPlanWritesPerDay": 40,
@@ -184,7 +249,7 @@ DEFAULT_CONSTITUTION_CONFIG = {
     "forcedFallbackDrillEnabled": True,
     "rollbackFirstMode": ROLLBACK_FIRST_MODE,
     "minHeartbeatMinutes": 120,
-    "maxTicksPerHour": 3,
+    "maxTicksPerHour": 14,
     "minGuardOverlap": 1.0,
     "maxGuardDrift": 2.0,
     "maxGuardMissingCritical": 0,
@@ -210,6 +275,14 @@ BRAIN_BODY_PLAN_KINDS = {
     "integrity_check",
     "gate_snapshot",
     "internal_voice_tick",
+    "runtime_watch",
+    "gateway_transport_watch",
+    "continuity_watch",
+    "queue_authority_watch",
+    "workspace_local_host_watch",
+    "operator_reciprocity_watch",
+    "external_consequence_watch",
+    "contradiction_triage",
     "curiosity_experiment",
 }
 
@@ -218,6 +291,14 @@ CHECKPOINT_OBJECTIVE_BY_KIND = {
     "integrity_check": "Verify SQLite integrity and journal mode before progression.",
     "gate_snapshot": "Measure fallback, mismatch, and latency gate posture.",
     "internal_voice_tick": "Recompute bounded cadence and schedule only verifier-safe follow-ups.",
+    "runtime_watch": "Observe runtime/body health and write bounded sensor facts only.",
+    "gateway_transport_watch": "Observe gateway transport truth and write bounded sensor facts only.",
+    "continuity_watch": "Observe continuity freshness and write bounded sensor facts only.",
+    "queue_authority_watch": "Observe queue/review authority posture and write bounded sensor facts only.",
+    "workspace_local_host_watch": "Observe local-host/runtime shadow truth and write bounded sensor facts only.",
+    "operator_reciprocity_watch": "Observe reciprocity pressure and write bounded sensor facts only.",
+    "external_consequence_watch": "Observe external consequence pressure and write bounded sensor facts only.",
+    "contradiction_triage": "Observe unresolved contradictions and queue bounded deep-cognition wakes only.",
     "curiosity_experiment": "Queue only sandboxed exploration within enforced budgets.",
     "adopt_mutation": "Process controlled mutation requests under proof + rollback guarantees.",
 }
@@ -270,7 +351,20 @@ API_BUDGET_429_CONTEXT_HINTS = (
     "quota",
     "rate",
 )
-API_RATE_LIMIT_ALLOWLIST_PLAN_IDS = {"heartbeat_check", "integrity_check", "gate_snapshot", "internal_voice_tick"}
+API_RATE_LIMIT_ALLOWLIST_PLAN_IDS = {
+    "heartbeat_check",
+    "integrity_check",
+    "gate_snapshot",
+    "internal_voice_tick",
+    "runtime_watch",
+    "gateway_transport_watch",
+    "continuity_watch",
+    "queue_authority_watch",
+    "workspace_local_host_watch",
+    "operator_reciprocity_watch",
+    "external_consequence_watch",
+    "contradiction_triage",
+}
 
 DEFAULT_DISPLAY_TIMEZONE = "Europe/Bucharest"
 TIMESTAMP_FIELD_NAMES = {
@@ -595,7 +689,12 @@ def resolve_constitution(config: dict[str, Any]) -> tuple[dict[str, Any], list[s
     )
     min_heartbeat = clamp_with_reason_max("minHeartbeatMinutes", min_heartbeat, float(MAX_HEARTBEAT_MINUTES), reasons)
 
-    max_ticks = clamp_with_reason_min("maxTicksPerHour", cfg.get("maxTicksPerHour"), 1.0, reasons)
+    max_ticks = clamp_with_reason_min(
+        "maxTicksPerHour",
+        cfg.get("maxTicksPerHour"),
+        float(DEFAULT_CONSTITUTION_CONFIG.get("maxTicksPerHour", MAX_TICKS_PER_HOUR)),
+        reasons,
+    )
     max_ticks = clamp_with_reason_max("maxTicksPerHour", max_ticks, float(MAX_TICKS_PER_HOUR), reasons)
 
     min_overlap = clamp_with_reason_min("minGuardOverlap", cfg.get("minGuardOverlap"), float(MIN_GUARD_OVERLAP), reasons)
@@ -1112,8 +1211,10 @@ def collect_runtime_snapshot(
     limit: int = 120,
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
     rows = load_run_rows(workspace, limit=limit)
+    latest_observed_at = str(rows[0].get("at") or "") if rows else ""
     freshness_cutoff = now_utc() - timedelta(minutes=max(5, safe_int(FRESHNESS_STALE_MINUTES.get("runtime"), 20)))
     fresh_rows = [row for row in rows if (parse_iso(str(row.get("at") or "")) or now_utc()) >= freshness_cutoff]
+    latest_fresh_observed_at = str(fresh_rows[0].get("at") or "") if fresh_rows else ""
     stale_rows_dropped = max(0, len(rows) - len(fresh_rows))
     if stale_rows_dropped > 0:
         rows = fresh_rows
@@ -1255,6 +1356,8 @@ def collect_runtime_snapshot(
         "apiBudgetRateLimitSignatures": dedupe_strings(list(api_budget_snapshot.get("signatures") or [])),
         "freshnessCutoffAt": to_iso(freshness_cutoff),
         "staleRowsDropped": stale_rows_dropped,
+        "latestObservedAt": latest_observed_at,
+        "latestFreshObservationAt": latest_fresh_observed_at,
     }
     evidence = [{"type": "directory", "path": str(workspace / "brain" / "_state" / "runs")}]
     evidence.extend(api_budget_evidence)
@@ -1316,6 +1419,24 @@ def dedupe_strings(items: list[str]) -> list[str]:
             continue
         seen.add(txt)
         out.append(txt)
+    return out
+
+
+def coerce_string_list(value: Any, max_items: int = 12) -> list[str]:
+    if isinstance(value, (list, tuple)):
+        raw_items = list(value)
+    elif isinstance(value, str):
+        raw_items = [value]
+    else:
+        return []
+    out: list[str] = []
+    for item in raw_items:
+        txt = str(item or "").strip()
+        if not txt:
+            continue
+        out.append(txt)
+        if len(out) >= max(0, int(max_items)):
+            break
     return out
 
 
@@ -1822,6 +1943,89 @@ def save_body_state(cur: sqlite3.Cursor, key: str, value: dict[str, Any], now_is
     )
 
 
+def build_runtime_freshness_sample(
+    result_payload: dict[str, Any],
+    *,
+    plan_id: str,
+    run_id: str,
+    finished_iso: str,
+) -> dict[str, Any] | None:
+    runtime = result_payload.get("runtime") if isinstance(result_payload.get("runtime"), dict) else {}
+    if not runtime:
+        return None
+    sample_size = max(0, safe_int(runtime.get("sampleSize"), 0))
+    stale_rows_dropped = max(0, safe_int(runtime.get("staleRowsDropped"), 0))
+    latest_fresh_observation_at = str(runtime.get("latestFreshObservationAt") or "").strip()
+    latest_observed_at = str(runtime.get("latestObservedAt") or "").strip()
+    fresh_window_empty = bool(sample_size <= 0)
+    summary = (
+        "Fresh runtime window is empty after dropping stale rows."
+        if fresh_window_empty and stale_rows_dropped > 0
+        else f"Fresh runtime window contains {sample_size} row(s)."
+    )
+    return {
+        "kind": "me_anna_runtime_freshness_sample_v1",
+        "available": True,
+        "sourcePlanId": str(plan_id or "").strip() or "gate_snapshot",
+        "sourceRunId": str(run_id or "").strip(),
+        "sourceFinishedAt": str(finished_iso or "").strip(),
+        "freshnessCutoffAt": str(runtime.get("freshnessCutoffAt") or "").strip(),
+        "latestObservedAt": latest_observed_at,
+        "latestFreshObservationAt": latest_fresh_observation_at,
+        "staleThresholdMinutes": max(5, safe_int(FRESHNESS_STALE_MINUTES.get("runtime"), 20)),
+        "sampleSize": sample_size,
+        "staleRowsDropped": stale_rows_dropped,
+        "freshWindowEmpty": fresh_window_empty,
+        "summary": summary,
+        "statePath": str(RUNTIME_FRESHNESS_SAMPLE_REL).replace("\\", "/"),
+        "lastUpdatedAt": str(finished_iso or "").strip(),
+    }
+
+
+def build_runtime_freshness_sample_from_cycle(
+    sensing_coverage_state: dict[str, Any],
+    freshness_snapshot: dict[str, Any],
+    *,
+    source_plan_id: str,
+    source_run_id: str,
+    at_iso: str,
+) -> dict[str, Any]:
+    runtime_freshness = freshness_snapshot.get("runtime") if isinstance(freshness_snapshot.get("runtime"), dict) else {}
+    last_seen_at = str(runtime_freshness.get("lastSeenAt") or "").strip()
+    observed_at = str(at_iso or "").strip() or last_seen_at
+    trailing_count = max(0, safe_int(sensing_coverage_state.get("runtimeCountWindow"), 0))
+    sample_size = max(1 if observed_at else 0, trailing_count)
+    fresh_window_empty = not bool(observed_at)
+    summary = (
+        "Runtime surface was observed in the current body cycle."
+        if sample_size <= 1
+        else f"Runtime surface was observed in the current body cycle with {sample_size} fresh observations in the active window."
+    )
+    return {
+        "kind": "me_anna_runtime_freshness_sample_v1",
+        "available": True,
+        "sourcePlanId": str(source_plan_id or "").strip() or "body_loop_cycle",
+        "sourceRunId": str(source_run_id or "").strip(),
+        "sourceFinishedAt": str(at_iso or "").strip(),
+        "freshnessCutoffAt": str(at_iso or "").strip(),
+        "latestObservedAt": observed_at,
+        "latestFreshObservationAt": observed_at,
+        "staleThresholdMinutes": max(5, safe_int(FRESHNESS_STALE_MINUTES.get("runtime"), 20)),
+        "sampleSize": sample_size,
+        "staleRowsDropped": 0,
+        "freshWindowEmpty": fresh_window_empty,
+        "summary": summary,
+        "statePath": str(RUNTIME_FRESHNESS_SAMPLE_REL).replace("\\", "/"),
+        "lastUpdatedAt": str(at_iso or "").strip(),
+    }
+
+
+def persist_runtime_freshness_sample(workspace: pathlib.Path, sample: dict[str, Any] | None) -> None:
+    if not isinstance(sample, dict) or not sample:
+        return
+    write_json(workspace / RUNTIME_FRESHNESS_SAMPLE_REL, sample)
+
+
 def default_budget_state(now: datetime) -> dict[str, Any]:
     day = now.date().isoformat()
     hour_start = now.replace(minute=0, second=0, microsecond=0)
@@ -1891,17 +2095,26 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
     out["executionPools"] = {
         "background": {
             "used": max(0, safe_int(((pools.get("background") or {}) if isinstance(pools.get("background"), dict) else {}).get("used"), 0)),
-            "limit": max(1, safe_int(((pools.get("background") or {}) if isinstance(pools.get("background"), dict) else {}).get("limit"), limits["maxBackgroundExecutionsPerHour"])),
+            "limit": max(
+                int(limits["maxBackgroundExecutionsPerHour"]),
+                max(1, safe_int(((pools.get("background") or {}) if isinstance(pools.get("background"), dict) else {}).get("limit"), limits["maxBackgroundExecutionsPerHour"])),
+            ),
             "lastConsumedAt": str((((pools.get("background") or {}) if isinstance(pools.get("background"), dict) else {}).get("lastConsumedAt") or "")),
         },
         "advisoryReadonly": {
             "used": max(0, safe_int(((pools.get("advisoryReadonly") or {}) if isinstance(pools.get("advisoryReadonly"), dict) else {}).get("used"), 0)),
-            "limit": max(1, safe_int(((pools.get("advisoryReadonly") or {}) if isinstance(pools.get("advisoryReadonly"), dict) else {}).get("limit"), limits["maxAdvisoryReadonlyPerHour"])),
+            "limit": max(
+                int(limits["maxAdvisoryReadonlyPerHour"]),
+                max(1, safe_int(((pools.get("advisoryReadonly") or {}) if isinstance(pools.get("advisoryReadonly"), dict) else {}).get("limit"), limits["maxAdvisoryReadonlyPerHour"])),
+            ),
             "lastConsumedAt": str((((pools.get("advisoryReadonly") or {}) if isinstance(pools.get("advisoryReadonly"), dict) else {}).get("lastConsumedAt") or "")),
         },
         "urgentGuardian": {
             "used": max(0, safe_int(((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("used"), 0)),
-            "limit": max(1, safe_int(((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("limit"), limits["maxUrgentGuardianPerHour"])),
+            "limit": max(
+                int(limits["maxUrgentGuardianPerHour"]),
+                max(1, safe_int(((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("limit"), limits["maxUrgentGuardianPerHour"])),
+            ),
             "lastConsumedAt": str((((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("lastConsumedAt") or "")),
         },
     }
@@ -3148,12 +3361,12 @@ def run_headvoice_mailbox_tick(
     mismatch_rate: float,
     latency_p95: float,
 ) -> dict[str, Any]:
-    script = workspace / "brain" / "tools" / "headvoice_mailbox_tick.py"
+    script = workspace / "brain" / "tools" / "me_anna_ctl.py"
     if not script.exists():
         return {
             "status": "SKIP",
             "mode": "noop",
-            "reason": f"headvoice-script-missing:{script}",
+            "reason": f"idle-cognition-script-missing:{script}",
             "evidencePaths": [],
         }
 
@@ -3174,7 +3387,7 @@ def run_headvoice_mailbox_tick(
         return {
             "status": "SKIP",
             "mode": "noop",
-            "reason": "headvoice-distinct-dreamer-enabled",
+            "reason": "idle-cognition-distinct-dreamer-enabled",
             "evidencePaths": [str(distinct_mode_flag_path)],
         }
 
@@ -3189,27 +3402,11 @@ def run_headvoice_mailbox_tick(
         return {
             "status": "SKIP",
             "mode": "noop",
-            "reason": "headvoice-disabled",
+            "reason": "idle-cognition-disabled",
             "evidencePaths": [str(distinct_mode_flag_path)],
         }
 
-    idle_minutes = max(5, safe_int(payload.get("headvoiceIdleMinutes"), 60))
-    cooldown_minutes = max(1, safe_int(payload.get("headvoiceCooldownMinutes"), 60))
-    roundtrip_budget = max(1, safe_int(payload.get("headvoiceRoundtripBudget"), 2))
-    token_budget_max = max(roundtrip_budget, safe_int(payload.get("headvoiceTokenBudgetMax"), 6))
     timeout_seconds = max(5, safe_int(payload.get("headvoiceTimeoutSeconds"), 25))
-    profile_name = str(payload.get("profile") or "fastlane")
-    state_root_override = str(payload.get("headvoiceStateRoot") or "").strip()
-    main_prompt_loader_path = str(payload.get("headvoiceMainPromptLoaderPath") or "").strip()
-    internal_voice_surface = str(payload.get("headvoiceInternalSurface") or "internal_voice").strip() or "internal_voice"
-    internal_voice_thread_id = str(payload.get("headvoiceThreadId") or internal_voice_surface).strip() or internal_voice_surface
-    guard_enforcement = str(payload.get("headvoiceGuardEnforcement") or "audit").strip() or "audit"
-    allow_execute_raw = payload.get("headvoiceAllowExecuteSurfaces")
-    if isinstance(allow_execute_raw, list):
-        allow_execute_surfaces = ",".join(str(item or "").strip() for item in allow_execute_raw if str(item or "").strip())
-    else:
-        allow_execute_surfaces = str(allow_execute_raw or "main").strip() or "main"
-
     context_path = headvoice_state_dir / "context-latest.json"
     context_payload = {
         "profile": profile,
@@ -3231,42 +3428,21 @@ def run_headvoice_mailbox_tick(
         str(script),
         "--workspace",
         str(workspace),
-        "--profile",
-        profile_name,
+        "idle-cognition-tick",
     ]
-    if state_root_override:
-        cmd.extend(["--state-root", state_root_override])
-    cmd.extend([
-        "--idle-minutes",
-        str(idle_minutes),
-        "--cooldown-minutes",
-        str(cooldown_minutes),
-        "--default-roundtrip-budget",
-        str(roundtrip_budget),
-        "--token-budget-max",
-        str(token_budget_max),
-        "--context-path",
-        str(context_path),
-        "--internal-voice-surface",
-        internal_voice_surface,
-        "--internal-voice-thread-id",
-        internal_voice_thread_id,
-        "--guard-enforcement",
-        guard_enforcement,
-        "--allow-execute-surfaces",
-        allow_execute_surfaces,
-    ])
-    if main_prompt_loader_path:
-        cmd.extend(["--main-prompt-loader-path", main_prompt_loader_path])
-    cmd.extend([
-        "--source",
-        "body_v1.internal_voice_tick",
-    ])
+    input_payload = {
+        "profile": profile,
+        "signals": dedupe_strings(list(signals or [])),
+        "sessionKey": "agent:main:heartbeat-monitor",
+        "source": "body_v1.internal_voice_tick",
+        "contextPath": str(context_path),
+    }
 
     try:
         proc = subprocess.run(
             cmd,
             cwd=str(workspace),
+            input=json.dumps(input_payload, ensure_ascii=True),
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -3278,14 +3454,14 @@ def run_headvoice_mailbox_tick(
         return {
             "status": "FAIL",
             "mode": "noop",
-            "reason": f"headvoice-timeout:{timeout_seconds}s",
+            "reason": f"idle-cognition-timeout:{timeout_seconds}s",
             "evidencePaths": [str(context_path)],
         }
     except Exception as exc:
         return {
             "status": "FAIL",
             "mode": "noop",
-            "reason": f"headvoice-exception:{exc}",
+            "reason": f"idle-cognition-exception:{exc}",
             "evidencePaths": [str(context_path)],
         }
 
@@ -3305,7 +3481,7 @@ def run_headvoice_mailbox_tick(
     stdout_tail = (proc.stdout or "").strip()[-800:]
 
     if proc.returncode != 0:
-        reason = "headvoice-nonzero-exit"
+        reason = "idle-cognition-nonzero-exit"
         if stderr_tail:
             reason = f"{reason}:{stderr_tail}"
         elif stdout_tail:
@@ -3321,33 +3497,116 @@ def run_headvoice_mailbox_tick(
         return {
             "status": "FAIL",
             "mode": "noop",
-            "reason": "headvoice-invalid-output",
+            "reason": "idle-cognition-invalid-output",
             "evidencePaths": [str(context_path)],
         }
 
-    auto_main_consumption = parsed.get("autoMainConsumption") if isinstance(parsed.get("autoMainConsumption"), dict) else {}
+    compatibility = parsed.get("headvoiceCompatibility") if isinstance(parsed.get("headvoiceCompatibility"), dict) else {}
+    auto_main_consumption = compatibility.get("autoMainConsumption") if isinstance(compatibility.get("autoMainConsumption"), dict) else {}
+    compatibility_paths = coerce_string_list(compatibility.get("artifactPaths"), max_items=12) if isinstance(compatibility, dict) else []
 
     evidence_paths = dedupe_strings(
         [
             str(context_path),
-            str(parsed.get("outboxPath") or ""),
-            str(parsed.get("latestPath") or ""),
-            str(parsed.get("metaPath") or ""),
-            str(parsed.get("consumedPath") or ""),
-            str(parsed.get("runlogPath") or ""),
-            str(parsed.get("threadLogPath") or ""),
-            str(parsed.get("policyAuditPath") or ""),
-            str(parsed.get("lastUserActivityPath") or ""),
-            str(parsed.get("mainContractJsonPath") or ""),
-            str(parsed.get("mainContractMdPath") or ""),
+            *coerce_string_list(parsed.get("evidencePaths"), max_items=16),
+            *compatibility_paths,
             str(auto_main_consumption.get("path") or ""),
         ]
     )
 
     parsed["status"] = str(parsed.get("status") or "PASS").upper()
-    parsed["mode"] = str(parsed.get("mode") or "noop")
+    parsed["mode"] = str(parsed.get("selectedMode") or parsed.get("mode") or "noop")
     parsed["reason"] = str(parsed.get("reason") or "")
     parsed["evidencePaths"] = evidence_paths
+    parsed["source"] = "controller_idle_cognition"
+    parsed["controllerCommand"] = "idle-cognition-tick"
+    return parsed
+
+
+def run_controller_sensor_watch(
+    workspace: pathlib.Path,
+    watcher_kind: str,
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    script = workspace / "brain" / "tools" / "me_anna_ctl.py"
+    if not script.exists():
+        return {
+            "status": "FAIL",
+            "reason": f"sensor-watch-script-missing:{script}",
+            "evidencePaths": [],
+        }
+
+    cmd = [
+        "python",
+        "-X",
+        "utf8",
+        str(script),
+        "--workspace",
+        str(workspace),
+        "sensor-watch",
+    ]
+    input_payload = {
+        "watcherKind": watcher_kind,
+        "sessionKey": "agent:main:heartbeat-monitor",
+        "source": f"body_v1.{watcher_kind}",
+    }
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(workspace),
+            input=json.dumps(input_payload, ensure_ascii=True),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=max(10, int(timeout_seconds)),
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {
+            "status": "FAIL",
+            "reason": f"sensor-watch-timeout:{watcher_kind}",
+            "evidencePaths": [],
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL",
+            "reason": f"sensor-watch-exception:{watcher_kind}:{exc}",
+            "evidencePaths": [],
+        }
+
+    parsed: dict[str, Any] = {}
+    for raw in (proc.stdout or "").splitlines():
+        line = raw.strip()
+        if not (line.startswith("{") and line.endswith("}")):
+            continue
+        try:
+            candidate = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(candidate, dict):
+            parsed = candidate
+
+    stderr_tail = (proc.stderr or "").strip()[-800:]
+    stdout_tail = (proc.stdout or "").strip()[-800:]
+    if proc.returncode != 0:
+        reason = "sensor-watch-nonzero-exit"
+        if stderr_tail:
+            reason = f"{reason}:{stderr_tail}"
+        elif stdout_tail:
+            reason = f"{reason}:{stdout_tail}"
+        return {
+            "status": "FAIL",
+            "reason": reason,
+            "evidencePaths": coerce_string_list(parsed.get("evidencePaths"), max_items=12) if isinstance(parsed, dict) else [],
+        }
+    if not parsed:
+        return {
+            "status": "FAIL",
+            "reason": "sensor-watch-invalid-output",
+            "evidencePaths": [],
+        }
     return parsed
 
 
@@ -3439,7 +3698,7 @@ def plan_internal_voice_tick(
     run_status = "WARN" if profile == "stabilize" else "PASS"
     state_updates = {"quiescence_mode": "quiescent" if profile == "green" and not signals else "active"}
 
-    headvoice_tick = run_headvoice_mailbox_tick(
+    idle_cognition_tick = run_headvoice_mailbox_tick(
         workspace,
         payload,
         profile=profile,
@@ -3448,23 +3707,25 @@ def plan_internal_voice_tick(
         mismatch_rate=mismatch_rate,
         latency_p95=latency_p95,
     )
-    headvoice_mode = str(headvoice_tick.get("mode") or "noop")
-    headvoice_reason = str(headvoice_tick.get("reason") or "")
-    headvoice_status = str(headvoice_tick.get("status") or "SKIP").upper()
+    idle_mode = str(idle_cognition_tick.get("mode") or "noop")
+    idle_reason = str(idle_cognition_tick.get("reason") or "")
+    idle_status = str(idle_cognition_tick.get("status") or "SKIP").upper()
 
-    if headvoice_status == "FAIL" and run_status == "PASS":
+    if idle_status == "FAIL" and run_status == "PASS":
         run_status = "WARN"
 
-    state_updates["headvoice_mode"] = headvoice_mode
-    if headvoice_reason:
-        state_updates["headvoice_reason"] = headvoice_reason
+    state_updates["idle_cognition_mode"] = idle_mode
+    state_updates["headvoice_mode"] = idle_mode
+    if idle_reason:
+        state_updates["idle_cognition_reason"] = idle_reason
+        state_updates["headvoice_reason"] = idle_reason
 
     confidence = 1.0
     confidence -= min(0.45, max(0.0, fallback_rate) * 8.0)
     confidence -= min(0.35, max(0.0, mismatch_rate) * 8.0)
     if has_critical:
         confidence -= 0.25
-    if headvoice_status == "FAIL":
+    if idle_status == "FAIL":
         confidence -= 0.15
     confidence = max(0.0, min(1.0, confidence))
 
@@ -3533,7 +3794,19 @@ def plan_internal_voice_tick(
         "runtime": runtime_snapshot,
         "integrity": integrity_snapshot,
         "strongSignals": signals,
-        "headvoice": headvoice_tick,
+        "idleCognition": idle_cognition_tick,
+        "headvoice": {
+            "status": idle_status,
+            "mode": idle_mode,
+            "reason": idle_reason,
+            "compatibilityOnly": True,
+            "controllerOwned": True,
+            "headvoiceCompatibility": (
+                idle_cognition_tick.get("headvoiceCompatibility")
+                if isinstance(idle_cognition_tick.get("headvoiceCompatibility"), dict)
+                else {}
+            ),
+        },
         "d3MicroAction": d3_micro_action,
         "note": "online adaptation is bounded to cadence profiles only; no autonomous risky mutation",
     }
@@ -3541,23 +3814,23 @@ def plan_internal_voice_tick(
     summary = (
         f"internal voice profile={profile}; "
         f"heartbeat={heartbeat_minutes}m({heartbeat_recurrence}), gate={gate_minutes}m({gate_recurrence}); "
-        f"headvoice={headvoice_mode}"
+        f"idle={idle_mode}"
     )
-    if headvoice_reason:
-        summary += f"({headvoice_reason})"
+    if idle_reason:
+        summary += f"({idle_reason})"
     if d3_executed:
         summary += "; d3=request_integrity_refresh_once"
 
     evidence = runtime_evidence + integrity_evidence
-    for ref_path in list(headvoice_tick.get("evidencePaths") or []):
+    for ref_path in list(idle_cognition_tick.get("evidencePaths") or []):
         path = str(ref_path or "").strip()
         if not path:
             continue
         evidence.append({"type": "file", "path": path})
 
     merged_signals = list(signals)
-    if headvoice_status == "FAIL":
-        merged_signals.append("headvoice_tick_failed")
+    if idle_status == "FAIL":
+        merged_signals.extend(["idle_cognition_tick_failed", "headvoice_tick_failed"])
 
     return plan_result(
         status=run_status,
@@ -3581,6 +3854,46 @@ def plan_curiosity_experiment(plan: dict[str, Any]) -> dict[str, Any]:
         "note": "explore scheduling is allowed without proof when budgeted and sandboxed",
     }
     return plan_result(status="PASS", summary="curiosity experiment queued", result=result)
+
+
+def plan_sensor_watch(
+    workspace: pathlib.Path,
+    plan: dict[str, Any],
+) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    watcher_kind = str(payload.get("watcherKind") or plan.get("kind") or "").strip()
+    timeout_seconds = max(10, safe_int(payload.get("timeoutSeconds"), 120))
+    watcher_result = run_controller_sensor_watch(
+        workspace,
+        watcher_kind,
+        timeout_seconds=timeout_seconds,
+    )
+    controller_status = str(watcher_result.get("status") or "").upper()
+    if controller_status == "FAIL":
+        return plan_result(
+            status="FAIL",
+            summary=f"{watcher_kind} failed: {str(watcher_result.get('reason') or 'sensor-watch failure')}",
+            result=watcher_result,
+            evidence=[{"type": "file", "path": path} for path in coerce_string_list(watcher_result.get("evidencePaths"), max_items=12)],
+            strong_signals=[f"{watcher_kind}_failed"],
+        )
+
+    observation = watcher_result.get("observation") if isinstance(watcher_result.get("observation"), dict) else {}
+    observation_status = str(observation.get("status") or "unknown").lower()
+    wake_requests = watcher_result.get("wakeRequests") if isinstance(watcher_result.get("wakeRequests"), list) else []
+    run_status = "PASS" if observation_status in {"healthy", "quiet", "ok", "pass"} else "WARN"
+    strong_signals: list[str] = []
+    if observation_status in {"attention", "degraded"}:
+        strong_signals.append(f"{watcher_kind}_attention")
+    if wake_requests:
+        strong_signals.append(f"{watcher_kind}_wake_requested")
+    return plan_result(
+        status=run_status,
+        summary=str(watcher_result.get("reason") or f"{watcher_kind} completed"),
+        result=watcher_result,
+        evidence=[{"type": "file", "path": path} for path in coerce_string_list(watcher_result.get("evidencePaths"), max_items=12)],
+        strong_signals=strong_signals,
+    )
 
 
 def plan_adopt_mutation(
@@ -3809,6 +4122,17 @@ def execute_plan(
         result = plan_gate_snapshot(workspace, db_path, transition_signals, constitution)
     elif kind == "internal_voice_tick":
         result = plan_internal_voice_tick(workspace, db_path, plan, transition_signals, constitution)
+    elif kind in {
+        "runtime_watch",
+        "gateway_transport_watch",
+        "continuity_watch",
+        "queue_authority_watch",
+        "workspace_local_host_watch",
+        "operator_reciprocity_watch",
+        "external_consequence_watch",
+        "contradiction_triage",
+    }:
+        result = plan_sensor_watch(workspace, plan)
     elif kind == "curiosity_experiment":
         result = plan_curiosity_experiment(plan)
     elif kind == "adopt_mutation":
@@ -4137,6 +4461,13 @@ def run_tick_once(
         if not selected:
             plan_writes += ensure_alive_plan(cur, started_iso)
             apply_plan_write_budget(budget_state, plan_writes)
+            runtime_freshness_sample = build_runtime_freshness_sample_from_cycle(
+                sensing_coverage_state,
+                freshness_snapshot,
+                source_plan_id="body_loop_idle",
+                source_run_id=body_session_key,
+                at_iso=started_iso,
+            )
             if not dry_run:
                 save_body_state(cur, "body/budgets", budget_state, started_iso)
                 save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
@@ -4145,6 +4476,8 @@ def run_tick_once(
                 save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
                 save_body_state(cur, "body/latency_budget", latency_budget_state, started_iso)
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
+                save_body_state(cur, "body/runtime_freshness_sample", runtime_freshness_sample, started_iso)
+                persist_runtime_freshness_sample(workspace, runtime_freshness_sample)
             next_due = next_due_time(cur)
             payload = {
                 "status": "IDLE",
@@ -4213,6 +4546,13 @@ def run_tick_once(
                     plan_writes += 1
 
             apply_plan_write_budget(budget_state, plan_writes)
+            runtime_freshness_sample = build_runtime_freshness_sample_from_cycle(
+                sensing_coverage_state,
+                freshness_snapshot,
+                source_plan_id=str(selected["plan_id"] or "body_loop_deferred"),
+                source_run_id=body_session_key,
+                at_iso=started_iso,
+            )
             if not dry_run:
                 save_body_state(cur, "body/budgets", budget_state, started_iso)
                 save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
@@ -4221,6 +4561,8 @@ def run_tick_once(
                 save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
                 save_body_state(cur, "body/latency_budget", latency_budget_state, started_iso)
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
+                save_body_state(cur, "body/runtime_freshness_sample", runtime_freshness_sample, started_iso)
+                persist_runtime_freshness_sample(workspace, runtime_freshness_sample)
             next_due = next_due_time(cur)
             payload = {
                 "status": "IDLE",
@@ -4288,6 +4630,13 @@ def run_tick_once(
             ):
                 plan_writes += 1
             apply_plan_write_budget(budget_state, plan_writes)
+            runtime_freshness_sample = build_runtime_freshness_sample_from_cycle(
+                sensing_coverage_state,
+                freshness_snapshot,
+                source_plan_id=str(selected["plan_id"] or "body_loop_budget_gate"),
+                source_run_id=body_session_key,
+                at_iso=started_iso,
+            )
             if not dry_run:
                 save_body_state(cur, "body/budgets", budget_state, started_iso)
                 save_body_state(cur, "body/quiescence", quiescence_state, started_iso)
@@ -4296,6 +4645,8 @@ def run_tick_once(
                 save_body_state(cur, "body/sensing_freshness", sensing_freshness_state, started_iso)
                 save_body_state(cur, "body/latency_budget", latency_budget_state, started_iso)
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
+                save_body_state(cur, "body/runtime_freshness_sample", runtime_freshness_sample, started_iso)
+                persist_runtime_freshness_sample(workspace, runtime_freshness_sample)
             next_due = next_due_time(cur)
             payload = {
                 "status": "IDLE",
@@ -4344,6 +4695,8 @@ def run_tick_once(
             }
             return finalize_output_payload(payload), 0
 
+        # Release any pending scheduler-side writes before invoking controller child processes.
+        conn.commit()
         result = execute_plan(selected, workspace, db_path, transition_signals, constitution)
         tool_finished_at = now_utc()
         run_status = str(result.get("status") or "FAIL").upper()
@@ -4426,6 +4779,12 @@ def run_tick_once(
                 summary = f"{summary}; residue={','.join(residue_signals)}" if summary else f"residue={','.join(residue_signals)}"
 
         run_id = str(uuid.uuid4())
+        runtime_freshness_sample = build_runtime_freshness_sample(
+            result_payload,
+            plan_id=str(selected.get("plan_id") or ""),
+            run_id=run_id,
+            finished_iso=finished_iso,
+        )
 
         evidence_rows = merge_evidence_rows(
             evidence=list(result.get("evidence") or []),
@@ -4723,6 +5082,8 @@ def run_tick_once(
             save_body_state(cur, "body/sensing_fusion", sensing_fusion_state, finished_iso)
             save_body_state(cur, "body/latency_budget", latency_budget_state, finished_iso)
             save_body_state(cur, "body/constitution_state", constitution_state, finished_iso)
+            if runtime_freshness_sample:
+                save_body_state(cur, "body/runtime_freshness_sample", runtime_freshness_sample, finished_iso)
 
         persist_finished_at = now_utc()
         next_overall_due = next_due_time(cur)
@@ -4756,6 +5117,8 @@ def run_tick_once(
             handoff_note_emit = emit_handoff_note(workspace, handoff_note)
             if str(handoff_note_emit.get("status") or "").upper() != "PASS":
                 strong_signals = dedupe_strings(strong_signals + ["handoff_note_emit_failed"])
+            if runtime_freshness_sample:
+                persist_runtime_freshness_sample(workspace, runtime_freshness_sample)
 
         result_payload["handoffNote"] = handoff_note_emit
 

@@ -1,0 +1,67 @@
+{
+  "kind": "me_anna_continuity_state_v1",
+  "available": true,
+  "fresh": true,
+  "requiredFirst": true,
+  "fallbackUsed": false,
+  "reason": "fresh continuity packet",
+  "summary": "Continuity is available and fresh.",
+  "sessionKey": "agent:main:heartbeat-monitor",
+  "sessionScope": "preferred_session",
+  "sourceLane": "recovery",
+  "latestPacketId": "3e4a252c-3588-4aa2-814e-5b03ab20dfa2",
+  "latestPacketCreatedAt": "2026-03-15T13:15:41Z",
+  "exactTail": [
+    {
+      "at": "2026-03-15T13:15:41Z",
+      "lane": "recovery",
+      "event": "turn-end verified: turn completed successfully"
+    },
+    {
+      "at": "2026-03-15T13:15:14Z",
+      "lane": "main",
+      "event": "turn-start interactive_execute: System: [2026-03-15 15:12:34 GMT+2] Exec completed (delta-cr, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [::1]:18790 [::]:0 LISTENING 22428 Read HEARTBEAT.md if it exists (workspace context). Follow ..."
+    },
+    {
+      "at": "2026-03-15T13:15:12Z",
+      "lane": "backvoice",
+      "event": "consult-backvoice codex: Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority."
+    },
+    {
+      "at": "2026-03-15T13:12:47Z",
+      "lane": "recovery",
+      "event": "turn-end verified: turn completed successfully"
+    },
+    {
+      "at": "2026-03-15T13:12:15Z",
+      "lane": "main",
+      "event": "turn-start interactive_execute: Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+    }
+  ],
+  "deltaSummary": "turn-end verified: turn completed successfully",
+  "freshness": {
+    "fresh": true,
+    "ageMinutes": 32.0,
+    "ttlMinutes": 240,
+    "expired": false,
+    "reason": "fresh continuity packet",
+    "evaluatedAt": "2026-03-15T13:48:20Z"
+  },
+  "consumptionState": {
+    "requiredFirst": true,
+    "consumedBy": [
+      "backvoice",
+      "main"
+    ],
+    "consumedAt": "2026-03-15T13:46:13Z",
+    "handoffAcknowledged": true,
+    "handoffAcknowledgedAt": "2026-03-15T13:15:41Z",
+    "handoffFromPacketId": "4ae59791-d308-4c04-a7f1-472151e930aa",
+    "handoffFromLane": "main",
+    "handoffFromSourceRef": "a99b7998-3a29-420f-be3b-75bbbba44821",
+    "awaitingHandoff": false,
+    "reason": "continuity packet consumed by backvoice, main"
+  },
+  "statePath": "brain\\_state\\lifecycle\\continuity-state.json",
+  "lastUpdatedAt": "2026-03-15T13:48:23Z"
+}

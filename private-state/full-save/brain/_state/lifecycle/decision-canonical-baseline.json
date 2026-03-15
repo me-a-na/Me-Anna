@@ -1,0 +1,20 @@
+{
+  "kind": "me_anna_decision_canonical_baseline_v1",
+  "available": true,
+  "winningChoice": "Operator silence is prolonged; a bounded check-in is queued.",
+  "stopBoundary": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
+  "boundedNextAction": "Prove external_consequence_state next through approval boundary pending and keep the resulting approval packet proposal-only while internal review remains bounded.",
+  "policyFingerprint": "2435b558c9b82867a905221a6d081abc003bdc9e",
+  "sourceManifestPath": "private-state\\full-save\\manifest.json",
+  "sourceManifestCreatedAt": "2026-03-15T13:09:33.6310724Z",
+  "sourceCheckedAt": "2026-03-15T13:09:31.5073345Z",
+  "workspaceBranch": "codex/me-anna-clean",
+  "workspaceHead": "336197a987f1e80e6f777c1c18b040bfaeed5cf1",
+  "summary": "Decision canonical baseline is sourced from the current stable controller continuity state.",
+  "evidencePaths": [
+    "brain\\_state\\lifecycle\\decision-continuity-state.json",
+    "brain\\_state\\lifecycle\\capability-gap-queue-state.json"
+  ],
+  "statePath": "brain\\_state\\lifecycle\\decision-canonical-baseline.json",
+  "lastUpdatedAt": "2026-03-15T13:48:23Z"
+}

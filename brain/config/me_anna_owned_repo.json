@@ -1,0 +1,7 @@
+{
+  "kind": "me_anna_owned_repo_v1",
+  "repoPath": "%USERPROFILE%\\ME-ANNA\\owned-repo",
+  "remoteName": "origin",
+  "defaultBranch": "main",
+  "autonomyMode": "full_repo_autonomy"
+}

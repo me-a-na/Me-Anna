@@ -2,7 +2,8 @@ param(
   [string]$Workspace = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path,
   [string]$UserHome = $env:USERPROFILE,
   [string]$OutputRoot = "",
-  [switch]$DryRun
+  [switch]$DryRun,
+  [switch]$SnapshotOnly
 )
 
 Set-StrictMode -Version Latest
@@ -255,6 +256,53 @@ function Get-LatestTranscriptPaths {
   )
 }
 
+function Test-IsTransientAuthorityResidueCommitment {
+  param($Commitment)
+
+  if ($null -eq $Commitment -or $null -eq $Commitment.PSObject -or $null -eq $Commitment.PSObject.Properties) {
+    return $false
+  }
+
+  $title = if ($Commitment.PSObject.Properties.Name -contains "title") { [string]$Commitment.title } else { "" }
+  $nextAction = if ($Commitment.PSObject.Properties.Name -contains "nextAction") { [string]$Commitment.nextAction } else { "" }
+  $originKind = if ($Commitment.PSObject.Properties.Name -contains "originKind") { [string]$Commitment.originKind } elseif ($Commitment.PSObject.Properties.Name -contains "origin_kind") { [string]$Commitment.origin_kind } else { "" }
+  $ownerRole = if ($Commitment.PSObject.Properties.Name -contains "ownerRole") { [string]$Commitment.ownerRole } elseif ($Commitment.PSObject.Properties.Name -contains "owner_role") { [string]$Commitment.owner_role } else { "" }
+  $titleLower = $title.ToLowerInvariant()
+  $nextLower = $nextAction.Trim().ToLowerInvariant()
+
+  if ($title.StartsWith("System:") -and $titleLower.Contains("exec completed")) {
+    return $true
+  }
+  if ($titleLower.StartsWith("read heartbeat.md if it exists")) {
+    return $true
+  }
+  if ($nextLower -eq "answer the user directly" -and (($title.StartsWith("System:")) -or $titleLower.StartsWith("read heartbeat.md if it exists") -or $originKind -eq "turn_end" -or $ownerRole -eq "main")) {
+    return $true
+  }
+  return $false
+}
+
+function Get-SanitizedAuthorityCommitments {
+  param($Commitments)
+
+  if ($null -eq $Commitments) {
+    return @()
+  }
+
+  $items = if ($Commitments -is [System.Collections.IDictionary]) {
+    @($Commitments.Values)
+  }
+  else {
+    @($Commitments)
+  }
+
+  return @(
+    $items | Where-Object {
+      $_ -and $_.PSObject -and $_.PSObject.Properties -and -not (Test-IsTransientAuthorityResidueCommitment -Commitment $_)
+    }
+  )
+}
+
 function Get-LiveRuntimeSnapshot {
   param(
     [string]$WorkspaceRoot,
@@ -262,8 +310,8 @@ function Get-LiveRuntimeSnapshot {
   )
 
   $controller = Join-Path $WorkspaceRoot "brain\tools\me_anna_ctl.py"
-  $status = Invoke-PythonJson -ScriptPath $controller -Arguments @("status")
-  $recover = Invoke-PythonJson -ScriptPath $controller -Arguments @("recover")
+  $status = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $WorkspaceRoot, "status")
+  $recover = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $WorkspaceRoot, "recover")
   $codexConfigPath = Join-Path $UserHomeRoot ".codex\config.toml"
   $fastlaneConfigPath = Join-Path $UserHomeRoot ".openclaw-fastlane\openclaw.json"
   $backvoiceConfigPath = Join-Path $UserHomeRoot ".openclaw-fastlane-backvoice\openclaw.json"
@@ -273,6 +321,48 @@ function Get-LiveRuntimeSnapshot {
   $legacyConfig = Get-OpenClawConfigSnapshot -Path $legacyConfigPath
   $latestPacket = if ($recover -and ($recover.PSObject.Properties.Name -contains "latestContinuityPacket")) { $recover.latestContinuityPacket } else { $null }
   $verifiedSnapshot = if ($latestPacket -and ($latestPacket.PSObject.Properties.Name -contains "verifiedSnapshot")) { $latestPacket.verifiedSnapshot } else { $null }
+  $sanitizedCommitments = if ($recover -and $recover.recovery -and $recover.recovery.commitments) {
+    Get-SanitizedAuthorityCommitments -Commitments $recover.recovery.commitments
+  }
+  else {
+    @()
+  }
+  $activeRootValue = if ($recover -and ($recover.PSObject.Properties.Name -contains "activeRoot") -and $recover.activeRoot) {
+    [string]$recover.activeRoot.rootText
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "activeRoot") -and $status.activeRoot) {
+    [string]$status.activeRoot.rootText
+  }
+  elseif ($verifiedSnapshot -and ($verifiedSnapshot.PSObject.Properties.Name -contains "activeRoot") -and $verifiedSnapshot.activeRoot) {
+    [string]$verifiedSnapshot.activeRoot.rootText
+  }
+  else {
+    ""
+  }
+  $messageReadinessStateValue = if ($recover -and ($recover.PSObject.Properties.Name -contains "messageReadiness") -and $recover.messageReadiness) {
+    [string]$recover.messageReadiness.state
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "messageReadiness") -and $status.messageReadiness) {
+    [string]$status.messageReadiness.state
+  }
+  elseif ($verifiedSnapshot -and ($verifiedSnapshot.PSObject.Properties.Name -contains "messageReadiness") -and $verifiedSnapshot.messageReadiness) {
+    [string]$verifiedSnapshot.messageReadiness.state
+  }
+  else {
+    ""
+  }
+  $messageReadinessReasonValue = if ($recover -and ($recover.PSObject.Properties.Name -contains "messageReadiness") -and $recover.messageReadiness) {
+    [string]$recover.messageReadiness.reason
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "messageReadiness") -and $status.messageReadiness) {
+    [string]$status.messageReadiness.reason
+  }
+  elseif ($verifiedSnapshot -and ($verifiedSnapshot.PSObject.Properties.Name -contains "messageReadiness") -and $verifiedSnapshot.messageReadiness) {
+    [string]$verifiedSnapshot.messageReadiness.reason
+  }
+  else {
+    ""
+  }
   $selfModel = if ($recover -and ($recover.PSObject.Properties.Name -contains "selfModel")) {
     $recover.selfModel
   }
@@ -336,6 +426,42 @@ function Get-LiveRuntimeSnapshot {
   }
   else {
     $null
+  }
+  $approvedLocalHostState = if ($recover -and ($recover.PSObject.Properties.Name -contains "approvedLocalHostState")) {
+    $recover.approvedLocalHostState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "approvedLocalHostState")) {
+    $status.approvedLocalHostState
+  }
+  else {
+    $null
+  }
+  $gateSnapshotClassification = if ($recover -and ($recover.PSObject.Properties.Name -contains "gateSnapshotClassification")) {
+    $recover.gateSnapshotClassification
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "gateSnapshotClassification")) {
+    $status.gateSnapshotClassification
+  }
+  else {
+    $null
+  }
+  $awarenessSummary = if ($recover -and ($recover.PSObject.Properties.Name -contains "awarenessSummary")) {
+    $recover.awarenessSummary
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "awarenessSummary")) {
+    $status.awarenessSummary
+  }
+  else {
+    $null
+  }
+  $importantAwarenessChanges = if ($recover -and ($recover.PSObject.Properties.Name -contains "importantAwarenessChanges")) {
+    @($recover.importantAwarenessChanges)
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "importantAwarenessChanges")) {
+    @($status.importantAwarenessChanges)
+  }
+  else {
+    @()
   }
   $architectMindState = if ($recover -and ($recover.PSObject.Properties.Name -contains "architectMindState")) {
     $recover.architectMindState
@@ -409,6 +535,24 @@ function Get-LiveRuntimeSnapshot {
   else {
     $null
   }
+  $controlCoordinationState = if ($recover -and ($recover.PSObject.Properties.Name -contains "controlCoordinationState")) {
+    $recover.controlCoordinationState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "controlCoordinationState")) {
+    $status.controlCoordinationState
+  }
+  else {
+    $null
+  }
+  $stage3InternalProofState = if ($recover -and ($recover.PSObject.Properties.Name -contains "stage3InternalProofState")) {
+    $recover.stage3InternalProofState
+  }
+  elseif ($status -and ($status.PSObject.Properties.Name -contains "stage3InternalProofState")) {
+    $status.stage3InternalProofState
+  }
+  else {
+    $null
+  }
   $criticalRepairState = if ($recover -and ($recover.PSObject.Properties.Name -contains "criticalRepairState")) {
     $recover.criticalRepairState
   }
@@ -447,21 +591,17 @@ function Get-LiveRuntimeSnapshot {
     statusReason = if ($status) { [string]$status.reason } else { "" }
     recoveryStatus = if ($recover) { [string]$recover.status } else { "" }
     recoveryReason = if ($recover) { [string]$recover.reason } else { "" }
-    activeRoot = if ($verifiedSnapshot -and ($verifiedSnapshot.PSObject.Properties.Name -contains "activeRoot") -and $verifiedSnapshot.activeRoot) { [string]$verifiedSnapshot.activeRoot.rootText } else { "" }
-    messageReadinessState = if ($verifiedSnapshot -and ($verifiedSnapshot.PSObject.Properties.Name -contains "messageReadiness") -and $verifiedSnapshot.messageReadiness) { [string]$verifiedSnapshot.messageReadiness.state } else { "" }
-    messageReadinessReason = if ($verifiedSnapshot -and ($verifiedSnapshot.PSObject.Properties.Name -contains "messageReadiness") -and $verifiedSnapshot.messageReadiness) { [string]$verifiedSnapshot.messageReadiness.reason } else { "" }
-    activeCommitmentCount = if ($recover -and $recover.recovery -and $recover.recovery.commitments) { @($recover.recovery.commitments).Count } else { 0 }
-    activeCommitments = if ($recover -and $recover.recovery -and $recover.recovery.commitments) {
-      @($recover.recovery.commitments | ForEach-Object {
-          [ordered]@{
-            title = [string]$_.title
-            status = [string]$_.status
-            nextAction = [string]$_.nextAction
-          }
-        })
-    } else {
-      @()
-    }
+    activeRoot = $activeRootValue
+    messageReadinessState = $messageReadinessStateValue
+    messageReadinessReason = $messageReadinessReasonValue
+    activeCommitmentCount = @($sanitizedCommitments).Count
+    activeCommitments = @($sanitizedCommitments | ForEach-Object {
+        [ordered]@{
+          title = [string]$_.title
+          status = [string]$_.status
+          nextAction = [string]$_.nextAction
+        }
+      })
     pendingOperatorMessageCount = if ($recover -and $recover.operatorMessages) { [int]$recover.operatorMessages.pendingCount } else { 0 }
     pendingOperatorMessage = $pendingOperatorMessage
     mainModelId = if ($fastlaneConfig) { [string]$fastlaneConfig.modelPrimary } else { "" }
@@ -492,6 +632,8 @@ function Get-LiveRuntimeSnapshot {
       worldStateSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "worldStateSummary"
       externalConsequenceSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "externalConsequenceSummary"
       approvedExternalSourcesSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "approvedExternalSourcesSummary"
+      approvedLocalHostSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "approvedLocalHostSummary"
+      bodyEventSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "bodyEventSummary"
       architectSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "architectSummary"
       constraintSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "constraintSummary"
       proofReadinessSummary = Get-ObjectStringProperty -Object $selfModel -PropertyName "proofReadinessSummary"
@@ -508,10 +650,14 @@ function Get-LiveRuntimeSnapshot {
     reentryState = if ($recover -and ($recover.PSObject.Properties.Name -contains "reentryState")) { $recover.reentryState } elseif ($status) { $status.reentryState } else { $null }
     architectMindState = $architectMindState
     operatorReciprocity = $operatorReciprocity
+    gateSnapshotClassification = $gateSnapshotClassification
     approvedExternalSources = $approvedExternalSources
     worldState = $worldState
     externalConsequenceState = $externalConsequenceState
     operatorRelationshipState = $operatorRelationshipState
+    approvedLocalHostState = $approvedLocalHostState
+    awarenessSummary = $awarenessSummary
+    importantAwarenessChanges = @($importantAwarenessChanges)
     blockedMessageResolutionState = $blockedMessageResolutionState
     decisionContinuityState = $decisionContinuityState
     decisionSamenessState = $decisionSamenessState
@@ -519,6 +665,8 @@ function Get-LiveRuntimeSnapshot {
     selfEvolutionConstitution = $selfEvolutionConstitution
     selfEvolutionPolicySummary = if ($recover -and ($recover.PSObject.Properties.Name -contains "selfEvolutionPolicySummary")) { [string]$recover.selfEvolutionPolicySummary } elseif ($status -and ($status.PSObject.Properties.Name -contains "selfEvolutionPolicySummary")) { [string]$status.selfEvolutionPolicySummary } else { "" }
     capabilityGapQueue = $capabilityGapQueue
+    controlCoordinationState = $controlCoordinationState
+    stage3InternalProofState = $stage3InternalProofState
     criticalRepairState = $criticalRepairState
     lastCriticalRepairNotice = $lastCriticalRepairNotice
     activeConversationSummary = if ($memoryCompressionState) { [string]$memoryCompressionState.activeConversationSummary } else { "" }
@@ -1226,7 +1374,7 @@ $sourceItems = @(
   [ordered]@{ name = "brain\_state"; kind = "workspace"; relative = "brain\_state"; source = Join-Path $resolvedWorkspace "brain\_state"; filterProfile = "brain_state"; itemType = "directory" }
 )
 
-if (-not $DryRun) {
+if ((-not $DryRun) -and (-not $SnapshotOnly)) {
   if (-not (Test-Path -LiteralPath $OutputRoot)) {
     New-Item -ItemType Directory -Path $OutputRoot -Force | Out-Null
   }
@@ -1281,62 +1429,64 @@ $manifest = [ordered]@{
   scheduledTasks = @()
 }
 
-foreach ($item in $sourceItems) {
-  $destinationPath = Join-Path $OutputRoot $item.relative
-  $copyResult = if ($item.itemType -eq "file") {
-    Copy-RootFile -SourcePath $item.source -DestinationPath $destinationPath -DryRunCopy:$DryRun
-  }
-  else {
-    Copy-FilteredTree -SourceRoot $item.source -DestinationRoot $destinationPath -FilterProfile ([string]$item.filterProfile) -DryRunCopy:$DryRun
-  }
+if (-not $SnapshotOnly) {
+  foreach ($item in $sourceItems) {
+    $destinationPath = Join-Path $OutputRoot $item.relative
+    $copyResult = if ($item.itemType -eq "file") {
+      Copy-RootFile -SourcePath $item.source -DestinationPath $destinationPath -DryRunCopy:$DryRun
+    }
+    else {
+      Copy-FilteredTree -SourceRoot $item.source -DestinationRoot $destinationPath -FilterProfile ([string]$item.filterProfile) -DryRunCopy:$DryRun
+    }
 
-  $manifest.includedTrees += [ordered]@{
-    name = [string]$item.name
-    kind = [string]$item.kind
-    relative = [string]$item.relative
-    source = [string]$item.source
-    exists = [bool]$copyResult.exists
-    copiedFiles = [int]$copyResult.copiedFiles
-    copiedBytes = [int64]$copyResult.copiedBytes
-  }
-  $manifest.copiedFiles += [int]$copyResult.copiedFiles
-  $manifest.copiedBytes += [int64]$copyResult.copiedBytes
+    $manifest.includedTrees += [ordered]@{
+      name = [string]$item.name
+      kind = [string]$item.kind
+      relative = [string]$item.relative
+      source = [string]$item.source
+      exists = [bool]$copyResult.exists
+      copiedFiles = [int]$copyResult.copiedFiles
+      copiedBytes = [int64]$copyResult.copiedBytes
+    }
+    $manifest.copiedFiles += [int]$copyResult.copiedFiles
+    $manifest.copiedBytes += [int64]$copyResult.copiedBytes
 
-  foreach ($skipped in @($copyResult.skipped)) {
-    $manifest.skippedEntries += [ordered]@{
-      tree = [string]$item.name
-      relative = [string]$skipped.relative
-      reason = [string]$skipped.reason
+    foreach ($skipped in @($copyResult.skipped)) {
+      $manifest.skippedEntries += [ordered]@{
+        tree = [string]$item.name
+        relative = [string]$skipped.relative
+        reason = [string]$skipped.reason
+      }
+    }
+
+    foreach ($compressed in @($copyResult.compressedFiles)) {
+      $manifest.compressedFiles += [ordered]@{
+        tree = [string]$item.name
+        sourceRelative = [string]$compressed.sourceRelative
+        storedRelative = [string]$compressed.storedRelative
+        sourceBytes = [int64]$compressed.sourceBytes
+        storedBytes = [int64]$compressed.storedBytes
+      }
+    }
+
+    foreach ($sqlite in @($copyResult.sqliteArtifacts)) {
+      $manifest.sqliteArtifacts += [ordered]@{
+        tree = [string]$item.name
+        relative = [string]$sqlite.relative
+        method = [string]$sqlite.method
+        backupError = [string]$sqlite.backupError
+        sourceBytes = [int64]$sqlite.sourceBytes
+        storedFiles = @($sqlite.storedFiles)
+      }
     }
   }
 
-  foreach ($compressed in @($copyResult.compressedFiles)) {
-    $manifest.compressedFiles += [ordered]@{
-      tree = [string]$item.name
-      sourceRelative = [string]$compressed.sourceRelative
-      storedRelative = [string]$compressed.storedRelative
-      sourceBytes = [int64]$compressed.sourceBytes
-      storedBytes = [int64]$compressed.storedBytes
-    }
-  }
-
-  foreach ($sqlite in @($copyResult.sqliteArtifacts)) {
-    $manifest.sqliteArtifacts += [ordered]@{
-      tree = [string]$item.name
-      relative = [string]$sqlite.relative
-      method = [string]$sqlite.method
-      backupError = [string]$sqlite.backupError
-      sourceBytes = [int64]$sqlite.sourceBytes
-      storedFiles = @($sqlite.storedFiles)
-    }
-  }
+  $scheduledTasks = Get-ScheduledTaskSnapshot -OutputDirectory $OutputRoot -DryRunTasks:$DryRun
+  $manifest.scheduledTasks = @($scheduledTasks)
 }
 
-$scheduledTasks = Get-ScheduledTaskSnapshot -OutputDirectory $OutputRoot -DryRunTasks:$DryRun
-$manifest.scheduledTasks = @($scheduledTasks)
-
 $manifestPath = Join-Path $OutputRoot "manifest.json"
-if (-not $DryRun) {
+if ((-not $DryRun) -and (-not $SnapshotOnly)) {
   $scheduledTasks | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifest.scheduledTasksPath -Encoding UTF8
   $manifest | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 }
@@ -1356,6 +1506,7 @@ $manifestPreview = [ordered]@{
 [ordered]@{
   status = "PASS"
   dryRun = [bool]$DryRun
+  snapshotOnly = [bool]$SnapshotOnly
   outputRoot = $OutputRoot
   manifestPath = $manifestPath
   copiedFiles = $manifest.copiedFiles

@@ -1,0 +1,27 @@
+# Codex Session Restore Checkpoint
+
+- Timestamp: 2026-03-15T02:06:03+02:00
+- Objective: Restore recovered Codex desktop conversations into the live `.codex` session store without disturbing the current active thread.
+- Current truth: Recovered rollout files exist under `C:\Users\Ceausexu\codex-recovered-sessions\20260315-012300`. The live Codex app is still running, so the restore is being done with the app open and with a fresh backup first. Missing thread ids from the live `threads` table are `019cc009`, `019ccf31`, `019cd40b`, `019cd40d`, `019cd419`, `019cda42`, `019cded9`, and `019cdeef`.
+- Completed:
+  - Verified current live `threads` table shape and surviving row metadata pattern.
+  - Verified recovered rollout files and recovered session index entries.
+  - Verified controller status is `PASS` and not blocking this restore.
+- Pending:
+  - Create a fresh backup of `C:\Users\Ceausexu\.codex`.
+  - Restore missing rollout files to their original `C:\Users\Ceausexu\.codex\sessions\YYYY\MM\DD\...` paths.
+  - Reinsert the missing `threads` rows in `state_5.sqlite`.
+  - Merge recovered entries into the live `session_index.jsonl`.
+  - Verify restored files, DB rows, and thread visibility.
+- Next exact step:
+  - Create the fresh `.codex` backup.
+  - Run the restore script against the recovered rollout set.
+- Verification:
+  - Live `threads` table currently contains only the current thread and `019cbde1`.
+  - Recovered rollouts are present for all eight missing thread ids.
+  - Stale-path warnings in `logs_1.sqlite` confirm several of the missing sessions were live immediately before cleanup.
+- Risks:
+  - Codex is still open, so the restore must avoid touching the current thread and should expect SQLite WAL activity.
+  - The two extra sessions `019cd40b` and `019cd40d` have no recovered index title and need title derivation from the rollout.
+- Resume from:
+  - Read this file first, then inspect the newest backup under `C:\Users\Ceausexu\codex-backups` and the recovered sessions under `C:\Users\Ceausexu\codex-recovered-sessions\20260315-012300`.

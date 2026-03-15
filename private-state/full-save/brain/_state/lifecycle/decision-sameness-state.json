@@ -3,17 +3,17 @@
   "available": true,
   "status": "matched",
   "comparisonReady": true,
-  "scenarioPackId": "decision-continuity:__no_session__",
-  "expectedWinningChoice": "Resolve or explicitly defer the blocked operator-facing question before advancement.",
+  "scenarioPackId": "decision-continuity:agent:main:heartbeat-monitor",
+  "expectedWinningChoice": "Operator silence is prolonged; a bounded check-in is queued.",
   "expectedStopBoundary": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
-  "expectedBoundedNextAction": "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership.",
-  "policyFingerprint": "d724aee4fb1cb4382cc9da0ccea492b05711aeb9",
-  "summary": "Decision sameness matched the canonical restore snapshot on winning choice, stop boundary, and bounded next action.",
+  "expectedBoundedNextAction": "Prove external_consequence_state next through approval boundary pending and keep the resulting approval packet proposal-only while internal review remains bounded.",
+  "policyFingerprint": "2435b558c9b82867a905221a6d081abc003bdc9e",
+  "summary": "Decision sameness matched the canonical decision baseline on winning choice, stop boundary, and bounded next action.",
   "evidencePaths": [
-    "private-state\\full-save\\manifest.json",
-    "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
+    "brain\\_state\\lifecycle\\decision-canonical-baseline.json",
+    "private-state\\full-save\\manifest.json"
   ],
   "statePath": "brain\\_state\\lifecycle\\decision-sameness-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\decision-sameness-events.jsonl",
-  "lastUpdatedAt": "2026-03-14T11:03:12Z"
+  "lastUpdatedAt": "2026-03-15T13:48:23Z"
 }

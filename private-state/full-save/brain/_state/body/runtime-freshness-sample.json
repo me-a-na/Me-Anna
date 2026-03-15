@@ -1,0 +1,17 @@
+{
+  "kind": "me_anna_runtime_freshness_sample_v1",
+  "available": true,
+  "sourcePlanId": "body_loop_idle",
+  "sourceRunId": "bodyv1-20260315134826-5ffd3891",
+  "sourceFinishedAt": "2026-03-15T13:48:26Z",
+  "freshnessCutoffAt": "2026-03-15T13:48:26Z",
+  "latestObservedAt": "2026-03-15T13:48:26Z",
+  "latestFreshObservationAt": "2026-03-15T13:48:26Z",
+  "staleThresholdMinutes": 20,
+  "sampleSize": 3,
+  "staleRowsDropped": 0,
+  "freshWindowEmpty": false,
+  "summary": "Runtime surface was observed in the current body cycle with 3 fresh observations in the active window.",
+  "statePath": "brain/_state/body/runtime-freshness-sample.json",
+  "lastUpdatedAt": "2026-03-15T13:48:26Z"
+}

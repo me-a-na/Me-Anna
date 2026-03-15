@@ -75,6 +75,20 @@
       "items": {
         "type": "string"
       }
+    },
+    "originClass": {
+      "type": "string",
+      "enum": ["blind_spot", "uncertainty", "contradiction", "novelty"]
+    },
+    "targetDomain": {
+      "type": "string",
+      "enum": ["self", "runtime", "workspace", "operator", "world_local"]
+    },
+    "outwardFacing": {
+      "type": "boolean"
+    },
+    "suggestedProbe": {
+      "type": "string"
     }
   }
 }

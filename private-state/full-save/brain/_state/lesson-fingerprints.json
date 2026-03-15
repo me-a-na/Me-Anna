@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-14T05:18:39.127Z",
+  "updatedAt": "2026-03-15T13:46:12.901Z",
   "fingerprints": {
     "d2ad7ea83098fd91d33e": {
       "promotedAt": "2026-02-19T20:42:52.235Z",
@@ -21,6 +21,16 @@
       "promotedAt": "2026-02-27T21:42:16.862Z",
       "relPath": "brain/nodes/openclaw/lessons/tool-edit-error-f2730b3244.md",
       "signature": "tool.edit.error.f2730b3244"
+    },
+    "dc95146f30a7d86fb226": {
+      "promotedAt": "2026-03-14T17:12:24.048Z",
+      "relPath": "brain/nodes/openclaw/lessons/exec-shell-parse-error.md",
+      "signature": "exec.shell.parse-error"
+    },
+    "924a4827df3f23e5f655": {
+      "promotedAt": "2026-03-14T17:12:24.053Z",
+      "relPath": "brain/nodes/openclaw/lessons/exec-missing-binary-zzzphase8missing.md",
+      "signature": "exec.missing-binary.zzzphase8missing"
     }
   }
 }

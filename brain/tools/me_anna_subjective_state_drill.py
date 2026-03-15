@@ -308,7 +308,7 @@ def seed_healthy_baseline(
     ctl.write_json_file(workspace / ctl.HEADVOICE_CONTINUITY_LATEST_REL, packet)
     runtime["gatewayLifecycle"] = ctl.build_gateway_lifecycle_runtime(workspace)
     runtime["backvoiceLifecycle"] = ctl.load_lane_lifecycle_state(workspace, "backvoice")
-    runtime["mainLifecycle"] = ctl.sync_main_lifecycle_state(workspace, runtime, latest_turn, snapshot, persist=True)
+    runtime["mainLifecycle"] = ctl.sync_main_lifecycle_state(conn, workspace, runtime, latest_turn, snapshot, persist=True)
     runtime = ctl.apply_lifecycle_runtime_state(runtime, runtime["backvoiceLifecycle"], runtime["mainLifecycle"])
     ctl.save_runtime_state(conn, runtime)
     return runtime, latest_turn, snapshot, packet, next_action
@@ -324,7 +324,7 @@ def load_runtime_for_refresh(
     runtime = ctl.ensure_runtime_defaults(ctl.load_runtime_state(conn, policy))
     runtime["gatewayLifecycle"] = ctl.build_gateway_lifecycle_runtime(workspace)
     runtime["backvoiceLifecycle"] = ctl.load_lane_lifecycle_state(workspace, "backvoice")
-    runtime["mainLifecycle"] = ctl.sync_main_lifecycle_state(workspace, runtime, latest_turn, snapshot, persist=True)
+    runtime["mainLifecycle"] = ctl.sync_main_lifecycle_state(conn, workspace, runtime, latest_turn, snapshot, persist=True)
     return runtime
 
 

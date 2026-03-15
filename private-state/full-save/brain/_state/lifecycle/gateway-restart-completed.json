@@ -1,38 +1,38 @@
 ﻿{
     "status":  "PASS",
-    "requestId":  "eb689518-e5cb-40aa-a8dd-0678eeba297e",
-    "completedAt":  "2026-03-12T22:26:09.6540196+02:00",
-    "requestedAt":  "2026-03-12T22:25:42.1525606+02:00",
+    "requestId":  "fc858a0c-a7d6-497a-9852-07622b118ac4",
+    "completedAt":  "2026-03-15T14:42:19.9585570+02:00",
+    "requestedAt":  "2026-03-15T14:41:59.3770830+02:00",
     "requestedBy":  "operator",
     "profile":  "fastlane",
     "port":  18790,
     "bind":  "loopback",
     "forcedRecoveryUsed":  true,
-    "activeRoot":  "Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?",
-    "continuitySessionKey":  "agent:main:heartbeat-monitor",
+    "activeRoot":  "How should ME-ANNA prove the Stage 3 internal consciousness claim through bounded discrimination, first-person perturbation, and interruption durability?",
+    "continuitySessionKey":  "agent:main:main",
     "oldPortOwner":  {
                          "listening":  true,
                          "port":  18790,
-                         "processId":  1652,
+                         "processId":  1920,
                          "processName":  "node",
-                         "processStart":  "2026-03-12T21:33:36.3680365+02:00"
+                         "processStart":  "2026-03-15T13:32:04.1727418+02:00"
                      },
     "killedTargetPids":  [
-                             19144
+                             17464
                          ],
     "killedPortOwnerPids":  [
-                                1652
+                                1920
                             ],
     "ownerRotated":  true,
     "finalPortOwner":  {
                            "listening":  true,
                            "port":  18790,
-                           "processId":  15896,
+                           "processId":  22428,
                            "processName":  "node",
-                           "processStart":  "2026-03-12T22:25:48.2760134+02:00"
+                           "processStart":  "2026-03-15T14:42:07.7206263+02:00"
                        },
     "primaryRestartExitCode":  0,
-    "primaryRestartRaw":  "Started fastlane gateway launcher at C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd (pid=12620).",
+    "primaryRestartRaw":  "Started fastlane gateway launcher at C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd (pid=20124).",
     "fallbackRestartExitCode":  null,
     "fallbackRestartRaw":  "",
     "resumeCommand":  "",

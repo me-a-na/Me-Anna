@@ -1,33 +1,39 @@
 {
   "kind": "handoff_note_v1",
-  "id": "hn_20260314T112031Z_9baf43",
-  "created_at": "2026-03-14T11:20:31Z",
+  "id": "hn_20260315T134506Z_2ca5ab",
+  "created_at": "2026-03-15T13:45:06Z",
   "source": "body_v1_tick_once",
   "checkpoint": {
-    "objective": "Verify SQLite integrity and journal mode before progression.",
-    "boundedAction": "Run exactly one 'integrity_check' plan step.",
+    "objective": "Observe gateway transport truth and write bounded sensor facts only.",
+    "boundedAction": "Run exactly one 'gateway_transport_watch' plan step.",
     "passCriteria": "Plan step completes with status PASS and no verifier-floor violation.",
     "verdict": "PASS"
   },
   "plan": {
-    "planId": "integrity_check",
-    "kind": "integrity_check",
-    "runId": "3fd51aca-bc6a-4c2e-a9d9-496e2ce3f458",
+    "planId": "gateway_transport_watch",
+    "kind": "gateway_transport_watch",
+    "runId": "7bf4711e-aaac-4876-a5a0-0c4951c5b1b9",
     "runStatus": "PASS",
-    "summary": "integrity=ok, quick=ok, journal=wal; checkpoint=pass",
-    "startedAt": "2026-03-14T11:20:30Z",
-    "finishedAt": "2026-03-14T11:20:31Z",
-    "nextDueAt": "2026-03-15T11:20:31Z",
+    "summary": "Gateway restart requested by operator.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner detected on port 18790 (pid=22428).; Gateway recovered on port 18790 with pid 22428.; checkpoint=pass",
+    "startedAt": "2026-03-15T13:45:02Z",
+    "finishedAt": "2026-03-15T13:45:06Z",
+    "nextDueAt": "2026-03-15T14:15:06Z",
     "nextStatus": "active",
-    "nextOverallDueAt": "2026-03-14T11:50:25Z"
+    "nextOverallDueAt": "2026-03-15T14:01:33Z"
   },
   "signals": [],
   "evidence": [
     {
-      "refId": "e5f37daf-3fe3-45b4-b5bc-23789f3c1698",
+      "refId": "1c022e5c-5791-4b8f-abc2-b149872dc481",
       "type": "file",
-      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\brain.db",
-      "hash": "e64246395ed2eb8270ee4442c32593070c8ee0676a24855927bd0823b06ace6d"
+      "path": "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
+      "hash": "928c90a467f133b083dc1ce5af41c94031f2d948f4a092e47bb9ef3a485bea23"
+    },
+    {
+      "refId": "29f84078-f865-4ca6-a5e5-887023b61bdf",
+      "type": "file",
+      "path": "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
+      "hash": "573a0091760b7831454a56181678447a8d83cb1b89a050be92a64c9115bfb787"
     }
   ]
 }

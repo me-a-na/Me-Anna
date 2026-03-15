@@ -22,6 +22,17 @@
         "xmlError":  ""
     },
     {
+        "taskName":  "OpenClaw Hard Save Rotation (fastlane)",
+        "taskPath":  "\\",
+        "fullTaskName":  "OpenClaw Hard Save Rotation (fastlane)",
+        "state":  "Running",
+        "enabled":  true,
+        "restoreStrategy":  "task_xml_snapshot",
+        "xmlRelative":  "scheduled-tasks\\OpenClaw_Hard_Save_Rotation_fastlane_.xml",
+        "xmlExported":  true,
+        "xmlError":  ""
+    },
+    {
         "taskName":  "OpenClaw Headvoice Script Waker (fastlane)",
         "taskPath":  "\\",
         "fullTaskName":  "OpenClaw Headvoice Script Waker (fastlane)",

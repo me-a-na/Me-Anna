@@ -123,6 +123,15 @@ def validate_payload(payload: dict[str, Any], mode: str) -> list[str]:
         significance = -1.0
     if significance < 0 or significance > 1:
         errors.append("significance must be between 0 and 1")
+    origin_class = coerce_text(payload.get("originClass")).lower()
+    if origin_class and origin_class not in {"blind_spot", "uncertainty", "contradiction", "novelty"}:
+        errors.append("originClass must be blind_spot, uncertainty, contradiction, or novelty")
+    target_domain = coerce_text(payload.get("targetDomain")).lower()
+    if target_domain and target_domain not in {"self", "runtime", "workspace", "operator", "world_local"}:
+        errors.append("targetDomain must be self, runtime, workspace, operator, or world_local")
+    outward_facing = payload.get("outwardFacing")
+    if outward_facing is not None and not isinstance(outward_facing, bool):
+        errors.append("outwardFacing must be boolean when provided")
     return errors
 
 
@@ -266,6 +275,10 @@ def main() -> int:
             "mutationAttempts": 0,
             "artifactPaths": [],
             "evidencePaths": [],
+            "originClass": "",
+            "targetDomain": "",
+            "outwardFacing": False,
+            "suggestedProbe": "",
         }
         print(json.dumps(result, ensure_ascii=True))
         return 1
@@ -321,6 +334,10 @@ def main() -> int:
         "mutationAttempts": mutation_attempts,
         "artifactPaths": artifact_paths,
         "evidencePaths": artifact_paths,
+        "originClass": coerce_text(payload.get("originClass")) if payload else "",
+        "targetDomain": coerce_text(payload.get("targetDomain")) if payload else "",
+        "outwardFacing": bool(payload.get("outwardFacing")) if payload else False,
+        "suggestedProbe": coerce_text(payload.get("suggestedProbe")) if payload else "",
         "detailLines": [f"mode: {args.mode}", f"schema: {schema_valid}", f"search: {bool(args.search)}", *errors][:4],
     }
     print(json.dumps(result, ensure_ascii=True))

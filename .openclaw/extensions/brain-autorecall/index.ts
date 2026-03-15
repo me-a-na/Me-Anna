@@ -1296,6 +1296,11 @@ function normalizeSessionKey(value: unknown): string {
   return raw || "__no_session__";
 }
 
+function isSyntheticContinuitySessionKey(value: unknown): boolean {
+  const key = normalizeSessionKey(value);
+  return !key || key === "__no_session__" || key.startsWith("anon:");
+}
+
 function isBodySessionKey(value: unknown): boolean {
   const key = normalizeSessionKey(value).toLowerCase();
   if (!key || key === "__no_session__") {
@@ -1327,12 +1332,12 @@ function isBodyContinuityEntry(entry: SessionContinuityEntry | null | undefined)
   return executionContext === BODY_EXECUTION_CONTEXT;
 }
 
-function canonicalizeSessionKey(sessionKey: string, provider: string) {
-  if (sessionKey !== "__no_session__") {
-    return sessionKey;
+function canonicalizeSessionKey(sessionKey: string, _provider: string) {
+  const normalized = normalizeSessionKey(sessionKey);
+  if (!isSyntheticContinuitySessionKey(normalized)) {
+    return normalized;
   }
-  const p = provider.trim().toLowerCase();
-  return p ? `anon:${p}` : "anon:default";
+  return "";
 }
 
 function resolveSqliteStateAuthorityMode(rawCfg: BrainAutoRecallConfig): SqliteStateAuthorityMode {
@@ -1630,7 +1635,7 @@ function sanitizeSessionContinuityEntry(
   }
 
   const canonicalSessionKey = normalizeSessionKey(entry.canonicalSessionKey || sessionKey);
-  if (!canonicalSessionKey || canonicalSessionKey === "__no_session__") {
+  if (isSyntheticContinuitySessionKey(canonicalSessionKey)) {
     return null;
   }
 
@@ -1876,7 +1881,16 @@ async function loadSessionContinuityState(
     const raw = await fs.readFile(abs, "utf8");
     const parsed = JSON.parse(raw);
     if (parsed && parsed.version === 1 && typeof parsed.sessions === "object") {
-      return parsed as SessionContinuityStateV1;
+      const state = parsed as SessionContinuityStateV1;
+      for (const key of Object.keys(state.sessions ?? {})) {
+        const entry = (state.sessions ?? {})[key];
+        const canonicalKey =
+          entry && typeof entry === "object" ? normalizeSessionKey((entry as SessionContinuityEntry).canonicalSessionKey || key) : key;
+        if (isSyntheticContinuitySessionKey(canonicalKey)) {
+          delete state.sessions[key];
+        }
+      }
+      return state;
     }
   } catch {
     // ignore
@@ -1890,10 +1904,20 @@ async function writeSessionContinuityState(
   options?: SqliteStateIoOptions,
 ) {
   const abs = toAbsPath(workspaceDir, SESSION_CONTINUITY_REL);
+  const sanitizedSessions = Object.fromEntries(
+    Object.entries(state.sessions ?? {}).filter(([key, rawEntry]) => {
+      const canonicalKey =
+        rawEntry && typeof rawEntry === "object"
+          ? normalizeSessionKey((rawEntry as SessionContinuityEntry).canonicalSessionKey || key)
+          : key;
+      return !isSyntheticContinuitySessionKey(canonicalKey);
+    }),
+  ) as Record<string, SessionContinuityEntry>;
   const next = {
     ...state,
     version: 1 as const,
     updatedAt: nowIso(),
+    sessions: sanitizedSessions,
   };
   const authorityMode = options?.authorityMode ?? DEFAULT_SQLITE_STATE_AUTHORITY;
   const mirrorJsonWrites =
@@ -3323,7 +3347,7 @@ async function loadSessionContinuityStateFromSqliteShadow(workspaceDir: string) 
     const statsBySession = new Map<string, Array<{ bucket: string; value: string; count: number; lastSeenAt: string }>>();
     for (const row of statsRows) {
       const key = normalizeSessionKey(row.canonical_session_key);
-      if (!key || key === "__no_session__") {
+      if (isSyntheticContinuitySessionKey(key)) {
         continue;
       }
       const bucket = typeof row.bucket === "string" ? row.bucket.trim() : "";
@@ -3343,7 +3367,7 @@ async function loadSessionContinuityStateFromSqliteShadow(workspaceDir: string) 
 
     for (const row of sessionRows) {
       const key = normalizeSessionKey(row.canonical_session_key);
-      if (!key || key === "__no_session__") {
+      if (isSyntheticContinuitySessionKey(key)) {
         continue;
       }
       const updatedAt = typeof row.updated_at === "string" && row.updated_at.trim() ? row.updated_at : nowIso();
@@ -3411,7 +3435,7 @@ async function loadSessionContinuityEntryFromSqliteShadow(workspaceDir: string, 
   }
 
   const key = canonicalSessionKey.trim();
-  if (!key) {
+  if (!key || isSyntheticContinuitySessionKey(key)) {
     return null as SessionContinuityEntry | null;
   }
 
@@ -12554,6 +12578,8 @@ export default function register(api: any) {
 
       if (bodySession) {
         continuityCanonicalBySession.delete(sessionKey);
+      } else if (!continuityCanonicalSessionKey) {
+        continuityCanonicalBySession.delete(sessionKey);
       } else {
         continuityCanonicalBySession.set(sessionKey, continuityCanonicalSessionKey);
       }
@@ -13318,7 +13344,7 @@ export default function register(api: any) {
           continuityCanaryBucket = autoTuneSeedBucket(continuityCanarySeed);
           continuityReadCanarySelected = continuityCanaryBucket < continuityReadCanaryPercent;
         }
-        if (continuityInjectMaxLines > 0) {
+        if (continuityInjectMaxLines > 0 && continuityCanonicalSessionKey) {
           try {
             const continuityState = await loadSessionContinuityState(workspaceDir, {
               authorityMode: sqliteStateAuthority,
@@ -13421,7 +13447,7 @@ export default function register(api: any) {
         }
       }
 
-      if (DEFAULT_GATEWAY_STARTUP_CONTINUITY_ENABLED && continuitySessionEnabled) {
+      if (DEFAULT_GATEWAY_STARTUP_CONTINUITY_ENABLED && continuitySessionEnabled && continuityCanonicalSessionKey) {
         try {
           const startup = await getGatewayStartupContinuityContext({
             sessionKey: continuityCanonicalSessionKey,
@@ -14211,13 +14237,14 @@ export default function register(api: any) {
             .filter((x) => typeof x === "string" && x.length > 0),
           continuityTransitionMax,
         );
-        try {
-          continuitySummary = await withBrainStateLock(workspaceDir, async () => {
-            const continuityState = await loadSessionContinuityState(workspaceDir, {
-              authorityMode: sqliteStateAuthority,
-              readFallbackToJson: sqliteStateReadFallbackToJson,
-              logger: api.logger,
-            });
+        if (continuityCanonicalSessionKey) {
+          try {
+            continuitySummary = await withBrainStateLock(workspaceDir, async () => {
+              const continuityState = await loadSessionContinuityState(workspaceDir, {
+                authorityMode: sqliteStateAuthority,
+                readFallbackToJson: sqliteStateReadFallbackToJson,
+                logger: api.logger,
+              });
 
             for (const [key, rawEntry] of Object.entries(continuityState.sessions ?? {})) {
               const sanitized = sanitizeSessionContinuityEntry(key, rawEntry, {
@@ -14341,19 +14368,20 @@ export default function register(api: any) {
               writeFallbackToJsonOnError: sqliteStateWriteFallbackToJsonOnError,
               logger: api.logger,
             });
-            return {
-              enabled: true,
-              canonicalSessionKey: continuityCanonicalSessionKey,
-              injectedLineCount: draft?.continuity?.injectedLineCount ?? 0,
-              runCount: next.runCount,
-              episodeRefsCount: next.recentEpisodeRefs.length,
-              transitionRefsCount: next.recentTransitionRefs.length,
-              episodeIdsCount: next.recentEpisodeIds.length,
-              transitionIdsCount: next.recentTransitionIds.length,
-            };
-          });
-        } catch (err) {
-          api.logger?.debug?.(`[brain-autorecall] continuity update failed: ${String(err)}`);
+              return {
+                enabled: true,
+                canonicalSessionKey: continuityCanonicalSessionKey,
+                injectedLineCount: draft?.continuity?.injectedLineCount ?? 0,
+                runCount: next.runCount,
+                episodeRefsCount: next.recentEpisodeRefs.length,
+                transitionRefsCount: next.recentTransitionRefs.length,
+                episodeIdsCount: next.recentEpisodeIds.length,
+                transitionIdsCount: next.recentTransitionIds.length,
+              };
+            });
+          } catch (err) {
+            api.logger?.debug?.(`[brain-autorecall] continuity update failed: ${String(err)}`);
+          }
         }
       }
 

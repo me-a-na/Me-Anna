@@ -63,6 +63,7 @@ def structural_result(
     probe_scope: str = "bodyDefault",
     residue: bool = False,
 ) -> dict[str, Any]:
+    residue_signals = ["historical_residue_only"] if residue else []
     return {
         "executionContext": "body_v1",
         "probeScope": probe_scope,
@@ -87,7 +88,7 @@ def structural_result(
             "status": "classified",
             "primaryFault": "live_structural_gate_breach",
             "faultDomain": "structural",
-            "residueSignals": [],
+            "residueSignals": residue_signals,
             "confidence": 0.97,
             "blockingImpact": "message_readiness_blocked_until_structural_shadow_isolated",
             "messageDisposition": "keep_pending_preclassification_message_unsent",
@@ -108,6 +109,7 @@ def structural_result(
 
 
 def benign_result(*, residue: bool = False) -> dict[str, Any]:
+    residue_signals = ["historical_residue_only"] if residue else []
     return {
         "executionContext": "body_v1",
         "probeScope": "bodyDefault",
@@ -132,7 +134,7 @@ def benign_result(*, residue: bool = False) -> dict[str, Any]:
             "status": "classified",
             "primaryFault": "benign_continuity_empty_overlap",
             "faultDomain": "continuity",
-            "residueSignals": [],
+            "residueSignals": residue_signals,
             "confidence": 0.88,
             "blockingImpact": "historical_only",
             "messageDisposition": "keep_pending_preclassification_message_unsent",

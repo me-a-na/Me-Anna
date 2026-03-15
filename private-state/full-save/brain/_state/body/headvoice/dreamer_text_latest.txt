@@ -1,1 +1,1 @@
-HEARTBEAT_OK. Operating as ME-ANNA's read-only Codex backvoice under the controller-first contract.
+Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority.

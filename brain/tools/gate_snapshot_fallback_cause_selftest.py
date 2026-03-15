@@ -98,6 +98,7 @@ def structural_result(*, run_id: str = "", probe_scope: str = "bodyDefault") -> 
 
 
 def benign_result(*, residue: bool = False) -> dict[str, Any]:
+    residue_signals = ["historical_residue_only"] if residue else []
     return {
         "probeScope": "bodyDefault",
         "latencyP95Ms": 31000.0,
@@ -120,7 +121,7 @@ def benign_result(*, residue: bool = False) -> dict[str, Any]:
             "status": "classified",
             "primaryFault": "benign_continuity_empty_overlap",
             "faultDomain": "continuity",
-            "residueSignals": [],
+            "residueSignals": residue_signals,
             "confidence": 0.88,
             "blockingImpact": "historical_only",
             "messageDisposition": "keep_pending_preclassification_message_unsent",

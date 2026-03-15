@@ -83,9 +83,9 @@
     "summary": "Operator silence is prolonged; a bounded check-in is queued and blocked while readiness remains deferred.",
     "replyRequired": false,
     "followupLevel": 0,
-    "openedAt": "2026-03-12T11:18:30Z",
+    "openedAt": "2026-03-12T11:18:13Z",
     "lastAskedAt": "",
-    "nextEligibleAt": "2026-03-12T11:18:30Z",
+    "nextEligibleAt": "2026-03-12T11:18:13Z",
     "riskClass": "low",
     "shouldPause": false,
     "boundedQuestions": [],
@@ -145,7 +145,7 @@
     "reviewReasoningState": ""
   },
   "followupLevel": 0,
-  "nextEligibleAt": "2026-03-12T11:18:30Z",
+  "nextEligibleAt": "2026-03-12T11:18:13Z",
   "lastContactAt": "2026-03-14T05:18:30Z",
   "initiativeMode": "strong",
   "summary": "Operator silence is prolonged; a bounded check-in is queued.",
@@ -154,7 +154,7 @@
     "reasonClass": "unattended_duration",
     "questionKey": "operator-long-silence-checkin",
     "summary": "Long silence check-in is queued for internal review (pending backvoice).",
-    "nextEligibleAt": "2026-03-12T11:18:30Z",
+    "nextEligibleAt": "2026-03-12T11:18:13Z",
     "deliveryState": "queued_for_review",
     "deliveryPipelineState": "pending_backvoice",
     "blockedBy": "",
@@ -195,7 +195,7 @@
         "label": "7d",
         "days": 7,
         "eventCount": 26,
-        "messageCount": 4,
+        "messageCount": 3,
         "unresolvedDisagreementCount": 1,
         "resolutionCounts": {
           "unknown": 0,
@@ -211,13 +211,13 @@
           "silence_reliability": 0.86,
           "boundary_respect": 0.8200000000000001
         },
-        "summary": "7d reciprocity window: 26 event(s), 4 operator message(s), 1 unresolved disagreement item(s)."
+        "summary": "7d reciprocity window: 26 event(s), 3 operator message(s), 1 unresolved disagreement item(s)."
       },
       "30d": {
         "label": "30d",
         "days": 30,
         "eventCount": 26,
-        "messageCount": 8,
+        "messageCount": 7,
         "unresolvedDisagreementCount": 1,
         "resolutionCounts": {
           "unknown": 0,
@@ -233,13 +233,13 @@
           "silence_reliability": 0.86,
           "boundary_respect": 0.8200000000000001
         },
-        "summary": "30d reciprocity window: 26 event(s), 8 operator message(s), 1 unresolved disagreement item(s)."
+        "summary": "30d reciprocity window: 26 event(s), 7 operator message(s), 1 unresolved disagreement item(s)."
       },
       "90d": {
         "label": "90d",
         "days": 90,
         "eventCount": 26,
-        "messageCount": 8,
+        "messageCount": 7,
         "unresolvedDisagreementCount": 1,
         "resolutionCounts": {
           "unknown": 0,
@@ -255,13 +255,13 @@
           "silence_reliability": 0.86,
           "boundary_respect": 0.8200000000000001
         },
-        "summary": "90d reciprocity window: 26 event(s), 8 operator message(s), 1 unresolved disagreement item(s)."
+        "summary": "90d reciprocity window: 26 event(s), 7 operator message(s), 1 unresolved disagreement item(s)."
       },
       "lifetime": {
         "label": "lifetime",
         "days": 0,
         "eventCount": 26,
-        "messageCount": 8,
+        "messageCount": 7,
         "unresolvedDisagreementCount": 1,
         "resolutionCounts": {
           "unknown": 0,
@@ -277,7 +277,7 @@
           "silence_reliability": 0.86,
           "boundary_respect": 0.8200000000000001
         },
-        "summary": "lifetime reciprocity window: 26 event(s), 8 operator message(s), 1 unresolved disagreement item(s)."
+        "summary": "lifetime reciprocity window: 26 event(s), 7 operator message(s), 1 unresolved disagreement item(s)."
       }
     },
     "relationshipPatterns": {
@@ -386,7 +386,7 @@
       "replyResolutionThreshold": 0.47000000000000003,
       "challengePersistence": "standard",
       "summary": "question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1.35 / reply threshold 0.47 / challenge persistence standard",
-      "lastUpdatedAt": "2026-03-14T05:18:30Z"
+      "lastUpdatedAt": "2026-03-15T13:46:13Z"
     },
     "transcriptEvidence": {
       "activeSessionKeys": [
@@ -407,7 +407,7 @@
     "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
     "statePath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-state.json",
     "eventsPath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-events.jsonl",
-    "lastUpdatedAt": "2026-03-14T05:18:30Z"
+    "lastUpdatedAt": "2026-03-15T13:46:13Z"
   },
   "semanticResolutionState": {
     "available": false,
@@ -431,7 +431,7 @@
     "replyResolutionThreshold": 0.47000000000000003,
     "challengePersistence": "standard",
     "summary": "question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1.35 / reply threshold 0.47 / challenge persistence standard",
-    "lastUpdatedAt": "2026-03-14T05:18:30Z"
+    "lastUpdatedAt": "2026-03-15T13:46:13Z"
   },
   "relationshipPatternSummaries": {
     "answer_relevance": "Answer relevance is strong with the clearest signal in lifetime.",
@@ -442,5 +442,5 @@
   },
   "evidencePath": "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl",
-  "lastUpdatedAt": "2026-03-14T05:18:30Z"
+  "lastUpdatedAt": "2026-03-15T13:46:13Z"
 }

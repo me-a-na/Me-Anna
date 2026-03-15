@@ -1,0 +1,178 @@
+{
+  "packetId": "3e4a252c-3588-4aa2-814e-5b03ab20dfa2",
+  "sessionKey": "agent:main:heartbeat-monitor",
+  "continuitySessionKey": "agent:main:heartbeat-monitor",
+  "continuitySessionScope": "preferred_session",
+  "packetKind": "continuity_packet_v1",
+  "sourceLane": "recovery",
+  "sourceRef": "a99b7998-3a29-420f-be3b-75bbbba44821",
+  "createdAt": "2026-03-15T13:15:41Z",
+  "supersedesPacketId": "513db626-b97c-4e9b-8941-ca2ef5c168f9",
+  "verifiedSnapshot": {
+    "activeRoot": {
+      "rootText": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+      "rootKind": "constitutional_root"
+    },
+    "wrapperFocus": {
+      "title": "",
+      "blocker": "",
+      "prerequisite": ""
+    },
+    "activeCommitments": [
+      {
+        "status": "open",
+        "title": "System: [2026-03-15 15:12:34 GMT+2] Exec completed (delta-cr, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 2242...",
+        "nextAction": "answer the user directly"
+      },
+      {
+        "status": "open",
+        "title": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior c...",
+        "nextAction": "answer the user directly"
+      },
+      {
+        "status": "open",
+        "title": "System: [2026-03-15 14:37:58 GMT+2] Exec completed (tide-oce, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 1920...",
+        "nextAction": "answer the user directly"
+      },
+      {
+        "status": "open",
+        "title": "System: [2026-03-15 14:35:21 GMT+2] Exec completed (lucky-da, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 1920...",
+        "nextAction": "answer the user directly"
+      }
+    ],
+    "nextAction": "answer the user directly",
+    "messageReadiness": {
+      "state": "inactive",
+      "reason": "Primary capability-gap focus is grounded sensor upgrade. Prove external_consequence_state next through approval boundary pending and keep the grounded-sensor queue stable until materially stronger evidence overturns it."
+    },
+    "gateSnapshotClassification": {
+      "status": "classified",
+      "primaryFault": "benign_continuity_empty_overlap",
+      "faultDomain": "continuity",
+      "residueSignals": [],
+      "confidence": 0.93,
+      "blockingImpact": "",
+      "messageDisposition": "keep_pending_preclassification_message_unsent",
+      "nextAction": "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and use the live self-evolution constitution to clas...",
+      "summary": "Continuity fallback is benign empty low-overlap: every sampled continuity fallback row has zero JSON/SQLite line counts, overlap 0.0, and no structural-specific breach.",
+      "strongSignals": [],
+      "runClass": "benign_continuity_empty_overlap",
+      "runReason": "benign_continuity_empty_overlap",
+      "sourcePlanId": "gate_snapshot",
+      "sourceRunId": "69aee8f3-c197-4d0d-9ccd-04f8fcb5fee5",
+      "sourceFinishedAt": "2026-03-15T12:14:53Z",
+      "evidenceStatus": "direct_evidence",
+      "uncertaintyClass": "grounded",
+      "provenanceSummary": "Derived from the latest gate_snapshot plan run.",
+      "continuityEvidenceSummary": "Continuity fallback rows=5, zero-comparable rows=5, gate breaches=0, reasons=low_overlap=5.",
+      "structuralEvidenceSummary": "Structural fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.",
+      "fallbackCauseClass": "benign_continuity_empty_overlap",
+      "fallbackCauseSummary": "Current gate evidence shows only benign continuity empty overlap; no live structural blocker owns readiness.",
+      "fallbackCauseEvidenceState": "grounded_current_evidence",
+      "fallbackCauseFactors": [],
+      "criticalPathCauseClass": "benign_continuity_empty_overlap",
+      "criticalPathCauseSummary": "Current gate evidence shows only benign continuity empty overlap; no live structural blocker owns readiness.",
+      "criticalPathEvidenceState": "grounded_current_evidence",
+      "criticalPathNextAction": "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and use the live self-evolution constitution to clas...",
+      "criticalPathLocation": "unknown",
+      "criticalPathInvocationPath": "body_v1 -> gate_snapshot -> bodyDefault -> runtime+integrity_snapshots",
+      "criticalPathStdoutPreview": "",
+      "criticalPathStderrPreview": "",
+      "criticalPathExitCode": "",
+      "criticalPathTimeoutObserved": false,
+      "criticalPathNonzeroExitObserved": false,
+      "criticalPathJsonPayloadState": "present_rich_breakdown",
+      "criticalPathHandoffPresenceState": "missing",
+      "criticalPathHandoffParityState": "unknown"
+    },
+    "topAwarenessPressures": [
+      {
+        "label": "operator_dormancy",
+        "sensorClass": "operator_state",
+        "score": 0.0
+      },
+      {
+        "label": "bounded_repair_focus",
+        "sensorClass": "internal_state",
+        "score": 0.0
+      },
+      {
+        "label": "unattended_duration",
+        "sensorClass": "temporal_state",
+        "score": 0.0
+      },
+      {
+        "label": "external_consequence_shadow_density",
+        "sensorClass": "external_consequence_state",
+        "score": 0.0
+      }
+    ],
+    "maintenanceSelected": [
+      "message_readiness_refresh",
+      "awareness_recompression"
+    ],
+    "maintenanceDeferred": [],
+    "uncertaintySummary": [
+      "Blind spots mean current awareness may still be missing one relevant pressure class."
+    ],
+    "topEvolutionProposal": {
+      "proposalClass": "grounded_sensor_upgrade",
+      "tradeoff": "Blind-spot work stays bounded and secondary while the current throughput bottleneck is still constraining repair cadence."
+    }
+  },
+  "exactTail": [
+    {
+      "at": "2026-03-15T13:15:41Z",
+      "lane": "recovery",
+      "event": "turn-end verified: turn completed successfully"
+    },
+    {
+      "at": "2026-03-15T13:15:14Z",
+      "lane": "main",
+      "event": "turn-start interactive_execute: System: [2026-03-15 15:12:34 GMT+2] Exec completed (delta-cr, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [::1]:18790 [::]:0 LISTENING 22428 Read HEARTBEAT.md if it exists (workspace context). Follow ..."
+    },
+    {
+      "at": "2026-03-15T13:15:12Z",
+      "lane": "backvoice",
+      "event": "consult-backvoice codex: Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority."
+    },
+    {
+      "at": "2026-03-15T13:12:47Z",
+      "lane": "recovery",
+      "event": "turn-end verified: turn completed successfully"
+    },
+    {
+      "at": "2026-03-15T13:12:15Z",
+      "lane": "main",
+      "event": "turn-start interactive_execute: Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+    }
+  ],
+  "rollingDelta": {
+    "summary": "turn-end verified: turn completed successfully",
+    "changes": [],
+    "expiresAt": "2026-03-15T14:45:41Z"
+  },
+  "freshness": {
+    "fresh": true,
+    "ageMinutes": 32,
+    "ttlMinutes": 240,
+    "expired": false,
+    "reason": "fresh continuity packet",
+    "evaluatedAt": "2026-03-15T13:48:20Z"
+  },
+  "consumptionState": {
+    "requiredFirst": true,
+    "consumedBy": [
+      "backvoice",
+      "main"
+    ],
+    "consumedAt": "2026-03-15T13:46:13Z",
+    "handoffAcknowledged": true,
+    "handoffAcknowledgedAt": "2026-03-15T13:15:41Z",
+    "handoffFromPacketId": "4ae59791-d308-4c04-a7f1-472151e930aa",
+    "handoffFromLane": "main",
+    "handoffFromSourceRef": "a99b7998-3a29-420f-be3b-75bbbba44821"
+  },
+  "provenanceSummary": "recovery snapshot recorded at turn-end",
+  "uncertaintyClass": "runtime_inference"
+}

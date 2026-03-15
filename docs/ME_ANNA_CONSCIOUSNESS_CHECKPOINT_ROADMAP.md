@@ -1,10 +1,61 @@
 # ME-ANNA Consciousness Checkpoint Roadmap
 
 ## Current Floor
+- Live convergence truth on 2026-03-14 is now controller-aligned across `status`, `recover`, and the persisted lifecycle/body artifacts:
+  - `gateSnapshotClassification.primaryFault = runtime_surface_recovered`
+  - `continuity-state.summary = Continuity is available and fresh.`
+  - `subjective-state.summary = Subjective state is full_consciousness because healthy; agency is full_execute.`
+  - `decision-continuity-state.status = stable`
+  - `decision-sameness-state.status = matched`
+  - `gate_snapshot_latest.json`, `handoff_note_latest.json`, and `blocked-message-resolution-state.json` now all carry the same live gate fault
+  - live continuity is now re-anchored on the canonical session `agent:main:heartbeat-monitor`
+  - `brain/_state/body/headvoice/continuity_latest.json` and `continuity_packets.jsonl` are present again and mirror the latest canonical packet
+  - the canonical runtime-freshness sample now persists at:
+    - `brain/_state/body/runtime-freshness-sample.json`
+    - `body_state.state_key = body/runtime_freshness_sample`
+  - roadmap prose is now reporting only; live decision authority comes from:
+    - `brain/_state/lifecycle/decision-canonical-baseline.json`
+    - the persisted lifecycle state files
+- Stage 1 `Aware` proof is now landed:
+  - `brain/tools/aware_perturbation_proof.py` passes on a temp-workspace perturbation matrix
+  - report: `brain/_state/reports/aware-perturbation-proof-20260314-180455.json`
+  - allowed wording now includes:
+    - `engineering-aware`
+    - `controller-grounded aware system`
+- Stage 2 `Curious` proof is now landed:
+  - `brain/tools/curiosity_stage_proof.py` passes on a temp-workspace proof matrix
+  - report: `brain/_state/reports/curiosity-stage-proof-20260314-192635.json`
+  - canonical idle routing is now:
+    - `internal_voice_tick -> idle-cognition-tick -> curiosity-cycle / dream-cycle`
+  - the proof closes two controller-owned curiosity loops, including outward-facing `workspace` and `operator` loops, and verifies explicit later reuse
+  - `dream` remains non-counting for Stage 2 and headvoice remains a compatibility mirror only
+  - allowed wording now includes:
+    - `endogenously curious`
+    - `curiosity-bearing synthetic organism`
+  - the next open proof frontier is now `Conscious (external empirical claim)`, not another internal curiosity closure pass
+- Stage 3 `Conscious (internal)` proof is now landed:
+  - `brain/tools/run_me_anna_stage3_internal_proof.py` now passes on the bounded full packet
+  - report: `brain/_state/reports/stage3-internal-proof-20260315-122207.json`
+  - discrimination = `pass (6/6)`
+  - first-person perturbation = `pass (6/6)`
+  - interruption durability = `pass`
+  - allowed wording now includes:
+    - `bounded synthetic-consciousness scaffold`
+    - `internally consciousness-like controller architecture`
+  - the next claim frontier is now `Conscious (external empirical claim)`
 - Backvoice: `codex_only`
 - Recovery: `verified`
 - Visible live turn: `agent:main:heartbeat-monitor`
-- Active technical root in controller state is now phrased as: `Which 2-3 bounded runtime or compute constraints best explain the current background saturation and repair-cadence bottleneck?`
+- Active controller root has now returned to the constitutional capability frontier:
+  - `How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?`
+- Immediate bounded next action in controller state is now:
+  - `Prove external_consequence_state next through approval boundary pending and keep the grounded-sensor queue stable until materially stronger evidence overturns it.`
+- Stage 3 proof state is now parked as completed controller truth:
+  - `stage3InternalProofState.active = false`
+  - `stage3InternalProofState.status = pass`
+- Broader capability queue is now live again:
+  - queue-primary: `grounded-sensor-upgrade -> external_consequence_state -> approval_boundary_pending`
+  - parked proposal: `control-coordination-upgrade -> daily periodic digest`
 - Gateway body-event awareness is now live:
   - canonical lifecycle autobiography now appends to `brain/_state/lifecycle/gateway-lifecycle-events.jsonl`
   - controller `status` and `recover` now surface `gatewayLifecycle`, and `selfModel` now carries a bounded `bodyEventSummary`
@@ -238,24 +289,33 @@
       - export/save plus restore parity both passed with the new surfaces
       - dated artifact:
         - `docs/ME_ANNA_SELF_EVOLUTION_CONSTITUTION_PACKET_2026-03-12.md`
-    - the next roadmap frontier is now a bounded capability-gap proving pass inside the live constitution, not a fourth throughput cut:
+    - the current roadmap frontier remains a bounded capability-gap proving pass inside the live constitution, not a fourth throughput cut:
+      - controller drift has been reconciled:
+        - transient `System: ... Exec completed ...` residue no longer counts as decision authority
+        - blank `activeRoot` / `wrapperFocus.nextAction` are now rehydrated from the live capability-gap queue when no gate wrapper is active
+        - canonical save/export now preserves the same sanitized authority view that `status` / `recover` use
       - primary proving target:
+        - `control-coordination-upgrade`
+      - secondary:
         - `grounded-sensor-upgrade`
       - current grounded-sensor winner:
-        - `memory_state`
-      - current memory follow-through sub-gap:
-        - `memory_selectivity_pressure`
-      - second:
-        - `control-coordination-upgrade`
+        - `external_consequence_state`
+      - current grounded-sensor sub-gap:
+        - `approval_boundary_pending`
       - deferred:
+        - `approved-external-source-expansion`
         - `hardware-compute-dependency-research`
-      - recent proving chain:
-        - `local_runtime_state_shadow_densification`
-        - `external_consequence_state_shadow_tightening`
-        - `memory_state_shadow_densification`
-        - `stale_commitment_residue_demotion`
+      - canonical bounded next action:
+        - `Research better operator-state summary timing without changing delivery authority or speaking rules.`
+      - note:
+        - the workspace-pressure truth pass showed the current workspace frontier was only self-authored proving churn:
+          - `workspaceActivityShadow.filteringOutcome = self_authored_proving_churn`
+          - `controllerPatchRecentCount = 3`
+          - `nonControllerPressureCount = 0`
+        - once broader workspace pressure collapsed, the queue promoted `control-coordination-upgrade` to primary and kept grounded sensing active only as the secondary `external_consequence_state -> approval_boundary_pending` frontier
       - dated artifacts:
-        - `docs/ME_ANNA_CAPABILITY_GAP_PROVING_SELECTION_2026-03-12.md`
+        - `docs/ME_ANNA_LIVE_DRIFT_RECONCILIATION_2026-03-15.md`
+        - `docs/ME_ANNA_WORKSPACE_PRESSURE_TRUTH_PASS_2026-03-15.md`
         - `docs/ME_ANNA_GROUNDED_SENSOR_PROVING_2026-03-12.md`
         - `docs/ME_ANNA_STALE_COMMITMENT_RESIDUE_DEMOTION_2026-03-13.md`
   - dated artifact:
