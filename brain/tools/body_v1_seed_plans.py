@@ -85,6 +85,28 @@ DEFAULT_PLANS = (
             "d3MicroActionIntegrityStaleMinutes": 360,
         },
     },
+    {
+        "plan_id": "wake_queue_consume",
+        "kind": "wake_queue_consume",
+        "recurrence": "every_30m",
+        "priority": 124,
+        "status": "active",
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "maxWakeDispatches": 1,
+            "allowedTargetLanes": ["backvoice"],
+            "allowedReasons": [
+                "guardian_attention",
+                "continuity_attention",
+                "runtime_recovering_attention",
+                "external_consequence_attention",
+                "idle_review_ready",
+            ],
+            "dispatchTimeoutSeconds": 180,
+            "failureRetryMinutes": 30,
+        },
+    },
 )
 
 

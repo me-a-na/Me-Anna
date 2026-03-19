@@ -70,6 +70,7 @@ SURFACE_SIGNAL_MAP = {
 GATE_STRUCTURAL_NEXT_ACTION = "Isolate the exact structural shadow / critical-path mismatch keeping gate_snapshot in json_fallback_non_forced."
 GATE_CONTINUITY_NEXT_ACTION = "Isolate why continuity comparison is producing zero comparable lines / zero sqlite-shadow counts while structural comparison remains healthy."
 GATE_RUNTIME_STALE_NEXT_ACTION = "Refresh a fresh runtime evidence row before treating gate_snapshot as a live blocker again; do not let stale runtime rows inherit structural ownership."
+GATE_RUNTIME_RECOVERED_NEXT_ACTION = "Preserve the fresh current-cycle runtime surface and do not let older stale gate rows retake ownership without newer grounded blocker evidence."
 GATE_THROUGHPUT_NEXT_ACTION = "Preserve the accepted 4/4 + graph 2/24 + canary 100/100 floor, treat concurrency_stepdown_4_to_2, retrieval_breadth_cut, and sqlite_canary_sampling_cut as executed historical evidence, and stop before any fourth live runtime cut or restart in this tranche; the next roadmap tranche is the controller-owned self-evolution constitution."
 GATE_MESSAGE_DISPOSITION = "keep_pending_preclassification_message_unsent"
 STARVATION_FORCE_AGE_MINUTES = {
@@ -161,6 +162,28 @@ DEFAULT_PLAN_DEFS = (
         "status": "active",
     },
     {
+        "plan_id": "wake_queue_consume",
+        "kind": "wake_queue_consume",
+        "recurrence": "every_30m",
+        "priority": 124,
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "maxWakeDispatches": 1,
+            "allowedTargetLanes": ["backvoice"],
+            "allowedReasons": [
+                "guardian_attention",
+                "continuity_attention",
+                "runtime_recovering_attention",
+                "external_consequence_attention",
+                "idle_review_ready",
+            ],
+            "dispatchTimeoutSeconds": 180,
+            "failureRetryMinutes": 30,
+        },
+        "status": "active",
+    },
+    {
         "plan_id": "runtime_watch",
         "kind": "runtime_watch",
         "recurrence": "every_30m",
@@ -226,11 +249,34 @@ DEFAULT_PLAN_DEFS = (
     },
 )
 
+DEFAULT_PLAN_DEF_BY_ID = {
+    str(item.get("plan_id") or ""): item for item in DEFAULT_PLAN_DEFS if str(item.get("plan_id") or "")
+}
+SLEEP_STRETCHED_PLAN_IDS = {
+    "heartbeat_check",
+    "gate_snapshot",
+    "runtime_watch",
+    "gateway_transport_watch",
+    "continuity_watch",
+    "queue_authority_watch",
+    "workspace_local_host_watch",
+    "operator_reciprocity_watch",
+    "external_consequence_watch",
+    "contradiction_triage",
+}
+SLEEP_SUPPRESSED_PLAN_IDS = {
+    "internal_voice_tick",
+    "wake_queue_consume",
+}
+SLEEP_DEEP_RECURRENCE = "every_4h"
+SLEEP_DEFER_PAYLOAD_FLAG = "sleepDeferred"
+
 DEFAULT_LIMITS = {
     "maxExecutionsPerHour": 18,
     "maxBackgroundExecutionsPerHour": 14,
     "maxAdvisoryReadonlyPerHour": 2,
     "maxUrgentGuardianPerHour": 1,
+    "maxWakeQueueConsumesPerHour": 1,
     "maxPlanWritesPerDay": 40,
     "maxWatcherAddsPerDay": 1,
     "maxExperimentMinutesPerDay": 45,
@@ -275,6 +321,7 @@ BRAIN_BODY_PLAN_KINDS = {
     "integrity_check",
     "gate_snapshot",
     "internal_voice_tick",
+    "wake_queue_consume",
     "runtime_watch",
     "gateway_transport_watch",
     "continuity_watch",
@@ -286,11 +333,26 @@ BRAIN_BODY_PLAN_KINDS = {
     "curiosity_experiment",
 }
 
+EXECUTION_POOL_LIMIT_KEYS = {
+    "background": "maxBackgroundExecutionsPerHour",
+    "advisoryReadonly": "maxAdvisoryReadonlyPerHour",
+    "urgentGuardian": "maxUrgentGuardianPerHour",
+    "wakeQueueConsume": "maxWakeQueueConsumesPerHour",
+}
+
+EXECUTION_POOL_REASON_SUFFIX = {
+    "background": "background",
+    "advisoryReadonly": "advisory_readonly",
+    "urgentGuardian": "urgent_guardian",
+    "wakeQueueConsume": "wake_queue_consume",
+}
+
 CHECKPOINT_OBJECTIVE_BY_KIND = {
     "heartbeat_check": "Assess runtime and integrity health without side effects.",
     "integrity_check": "Verify SQLite integrity and journal mode before progression.",
     "gate_snapshot": "Measure fallback, mismatch, and latency gate posture.",
     "internal_voice_tick": "Recompute bounded cadence and schedule only verifier-safe follow-ups.",
+    "wake_queue_consume": "Consume at most one active wake request and dispatch at most one bounded backvoice consult.",
     "runtime_watch": "Observe runtime/body health and write bounded sensor facts only.",
     "gateway_transport_watch": "Observe gateway transport truth and write bounded sensor facts only.",
     "continuity_watch": "Observe continuity freshness and write bounded sensor facts only.",
@@ -806,14 +868,18 @@ def cadence_floor_minutes_for_plan(plan: dict[str, Any], constitution: dict[str,
     kind_raw = str(plan.get("kind") or "")
     kind = LEGACY_KIND_ALIASES.get(kind_raw, kind_raw)
     payload = dict(plan.get("payload") or {})
+    recurrence = str(plan.get("recurrence") or "")
+    recurrence_mins = recurrence_minutes(recurrence)
 
     if kind == "heartbeat_check":
         return max(MIN_HEARTBEAT_MINUTES, safe_int(payload.get("heartbeatMinutesAlert"), MIN_HEARTBEAT_MINUTES))
     if kind == "internal_voice_tick":
-        return max(MIN_HEARTBEAT_MINUTES, safe_int(payload.get("minHeartbeatMinutes"), safe_int(constitution.get("minHeartbeatMinutes"), MIN_HEARTBEAT_MINUTES)))
+        configured_floor = max(
+            MIN_HEARTBEAT_MINUTES,
+            safe_int(payload.get("minHeartbeatMinutes"), safe_int(constitution.get("minHeartbeatMinutes"), MIN_HEARTBEAT_MINUTES)),
+        )
+        return max(configured_floor, recurrence_mins or configured_floor)
 
-    recurrence = str(plan.get("recurrence") or "")
-    recurrence_mins = recurrence_minutes(recurrence)
     if recurrence_mins is None:
         return 0
     return max(1, recurrence_mins)
@@ -1795,6 +1861,7 @@ def classify_primary_fault(
         or structural_zero_comparable_rows > 0
     )
     runtime_window_stale = bool(runtime_sample_size <= 0 and stale_rows_dropped > 0)
+    recovered_runtime_surface = bool(runtime_sample_size > 0 and stale_rows_dropped > 0)
     continuity_dominates = continuity_fallback_rows > structural_fallback_rows
     continuity_all_benign = bool(
         continuity_fallback_rows > 0
@@ -1863,6 +1930,16 @@ def classify_primary_fault(
         )
         uncertainty_class = "grounded"
         next_action = GATE_RUNTIME_STALE_NEXT_ACTION
+    elif recovered_runtime_surface:
+        primary_fault = "runtime_surface_recovered"
+        fault_domain = "runtime"
+        confidence = 0.95
+        blocking_impact = ""
+        summary = (
+            "Fresh current-cycle runtime evidence is available again, so no older stale gate row should retake ownership without newer grounded blocker evidence."
+        )
+        uncertainty_class = "grounded"
+        next_action = GATE_RUNTIME_RECOVERED_NEXT_ACTION
     elif runtime_rate_limited:
         primary_fault = "runtime_rate_limited"
         fault_domain = "runtime"
@@ -2037,6 +2114,7 @@ def default_budget_state(now: datetime) -> dict[str, Any]:
             "background": {"used": 0, "limit": DEFAULT_LIMITS["maxBackgroundExecutionsPerHour"], "lastConsumedAt": ""},
             "advisoryReadonly": {"used": 0, "limit": DEFAULT_LIMITS["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
             "urgentGuardian": {"used": 0, "limit": DEFAULT_LIMITS["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
+            "wakeQueueConsume": {"used": 0, "limit": DEFAULT_LIMITS["maxWakeQueueConsumesPerHour"], "lastConsumedAt": ""},
         },
         "reusedFreshEvidence": [],
         "planWriteDate": day,
@@ -2060,10 +2138,14 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
     limits["maxBackgroundExecutionsPerHour"] = int(constitution.get("maxTicksPerHour", MAX_TICKS_PER_HOUR))
     limits["maxAdvisoryReadonlyPerHour"] = int(limits.get("maxAdvisoryReadonlyPerHour") or DEFAULT_LIMITS["maxAdvisoryReadonlyPerHour"])
     limits["maxUrgentGuardianPerHour"] = int(limits.get("maxUrgentGuardianPerHour") or DEFAULT_LIMITS["maxUrgentGuardianPerHour"])
+    limits["maxWakeQueueConsumesPerHour"] = int(
+        limits.get("maxWakeQueueConsumesPerHour") or DEFAULT_LIMITS["maxWakeQueueConsumesPerHour"]
+    )
     limits["maxExecutionsPerHour"] = (
         int(limits["maxBackgroundExecutionsPerHour"])
         + int(limits["maxAdvisoryReadonlyPerHour"])
         + int(limits["maxUrgentGuardianPerHour"])
+        + int(limits["maxWakeQueueConsumesPerHour"])
     )
     limits["maxPlanWritesPerDay"] = int(constitution.get("maxPlanWritesPerDay", MAX_PLAN_WRITES_PER_DAY))
     limits["maxWatcherAddsPerDay"] = int(constitution.get("maxWatcherAddsPerDay", MAX_WATCHER_ADDS_PER_DAY))
@@ -2079,6 +2161,7 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
             "background": {"used": 0, "limit": limits["maxBackgroundExecutionsPerHour"], "lastConsumedAt": ""},
             "advisoryReadonly": {"used": 0, "limit": limits["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
             "urgentGuardian": {"used": 0, "limit": limits["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
+            "wakeQueueConsume": {"used": 0, "limit": limits["maxWakeQueueConsumesPerHour"], "lastConsumedAt": ""},
         }
 
     pools = out.get("executionPools") if isinstance(out.get("executionPools"), dict) else {}
@@ -2091,6 +2174,7 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
             },
             "advisoryReadonly": {"used": 0, "limit": limits["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
             "urgentGuardian": {"used": 0, "limit": limits["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
+            "wakeQueueConsume": {"used": 0, "limit": limits["maxWakeQueueConsumesPerHour"], "lastConsumedAt": ""},
         }
     out["executionPools"] = {
         "background": {
@@ -2116,6 +2200,20 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
                 max(1, safe_int(((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("limit"), limits["maxUrgentGuardianPerHour"])),
             ),
             "lastConsumedAt": str((((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("lastConsumedAt") or "")),
+        },
+        "wakeQueueConsume": {
+            "used": max(0, safe_int(((pools.get("wakeQueueConsume") or {}) if isinstance(pools.get("wakeQueueConsume"), dict) else {}).get("used"), 0)),
+            "limit": max(
+                int(limits["maxWakeQueueConsumesPerHour"]),
+                max(
+                    1,
+                    safe_int(
+                        ((pools.get("wakeQueueConsume") or {}) if isinstance(pools.get("wakeQueueConsume"), dict) else {}).get("limit"),
+                        limits["maxWakeQueueConsumesPerHour"],
+                    ),
+                ),
+            ),
+            "lastConsumedAt": str((((pools.get("wakeQueueConsume") or {}) if isinstance(pools.get("wakeQueueConsume"), dict) else {}).get("lastConsumedAt") or "")),
         },
     }
     out["reusedFreshEvidence"] = list(out.get("reusedFreshEvidence") or [])[:12]
@@ -2198,7 +2296,7 @@ def apply_latency_budget_state(state: dict[str, Any], *, observed_ms: int, now_i
     rolling_p95 = round(percentile([float(item) for item in recent], 0.95), 3) if recent else 0.0
     current_breach = observed > target_ms if observed > 0 else False
     rolling_breach = rolling_p95 > float(target_ms) if recent else False
-    breach = current_breach or rolling_breach
+    breach = current_breach or rolling_breach if observed > 0 else False
 
     breach_streak = max(0, safe_int(out.get("breachStreak"), 0))
     if breach:
@@ -2870,18 +2968,21 @@ def budget_gate(
     if kind in EMERGENCY_PLAN_KINDS:
         return True, "", ""
 
+    pool_name = execution_pool_name_for_plan(plan)
+    limit_key = EXECUTION_POOL_LIMIT_KEYS.get(pool_name, "maxBackgroundExecutionsPerHour")
+    reason_suffix = EXECUTION_POOL_REASON_SUFFIX.get(pool_name, "background")
     pools = budget.get("executionPools") if isinstance(budget.get("executionPools"), dict) else {}
-    background = pools.get("background") if isinstance(pools.get("background"), dict) else {}
+    pool = pools.get(pool_name) if isinstance(pools.get(pool_name), dict) else {}
     max_exec = max(
         1,
         safe_int(
-            background.get("limit"),
-            safe_int(limits.get("maxBackgroundExecutionsPerHour"), DEFAULT_LIMITS["maxBackgroundExecutionsPerHour"]),
+            pool.get("limit"),
+            safe_int(limits.get(limit_key), DEFAULT_LIMITS.get(limit_key, DEFAULT_LIMITS["maxBackgroundExecutionsPerHour"])),
         ),
     )
-    if safe_int(background.get("used"), 0) >= max_exec:
+    if safe_int(pool.get("used"), 0) >= max_exec:
         next_hour = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
-        return False, "execution_budget_exceeded:background", to_iso(next_hour)
+        return False, f"execution_budget_exceeded:{reason_suffix}", to_iso(next_hour)
 
     if kind in EXPERIMENT_PLAN_KINDS:
         max_exp = max(1, safe_int(limits.get("maxExperimentsPerDay"), DEFAULT_LIMITS["maxExperimentsPerDay"]))
@@ -2908,11 +3009,17 @@ def budget_gate(
 def apply_execution_budget(budget: dict[str, Any], plan: dict[str, Any]) -> None:
     kind = str(plan.get("kind") or "")
     payload = dict(plan.get("payload") or {})
+    pool_name = execution_pool_name_for_plan(plan)
+    limit_key = EXECUTION_POOL_LIMIT_KEYS.get(pool_name, "maxBackgroundExecutionsPerHour")
     pools = budget.get("executionPools") if isinstance(budget.get("executionPools"), dict) else {}
-    background = pools.get("background") if isinstance(pools.get("background"), dict) else {}
-    background["used"] = safe_int(background.get("used"), 0) + 1
-    background["lastConsumedAt"] = to_iso(now_utc())
-    pools["background"] = background
+    pool = pools.get(pool_name) if isinstance(pools.get(pool_name), dict) else {}
+    pool["used"] = safe_int(pool.get("used"), 0) + 1
+    pool["limit"] = max(
+        1,
+        safe_int(pool.get("limit"), safe_int((budget.get("limits") or {}).get(limit_key), DEFAULT_LIMITS.get(limit_key, 1))),
+    )
+    pool["lastConsumedAt"] = to_iso(now_utc())
+    pools[pool_name] = pool
     budget["executionPools"] = pools
     budget["executionsThisHour"] = sum(
         max(0, safe_int(((pool or {}) if isinstance(pool, dict) else {}).get("used"), 0))
@@ -2927,6 +3034,156 @@ def apply_execution_budget(budget: dict[str, Any], plan: dict[str, Any]) -> None
 
     if kind in MUTATION_PLAN_KINDS:
         budget["adoptionAttemptsToday"] = safe_int(budget.get("adoptionAttemptsToday"), 0) + 1
+
+
+def refresh_controller_sleep_snapshot(
+    workspace: pathlib.Path,
+    conn: sqlite3.Connection,
+    *,
+    quiescence_state: dict[str, Any],
+    budget_state: dict[str, Any],
+    latency_budget_state: dict[str, Any],
+    rate_limit_state: dict[str, Any],
+) -> dict[str, Any]:
+    try:
+        import me_anna_ctl
+    except Exception as exc:
+        return {
+            "available": False,
+            "sleeping": False,
+            "currentPosture": "",
+            "operatorActivityState": {},
+            "metabolismState": {},
+            "summary": f"controller_sleep_refresh_import_failed:{exc}",
+        }
+
+    try:
+        policy = me_anna_ctl.load_policy(workspace)
+        try:
+            runtime = me_anna_ctl.load_runtime_state(conn, policy)
+        except Exception:
+            runtime = me_anna_ctl.default_runtime_state(policy)
+        runtime = me_anna_ctl.refresh_posture_blink_runtime(
+            workspace,
+            runtime,
+            persist=True,
+            body_runtime_context={
+                "quiescence": quiescence_state,
+                "budgets": budget_state,
+                "latencyBudget": latency_budget_state,
+                "rateLimit": rate_limit_state,
+            },
+        )
+    except Exception as exc:
+        return {
+            "available": False,
+            "sleeping": False,
+            "currentPosture": "",
+            "operatorActivityState": {},
+            "metabolismState": {},
+            "summary": f"controller_sleep_refresh_failed:{exc}",
+        }
+
+    posture_state = runtime.get("postureState") if isinstance(runtime.get("postureState"), dict) else {}
+    operator_activity = runtime.get("operatorActivityState") if isinstance(runtime.get("operatorActivityState"), dict) else {}
+    metabolism_state = runtime.get("metabolismState") if isinstance(runtime.get("metabolismState"), dict) else {}
+    current_posture = str(posture_state.get("currentPosture") or "").strip().lower()
+    return {
+        "available": bool(posture_state),
+        "sleeping": current_posture == "sleep_hibernating",
+        "currentPosture": current_posture,
+        "operatorActivityState": operator_activity,
+        "metabolismState": metabolism_state,
+        "summary": str(posture_state.get("summary") or ""),
+    }
+
+
+def reconcile_sleep_plan_cadence(
+    cur: sqlite3.Cursor,
+    *,
+    now_iso: str,
+    sleep_snapshot: dict[str, Any],
+) -> int:
+    sleeping = bool(sleep_snapshot.get("sleeping"))
+    writes = 0
+    now_dt = parse_iso(now_iso) or now_utc()
+    deep_due_at = to_iso(now_dt + timedelta(hours=4))
+
+    for plan_id in sorted(SLEEP_STRETCHED_PLAN_IDS | SLEEP_SUPPRESSED_PLAN_IDS):
+        cur.execute(f"{PLAN_SELECT} WHERE plan_id = ? LIMIT 1;", (plan_id,))
+        row = cur.fetchone()
+        plan = row_to_plan(row)
+        if not plan or str(plan.get("status") or "").strip().lower() != "active":
+            continue
+        current_due_dt = parse_iso(str(plan.get("due_at") or ""))
+        current_recurrence = str(plan.get("recurrence") or "").strip().lower()
+        payload = dict(plan.get("payload") or {})
+        default_def = DEFAULT_PLAN_DEF_BY_ID.get(plan_id) or {}
+        default_recurrence = str(default_def.get("recurrence") or current_recurrence or "hourly")
+
+        if sleeping and plan_id in SLEEP_STRETCHED_PLAN_IDS:
+            if current_recurrence != SLEEP_DEEP_RECURRENCE or current_due_dt is None or current_due_dt <= now_dt:
+                if schedule_plan(
+                    cur,
+                    plan_id,
+                    due_at=deep_due_at,
+                    now_iso=now_iso,
+                    status="active",
+                    recurrence=SLEEP_DEEP_RECURRENCE,
+                ):
+                    writes += 1
+            continue
+
+        if sleeping and plan_id in SLEEP_SUPPRESSED_PLAN_IDS:
+            if (
+                current_due_dt is None
+                or current_due_dt <= now_dt
+                or not bool(payload.get(SLEEP_DEFER_PAYLOAD_FLAG))
+            ):
+                if schedule_plan(
+                    cur,
+                    plan_id,
+                    due_at=deep_due_at,
+                    now_iso=now_iso,
+                    status="active",
+                    payload_patch={SLEEP_DEFER_PAYLOAD_FLAG: True},
+                ):
+                    writes += 1
+            continue
+
+        if (not sleeping) and plan_id in SLEEP_STRETCHED_PLAN_IDS:
+            if current_recurrence == SLEEP_DEEP_RECURRENCE:
+                if schedule_plan(
+                    cur,
+                    plan_id,
+                    due_at=now_iso,
+                    now_iso=now_iso,
+                    status="active",
+                    recurrence=default_recurrence,
+                ):
+                    writes += 1
+            continue
+
+        if (not sleeping) and plan_id in SLEEP_SUPPRESSED_PLAN_IDS and bool(payload.get(SLEEP_DEFER_PAYLOAD_FLAG)):
+            if schedule_plan(
+                cur,
+                plan_id,
+                due_at=now_iso,
+                now_iso=now_iso,
+                status="active",
+                recurrence=default_recurrence,
+                payload_patch={SLEEP_DEFER_PAYLOAD_FLAG: False},
+            ):
+                writes += 1
+
+    return writes
+
+
+def execution_pool_name_for_plan(plan: dict[str, Any]) -> str:
+    kind = LEGACY_KIND_ALIASES.get(str(plan.get("kind") or ""), str(plan.get("kind") or ""))
+    if kind == "wake_queue_consume":
+        return "wakeQueueConsume"
+    return "background"
 
 
 def apply_plan_write_budget(budget: dict[str, Any], writes: int) -> None:
@@ -3077,6 +3334,8 @@ def checkpoint_pass_criteria_for_kind(kind: str) -> str:
         return "Proof verifier remains active and all evidence/rollback requirements are satisfied."
     if kind == "internal_voice_tick":
         return "Cadence and any scheduler updates remain bounded and verifier-approved."
+    if kind == "wake_queue_consume":
+        return "At most one eligible wake is consumed, at most one bounded backvoice consult is dispatched, and no main execution is triggered."
     return "Plan step completes with status PASS and no verifier-floor violation."
 
 
@@ -3610,6 +3869,87 @@ def run_controller_sensor_watch(
     return parsed
 
 
+def run_controller_wake_consume(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    script = workspace / "brain" / "tools" / "me_anna_ctl.py"
+    if not script.exists():
+        return {
+            "status": "FAIL",
+            "reason": f"wake-consume-script-missing:{script}",
+            "evidencePaths": [],
+        }
+    cmd = [
+        "python",
+        "-X",
+        "utf8",
+        str(script),
+        "--workspace",
+        str(workspace),
+        "consume-wake-queue",
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(workspace),
+            input=json.dumps(payload, ensure_ascii=True),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=max(10, int(timeout_seconds)),
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {
+            "status": "FAIL",
+            "reason": "wake-consume-timeout",
+            "evidencePaths": [],
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL",
+            "reason": f"wake-consume-exception:{exc}",
+            "evidencePaths": [],
+        }
+
+    parsed: dict[str, Any] = {}
+    for raw in (proc.stdout or "").splitlines():
+        line = raw.strip()
+        if not (line.startswith("{") and line.endswith("}")):
+            continue
+        try:
+            candidate = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(candidate, dict):
+            parsed = candidate
+
+    stderr_tail = (proc.stderr or "").strip()[-800:]
+    stdout_tail = (proc.stdout or "").strip()[-800:]
+    if proc.returncode != 0:
+        reason = "wake-consume-nonzero-exit"
+        if stderr_tail:
+            reason = f"{reason}:{stderr_tail}"
+        elif stdout_tail:
+            reason = f"{reason}:{stdout_tail}"
+        return {
+            "status": "FAIL",
+            "reason": reason,
+            "evidencePaths": coerce_string_list(parsed.get("evidencePaths"), max_items=12) if isinstance(parsed, dict) else [],
+        }
+    if not parsed:
+        return {
+            "status": "FAIL",
+            "reason": "wake-consume-invalid-output",
+            "evidencePaths": [],
+        }
+    return parsed
+
+
 def plan_internal_voice_tick(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
@@ -3896,6 +4236,48 @@ def plan_sensor_watch(
     )
 
 
+def plan_wake_queue_consume(
+    workspace: pathlib.Path,
+    plan: dict[str, Any],
+) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    timeout_seconds = max(10, safe_int(payload.get("dispatchTimeoutSeconds"), 180))
+    controller_payload = {
+        "maxWakeDispatches": max(1, safe_int(payload.get("maxWakeDispatches"), 1)),
+        "allowedTargetLanes": coerce_string_list(payload.get("allowedTargetLanes"), max_items=4) or ["backvoice"],
+        "allowedReasons": coerce_string_list(payload.get("allowedReasons"), max_items=8),
+        "failureRetryMinutes": max(1, safe_int(payload.get("failureRetryMinutes"), 30)),
+        "sessionKey": "agent:main:heartbeat-monitor",
+        "source": "body_v1.wake_queue_consume",
+    }
+    consume_result = run_controller_wake_consume(
+        workspace,
+        controller_payload,
+        timeout_seconds=timeout_seconds,
+    )
+    controller_status = str(consume_result.get("status") or "").upper()
+    if controller_status == "FAIL":
+        return plan_result(
+            status="FAIL",
+            summary=f"wake_queue_consume failed: {str(consume_result.get('reason') or 'wake consume failure')}",
+            result=consume_result,
+            evidence=[{"type": "file", "path": path} for path in coerce_string_list(consume_result.get("evidencePaths"), max_items=12)],
+            strong_signals=["wake_queue_consume_failed"],
+        )
+    consumed = bool(consume_result.get("consumed"))
+    summary = str(consume_result.get("reason") or ("wake consumed" if consumed else "wake queue idle"))
+    strong_signals: list[str] = []
+    if consumed:
+        strong_signals.append("wake_queue_consume_completed")
+    return plan_result(
+        status="PASS",
+        summary=summary,
+        result=consume_result,
+        evidence=[{"type": "file", "path": path} for path in coerce_string_list(consume_result.get("evidencePaths"), max_items=12)],
+        strong_signals=strong_signals,
+    )
+
+
 def plan_adopt_mutation(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
@@ -4122,6 +4504,8 @@ def execute_plan(
         result = plan_gate_snapshot(workspace, db_path, transition_signals, constitution)
     elif kind == "internal_voice_tick":
         result = plan_internal_voice_tick(workspace, db_path, plan, transition_signals, constitution)
+    elif kind == "wake_queue_consume":
+        result = plan_wake_queue_consume(workspace, plan)
     elif kind in {
         "runtime_watch",
         "gateway_transport_watch",
@@ -4449,6 +4833,20 @@ def run_tick_once(
         )
         api_pause_active, api_pause_until = rate_limit_pause_window(rate_limit_state, now_iso=started_iso)
 
+        sleep_snapshot = refresh_controller_sleep_snapshot(
+            workspace,
+            conn,
+            quiescence_state=quiescence_state,
+            budget_state=budget_state,
+            latency_budget_state=latency_budget_state,
+            rate_limit_state=rate_limit_state,
+        )
+        plan_writes += reconcile_sleep_plan_cadence(
+            cur,
+            now_iso=started_iso,
+            sleep_snapshot=sleep_snapshot,
+        )
+
         selected = pick_plan(cur, started_iso, forced_plan_id.strip())
         cadence_floor_minutes = 0
         cadence_allowed_drift_minutes = 0
@@ -4459,6 +4857,11 @@ def run_tick_once(
                 cadence_floor_minutes = cadence_floor_minutes_for_plan(selected, constitution)
                 cadence_allowed_drift_minutes = min(60, cadence_floor_minutes) if cadence_floor_minutes > 0 else 0
         if not selected:
+            latency_budget_state, initial_latency_budget_snapshot = apply_latency_budget_state(
+                latency_budget_state,
+                observed_ms=0,
+                now_iso=started_iso,
+            )
             plan_writes += ensure_alive_plan(cur, started_iso)
             apply_plan_write_budget(budget_state, plan_writes)
             runtime_freshness_sample = build_runtime_freshness_sample_from_cycle(
@@ -4489,6 +4892,8 @@ def run_tick_once(
                 "executionContext": BODY_CONTEXT,
                 "sessionKey": body_session_key,
                 "body": {
+                    "sleepPosture": str(sleep_snapshot.get("currentPosture") or ""),
+                    "sleeping": bool(sleep_snapshot.get("sleeping")),
                     "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
                     "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
                     "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
@@ -4533,6 +4938,11 @@ def run_tick_once(
             rate_limit_state=rate_limit_state,
         )
         if defer_for_api_budget:
+            latency_budget_state, initial_latency_budget_snapshot = apply_latency_budget_state(
+                latency_budget_state,
+                observed_ms=0,
+                now_iso=started_iso,
+            )
             retry_dt = parse_iso(retry_at)
             selected_due_dt = parse_iso(str(selected.get("due_at") or ""))
             if retry_dt and (selected_due_dt is None or selected_due_dt < retry_dt):
@@ -4574,6 +4984,8 @@ def run_tick_once(
                 "executionContext": BODY_CONTEXT,
                 "sessionKey": body_session_key,
                 "body": {
+                    "sleepPosture": str(sleep_snapshot.get("currentPosture") or ""),
+                    "sleeping": bool(sleep_snapshot.get("sleeping")),
                     "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
                     "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
                     "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
@@ -4621,6 +5033,11 @@ def run_tick_once(
         if not external_probe_budget:
             allowed, budget_reason, budget_cooldown = budget_gate(budget_state, selected, started)
         if not allowed:
+            latency_budget_state, initial_latency_budget_snapshot = apply_latency_budget_state(
+                latency_budget_state,
+                observed_ms=0,
+                now_iso=started_iso,
+            )
             if schedule_plan(
                 cur,
                 selected["plan_id"],
@@ -4659,6 +5076,8 @@ def run_tick_once(
                 "sessionKey": body_session_key,
                 "probeScope": probe_scope_key,
                 "body": {
+                    "sleepPosture": str(sleep_snapshot.get("currentPosture") or ""),
+                    "sleeping": bool(sleep_snapshot.get("sleeping")),
                     "rateLimitStreak": safe_int(rate_limit_state.get("rateLimitStreak"), 0),
                     "rateLimitBackoffMultiplier": safe_int(rate_limit_state.get("backoffMultiplier"), 1),
                     "rateLimitNextRetryAt": str(rate_limit_state.get("nextRetryAt") or ""),
@@ -5152,6 +5571,8 @@ def run_tick_once(
             },
             "body": {
                 "quiescenceMode": quiescence_state.get("mode"),
+                "sleepPosture": str(sleep_snapshot.get("currentPosture") or ""),
+                "sleeping": bool(sleep_snapshot.get("sleeping")),
                 "greenStreak": safe_int(quiescence_state.get("greenStreak"), 0),
                 "executionsThisHour": safe_int(budget_state.get("executionsThisHour"), 0),
                 "planWritesToday": safe_int(budget_state.get("planWritesToday"), 0),

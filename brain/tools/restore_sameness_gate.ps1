@@ -102,6 +102,30 @@ function Get-LatestTranscriptPaths {
   )
 }
 
+function Get-PreferredParityRuntimeField {
+  param(
+    $Status,
+    $Recover,
+    [string]$PropertyName,
+    [switch]$PreferStatus
+  )
+
+  $orderedSources = if ($PreferStatus) {
+    @($Status, $Recover)
+  }
+  else {
+    @($Recover, $Status)
+  }
+
+  foreach ($source in $orderedSources) {
+    if ($null -ne $source -and $source.PSObject.Properties.Name -contains $PropertyName) {
+      return $source.$PropertyName
+    }
+  }
+
+  return $null
+}
+
 function Normalize-AnchorPath {
   param(
     [string]$PathValue,
@@ -1124,17 +1148,18 @@ function Get-ParityView {
   $reentryState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "reentryState")) { $Recover.reentryState } else { $null }
   $approvedExternalSources = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "approvedExternalSources")) { $Recover.approvedExternalSources } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "approvedExternalSources")) { $Status.approvedExternalSources } else { $null }
   $worldState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "worldState")) { $Recover.worldState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "worldState")) { $Status.worldState } else { $null }
-  $externalConsequenceState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "externalConsequenceState")) { $Recover.externalConsequenceState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "externalConsequenceState")) { $Status.externalConsequenceState } else { $null }
+  # Recover can lag on older continuity packet views for convergence-sensitive controller state, so parity prefers status first here.
+  $externalConsequenceState = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "externalConsequenceState" -PreferStatus
   $operatorRelationshipState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "operatorRelationshipState")) { $Recover.operatorRelationshipState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "operatorRelationshipState")) { $Status.operatorRelationshipState } else { $null }
-  $architectMindState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "architectMindState")) { $Recover.architectMindState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "architectMindState")) { $Status.architectMindState } else { $null }
+  $architectMindState = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "architectMindState" -PreferStatus
   $operatorReciprocity = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "operatorReciprocity")) { $Recover.operatorReciprocity } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "operatorReciprocity")) { $Status.operatorReciprocity } else { $null }
-  $blockedMessageResolutionState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "blockedMessageResolutionState")) { $Recover.blockedMessageResolutionState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "blockedMessageResolutionState")) { $Status.blockedMessageResolutionState } else { $null }
-  $decisionContinuityState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "decisionContinuityState")) { $Recover.decisionContinuityState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "decisionContinuityState")) { $Status.decisionContinuityState } else { $null }
-  $decisionSamenessState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "decisionSamenessState")) { $Recover.decisionSamenessState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "decisionSamenessState")) { $Status.decisionSamenessState } else { $null }
+  $blockedMessageResolutionState = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "blockedMessageResolutionState" -PreferStatus
+  $decisionContinuityState = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "decisionContinuityState" -PreferStatus
+  $decisionSamenessState = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "decisionSamenessState" -PreferStatus
   $selfUpdateAcceptanceState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "selfUpdateAcceptanceState")) { $Recover.selfUpdateAcceptanceState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "selfUpdateAcceptanceState")) { $Status.selfUpdateAcceptanceState } else { $null }
   $selfEvolutionConstitution = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "selfEvolutionConstitution")) { $Recover.selfEvolutionConstitution } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "selfEvolutionConstitution")) { $Status.selfEvolutionConstitution } else { $null }
-  $capabilityGapQueue = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "capabilityGapQueue")) { $Recover.capabilityGapQueue } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "capabilityGapQueue")) { $Status.capabilityGapQueue } else { $null }
-  $controlCoordinationState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "controlCoordinationState")) { $Recover.controlCoordinationState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "controlCoordinationState")) { $Status.controlCoordinationState } else { $null }
+  $capabilityGapQueue = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "capabilityGapQueue" -PreferStatus
+  $controlCoordinationState = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "controlCoordinationState" -PreferStatus
   $stage3InternalProofState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "stage3InternalProofState")) { $Recover.stage3InternalProofState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "stage3InternalProofState")) { $Status.stage3InternalProofState } else { $null }
   $criticalRepairState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "criticalRepairState")) { $Recover.criticalRepairState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "criticalRepairState")) { $Status.criticalRepairState } else { $null }
   $lastCriticalRepairNotice = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "lastCriticalRepairNotice")) { $Recover.lastCriticalRepairNotice } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "lastCriticalRepairNotice")) { $Status.lastCriticalRepairNotice } else { $null }

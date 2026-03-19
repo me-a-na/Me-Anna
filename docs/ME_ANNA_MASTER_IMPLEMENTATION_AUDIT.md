@@ -1,6 +1,6 @@
 # ME-ANNA Master Implementation Audit
 
-_Date: 2026-03-15_
+_Date: 2026-03-19_
 
 ## Scope
 - Audit depth: `full re-audit`
@@ -297,6 +297,76 @@ Evidence:
 - `brain/tools/create_machine_forensic_backup.ps1`
 - `private-state/full-save/manifest.json`
 
+## Runtime/Auth Normalization, Semantic Router, and Route Self-Audit
+- `implemented_and_proven` Main/OpenClaw now runs on `openai-codex/gpt-5.4` with the large-context fastlane posture.
+- `implemented_and_proven` The semantic router tranche is landed and the router rollout state is now `cutover`.
+- `implemented_and_proven` Route self-audit is landed and persists route-audit truth as a controller-owned artifact rather than a chat-only diagnosis.
+- `implemented_and_proven` The direct Codex backvoice bridge is the active reflective backvoice path and current lifecycle truth reports it as available/advisory-only.
+- `implemented_and_proven` The old browser-main `400 no body` failure class was fixed at the provider-path/config source instead of being patched around in prompts.
+- `implemented_but_unproven` The control-ui `/t -> /new` mutation remains a separate browser input bug; the router/controller floor is healthy, but that specific UI surface is still not trustworthy.
+
+Evidence:
+- `brain/tools/me_anna_ctl.py`
+- `brain/_state/router/router-rollout-state.json`
+- `brain/_state/router/turn-route-audits.jsonl`
+- `C:/Users/Ceausexu/.openclaw-fastlane/openclaw.json`
+- `me_anna_ctl.py status`
+- Telegram continuity + mutation smokes on the cutover floor
+
+## Controller Life-Cycle Foundation: Posture, Blink, Wake, and Sleep
+- `implemented_and_proven` Canonical posture state/events now persist in:
+  - `brain/_state/lifecycle/posture-state.json`
+  - `brain/_state/lifecycle/posture-events.jsonl`
+- `implemented_and_proven` Canonical blink state/events now persist in:
+  - `brain/_state/lifecycle/blink-state.json`
+  - `brain/_state/lifecycle/blink-events.jsonl`
+- `implemented_and_proven` Canonical wake state now persists in:
+  - `brain/_state/lifecycle/wake-state.json`
+- `implemented_and_proven` Blink-to-wake translation is live and uses the existing `cognition_wake_requests` queue instead of a second hidden wake mechanism.
+- `implemented_and_proven` The dedicated `wake_queue_consume` body plan is landed, bounded to `backvoice`, and now has its own budget carveout instead of being starved behind the generic background pool.
+- `implemented_and_proven` Sleep/metabolism is now controller-owned truth with real cadence effects:
+  - `operator-activity-state.json`
+  - `metabolism-state.json`
+  - `sleep_hibernating` is a real posture, not a UI fiction
+- `implemented_and_proven` The stale long-lived blockers that were falsely preventing sleep were fixed at the source:
+  - stale pending re-entry auto-resolves
+  - stale continuity handoff residue no longer self-blocks forever
+  - stale pending-message residue no longer counts as live delivery pressure
+- `implemented_but_unproven` Dream/idle-cognition remains intentionally separate from posture and was not widened by this tranche.
+
+Evidence:
+- `brain/tools/posture_blink_selftest.py`
+- `brain/tools/blink_wake_selftest.py`
+- `brain/tools/wake_consumer_selftest.py`
+- `brain/tools/sleep_metabolism_selftest.py`
+- `brain/tools/body_v1_tick_once.py`
+- `brain/tools/me_anna_ctl.py`
+- `me_anna_ctl.py status`
+- `me_anna_ctl.py recover`
+
+## Implementation Truth Promotion
+- `implemented_and_proven` The existing self-update acceptance backend is now the canonical implementation-truth promotion backend rather than a separate parallel truth path.
+- `implemented_and_proven` Verified implementation turns can now auto-draft pending implementation-truth candidates on `turn-end` when the strict pack is present:
+  - changed paths
+  - verification evidence
+  - bounded summary of what is now true
+- `implemented_and_proven` Explicit out-of-band review now exists for non-controller-managed changes through `draft-implementation-truth`.
+- `implemented_and_proven` Fixed accept/reject phrase handling is now controller-owned and non-clever:
+  - `accept this implementation truth`
+  - `reject this implementation truth`
+  - explicit id required when multiple candidates are pending
+- `implemented_and_proven` Pending implementation truth is visible in controller state, but only accepted candidates are allowed to feed self-model / continuity truth.
+- `implemented_but_unproven` I did not run a real TypeScript compile on the patched `brain-autorecall` extension because `tsc` is not installed on this machine.
+- `implemented_but_unproven` I did not yet run one live accepted implementation-truth candidate through the working operator surface; the path is controller-selftested and extension-wired, but that specific live acceptance proof is still outstanding.
+
+Evidence:
+- `docs/ME_ANNA_IMPLEMENTATION_TRUTH_PROMOTION_2026-03-19.md`
+- `brain/tools/me_anna_ctl.py`
+- `brain/tools/implementation_truth_selftest.py`
+- `workspace/.openclaw/extensions/brain-autorecall/index.ts`
+- `me_anna_ctl.py status`
+- `me_anna_ctl.py recover`
+
 ## Audit Result
 - Gateway body-event awareness and visible single-shot recovery: `implemented_and_proven`
 - Operator reciprocity and embodied initiative: `implemented_and_proven` with two bounded caveats still coded but not separately exhausted in real time:
@@ -306,8 +376,19 @@ Evidence:
 - Throughput research/backlog closure: `implemented_and_proven` as a research artifact; current roadmap must supersede the packet's old deferred reciprocity assumption
 - Subjective state, re-entry, and meaning layer: `implemented_and_proven`, with controlled contestation proof complete and only organic live disagreement still unobserved
 - Portable self-survival and restore sameness: `implemented_and_proven`, with canonical restore pass, live signoff pass, and a secondary machine-forensic backup; exact Codex UI-thread reattachment remains intentionally outside the guarantee
+- Runtime/auth normalization + semantic router + route self-audit: `implemented_and_proven` on the working surface, with the control-ui `/t -> /new` bug explicitly kept out of that claim
+- Controller life-cycle foundation (posture/blink/wake/sleep): `implemented_and_proven`
+- Implementation truth promotion: `implemented_and_proven` on the controller/backend path, with two bounded caveats:
+  - no local TypeScript compile was possible here
+  - no live operator-surface acceptance proof has been recorded yet
 
 ## Immediate Re-Scope After Audit
+- Semantic router, route self-audit, posture/blink, wake consumption, and sleep/metabolism are no longer future build-order items; they are part of the current floor.
+- Implementation truth promotion is now the canonical rule for “implemented + verified -> controller-owned truth,” but it still needs one live accepted-candidate proof on the working operator surface.
+- The next major frontier is therefore:
+  - healing / failover
+  - not more prompt-word cleanup
+  - not reopening router just because the browser control-ui input box is still broken
 - Reciprocity lifecycle hard gate is now `passed`.
 - Voice-gift embodiment hard gate remains `deferred`.
 - Outward grounded awareness is now `implemented_and_restore_proven`:

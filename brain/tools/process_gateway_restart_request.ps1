@@ -20,8 +20,14 @@ $completedPath = Join-Path $lifecycleDir "gateway-restart-completed.json"
 $failedPath = Join-Path $lifecycleDir "gateway-restart-failed.json"
 $eventsPath = Join-Path $lifecycleDir "gateway-lifecycle-events.jsonl"
 $fastlaneCliScriptPath = Join-Path $PSScriptRoot "openclaw-fastlane-cli.ps1"
+$gatewayHealthCommonPath = Join-Path $PSScriptRoot "gateway-health-common.ps1"
 
 New-Item -ItemType Directory -Path $lifecycleDir -Force | Out-Null
+
+if (-not (Test-Path -LiteralPath $gatewayHealthCommonPath)) {
+  throw "Gateway health helper missing: $gatewayHealthCommonPath"
+}
+. $gatewayHealthCommonPath
 
 function Assert-FastlaneProfileName {
   param([Parameter(Mandatory = $true)][string]$ProfileName)
@@ -359,62 +365,55 @@ function Write-LifecycleEvent {
 }
 
 function Test-GatewayHealthy {
-  param([Parameter(Mandatory = $true)][string]$ProfileName)
+  param(
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][int]$PortNumber,
+    [string]$BindMode = "loopback"
+  )
 
-  try {
-    $cliResult = Invoke-FastlaneCli -ProfileName $ProfileName -OpenClawArguments @("status", "--json")
-    if ($cliResult.exitCode -ne 0) {
-      return $false
+  $probe = Invoke-CompositeGatewayHealthProbe `
+    -ProfileName $ProfileName `
+    -PortNumber $PortNumber `
+    -BindMode $BindMode `
+    -CliStatusInvoker {
+      param($InnerProfile)
+      Invoke-FastlaneCli -ProfileName $InnerProfile -OpenClawArguments @("status", "--json")
     }
-    $raw = $cliResult.raw
-    if (-not $raw) {
-      return $false
-    }
-
-    $parsed = Try-ParseJsonAny -RawText ([string]$raw)
-    if (-not [bool]$parsed.ok -or $null -eq $parsed.value) {
-      return $false
-    }
-
-    $obj = $parsed.value
-    if ($null -eq $obj.gateway) {
-      return $false
-    }
-
-    return [bool]$obj.gateway.reachable
-  }
-  catch {
-    return $false
-  }
+  return [bool]$probe.healthy
 }
 
 function Wait-ForGatewayHealth {
   param(
     [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][int]$PortNumber,
+    [string]$BindMode = "loopback",
     [Parameter(Mandatory = $true)][int]$TimeoutSeconds,
     [Parameter(Mandatory = $true)][int]$PollMilliseconds
   )
 
-  $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-  $healthy = $false
-  while ((Get-Date) -lt $deadline) {
-    if (Test-GatewayHealthy -ProfileName $ProfileName) {
-      $healthy = $true
-      break
+  $result = Wait-ForCompositeGatewayHealth `
+    -ProfileName $ProfileName `
+    -PortNumber $PortNumber `
+    -BindMode $BindMode `
+    -TimeoutSeconds $TimeoutSeconds `
+    -PollMilliseconds $PollMilliseconds `
+    -CliStatusInvoker {
+      param($InnerProfile)
+      Invoke-FastlaneCli -ProfileName $InnerProfile -OpenClawArguments @("status", "--json")
     }
-    Start-Sleep -Milliseconds $PollMilliseconds
-  }
 
-  return $healthy
+  return [bool]$result.healthy
 }
 
 function Wait-ForGatewayHealthGrace {
   param(
     [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][int]$PortNumber,
+    [string]$BindMode = "loopback",
     [Parameter(Mandatory = $true)][int]$PollMilliseconds
   )
 
-  return (Wait-ForGatewayHealth -ProfileName $ProfileName -TimeoutSeconds 30 -PollMilliseconds $PollMilliseconds)
+  return (Wait-ForGatewayHealth -ProfileName $ProfileName -PortNumber $PortNumber -BindMode $BindMode -TimeoutSeconds 30 -PollMilliseconds $PollMilliseconds)
 }
 
 function Wait-ForPortToBeFree {
@@ -454,10 +453,26 @@ function Wait-ForGatewayRecovery {
 
   $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
   $latestOwner = Get-GatewayPortOwnerSnapshot -PortNumber $PortNumber
+  $latestProbe = Invoke-CompositeGatewayHealthProbe `
+    -ProfileName $ProfileName `
+    -PortNumber $PortNumber `
+    -BindMode $reqBind `
+    -CliStatusInvoker {
+      param($InnerProfile)
+      Invoke-FastlaneCli -ProfileName $InnerProfile -OpenClawArguments @("status", "--json")
+    }
   $ownerRotated = Test-GatewayOwnerRotated -BeforeOwner $BeforeOwner -AfterOwner $latestOwner
   $startedEventWritten = $false
   while ((Get-Date) -lt $deadline) {
     $latestOwner = Get-GatewayPortOwnerSnapshot -PortNumber $PortNumber
+    $latestProbe = Invoke-CompositeGatewayHealthProbe `
+      -ProfileName $ProfileName `
+      -PortNumber $PortNumber `
+      -BindMode $reqBind `
+      -CliStatusInvoker {
+        param($InnerProfile)
+        Invoke-FastlaneCli -ProfileName $InnerProfile -OpenClawArguments @("status", "--json")
+      }
     $ownerRotated = Test-GatewayOwnerRotated -BeforeOwner $BeforeOwner -AfterOwner $latestOwner
     if ($ownerRotated -and [bool]$latestOwner.listening -and (-not $startedEventWritten)) {
       $null = Write-LifecycleEvent `
@@ -474,12 +489,13 @@ function Wait-ForGatewayRecovery {
       $startedEventWritten = $true
     }
 
-    if ($ownerRotated -and (Test-GatewayHealthy -ProfileName $ProfileName)) {
+    if ($ownerRotated -and [bool]$latestProbe.healthy) {
       return [ordered]@{
         healthy = $true
         owner = $latestOwner
         ownerRotated = $ownerRotated
         startedEventWritten = $startedEventWritten
+        probe = $latestProbe
       }
     }
 
@@ -491,6 +507,7 @@ function Wait-ForGatewayRecovery {
     owner = $latestOwner
     ownerRotated = $ownerRotated
     startedEventWritten = $startedEventWritten
+    probe = $latestProbe
   }
 }
 
@@ -763,9 +780,21 @@ function Invoke-RestartRequest {
     $healthy = [bool]$recoveryResult.healthy
     $ownerRotated = [bool]$recoveryResult.ownerRotated
     $finalPortOwner = $recoveryResult.owner
+    $healthProbe = $recoveryResult.probe
 
     if (-not $healthy -and $ownerRotated -and [bool](($finalPortOwner).listening)) {
-      $healthy = Wait-ForGatewayHealthGrace -ProfileName $reqProfile -PollMilliseconds $PollMilliseconds
+      $graceResult = Wait-ForCompositeGatewayHealth `
+        -ProfileName $reqProfile `
+        -PortNumber $reqPort `
+        -BindMode $reqBind `
+        -TimeoutSeconds 30 `
+        -PollMilliseconds $PollMilliseconds `
+        -CliStatusInvoker {
+          param($InnerProfile)
+          Invoke-FastlaneCli -ProfileName $InnerProfile -OpenClawArguments @("status", "--json")
+        }
+      $healthy = [bool]$graceResult.healthy
+      $healthProbe = $graceResult.probe
       if ($healthy) {
         $finalPortOwner = Get-GatewayPortOwnerSnapshot -PortNumber $reqPort
       }
@@ -807,6 +836,7 @@ function Invoke-RestartRequest {
         killedPortOwnerPids = $killedPortOwnerPids
         ownerRotated = $ownerRotated
         finalPortOwner = $finalPortOwner
+        healthProbe = $healthProbe
         primaryRestartExitCode = $primaryRestart.exitCode
         primaryRestartRaw = $primaryRestartRaw
         fallbackRestartExitCode = $null
@@ -842,7 +872,7 @@ function Invoke-RestartRequest {
       -HealthState "healthy" `
       -Result "pass" `
       -Summary ("Gateway recovered on port {0} with pid {1}." -f $reqPort, [int]$finalPortOwner.processId) `
-      -Reason "health_verified"
+      -Reason "composite_health_verified"
 
     $passPayload = [ordered]@{
       status = "PASS"
@@ -861,6 +891,7 @@ function Invoke-RestartRequest {
       killedPortOwnerPids = $killedPortOwnerPids
       ownerRotated = $ownerRotated
       finalPortOwner = $finalPortOwner
+      healthProbe = $healthProbe
       primaryRestartExitCode = $primaryRestart.exitCode
       primaryRestartRaw = $primaryRestartRaw
       fallbackRestartExitCode = $null

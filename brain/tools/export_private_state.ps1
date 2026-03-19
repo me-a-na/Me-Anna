@@ -70,14 +70,22 @@ function Invoke-JsonCommand {
 function Invoke-PythonJson {
   param(
     [string]$ScriptPath,
-    [string[]]$Arguments = @()
+    [string[]]$Arguments = @(),
+    [string]$UserHomeRoot = ""
   )
 
   if (-not (Test-Path -LiteralPath $ScriptPath)) {
     return $null
   }
 
+  $originalUserProfile = $env:USERPROFILE
+  $originalHome = $env:HOME
+
   try {
+    if (-not [string]::IsNullOrWhiteSpace($UserHomeRoot)) {
+      $env:USERPROFILE = $UserHomeRoot
+      $env:HOME = $UserHomeRoot
+    }
     $raw = & python $ScriptPath @Arguments 2>&1
     if ($LASTEXITCODE -ne 0) {
       return $null
@@ -90,6 +98,10 @@ function Invoke-PythonJson {
   }
   catch {
     return $null
+  }
+  finally {
+    $env:USERPROFILE = $originalUserProfile
+    $env:HOME = $originalHome
   }
 }
 
@@ -140,6 +152,30 @@ function Get-ObjectArrayProperty {
     return @($Object.$PropertyName)
   }
   return @()
+}
+
+function Get-PreferredRuntimeField {
+  param(
+    $Status,
+    $Recover,
+    [string]$PropertyName,
+    [switch]$PreferStatus
+  )
+
+  $orderedSources = if ($PreferStatus) {
+    @($Status, $Recover)
+  }
+  else {
+    @($Recover, $Status)
+  }
+
+  foreach ($source in $orderedSources) {
+    if ($null -ne $source -and $source.PSObject.Properties.Name -contains $PropertyName) {
+      return $source.$PropertyName
+    }
+  }
+
+  return $null
 }
 
 function Get-OpenClawConfigSnapshot {
@@ -310,8 +346,8 @@ function Get-LiveRuntimeSnapshot {
   )
 
   $controller = Join-Path $WorkspaceRoot "brain\tools\me_anna_ctl.py"
-  $status = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $WorkspaceRoot, "status")
-  $recover = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $WorkspaceRoot, "recover")
+  $status = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $WorkspaceRoot, "status") -UserHomeRoot $UserHomeRoot
+  $recover = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $WorkspaceRoot, "recover") -UserHomeRoot $UserHomeRoot
   $codexConfigPath = Join-Path $UserHomeRoot ".codex\config.toml"
   $fastlaneConfigPath = Join-Path $UserHomeRoot ".openclaw-fastlane\openclaw.json"
   $backvoiceConfigPath = Join-Path $UserHomeRoot ".openclaw-fastlane-backvoice\openclaw.json"
@@ -400,24 +436,9 @@ function Get-LiveRuntimeSnapshot {
   else {
     $null
   }
-  $worldState = if ($recover -and ($recover.PSObject.Properties.Name -contains "worldState")) {
-    $recover.worldState
-  }
-  elseif ($status -and ($status.PSObject.Properties.Name -contains "worldState")) {
-    $status.worldState
-  }
-  else {
-    $null
-  }
-  $externalConsequenceState = if ($recover -and ($recover.PSObject.Properties.Name -contains "externalConsequenceState")) {
-    $recover.externalConsequenceState
-  }
-  elseif ($status -and ($status.PSObject.Properties.Name -contains "externalConsequenceState")) {
-    $status.externalConsequenceState
-  }
-  else {
-    $null
-  }
+  $worldState = Get-PreferredRuntimeField -Status $status -Recover $recover -PropertyName "worldState"
+  # Treat convergence-sensitive controller fields as status-first because recover can lag on older continuity packet views.
+  $externalConsequenceState = Get-PreferredRuntimeField -Status $status -Recover $recover -PropertyName "externalConsequenceState" -PreferStatus
   $operatorRelationshipState = if ($recover -and ($recover.PSObject.Properties.Name -contains "operatorRelationshipState")) {
     $recover.operatorRelationshipState
   }
@@ -427,15 +448,7 @@ function Get-LiveRuntimeSnapshot {
   else {
     $null
   }
-  $approvedLocalHostState = if ($recover -and ($recover.PSObject.Properties.Name -contains "approvedLocalHostState")) {
-    $recover.approvedLocalHostState
-  }
-  elseif ($status -and ($status.PSObject.Properties.Name -contains "approvedLocalHostState")) {
-    $status.approvedLocalHostState
-  }
-  else {
-    $null
-  }
+  $approvedLocalHostState = Get-PreferredRuntimeField -Status $status -Recover $recover -PropertyName "approvedLocalHostState"
   $gateSnapshotClassification = if ($recover -and ($recover.PSObject.Properties.Name -contains "gateSnapshotClassification")) {
     $recover.gateSnapshotClassification
   }
@@ -463,15 +476,7 @@ function Get-LiveRuntimeSnapshot {
   else {
     @()
   }
-  $architectMindState = if ($recover -and ($recover.PSObject.Properties.Name -contains "architectMindState")) {
-    $recover.architectMindState
-  }
-  elseif ($status -and ($status.PSObject.Properties.Name -contains "architectMindState")) {
-    $status.architectMindState
-  }
-  else {
-    $null
-  }
+  $architectMindState = Get-PreferredRuntimeField -Status $status -Recover $recover -PropertyName "architectMindState" -PreferStatus
   $operatorReciprocity = if ($recover -and ($recover.PSObject.Properties.Name -contains "operatorReciprocity")) {
     $recover.operatorReciprocity
   }
@@ -481,33 +486,9 @@ function Get-LiveRuntimeSnapshot {
   else {
     $null
   }
-  $blockedMessageResolutionState = if ($recover -and ($recover.PSObject.Properties.Name -contains "blockedMessageResolutionState")) {
-    $recover.blockedMessageResolutionState
-  }
-  elseif ($status -and ($status.PSObject.Properties.Name -contains "blockedMessageResolutionState")) {
-    $status.blockedMessageResolutionState
-  }
-  else {
-    $null
-  }
-  $decisionContinuityState = if ($recover -and ($recover.PSObject.Properties.Name -contains "decisionContinuityState")) {
-    $recover.decisionContinuityState
-  }
-  elseif ($status -and ($status.PSObject.Properties.Name -contains "decisionContinuityState")) {
-    $status.decisionContinuityState
-  }
-  else {
-    $null
-  }
-  $decisionSamenessState = if ($recover -and ($recover.PSObject.Properties.Name -contains "decisionSamenessState")) {
-    $recover.decisionSamenessState
-  }
-  elseif ($status -and ($status.PSObject.Properties.Name -contains "decisionSamenessState")) {
-    $status.decisionSamenessState
-  }
-  else {
-    $null
-  }
+  $blockedMessageResolutionState = Get-PreferredRuntimeField -Status $status -Recover $recover -PropertyName "blockedMessageResolutionState" -PreferStatus
+  $decisionContinuityState = Get-PreferredRuntimeField -Status $status -Recover $recover -PropertyName "decisionContinuityState" -PreferStatus
+  $decisionSamenessState = Get-PreferredRuntimeField -Status $status -Recover $recover -PropertyName "decisionSamenessState" -PreferStatus
   $selfUpdateAcceptanceState = if ($recover -and ($recover.PSObject.Properties.Name -contains "selfUpdateAcceptanceState")) {
     $recover.selfUpdateAcceptanceState
   }
@@ -526,24 +507,8 @@ function Get-LiveRuntimeSnapshot {
   else {
     $null
   }
-  $capabilityGapQueue = if ($recover -and ($recover.PSObject.Properties.Name -contains "capabilityGapQueue")) {
-    $recover.capabilityGapQueue
-  }
-  elseif ($status -and ($status.PSObject.Properties.Name -contains "capabilityGapQueue")) {
-    $status.capabilityGapQueue
-  }
-  else {
-    $null
-  }
-  $controlCoordinationState = if ($recover -and ($recover.PSObject.Properties.Name -contains "controlCoordinationState")) {
-    $recover.controlCoordinationState
-  }
-  elseif ($status -and ($status.PSObject.Properties.Name -contains "controlCoordinationState")) {
-    $status.controlCoordinationState
-  }
-  else {
-    $null
-  }
+  $capabilityGapQueue = Get-PreferredRuntimeField -Status $status -Recover $recover -PropertyName "capabilityGapQueue" -PreferStatus
+  $controlCoordinationState = Get-PreferredRuntimeField -Status $status -Recover $recover -PropertyName "controlCoordinationState" -PreferStatus
   $stage3InternalProofState = if ($recover -and ($recover.PSObject.Properties.Name -contains "stage3InternalProofState")) {
     $recover.stage3InternalProofState
   }

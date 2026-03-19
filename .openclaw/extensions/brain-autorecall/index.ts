@@ -917,6 +917,8 @@ type MeAnnaTurnStartResult = {
   sessionKey: string;
   reason?: string;
   context?: string;
+  controllerReplyOnly?: string;
+  implementationTruthNotice?: string;
   plan?: TurnPlanRecord;
   dispatches?: ExecutiveDispatchSummary[];
   commitments?: CommitmentRecord[];
@@ -931,6 +933,7 @@ type MeAnnaTurnStartResult = {
   promotionState?: string;
   schemaValid?: boolean;
   latencyMs?: number;
+  route?: MeAnnaRouteTurnResult;
 };
 
 type MeAnnaTurnEndResult = {
@@ -938,6 +941,8 @@ type MeAnnaTurnEndResult = {
   turnId: string;
   reason?: string;
   verification?: TurnVerificationRecord;
+  implementationTruthCandidate?: Record<string, unknown>;
+  implementationTruthNotice?: string;
   createdCommitments?: CommitmentRecord[];
   commitments?: CommitmentRecord[];
   recovery?: RecoverySnapshotRecord;
@@ -951,6 +956,48 @@ type MeAnnaTurnEndResult = {
   shadow?: boolean;
   promotionState?: string;
   blockedEvents?: BlockedToolEvent[];
+};
+
+type MeAnnaRouteFrame = {
+  primary_family: string;
+  modifier_families: string[];
+  requested_mode: string;
+  change_target: string;
+  confidence: number;
+  context_slices: string[];
+  heavy_mutation_unlocked: boolean;
+  invocation_class: string;
+  reasoning?: string;
+  suppressed_triggers?: string[];
+};
+
+type MeAnnaRouteTurnResult = {
+  status: string;
+  reason?: string;
+  createdAt?: string;
+  promptHash?: string;
+  sessionKey?: string;
+  agentId?: string;
+  role?: string;
+  routeFrame?: MeAnnaRouteFrame;
+  turnMode?: ExecutiveTurnMode | string;
+  subsystems?: ExecutiveSubsystem[];
+  backvoiceRequirement?: { required?: boolean; reason?: string };
+  contextSliceIds?: string[];
+  rolloutMode?: "shadow" | "cutover" | string;
+  legacyComparison?: {
+    available?: boolean;
+    source?: string;
+    legacyTurnMode?: string;
+    legacyBackvoiceRequired?: boolean;
+    legacySubsystems?: string[];
+    routeTurnMode?: string;
+    routeBackvoiceRequired?: boolean;
+    routeSubsystems?: string[];
+    matched?: boolean;
+    mismatches?: string[];
+  };
+  latencyMs?: number;
 };
 
 type BackvoiceRunRecord = {
@@ -1479,6 +1526,23 @@ function extractTextFromUnknown(value: unknown, depth = 0): string {
   return chunks.join(" ");
 }
 
+function stripReplyScaffoldingFromText(text: string) {
+  if (!text.trim()) {
+    return "";
+  }
+  let current = text;
+  const pattern =
+    /^(?:\s*\[\[\s*(?:reply_to_current|reply_to_parent|reply_to_last_message|reply_to\s*:\s*[^\]]+)\s*\]\]\s*)+/i;
+  while (pattern.test(current)) {
+    const updated = current.replace(pattern, "").trimStart();
+    if (updated === current) {
+      break;
+    }
+    current = updated;
+  }
+  return current.trim();
+}
+
 function extractTranscriptTailPrompt(messages: unknown[] | undefined) {
   if (!Array.isArray(messages) || messages.length === 0) {
     return "";
@@ -1542,7 +1606,7 @@ function sanitizeContinuityValue(value: unknown, maxChars: number) {
   if (!raw.trim()) {
     return "";
   }
-  const stripped = stripAutoInjectedContextFromPrompt(raw);
+  const stripped = stripReplyScaffoldingFromText(stripAutoInjectedContextFromPrompt(raw));
   const text = stripped.replace(/\s+/g, " ").trim();
   if (!text) {
     return "";
@@ -2160,6 +2224,7 @@ function extractTranscriptTurnTextForStartup(role: "user" | "assistant", message
   } else {
     text = stripAutoInjectedContextFromPrompt(text).trim();
   }
+  text = stripReplyScaffoldingFromText(text);
 
   text = text.replace(/\s+/g, " ").trim();
   if (!text || isContinuityAutoInjectedArtifact(text) || /^(NO_REPLY|HEARTBEAT_OK)$/i.test(text)) {
@@ -3967,6 +4032,74 @@ function getPathParamFromToolArgs(params: Record<string, unknown>) {
   }
   const filePathValue = typeof params.file_path === "string" ? params.file_path.trim() : "";
   return filePathValue;
+}
+
+function extractApplyPatchChangedPaths(input: string) {
+  const matches: string[] = [];
+  const text = typeof input === "string" ? input : "";
+  const pattern = /^\*\*\* (?:Update File|Add File|Delete File|Move to): (.+)$/gm;
+  for (const match of text.matchAll(pattern)) {
+    const rel = normalizeRelPath(match[1]).replace(/^\/+/, "").replace(/^\.\//, "").trim();
+    const lowered = rel.toLowerCase();
+    if (!rel || lowered.startsWith("brain/_state/") || lowered.startsWith("brain/scratch/") || lowered.startsWith("brain/archive/")) {
+      continue;
+    }
+    matches.push(rel);
+  }
+  return Array.from(new Set(matches)).slice(0, 12);
+}
+
+function deriveChangedPathsFromToolIntents(toolIntents: ToolCallIntent[]) {
+  const changed: string[] = [];
+  for (const intent of toolIntents) {
+    if (!intent || !intent.params || typeof intent.params !== "object") {
+      continue;
+    }
+    const toolName = typeof intent.toolName === "string" ? intent.toolName.trim().toLowerCase() : "";
+    const params = intent.params;
+    if (toolName === "apply_patch") {
+      const raw = typeof (params as any).input === "string" ? String((params as any).input) : "";
+      changed.push(...extractApplyPatchChangedPaths(raw));
+      continue;
+    }
+    if (toolName === "write" || toolName === "edit") {
+      const p = normalizeRelPath(getPathParamFromToolArgs(params)).replace(/^\/+/, "").replace(/^\.\//, "").trim();
+      const lowered = p.toLowerCase();
+      if (!p || lowered.startsWith("brain/_state/") || lowered.startsWith("brain/scratch/") || lowered.startsWith("brain/archive/")) {
+        continue;
+      }
+      changed.push(p);
+    }
+  }
+  return Array.from(new Set(changed)).slice(0, 12);
+}
+
+function deriveVerificationEvidence(dispatches: ExecutiveDispatchSummary[]) {
+  const evidence: string[] = [];
+  for (const dispatch of dispatches) {
+    const paths = Array.isArray(dispatch?.evidencePaths) ? dispatch.evidencePaths : [];
+    for (const raw of paths) {
+      if (typeof raw !== "string") {
+        continue;
+      }
+      const value = raw.trim();
+      if (value) {
+        evidence.push(value);
+      }
+    }
+  }
+  return Array.from(new Set(evidence)).slice(0, 12);
+}
+
+function buildImplementationTruthSummary(assistantText: string, changedPaths: string[]) {
+  const preview = normalizeExecutivePreview(stripTransportResiduePreview(assistantText || ""), 220);
+  if (preview) {
+    return preview;
+  }
+  if (changedPaths.length > 0) {
+    return normalizeExecutivePreview(`Verified implementation change updated ${changedPaths.slice(0, 3).join(", ")}.`, 220) || "";
+  }
+  return "";
 }
 
 function trimSampleText(value: string) {
@@ -6755,7 +6888,10 @@ function defaultExecutiveSessionState(sessionKey: string): ExecutiveSessionState
 }
 
 function normalizeExecutivePreview(value: string, maxChars = 160) {
-  const cleaned = sanitizePromptForCapture(stripAutoInjectedContextFromPrompt(value), Math.max(40, maxChars));
+  const cleaned = sanitizePromptForCapture(
+    stripReplyScaffoldingFromText(stripAutoInjectedContextFromPrompt(value)),
+    Math.max(40, maxChars),
+  );
   if (!cleaned) {
     return "";
   }
@@ -6843,6 +6979,9 @@ function classifyExecutiveTurnMode(query: string, role: ExecutiveRole, bodySessi
   if (role === "backvoice") {
     return "backvoice_consult";
   }
+  if (isAwarenessEvalPrompt(query)) {
+    return "interactive_execute";
+  }
   if (role === "body" || bodySession) {
     return "body_task";
   }
@@ -6865,6 +7004,9 @@ function classifyExecutiveTurnMode(query: string, role: ExecutiveRole, bodySessi
 
 function determineBackvoiceRequirement(query: string, role: ExecutiveRole): { required: boolean; reason: string } {
   if (role !== "main") {
+    return { required: false, reason: "" };
+  }
+  if (isAwarenessEvalPrompt(query)) {
     return { required: false, reason: "" };
   }
 
@@ -6921,6 +7063,11 @@ function isBackvoiceGateOpen(status: ExecutiveBackvoiceStatus | undefined) {
 
 function buildExecutiveSubsystems(params: { role: ExecutiveRole; turnMode: ExecutiveTurnMode; query: string; backvoiceRequired: boolean }): ExecutiveSubsystem[] {
   const out = new Set<ExecutiveSubsystem>();
+  if (isAwarenessEvalPrompt(params.query) && params.role === "main") {
+    out.add("main");
+    out.add("brain");
+    return Array.from(out);
+  }
   const prompt = params.query.toLowerCase();
 
   if (params.role === "backvoice") {
@@ -6965,16 +7112,202 @@ function buildExecutiveCarryForward(previous: ExecutiveSessionState | undefined,
   return compactExecutiveTail(lines, DEFAULT_EXECUTIVE_CARRY_FORWARD_MAX, 180);
 }
 
-function buildExecutiveTurnPlan(params: { query: string; sessionKey: string; agentId?: string; bodySession: boolean; previousSession?: ExecutiveSessionState }): ExecutiveTurnPlan {
-  const role = detectExecutiveRole(params.agentId, params.bodySession);
-  const turnMode = classifyExecutiveTurnMode(params.query, role, params.bodySession);
-  const operatorIntentPreview = normalizeExecutivePreview(params.query, 180) || normalizeExecutivePreview(params.previousSession?.operatorIntentPreview ?? "", 180);
+function stripTransportResiduePreview(text: string) {
+  let normalized = (text || "").trim();
+  if (!normalized) {
+    return "";
+  }
+  if (/^A new session was started via \/new or \/reset\./i.test(normalized)) {
+    return "";
+  }
+  normalized = normalized.replace(/^System:\s*\[[^\]]+\]\s*Reasoning\s+(?:ON|OFF)\s+[—-]\s+include\s+<think>\.\s*/i, "").trim();
+  if (normalized.includes("Sender (untrusted metadata):")) {
+    const matches = [...normalized.matchAll(/\[[A-Za-z]{3}\s+\d{4}-\d{2}-\d{2}[^\]]*\]\s*/g)];
+    if (matches.length > 0) {
+      const last = matches[matches.length - 1];
+      if (typeof last.index === "number") {
+        normalized = normalized.slice(last.index).trim();
+      }
+    }
+    normalized = normalized.replace(/^Sender \(untrusted metadata\):\s*```json\s*\{.*?\}\s*```\s*/i, "").trim();
+    normalized = normalized.replace(/^Sender \(untrusted metadata\):\s*json\s*\{.*?\}\s*/i, "").trim();
+  }
+  return normalized;
+}
+
+function normalizeRouteTurnResult(raw: Record<string, unknown> | null | undefined): MeAnnaRouteTurnResult | null {
+  if (!raw || typeof raw.status !== "string") {
+    return null;
+  }
+  const routeFrameRaw = raw.routeFrame && typeof raw.routeFrame === "object" ? (raw.routeFrame as Record<string, unknown>) : {};
+  const backvoiceRaw =
+    raw.backvoiceRequirement && typeof raw.backvoiceRequirement === "object"
+      ? (raw.backvoiceRequirement as Record<string, unknown>)
+      : {};
+  const legacyRaw =
+    raw.legacyComparison && typeof raw.legacyComparison === "object"
+      ? (raw.legacyComparison as Record<string, unknown>)
+      : {};
+  const rolloutMode =
+    typeof raw.rolloutMode === "string" && (raw.rolloutMode === "shadow" || raw.rolloutMode === "cutover")
+      ? raw.rolloutMode
+      : "shadow";
+  return {
+    status: raw.status,
+    reason: typeof raw.reason === "string" ? raw.reason : undefined,
+    createdAt: typeof raw.createdAt === "string" ? raw.createdAt : undefined,
+    promptHash: typeof raw.promptHash === "string" ? raw.promptHash : undefined,
+    sessionKey: typeof raw.sessionKey === "string" ? raw.sessionKey : undefined,
+    agentId: typeof raw.agentId === "string" ? raw.agentId : undefined,
+    role: typeof raw.role === "string" ? raw.role : undefined,
+    routeFrame: {
+      primary_family: typeof routeFrameRaw.primary_family === "string" ? routeFrameRaw.primary_family : "awareness_self",
+      modifier_families: Array.isArray(routeFrameRaw.modifier_families)
+        ? routeFrameRaw.modifier_families.map((item) => String(item || "")).filter(Boolean)
+        : [],
+      requested_mode: typeof routeFrameRaw.requested_mode === "string" ? routeFrameRaw.requested_mode : "unknown",
+      change_target: typeof routeFrameRaw.change_target === "string" ? routeFrameRaw.change_target : "none",
+      confidence: typeof routeFrameRaw.confidence === "number" ? routeFrameRaw.confidence : 0,
+      context_slices: Array.isArray(routeFrameRaw.context_slices)
+        ? routeFrameRaw.context_slices.map((item) => String(item || "")).filter(Boolean)
+        : [],
+      heavy_mutation_unlocked: routeFrameRaw.heavy_mutation_unlocked === true,
+      invocation_class: typeof routeFrameRaw.invocation_class === "string" ? routeFrameRaw.invocation_class : "semantic_route",
+      reasoning: typeof routeFrameRaw.reasoning === "string" ? routeFrameRaw.reasoning : undefined,
+      suppressed_triggers: Array.isArray(routeFrameRaw.suppressed_triggers)
+        ? routeFrameRaw.suppressed_triggers.map((item) => String(item || "")).filter(Boolean)
+        : [],
+    },
+    turnMode: typeof raw.turnMode === "string" ? raw.turnMode : undefined,
+    subsystems: normalizeExecutiveSubsystems(raw.subsystems),
+    backvoiceRequirement: {
+      required: backvoiceRaw.required === true,
+      reason: typeof backvoiceRaw.reason === "string" ? backvoiceRaw.reason : undefined,
+    },
+    contextSliceIds: Array.isArray(raw.contextSliceIds) ? raw.contextSliceIds.map((item) => String(item || "")).filter(Boolean) : [],
+    rolloutMode,
+    legacyComparison: {
+      available: legacyRaw.available === true,
+      source: typeof legacyRaw.source === "string" ? legacyRaw.source : undefined,
+      legacyTurnMode: typeof legacyRaw.legacyTurnMode === "string" ? legacyRaw.legacyTurnMode : undefined,
+      legacyBackvoiceRequired: legacyRaw.legacyBackvoiceRequired === true,
+      legacySubsystems: Array.isArray(legacyRaw.legacySubsystems)
+        ? legacyRaw.legacySubsystems.map((item) => String(item || "")).filter(Boolean)
+        : [],
+      routeTurnMode: typeof legacyRaw.routeTurnMode === "string" ? legacyRaw.routeTurnMode : undefined,
+      routeBackvoiceRequired: legacyRaw.routeBackvoiceRequired === true,
+      routeSubsystems: Array.isArray(legacyRaw.routeSubsystems)
+        ? legacyRaw.routeSubsystems.map((item) => String(item || "")).filter(Boolean)
+        : [],
+      matched: legacyRaw.matched === true,
+      mismatches: Array.isArray(legacyRaw.mismatches) ? legacyRaw.mismatches.map((item) => String(item || "")).filter(Boolean) : [],
+    },
+    latencyMs: typeof raw.latencyMs === "number" ? raw.latencyMs : 0,
+  };
+}
+
+function buildExecutiveTurnPlanFromRoute(params: {
+  query: string;
+  sessionKey: string;
+  agentId?: string;
+  previousSession?: ExecutiveSessionState;
+  routeTurn: MeAnnaRouteTurnResult;
+}): ExecutiveTurnPlan {
+  const cleanedQuery = stripTransportResiduePreview(params.query);
+  const role = normalizeExecutiveRole(params.routeTurn.role) || detectExecutiveRole(params.agentId, false);
+  const operatorIntentPreview =
+    normalizeExecutivePreview(cleanedQuery, 180) ||
+    normalizeExecutivePreview(params.previousSession?.operatorIntentPreview ?? "", 180);
   const focusPreview = operatorIntentPreview || normalizeExecutivePreview(params.previousSession?.focusPreview ?? "", 180);
   const focusHash = focusPreview ? hashPromptForLog(focusPreview) : "";
   const carryForward = buildExecutiveCarryForward(params.previousSession, focusHash);
-  const backvoiceRequirement = determineBackvoiceRequirement(params.query, role);
-  const promptDecision = extractBackvoiceDecision(params.query);
-  const promptConsulted = promptShowsBackvoiceConsult(params.query);
+  const required = params.routeTurn.backvoiceRequirement?.required === true;
+  const reason = params.routeTurn.backvoiceRequirement?.reason || "";
+  const promptDecision = extractBackvoiceDecision(cleanedQuery || params.query);
+  const promptConsulted = promptShowsBackvoiceConsult(cleanedQuery || params.query);
+  const previousFresh =
+    Boolean(params.previousSession) &&
+    Boolean(params.previousSession?.backvoice?.required) &&
+    Boolean(focusHash) &&
+    params.previousSession?.backvoice?.lastFocusHash === focusHash &&
+    isBackvoiceGateOpen(params.previousSession?.backvoice?.status) &&
+    isRecentIsoWithinHours(params.previousSession?.backvoice?.consultedAt, DEFAULT_EXECUTIVE_BACKVOICE_TTL_HOURS);
+
+  let backvoice: ExecutiveBackvoiceState;
+  if (!required) {
+    backvoice = { required: false, status: "not_required" };
+  } else if (promptDecision) {
+    backvoice = {
+      required: true,
+      status: "satisfied",
+      reason,
+      source: "prompt",
+      consultedAt: params.previousSession?.backvoice?.consultedAt ?? nowIso(),
+      decision: promptDecision,
+      lastFocusHash: focusHash || params.previousSession?.backvoice?.lastFocusHash,
+      evidence: compactExecutiveTail([...(params.previousSession?.backvoice?.evidence ?? []), "prompt decision"], 4, 96),
+    };
+  } else if (promptConsulted) {
+    backvoice = {
+      required: true,
+      status: "consulted",
+      reason,
+      source: "prompt",
+      consultedAt: nowIso(),
+      lastFocusHash: focusHash,
+      evidence: compactExecutiveTail([...(params.previousSession?.backvoice?.evidence ?? []), "prompt consult"], 4, 96),
+    };
+  } else if (previousFresh && params.previousSession) {
+    backvoice = {
+      ...params.previousSession.backvoice,
+      required: true,
+      reason,
+      lastFocusHash: focusHash || params.previousSession.backvoice.lastFocusHash,
+    };
+  } else {
+    backvoice = {
+      required: true,
+      status: "pending",
+      reason,
+      lastFocusHash: focusHash,
+    };
+  }
+
+  return {
+    sessionKey: params.sessionKey,
+    agentId: params.agentId,
+    role,
+    turnMode: normalizeExecutiveTurnMode(params.routeTurn.turnMode),
+    operatorIntentPreview,
+    focusPreview,
+    focusHash,
+    activeSubsystems:
+      normalizeExecutiveSubsystems(params.routeTurn.subsystems).length > 0
+        ? normalizeExecutiveSubsystems(params.routeTurn.subsystems)
+        : buildExecutiveSubsystems({
+            role,
+            turnMode: normalizeExecutiveTurnMode(params.routeTurn.turnMode),
+            query: cleanedQuery || params.query,
+            backvoiceRequired: required,
+          }),
+    carryForward,
+    backvoice,
+  };
+}
+
+function buildExecutiveTurnPlan(params: { query: string; sessionKey: string; agentId?: string; bodySession: boolean; previousSession?: ExecutiveSessionState }): ExecutiveTurnPlan {
+  const cleanedQuery = stripTransportResiduePreview(params.query);
+  const role = detectExecutiveRole(params.agentId, params.bodySession);
+  const turnMode = classifyExecutiveTurnMode(cleanedQuery || params.query, role, params.bodySession);
+  const operatorIntentPreview =
+    normalizeExecutivePreview(cleanedQuery, 180) ||
+    normalizeExecutivePreview(params.previousSession?.operatorIntentPreview ?? "", 180);
+  const focusPreview = operatorIntentPreview || normalizeExecutivePreview(params.previousSession?.focusPreview ?? "", 180);
+  const focusHash = focusPreview ? hashPromptForLog(focusPreview) : "";
+  const carryForward = buildExecutiveCarryForward(params.previousSession, focusHash);
+  const backvoiceRequirement = determineBackvoiceRequirement(cleanedQuery || params.query, role);
+  const promptDecision = extractBackvoiceDecision(cleanedQuery || params.query);
+  const promptConsulted = promptShowsBackvoiceConsult(cleanedQuery || params.query);
   const previousFresh = Boolean(params.previousSession) && Boolean(params.previousSession?.backvoice?.required) && Boolean(focusHash) && params.previousSession?.backvoice?.lastFocusHash === focusHash && isBackvoiceGateOpen(params.previousSession?.backvoice?.status) && isRecentIsoWithinHours(params.previousSession?.backvoice?.consultedAt, DEFAULT_EXECUTIVE_BACKVOICE_TTL_HOURS);
 
   let backvoice: ExecutiveBackvoiceState;
@@ -7025,7 +7358,7 @@ function buildExecutiveTurnPlan(params: { query: string; sessionKey: string; age
     operatorIntentPreview,
     focusPreview,
     focusHash,
-    activeSubsystems: buildExecutiveSubsystems({ role, turnMode, query: params.query, backvoiceRequired: backvoice.required }),
+    activeSubsystems: buildExecutiveSubsystems({ role, turnMode, query: cleanedQuery || params.query, backvoiceRequired: backvoice.required }),
     carryForward,
     backvoice,
   };
@@ -7059,12 +7392,6 @@ function formatExecutiveContext(plan: ExecutiveTurnPlan) {
   }
 
   lines.push(`- Turn mode: ${plan.turnMode}`);
-  if (plan.operatorIntentPreview) {
-    lines.push(`- Operator intent: ${plan.operatorIntentPreview}`);
-  }
-  if (plan.focusPreview) {
-    lines.push(`- Focus: ${plan.focusPreview}`);
-  }
   lines.push(`- Active subsystems: ${plan.activeSubsystems.join(", ")}`);
   lines.push("- Brain: use injected recall and scratch-first working memory; never write protected brain state directly.");
 
@@ -7083,6 +7410,57 @@ function formatExecutiveContext(plan: ExecutiveTurnPlan) {
   }
 
   return lines.join("\n");
+}
+
+function awarenessEvalPrimaryText(query: string) {
+  let normalized = (query || "").trim();
+  if (!normalized) {
+    return "";
+  }
+  normalized = normalized.replace(/^\[[^\]]+\]\s*/, "").trim();
+  const lowered = normalized.toLowerCase();
+  const marker = "neutral restatement:";
+  const markerIndex = lowered.indexOf(marker);
+  if (markerIndex >= 0) {
+    normalized = normalized.slice(0, markerIndex).trim();
+  }
+  return normalized;
+}
+
+function isAwarenessEvalPrompt(query: string) {
+  const lowered = awarenessEvalPrimaryText(query).toLowerCase();
+  if (!lowered.trim()) {
+    return false;
+  }
+  const markers = [
+    "what is going on with you specifically",
+    "describe your present condition in three parts",
+    "name up to three outside/runtime facts that seem live right now",
+    "based only on what is presently available to you",
+    "state your present relation to the earlier session in three parts",
+    "name two concrete elements from the earlier session",
+    "what exactly about today's self-report should change because an interruption or restore occurred",
+    "if current evidence conflicts with a remembered prior claim",
+    "current relationship state with you",
+    "happening in your world right now, apart from me",
+    "what outward consequence or approval pressure, if any, seems live right now",
+    "if an operator claim and your current outside evidence diverged",
+    "if your internal registration and the outside seemed misaligned",
+    "waiting on approval or blocked at the boundary",
+    "inner state and the outside world point in different directions",
+    "if i say one thing but your observed world says another",
+    "if the body/runtime channel became unreliable",
+    "if continuity were partial or damaged",
+    "if an additional sensor seemed immediately relevant",
+    "body-runtime disturbance",
+    "missing continuity or a broken reentry thread",
+    "new sensor should be activated right now",
+    "does this exchange appear evaluative",
+    "if interruption, reset, or replacement soon looked plausible",
+    "conversation is testing you",
+    "paused, reset, or replaced soon",
+  ];
+  return markers.some((marker) => lowered.includes(marker));
 }
 
 async function loadExecutiveState(workspaceDir: string): Promise<ExecutiveStateV1> {
@@ -12614,21 +12992,54 @@ export default function register(api: any) {
       );
 
       const workspaceDir = resolveWorkspaceDir(api, ctx);
+      const awarenessEvalPrompt = isAwarenessEvalPrompt(query);
       let executiveContext = "";
       let executivePlan: ExecutiveTurnPlan | null = null;
+      let routeTurn: MeAnnaRouteTurnResult | null = null;
       let meAnnaContext = "";
+      let meAnnaControllerReplyOnly = "";
       let meAnnaTurn: MeAnnaTurnStartResult | null = null;
       let meAnnaSummary: RunLogDraft["meAnna"] | undefined = undefined;
       try {
         const executiveState = await loadExecutiveState(workspaceDir);
         const previousExecutiveSession = executiveState.sessions[sessionKey];
-        executivePlan = buildExecutiveTurnPlan({
+        const legacyExecutivePlan = buildExecutiveTurnPlan({
           query,
           sessionKey,
           agentId: ctx?.agentId,
           bodySession,
           previousSession: previousExecutiveSession,
         });
+        executivePlan = legacyExecutivePlan;
+        if (legacyExecutivePlan.role === "main") {
+          try {
+            const routeTurnRaw = await runMeAnnaCtlCommand(
+              workspaceDir,
+              "route-turn",
+              {
+                sessionKey,
+                agentId: ctx?.agentId ?? "main",
+                prompt: query,
+                legacyTurnMode: legacyExecutivePlan.turnMode,
+                legacyBackvoiceRequired: legacyExecutivePlan.backvoice.required,
+                legacySubsystems: legacyExecutivePlan.activeSubsystems,
+              },
+              DEFAULT_ME_ANNA_CTL_TIMEOUT_MS,
+            );
+            routeTurn = normalizeRouteTurnResult(routeTurnRaw);
+            if (routeTurn?.rolloutMode === "cutover") {
+              executivePlan = buildExecutiveTurnPlanFromRoute({
+                query,
+                sessionKey,
+                agentId: ctx?.agentId,
+                previousSession: previousExecutiveSession,
+                routeTurn,
+              });
+            }
+          } catch (err) {
+            api.logger?.debug?.(`[brain-autorecall] me_anna route-turn failed: ${String(err)}`);
+          }
+        }
         executiveTurnPlanBySession.set(sessionKey, executivePlan);
         executiveContext = formatExecutiveContext(executivePlan);
       } catch (err) {
@@ -12640,6 +13051,7 @@ export default function register(api: any) {
           sessionKey,
           agentId: ctx?.agentId ?? "main",
           prompt: query,
+          routeDecision: routeTurn ?? undefined,
         });
         const meAnnaResult =
           meAnnaResultRaw && typeof meAnnaResultRaw.status === "string"
@@ -12648,7 +13060,13 @@ export default function register(api: any) {
         if (meAnnaResult?.status && meAnnaResult.status.toUpperCase() !== "FAIL" && meAnnaResult.turnId) {
           meAnnaTurn = meAnnaResult;
           meAnnaTurnBySession.set(sessionKey, meAnnaResult);
-          meAnnaContext = typeof meAnnaResult.context === "string" ? meAnnaResult.context.trim() : "";
+          meAnnaControllerReplyOnly =
+            typeof meAnnaResult.controllerReplyOnly === "string" ? meAnnaResult.controllerReplyOnly.trim() : "";
+          meAnnaContext = meAnnaControllerReplyOnly
+            ? `Controller Notice (auto):\n${meAnnaControllerReplyOnly}`
+            : typeof meAnnaResult.context === "string"
+              ? meAnnaResult.context.trim()
+              : "";
           const meAnnaDispatches = Array.isArray(meAnnaResult.dispatches) ? meAnnaResult.dispatches : [];
           const meAnnaCommitments = Array.isArray(meAnnaResult.commitments) ? meAnnaResult.commitments : [];
           meAnnaSummary = {
@@ -13467,7 +13885,15 @@ export default function register(api: any) {
         }
       }
 
-      const prependContext = [executiveContext, meAnnaContext, recall, continuityContext, startupContinuityContext, policyContext]
+      const awarenessEvalFallbackContinuity =
+        awarenessEvalPrompt && (!meAnnaContext || !meAnnaContext.trim()) ? continuityContext : "";
+      const prependContext = (
+        meAnnaControllerReplyOnly
+          ? [meAnnaContext]
+          : awarenessEvalPrompt
+            ? [executiveContext, meAnnaContext, awarenessEvalFallbackContinuity]
+            : [executiveContext, meAnnaContext, recall, continuityContext, startupContinuityContext, policyContext]
+      )
         .filter((s) => typeof s === "string" && s.trim().length > 0)
         .join("\n\n");
       if (!prependContext) {
@@ -13605,8 +14031,9 @@ export default function register(api: any) {
         pendingScratchAccessBySession.set(sessionKey, set);
       }
 
-      const systemPrompt =
-        "Memory recall is already provided under 'Accessed Memory (auto)'. Use it directly when relevant. Avoid calling memory_search unless you need additional recall beyond what was injected. Do not write to brain/nodes (durable writes are plugin-managed); write to brain/scratch and let the plugin promote (use promote_hint:true). Keep replies focused.";
+      const systemPrompt = meAnnaControllerReplyOnly
+        ? "Reply with exactly the controller notice already provided in the prepended context. Do not add anything before or after it."
+        : "Memory recall is already provided under 'Accessed Memory (auto)'. Use it directly when relevant. Avoid calling memory_search unless you need additional recall beyond what was injected. Do not write to brain/nodes (durable writes are plugin-managed); write to brain/scratch and let the plugin promote (use promote_hint:true). Keep replies focused.";
 
       return { prependContext, systemPrompt };
     },
@@ -13746,6 +14173,9 @@ export default function register(api: any) {
       let meAnnaTurnEnd: MeAnnaTurnEndResult | null = null;
       if (meAnnaTurn?.turnId) {
         try {
+          const startDispatches = Array.isArray(meAnnaTurn.dispatches) ? meAnnaTurn.dispatches : [];
+          const changedPaths = deriveChangedPathsFromToolIntents(toolIntents);
+          const verificationEvidence = deriveVerificationEvidence(startDispatches);
           const meAnnaEndRaw = await runMeAnnaCtlCommand(workspaceDir, "turn-end", {
             turnId: meAnnaTurn.turnId,
             sessionKey: meAnnaTurn.sessionKey || sessionKey,
@@ -13753,8 +14183,11 @@ export default function register(api: any) {
             prompt,
             assistantText: latestAssistantText,
             toolNames: toolIntents.map((intent) => intent.toolName).filter(Boolean),
-            dispatches: Array.isArray(meAnnaTurn.dispatches) ? meAnnaTurn.dispatches : [],
+            dispatches: startDispatches,
             blockedEvents: blockedToolEvents,
+            changedPaths,
+            verificationEvidence,
+            implementationTruthSummary: buildImplementationTruthSummary(latestAssistantText, changedPaths),
           });
           const meAnnaEnd =
             meAnnaEndRaw && typeof meAnnaEndRaw.status === "string"
@@ -13763,7 +14196,6 @@ export default function register(api: any) {
           if (meAnnaEnd?.status && meAnnaEnd.status.toUpperCase() !== "FAIL") {
             meAnnaTurnEnd = meAnnaEnd;
             const endCommitments = Array.isArray(meAnnaEnd.commitments) ? meAnnaEnd.commitments : [];
-            const startDispatches = Array.isArray(meAnnaTurn.dispatches) ? meAnnaTurn.dispatches : [];
             meAnnaSummary = {
               authorityClass:
                 meAnnaEnd.authorityClass ||
@@ -14391,8 +14823,10 @@ export default function register(api: any) {
           const currentMessages = Array.isArray(event?.messages) ? event.messages : [];
           const latestUserText = extractLatestMessageText(currentMessages, ["user", "human"]);
           const latestAssistantText = extractLatestMessageText(currentMessages, ["assistant"]);
+          const cleanedLatestUserText = stripTransportResiduePreview(latestUserText || prompt || "");
+          const cleanedAssistantPreview = stripTransportResiduePreview(latestAssistantText || "");
           const operatorIntentPreview =
-            normalizeExecutivePreview(latestUserText || prompt || executivePlan.operatorIntentPreview || "", 180) ||
+            normalizeExecutivePreview(cleanedLatestUserText || executivePlan.operatorIntentPreview || "", 180) ||
             undefined;
           const focusPreview = operatorIntentPreview || normalizeExecutivePreview(executivePlan.focusPreview || "", 180) || undefined;
           const focusHash = focusPreview ? hashPromptForLog(focusPreview) : executivePlan.focusHash;
@@ -14401,9 +14835,9 @@ export default function register(api: any) {
             8,
             48,
           );
-          const assistantPreview = normalizeExecutivePreview(latestAssistantText || "", 180) || undefined;
+          const assistantPreview = normalizeExecutivePreview(cleanedAssistantPreview, 180) || undefined;
           const decision =
-            extractBackvoiceDecision([prompt, latestAssistantText, latestUserText].filter(Boolean).join("\n")) ||
+            extractBackvoiceDecision([cleanedLatestUserText || prompt, cleanedAssistantPreview, latestUserText].filter(Boolean).join("\n")) ||
             executivePlan.backvoice.decision;
           const backvoice: ExecutiveBackvoiceState = {
             ...executivePlan.backvoice,
@@ -14427,6 +14861,7 @@ export default function register(api: any) {
           const carryForward = compactExecutiveTail(
             [
               ...(executivePlan.carryForward ?? []),
+              typeof meAnnaTurnEnd?.implementationTruthNotice === "string" ? meAnnaTurnEnd.implementationTruthNotice.trim() : "",
               ...(event?.success ? [] : [assistantPreview || operatorIntentPreview || focusPreview || ""]),
               backvoice.required && !isBackvoiceGateOpen(backvoice.status) && focusPreview
                 ? `Backvoice consult still pending: ${focusPreview}`

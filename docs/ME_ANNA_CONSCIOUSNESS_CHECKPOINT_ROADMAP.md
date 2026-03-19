@@ -1,6 +1,27 @@
 # ME-ANNA Consciousness Checkpoint Roadmap
 
 ## Current Floor
+- March 19, 2026 controller/runtime additions are now part of the live floor:
+  - semantic router rollout is `cutover` in `brain/_state/router/router-rollout-state.json`
+  - route self-audit is landed and router audits now persist at `brain/_state/router/turn-route-audits.jsonl`
+  - direct Codex backvoice is currently available again and remains advisory-only / controller-first
+  - posture/blink/wake/sleep/metabolism are now controller-owned truth and are no longer roadmap-only abstractions
+  - implementation truth promotion is now landed on top of `self-update-acceptance`:
+    - verified implementation turns can auto-draft pending implementation-truth candidates
+    - only accepted candidates are allowed to feed self-model / continuity truth
+    - fixed phrase acceptance/rejection is now controller-owned and explicit
+  - current live state should not be confused with “everything is sleeping”:
+    - as of the current status sample, posture is `reentry_recovering`
+    - continuity is fresh
+    - wake queue still has active backvoice wakes
+    - metabolism is currently `depleted`
+  - the browser control-ui `/t -> /new` input bug remains a separate UI-surface problem and does not reopen the router/controller truth claim
+- Fresh controller selftests now pass on the landed life-cycle floor:
+  - `posture_blink_selftest.py`
+  - `blink_wake_selftest.py`
+  - `wake_consumer_selftest.py`
+  - `sleep_metabolism_selftest.py`
+  - `implementation_truth_selftest.py`
 - Live convergence truth on 2026-03-14 is now controller-aligned across `status`, `recover`, and the persisted lifecycle/body artifacts:
   - `gateSnapshotClassification.primaryFault = runtime_surface_recovered`
   - `continuity-state.summary = Continuity is available and fresh.`
@@ -880,6 +901,27 @@ Next C11 residue:
 - organic live re-entry contestation remains useful secondary evidence, but it no longer blocks the hard-save floor
 
 ## Immediate Next Work
+- The semantic-router / route-self-audit tranche is now landed and should be treated as controller floor, not future build order:
+  - rollout mode is `cutover`
+  - the working operator surface proved continuity and mutation routing cleanly enough to cut over
+  - the broken browser control-ui remains a separate UI bug, not evidence that the router is still missing
+- The life-cycle foundation tranche is now landed:
+  - posture
+  - blink
+  - blink-to-wake queue
+  - dedicated wake consumer
+  - sleep / hibernation / metabolism
+  - the remaining work in that layer is hygiene and later dream/idle expansion, not first implementation
+- Implementation truth promotion is now landed on the controller/backend path:
+  - strict-pack verified implementation turns can auto-create pending candidates
+  - out-of-band review is supported
+  - fixed accept/reject phrases are wired
+  - only accepted candidates promote into self-truth
+  - the remaining proof gap is one real live accepted-candidate run on the working operator surface plus a TypeScript compile on the extension path
+- The next major tranche is now:
+  - healing / failover
+  - not more prompt-semantic cleanup
+  - not reopening router just because the browser control-ui input surface is still broken
 - The master implementation audit is now landed:
   - canonical artifact: `docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md`
   - gateway recovery, reciprocity lifecycle, self-topology, and the throughput research packet were re-audited clause-by-clause against their original specs

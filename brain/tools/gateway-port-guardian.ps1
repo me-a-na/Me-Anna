@@ -31,8 +31,14 @@ $restartFailedPath = Join-Path $stateDir "gateway-restart-failed.json"
 $resumeDispatchPath = Join-Path $stateDir "gateway-resume-dispatch-last.json"
 $restartProcessorScriptPath = Join-Path $PSScriptRoot "process_gateway_restart_request.ps1"
 $fastlaneCliScriptPath = Join-Path $PSScriptRoot "openclaw-fastlane-cli.ps1"
+$gatewayHealthCommonPath = Join-Path $PSScriptRoot "gateway-health-common.ps1"
 
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+
+if (-not (Test-Path -LiteralPath $gatewayHealthCommonPath)) {
+  throw "Gateway health helper missing: $gatewayHealthCommonPath"
+}
+. $gatewayHealthCommonPath
 
 function Write-Log {
   param(
@@ -248,58 +254,26 @@ function Invoke-GatewayHealthProbe {
 
   $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
   try {
-    $cliResult = Invoke-FastlaneCli -OpenClawArguments @("status", "--json")
+    $probe = Invoke-CompositeGatewayHealthProbe `
+      -ProfileName $ProfileName `
+      -PortNumber $Port `
+      -BindMode $Bind `
+      -CliStatusInvoker {
+        param($InnerProfile)
+        Invoke-FastlaneCli -OpenClawArguments @("status", "--json")
+      }
     $stopwatch.Stop()
-    if ($cliResult.exitCode -ne 0) {
-      return [ordered]@{
-        healthy = $false
-        reason = "cli_exit_code_nonzero"
-        exitCode = [int]$cliResult.exitCode
-        durationMs = [int]$stopwatch.ElapsedMilliseconds
-        error = ""
-      }
-    }
 
-    $raw = [string]$cliResult.raw
-    if ([string]::IsNullOrWhiteSpace($raw)) {
-      return [ordered]@{
-        healthy = $false
-        reason = "empty_output"
-        exitCode = [int]$cliResult.exitCode
-        durationMs = [int]$stopwatch.ElapsedMilliseconds
-        error = ""
-      }
-    }
-
-    $parsed = Try-ParseJsonAny -RawText $raw
-    if (-not [bool]$parsed.ok -or $null -eq $parsed.value) {
-      return [ordered]@{
-        healthy = $false
-        reason = "json_parse_failed"
-        exitCode = [int]$cliResult.exitCode
-        durationMs = [int]$stopwatch.ElapsedMilliseconds
-        error = ""
-      }
-    }
-
-    $obj = $parsed.value
-    if ($null -eq $obj.gateway) {
-      return [ordered]@{
-        healthy = $false
-        reason = "gateway_field_missing"
-        exitCode = [int]$cliResult.exitCode
-        durationMs = [int]$stopwatch.ElapsedMilliseconds
-        error = ""
-      }
-    }
-
-    $reachable = [bool]$obj.gateway.reachable
+    $advisory = $probe.advisoryCli
     return [ordered]@{
-      healthy = $reachable
-      reason = if ($reachable) { "gateway_reachable_true" } else { "gateway_reachable_false" }
-      exitCode = [int]$cliResult.exitCode
+      healthy = [bool]$probe.healthy
+      reason = [string]$probe.reason
+      exitCode = if ($null -ne $advisory.exitCode) { [int]$advisory.exitCode } else { 0 }
       durationMs = [int]$stopwatch.ElapsedMilliseconds
-      error = ""
+      error = if (-not [string]::IsNullOrWhiteSpace([string]$probe.localHttp.error)) { [string]$probe.localHttp.error } else { [string]$advisory.error }
+      advisoryWarning = [string]$advisory.warning
+      advisoryReachable = $advisory.reachable
+      localHttpStatusCode = if ($null -ne $probe.localHttp.statusCode) { [int]$probe.localHttp.statusCode } else { 0 }
     }
   }
   catch {
@@ -310,6 +284,9 @@ function Invoke-GatewayHealthProbe {
       exitCode = -1
       durationMs = [int]$stopwatch.ElapsedMilliseconds
       error = $_.Exception.Message
+      advisoryWarning = ""
+      advisoryReachable = $null
+      localHttpStatusCode = 0
     }
   }
 }
@@ -951,6 +928,17 @@ function Show-Status {
   $launcherAlive = Resolve-LauncherAlive -State $state
   $restartRequestPending = [bool](Test-Path $restartRequestPath)
   $restartInProgress = [bool](Test-Path $restartInProgressPath)
+  $resumeRequestStatusValue = ""
+  $resumeRequestPending = [bool](Test-Path $resumeRequestPath)
+  if ($resumeRequestPending) {
+    $resumeStatusProbe = Read-ResumeRequest
+    if ($null -ne $resumeStatusProbe -and $resumeStatusProbe.Contains("status") -and -not [string]::IsNullOrWhiteSpace([string]$resumeStatusProbe.status)) {
+      $resumeRequestStatusValue = ([string]$resumeStatusProbe.status).Trim().ToLowerInvariant()
+      if ($resumeRequestStatusValue -notin @("pending", "retrying")) {
+        $resumeRequestPending = $false
+      }
+    }
+  }
 
   [ordered]@{
     status = "OK"
@@ -970,7 +958,8 @@ function Show-Status {
       gatewayProcessCount = $gatewayProcs.Count
       portListening = $portListening
       launcherAlive = $launcherAlive
-      resumeRequestPending = [bool](Test-Path $resumeRequestPath)
+      resumeRequestPending = $resumeRequestPending
+      resumeRequestStatus = $resumeRequestStatusValue
       resumeRequestPath = $resumeRequestPath
       restartRequestPending = $restartRequestPending
       restartInProgress = $restartInProgress
@@ -1186,6 +1175,7 @@ try {
 
     $resumeRequest = Read-ResumeRequest
     if ($null -ne $resumeRequest) {
+      $resumeStatus = if ($resumeRequest.Contains("status") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.status)) { ([string]$resumeRequest.status).Trim().ToLowerInvariant() } else { "pending" }
       $requestProfile = if ($resumeRequest.Contains("profile")) { [string]$resumeRequest.profile } else { "" }
       $requestPort = if ($resumeRequest.Contains("port")) { [int]$resumeRequest.port } else { 0 }
       $profileMatches = ([string]::IsNullOrWhiteSpace($requestProfile) -or ($requestProfile -eq $Profile))
@@ -1193,7 +1183,16 @@ try {
 
       $requestId = if ($resumeRequest.Contains("requestId") -and -not [string]::IsNullOrWhiteSpace([string]$resumeRequest.requestId)) { [string]$resumeRequest.requestId } else { "" }
 
-      if ($profileMatches -and $portMatches) {
+      if ($resumeStatus -notin @("pending", "retrying")) {
+        Write-Log -Message "Ignoring terminal resume request state and clearing file (requestId=$requestId status=$resumeStatus)."
+        Remove-ResumeRequest
+
+        $state["resumeRequestPending"] = $false
+        $state["resumeRequestStatus"] = "$resumeStatus-cleared"
+        $state["resumeRequestId"] = $null
+        $state["lastResumeRequestId"] = $requestId
+      }
+      elseif ($profileMatches -and $portMatches) {
         $attemptCount = if ($resumeRequest.Contains("attemptCount")) { [int]$resumeRequest.attemptCount } else { 0 }
         $requestedMaxAttempts = if ($resumeRequest.Contains("maxAttempts") -and [int]$resumeRequest.maxAttempts -gt 0) { [int]$resumeRequest.maxAttempts } else { 3 }
         $maxAttempts = [Math]::Min([Math]::Max($requestedMaxAttempts, 1), 3)
