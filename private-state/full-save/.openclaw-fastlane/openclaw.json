@@ -140,7 +140,10 @@
       "dmPolicy": "pairing",
       "botToken": "8414465796:AAEV-DAFvbNeHyXZ1Q4UHc95o5nV6z_GXnM",
       "groupPolicy": "allowlist",
-      "streamMode": "off"
+      "groupAllowFrom": [
+        "685428367"
+      ],
+      "streaming": "off"
     }
   },
   "gateway": {
@@ -161,6 +164,22 @@
     }
   },
   "plugins": {
+    "allow": [
+      "brain-autorecall",
+      "device-pair",
+      "memory-core",
+      "ollama",
+      "phone-control",
+      "sglang",
+      "talk-voice",
+      "telegram",
+      "vllm"
+    ],
+    "load": {
+      "paths": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\.openclaw\\extensions\\brain-autorecall"
+      ]
+    },
     "entries": {
       "telegram": {
         "enabled": true
