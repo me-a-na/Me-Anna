@@ -273,6 +273,47 @@ def main() -> int:
             failures,
         )
 
+        write_json(
+            workspace / me_anna_ctl.SUBJECTIVE_STATE_REL,
+            {
+                "kind": "me_anna_subjective_state_v1",
+                "available": True,
+                "livedState": "motor_impaired",
+                "causeClass": "gateway_down",
+                "agencyLevel": "recovery_only",
+                "activeIncident": {
+                    "summary": "Gateway was down.",
+                    "createdAt": stale_reentry_requested_at,
+                    "source": "gateway",
+                },
+                "reentryState": {
+                    "status": "resolved",
+                    "summary": "Re-entry resolved.",
+                },
+                "summary": "Subjective state is motor_impaired because gateway_down; agency is recovery_only.",
+                "lastUpdatedAt": stale_reentry_requested_at,
+            },
+        )
+        immediate_recovery_runtime = base_runtime(now_iso)
+        immediate_recovery_runtime["mainLifecycle"]["phase"] = "turn_active"
+        immediate_recovery_runtime["mainLifecycle"]["lastTurnStartedAt"] = now_iso
+        immediate_recovery_runtime["gatewayLifecycle"]["latestRecovery"] = {
+            "createdAt": now_iso,
+            "summary": "Gateway recovered on port 18790.",
+        }
+        immediate_recovery_subjective = me_anna_ctl.refresh_subjective_state(workspace, immediate_recovery_runtime, persist=True)
+        immediate_reentry = immediate_recovery_subjective.get("reentryState", {}) if isinstance(immediate_recovery_subjective.get("reentryState"), dict) else {}
+        expect(
+            immediate_reentry.get("status") == "resolved",
+            "healthy active main turn should immediately resolve newly opened gateway-recovery reentry",
+            failures,
+        )
+        expect(
+            immediate_recovery_subjective.get("livedState") == "full_consciousness",
+            "healthy active main turn should prevent fresh reentry_confusion during gateway recovery",
+            failures,
+        )
+
         idle_runtime = base_runtime(now_iso)
         stale_iso = (now_dt - timedelta(minutes=45)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
         idle_runtime["mainLifecycle"]["latestEvent"]["createdAt"] = stale_iso

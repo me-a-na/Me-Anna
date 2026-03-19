@@ -1,13 +1,13 @@
 @echo off
-rem OpenClaw Gateway (profile: fastlane, v2026.2.6-3)
-set PATH=C:\Python313\Scripts\;C:\Python313\;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\NVIDIA Corporation\NVIDIA NvDLISR;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\ProgramData\chocolatey\bin;C:\Java\jdk-17\bin;C:\Program Files\Git\cmd;C:\Program Files (x86)\cloudflared\;C:\Program Files\Tailscale\;C:\Program Files\nodejs\;C:\Program Files\GitHub CLI\;C:\Users\Ceausexu\AppData\Local\Microsoft\WindowsApps;C:\Program Files\nodejs;C:\Users\Ceausexu\AppData\Local\Programs\cursor\resources\app\bin;C:\Users\Ceausexu\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\Ceausexu\AppData\Local\Microsoft\WinGet\Links;C:\Users\Ceausexu\AppData\Roaming\npm
-set OPENCLAW_PROFILE=fastlane
-set OPENCLAW_STATE_DIR=C:\Users\Ceausexu\.openclaw-fastlane
-set OPENCLAW_CONFIG_PATH=C:\Users\Ceausexu\.openclaw-fastlane\openclaw.json
-set OPENCLAW_GATEWAY_PORT=18790
-set OPENCLAW_GATEWAY_TOKEN=fastlane-token-18790
-set OPENCLAW_SYSTEMD_UNIT=openclaw-gateway-fastlane.service
-set OPENCLAW_SERVICE_MARKER=openclaw
-set OPENCLAW_SERVICE_KIND=gateway
-set OPENCLAW_SERVICE_VERSION=2026.2.6-3
+rem OpenClaw Gateway (profile: fastlane, v2026.3.13)
+set "TMPDIR=C:\Users\Ceausexu\AppData\Local\Temp"
+set "OPENCLAW_STATE_DIR=C:\Users\Ceausexu\.openclaw-fastlane"
+set "OPENCLAW_CONFIG_PATH=C:\Users\Ceausexu\.openclaw-fastlane\openclaw.json"
+set "OPENCLAW_PROFILE=fastlane"
+set "OPENCLAW_GATEWAY_PORT=18790"
+set "OPENCLAW_SYSTEMD_UNIT=openclaw-gateway-fastlane.service"
+set "OPENCLAW_WINDOWS_TASK_NAME=OpenClaw Gateway (fastlane)"
+set "OPENCLAW_SERVICE_MARKER=openclaw"
+set "OPENCLAW_SERVICE_KIND=gateway"
+set "OPENCLAW_SERVICE_VERSION=2026.3.13"
 "C:\Program Files\nodejs\node.exe" C:\Users\Ceausexu\AppData\Roaming\npm\node_modules\openclaw\dist\index.js gateway --port 18790

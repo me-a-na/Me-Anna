@@ -1,11 +1,11 @@
 {
   "meta": {
-    "lastTouchedVersion": "2026.2.6-3",
-    "lastTouchedAt": "2026-03-06T00:39:57.154Z"
+    "lastTouchedVersion": "2026.3.13",
+    "lastTouchedAt": "2026-03-17T14:45:32.305Z"
   },
   "wizard": {
-    "lastRunAt": "2026-03-05T20:15:27.790Z",
-    "lastRunVersion": "2026.2.6-3",
+    "lastRunAt": "2026-03-17T14:45:32.213Z",
+    "lastRunVersion": "2026.3.13",
     "lastRunCommand": "onboard",
     "lastRunMode": "local"
   },
@@ -21,6 +21,35 @@
       }
     }
   },
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "openai-codex": {
+        "baseUrl": "https://chatgpt.com/backend-api",
+        "api": "openai-codex-responses",
+        "models": [
+          {
+            "id": "gpt-5.4",
+            "name": "GPT-5.4",
+            "contextWindow": 1050000,
+            "maxTokens": 128000
+          },
+          {
+            "id": "gpt-5.3-codex",
+            "name": "GPT-5.3 Codex",
+            "contextWindow": 272000,
+            "maxTokens": 128000
+          },
+          {
+            "id": "gpt-5.1-codex-mini",
+            "name": "GPT-5.1 Codex Mini",
+            "contextWindow": 262144,
+            "maxTokens": 128000
+          }
+        ]
+      }
+    }
+  },
   "agents": {
     "defaults": {
       "model": {
@@ -29,8 +58,16 @@
       "models": {
         "openai-codex/gpt-5.2": {},
         "openai-codex/gpt-5.2-codex": {},
-        "openai-codex/gpt-5.3-codex": {},
-        "openai-codex/gpt-5.4": {}
+        "openai-codex/gpt-5.3-codex": {
+          "params": {
+            "transport": "sse"
+          }
+        },
+        "openai-codex/gpt-5.4": {
+          "params": {
+            "transport": "sse"
+          }
+        }
       },
       "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
       "userTimezone": "Europe/Bucharest",
@@ -46,9 +83,10 @@
         "fallback": "none"
       },
       "compaction": {
-        "mode": "safeguard",
+        "mode": "default",
+        "postCompactionSections": [],
         "memoryFlush": {
-          "enabled": true,
+          "enabled": false,
           "softThresholdTokens": 6000,
           "prompt": "Review recent context and existing brain memory. If any durable memories should be stored, write/update scratch nodes under brain/scratch/ and set promote_hint: true on the ones that should become durable nodes. If nothing to store, reply with NO_REPLY.",
           "systemPrompt": "Session nearing compaction. Consolidate durable memory now. Do not reply to the user."
@@ -57,9 +95,11 @@
       "thinkingDefault": "xhigh",
       "timeoutSeconds": 21600,
       "heartbeat": {
-        "every": "30m",
+        "every": "0m",
         "session": "heartbeat-monitor",
-        "target": "none"
+        "target": "none",
+        "lightContext": true,
+        "includeReasoning": false
       },
       "maxConcurrent": 4,
       "subagents": {
@@ -75,7 +115,7 @@
         "name": "backvoice",
         "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
         "agentDir": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\backvoice\\agent",
-        "model": "openai-codex/gpt-5.3-codex",
+        "model": "openai-codex/gpt-5.4",
         "tools": {
           "profile": "minimal",
           "alsoAllow": [
@@ -111,6 +151,25 @@
       }
     ]
   },
+  "tools": {
+    "profile": "full",
+    "allow": [
+      "group:fs",
+      "group:runtime",
+      "group:sessions",
+      "group:web",
+      "memory_search",
+      "memory_get"
+    ],
+    "exec": {
+      "applyPatch": {
+        "enabled": true,
+        "allowModels": [
+          "gpt-5.4"
+        ]
+      }
+    }
+  },
   "messages": {
     "queue": {
       "byChannel": {
@@ -122,7 +181,11 @@
   "commands": {
     "native": "auto",
     "nativeSkills": "auto",
-    "restart": true
+    "restart": true,
+    "ownerDisplay": "raw"
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
   },
   "hooks": {
     "internal": {
@@ -150,6 +213,14 @@
     "port": 18790,
     "mode": "local",
     "bind": "loopback",
+    "controlUi": {
+      "allowedOrigins": [
+        "http://localhost:18790",
+        "http://127.0.0.1:18790",
+        "https://desktop-oeimpdi.tail54fbf4.ts.net"
+      ],
+      "allowInsecureAuth": true
+    },
     "auth": {
       "mode": "token",
       "token": "fastlane-token-18790"

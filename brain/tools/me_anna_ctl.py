@@ -21,6 +21,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
+import xml.etree.ElementTree as ET
 
 THIS_DIR = pathlib.Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
@@ -57,6 +58,7 @@ BODY_LOOP_GUARDIAN_LOCK_REL = pathlib.Path("brain") / "_state" / "body" / "body-
 GUARDIAN_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-port-guardian-state.json"
 GUARDIAN_RESUME_REQUEST_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-resume-request.json"
 GUARDIAN_RESUME_DISPATCH_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-resume-dispatch-last.json"
+GATEWAY_SERVICE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-service-state.json"
 GATEWAY_LIFECYCLE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-lifecycle-events.jsonl"
 OPERATOR_RECIPROCITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-reciprocity-state.json"
 OPERATOR_RECIPROCITY_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-reciprocity-events.jsonl"
@@ -217,6 +219,7 @@ ACTIVE_GATE_CONTINUITY_ROOT_TEXT = "Why is continuity comparison producing zero 
 ACTIVE_GATE_WRAPPER_TITLE = "Refresh the canonical cognitive stage narrative after blocker triage"
 BODY_LOOP_GUARDIAN_STALE_SECONDS = 30.0
 GATEWAY_PORT_GUARDIAN_STALE_SECONDS = 75.0
+GATEWAY_SERVICE_TASK_NAME = "OpenClaw Gateway (fastlane)"
 GATEWAY_PORT_GUARDIAN_STARTUP_TASK_NAME = "OpenClaw Gateway Port Guardian (fastlane)"
 ACTIVE_GATE_PREREQUISITE_TITLE = "Separate live gate triage from cognitive ledger cleanup"
 DORMANT_REALITY_ROOT_TEXT = "What about reality or the nature of things is still unresolved here?"
@@ -1663,6 +1666,10 @@ def body_loop_startup_cmd_path() -> pathlib.Path:
     return pathlib.Path.home() / "AppData" / "Roaming" / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "openclaw-body-loop-fastlane.cmd"
 
 
+def gateway_service_launcher_path() -> pathlib.Path:
+    return pathlib.Path.home() / ".openclaw-fastlane" / "gateway.cmd"
+
+
 def gateway_port_guardian_startup_cmd_path() -> pathlib.Path:
     return (
         pathlib.Path.home()
@@ -1675,6 +1682,164 @@ def gateway_port_guardian_startup_cmd_path() -> pathlib.Path:
         / "Startup"
         / "openclaw-gateway-port-guardian-fastlane-18790.cmd"
     )
+
+
+def query_scheduled_task_details(workspace: pathlib.Path, task_name: str) -> dict[str, Any]:
+    task = coerce_text(task_name)
+    if not task:
+        return {}
+    task_literal = powershell_single_quoted(task)
+    script = textwrap.dedent(
+        f"""
+        $taskName = '{task_literal}'
+        $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+        if ($null -eq $task) {{ return }}
+        $taskInfo = Get-ScheduledTaskInfo -TaskName $taskName -ErrorAction SilentlyContinue
+        $action = $task.Actions | Select-Object -First 1
+        [pscustomobject]@{{
+          taskName = $task.TaskName
+          taskPath = $task.TaskPath
+          state = if ($taskInfo) {{ [string]$taskInfo.State }} else {{ [string]$task.State }}
+          lastRunTime = if ($taskInfo) {{ [string]$taskInfo.LastRunTime.ToString('o') }} else {{ '' }}
+          nextRunTime = if ($taskInfo) {{ [string]$taskInfo.NextRunTime.ToString('o') }} else {{ '' }}
+          execute = if ($action) {{ [string]$action.Execute }} else {{ '' }}
+          arguments = if ($action) {{ [string]$action.Arguments }} else {{ '' }}
+          workingDirectory = if ($action) {{ [string]$action.WorkingDirectory }} else {{ '' }}
+        }} | ConvertTo-Json -Depth 6 -Compress
+        """
+    ).strip()
+    ok, _, stdout, _ = run_subprocess(["powershell", "-NoProfile", "-Command", script], workspace, timeout=8)
+    if not ok:
+        return {}
+    parsed = parse_json_output(stdout)
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def build_gateway_service_state(workspace: pathlib.Path) -> dict[str, Any]:
+    launcher_path = gateway_service_launcher_path()
+    launcher_exists = launcher_path.exists()
+    try:
+        launcher_text = launcher_path.read_text(encoding="utf-8", errors="ignore") if launcher_exists else ""
+    except Exception:
+        launcher_text = ""
+    task_detail = query_scheduled_task_details(workspace, GATEWAY_SERVICE_TASK_NAME)
+    task_exists = bool(task_detail)
+    task_state = coerce_text(task_detail.get("state"))
+    action_command = coerce_text(task_detail.get("execute"))
+    action_arguments = coerce_text(task_detail.get("arguments"))
+    embedded_token = "OPENCLAW_GATEWAY_TOKEN=" in launcher_text
+    action_matches_launcher = not task_exists or normalize_windows_match_text(action_command) == normalize_windows_match_text(launcher_path)
+    profile_pinned = "OPENCLAW_PROFILE=fastlane" in launcher_text and "OPENCLAW_GATEWAY_PORT=18790" in launcher_text
+    warnings: list[str] = []
+    if not task_exists:
+        warnings.append("gateway_service_task_missing")
+    if task_exists and not action_matches_launcher:
+        warnings.append("gateway_service_action_mismatch")
+    if embedded_token:
+        warnings.append("embedded_gateway_token")
+    if launcher_exists and not profile_pinned:
+        warnings.append("gateway_launcher_profile_mismatch")
+    compliant = task_exists and action_matches_launcher and not embedded_token and profile_pinned
+    summary = (
+        "Gateway service is compliant under the official Scheduled Task path."
+        if compliant
+        else "Gateway service is degraded under the Scheduled Task path."
+    )
+    if warnings:
+        summary = normalize_preview(
+            summary[:-1] + f" Active service warnings: {', '.join(item.replace('_', ' ') for item in warnings[:3])}.",
+            220,
+        )
+    return {
+        "kind": "me_anna_gateway_service_state_v1",
+        "available": task_exists or launcher_exists,
+        "manager": "scheduled_task",
+        "taskName": GATEWAY_SERVICE_TASK_NAME,
+        "taskExists": task_exists,
+        "taskState": task_state,
+        "launcherPath": str(launcher_path),
+        "launcherExists": launcher_exists,
+        "actionCommand": action_command,
+        "actionArguments": action_arguments,
+        "embeddedGatewayToken": embedded_token,
+        "compliant": compliant,
+        "warnings": warnings,
+        "summary": summary,
+        "statePath": str(GATEWAY_SERVICE_STATE_REL),
+        "lastUpdatedAt": now_iso(),
+    }
+
+
+def run_fastlane_gateway_install(workspace: pathlib.Path, *, force: bool = True, port: int = 18790) -> dict[str, Any]:
+    cli = workspace / pathlib.Path("brain/tools/openclaw-fastlane-cli.ps1")
+    cmd = [
+        "powershell",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(cli),
+        "gateway",
+        "install",
+        "--port",
+        str(int(port)),
+        "--json",
+    ]
+    if force:
+        cmd.append("--force")
+    ok, _, stdout, stderr = run_subprocess(cmd, workspace, timeout=120)
+    parsed = parse_json_output(stdout) or parse_json_output(stderr) or {}
+    return {
+        "status": "PASS" if ok else "FAIL",
+        "parsed": parsed if isinstance(parsed, dict) else {},
+        "stdout": coerce_text(stdout),
+        "stderr": coerce_text(stderr),
+        "evidencePaths": [str(gateway_service_launcher_path())],
+    }
+
+
+def run_fastlane_gateway_status_text(workspace: pathlib.Path) -> dict[str, Any]:
+    cli = workspace / pathlib.Path("brain/tools/openclaw-fastlane-cli.ps1")
+    ok, _, stdout, stderr = run_subprocess(
+        [
+            "powershell",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(cli),
+            "gateway",
+            "status",
+        ],
+        workspace,
+        timeout=60,
+    )
+    text = "\n".join([chunk for chunk in [coerce_text(stdout), coerce_text(stderr)] if chunk]).strip()
+    warnings: list[str] = []
+    if "embeds OPENCLAW_GATEWAY_TOKEN" in text:
+        warnings.append("embedded_gateway_token")
+    if "non-standard" in text.lower():
+        warnings.append("service_non_standard")
+    return {
+        "status": "PASS" if ok else "FAIL",
+        "text": text,
+        "warnings": warnings,
+    }
+
+
+def sync_gateway_supervision_private_state(workspace: pathlib.Path) -> list[str]:
+    copied: list[str] = []
+    pairs = [
+        (OPENCLAW_CONFIG_PATH, workspace / pathlib.Path("private-state/full-save/.openclaw-fastlane/openclaw.json")),
+        (gateway_service_launcher_path(), workspace / pathlib.Path("private-state/full-save/.openclaw-fastlane/gateway.cmd")),
+    ]
+    for source, target in pairs:
+        if not source.exists():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+        copied.append(str(target.relative_to(workspace)))
+    return copied
 
 
 def gateway_port_guardian_processes(workspace: pathlib.Path) -> list[dict[str, Any]]:
@@ -3582,6 +3747,9 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     healing_state = normalize_healing_state(
         runtime.get("healingState") if isinstance(runtime.get("healingState"), dict) else {}
     )
+    gateway_service_state = (
+        runtime.get("gatewayServiceState") if isinstance(runtime.get("gatewayServiceState"), dict) else {}
+    )
     truth_contract_state = normalize_truth_contract_state(
         runtime.get("truthContractState") if isinstance(runtime.get("truthContractState"), dict) else {}
     )
@@ -3650,6 +3818,8 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "activeHealActions": healing_state.get("activeActions") if isinstance(healing_state.get("activeActions"), list) else [],
         "lastHealingAction": healing_state.get("lastAction") if isinstance(healing_state.get("lastAction"), dict) else {},
         "lastHealingNotice": healing_state.get("lastHealingNotice") if isinstance(healing_state.get("lastHealingNotice"), dict) else {},
+        "gatewayServiceState": gateway_service_state,
+        "gatewayServiceSummary": coerce_text(gateway_service_state.get("summary")),
         "truthContractState": truth_contract_state,
         "truthContractSummary": coerce_text(truth_contract_state.get("summary")),
         "activeTruthViolations": truth_contract_state.get("activeViolations") if isinstance(truth_contract_state.get("activeViolations"), list) else [],
@@ -5289,17 +5459,16 @@ def run_gateway_port_guardian_supervision_action(
     parsed = parse_json_output(stdout) or parse_json_output(stderr) or {}
     guardian_state = build_gateway_port_guardian_runtime(workspace)
     deadline = time.time() + 12.0
-    while time.time() < deadline and not bool(guardian_state.get("running")):
+    while time.time() < deadline and (
+        not bool(guardian_state.get("running")) or coerce_text(guardian_state.get("startupMode")) != "scheduled_task"
+    ):
         time.sleep(1.0)
         guardian_state = build_gateway_port_guardian_runtime(workspace)
-    success = bool(guardian_state.get("running")) or (
-        coerce_text(guardian_state.get("startupMode")) in {"scheduled_task", "startup_folder"}
-        and not bool(guardian_state.get("stale"))
-    )
-    status = "PASS" if success else ("PASS" if ok else "FAIL")
+    success = bool(guardian_state.get("running")) and coerce_text(guardian_state.get("startupMode")) == "scheduled_task"
+    status = "PASS" if success else "FAIL"
     reason = (
-        "gateway port guardian is running"
-        if bool(guardian_state.get("running"))
+        "gateway port guardian is running under scheduled_task"
+        if success
         else coerce_text(guardian_state.get("summary"))
         or coerce_text(parsed.get("status"))
         or "gateway port guardian supervision attempted"
@@ -14517,6 +14686,7 @@ def refresh_runtime_after_convergence_mutation(
         maintenance_context="read",
     )
     gateway_lifecycle = build_gateway_lifecycle_runtime(workspace)
+    gateway_service_state = build_gateway_service_state(workspace)
     body_loop = build_body_loop_runtime(workspace, conn)
     operator_reciprocity = build_operator_reciprocity_runtime(workspace, operator_messages)
     self_topology, self_capabilities, self_topology_summary = build_self_topology_runtime(
@@ -14530,6 +14700,9 @@ def refresh_runtime_after_convergence_mutation(
         persist=False,
     )
     runtime["gatewayLifecycle"] = gateway_lifecycle
+    runtime["gatewayServiceState"] = gateway_service_state
+    runtime["gatewayServiceSummary"] = coerce_text(gateway_service_state.get("summary"))
+    write_json_file(workspace / GATEWAY_SERVICE_STATE_REL, gateway_service_state)
     runtime["bodyLoop"] = body_loop
     runtime["operatorReciprocity"] = operator_reciprocity
     runtime["selfTopology"] = self_topology
@@ -14542,7 +14715,14 @@ def refresh_runtime_after_convergence_mutation(
     self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(operator_reciprocity)
     self_model["implementationSummary"] = coerce_text(self_topology_summary.get("implementationSummary"))
     self_model["evolutionNeedSummary"] = coerce_text(self_topology_summary.get("evolutionNeedSummary"))
+    self_model["gatewayServiceSummary"] = coerce_text(gateway_service_state.get("summary"))
     runtime["selfModel"] = self_model
+    awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
+    awareness_summary["gatewayServiceSummary"] = coerce_text(gateway_service_state.get("summary"))
+    runtime["awarenessSummary"] = awareness_summary
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    digest_summary["gatewayServiceSummary"] = coerce_text(gateway_service_state.get("summary"))
+    runtime["digestSummary"] = digest_summary
     runtime["backvoiceLifecycle"] = load_lane_lifecycle_state(workspace, "backvoice")
     runtime["mainLifecycle"] = sync_main_lifecycle_state(conn, workspace, runtime, latest_turn, snapshot, persist=False)
     runtime["memoryCompressionState"] = normalize_memory_compression_state(
@@ -15596,6 +15776,24 @@ def refresh_subjective_state(
                 "summary": f"Re-entry assessment is pending for {recovered_lane}.",
             }
         )
+        if (
+            recovered_lane == "main"
+            and main_phase == "turn_active"
+            and cause_class == "healthy"
+            and main_available
+            and backvoice_available
+            and not gateway_incident
+            and not backvoice_incident
+        ):
+            reentry_state["status"] = "resolved"
+            reentry_state["decision"] = "not_applicable"
+            reentry_state["confidence"] = max(
+                clamp_unit_interval(reentry_state.get("confidence"), default=0.0),
+                0.72,
+            )
+            reentry_state["resolvedAt"] = now_iso()
+            reentry_state["pendingAction"] = ""
+            reentry_state["summary"] = "Re-entry assessment auto-resolved after main remained active through healthy gateway recovery."
 
     main_subjective = normalize_lane_subjective_assessment(main_subjective_assessment, "main")
     backvoice_subjective = normalize_lane_subjective_assessment(backvoice_subjective_assessment, "backvoice")
@@ -41793,6 +41991,107 @@ def cmd_record_reciprocity_observation(args: argparse.Namespace) -> dict[str, An
     }
 
 
+def cmd_normalize_gateway_supervision(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    try:
+        install_result = run_fastlane_gateway_install(workspace, force=True, port=18790)
+        guardian_result = run_gateway_port_guardian_supervision_action(workspace, timeout_seconds=60)
+        service_state = build_gateway_service_state(workspace)
+        status_probe = run_fastlane_gateway_status_text(workspace)
+        gateway_running = gateway_loopback_reachable()
+        if not gateway_running:
+            cli = workspace / pathlib.Path("brain/tools/openclaw-fastlane-cli.ps1")
+            run_subprocess(
+                [
+                    "powershell",
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(cli),
+                    "gateway",
+                    "start",
+                ],
+                workspace,
+                timeout=60,
+            )
+            deadline = time.time() + 45.0
+            while time.time() < deadline and not gateway_running:
+                time.sleep(2.0)
+                gateway_running = gateway_loopback_reachable()
+        copied_paths = sync_gateway_supervision_private_state(workspace)
+        refreshed = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=coerce_text(payload.get("sessionKey")),
+            review_context="normalize_gateway_supervision",
+            source_ref=coerce_text(payload.get("source")) or "normalize_gateway_supervision",
+        )
+        runtime = refreshed["runtime"] if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+        runtime["gatewayServiceState"] = service_state
+        runtime["gatewayServiceSummary"] = coerce_text(service_state.get("summary"))
+        write_json_file(workspace / GATEWAY_SERVICE_STATE_REL, service_state)
+        save_runtime_state(conn, runtime)
+        guardian_state = runtime.get("gatewayPortGuardianState") if isinstance(runtime.get("gatewayPortGuardianState"), dict) else build_gateway_port_guardian_runtime(workspace)
+        warnings = dedupe_strings(
+            [
+                *coerce_string_list(service_state.get("warnings"), max_items=8),
+                *coerce_string_list(status_probe.get("warnings"), max_items=8),
+                "guardian_not_scheduled_task" if coerce_text(guardian_state.get("startupMode")) != "scheduled_task" else "",
+                "guardian_not_running" if not bool(guardian_state.get("running")) else "",
+                "gateway_not_running" if not gateway_running else "",
+            ],
+            max_items=12,
+        )
+        ok = (
+            coerce_text(install_result.get("status")) == "PASS"
+            and coerce_text(guardian_result.get("status")) == "PASS"
+            and bool(service_state.get("compliant"))
+            and coerce_text(guardian_state.get("startupMode")) == "scheduled_task"
+            and bool(guardian_state.get("running"))
+            and "embedded_gateway_token" not in warnings
+            and gateway_running
+        )
+        reason = (
+            "gateway supervision normalized onto Scheduled Task service + Scheduled Task guardian."
+            if ok
+            else normalize_preview(
+                "gateway supervision normalization is incomplete: "
+                + ", ".join(item.replace("_", " ") for item in warnings[:5]),
+                220,
+            )
+        )
+        return {
+            "status": "PASS" if ok else "FAIL",
+            "reason": reason,
+            "gatewayServiceState": service_state,
+            "gatewayServiceSummary": coerce_text(service_state.get("summary")),
+            "gatewayPortGuardianState": guardian_state,
+            "gatewayPortGuardianSummary": coerce_text(guardian_state.get("summary")),
+            "gatewayPortGuardianAction": guardian_result,
+            "gatewayInstall": install_result,
+            "gatewayStatusProbe": status_probe,
+            "snapshotCopiedPaths": copied_paths,
+            "evidencePaths": dedupe_strings(
+                [
+                    str(GATEWAY_SERVICE_STATE_REL),
+                    str(GUARDIAN_STATE_REL),
+                    str(gateway_service_launcher_path()),
+                    *copied_paths,
+                ],
+                max_items=16,
+            ),
+            "nextAction": "",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+            **lifecycle_surface_payload(runtime),
+        }
+    finally:
+        conn.close()
+
+
 def cmd_rebuild_reciprocity_memory(args: argparse.Namespace) -> dict[str, Any]:
     workspace = pathlib.Path(args.workspace).resolve()
     conn = connect_db(workspace)
@@ -41946,6 +42245,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("consult-backvoice")
     sub.add_parser("consume-wake-queue")
     sub.add_parser("healing-cycle")
+    sub.add_parser("normalize-gateway-supervision")
     sub.add_parser("truth-contract-check")
     sub.add_parser("probe-body")
     sub.add_parser("status")
@@ -42005,6 +42305,8 @@ def main() -> int:
         result = cmd_consume_wake_queue(args)
     elif args.command == "healing-cycle":
         result = cmd_healing_cycle(args)
+    elif args.command == "normalize-gateway-supervision":
+        result = cmd_normalize_gateway_supervision(args)
     elif args.command == "truth-contract-check":
         result = cmd_truth_contract_check(args)
     elif args.command == "probe-body":

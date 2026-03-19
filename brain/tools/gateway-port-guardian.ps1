@@ -798,6 +798,84 @@ function Get-StartupCmdPath {
   return (Join-Path $startupDir "openclaw-gateway-port-guardian-$safeProfile-$PortNumber.cmd")
 }
 
+function Invoke-SchtasksXmlInstall {
+  param(
+    [Parameter(Mandatory = $true)][string]$TaskLabel,
+    [Parameter(Mandatory = $true)][string]$ArgLine
+  )
+
+  $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+  $author = "$env:USERDOMAIN\$env:USERNAME"
+  $escapedAuthor = [System.Security.SecurityElement]::Escape($author)
+  $escapedTaskLabel = [System.Security.SecurityElement]::Escape($TaskLabel)
+  $escapedArgs = [System.Security.SecurityElement]::Escape($ArgLine)
+  $startBoundary = (Get-Date).Date.ToString("s")
+  $xml = @"
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Date>$(Get-Date -Format s)</Date>
+    <Author>$escapedAuthor</Author>
+    <URI>\$escapedTaskLabel</URI>
+    <Description>Keeps OpenClaw fastlane gateway alive by requesting a hidden fastlane gateway restart when needed</Description>
+  </RegistrationInfo>
+  <Principals>
+    <Principal id="Author">
+      <UserId>$sid</UserId>
+      <LogonType>InteractiveToken</LogonType>
+    </Principal>
+  </Principals>
+  <Settings>
+    <DisallowStartIfOnBatteries>true</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>true</StopIfGoingOnBatteries>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <IdleSettings>
+      <Duration>PT10M</Duration>
+      <WaitTimeout>PT1H</WaitTimeout>
+      <StopOnIdleEnd>true</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+  </Settings>
+  <Triggers>
+    <CalendarTrigger>
+      <StartBoundary>$startBoundary</StartBoundary>
+      <Enabled>true</Enabled>
+      <ScheduleByDay>
+        <DaysInterval>1</DaysInterval>
+      </ScheduleByDay>
+      <Repetition>
+        <Interval>PT5M</Interval>
+        <Duration>P1D</Duration>
+      </Repetition>
+    </CalendarTrigger>
+  </Triggers>
+  <Actions Context="Author">
+    <Exec>
+      <Command>powershell.exe</Command>
+      <Arguments>$escapedArgs</Arguments>
+    </Exec>
+  </Actions>
+</Task>
+"@
+
+  $xmlPath = [System.IO.Path]::ChangeExtension([System.IO.Path]::GetTempFileName(), ".xml")
+  try {
+    Set-Content -Path $xmlPath -Value $xml -Encoding Unicode
+    $output = & schtasks.exe /Create /TN $TaskLabel /XML $xmlPath /F 2>&1 | Out-String
+    $exitCode = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } else { 0 }
+    return [ordered]@{
+      ok = ($exitCode -eq 0)
+      exitCode = $exitCode
+      stdout = $output
+      stderr = ""
+    }
+  }
+  finally {
+    Remove-Item -Path $xmlPath -Force -ErrorAction SilentlyContinue
+  }
+}
+
 function Install-StartupTask {
   param(
     [Parameter(Mandatory = $true)][string]$ScriptPath,
@@ -842,37 +920,50 @@ function Install-StartupTask {
   }
   catch {
     $scheduledTaskError = $_.Exception.Message
-    Write-Log -Level "WARN" -Message "Scheduled task install failed, falling back to Startup folder: $scheduledTaskError"
+    Write-Log -Level "WARN" -Message "Scheduled task module install failed; trying schtasks XML fallback: $scheduledTaskError"
   }
 
   if (-not $scheduledTaskInstalled) {
-    $cmdContent = @"
-@echo off
-powershell.exe $argLine
-"@
-    Set-Content -Path $startupCmdPath -Value $cmdContent -Encoding ASCII
-
-    if ($StartNow.IsPresent) {
-      Start-Process -FilePath "powershell.exe" -ArgumentList $argLine -WindowStyle Hidden | Out-Null
+    $schtasksResult = Invoke-SchtasksXmlInstall -TaskLabel $TaskLabel -ArgLine $argLine
+    if ($schtasksResult.ok) {
+      if ($StartNow.IsPresent) {
+        try {
+          Start-ScheduledTask -TaskName $TaskLabel -ErrorAction Stop
+        }
+        catch {
+          Start-Process -FilePath "schtasks.exe" -ArgumentList @("/Run", "/TN", $TaskLabel) -WindowStyle Hidden | Out-Null
+        }
+      }
+      $scheduledTaskInstalled = $true
+      $scheduledTaskError = $null
+      Write-Log -Message "Startup scheduled task installed via schtasks XML fallback: $TaskLabel (startNow=$($StartNow.IsPresent))"
     }
+    else {
+      $scheduledTaskError = "schtasks xml install failed (exitCode=$($schtasksResult.exitCode)): $([string]$schtasksResult.stderr) $([string]$schtasksResult.stdout)".Trim()
+      Write-Log -Level "ERROR" -Message $scheduledTaskError
+    }
+  }
 
-    Write-Log -Message "Startup folder fallback installed: $startupCmdPath (startNow=$($StartNow.IsPresent))"
-
+  if ($scheduledTaskInstalled) {
+    if (Test-Path $startupCmdPath) {
+      Remove-Item -Path $startupCmdPath -Force -ErrorAction SilentlyContinue
+      Write-Log -Message "Removed obsolete startup-folder fallback: $startupCmdPath"
+    }
     return ([ordered]@{
-      status = "INSTALLED_STARTUP_FOLDER"
+      status = "INSTALLED_SCHEDULED_TASK"
       taskName = $TaskLabel
-      startupCmdPath = $startupCmdPath
       startNow = [bool]$StartNow.IsPresent
-      scheduledTaskError = $scheduledTaskError
+      startupCmdPath = $startupCmdPath
       at = (Get-Date).ToString("o")
     } | ConvertTo-Json -Depth 10)
   }
 
   return ([ordered]@{
-    status = "INSTALLED_SCHEDULED_TASK"
+    status = "FAIL"
     taskName = $TaskLabel
     startNow = [bool]$StartNow.IsPresent
     startupCmdPath = $startupCmdPath
+    scheduledTaskError = $scheduledTaskError
     at = (Get-Date).ToString("o")
   } | ConvertTo-Json -Depth 10)
 }
