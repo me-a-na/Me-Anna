@@ -110,6 +110,8 @@ def main() -> int:
         conn = me_anna_ctl.connect_db(workspace)
         original_notice = me_anna_ctl.send_healing_operator_notice
         original_guardian = me_anna_ctl.run_guardian_healing_action
+        original_guardian_supervision = me_anna_ctl.run_gateway_port_guardian_supervision_action
+        original_guardian_view = me_anna_ctl.build_gateway_port_guardian_runtime
         original_healing_runner = body.run_controller_healing_cycle
         try:
             main_runtime = base_runtime(now_iso)
@@ -358,6 +360,68 @@ def main() -> int:
             expect(me_anna_ctl.coerce_text(queued_notice.get("deliveryStatus")) == "queued", "unavailable delivery should leave healing notice queued", failures)
             expect(not me_anna_ctl.coerce_text(queued_action.get("noticeSentAt")), "queued notice must not claim sentAt", failures)
 
+            guardian_supervision_state = {"count": 0}
+
+            def fake_guardian_view(_workspace):
+                guardian_supervision_state["count"] += 1
+                if guardian_supervision_state["count"] <= 1:
+                    return {
+                        "available": True,
+                        "running": False,
+                        "stale": True,
+                        "guardianPid": 0,
+                        "heartbeatAt": "",
+                        "startupMode": "startup_folder",
+                        "startupCmdExists": True,
+                        "scheduledTaskExists": False,
+                        "processes": [],
+                        "summary": "Gateway port guardian is stale or absent. Startup mode is startup_folder.",
+                        "statePath": str(me_anna_ctl.GUARDIAN_STATE_REL),
+                        "startupPath": str(me_anna_ctl.gateway_port_guardian_startup_cmd_path()),
+                        "lastUpdatedAt": "",
+                    }
+                return {
+                    "available": True,
+                    "running": True,
+                    "stale": False,
+                    "guardianPid": 4242,
+                    "heartbeatAt": now_iso,
+                    "startupMode": "startup_folder",
+                    "startupCmdExists": True,
+                    "scheduledTaskExists": False,
+                    "processes": [{"processId": 4242, "name": "powershell", "commandLine": "gateway-port-guardian.ps1", "startedAt": now_iso}],
+                    "summary": "Gateway port guardian is running. Startup mode is startup_folder.",
+                    "statePath": str(me_anna_ctl.GUARDIAN_STATE_REL),
+                    "startupPath": str(me_anna_ctl.gateway_port_guardian_startup_cmd_path()),
+                    "lastUpdatedAt": now_iso,
+                }
+
+            def fake_guardian_supervision(_workspace, **kwargs):
+                return {
+                    "status": "PASS",
+                    "reason": "gateway port guardian is running",
+                    "guardianState": fake_guardian_view(_workspace),
+                    "evidencePaths": [str(me_anna_ctl.GUARDIAN_STATE_REL)],
+                }
+
+            me_anna_ctl.build_gateway_port_guardian_runtime = fake_guardian_view
+            me_anna_ctl.run_gateway_port_guardian_supervision_action = fake_guardian_supervision
+            guardian_runtime = base_runtime(now_iso)
+            guardian_runtime = me_anna_ctl.refresh_lane_health_healing_runtime(
+                conn,
+                workspace,
+                guardian_runtime,
+                persist=True,
+                allow_action_mutation=True,
+                execute_actions=True,
+                immediate_notices=False,
+                session_key="agent:main:telegram:direct:test",
+            )
+            guardian_action = guardian_runtime.get("gatewayPortGuardianAction") if isinstance(guardian_runtime.get("gatewayPortGuardianAction"), dict) else {}
+            guardian_state = guardian_runtime.get("gatewayPortGuardianState") if isinstance(guardian_runtime.get("gatewayPortGuardianState"), dict) else {}
+            expect(me_anna_ctl.coerce_text(guardian_action.get("status")) == "PASS", "stale guardian should be relaunched by healing supervision", failures)
+            expect(bool(guardian_state.get("running")), "guardian supervision should refresh runtime to a running guardian state", failures)
+
             lifecycle_payload = me_anna_ctl.lifecycle_surface_payload(queued_notice_runtime)
             expect("laneHealthState" in lifecycle_payload and isinstance(lifecycle_payload.get("laneHealthState"), dict), "lifecycle surface should include laneHealthState", failures)
             expect("healingState" in lifecycle_payload and isinstance(lifecycle_payload.get("healingState"), dict), "lifecycle surface should include healingState", failures)
@@ -407,6 +471,8 @@ def main() -> int:
         finally:
             me_anna_ctl.send_healing_operator_notice = original_notice
             me_anna_ctl.run_guardian_healing_action = original_guardian
+            me_anna_ctl.run_gateway_port_guardian_supervision_action = original_guardian_supervision
+            me_anna_ctl.build_gateway_port_guardian_runtime = original_guardian_view
             body.run_controller_healing_cycle = original_healing_runner
             conn.close()
 

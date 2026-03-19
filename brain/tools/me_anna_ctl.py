@@ -216,6 +216,8 @@ ACTIVE_GATE_STRUCTURAL_ROOT_TEXT = "What structural shadow / critical-path misma
 ACTIVE_GATE_CONTINUITY_ROOT_TEXT = "Why is continuity comparison producing zero comparable lines while structural comparison remains healthy?"
 ACTIVE_GATE_WRAPPER_TITLE = "Refresh the canonical cognitive stage narrative after blocker triage"
 BODY_LOOP_GUARDIAN_STALE_SECONDS = 30.0
+GATEWAY_PORT_GUARDIAN_STALE_SECONDS = 75.0
+GATEWAY_PORT_GUARDIAN_STARTUP_TASK_NAME = "OpenClaw Gateway Port Guardian (fastlane)"
 ACTIVE_GATE_PREREQUISITE_TITLE = "Separate live gate triage from cognitive ledger cleanup"
 DORMANT_REALITY_ROOT_TEXT = "What about reality or the nature of things is still unresolved here?"
 ACTIVE_GATE_MESSAGE_TITLE = "BLOCKED: Is `gate_snapshot` a real regression or a bookkeeping split?"
@@ -1659,6 +1661,143 @@ def gateway_loopback_reachable(host: str = "127.0.0.1", port: int = 18790, timeo
 
 def body_loop_startup_cmd_path() -> pathlib.Path:
     return pathlib.Path.home() / "AppData" / "Roaming" / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "openclaw-body-loop-fastlane.cmd"
+
+
+def gateway_port_guardian_startup_cmd_path() -> pathlib.Path:
+    return (
+        pathlib.Path.home()
+        / "AppData"
+        / "Roaming"
+        / "Microsoft"
+        / "Windows"
+        / "Start Menu"
+        / "Programs"
+        / "Startup"
+        / "openclaw-gateway-port-guardian-fastlane-18790.cmd"
+    )
+
+
+def gateway_port_guardian_processes(workspace: pathlib.Path) -> list[dict[str, Any]]:
+    normalized_workspace = normalize_windows_match_text(workspace)
+    normalized_script = normalize_windows_match_text(workspace / "brain" / "tools" / "gateway-port-guardian.ps1")
+    command = [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        (
+            "$workspace = '"
+            + powershell_single_quoted(normalized_workspace)
+            + "'; "
+            + "$script = '"
+            + powershell_single_quoted(normalized_script)
+            + "'; "
+            + "$items = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { "
+            + "$name = ('' + $_.Name).ToLower(); "
+            + "$cmd = ('' + $_.CommandLine).Trim().ToLower().Replace('/', '\\'); "
+            + "(($name -like 'powershell*') -or ($name -like 'pwsh*')) -and "
+            + "$cmd.Contains('gateway-port-guardian.ps1') -and "
+            + "$cmd.Contains('-profile') -and $cmd.Contains('fastlane') -and "
+            + "$cmd.Contains('-port') -and $cmd.Contains('18790') -and "
+            + "(($script -and $cmd.Contains($script)) -or ($workspace -and $cmd.Contains($workspace))) -and "
+            + "-not $cmd.Contains('get-ciminstance win32_process') -and "
+            + "-not $cmd.Contains('-installstartup') -and "
+            + "-not $cmd.Contains('-status') -and "
+            + "-not $cmd.Contains('-once') "
+            + "} | Sort-Object CreationDate -Descending | Select-Object ProcessId,Name,CommandLine,CreationDate; "
+            + "if ($items) { $items | ConvertTo-Json -Depth 4 -Compress }"
+        ),
+    ]
+    ok, _, stdout, _ = run_subprocess(command, workspace, timeout=5)
+    if not ok:
+        return []
+    text = coerce_text(stdout)
+    if not text:
+        return []
+    parsed: Any = None
+    candidates = [text] + [line.strip() for line in text.splitlines() if line.strip()]
+    for candidate in reversed(candidates):
+        if not candidate.startswith("{") and not candidate.startswith("["):
+            continue
+        try:
+            parsed = json.loads(candidate)
+            break
+        except Exception:
+            continue
+    if isinstance(parsed, dict):
+        rows = [parsed]
+    elif isinstance(parsed, list):
+        rows = [item for item in parsed if isinstance(item, dict)]
+    else:
+        rows = []
+    processes: list[dict[str, Any]] = []
+    for item in rows:
+        pid = int(item.get("ProcessId") or 0)
+        if pid <= 0 or not process_exists(pid):
+            continue
+        processes.append(
+            {
+                "processId": pid,
+                "name": coerce_text(item.get("Name")) or "powershell",
+                "commandLine": coerce_text(item.get("CommandLine")),
+                "startedAt": coerce_text(item.get("CreationDate")),
+            }
+        )
+    return processes
+
+
+def build_gateway_port_guardian_runtime(workspace: pathlib.Path) -> dict[str, Any]:
+    guardian_state = read_json(workspace / GUARDIAN_STATE_REL, {})
+    guardian_state = guardian_state if isinstance(guardian_state, dict) else {}
+    guardian_processes = gateway_port_guardian_processes(workspace)
+    guardian_pid = int(((guardian_processes[0] or {}) if guardian_processes else {}).get("processId") or 0)
+    guardian_running = bool(guardian_pid > 0 and process_exists(guardian_pid))
+    heartbeat_at = (
+        coerce_text(guardian_state.get("lastCheckAt"))
+        or coerce_text(guardian_state.get("lastHealthyAt"))
+        or coerce_text(guardian_state.get("lastHealthProbeAt"))
+        or coerce_text(guardian_state.get("lastLaunchAt"))
+    )
+    heartbeat_dt = parse_iso(heartbeat_at)
+    startup_cmd_exists = gateway_port_guardian_startup_cmd_path().exists()
+    startup_mode = ""
+    if scheduled_task_exists(GATEWAY_PORT_GUARDIAN_STARTUP_TASK_NAME):
+        startup_mode = "scheduled_task"
+    elif startup_cmd_exists:
+        startup_mode = "startup_folder"
+    else:
+        startup_mode = "none"
+    stale = False
+    if not guardian_running:
+        if heartbeat_dt is not None:
+            stale = (now_utc() - heartbeat_dt).total_seconds() > GATEWAY_PORT_GUARDIAN_STALE_SECONDS
+        elif bool(guardian_state) or startup_mode != "none":
+            stale = True
+    summary = ""
+    if guardian_running:
+        summary = "Gateway port guardian is running."
+    elif stale:
+        summary = "Gateway port guardian is stale or absent."
+    elif startup_mode != "none":
+        summary = f"Gateway port guardian startup is installed via {startup_mode}, but no live watcher is visible."
+    else:
+        summary = "Gateway port guardian is not installed."
+    if startup_mode and startup_mode != "none":
+        summary = f"{summary[:-1]} Startup mode is {startup_mode}."
+    return {
+        "available": bool(guardian_state) or startup_mode != "none" or bool(guardian_processes),
+        "running": guardian_running,
+        "stale": stale,
+        "guardianPid": guardian_pid,
+        "heartbeatAt": heartbeat_at,
+        "startupMode": startup_mode,
+        "startupCmdExists": startup_cmd_exists,
+        "scheduledTaskExists": startup_mode == "scheduled_task",
+        "processes": guardian_processes[:4],
+        "summary": normalize_preview(summary, 220),
+        "statePath": str(GUARDIAN_STATE_REL),
+        "startupPath": str(gateway_port_guardian_startup_cmd_path()),
+        "lastUpdatedAt": heartbeat_at or coerce_text(guardian_state.get("updatedAt")),
+    }
 
 
 def latest_body_loop_sample(workspace: pathlib.Path) -> dict[str, Any]:
@@ -3452,6 +3591,9 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     blink_state = normalize_blink_state(
         runtime.get("blinkState") if isinstance(runtime.get("blinkState"), dict) else {}
     )
+    gateway_port_guardian_state = (
+        runtime.get("gatewayPortGuardianState") if isinstance(runtime.get("gatewayPortGuardianState"), dict) else {}
+    )
     self_index_summary = normalize_self_index_summary(
         runtime.get("selfIndexSummary") if isinstance(runtime.get("selfIndexSummary"), dict) else {}
     )
@@ -3516,6 +3658,8 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "postureSummary": coerce_text(posture_state.get("summary")),
         "blinkState": blink_state,
         "recentBlinkSummary": coerce_text(blink_state.get("summary")),
+        "gatewayPortGuardianState": gateway_port_guardian_state,
+        "gatewayPortGuardianSummary": coerce_text(gateway_port_guardian_state.get("summary")),
         "selfIndexSummary": self_index_summary,
         "backupState": backup_state,
         "backupSummary": coerce_text(backup_state.get("summary")),
@@ -5111,6 +5255,72 @@ def run_guardian_healing_action(
     }
 
 
+def run_gateway_port_guardian_supervision_action(
+    workspace: pathlib.Path,
+    *,
+    timeout_seconds: int = 45,
+) -> dict[str, Any]:
+    script = workspace / pathlib.Path("brain/tools/gateway-port-guardian.ps1")
+    if not script.exists():
+        return {
+            "status": "FAIL",
+            "reason": f"gateway-port-guardian-script-missing:{script}",
+            "evidencePaths": [],
+        }
+    cmd = [
+        "powershell",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(script),
+        "-WorkspaceRoot",
+        str(workspace),
+        "-Profile",
+        "fastlane",
+        "-Port",
+        "18790",
+        "-Bind",
+        "loopback",
+        "-InstallStartup",
+        "-StartTaskNow",
+    ]
+    ok, _, stdout, stderr = run_subprocess(cmd, cwd=workspace, timeout=max(20, int(timeout_seconds)))
+    parsed = parse_json_output(stdout) or parse_json_output(stderr) or {}
+    guardian_state = build_gateway_port_guardian_runtime(workspace)
+    deadline = time.time() + 12.0
+    while time.time() < deadline and not bool(guardian_state.get("running")):
+        time.sleep(1.0)
+        guardian_state = build_gateway_port_guardian_runtime(workspace)
+    success = bool(guardian_state.get("running")) or (
+        coerce_text(guardian_state.get("startupMode")) in {"scheduled_task", "startup_folder"}
+        and not bool(guardian_state.get("stale"))
+    )
+    status = "PASS" if success else ("PASS" if ok else "FAIL")
+    reason = (
+        "gateway port guardian is running"
+        if bool(guardian_state.get("running"))
+        else coerce_text(guardian_state.get("summary"))
+        or coerce_text(parsed.get("status"))
+        or "gateway port guardian supervision attempted"
+    )
+    return {
+        "status": status,
+        "reason": normalize_preview(reason, 220),
+        "guardianState": guardian_state,
+        "artifactPath": str(script),
+        "evidencePaths": dedupe_strings(
+            [
+                str(GUARDIAN_STATUS_REL),
+                str(GUARDIAN_STATE_REL),
+                str(gateway_port_guardian_startup_cmd_path()),
+            ],
+            max_items=12,
+        ),
+        "parsed": parsed if isinstance(parsed, dict) else {},
+    }
+
+
 def refresh_lane_health_healing_runtime(
     conn: sqlite3.Connection,
     workspace: pathlib.Path,
@@ -5125,6 +5335,18 @@ def refresh_lane_health_healing_runtime(
 ) -> dict[str, Any]:
     runtime = ensure_runtime_defaults(runtime)
     now_iso_value = now_iso()
+    guardian_supervision_result: dict[str, Any] = {}
+    guardian_runtime = build_gateway_port_guardian_runtime(workspace)
+    if execute_actions and (bool(guardian_runtime.get("stale")) or not bool(guardian_runtime.get("running"))):
+        guardian_supervision_result = run_gateway_port_guardian_supervision_action(workspace, timeout_seconds=45)
+        guardian_runtime = (
+            guardian_supervision_result.get("guardianState")
+            if isinstance(guardian_supervision_result.get("guardianState"), dict)
+            else build_gateway_port_guardian_runtime(workspace)
+        )
+    runtime["gatewayPortGuardianState"] = guardian_runtime
+    runtime["gatewayPortGuardianSummary"] = coerce_text(guardian_runtime.get("summary"))
+    runtime["gatewayPortGuardianAction"] = guardian_supervision_result if isinstance(guardian_supervision_result, dict) else {}
     previous_lane_health = load_lane_health_state(workspace)
     lane_health_state = derive_lane_health_state(runtime, previous_lane_health, now_at=now_iso_value)
 
@@ -5200,14 +5422,17 @@ def refresh_lane_health_healing_runtime(
         self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
         self_model["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
         self_model["healingSummary"] = coerce_text(healing_state.get("summary"))
+        self_model["gatewayPortGuardianSummary"] = coerce_text(guardian_runtime.get("summary"))
         runtime["selfModel"] = self_model
         awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
         awareness_summary["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
         awareness_summary["healingSummary"] = coerce_text(healing_state.get("summary"))
+        awareness_summary["gatewayPortGuardianSummary"] = coerce_text(guardian_runtime.get("summary"))
         runtime["awarenessSummary"] = awareness_summary
         digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
         digest_summary["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
         digest_summary["healingSummary"] = coerce_text(healing_state.get("summary"))
+        digest_summary["gatewayPortGuardianSummary"] = coerce_text(guardian_runtime.get("summary"))
         runtime["digestSummary"] = digest_summary
         return runtime
 
@@ -5493,14 +5718,17 @@ def refresh_lane_health_healing_runtime(
     self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
     self_model["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
     self_model["healingSummary"] = coerce_text(healing_state.get("summary"))
+    self_model["gatewayPortGuardianSummary"] = coerce_text(guardian_runtime.get("summary"))
     runtime["selfModel"] = self_model
     awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
     awareness_summary["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
     awareness_summary["healingSummary"] = coerce_text(healing_state.get("summary"))
+    awareness_summary["gatewayPortGuardianSummary"] = coerce_text(guardian_runtime.get("summary"))
     runtime["awarenessSummary"] = awareness_summary
     digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
     digest_summary["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
     digest_summary["healingSummary"] = coerce_text(healing_state.get("summary"))
+    digest_summary["gatewayPortGuardianSummary"] = coerce_text(guardian_runtime.get("summary"))
     runtime["digestSummary"] = digest_summary
     return runtime
 
@@ -17700,15 +17928,27 @@ def organ_runtime_overlay(
             [str(GATEWAY_LIFECYCLE_EVENTS_REL), str(OPENCLAW_CONFIG_PATH)],
         )
     if organ_id == "gateway_restart_supervisor":
+        guardian_runtime = (
+            runtime.get("gatewayPortGuardianState") if isinstance(runtime.get("gatewayPortGuardianState"), dict) else {}
+        )
+        guardian_running = bool(guardian_runtime.get("running"))
+        guardian_stale = bool(guardian_runtime.get("stale"))
+        startup_mode = coerce_text(guardian_runtime.get("startupMode"))
         return (
             "active",
-            "healthy" if gateway_ok else "degraded",
-            [] if gateway_ok else ["gateway_incident"],
-            "Out-of-band restart supervisor preserves the gateway body when it goes dark.",
+            "healthy" if guardian_running and not guardian_stale else "degraded",
+            [] if guardian_running and not guardian_stale else ["guardian_supervisor_stale"],
+            coerce_text(guardian_runtime.get("summary"))
+            or (
+                "Out-of-band restart supervisor preserves the gateway body when it goes dark."
+                if gateway_ok
+                else f"Out-of-band restart supervisor is expected to preserve the gateway body when it goes dark, but the guardian is not currently live{f' (startup={startup_mode})' if startup_mode else ''}."
+            ),
             [
                 "brain/tools/process_gateway_restart_request.ps1",
                 "brain/tools/gateway-handoff-visible.ps1",
                 "brain/tools/gateway-port-guardian.ps1",
+                str(GUARDIAN_STATE_REL),
             ],
         )
     if organ_id == "operator_reciprocity":
@@ -17775,6 +18015,8 @@ def build_self_topology_runtime(
     operator_reciprocity: dict[str, Any],
     persist: bool = False,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+    if not isinstance(runtime.get("gatewayPortGuardianState"), dict):
+        runtime["gatewayPortGuardianState"] = build_gateway_port_guardian_runtime(workspace)
     registry = load_self_topology_registry(workspace)
     previous_state = load_self_topology_state(workspace)
     previous_organs = {
@@ -37355,7 +37597,9 @@ def cmd_healing_cycle(args: argparse.Namespace) -> dict[str, Any]:
                 str(LANE_HEALTH_EVENTS_REL),
                 str(HEALING_STATE_REL),
                 str(HEALING_EVENTS_REL),
+                str(GUARDIAN_STATE_REL),
                 *coerce_string_list((last_action or {}).get("evidencePaths"), max_items=8),
+                *coerce_string_list(((runtime.get("gatewayPortGuardianAction") or {}) if isinstance(runtime.get("gatewayPortGuardianAction"), dict) else {}).get("evidencePaths"), max_items=8),
             ],
             max_items=16,
         )
@@ -37367,6 +37611,9 @@ def cmd_healing_cycle(args: argparse.Namespace) -> dict[str, Any]:
             "activeHealActions": active_actions,
             "lastHealingAction": last_action,
             "lastHealingNotice": last_notice,
+            "gatewayPortGuardianState": runtime.get("gatewayPortGuardianState") if isinstance(runtime.get("gatewayPortGuardianState"), dict) else {},
+            "gatewayPortGuardianSummary": coerce_text(runtime.get("gatewayPortGuardianSummary")),
+            "gatewayPortGuardianAction": runtime.get("gatewayPortGuardianAction") if isinstance(runtime.get("gatewayPortGuardianAction"), dict) else {},
             "evidencePaths": evidence_paths,
             "nextAction": "",
             "authorityClass": AUTHORITY_DEFAULT,
