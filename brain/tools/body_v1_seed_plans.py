@@ -107,6 +107,20 @@ DEFAULT_PLANS = (
             "failureRetryMinutes": 30,
         },
     },
+    {
+        "plan_id": "healing_cycle",
+        "kind": "healing_cycle",
+        "recurrence": "every_15m",
+        "priority": 123,
+        "status": "active",
+        "payload": {
+            "v": 1,
+            "mode": "heal_in_place",
+            "executeActions": True,
+            "immediateNotices": True,
+            "guardianTimeoutSeconds": 240,
+        },
+    },
 )
 
 

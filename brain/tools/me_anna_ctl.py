@@ -11,6 +11,7 @@ import os
 import pathlib
 import re
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -79,6 +80,10 @@ BLINK_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "blink-state.
 BLINK_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "blink-events.jsonl"
 OPERATOR_ACTIVITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-activity-state.json"
 METABOLISM_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "metabolism-state.json"
+LANE_HEALTH_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "lane-health-state.json"
+LANE_HEALTH_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "lane-health-events.jsonl"
+HEALING_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "healing-state.json"
+HEALING_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "healing-events.jsonl"
 CONTINUITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "continuity-state.json"
 CURIOSITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "curiosity-state.json"
 SENSOR_MESH_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "sensor-mesh-state.json"
@@ -112,6 +117,9 @@ SELF_UPDATE_ACCEPTANCE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycl
 SELF_EVOLUTION_CONSTITUTION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "self-evolution-constitution-state.json"
 CAPABILITY_GAP_QUEUE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "capability-gap-queue-state.json"
 CRITICAL_REPAIR_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "critical-repair-state.json"
+TRUTH_CONTRACT_RULES_REL = pathlib.Path("brain") / "config" / "me_anna_truth_contract_rules.json"
+TRUTH_CONTRACT_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "truth-contract-state.json"
+TRUTH_CONTRACT_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "truth-contract-events.jsonl"
 RUNTIME_FRESHNESS_SAMPLE_REL = pathlib.Path("brain") / "_state" / "body" / "runtime-freshness-sample.json"
 FULL_SAVE_MANIFEST_REL = pathlib.Path("private-state") / "full-save" / "manifest.json"
 BACKUP_POLICY_REL = pathlib.Path("brain") / "config" / "me_anna_backup_policy.json"
@@ -175,6 +183,11 @@ BLINK_WAKE_REASON_PRIORITY = {
     "idle_review_ready": 4,
 }
 WAKE_CONSUME_ALLOWED_STATUSES = {"active", "consuming", "completed", "resolved", "failed"}
+LANE_HEALTH_CLASSES = {"healthy", "degraded", "unavailable", "recovering"}
+HEALING_ACTION_CLASSES = {"review_only", "guardian_restart", "wait_and_observe"}
+HEALING_ACTION_STATUSES = {"pending", "queued", "running", "completed", "suppressed", "failed"}
+TRUTH_CONTRACT_RANK_CLASSES = {"runtime_authoritative", "runtime_derived", "pending_promotable", "accepted_promoted"}
+TRUTH_CONTRACT_POLICIES = {"autocorrect_runtime", "block_promotion", "notice_meaningful"}
 
 TURN_MODE_DEFAULT = "interactive_execute"
 AUTHORITY_DEFAULT = "safe_prepare"
@@ -1636,6 +1649,14 @@ def scheduled_task_exists(task_name: str) -> bool:
     return proc.returncode == 0
 
 
+def gateway_loopback_reachable(host: str = "127.0.0.1", port: int = 18790, timeout_seconds: float = 0.35) -> bool:
+    try:
+        with socket.create_connection((host, int(port)), timeout=float(timeout_seconds)):
+            return True
+    except Exception:
+        return False
+
+
 def body_loop_startup_cmd_path() -> pathlib.Path:
     return pathlib.Path.home() / "AppData" / "Roaming" / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "openclaw-body-loop-fastlane.cmd"
 
@@ -1764,6 +1785,7 @@ def build_gateway_lifecycle_runtime(workspace: pathlib.Path) -> dict[str, Any]:
     latest_event = recent_events[-1] if recent_events else {}
     latest_recovery = next((item for item in reversed(recent_events) if coerce_text(item.get("eventType")) == "gateway_recovered"), {})
     last_failure = next((item for item in reversed(recent_events) if coerce_text(item.get("eventType")) == "restart_failed"), {})
+    live_reachable = gateway_loopback_reachable()
     latest_dt = parse_iso(latest_event.get("createdAt")) if latest_event else None
     stale = False
     if latest_dt:
@@ -1771,7 +1793,15 @@ def build_gateway_lifecycle_runtime(workspace: pathlib.Path) -> dict[str, Any]:
 
     active_incident: dict[str, Any] = {}
     latest_recovery_dt = parse_iso(latest_recovery.get("createdAt")) if latest_recovery else None
-    if latest_event and coerce_text(latest_event.get("eventType")) != "gateway_recovered":
+    if not live_reachable:
+        active_incident = {
+            "eventType": "gateway_unreachable_live",
+            "createdAt": now_iso(),
+            "requestId": "",
+            "summary": "Gateway is not reachable on loopback port 18790 despite the last recorded lifecycle state.",
+            "stale": False,
+        }
+    elif latest_event and coerce_text(latest_event.get("eventType")) != "gateway_recovered":
         if latest_recovery_dt is None or (latest_dt and latest_dt > latest_recovery_dt):
             active_incident = {
                 "eventType": coerce_text(latest_event.get("eventType")),
@@ -1798,14 +1828,14 @@ def build_gateway_lifecycle_runtime(workspace: pathlib.Path) -> dict[str, Any]:
         summary = coerce_text(latest_event.get("summary"))
 
     return {
-        "available": bool(recent_events),
+        "available": bool(recent_events) and live_reachable,
         "stale": stale,
         "latestEvent": latest_event,
         "latestRecovery": latest_recovery,
         "lastFailure": last_failure,
         "activeIncident": active_incident,
         "recentEvents": recent_events[-6:],
-        "summary": summary,
+        "summary": summary if live_reachable else normalize_preview(f"Gateway is unreachable on loopback port 18790. Last recorded lifecycle summary: {summary or 'none'}.", 220),
         "evidencePath": str(GATEWAY_LIFECYCLE_EVENTS_REL),
         "lastUpdatedAt": coerce_text(latest_event.get("createdAt")),
     }
@@ -2486,7 +2516,14 @@ def sync_main_lifecycle_state(
     latest_packet = runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {}
     continuity_source_lane = coerce_text(runtime.get("continuitySourceLane")).lower()
     continuity_consumption = runtime.get("continuityConsumptionState") if isinstance(runtime.get("continuityConsumptionState"), dict) else {}
-    awaiting_handoff = bool(continuity_consumption.get("awaitingHandoff")) and continuity_source_lane in {"main", "recovery"}
+    awaiting_handoff = continuity_handoff_debt_is_live(
+        latest_packet=latest_packet,
+        consumption_state=continuity_consumption,
+        source_lane=continuity_source_lane,
+        fallback_used=bool(runtime.get("continuityFallbackUsed")),
+        required_first=bool(runtime.get("continuityRequiredFirst")),
+        main_lifecycle=state,
+    )
     state["available"] = bool(state.get("available")) or bool(latest) or bool(recovery) or bool(latest_packet)
     state["sessionKey"] = coerce_text(latest.get("session_key") or latest.get("sessionKey") or state.get("sessionKey"))
     state["turnId"] = coerce_text(latest.get("turn_id") or latest.get("turnId") or state.get("turnId"))
@@ -3400,6 +3437,15 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     metabolism_state = normalize_metabolism_state(
         runtime.get("metabolismState") if isinstance(runtime.get("metabolismState"), dict) else {}
     )
+    lane_health_state = normalize_lane_health_state(
+        runtime.get("laneHealthState") if isinstance(runtime.get("laneHealthState"), dict) else {}
+    )
+    healing_state = normalize_healing_state(
+        runtime.get("healingState") if isinstance(runtime.get("healingState"), dict) else {}
+    )
+    truth_contract_state = normalize_truth_contract_state(
+        runtime.get("truthContractState") if isinstance(runtime.get("truthContractState"), dict) else {}
+    )
     posture_state = normalize_posture_state(
         runtime.get("postureState") if isinstance(runtime.get("postureState"), dict) else {}
     )
@@ -3455,6 +3501,17 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "operatorActivitySummary": coerce_text(operator_activity_state.get("summary")),
         "metabolismState": metabolism_state,
         "currentMetabolismSummary": coerce_text(metabolism_state.get("summary")),
+        "laneHealthState": lane_health_state,
+        "laneHealthSummary": coerce_text(lane_health_state.get("summary")),
+        "healingState": healing_state,
+        "healingSummary": coerce_text(healing_state.get("summary")),
+        "activeHealActions": healing_state.get("activeActions") if isinstance(healing_state.get("activeActions"), list) else [],
+        "lastHealingAction": healing_state.get("lastAction") if isinstance(healing_state.get("lastAction"), dict) else {},
+        "lastHealingNotice": healing_state.get("lastHealingNotice") if isinstance(healing_state.get("lastHealingNotice"), dict) else {},
+        "truthContractState": truth_contract_state,
+        "truthContractSummary": coerce_text(truth_contract_state.get("summary")),
+        "activeTruthViolations": truth_contract_state.get("activeViolations") if isinstance(truth_contract_state.get("activeViolations"), list) else [],
+        "lastTruthContractEvent": truth_contract_state.get("lastEvent") if isinstance(truth_contract_state.get("lastEvent"), dict) else {},
         "postureState": posture_state,
         "postureSummary": coerce_text(posture_state.get("summary")),
         "blinkState": blink_state,
@@ -3790,6 +3847,43 @@ def normalize_continuity_state(value: Any) -> dict[str, Any]:
     }
 
 
+def continuity_handoff_debt_is_live(
+    *,
+    latest_packet: dict[str, Any] | None,
+    consumption_state: dict[str, Any] | None,
+    source_lane: str,
+    fallback_used: bool,
+    required_first: bool,
+    main_lifecycle: dict[str, Any] | None = None,
+) -> bool:
+    packet = latest_packet if isinstance(latest_packet, dict) else {}
+    consumption = consumption_state if isinstance(consumption_state, dict) else {}
+    if not packet or fallback_used or not required_first or source_lane not in {"main", "recovery"}:
+        return False
+    freshness = packet.get("freshness") if isinstance(packet.get("freshness"), dict) else {}
+    if not bool(freshness.get("fresh")):
+        return False
+    if coerce_string_list(consumption.get("consumedBy"), max_items=8):
+        return False
+    if bool(consumption.get("handoffAcknowledged")):
+        return False
+    packet_created_dt = parse_iso(coerce_text(packet.get("createdAt")))
+    lifecycle = main_lifecycle if isinstance(main_lifecycle, dict) else {}
+    latest_event = lifecycle.get("latestEvent") if isinstance(lifecycle.get("latestEvent"), dict) else {}
+    latest_main_dt = (
+        parse_iso(coerce_text(lifecycle.get("lastVerifiedTurnAt")))
+        or parse_iso(coerce_text(lifecycle.get("lastTurnEndedAt")))
+        or parse_iso(coerce_text(lifecycle.get("lastTurnStartedAt")))
+        or parse_iso(coerce_text(latest_event.get("createdAt")))
+    )
+    if packet_created_dt is not None and latest_main_dt is not None and latest_main_dt > packet_created_dt:
+        latest_main_ref = coerce_text(latest_event.get("sourceRef")) or coerce_text(latest_event.get("turnId"))
+        packet_ref = coerce_text(packet.get("sourceRef"))
+        if not packet_ref or latest_main_ref != packet_ref:
+            return False
+    return True
+
+
 def load_continuity_state(workspace: pathlib.Path) -> dict[str, Any]:
     state = read_json(workspace / CONTINUITY_STATE_REL, {})
     normalized = normalize_continuity_state(state if isinstance(state, dict) else {})
@@ -3969,6 +4063,1446 @@ def load_metabolism_state(workspace: pathlib.Path) -> dict[str, Any]:
     normalized = normalize_metabolism_state(state if isinstance(state, dict) else {})
     normalized["statePath"] = str(METABOLISM_STATE_REL)
     return normalized
+
+
+def normalize_lane_health_entry(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    lane_id = coerce_text(payload.get("laneId")).lower()
+    if lane_id not in {"main", "backvoice", "gateway"}:
+        lane_id = ""
+    health_class = coerce_text(payload.get("healthClass")).lower()
+    if health_class not in LANE_HEALTH_CLASSES:
+        health_class = ""
+    previous_health_class = coerce_text(payload.get("previousHealthClass")).lower()
+    if previous_health_class not in LANE_HEALTH_CLASSES:
+        previous_health_class = ""
+    return {
+        "laneId": lane_id,
+        "role": coerce_text(payload.get("role")) or lane_id,
+        "available": bool(payload.get("available")),
+        "healthClass": health_class,
+        "previousHealthClass": previous_health_class,
+        "reasonClass": coerce_text(payload.get("reasonClass")),
+        "blockedBy": dedupe_strings(payload.get("blockedBy"), max_items=8),
+        "recommendedAction": coerce_text(payload.get("recommendedAction")),
+        "actingAllowed": bool(payload.get("actingAllowed")),
+        "sourceSummary": normalize_preview(payload.get("sourceSummary"), 220),
+        "evidencePaths": dedupe_strings(payload.get("evidencePaths"), max_items=12),
+        "lastChangedAt": coerce_text(payload.get("lastChangedAt")),
+    }
+
+
+def summarize_lane_health_state(state: dict[str, Any]) -> str:
+    entries = state.get("entries") if isinstance(state.get("entries"), list) else []
+    if not entries:
+        return "Lane health registry is unavailable."
+    parts = []
+    for item in entries[:3]:
+        if not isinstance(item, dict):
+            continue
+        lane_id = coerce_text(item.get("laneId")) or "unknown"
+        health_class = coerce_text(item.get("healthClass")) or "unknown"
+        reason = coerce_text(item.get("reasonClass"))
+        parts.append(f"{lane_id}={health_class}" + (f"({reason})" if reason else ""))
+    return normalize_preview(f"Lane health: {'; '.join(parts)}.", 220)
+
+
+def normalize_lane_health_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    entries = [
+        normalize_lane_health_entry(item)
+        for item in (payload.get("entries") if isinstance(payload.get("entries"), list) else [])
+        if normalize_lane_health_entry(item).get("laneId")
+    ]
+    by_lane_payload = payload.get("byLane") if isinstance(payload.get("byLane"), dict) else {}
+    by_lane = {
+        lane: normalize_lane_health_entry(by_lane_payload.get(lane) if isinstance(by_lane_payload.get(lane), dict) else {})
+        for lane in ("main", "backvoice", "gateway")
+    }
+    for item in entries:
+        lane_id = coerce_text(item.get("laneId"))
+        if lane_id and not by_lane.get(lane_id, {}).get("laneId"):
+            by_lane[lane_id] = item
+    state = {
+        "kind": "me_anna_lane_health_state_v1",
+        "available": bool(payload.get("available")) or bool(entries),
+        "entries": entries,
+        "byLane": by_lane,
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(LANE_HEALTH_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(LANE_HEALTH_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+    state["summary"] = state["summary"] or summarize_lane_health_state(state)
+    return state
+
+
+def load_lane_health_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / LANE_HEALTH_STATE_REL, {})
+    normalized = normalize_lane_health_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(LANE_HEALTH_STATE_REL)
+    normalized["eventsPath"] = str(LANE_HEALTH_EVENTS_REL)
+    return normalized
+
+
+def append_lane_health_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    entry = normalize_lane_health_entry(event)
+    payload = {
+        **entry,
+        "eventType": coerce_text(event.get("eventType")) or "lane_health_changed",
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+    }
+    target = workspace / LANE_HEALTH_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    return payload
+
+
+def normalize_healing_notice(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "messageId": coerce_text(payload.get("messageId")),
+        "deliveryStatus": coerce_text(payload.get("deliveryStatus")),
+        "channel": coerce_text(payload.get("channel")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "createdAt": coerce_text(payload.get("createdAt")),
+        "sentAt": coerce_text(payload.get("sentAt")),
+    }
+
+
+def normalize_healing_action(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    lane_id = coerce_text(payload.get("laneId")).lower()
+    if lane_id not in {"main", "backvoice", "gateway"}:
+        lane_id = ""
+    health_class = coerce_text(payload.get("healthClass")).lower()
+    if health_class not in LANE_HEALTH_CLASSES:
+        health_class = ""
+    action_class = coerce_text(payload.get("actionClass")).lower()
+    if action_class not in HEALING_ACTION_CLASSES:
+        action_class = ""
+    status = coerce_text(payload.get("status")).lower()
+    if status not in HEALING_ACTION_STATUSES:
+        status = ""
+    normalized = {
+        "actionId": coerce_text(payload.get("actionId")),
+        "laneId": lane_id,
+        "healthClass": health_class,
+        "reasonSignature": coerce_text(payload.get("reasonSignature")),
+        "actionClass": action_class,
+        "status": status,
+        "queuedAt": coerce_text(payload.get("queuedAt")),
+        "startedAt": coerce_text(payload.get("startedAt")),
+        "completedAt": coerce_text(payload.get("completedAt")),
+        "failedAt": coerce_text(payload.get("failedAt")),
+        "noticeSentAt": coerce_text(payload.get("noticeSentAt")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "evidencePaths": dedupe_strings(payload.get("evidencePaths"), max_items=12),
+        "lastNotice": normalize_healing_notice(payload.get("lastNotice")),
+    }
+    if not any(
+        [
+            coerce_text(normalized.get("actionId")),
+            coerce_text(normalized.get("laneId")),
+            coerce_text(normalized.get("summary")),
+        ]
+    ):
+        return {}
+    return normalized
+
+
+def summarize_healing_state(state: dict[str, Any]) -> str:
+    active = state.get("activeActions") if isinstance(state.get("activeActions"), list) else []
+    last_action = state.get("lastAction") if isinstance(state.get("lastAction"), dict) else {}
+    if active:
+        top = active[0] if isinstance(active[0], dict) else {}
+        return normalize_preview(
+            f"Healing has {len(active)} active action(s); latest active action is {coerce_text(top.get('actionClass'))} for {coerce_text(top.get('laneId'))} in state {coerce_text(top.get('status'))}.",
+            220,
+        )
+    if coerce_text(last_action.get("actionId")) or coerce_text(last_action.get("summary")):
+        return normalize_preview(
+            f"Last healing action was {coerce_text(last_action.get('actionClass'))} for {coerce_text(last_action.get('laneId'))} with status {coerce_text(last_action.get('status'))}.",
+            220,
+        )
+    return "Healing state is idle."
+
+
+def normalize_healing_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    recent_actions = [
+        normalize_healing_action(item)
+        for item in (payload.get("recentActions") if isinstance(payload.get("recentActions"), list) else [])
+        if normalize_healing_action(item).get("actionId")
+    ][:16]
+    active_actions = [
+        normalize_healing_action(item)
+        for item in (payload.get("activeActions") if isinstance(payload.get("activeActions"), list) else [])
+        if normalize_healing_action(item).get("actionId")
+    ][:8]
+    last_action = normalize_healing_action(payload.get("lastAction") if isinstance(payload.get("lastAction"), dict) else {})
+    if not last_action and recent_actions:
+        last_action = recent_actions[0]
+    state = {
+        "kind": "me_anna_healing_state_v1",
+        "available": bool(payload.get("available")) or bool(active_actions) or bool(recent_actions) or bool(last_action),
+        "activeActions": active_actions,
+        "recentActions": recent_actions,
+        "lastAction": last_action,
+        "lastHealingNotice": normalize_healing_notice(payload.get("lastHealingNotice")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(HEALING_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(HEALING_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+    state["summary"] = state["summary"] or summarize_healing_state(state)
+    return state
+
+
+def load_healing_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / HEALING_STATE_REL, {})
+    normalized = normalize_healing_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(HEALING_STATE_REL)
+    normalized["eventsPath"] = str(HEALING_EVENTS_REL)
+    return normalized
+
+
+def append_healing_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    action = normalize_healing_action(event)
+    payload = {
+        **action,
+        "eventType": coerce_text(event.get("eventType")) or "healing_action_changed",
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+    }
+    target = workspace / HEALING_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    return payload
+
+
+def normalize_truth_contract_rule(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    rank_class = coerce_text(payload.get("rankClass")).lower()
+    if rank_class not in TRUTH_CONTRACT_RANK_CLASSES:
+        rank_class = ""
+    policy = coerce_text(payload.get("policy")).lower()
+    if policy not in TRUTH_CONTRACT_POLICIES:
+        policy = ""
+    return {
+        "ruleId": coerce_text(payload.get("ruleId")),
+        "rankClass": rank_class,
+        "sourceFields": dedupe_strings(payload.get("sourceFields"), max_items=12),
+        "derivedFields": dedupe_strings(payload.get("derivedFields"), max_items=12),
+        "policy": policy,
+        "summary": normalize_preview(payload.get("summary"), 220),
+    }
+
+
+def default_truth_contract_rules() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_truth_contract_rules_v1",
+        "version": 1,
+        "rules": [
+            {
+                "ruleId": "continuity_handoff_clears_on_ack",
+                "rankClass": "runtime_derived",
+                "sourceFields": [
+                    "continuityState.consumptionState.handoffAcknowledged",
+                    "continuityState.consumptionState.awaitingHandoff",
+                ],
+                "derivedFields": ["continuityState.consumptionState.awaitingHandoff"],
+                "policy": "autocorrect_runtime",
+                "summary": "Acknowledged continuity handoff must clear live awaitingHandoff.",
+            },
+            {
+                "ruleId": "continuity_handoff_clears_on_later_main_turn",
+                "rankClass": "runtime_derived",
+                "sourceFields": [
+                    "latestContinuityPacket.createdAt",
+                    "latestContinuityPacket.sourceLane",
+                    "mainLifecycle.lastVerifiedTurnAt",
+                    "mainLifecycle.lastTurnEndedAt",
+                ],
+                "derivedFields": ["continuityState.consumptionState.awaitingHandoff"],
+                "policy": "autocorrect_runtime",
+                "summary": "A later main turn must clear stale recovery-origin handoff debt.",
+            },
+            {
+                "ruleId": "main_lane_health_must_follow_corrected_handoff",
+                "rankClass": "runtime_derived",
+                "sourceFields": [
+                    "continuityState.consumptionState.awaitingHandoff",
+                    "mainLifecycle.phase",
+                ],
+                "derivedFields": ["laneHealthState.byLane.main.healthClass", "laneHealthState.byLane.main.reasonClass"],
+                "policy": "autocorrect_runtime",
+                "summary": "Main lane health must derive from corrected continuity handoff state.",
+            },
+            {
+                "ruleId": "pending_impl_truth_cannot_feed_accepted_self_truth",
+                "rankClass": "pending_promotable",
+                "sourceFields": [
+                    "selfUpdateAcceptanceState.latestPendingImplementationTruth",
+                    "selfModel.acceptedSelfUpdateSummary",
+                    "selfModel.acceptedSelfUpdatePostureSummary",
+                ],
+                "derivedFields": ["selfModel.acceptedSelfUpdateSummary", "selfModel.acceptedSelfUpdatePostureSummary"],
+                "policy": "block_promotion",
+                "summary": "Pending implementation truth must not populate accepted self-truth summaries.",
+            },
+            {
+                "ruleId": "accepted_self_truth_only_from_accepted_record",
+                "rankClass": "accepted_promoted",
+                "sourceFields": [
+                    "selfUpdateAcceptanceState.latestAcceptedImplementationTruth",
+                    "selfUpdateAcceptanceState.latestRecord",
+                ],
+                "derivedFields": ["selfModel.acceptedSelfUpdateSummary", "selfModel.acceptedSelfUpdatePostureSummary"],
+                "policy": "block_promotion",
+                "summary": "Accepted self-truth may derive only from accepted records.",
+            },
+        ],
+    }
+
+
+def load_truth_contract_rules(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / TRUTH_CONTRACT_RULES_REL, {})
+    payload = state if isinstance(state, dict) and state else default_truth_contract_rules()
+    rules = [
+        normalize_truth_contract_rule(item)
+        for item in (payload.get("rules") if isinstance(payload.get("rules"), list) else [])
+        if normalize_truth_contract_rule(item).get("ruleId")
+    ]
+    return {
+        "kind": coerce_text(payload.get("kind")) or "me_anna_truth_contract_rules_v1",
+        "version": max(1, coerce_int(payload.get("version"), 1)),
+        "rules": rules,
+        "statePath": str(TRUTH_CONTRACT_RULES_REL),
+    }
+
+
+def normalize_truth_contract_violation(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    rank_class = coerce_text(payload.get("rankClass")).lower()
+    if rank_class not in TRUTH_CONTRACT_RANK_CLASSES:
+        rank_class = ""
+    policy = coerce_text(payload.get("policy")).lower()
+    if policy not in TRUTH_CONTRACT_POLICIES:
+        policy = ""
+    return {
+        "violationId": coerce_text(payload.get("violationId")),
+        "ruleId": coerce_text(payload.get("ruleId")),
+        "rankClass": rank_class,
+        "policy": policy,
+        "eventType": coerce_text(payload.get("eventType")) or "detected",
+        "active": bool(payload.get("active")),
+        "corrected": bool(payload.get("corrected")),
+        "blockedPromotion": bool(payload.get("blockedPromotion")),
+        "meaningfulNotice": bool(payload.get("meaningfulNotice")),
+        "sourceFields": dedupe_strings(payload.get("sourceFields"), max_items=12),
+        "derivedFields": dedupe_strings(payload.get("derivedFields"), max_items=12),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "detectedAt": coerce_text(payload.get("detectedAt")),
+        "resolvedAt": coerce_text(payload.get("resolvedAt")),
+        "sourceRef": coerce_text(payload.get("sourceRef")),
+    }
+
+
+def summarize_truth_contract_state(state: dict[str, Any]) -> str:
+    active = state.get("activeViolations") if isinstance(state.get("activeViolations"), list) else []
+    if active:
+        top = active[0] if isinstance(active[0], dict) else {}
+        return normalize_preview(
+            f"Truth contract has {len(active)} active violation(s); latest active rule is {coerce_text(top.get('ruleId'))}.",
+            220,
+        )
+    return "Truth contract is satisfied with no active violations."
+
+
+def normalize_truth_contract_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    active_violations = [
+        normalize_truth_contract_violation(item)
+        for item in (payload.get("activeViolations") if isinstance(payload.get("activeViolations"), list) else [])
+        if normalize_truth_contract_violation(item).get("ruleId")
+    ][:12]
+    last_event = normalize_truth_contract_violation(payload.get("lastEvent") if isinstance(payload.get("lastEvent"), dict) else {})
+    if not last_event and active_violations:
+        last_event = active_violations[0]
+    state = {
+        "kind": "me_anna_truth_contract_state_v1",
+        "available": bool(payload.get("available")) or bool(active_violations) or bool(last_event),
+        "ruleCount": max(0, coerce_int(payload.get("ruleCount"), 0)),
+        "activeViolations": active_violations,
+        "lastEvent": last_event,
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(TRUTH_CONTRACT_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(TRUTH_CONTRACT_EVENTS_REL),
+        "rulesPath": coerce_text(payload.get("rulesPath")) or str(TRUTH_CONTRACT_RULES_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+    state["summary"] = state["summary"] or summarize_truth_contract_state(state)
+    return state
+
+
+def load_truth_contract_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / TRUTH_CONTRACT_STATE_REL, {})
+    normalized = normalize_truth_contract_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(TRUTH_CONTRACT_STATE_REL)
+    normalized["eventsPath"] = str(TRUTH_CONTRACT_EVENTS_REL)
+    normalized["rulesPath"] = str(TRUTH_CONTRACT_RULES_REL)
+    return normalized
+
+
+def append_truth_contract_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_truth_contract_violation(
+        {
+            **event,
+            "violationId": coerce_text(event.get("violationId")) or str(uuid.uuid4()),
+            "detectedAt": coerce_text(event.get("detectedAt")) or now_iso(),
+        }
+    )
+    target = workspace / TRUTH_CONTRACT_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(normalized, ensure_ascii=True) + "\n")
+    return normalized
+
+
+def truth_contract_violation_is_meaningful(violation: dict[str, Any] | None) -> bool:
+    item = normalize_truth_contract_violation(violation)
+    rule_id = coerce_text(item.get("ruleId"))
+    return rule_id in {
+        "main_lane_health_must_follow_corrected_handoff",
+        "pending_impl_truth_cannot_feed_accepted_self_truth",
+        "accepted_self_truth_only_from_accepted_record",
+    }
+
+
+def truth_contract_notice_payload(violation: dict[str, Any]) -> tuple[str, str, str, str, str]:
+    item = normalize_truth_contract_violation(violation)
+    rule_id = coerce_text(item.get("ruleId"))
+    severity = "important"
+    if rule_id == "main_lane_health_must_follow_corrected_handoff":
+        title = "Truth contract corrected lane-health reporting"
+        message = "A truth-contract check corrected a runtime-derived lane-health mismatch that would have changed operator-facing state reporting."
+        why_now = "Derived main lane health did not match corrected continuity handoff truth."
+        next_action = "Use the corrected lane-health state; no authority widened and no lane substitution occurred."
+    elif rule_id == "pending_impl_truth_cannot_feed_accepted_self_truth":
+        title = "Truth contract blocked pending truth promotion"
+        message = "A truth-contract check prevented pending implementation truth from leaking into accepted self-truth."
+        why_now = "Pending implementation truth is visible, but it is not allowed to rewrite accepted self-truth."
+        next_action = "Accept or reject the pending implementation-truth candidate explicitly before it can become accepted truth."
+    else:
+        title = "Truth contract corrected accepted self-truth"
+        message = "A truth-contract check restored accepted self-truth so it matches accepted records only."
+        why_now = "Accepted self-truth drifted away from the accepted record source."
+        next_action = "Use the corrected accepted self-truth and review the latest accepted implementation-truth record if needed."
+    return severity, title, normalize_preview(message, 220), normalize_preview(why_now, 220), normalize_preview(next_action, 220)
+
+
+def send_truth_contract_operator_notice(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    violation: dict[str, Any],
+    *,
+    session_key: str = "",
+) -> dict[str, Any]:
+    severity, title, message, why_now, next_action = truth_contract_notice_payload(violation)
+    effective_session = preferred_operator_surface_session_key(conn, session_key) or latest_snapshot_session_key(conn) or "__truth_contract__"
+    queue_item = {
+        "queueId": "",
+        "reflectionId": "",
+        "sessionKey": effective_session,
+        "mode": "truth_contract",
+        "title": title,
+        "summary": message,
+        "packetId": "",
+        "scratchPath": "",
+        "detail": {},
+    }
+    message_meta = create_operator_message(
+        conn,
+        workspace,
+        queue_item,
+        severity,
+        title,
+        message,
+        why_now,
+        next_action,
+        "telegram",
+        "",
+        "",
+        [],
+    )
+    script = workspace / pathlib.Path("brain/tools/me_anna_notify.py")
+    if not script.exists():
+        return {
+            **message_meta,
+            "status": "FAIL",
+            "deliveryStatus": "queued",
+            "reason": f"notify-script-missing:{script}",
+        }
+    cmd = [
+        sys.executable,
+        str(script),
+        "--workspace",
+        str(workspace),
+        "--message-id",
+        coerce_text(message_meta.get("messageId")),
+    ]
+    ok, _, stdout, _ = run_subprocess(cmd, cwd=workspace, timeout=60)
+    parsed = parse_json_output(stdout) or {}
+    return {
+        **message_meta,
+        "status": coerce_text(parsed.get("status")) or ("PASS" if ok else "FAIL"),
+        "deliveryStatus": coerce_text(parsed.get("deliveryStatus")) or ("sent" if ok else "queued"),
+        "sentAt": coerce_text(parsed.get("sentAt")),
+        "reason": coerce_text(parsed.get("reason")),
+    }
+
+
+def refresh_truth_contract_runtime(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    persist: bool = False,
+    source_ref: str = "",
+    notify_meaningful: bool = False,
+    session_key: str = "",
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    rules = load_truth_contract_rules(workspace)
+    previous_state = load_truth_contract_state(workspace)
+    working = dict(runtime)
+    events: list[dict[str, Any]] = []
+
+    continuity_state = normalize_continuity_state(working.get("continuityState") if isinstance(working.get("continuityState"), dict) else {})
+    continuity_consumption = normalize_continuity_consumption_state(
+        continuity_state.get("consumptionState") if isinstance(continuity_state.get("consumptionState"), dict) else {}
+    )
+    latest_packet = working.get("latestContinuityPacket") if isinstance(working.get("latestContinuityPacket"), dict) else {}
+    main_lifecycle = working.get("mainLifecycle") if isinstance(working.get("mainLifecycle"), dict) else {}
+    expected_handoff = continuity_handoff_debt_is_live(
+        latest_packet=latest_packet,
+        consumption_state=continuity_consumption,
+        source_lane=coerce_text(working.get("continuitySourceLane")),
+        fallback_used=bool(working.get("continuityFallbackUsed")),
+        required_first=bool(working.get("continuityRequiredFirst")),
+        main_lifecycle=main_lifecycle,
+    )
+    current_handoff = bool(continuity_consumption.get("awaitingHandoff"))
+    handoff_rule_id = ""
+    if current_handoff and bool(continuity_consumption.get("handoffAcknowledged")):
+        handoff_rule_id = "continuity_handoff_clears_on_ack"
+    elif current_handoff and not expected_handoff:
+        handoff_rule_id = "continuity_handoff_clears_on_later_main_turn"
+    if handoff_rule_id:
+        corrected_consumption = dict(continuity_consumption)
+        corrected_consumption["awaitingHandoff"] = expected_handoff
+        corrected_consumption["reason"] = "truth contract corrected stale continuity handoff debt"
+        working["continuityConsumptionState"] = corrected_consumption
+        continuity_state_payload = dict(continuity_state)
+        continuity_state_payload["consumptionState"] = corrected_consumption
+        continuity_state_payload["latestPacket"] = latest_packet
+        continuity_state_payload["fresh"] = bool(continuity_state.get("fresh"))
+        continuity_state_payload["fallbackUsed"] = bool(working.get("continuityFallbackUsed"))
+        continuity_state_payload["requiredFirst"] = bool(working.get("continuityRequiredFirst"))
+        corrected_state = refresh_continuity_state(workspace, {**working, "continuityState": continuity_state_payload}, persist=False)
+        working = apply_continuity_state_runtime(working, corrected_state)
+        rule = next((item for item in rules.get("rules", []) if coerce_text(item.get("ruleId")) == handoff_rule_id), {})
+        events.append(
+            normalize_truth_contract_violation(
+                {
+                    "ruleId": handoff_rule_id,
+                    "rankClass": coerce_text(rule.get("rankClass")) or "runtime_derived",
+                    "policy": coerce_text(rule.get("policy")) or "autocorrect_runtime",
+                    "eventType": "autocorrected",
+                    "active": False,
+                    "corrected": True,
+                    "blockedPromotion": False,
+                    "meaningfulNotice": False,
+                    "sourceFields": rule.get("sourceFields"),
+                    "derivedFields": rule.get("derivedFields"),
+                    "summary": coerce_text(rule.get("summary")) or "Continuity handoff debt was autocorrected.",
+                    "detectedAt": now_iso(),
+                    "sourceRef": source_ref,
+                }
+            )
+        )
+
+    current_lane_health = normalize_lane_health_state(working.get("laneHealthState") if isinstance(working.get("laneHealthState"), dict) else {})
+    expected_lane_health = derive_lane_health_state(working, current_lane_health, now_at=now_iso())
+    current_main_lane = ((current_lane_health.get("byLane") or {}) if isinstance(current_lane_health.get("byLane"), dict) else {}).get("main", {})
+    expected_main_lane = ((expected_lane_health.get("byLane") or {}) if isinstance(expected_lane_health.get("byLane"), dict) else {}).get("main", {})
+    if (
+        coerce_text(current_main_lane.get("healthClass")) and (
+            coerce_text(current_main_lane.get("healthClass")) != coerce_text(expected_main_lane.get("healthClass"))
+            or coerce_text(current_main_lane.get("reasonClass")) != coerce_text(expected_main_lane.get("reasonClass"))
+        )
+    ):
+        working = refresh_lane_health_healing_runtime(
+            conn,
+            workspace,
+            working,
+            persist=False,
+            allow_action_mutation=False,
+            execute_actions=False,
+            immediate_notices=False,
+            source_ref=source_ref,
+            session_key=session_key,
+        )
+        rule = next((item for item in rules.get("rules", []) if coerce_text(item.get("ruleId")) == "main_lane_health_must_follow_corrected_handoff"), {})
+        events.append(
+            normalize_truth_contract_violation(
+                {
+                    "ruleId": "main_lane_health_must_follow_corrected_handoff",
+                    "rankClass": coerce_text(rule.get("rankClass")) or "runtime_derived",
+                    "policy": coerce_text(rule.get("policy")) or "autocorrect_runtime",
+                    "eventType": "autocorrected",
+                    "active": False,
+                    "corrected": True,
+                    "blockedPromotion": False,
+                    "meaningfulNotice": truth_contract_violation_is_meaningful({"ruleId": "main_lane_health_must_follow_corrected_handoff"}),
+                    "sourceFields": rule.get("sourceFields"),
+                    "derivedFields": rule.get("derivedFields"),
+                    "summary": coerce_text(rule.get("summary")) or "Lane health was realigned with corrected continuity truth.",
+                    "detectedAt": now_iso(),
+                    "sourceRef": source_ref,
+                }
+            )
+        )
+
+    self_update_acceptance = normalize_self_update_acceptance_state(
+        working.get("selfUpdateAcceptanceState") if isinstance(working.get("selfUpdateAcceptanceState"), dict) else {}
+    )
+    latest_pending = self_update_acceptance.get("latestPendingImplementationTruth") if isinstance(self_update_acceptance.get("latestPendingImplementationTruth"), dict) else {}
+    latest_accepted = latest_self_update_record(self_update_acceptance, status="accepted")
+    expected_accepted_summary = coerce_text(latest_accepted.get("summary"))
+    self_model = dict(working.get("selfModel") if isinstance(working.get("selfModel"), dict) else {})
+    current_accepted_summary = coerce_text(self_model.get("acceptedSelfUpdateSummary"))
+    current_posture_summary = coerce_text(self_model.get("acceptedSelfUpdatePostureSummary"))
+
+    pending_leak = bool(
+        coerce_text(latest_pending.get("summary"))
+        and (
+            current_accepted_summary == coerce_text(latest_pending.get("summary"))
+            or current_posture_summary == coerce_text(latest_pending.get("summary"))
+        )
+        and coerce_text(latest_pending.get("summary")) != expected_accepted_summary
+    )
+    if pending_leak:
+        working = apply_convergence_runtime_state(working, self_update_acceptance_state=self_update_acceptance)
+        rule = next((item for item in rules.get("rules", []) if coerce_text(item.get("ruleId")) == "pending_impl_truth_cannot_feed_accepted_self_truth"), {})
+        events.append(
+            normalize_truth_contract_violation(
+                {
+                    "ruleId": "pending_impl_truth_cannot_feed_accepted_self_truth",
+                    "rankClass": coerce_text(rule.get("rankClass")) or "pending_promotable",
+                    "policy": coerce_text(rule.get("policy")) or "block_promotion",
+                    "eventType": "blocked_promotion",
+                    "active": False,
+                    "corrected": True,
+                    "blockedPromotion": True,
+                    "meaningfulNotice": truth_contract_violation_is_meaningful({"ruleId": "pending_impl_truth_cannot_feed_accepted_self_truth"}),
+                    "sourceFields": rule.get("sourceFields"),
+                    "derivedFields": rule.get("derivedFields"),
+                    "summary": coerce_text(rule.get("summary")) or "Pending implementation truth was blocked from accepted self-truth.",
+                    "detectedAt": now_iso(),
+                    "sourceRef": source_ref,
+                }
+            )
+        )
+        self_model = dict(working.get("selfModel") if isinstance(working.get("selfModel"), dict) else {})
+        current_accepted_summary = coerce_text(self_model.get("acceptedSelfUpdateSummary"))
+        current_posture_summary = coerce_text(self_model.get("acceptedSelfUpdatePostureSummary"))
+
+    if current_accepted_summary != expected_accepted_summary or current_posture_summary != expected_accepted_summary:
+        if current_accepted_summary or current_posture_summary or expected_accepted_summary:
+            working = apply_convergence_runtime_state(working, self_update_acceptance_state=self_update_acceptance)
+            rule = next((item for item in rules.get("rules", []) if coerce_text(item.get("ruleId")) == "accepted_self_truth_only_from_accepted_record"), {})
+            events.append(
+                normalize_truth_contract_violation(
+                    {
+                        "ruleId": "accepted_self_truth_only_from_accepted_record",
+                        "rankClass": coerce_text(rule.get("rankClass")) or "accepted_promoted",
+                        "policy": coerce_text(rule.get("policy")) or "block_promotion",
+                        "eventType": "blocked_promotion",
+                        "active": False,
+                        "corrected": True,
+                        "blockedPromotion": True,
+                        "meaningfulNotice": truth_contract_violation_is_meaningful({"ruleId": "accepted_self_truth_only_from_accepted_record"}),
+                        "sourceFields": rule.get("sourceFields"),
+                        "derivedFields": rule.get("derivedFields"),
+                        "summary": coerce_text(rule.get("summary")) or "Accepted self-truth was realigned to accepted records only.",
+                        "detectedAt": now_iso(),
+                        "sourceRef": source_ref,
+                    }
+                )
+            )
+
+    meaningful_notice = {}
+    if notify_meaningful:
+        for event in events:
+            if truth_contract_violation_is_meaningful(event):
+                meaningful_notice = send_truth_contract_operator_notice(conn, workspace, event, session_key=session_key)
+                break
+
+    active_violations: list[dict[str, Any]] = []
+    last_event = events[-1] if events else normalize_truth_contract_violation(previous_state.get("lastEvent"))
+    state = normalize_truth_contract_state(
+        {
+            "available": True,
+            "ruleCount": len(rules.get("rules") if isinstance(rules.get("rules"), list) else []),
+            "activeViolations": active_violations,
+            "lastEvent": last_event,
+            "summary": "",
+            "statePath": str(TRUTH_CONTRACT_STATE_REL),
+            "eventsPath": str(TRUTH_CONTRACT_EVENTS_REL),
+            "rulesPath": str(TRUTH_CONTRACT_RULES_REL),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+    if persist:
+        rules_path = workspace / TRUTH_CONTRACT_RULES_REL
+        if not rules_path.exists():
+            write_json_file(rules_path, default_truth_contract_rules())
+        write_json_file(workspace / TRUTH_CONTRACT_STATE_REL, state)
+        for event in events:
+            append_truth_contract_event(workspace, event)
+
+    working["truthContractState"] = state
+    working["truthContractSummary"] = coerce_text(state.get("summary"))
+    working["activeTruthViolations"] = active_violations
+    working["lastTruthContractEvent"] = last_event
+    self_model = dict(working.get("selfModel") if isinstance(working.get("selfModel"), dict) else {})
+    self_model["truthContractSummary"] = coerce_text(state.get("summary"))
+    working["selfModel"] = self_model
+    awareness_summary = working.get("awarenessSummary") if isinstance(working.get("awarenessSummary"), dict) else {}
+    awareness_summary["truthContractSummary"] = coerce_text(state.get("summary"))
+    working["awarenessSummary"] = awareness_summary
+    digest_summary = working.get("digestSummary") if isinstance(working.get("digestSummary"), dict) else {}
+    digest_summary["truthContractSummary"] = coerce_text(state.get("summary"))
+    working["digestSummary"] = digest_summary
+    if meaningful_notice:
+        working["lastTruthContractNotice"] = meaningful_notice
+    return working
+
+
+def lane_health_reason_signature(entry: dict[str, Any] | None) -> str:
+    item = normalize_lane_health_entry(entry)
+    return text_hash(
+        "|".join(
+            [
+                coerce_text(item.get("laneId")),
+                coerce_text(item.get("healthClass")),
+                coerce_text(item.get("reasonClass")),
+                "|".join(coerce_string_list(item.get("blockedBy"), max_items=8)),
+            ]
+        )
+    )[:12]
+
+
+def derive_lane_health_state(
+    runtime: dict[str, Any],
+    previous: dict[str, Any] | None = None,
+    *,
+    now_at: str = "",
+) -> dict[str, Any]:
+    now_iso_value = coerce_text(now_at) or now_iso()
+    previous_state = normalize_lane_health_state(previous if isinstance(previous, dict) else {})
+    previous_by_lane = previous_state.get("byLane") if isinstance(previous_state.get("byLane"), dict) else {}
+    main_lifecycle = runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {}
+    backvoice_lifecycle = runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {}
+    gateway_lifecycle = runtime.get("gatewayLifecycle") if isinstance(runtime.get("gatewayLifecycle"), dict) else {}
+    continuity_state = normalize_continuity_state(runtime.get("continuityState") if isinstance(runtime.get("continuityState"), dict) else {})
+    subjective_state = normalize_subjective_state(runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {})
+    critical_repair_state = normalize_critical_repair_state(runtime.get("criticalRepairState") if isinstance(runtime.get("criticalRepairState"), dict) else {})
+    entries: list[dict[str, Any]] = []
+
+    def finalize_lane(entry: dict[str, Any]) -> dict[str, Any]:
+        normalized = normalize_lane_health_entry(entry)
+        previous_entry = normalize_lane_health_entry(previous_by_lane.get(coerce_text(normalized.get("laneId"))))
+        if coerce_text(normalized.get("healthClass")) != coerce_text(previous_entry.get("healthClass")) or lane_health_reason_signature(normalized) != lane_health_reason_signature(previous_entry):
+            normalized["lastChangedAt"] = now_iso_value
+        else:
+            normalized["lastChangedAt"] = coerce_text(previous_entry.get("lastChangedAt")) or now_iso_value
+        normalized["previousHealthClass"] = coerce_text(previous_entry.get("healthClass"))
+        return normalized
+
+    main_available = bool(main_lifecycle.get("available"))
+    main_phase = coerce_text(main_lifecycle.get("phase")).lower()
+    continuity_consumption = continuity_state.get("consumptionState") if isinstance(continuity_state.get("consumptionState"), dict) else {}
+    main_blocked_by: list[str] = []
+    main_reason = ""
+    main_health = "healthy"
+    if not main_available:
+        main_health = "unavailable"
+        main_reason = "main_unavailable"
+        main_blocked_by.append("main_unavailable")
+    elif main_phase in {"recovering", "restarting", "starting"}:
+        main_health = "recovering"
+        main_reason = "main_recovering"
+        main_blocked_by.append(main_phase)
+    elif main_phase == "awaiting_handoff" or bool(continuity_consumption.get("awaitingHandoff")):
+        main_health = "degraded"
+        main_reason = "continuity_handoff_pending"
+        main_blocked_by.append("continuity_handoff_pending")
+    elif coerce_text(subjective_state.get("causeClass")) not in {"", "healthy"} or bool(subjective_state.get("activeIncident")):
+        main_health = "degraded"
+        main_reason = "subjective_disruption"
+        main_blocked_by.append("subjective_disruption")
+    if coerce_text(critical_repair_state.get("status")) in {"eligible", "active"}:
+        main_blocked_by.append("critical_repair_posture")
+    entries.append(
+        finalize_lane(
+            {
+                "laneId": "main",
+                "role": "operator_facing_main",
+                "available": main_available,
+                "healthClass": main_health,
+                "reasonClass": main_reason,
+                "blockedBy": main_blocked_by,
+                "recommendedAction": "review_only" if main_health in {"degraded", "unavailable"} else "wait_and_observe" if main_health == "recovering" else "",
+                "actingAllowed": True,
+                "sourceSummary": coerce_text(main_lifecycle.get("summary")),
+                "evidencePaths": [str(MAIN_LIFECYCLE_STATE_REL), str(CONTINUITY_STATE_REL), str(SUBJECTIVE_STATE_REL), str(CRITICAL_REPAIR_STATE_REL)],
+            }
+        )
+    )
+
+    backvoice_available = bool(backvoice_lifecycle.get("available"))
+    backvoice_phase = coerce_text(backvoice_lifecycle.get("phase")).lower()
+    backvoice_incident = backvoice_lifecycle.get("activeIncident") if isinstance(backvoice_lifecycle.get("activeIncident"), dict) else {}
+    backvoice_blocked_by: list[str] = []
+    backvoice_reason = ""
+    backvoice_health = "healthy"
+    if not backvoice_available:
+        if backvoice_phase in {"recovering", "restarting", "starting"}:
+            backvoice_health = "recovering"
+            backvoice_reason = "backvoice_recovering"
+            backvoice_blocked_by.append(backvoice_phase or "backvoice_recovering")
+        else:
+            backvoice_health = "unavailable"
+            backvoice_reason = "provider_unreachable"
+            backvoice_blocked_by.append("provider_unreachable")
+    elif backvoice_phase in {"recovering", "restarting", "starting"}:
+        backvoice_health = "recovering"
+        backvoice_reason = "backvoice_recovering"
+        backvoice_blocked_by.append(backvoice_phase or "backvoice_recovering")
+    elif backvoice_incident or backvoice_phase not in {"", "available", "healthy"}:
+        backvoice_health = "degraded"
+        backvoice_reason = "provider_degraded"
+        backvoice_blocked_by.append("provider_degraded")
+    if coerce_text(critical_repair_state.get("status")) in {"eligible", "active"}:
+        backvoice_blocked_by.append("critical_repair_posture")
+    entries.append(
+        finalize_lane(
+            {
+                "laneId": "backvoice",
+                "role": "advisory_backvoice",
+                "available": backvoice_available,
+                "healthClass": backvoice_health,
+                "reasonClass": backvoice_reason,
+                "blockedBy": backvoice_blocked_by,
+                "recommendedAction": "review_only" if backvoice_health in {"degraded", "unavailable"} else "wait_and_observe" if backvoice_health == "recovering" else "",
+                "actingAllowed": False,
+                "sourceSummary": coerce_text(backvoice_lifecycle.get("summary")),
+                "evidencePaths": [str(BACKVOICE_LIFECYCLE_STATE_REL), str(CODEX_BACKVOICE_QUERY_REL), str(CRITICAL_REPAIR_STATE_REL)],
+            }
+        )
+    )
+
+    gateway_available = bool(gateway_lifecycle.get("available"))
+    gateway_phase = coerce_text(gateway_lifecycle.get("phase")).lower()
+    gateway_incident = gateway_lifecycle.get("activeIncident") if isinstance(gateway_lifecycle.get("activeIncident"), dict) else {}
+    gateway_blocked_by: list[str] = []
+    gateway_reason = ""
+    gateway_health = "healthy"
+    if not gateway_available:
+        gateway_health = "unavailable"
+        gateway_reason = "gateway_unavailable"
+        gateway_blocked_by.append("gateway_unavailable")
+    elif gateway_phase in {"recovering", "restarting", "starting"}:
+        gateway_health = "recovering"
+        gateway_reason = "guardian_recovery_in_progress"
+        gateway_blocked_by.append(gateway_phase or "guardian_recovery_in_progress")
+    elif gateway_incident:
+        gateway_health = "degraded"
+        gateway_reason = "gateway_incident"
+        gateway_blocked_by.append("gateway_incident")
+    if coerce_text(critical_repair_state.get("status")) in {"eligible", "active"}:
+        gateway_blocked_by.append("critical_repair_posture")
+    entries.append(
+        finalize_lane(
+            {
+                "laneId": "gateway",
+                "role": "visible_gateway_body",
+                "available": gateway_available,
+                "healthClass": gateway_health,
+                "reasonClass": gateway_reason,
+                "blockedBy": gateway_blocked_by,
+                "recommendedAction": "guardian_restart" if gateway_health in {"degraded", "unavailable"} else "wait_and_observe" if gateway_health == "recovering" else "",
+                "actingAllowed": False,
+                "sourceSummary": coerce_text(gateway_lifecycle.get("summary")),
+                "evidencePaths": [str(GATEWAY_LIFECYCLE_EVENTS_REL), str(GUARDIAN_STATUS_REL), str(CRITICAL_REPAIR_STATE_REL)],
+            }
+        )
+    )
+
+    return normalize_lane_health_state(
+        {
+            "available": True,
+            "entries": entries,
+            "byLane": {coerce_text(item.get("laneId")): item for item in entries if coerce_text(item.get("laneId"))},
+            "summary": summarize_lane_health_state({"entries": entries}),
+            "statePath": str(LANE_HEALTH_STATE_REL),
+            "eventsPath": str(LANE_HEALTH_EVENTS_REL),
+            "lastUpdatedAt": now_iso_value,
+        }
+    )
+
+
+def healing_action_dedupe_key(action: dict[str, Any] | None) -> str:
+    item = normalize_healing_action(action)
+    return "|".join([coerce_text(item.get("laneId")), coerce_text(item.get("actionClass")), coerce_text(item.get("reasonSignature"))])
+
+
+def healing_notice_payload(action: dict[str, Any], status_override: str = "") -> tuple[str, str, str, str, str]:
+    item = normalize_healing_action(action)
+    status = coerce_text(status_override) or coerce_text(item.get("status")) or "queued"
+    lane_id = coerce_text(item.get("laneId")) or "lane"
+    action_class = coerce_text(item.get("actionClass")) or "healing"
+    severity = "urgent_system_risk" if lane_id in {"main", "gateway"} and status in {"running", "failed"} else "important"
+    title = f"Healing {status}: {lane_id} {action_class}".strip()
+    if lane_id == "gateway" and action_class == "guardian_restart" and status == "completed":
+        summary = "Gateway restart completed and gateway health recovered."
+    elif lane_id == "gateway" and action_class == "guardian_restart" and status == "failed":
+        summary = "Gateway restart did not restore a healthy gateway yet."
+    else:
+        summary = (
+            f"Healing {status} for {lane_id}: {coerce_text(item.get('summary'))}."
+            if coerce_text(item.get("summary"))
+            else f"Healing {status} for {lane_id} with action {action_class}."
+        )
+    why_now = f"{lane_id} is currently {coerce_text(item.get('healthClass')) or 'degraded'} under controller lane-health review."
+    next_action = {
+        "queued": "Observe the bounded healing action; no lane substitution occurred.",
+        "running": "Observe the bounded healing action while the existing lane remains authoritative.",
+        "completed": "Controller healing finished; verify the lane-health summary on the next status check.",
+        "failed": "Review the failed healing action and the latest lifecycle evidence before retrying.",
+        "suppressed": "No further action is required unless the lane-health signature changes.",
+    }.get(status, "Review the latest lane-health and healing state.")
+    return severity, title, normalize_preview(summary, 220), normalize_preview(why_now, 220), normalize_preview(next_action, 220)
+
+
+def send_healing_operator_notice(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    action: dict[str, Any],
+    *,
+    session_key: str = "",
+    status_override: str = "",
+) -> dict[str, Any]:
+    severity, title, message, why_now, next_action = healing_notice_payload(action, status_override=status_override)
+    effective_session = preferred_operator_surface_session_key(conn, session_key) or latest_snapshot_session_key(conn) or "__healing__"
+    queue_item = {
+        "queueId": "",
+        "reflectionId": "",
+        "sessionKey": effective_session,
+        "mode": "healing_cycle",
+        "title": title,
+        "summary": message,
+        "packetId": "",
+        "scratchPath": "",
+        "detail": {},
+    }
+    message_meta = create_operator_message(
+        conn,
+        workspace,
+        queue_item,
+        severity,
+        title,
+        message,
+        why_now,
+        next_action,
+        "telegram",
+        "",
+        "",
+        coerce_string_list(action.get("evidencePaths"), max_items=12),
+    )
+    script = workspace / pathlib.Path("brain/tools/me_anna_notify.py")
+    if not script.exists():
+        return {
+            **message_meta,
+            "status": "FAIL",
+            "deliveryStatus": "queued",
+            "reason": f"notify-script-missing:{script}",
+            "summary": message,
+        }
+    cmd = [
+        sys.executable,
+        str(script),
+        "--workspace",
+        str(workspace),
+        "--message-id",
+        coerce_text(message_meta.get("messageId")),
+    ]
+    ok, _, stdout, _ = run_subprocess(cmd, cwd=workspace, timeout=60)
+    parsed = parse_json_output(stdout) or {}
+    delivery_status = coerce_text(parsed.get("deliveryStatus")) or ("sent" if ok and coerce_text(parsed.get("status")) == "PASS" else "queued")
+    return {
+        **message_meta,
+        "status": coerce_text(parsed.get("status")) or ("PASS" if ok else "FAIL"),
+        "deliveryStatus": delivery_status,
+        "sentAt": coerce_text(parsed.get("sentAt")),
+        "reason": coerce_text(parsed.get("reason")),
+        "summary": message,
+    }
+
+
+def run_guardian_healing_action(
+    workspace: pathlib.Path,
+    action: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    script = workspace / pathlib.Path("brain/tools/gateway-restart-autoresume.ps1")
+    if not script.exists():
+        return {
+            "status": "FAIL",
+            "reason": f"guardian-restart-script-missing:{script}",
+            "evidencePaths": [],
+        }
+    cmd = [
+        "powershell",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(script),
+        "-Reason",
+        normalize_preview(coerce_text(action.get("summary")) or "healing cycle guardian restart", 160),
+    ]
+    ok, _, stdout, _ = run_subprocess(cmd, cwd=workspace, timeout=max(30, int(timeout_seconds)))
+    parsed = parse_json_output(stdout) or {}
+    status = coerce_text(parsed.get("status")) or ("PASS" if ok else "FAIL")
+    reason = coerce_text(parsed.get("reason")) or coerce_text(parsed.get("resumeOutcome")) or "guardian restart completed"
+    evidence_paths = dedupe_strings(
+        [
+            str(GUARDIAN_RESUME_REQUEST_REL),
+            str(GATEWAY_LIFECYCLE_EVENTS_REL),
+            str(GUARDIAN_RESUME_DISPATCH_REL),
+            coerce_text(parsed.get("artifactPath")),
+        ],
+        max_items=12,
+    )
+    return {
+        "status": status,
+        "reason": reason,
+        "resultClass": coerce_text(parsed.get("resultClass")),
+        "resumeOutcome": coerce_text(parsed.get("resumeOutcome")),
+        "artifactPath": coerce_text(parsed.get("artifactPath")),
+        "evidencePaths": evidence_paths,
+        "parsed": parsed if isinstance(parsed, dict) else {},
+    }
+
+
+def refresh_lane_health_healing_runtime(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    persist: bool = False,
+    allow_action_mutation: bool = False,
+    execute_actions: bool = False,
+    immediate_notices: bool = False,
+    source_ref: str = "",
+    session_key: str = "",
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    now_iso_value = now_iso()
+    previous_lane_health = load_lane_health_state(workspace)
+    lane_health_state = derive_lane_health_state(runtime, previous_lane_health, now_at=now_iso_value)
+
+    if persist:
+        previous_by_lane = previous_lane_health.get("byLane") if isinstance(previous_lane_health.get("byLane"), dict) else {}
+        for entry in lane_health_state.get("entries") if isinstance(lane_health_state.get("entries"), list) else []:
+            normalized = normalize_lane_health_entry(entry)
+            previous_entry = normalize_lane_health_entry(previous_by_lane.get(coerce_text(normalized.get("laneId"))))
+            if coerce_text(normalized.get("healthClass")) != coerce_text(previous_entry.get("healthClass")) or lane_health_reason_signature(normalized) != lane_health_reason_signature(previous_entry):
+                append_lane_health_event(
+                    workspace,
+                    {
+                        **normalized,
+                        "eventType": "lane_health_changed",
+                        "createdAt": now_iso_value,
+                    },
+                )
+        write_json_file(workspace / LANE_HEALTH_STATE_REL, lane_health_state)
+
+    previous_healing = load_healing_state(workspace)
+    desired_read_only_keys: set[str] = set()
+    for lane in lane_health_state.get("entries") if isinstance(lane_health_state.get("entries"), list) else []:
+        entry = normalize_lane_health_entry(lane)
+        health_class = coerce_text(entry.get("healthClass"))
+        if health_class == "healthy":
+            continue
+        action_class = coerce_text(entry.get("recommendedAction")) or ("wait_and_observe" if health_class == "recovering" else "review_only")
+        desired_read_only_keys.add("|".join([coerce_text(entry.get("laneId")), action_class, lane_health_reason_signature(entry)]))
+    if not allow_action_mutation:
+        previous_norm = normalize_healing_state(previous_healing)
+        visible_recent_actions = []
+        for item in (previous_norm.get("recentActions") if isinstance(previous_norm.get("recentActions"), list) else []):
+            normalized_item = normalize_healing_action(item)
+            if not normalized_item:
+                continue
+            if (
+                coerce_text(normalized_item.get("status")) in {"pending", "queued", "running"}
+                and healing_action_dedupe_key(normalized_item) not in desired_read_only_keys
+            ):
+                continue
+            visible_recent_actions.append(normalized_item)
+        visible_active_actions = [
+            normalize_healing_action(item)
+            for item in (previous_norm.get("activeActions") if isinstance(previous_norm.get("activeActions"), list) else [])
+            if healing_action_dedupe_key(item) in desired_read_only_keys
+        ]
+        visible_last_action = normalize_healing_action(previous_norm.get("lastAction"))
+        if (
+            coerce_text(visible_last_action.get("status")) in {"pending", "queued", "running"}
+            and healing_action_dedupe_key(visible_last_action) not in desired_read_only_keys
+        ):
+            visible_last_action = {}
+        healing_state = normalize_healing_state(
+            {
+                "available": bool(previous_norm.get("available")),
+                "activeActions": visible_active_actions,
+                "recentActions": visible_recent_actions,
+                "lastAction": visible_last_action,
+                "lastHealingNotice": previous_norm.get("lastHealingNotice") if isinstance(previous_norm.get("lastHealingNotice"), dict) else {},
+                "summary": "",
+                "statePath": str(HEALING_STATE_REL),
+                "eventsPath": str(HEALING_EVENTS_REL),
+                "lastUpdatedAt": coerce_text(previous_norm.get("lastUpdatedAt")),
+            }
+        )
+        runtime["laneHealthState"] = lane_health_state
+        runtime["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
+        runtime["healingState"] = healing_state
+        runtime["healingSummary"] = coerce_text(healing_state.get("summary"))
+        runtime["activeHealActions"] = healing_state.get("activeActions") if isinstance(healing_state.get("activeActions"), list) else []
+        runtime["lastHealingAction"] = healing_state.get("lastAction") if isinstance(healing_state.get("lastAction"), dict) else {}
+        runtime["lastHealingNotice"] = healing_state.get("lastHealingNotice") if isinstance(healing_state.get("lastHealingNotice"), dict) else {}
+        self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+        self_model["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
+        self_model["healingSummary"] = coerce_text(healing_state.get("summary"))
+        runtime["selfModel"] = self_model
+        awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
+        awareness_summary["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
+        awareness_summary["healingSummary"] = coerce_text(healing_state.get("summary"))
+        runtime["awarenessSummary"] = awareness_summary
+        digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+        digest_summary["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
+        digest_summary["healingSummary"] = coerce_text(healing_state.get("summary"))
+        runtime["digestSummary"] = digest_summary
+        return runtime
+
+    previous_recent = [
+        normalize_healing_action(item)
+        for item in (previous_healing.get("recentActions") if isinstance(previous_healing.get("recentActions"), list) else [])
+        if normalize_healing_action(item).get("actionId")
+    ]
+    previous_active_map = {
+        healing_action_dedupe_key(item): item
+        for item in previous_recent
+        if coerce_text(item.get("status")) in {"pending", "queued", "running"}
+    }
+    previous_recent_map = {
+        healing_action_dedupe_key(item): item
+        for item in previous_recent
+        if healing_action_dedupe_key(item)
+    }
+    new_recent: list[dict[str, Any]] = []
+    active_actions: list[dict[str, Any]] = []
+    last_notice = normalize_healing_notice(previous_healing.get("lastHealingNotice"))
+    guardian_executed = False
+
+    desired_actions: dict[str, dict[str, Any]] = {}
+    for lane in lane_health_state.get("entries") if isinstance(lane_health_state.get("entries"), list) else []:
+        entry = normalize_lane_health_entry(lane)
+        lane_id = coerce_text(entry.get("laneId"))
+        health_class = coerce_text(entry.get("healthClass"))
+        if health_class == "healthy":
+            continue
+        action_class = coerce_text(entry.get("recommendedAction"))
+        if not action_class:
+            action_class = "wait_and_observe" if health_class == "recovering" else "review_only"
+        reason_signature = lane_health_reason_signature(entry)
+        summary = {
+            "guardian_restart": f"{lane_id} requires guardian restart because {coerce_text(entry.get('reasonClass')) or 'gateway health is degraded'}.",
+            "review_only": f"{lane_id} requires bounded review-only healing because {coerce_text(entry.get('reasonClass')) or 'the lane is degraded'}.",
+            "wait_and_observe": f"{lane_id} is recovering and should be observed before any further aggressive action.",
+        }.get(action_class, f"{lane_id} requires bounded healing review.")
+        desired_actions["|".join([lane_id, action_class, reason_signature])] = normalize_healing_action(
+            {
+                "actionId": str(uuid.uuid4()),
+                "laneId": lane_id,
+                "healthClass": health_class,
+                "reasonSignature": reason_signature,
+                "actionClass": action_class,
+                "status": "queued",
+                "queuedAt": now_iso_value,
+                "summary": summary,
+                "evidencePaths": coerce_string_list(entry.get("evidencePaths"), max_items=12),
+            }
+        )
+
+    preserved_previous_keys: set[str] = set()
+
+    def maybe_notice(action: dict[str, Any], status_override: str) -> dict[str, Any]:
+        nonlocal last_notice
+        if not (immediate_notices and persist):
+            return normalize_healing_notice({})
+        notice = send_healing_operator_notice(conn, workspace, action, session_key=session_key, status_override=status_override)
+        if coerce_text(notice.get("deliveryStatus")) == "sent":
+            action["noticeSentAt"] = coerce_text(notice.get("sentAt")) or now_iso_value
+        last_notice = normalize_healing_notice(notice)
+        return notice
+
+    def append_action_event(action: dict[str, Any], event_type: str) -> None:
+        if persist:
+            append_healing_event(workspace, {**action, "eventType": event_type, "createdAt": now_iso_value})
+
+    for dedupe_key, existing in previous_active_map.items():
+        lane_id = coerce_text(existing.get("laneId"))
+        current_lane = ((lane_health_state.get("byLane") or {}).get(lane_id) if isinstance(lane_health_state.get("byLane"), dict) else {})
+        current_lane = normalize_lane_health_entry(current_lane)
+        if current_lane and coerce_text(current_lane.get("healthClass")) == "healthy":
+            completed = normalize_healing_action(
+                {
+                    **existing,
+                    "status": "completed",
+                    "completedAt": now_iso_value,
+                    "summary": f"{lane_id} returned healthy; the bounded healing action is now complete.",
+                }
+            )
+            completed["lastNotice"] = maybe_notice(completed, "completed")
+            new_recent.append(completed)
+            append_action_event(completed, "healing_completed")
+            continue
+        if dedupe_key not in desired_actions:
+            suppressed = normalize_healing_action(
+                {
+                    **existing,
+                    "status": "suppressed",
+                    "summary": f"{lane_id} healing action is no longer current after lane-health reclassification.",
+                }
+            )
+            new_recent.append(suppressed)
+            append_action_event(suppressed, "healing_suppressed")
+            continue
+        preserved_previous_keys.add(dedupe_key)
+        current_action = normalize_healing_action(existing)
+        desired = desired_actions[dedupe_key]
+        current_action["healthClass"] = coerce_text(desired.get("healthClass"))
+        current_action["summary"] = coerce_text(desired.get("summary")) or coerce_text(current_action.get("summary"))
+        current_action["evidencePaths"] = dedupe_strings(
+            [*coerce_string_list(current_action.get("evidencePaths"), max_items=12), *coerce_string_list(desired.get("evidencePaths"), max_items=12)],
+            max_items=12,
+        )
+        if execute_actions and coerce_text(current_action.get("actionClass")) == "guardian_restart" and coerce_text(current_action.get("status")) in {"pending", "queued"}:
+            current_action["status"] = "running"
+            current_action["startedAt"] = now_iso_value
+            current_action["lastNotice"] = maybe_notice(current_action, "running")
+            append_action_event(current_action, "healing_running")
+            guardian_result = run_guardian_healing_action(workspace, current_action, timeout_seconds=240)
+            guardian_executed = True
+            current_action["evidencePaths"] = dedupe_strings(
+                [*coerce_string_list(current_action.get("evidencePaths"), max_items=12), *coerce_string_list(guardian_result.get("evidencePaths"), max_items=12)],
+                max_items=12,
+            )
+            post_gateway = build_gateway_lifecycle_runtime(workspace)
+            guardian_success = coerce_text(guardian_result.get("status")).upper() == "PASS" or (
+                bool(post_gateway.get("available")) and not bool(post_gateway.get("activeIncident"))
+            )
+            if guardian_success:
+                current_action["status"] = "completed"
+                current_action["completedAt"] = now_iso_value
+                current_action["summary"] = normalize_preview(
+                    (
+                        f"guardian_restart completed for {lane_id}: {coerce_text(guardian_result.get('reason')) or 'guardian restart succeeded'}"
+                        if coerce_text(guardian_result.get("status")).upper() == "PASS"
+                        else "guardian_restart completed for gateway: gateway health recovered after restart."
+                    ),
+                    220,
+                )
+                current_action["lastNotice"] = maybe_notice(current_action, "completed")
+                append_action_event(current_action, "healing_completed")
+            else:
+                current_action["status"] = "failed"
+                current_action["failedAt"] = now_iso_value
+                current_action["summary"] = normalize_preview(
+                    f"guardian_restart failed for {lane_id}: {coerce_text(guardian_result.get('reason')) or 'guardian restart failed'}",
+                    220,
+                )
+                current_action["lastNotice"] = maybe_notice(current_action, "failed")
+                append_action_event(current_action, "healing_failed")
+        new_recent.append(current_action)
+        if coerce_text(current_action.get("status")) in {"pending", "queued", "running"}:
+            active_actions.append(current_action)
+
+    for dedupe_key, desired in desired_actions.items():
+        if dedupe_key in preserved_previous_keys:
+            continue
+        previous_terminal = previous_recent_map.get(dedupe_key)
+        previous_terminal_at = (
+            parse_iso(coerce_text(previous_terminal.get("completedAt")))
+            or parse_iso(coerce_text(previous_terminal.get("failedAt")))
+            or parse_iso(coerce_text(previous_terminal.get("queuedAt")))
+        ) if previous_terminal else None
+        desired_changed_at = parse_iso(
+            coerce_text(
+                (((lane_health_state.get("byLane") or {}) if isinstance(lane_health_state.get("byLane"), dict) else {}).get(coerce_text(desired.get("laneId")), {}) or {}).get("lastChangedAt")
+            )
+        )
+        if (
+            previous_terminal
+            and coerce_text(previous_terminal.get("status")) in {"completed", "failed", "suppressed"}
+            and (
+                previous_terminal_at is None
+                or desired_changed_at is None
+                or desired_changed_at <= previous_terminal_at
+            )
+        ):
+            new_recent.append(previous_terminal)
+            continue
+        action = normalize_healing_action(desired)
+        if execute_actions and coerce_text(action.get("actionClass")) == "guardian_restart":
+            action["status"] = "running"
+            action["startedAt"] = now_iso_value
+            action["lastNotice"] = maybe_notice(action, "running")
+            append_action_event(action, "healing_running")
+            guardian_result = run_guardian_healing_action(workspace, action, timeout_seconds=240)
+            guardian_executed = True
+            action["evidencePaths"] = dedupe_strings(
+                [*coerce_string_list(action.get("evidencePaths"), max_items=12), *coerce_string_list(guardian_result.get("evidencePaths"), max_items=12)],
+                max_items=12,
+            )
+            post_gateway = build_gateway_lifecycle_runtime(workspace)
+            guardian_success = coerce_text(guardian_result.get("status")).upper() == "PASS" or (
+                bool(post_gateway.get("available")) and not bool(post_gateway.get("activeIncident"))
+            )
+            if guardian_success:
+                action["status"] = "completed"
+                action["completedAt"] = now_iso_value
+                action["summary"] = normalize_preview(
+                    (
+                        f"guardian_restart completed for {coerce_text(action.get('laneId'))}: {coerce_text(guardian_result.get('reason')) or 'guardian restart succeeded'}"
+                        if coerce_text(guardian_result.get("status")).upper() == "PASS"
+                        else "guardian_restart completed for gateway: gateway health recovered after restart."
+                    ),
+                    220,
+                )
+                action["lastNotice"] = maybe_notice(action, "completed")
+                append_action_event(action, "healing_completed")
+            else:
+                action["status"] = "failed"
+                action["failedAt"] = now_iso_value
+                action["summary"] = normalize_preview(
+                    f"guardian_restart failed for {coerce_text(action.get('laneId'))}: {coerce_text(guardian_result.get('reason')) or 'guardian restart failed'}",
+                    220,
+                )
+                action["lastNotice"] = maybe_notice(action, "failed")
+                append_action_event(action, "healing_failed")
+        else:
+            action["status"] = "queued"
+            action["lastNotice"] = maybe_notice(action, "queued")
+            append_action_event(action, "healing_queued")
+        new_recent.append(action)
+        if coerce_text(action.get("status")) in {"pending", "queued", "running"}:
+            active_actions.append(action)
+
+    if guardian_executed:
+        runtime["gatewayLifecycle"] = build_gateway_lifecycle_runtime(workspace)
+        final_lane_health = derive_lane_health_state(runtime, lane_health_state, now_at=now_iso_value)
+        if persist:
+            previous_by_lane = lane_health_state.get("byLane") if isinstance(lane_health_state.get("byLane"), dict) else {}
+            for entry in final_lane_health.get("entries") if isinstance(final_lane_health.get("entries"), list) else []:
+                normalized = normalize_lane_health_entry(entry)
+                previous_entry = normalize_lane_health_entry(previous_by_lane.get(coerce_text(normalized.get("laneId"))))
+                if coerce_text(normalized.get("healthClass")) != coerce_text(previous_entry.get("healthClass")) or lane_health_reason_signature(normalized) != lane_health_reason_signature(previous_entry):
+                    append_lane_health_event(
+                        workspace,
+                        {
+                            **normalized,
+                            "eventType": "lane_health_changed",
+                            "createdAt": now_iso_value,
+                        },
+                    )
+            write_json_file(workspace / LANE_HEALTH_STATE_REL, final_lane_health)
+        lane_health_state = final_lane_health
+
+    deduped_recent: list[dict[str, Any]] = []
+    seen_action_ids: set[str] = set()
+    for item in sorted(
+        [normalize_healing_action(row) for row in new_recent if normalize_healing_action(row).get("actionId")],
+        key=lambda row: (
+            coerce_text(row.get("completedAt"))
+            or coerce_text(row.get("failedAt"))
+            or coerce_text(row.get("startedAt"))
+            or coerce_text(row.get("queuedAt"))
+            or "",
+        ),
+        reverse=True,
+    ):
+        action_id = coerce_text(item.get("actionId"))
+        if not action_id or action_id in seen_action_ids:
+            continue
+        seen_action_ids.add(action_id)
+        deduped_recent.append(item)
+    deduped_recent = deduped_recent[:16]
+    active_actions = [item for item in deduped_recent if coerce_text(item.get("status")) in {"pending", "queued", "running"}][:8]
+    last_action = deduped_recent[0] if deduped_recent else {}
+    healing_state = normalize_healing_state(
+        {
+            "available": True,
+            "activeActions": active_actions,
+            "recentActions": deduped_recent,
+            "lastAction": last_action,
+            "lastHealingNotice": last_notice,
+            "summary": summarize_healing_state({"activeActions": active_actions, "lastAction": last_action}),
+            "statePath": str(HEALING_STATE_REL),
+            "eventsPath": str(HEALING_EVENTS_REL),
+            "lastUpdatedAt": now_iso_value,
+        }
+    )
+    if persist:
+        write_json_file(workspace / HEALING_STATE_REL, healing_state)
+
+    runtime["laneHealthState"] = lane_health_state
+    runtime["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
+    runtime["healingState"] = healing_state
+    runtime["healingSummary"] = coerce_text(healing_state.get("summary"))
+    runtime["activeHealActions"] = active_actions
+    runtime["lastHealingAction"] = last_action
+    runtime["lastHealingNotice"] = last_notice
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
+    self_model["healingSummary"] = coerce_text(healing_state.get("summary"))
+    runtime["selfModel"] = self_model
+    awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
+    awareness_summary["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
+    awareness_summary["healingSummary"] = coerce_text(healing_state.get("summary"))
+    runtime["awarenessSummary"] = awareness_summary
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    digest_summary["laneHealthSummary"] = coerce_text(lane_health_state.get("summary"))
+    digest_summary["healingSummary"] = coerce_text(healing_state.get("summary"))
+    runtime["digestSummary"] = digest_summary
+    return runtime
 
 
 def read_body_state_runtime_payload(workspace: pathlib.Path, state_key: str) -> dict[str, Any]:
@@ -12205,6 +13739,29 @@ def refresh_continuity_state(
     normalized_freshness["expired"] = not state_fresh
     normalized_freshness["reason"] = normalize_preview(reason, 220)
     normalized_freshness["evaluatedAt"] = coerce_text(normalized_freshness.get("evaluatedAt")) or now_iso()
+    source_lane = coerce_text(runtime.get("continuitySourceLane"))
+    main_lifecycle = runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {}
+    handoff_live = continuity_handoff_debt_is_live(
+        latest_packet=latest_packet,
+        consumption_state=consumption_state,
+        source_lane=source_lane,
+        fallback_used=fallback_used,
+        required_first=bool(runtime.get("continuityRequiredFirst")) or bool(continuity_state.get("requiredFirst")),
+        main_lifecycle=main_lifecycle,
+    )
+    normalized_consumption_state = dict(normalize_continuity_consumption_state(consumption_state))
+    normalized_consumption_state["awaitingHandoff"] = handoff_live
+    if handoff_live:
+        if bool(normalized_consumption_state.get("handoffAcknowledged")):
+            normalized_consumption_state["reason"] = "handoff already acknowledged; no further main-lane debt remains"
+        else:
+            normalized_consumption_state["reason"] = "fresh continuity packet still requires live main-lane handoff"
+    else:
+        normalized_consumption_state["reason"] = (
+            "continuity handoff debt cleared"
+            if latest_packet
+            else coerce_text(normalized_consumption_state.get("reason"))
+        )
     state = normalize_continuity_state(
         {
             "available": available,
@@ -12219,7 +13776,7 @@ def refresh_continuity_state(
             "exactTail": runtime.get("continuityExactTail") if isinstance(runtime.get("continuityExactTail"), list) else [],
             "deltaSummary": coerce_text(runtime.get("continuityDeltaSummary")),
             "freshness": normalized_freshness,
-            "consumptionState": consumption_state,
+            "consumptionState": normalized_consumption_state,
             "summary": coerce_text(continuity_state.get("summary")),
             "lastUpdatedAt": now_iso(),
         }
@@ -12678,6 +14235,7 @@ def refresh_runtime_after_convergence_mutation(
     session_key: str = "",
     review_context: str = "read",
     source_ref: str = "",
+    apply_truth_contract: bool = True,
 ) -> dict[str, Any]:
     canonical_live_session = canonicalize_live_runtime_records(conn)
     resolved_session_key = continuity_session_key(
@@ -12818,6 +14376,27 @@ def refresh_runtime_after_convergence_mutation(
         self_topology_summary,
         persist=True,
     )
+    runtime = refresh_lane_health_healing_runtime(
+        conn,
+        workspace,
+        runtime,
+        persist=True,
+        allow_action_mutation=False,
+        execute_actions=False,
+        immediate_notices=False,
+        source_ref=source_ref or coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
+        session_key=resolved_session_key,
+    )
+    if apply_truth_contract:
+        runtime = refresh_truth_contract_runtime(
+            conn,
+            workspace,
+            runtime,
+            persist=True,
+            source_ref=source_ref or coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")),
+            notify_meaningful=False,
+            session_key=resolved_session_key,
+        )
     save_runtime_state(conn, runtime)
     return {
         "runtime": runtime,
@@ -13749,6 +15328,12 @@ def refresh_subjective_state(
     backvoice_latest_event = (backvoice_lifecycle.get("latestEvent") if isinstance(backvoice_lifecycle.get("latestEvent"), dict) else {})
     gateway_latest_recovery = (gateway_lifecycle.get("latestRecovery") if isinstance(gateway_lifecycle.get("latestRecovery"), dict) else {})
     previous_reentry_anchor = coerce_text(previous_reentry.get("requestedAt")) or coerce_text(previous_reentry.get("resolvedAt"))
+    main_phase = coerce_text(main_lifecycle.get("phase"))
+    main_turn_started_dt = parse_iso(
+        coerce_text(main_lifecycle.get("lastTurnStartedAt"))
+        or coerce_text(((main_lifecycle.get("latestEvent") or {}) if isinstance(main_lifecycle.get("latestEvent"), dict) else {}).get("createdAt"))
+    )
+    gateway_latest_recovery_dt = parse_iso(coerce_text(gateway_latest_recovery.get("createdAt")))
     recovered_lane = ""
     if (
         coerce_text(backvoice_latest_event.get("eventType")) == "backvoice_recovered"
@@ -13832,7 +15417,26 @@ def refresh_subjective_state(
         and reentry_requested_dt is not None
         and (now_utc() - reentry_requested_dt).total_seconds() >= (SUBJECTIVE_REENTRY_AUTO_RESOLVE_MINUTES * 60)
     )
-    if stale_pending_reentry:
+    reentry_superseded_by_live_main_turn = bool(
+        coerce_text(reentry_state.get("status")) == "pending"
+        and not assessments
+        and not recovered_lane
+        and cause_class == "healthy"
+        and main_available
+        and backvoice_available
+        and not gateway_incident
+        and not backvoice_incident
+        and main_turn_started_dt is not None
+        and (
+            (reentry_requested_dt is not None and main_turn_started_dt > reentry_requested_dt)
+            or (
+                main_phase == "turn_active"
+                and gateway_latest_recovery_dt is not None
+                and main_turn_started_dt <= gateway_latest_recovery_dt
+            )
+        )
+    )
+    if stale_pending_reentry or reentry_superseded_by_live_main_turn:
         reentry_state["status"] = "resolved"
         reentry_state["decision"] = "not_applicable"
         reentry_state["confidence"] = max(
@@ -13841,7 +15445,11 @@ def refresh_subjective_state(
         )
         reentry_state["resolvedAt"] = now_iso()
         reentry_state["pendingAction"] = ""
-        reentry_state["summary"] = "Re-entry assessment auto-resolved after sustained healthy recovery with no outstanding assessment payload."
+        reentry_state["summary"] = (
+            "Re-entry assessment auto-resolved after main resumed a healthy active turn with no outstanding assessment payload."
+            if reentry_superseded_by_live_main_turn
+            else "Re-entry assessment auto-resolved after sustained healthy recovery with no outstanding assessment payload."
+        )
 
     if coerce_text(reentry_state.get("status")) in SUBJECTIVE_REENTRY_ACTIVE_STATES and lived_state != "amnesia_risk":
         lived_state = "reentry_confusion"
@@ -19580,7 +21188,15 @@ def build_continuity_runtime_view(
     latest_packet["continuitySessionScope"] = continuity_session_scope_value
     available = bool(latest_packet)
     handoff_required = source_lane in {"main", "recovery"}
-    awaiting_handoff = bool(available and freshness.get("fresh") and not fallback_used and required_first and handoff_required and not consumed_by)
+    awaiting_handoff = bool(
+        available
+        and freshness.get("fresh")
+        and not fallback_used
+        and required_first
+        and handoff_required
+        and not consumed_by
+        and not handoff_acknowledged
+    )
     if awaiting_handoff and handoff_acknowledged:
         handoff_lane_note = handoff_from_lane or "previous lane"
         consumption_reason = f"fresh continuity packet emitted after consuming {handoff_lane_note}; awaiting next handoff"
@@ -35700,6 +37316,111 @@ def cmd_consume_wake_queue(args: argparse.Namespace) -> dict[str, Any]:
         conn.close()
 
 
+def cmd_healing_cycle(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    try:
+        dry_run = bool(payload.get("dryRun"))
+        refreshed = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=coerce_text(payload.get("sessionKey")),
+            review_context="healing_cycle",
+            source_ref=coerce_text(payload.get("source")) or "healing_cycle",
+        )
+        runtime = refreshed["runtime"] if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+        effective_session_key = coerce_text(refreshed.get("sessionKey")) or latest_snapshot_session_key(conn) or canonicalize_live_runtime_records(conn) or HEARTBEAT_SESSION_KEY
+        runtime = refresh_lane_health_healing_runtime(
+            conn,
+            workspace,
+            runtime,
+            persist=not dry_run,
+            allow_action_mutation=not dry_run,
+            execute_actions=not dry_run and bool(payload.get("executeActions", True)),
+            immediate_notices=not dry_run and bool(payload.get("immediateNotices", True)),
+            source_ref=coerce_text(payload.get("source")) or "healing_cycle",
+            session_key=effective_session_key,
+        )
+        if not dry_run:
+            save_runtime_state(conn, runtime)
+        healing_state = runtime.get("healingState") if isinstance(runtime.get("healingState"), dict) else {}
+        active_actions = healing_state.get("activeActions") if isinstance(healing_state.get("activeActions"), list) else []
+        last_action = healing_state.get("lastAction") if isinstance(healing_state.get("lastAction"), dict) else {}
+        last_notice = healing_state.get("lastHealingNotice") if isinstance(healing_state.get("lastHealingNotice"), dict) else {}
+        reason = coerce_text(healing_state.get("summary")) or "healing cycle completed"
+        evidence_paths = dedupe_strings(
+            [
+                str(LANE_HEALTH_STATE_REL),
+                str(LANE_HEALTH_EVENTS_REL),
+                str(HEALING_STATE_REL),
+                str(HEALING_EVENTS_REL),
+                *coerce_string_list((last_action or {}).get("evidencePaths"), max_items=8),
+            ],
+            max_items=16,
+        )
+        return {
+            "status": "PASS",
+            "reason": reason,
+            "laneHealthState": runtime.get("laneHealthState") if isinstance(runtime.get("laneHealthState"), dict) else {},
+            "healingState": healing_state,
+            "activeHealActions": active_actions,
+            "lastHealingAction": last_action,
+            "lastHealingNotice": last_notice,
+            "evidencePaths": evidence_paths,
+            "nextAction": "",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+            **lifecycle_surface_payload(runtime),
+        }
+    finally:
+        conn.close()
+
+
+def cmd_truth_contract_check(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    try:
+        refreshed = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=coerce_text(payload.get("sessionKey")),
+            review_context="truth_contract",
+            source_ref=coerce_text(payload.get("source")) or "truth_contract_check",
+            apply_truth_contract=False,
+        )
+        runtime = refreshed["runtime"] if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+        effective_session_key = coerce_text(refreshed.get("sessionKey")) or latest_snapshot_session_key(conn) or canonicalize_live_runtime_records(conn) or HEARTBEAT_SESSION_KEY
+        runtime = refresh_truth_contract_runtime(
+            conn,
+            workspace,
+            runtime,
+            persist=True,
+            source_ref=coerce_text(payload.get("source")) or "truth_contract_check",
+            notify_meaningful=bool(payload.get("notifyMeaningful", True)) and not bool(payload.get("dryRun")),
+            session_key=effective_session_key,
+        )
+        if not bool(payload.get("dryRun")):
+            save_runtime_state(conn, runtime)
+        truth_state = runtime.get("truthContractState") if isinstance(runtime.get("truthContractState"), dict) else {}
+        return {
+            "status": "PASS",
+            "reason": coerce_text(truth_state.get("summary")) or "truth contract evaluated",
+            "truthContractState": truth_state,
+            "truthContractSummary": coerce_text(runtime.get("truthContractSummary")),
+            "activeTruthViolations": runtime.get("activeTruthViolations") if isinstance(runtime.get("activeTruthViolations"), list) else [],
+            "lastTruthContractEvent": runtime.get("lastTruthContractEvent") if isinstance(runtime.get("lastTruthContractEvent"), dict) else {},
+            "evidencePaths": dedupe_strings([str(TRUTH_CONTRACT_RULES_REL), str(TRUTH_CONTRACT_STATE_REL), str(TRUTH_CONTRACT_EVENTS_REL)], max_items=12),
+            "nextAction": "",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+            **lifecycle_surface_payload(runtime),
+        }
+    finally:
+        conn.close()
+
+
 def cmd_route_turn(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     workspace = pathlib.Path(args.workspace).resolve()
@@ -38424,6 +40145,26 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
         runtime.get("selfTopologySummary") if isinstance(runtime.get("selfTopologySummary"), dict) else self_topology_summary,
         persist=True,
     )
+    runtime = refresh_lane_health_healing_runtime(
+        conn,
+        workspace,
+        runtime,
+        persist=True,
+        allow_action_mutation=False,
+        execute_actions=False,
+        immediate_notices=False,
+        source_ref=coerce_text(latest_payload.get("turn_id") or latest_payload.get("turnId")) or "status_refresh",
+        session_key=latest_session_key or HEARTBEAT_SESSION_KEY,
+    )
+    runtime = refresh_truth_contract_runtime(
+        conn,
+        workspace,
+        runtime,
+        persist=True,
+        source_ref=coerce_text(latest_payload.get("turn_id") or latest_payload.get("turnId")) or "status_refresh",
+        notify_meaningful=False,
+        session_key=latest_session_key or HEARTBEAT_SESSION_KEY,
+    )
     save_runtime_state(conn, runtime)
     live_summary, selected_next_action = operator_surface_summary_and_next_action(
         runtime,
@@ -38748,6 +40489,26 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         runtime.get("selfCapabilities") if isinstance(runtime.get("selfCapabilities"), list) else self_capabilities,
         runtime.get("selfTopologySummary") if isinstance(runtime.get("selfTopologySummary"), dict) else self_topology_summary,
         persist=True,
+    )
+    runtime = refresh_lane_health_healing_runtime(
+        conn,
+        workspace,
+        runtime,
+        persist=True,
+        allow_action_mutation=False,
+        execute_actions=False,
+        immediate_notices=False,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")) or "recover_refresh",
+        session_key=session_key,
+    )
+    runtime = refresh_truth_contract_runtime(
+        conn,
+        workspace,
+        runtime,
+        persist=True,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")) or "recover_refresh",
+        notify_meaningful=False,
+        session_key=session_key,
     )
     save_runtime_state(conn, runtime)
     live_summary, selected_next_action = operator_surface_summary_and_next_action(
@@ -39937,6 +41698,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("route-turn")
     sub.add_parser("consult-backvoice")
     sub.add_parser("consume-wake-queue")
+    sub.add_parser("healing-cycle")
+    sub.add_parser("truth-contract-check")
     sub.add_parser("probe-body")
     sub.add_parser("status")
     sub.add_parser("recover")
@@ -39993,6 +41756,10 @@ def main() -> int:
         result = cmd_consult_backvoice(args)
     elif args.command == "consume-wake-queue":
         result = cmd_consume_wake_queue(args)
+    elif args.command == "healing-cycle":
+        result = cmd_healing_cycle(args)
+    elif args.command == "truth-contract-check":
+        result = cmd_truth_contract_check(args)
     elif args.command == "probe-body":
         result = cmd_probe_body(args)
     elif args.command == "status":

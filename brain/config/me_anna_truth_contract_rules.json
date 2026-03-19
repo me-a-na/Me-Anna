@@ -1,0 +1,77 @@
+{
+  "kind": "me_anna_truth_contract_rules_v1",
+  "version": 1,
+  "rules": [
+    {
+      "ruleId": "continuity_handoff_clears_on_ack",
+      "rankClass": "runtime_derived",
+      "sourceFields": [
+        "continuityState.consumptionState.handoffAcknowledged",
+        "continuityState.consumptionState.awaitingHandoff"
+      ],
+      "derivedFields": [
+        "continuityState.consumptionState.awaitingHandoff"
+      ],
+      "policy": "autocorrect_runtime",
+      "summary": "Acknowledged continuity handoff must clear live awaitingHandoff."
+    },
+    {
+      "ruleId": "continuity_handoff_clears_on_later_main_turn",
+      "rankClass": "runtime_derived",
+      "sourceFields": [
+        "latestContinuityPacket.createdAt",
+        "latestContinuityPacket.sourceLane",
+        "mainLifecycle.lastVerifiedTurnAt",
+        "mainLifecycle.lastTurnEndedAt"
+      ],
+      "derivedFields": [
+        "continuityState.consumptionState.awaitingHandoff"
+      ],
+      "policy": "autocorrect_runtime",
+      "summary": "A later main turn must clear stale recovery-origin handoff debt."
+    },
+    {
+      "ruleId": "main_lane_health_must_follow_corrected_handoff",
+      "rankClass": "runtime_derived",
+      "sourceFields": [
+        "continuityState.consumptionState.awaitingHandoff",
+        "mainLifecycle.phase"
+      ],
+      "derivedFields": [
+        "laneHealthState.byLane.main.healthClass",
+        "laneHealthState.byLane.main.reasonClass"
+      ],
+      "policy": "autocorrect_runtime",
+      "summary": "Main lane health must derive from corrected continuity handoff state."
+    },
+    {
+      "ruleId": "pending_impl_truth_cannot_feed_accepted_self_truth",
+      "rankClass": "pending_promotable",
+      "sourceFields": [
+        "selfUpdateAcceptanceState.latestPendingImplementationTruth",
+        "selfModel.acceptedSelfUpdateSummary",
+        "selfModel.acceptedSelfUpdatePostureSummary"
+      ],
+      "derivedFields": [
+        "selfModel.acceptedSelfUpdateSummary",
+        "selfModel.acceptedSelfUpdatePostureSummary"
+      ],
+      "policy": "block_promotion",
+      "summary": "Pending implementation truth must not populate accepted self-truth summaries."
+    },
+    {
+      "ruleId": "accepted_self_truth_only_from_accepted_record",
+      "rankClass": "accepted_promoted",
+      "sourceFields": [
+        "selfUpdateAcceptanceState.latestAcceptedImplementationTruth",
+        "selfUpdateAcceptanceState.latestRecord"
+      ],
+      "derivedFields": [
+        "selfModel.acceptedSelfUpdateSummary",
+        "selfModel.acceptedSelfUpdatePostureSummary"
+      ],
+      "policy": "block_promotion",
+      "summary": "Accepted self-truth may derive only from accepted records."
+    }
+  ]
+}

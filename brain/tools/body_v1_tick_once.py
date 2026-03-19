@@ -184,6 +184,20 @@ DEFAULT_PLAN_DEFS = (
         "status": "active",
     },
     {
+        "plan_id": "healing_cycle",
+        "kind": "healing_cycle",
+        "recurrence": "every_15m",
+        "priority": 123,
+        "payload": {
+            "v": 1,
+            "mode": "heal_in_place",
+            "executeActions": True,
+            "immediateNotices": True,
+            "guardianTimeoutSeconds": 240,
+        },
+        "status": "active",
+    },
+    {
         "plan_id": "runtime_watch",
         "kind": "runtime_watch",
         "recurrence": "every_30m",
@@ -277,6 +291,7 @@ DEFAULT_LIMITS = {
     "maxAdvisoryReadonlyPerHour": 2,
     "maxUrgentGuardianPerHour": 1,
     "maxWakeQueueConsumesPerHour": 1,
+    "maxHealingCyclesPerHour": 4,
     "maxPlanWritesPerDay": 40,
     "maxWatcherAddsPerDay": 1,
     "maxExperimentMinutesPerDay": 45,
@@ -322,6 +337,7 @@ BRAIN_BODY_PLAN_KINDS = {
     "gate_snapshot",
     "internal_voice_tick",
     "wake_queue_consume",
+    "healing_cycle",
     "runtime_watch",
     "gateway_transport_watch",
     "continuity_watch",
@@ -338,6 +354,7 @@ EXECUTION_POOL_LIMIT_KEYS = {
     "advisoryReadonly": "maxAdvisoryReadonlyPerHour",
     "urgentGuardian": "maxUrgentGuardianPerHour",
     "wakeQueueConsume": "maxWakeQueueConsumesPerHour",
+    "healingCycle": "maxHealingCyclesPerHour",
 }
 
 EXECUTION_POOL_REASON_SUFFIX = {
@@ -345,6 +362,7 @@ EXECUTION_POOL_REASON_SUFFIX = {
     "advisoryReadonly": "advisory_readonly",
     "urgentGuardian": "urgent_guardian",
     "wakeQueueConsume": "wake_queue_consume",
+    "healingCycle": "healing_cycle",
 }
 
 CHECKPOINT_OBJECTIVE_BY_KIND = {
@@ -353,6 +371,7 @@ CHECKPOINT_OBJECTIVE_BY_KIND = {
     "gate_snapshot": "Measure fallback, mismatch, and latency gate posture.",
     "internal_voice_tick": "Recompute bounded cadence and schedule only verifier-safe follow-ups.",
     "wake_queue_consume": "Consume at most one active wake request and dispatch at most one bounded backvoice consult.",
+    "healing_cycle": "Classify lane health, queue or run one bounded heal-in-place action, and emit immediate healing notices through the existing operator path.",
     "runtime_watch": "Observe runtime/body health and write bounded sensor facts only.",
     "gateway_transport_watch": "Observe gateway transport truth and write bounded sensor facts only.",
     "continuity_watch": "Observe continuity freshness and write bounded sensor facts only.",
@@ -368,7 +387,7 @@ CHECKPOINT_OBJECTIVE_BY_KIND = {
 PLAN_UPDATE_ALLOWED_IDS = {str(item.get("plan_id") or "") for item in DEFAULT_PLAN_DEFS}
 PLAN_UPDATE_ALLOWED_IDS.update(MUTATION_PLAN_KINDS)
 PLAN_UPDATE_ALLOWED_IDS.update(EXPERIMENT_PLAN_KINDS)
-PLAN_UPDATE_ALLOWED_RECURRENCES = {"once", "every_30m", "hourly", "every_2h", "every_4h", "daily"}
+PLAN_UPDATE_ALLOWED_RECURRENCES = {"once", "every_15m", "every_30m", "hourly", "every_2h", "every_4h", "daily"}
 PLAN_UPDATE_ALLOWED_STATUSES = {"active", "paused", "completed"}
 PLAN_UPDATE_PRIORITY_MIN = 0
 PLAN_UPDATE_PRIORITY_MAX = 1000
@@ -840,6 +859,8 @@ def recurrence_minutes(recurrence: str) -> int | None:
     rec = (recurrence or "").strip().lower()
     if rec == "once":
         return None
+    if rec == "every_15m":
+        return 15
     if rec == "every_30m":
         return 30
     if rec == "hourly":
@@ -854,7 +875,9 @@ def recurrence_minutes(recurrence: str) -> int | None:
 
 
 def recurrence_label(minutes: int) -> str:
-    mins = max(30, safe_int(minutes, 60))
+    mins = max(15, safe_int(minutes, 60))
+    if mins <= 15:
+        return "every_15m"
     if mins <= 30:
         return "every_30m"
     if mins <= 60:
@@ -2115,6 +2138,7 @@ def default_budget_state(now: datetime) -> dict[str, Any]:
             "advisoryReadonly": {"used": 0, "limit": DEFAULT_LIMITS["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
             "urgentGuardian": {"used": 0, "limit": DEFAULT_LIMITS["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
             "wakeQueueConsume": {"used": 0, "limit": DEFAULT_LIMITS["maxWakeQueueConsumesPerHour"], "lastConsumedAt": ""},
+            "healingCycle": {"used": 0, "limit": DEFAULT_LIMITS["maxHealingCyclesPerHour"], "lastConsumedAt": ""},
         },
         "reusedFreshEvidence": [],
         "planWriteDate": day,
@@ -2141,11 +2165,15 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
     limits["maxWakeQueueConsumesPerHour"] = int(
         limits.get("maxWakeQueueConsumesPerHour") or DEFAULT_LIMITS["maxWakeQueueConsumesPerHour"]
     )
+    limits["maxHealingCyclesPerHour"] = int(
+        limits.get("maxHealingCyclesPerHour") or DEFAULT_LIMITS["maxHealingCyclesPerHour"]
+    )
     limits["maxExecutionsPerHour"] = (
         int(limits["maxBackgroundExecutionsPerHour"])
         + int(limits["maxAdvisoryReadonlyPerHour"])
         + int(limits["maxUrgentGuardianPerHour"])
         + int(limits["maxWakeQueueConsumesPerHour"])
+        + int(limits["maxHealingCyclesPerHour"])
     )
     limits["maxPlanWritesPerDay"] = int(constitution.get("maxPlanWritesPerDay", MAX_PLAN_WRITES_PER_DAY))
     limits["maxWatcherAddsPerDay"] = int(constitution.get("maxWatcherAddsPerDay", MAX_WATCHER_ADDS_PER_DAY))
@@ -2162,6 +2190,7 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
             "advisoryReadonly": {"used": 0, "limit": limits["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
             "urgentGuardian": {"used": 0, "limit": limits["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
             "wakeQueueConsume": {"used": 0, "limit": limits["maxWakeQueueConsumesPerHour"], "lastConsumedAt": ""},
+            "healingCycle": {"used": 0, "limit": limits["maxHealingCyclesPerHour"], "lastConsumedAt": ""},
         }
 
     pools = out.get("executionPools") if isinstance(out.get("executionPools"), dict) else {}
@@ -2175,6 +2204,7 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
             "advisoryReadonly": {"used": 0, "limit": limits["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
             "urgentGuardian": {"used": 0, "limit": limits["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
             "wakeQueueConsume": {"used": 0, "limit": limits["maxWakeQueueConsumesPerHour"], "lastConsumedAt": ""},
+            "healingCycle": {"used": 0, "limit": limits["maxHealingCyclesPerHour"], "lastConsumedAt": ""},
         }
     out["executionPools"] = {
         "background": {
@@ -2214,6 +2244,20 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
                 ),
             ),
             "lastConsumedAt": str((((pools.get("wakeQueueConsume") or {}) if isinstance(pools.get("wakeQueueConsume"), dict) else {}).get("lastConsumedAt") or "")),
+        },
+        "healingCycle": {
+            "used": max(0, safe_int(((pools.get("healingCycle") or {}) if isinstance(pools.get("healingCycle"), dict) else {}).get("used"), 0)),
+            "limit": max(
+                int(limits["maxHealingCyclesPerHour"]),
+                max(
+                    1,
+                    safe_int(
+                        ((pools.get("healingCycle") or {}) if isinstance(pools.get("healingCycle"), dict) else {}).get("limit"),
+                        limits["maxHealingCyclesPerHour"],
+                    ),
+                ),
+            ),
+            "lastConsumedAt": str((((pools.get("healingCycle") or {}) if isinstance(pools.get("healingCycle"), dict) else {}).get("lastConsumedAt") or "")),
         },
     }
     out["reusedFreshEvidence"] = list(out.get("reusedFreshEvidence") or [])[:12]
@@ -3183,6 +3227,8 @@ def execution_pool_name_for_plan(plan: dict[str, Any]) -> str:
     kind = LEGACY_KIND_ALIASES.get(str(plan.get("kind") or ""), str(plan.get("kind") or ""))
     if kind == "wake_queue_consume":
         return "wakeQueueConsume"
+    if kind == "healing_cycle":
+        return "healingCycle"
     return "background"
 
 
@@ -3336,6 +3382,8 @@ def checkpoint_pass_criteria_for_kind(kind: str) -> str:
         return "Cadence and any scheduler updates remain bounded and verifier-approved."
     if kind == "wake_queue_consume":
         return "At most one eligible wake is consumed, at most one bounded backvoice consult is dispatched, and no main execution is triggered."
+    if kind == "healing_cycle":
+        return "Lane health is classified, heal-in-place actions stay bounded, and no operator-facing lane substitution or provider/model auto-swap occurs."
     return "Plan step completes with status PASS and no verifier-floor violation."
 
 
@@ -3950,6 +3998,86 @@ def run_controller_wake_consume(
     return parsed
 
 
+def run_controller_healing_cycle(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    script = workspace / "brain" / "tools" / "me_anna_ctl.py"
+    if not script.exists():
+        return {
+            "status": "FAIL",
+            "reason": f"healing-cycle-script-missing:{script}",
+            "evidencePaths": [],
+        }
+    cmd = [
+        "python",
+        "-X",
+        "utf8",
+        str(script),
+        "--workspace",
+        str(workspace),
+        "healing-cycle",
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(workspace),
+            input=json.dumps(payload, ensure_ascii=True),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=max(10, int(timeout_seconds)),
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {
+            "status": "FAIL",
+            "reason": "healing-cycle-timeout",
+            "evidencePaths": [],
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL",
+            "reason": f"healing-cycle-exception:{exc}",
+            "evidencePaths": [],
+        }
+
+    parsed: dict[str, Any] = {}
+    for raw in (proc.stdout or "").splitlines():
+        line = raw.strip()
+        if not (line.startswith("{") and line.endswith("}")):
+            continue
+        try:
+            candidate = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(candidate, dict):
+            parsed = candidate
+    stderr_tail = (proc.stderr or "").strip()[-800:]
+    stdout_tail = (proc.stdout or "").strip()[-800:]
+    if proc.returncode != 0:
+        reason = "healing-cycle-nonzero-exit"
+        if stderr_tail:
+            reason = f"{reason}:{stderr_tail}"
+        elif stdout_tail:
+            reason = f"{reason}:{stdout_tail}"
+        return {
+            "status": "FAIL",
+            "reason": reason,
+            "evidencePaths": coerce_string_list(parsed.get("evidencePaths"), max_items=12) if isinstance(parsed, dict) else [],
+        }
+    if not parsed:
+        return {
+            "status": "FAIL",
+            "reason": "healing-cycle-invalid-output",
+            "evidencePaths": [],
+        }
+    return parsed
+
+
 def plan_internal_voice_tick(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
@@ -4278,6 +4406,53 @@ def plan_wake_queue_consume(
     )
 
 
+def plan_healing_cycle(
+    workspace: pathlib.Path,
+    plan: dict[str, Any],
+) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    timeout_seconds = max(10, safe_int(payload.get("guardianTimeoutSeconds"), 240))
+    controller_payload = {
+        "executeActions": bool(payload.get("executeActions", True)),
+        "immediateNotices": bool(payload.get("immediateNotices", True)),
+        "sessionKey": "agent:main:heartbeat-monitor",
+        "source": "body_v1.healing_cycle",
+    }
+    healing_result = run_controller_healing_cycle(
+        workspace,
+        controller_payload,
+        timeout_seconds=timeout_seconds,
+    )
+    controller_status = str(healing_result.get("status") or "").upper()
+    if controller_status == "FAIL":
+        return plan_result(
+            status="FAIL",
+            summary=f"healing_cycle failed: {str(healing_result.get('reason') or 'healing cycle failure')}",
+            result=healing_result,
+            evidence=[{"type": "file", "path": path} for path in coerce_string_list(healing_result.get("evidencePaths"), max_items=12)],
+            strong_signals=["healing_cycle_failed"],
+        )
+    active_actions = healing_result.get("activeHealActions") if isinstance(healing_result.get("activeHealActions"), list) else []
+    last_action = healing_result.get("lastHealingAction") if isinstance(healing_result.get("lastHealingAction"), dict) else {}
+    last_notice = healing_result.get("lastHealingNotice") if isinstance(healing_result.get("lastHealingNotice"), dict) else {}
+    strong_signals: list[str] = []
+    if active_actions:
+        strong_signals.append("healing_cycle_active_actions")
+    if str((last_action or {}).get("status") or "").strip().lower() == "completed":
+        strong_signals.append("healing_cycle_completed")
+    if str((last_action or {}).get("status") or "").strip().lower() == "failed":
+        strong_signals.append("healing_cycle_failed_action")
+    if str((last_notice or {}).get("deliveryStatus") or "").strip().lower() == "sent":
+        strong_signals.append("healing_notice_sent")
+    return plan_result(
+        status="PASS",
+        summary=str(healing_result.get("reason") or "healing cycle completed"),
+        result=healing_result,
+        evidence=[{"type": "file", "path": path} for path in coerce_string_list(healing_result.get("evidencePaths"), max_items=12)],
+        strong_signals=strong_signals,
+    )
+
+
 def plan_adopt_mutation(
     workspace: pathlib.Path,
     db_path: pathlib.Path,
@@ -4506,6 +4681,8 @@ def execute_plan(
         result = plan_internal_voice_tick(workspace, db_path, plan, transition_signals, constitution)
     elif kind == "wake_queue_consume":
         result = plan_wake_queue_consume(workspace, plan)
+    elif kind == "healing_cycle":
+        result = plan_healing_cycle(workspace, plan)
     elif kind in {
         "runtime_watch",
         "gateway_transport_watch",
