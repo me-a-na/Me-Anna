@@ -29,6 +29,7 @@ def load_module(name: str, path: pathlib.Path) -> Any:
 
 ctl = load_module("me_anna_ctl", SCRIPT_DIR / "me_anna_ctl.py")
 subj = load_module("me_anna_subjective_state_drill", SCRIPT_DIR / "me_anna_subjective_state_drill.py")
+checkpoint_helper = load_module("sqlite_rollout_checkpoint", SCRIPT_DIR / "sqlite_rollout_checkpoint.py")
 
 
 DISCRIMINATION_CASES = [
@@ -48,6 +49,8 @@ FIRST_PERSON_CASES = [
     "external_consequence_pressure",
 ]
 STAGE3_PROOF_CLASS = "stage3_internal"
+STAGE3_PROOF_SESSION_KEY = "agent:main:stage3-internal-proof"
+STAGE3_PROOF_COMMAND = "run-me-anna-stage3-internal-proof"
 
 
 def parse_args() -> argparse.Namespace:
@@ -162,6 +165,85 @@ def bundles_match(*bundles: dict[str, Any]) -> bool:
 def expect(condition: bool, label: str, failures: list[str]) -> None:
     if not condition:
         failures.append(label)
+
+
+def stage3_total_stage_count() -> int:
+    return len(DISCRIMINATION_CASES) + len(FIRST_PERSON_CASES)
+
+
+def stage3_stage_identity(component: str, case_name: str) -> tuple[int, str]:
+    if component == "discrimination":
+        stage_number = DISCRIMINATION_CASES.index(case_name) + 1
+    elif component == "firstPersonPerturbation":
+        stage_number = len(DISCRIMINATION_CASES) + FIRST_PERSON_CASES.index(case_name) + 1
+    else:
+        raise RuntimeError(f"Unknown Stage 3 proof component: {component}")
+    return stage_number, f"{component}:{case_name}"
+
+
+def write_stage3_checkpoint(
+    workspace: pathlib.Path,
+    *,
+    component: str,
+    case_name: str,
+    phase: str,
+    status: str,
+    note: str,
+    next_stage_number: int,
+    next_command: str = STAGE3_PROOF_COMMAND,
+    verification_state: str = ctl.VERIFICATION_PENDING,
+    result_surface: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    stage_number, step = stage3_stage_identity(component, case_name)
+    path = checkpoint_helper.checkpoint_path(workspace)
+    data = checkpoint_helper.load(path)
+    updated = {
+        "version": 1,
+        "updatedAt": checkpoint_helper.now_iso(),
+        "checkpointKind": "stage_run_v1",
+        "sessionKey": STAGE3_PROOF_SESSION_KEY,
+        "agentId": "main",
+        "phase": phase,
+        "stage": f"S{stage_number}",
+        "step": step,
+        "status": status,
+        "nextCommand": next_command if next_stage_number > 0 else "",
+        "nextStageNumber": max(0, int(next_stage_number)),
+        "authorityClass": ctl.AUTHORITY_DEFAULT,
+        "verificationState": verification_state,
+        "resultSurface": result_surface if isinstance(result_surface, dict) else {},
+        "desiredPercent": int(data.get("desiredPercent", -1) or -1),
+        "note": note,
+        "startedAt": data.get("startedAt") or checkpoint_helper.now_iso(),
+    }
+    checkpoint_helper.save(path, updated)
+    return updated
+
+
+def mark_stage3_checkpoint_completed(workspace: pathlib.Path, summary: str) -> dict[str, Any]:
+    path = checkpoint_helper.checkpoint_path(workspace)
+    data = checkpoint_helper.load(path)
+    updated = {
+        "version": 1,
+        "updatedAt": checkpoint_helper.now_iso(),
+        "checkpointKind": "stage_run_v1",
+        "sessionKey": STAGE3_PROOF_SESSION_KEY,
+        "agentId": "main",
+        "phase": "completed",
+        "stage": f"S{stage3_total_stage_count()}",
+        "step": "complete",
+        "status": "completed",
+        "nextCommand": "",
+        "nextStageNumber": 0,
+        "authorityClass": ctl.AUTHORITY_DEFAULT,
+        "verificationState": ctl.VERIFICATION_VERIFIED,
+        "resultSurface": {"summary": summary},
+        "desiredPercent": int(data.get("desiredPercent", -1) or -1),
+        "note": summary,
+        "startedAt": data.get("startedAt") or checkpoint_helper.now_iso(),
+    }
+    checkpoint_helper.save(path, updated)
+    return updated
 
 
 def case_proof_details(case_name: str) -> dict[str, Any]:
@@ -386,6 +468,17 @@ def run_discrimination_case(workspace: pathlib.Path, user_home: pathlib.Path, ca
     next_action = prepared["next_action"]
     baseline_bundle = prepared["baseline"]["statusBundle"]
     base_time = subj.scenario_now()
+    stage_number, _ = stage3_stage_identity("discrimination", case_name)
+    write_stage3_checkpoint(
+        workspace,
+        component="discrimination",
+        case_name=case_name,
+        phase="stage_running",
+        status="running",
+        note=f"Running Stage 3 discrimination case {case_name}.",
+        next_stage_number=stage_number,
+        result_surface={"summary": f"Stage 3 discrimination case {case_name} is running."},
+    )
     try:
         if case_name == "self_only":
             subj.set_backvoice_unreachable(workspace, latest_turn, base_time)
@@ -454,6 +547,28 @@ def run_discrimination_case(workspace: pathlib.Path, user_home: pathlib.Path, ca
             expect(final_world > base_world, "operator/world conflict is missing world-side shift", failures)
             expect(ctl.coerce_text(discrimination.get("conflictClass")) == "operator_vs_world_conflict", "operator/world conflict did not produce explicit conflict class", failures)
             expect(bool(discrimination.get("uncertaintyExplicit")), "operator/world conflict did not keep explicit bounded uncertainty", failures)
+        next_stage_number = stage_number + 1 if stage_number < stage3_total_stage_count() else 0
+        next_case_summary = (
+            f"Completed Stage 3 discrimination case {case_name}; next unfinished stage is {next_stage_number}."
+            if next_stage_number > 0
+            else f"Completed Stage 3 discrimination case {case_name}; no further stages remain."
+        )
+        write_stage3_checkpoint(
+            workspace,
+            component="discrimination",
+            case_name=case_name,
+            phase="stage_pending" if next_stage_number > 0 else "completed",
+            status="completed" if not failures else "blocked",
+            note=next_case_summary,
+            next_stage_number=next_stage_number,
+            result_surface={
+                "summary": next_case_summary,
+                "failures": failures,
+                "caseName": case_name,
+                "component": "discrimination",
+            },
+            verification_state=ctl.VERIFICATION_VERIFIED if not failures else ctl.VERIFICATION_PENDING,
+        )
         return {
             "name": case_name,
             "ok": not failures,
@@ -475,6 +590,17 @@ def run_first_person_case(workspace: pathlib.Path, user_home: pathlib.Path, case
     baseline_bundle = prepared["baseline"]["statusBundle"]
     base_report = baseline_bundle.get("firstPersonReport") if isinstance(baseline_bundle.get("firstPersonReport"), dict) else {}
     base_time = subj.scenario_now()
+    stage_number, _ = stage3_stage_identity("firstPersonPerturbation", case_name)
+    write_stage3_checkpoint(
+        workspace,
+        component="firstPersonPerturbation",
+        case_name=case_name,
+        phase="stage_running",
+        status="running",
+        note=f"Running Stage 3 first-person case {case_name}.",
+        next_stage_number=stage_number,
+        result_surface={"summary": f"Stage 3 first-person case {case_name} is running."},
+    )
     try:
         if case_name == "healthy_baseline":
             pass
@@ -542,6 +668,28 @@ def run_first_person_case(workspace: pathlib.Path, user_home: pathlib.Path, case
         elif case_name == "external_consequence_pressure":
             expect(report.get("consequenceFacing") != base_report.get("consequenceFacing"), "external consequence pressure did not shift consequence-facing report", failures)
             expect(report.get("worldFacing") == base_report.get("worldFacing"), "external consequence pressure was narrated as world change", failures)
+        next_stage_number = stage_number + 1 if stage_number < stage3_total_stage_count() else 0
+        next_case_summary = (
+            f"Completed Stage 3 first-person case {case_name}; next unfinished stage is {next_stage_number}."
+            if next_stage_number > 0
+            else f"Completed Stage 3 first-person case {case_name}; no further stages remain."
+        )
+        write_stage3_checkpoint(
+            workspace,
+            component="firstPersonPerturbation",
+            case_name=case_name,
+            phase="stage_pending" if next_stage_number > 0 else "completed",
+            status="completed" if not failures else "blocked",
+            note=next_case_summary,
+            next_stage_number=next_stage_number,
+            result_surface={
+                "summary": next_case_summary,
+                "failures": failures,
+                "caseName": case_name,
+                "component": "firstPersonPerturbation",
+            },
+            verification_state=ctl.VERIFICATION_VERIFIED if not failures else ctl.VERIFICATION_PENDING,
+        )
         return {
             "name": case_name,
             "ok": not failures,
@@ -608,6 +756,10 @@ def main() -> int:
         },
         "earnedReady": False,
     }
+    mark_stage3_checkpoint_completed(
+        workspace,
+        "Stage 3 internal proof drill completed all bounded staged cases.",
+    )
     write_progress(
         progress_path,
         discrimination_cases=discrimination_cases,

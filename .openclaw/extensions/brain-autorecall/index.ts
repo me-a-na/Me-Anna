@@ -934,6 +934,8 @@ type MeAnnaTurnStartResult = {
   schemaValid?: boolean;
   latencyMs?: number;
   route?: MeAnnaRouteTurnResult;
+  stageResume?: Record<string, unknown>;
+  criticalBlockerMatrix?: Record<string, unknown>[];
 };
 
 type MeAnnaTurnEndResult = {
@@ -956,6 +958,7 @@ type MeAnnaTurnEndResult = {
   shadow?: boolean;
   promotionState?: string;
   blockedEvents?: BlockedToolEvent[];
+  criticalBlockerMatrix?: Record<string, unknown>[];
 };
 
 type MeAnnaRouteFrame = {
@@ -13885,13 +13888,11 @@ export default function register(api: any) {
         }
       }
 
-      const awarenessEvalFallbackContinuity =
-        awarenessEvalPrompt && (!meAnnaContext || !meAnnaContext.trim()) ? continuityContext : "";
       const prependContext = (
         meAnnaControllerReplyOnly
           ? [meAnnaContext]
           : awarenessEvalPrompt
-            ? [executiveContext, meAnnaContext, awarenessEvalFallbackContinuity]
+            ? [meAnnaContext]
             : [executiveContext, meAnnaContext, recall, continuityContext, startupContinuityContext, policyContext]
       )
         .filter((s) => typeof s === "string" && s.trim().length > 0)
@@ -14928,6 +14929,18 @@ export default function register(api: any) {
           });
         } catch (err) {
           api.logger?.debug?.(`[brain-autorecall] executive state update failed: ${String(err)}`);
+        }
+      }
+
+      if (prompt && isMaintenancePromptForCapture(prompt)) {
+        try {
+          await runMeAnnaCtlCommand(workspaceDir, "record-compaction-checkpoint", {
+            sessionKey: meAnnaTurn?.sessionKey || sessionKey,
+            agentId: ctx?.agentId ?? "main",
+            sourceRef: meAnnaTurn?.turnId || sessionKey,
+          });
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] me_anna record-compaction-checkpoint failed: ${String(err)}`);
         }
       }
 

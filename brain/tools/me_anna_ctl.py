@@ -60,10 +60,17 @@ GUARDIAN_RESUME_REQUEST_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "
 GUARDIAN_RESUME_DISPATCH_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-resume-dispatch-last.json"
 GATEWAY_SERVICE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-service-state.json"
 GATEWAY_LIFECYCLE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "gateway-lifecycle-events.jsonl"
+COMPACTION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "compaction-state.json"
+COMPACTION_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "compaction-events.jsonl"
+COMPACTION_PACKET_LATEST_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "compaction-packet-latest.json"
+STAGE_RESUME_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "stage-resume-state.json"
+STAGE_RESUME_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "stage-resume-events.jsonl"
 OPERATOR_RECIPROCITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-reciprocity-state.json"
 OPERATOR_RECIPROCITY_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-reciprocity-events.jsonl"
 OPERATOR_RECIPROCITY_MEMORY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-reciprocity-memory-state.json"
 OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-reciprocity-memory-events.jsonl"
+APPROVAL_BOUNDARY_RESOLUTION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "approval-boundary-resolution-state.json"
+APPROVAL_BOUNDARY_RESOLUTION_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "approval-boundary-resolution-events.jsonl"
 BACKVOICE_LIFECYCLE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-lifecycle-state.json"
 BACKVOICE_LIFECYCLE_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-lifecycle-events.jsonl"
 MAIN_LIFECYCLE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "main-lifecycle-state.json"
@@ -123,6 +130,9 @@ TRUTH_CONTRACT_RULES_REL = pathlib.Path("brain") / "config" / "me_anna_truth_con
 TRUTH_CONTRACT_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "truth-contract-state.json"
 TRUTH_CONTRACT_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "truth-contract-events.jsonl"
 RUNTIME_FRESHNESS_SAMPLE_REL = pathlib.Path("brain") / "_state" / "body" / "runtime-freshness-sample.json"
+EXECUTIVE_STATE_REL = pathlib.Path("brain") / "_state" / "executive-state.json"
+SESSION_CONTINUITY_STATE_REL = pathlib.Path("brain") / "_state" / "session-continuity.json"
+SQLITE_ROLLOUT_CHECKPOINT_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "sqlite-rollout-checkpoint.json"
 FULL_SAVE_MANIFEST_REL = pathlib.Path("private-state") / "full-save" / "manifest.json"
 BACKUP_POLICY_REL = pathlib.Path("brain") / "config" / "me_anna_backup_policy.json"
 OWNED_REPO_CONFIG_REL = pathlib.Path("brain") / "config" / "me_anna_owned_repo.json"
@@ -138,6 +148,7 @@ CODEX_SEMANTIC_ROUTE_REL = pathlib.Path("brain") / "tools" / "codex_semantic_rou
 TURN_ROUTE_AUDIT_REL = pathlib.Path("brain") / "tools" / "turn_route_audit.py"
 ROUTER_STATE_DIR_REL = pathlib.Path("brain") / "_state" / "router"
 ROUTER_ROLLOUT_STATE_REL = ROUTER_STATE_DIR_REL / "router-rollout-state.json"
+TURN_ROUTE_AUDITS_REL = ROUTER_STATE_DIR_REL / "turn-route-audits.jsonl"
 CONNECTION_WORKSPACE_HINTS: dict[int, pathlib.Path] = {}
 
 POSTURE_RECENT_ACTIVITY_THRESHOLD_MINUTES = 15
@@ -190,6 +201,10 @@ HEALING_ACTION_CLASSES = {"review_only", "guardian_restart", "wait_and_observe"}
 HEALING_ACTION_STATUSES = {"pending", "queued", "running", "completed", "suppressed", "failed"}
 TRUTH_CONTRACT_RANK_CLASSES = {"runtime_authoritative", "runtime_derived", "pending_promotable", "accepted_promoted"}
 TRUTH_CONTRACT_POLICIES = {"autocorrect_runtime", "block_promotion", "notice_meaningful"}
+STAGE_RESUME_STATUSES = {"none", "hint_only", "ready", "continuing", "completed", "suppressed", "blocked", "stale"}
+STAGE_RESUME_PENDING_STATUSES = {"hint_only", "ready", "continuing", "suppressed", "blocked"}
+STAGE_RESUME_RESUMABLE_PHASES = {"stage_pending", "stage_running"}
+STAGE_RESUME_MAX_ATTEMPTS_DEFAULT = 3
 
 TURN_MODE_DEFAULT = "interactive_execute"
 AUTHORITY_DEFAULT = "safe_prepare"
@@ -552,6 +567,7 @@ SUBJECTIVE_REENTRY_ACTIVE_STATES = {"pending", "uncertain", "contested"}
 SUBJECTIVE_REENTRY_AUTO_RESOLVE_MINUTES = 60
 CONVERSATION_ANCHOR_LIMIT = 10
 BLOCKED_MESSAGE_RESOLUTION_OUTCOMES = ("pending", "resolved", "deferred")
+APPROVAL_BOUNDARY_RESOLUTION_OUTCOMES = ("pending", "resolved", "deferred")
 DECISION_CONTINUITY_STATUSES = ("stable", "drift", "insufficient_evidence")
 DECISION_SAMENESS_STATUSES = ("pending", "ready", "matched", "drift")
 SELF_UPDATE_ACCEPTANCE_STATUSES = ("proposed", "accepted", "rejected", "deferred", "pending", "superseded")
@@ -570,6 +586,12 @@ RECIPROCITY_PATTERN_IDS = (
     "disagreement_resolution",
     "silence_reliability",
     "boundary_respect",
+)
+CRITICAL_BLOCKER_SUBSYSTEM_IDS = (
+    "operator_wait",
+    "message_readiness",
+    "approval_boundary",
+    "mutation_authority",
 )
 RECIPROCITY_LONG_HORIZON_WINDOWS_DAYS = (
     ("7d", 7),
@@ -3753,6 +3775,12 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     truth_contract_state = normalize_truth_contract_state(
         runtime.get("truthContractState") if isinstance(runtime.get("truthContractState"), dict) else {}
     )
+    compaction_state = normalize_compaction_state(
+        runtime.get("compactionState") if isinstance(runtime.get("compactionState"), dict) else {}
+    )
+    stage_resume_state = normalize_stage_resume_state(
+        runtime.get("stageResumeState") if isinstance(runtime.get("stageResumeState"), dict) else {}
+    )
     posture_state = normalize_posture_state(
         runtime.get("postureState") if isinstance(runtime.get("postureState"), dict) else {}
     )
@@ -3777,6 +3805,9 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     )
     last_critical_repair_notice = normalize_critical_repair_notice(
         runtime.get("lastCriticalRepairNotice") or critical_repair_state.get("lastNotice")
+    )
+    critical_blocker_matrix = normalize_critical_blocker_matrix(
+        runtime.get("criticalBlockerMatrix") if isinstance(runtime.get("criticalBlockerMatrix"), list) else []
     )
     return {
         "backvoiceLifecycle": backvoice_lifecycle,
@@ -3820,6 +3851,15 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "lastHealingNotice": healing_state.get("lastHealingNotice") if isinstance(healing_state.get("lastHealingNotice"), dict) else {},
         "gatewayServiceState": gateway_service_state,
         "gatewayServiceSummary": coerce_text(gateway_service_state.get("summary")),
+        "compactionState": compaction_state,
+        "compactionSummary": coerce_text(compaction_state.get("summary")),
+        "pendingCompactionRestore": compaction_state.get("pendingCompactionRestore") if isinstance(compaction_state.get("pendingCompactionRestore"), dict) else {},
+        "lastCompactionCheckpoint": compaction_state.get("lastCompactionCheckpoint") if isinstance(compaction_state.get("lastCompactionCheckpoint"), dict) else {},
+        "lastCompactionRestore": compaction_state.get("lastCompactionRestore") if isinstance(compaction_state.get("lastCompactionRestore"), dict) else {},
+        "stageResumeState": stage_resume_state,
+        "stageResumeSummary": coerce_text(stage_resume_state.get("summary")),
+        "pendingStageResume": stage_resume_state.get("pendingStageResume") if isinstance(stage_resume_state.get("pendingStageResume"), dict) else {},
+        "lastStageResumeEvent": stage_resume_state.get("lastEvent") if isinstance(stage_resume_state.get("lastEvent"), dict) else {},
         "truthContractState": truth_contract_state,
         "truthContractSummary": coerce_text(truth_contract_state.get("summary")),
         "activeTruthViolations": truth_contract_state.get("activeViolations") if isinstance(truth_contract_state.get("activeViolations"), list) else [],
@@ -3856,11 +3896,140 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "controlCoordinationSummary": coerce_text(control_coordination_state.get("summary")),
         "stage3InternalProofState": stage3_internal_proof_state,
         "stage3InternalProofSummary": coerce_text(stage3_internal_proof_state.get("summary")),
+        "criticalBlockerMatrix": critical_blocker_matrix,
         "groundedSensorProvingState": grounded_sensor_proving_state,
         "criticalRepairState": critical_repair_state,
         "lastCriticalRepairNotice": last_critical_repair_notice,
         "memoryCompressionState": memory_compression,
     }
+
+
+def compaction_conflict_is_meaningful(conflict: dict[str, Any] | None) -> bool:
+    item = conflict if isinstance(conflict, dict) else {}
+    return coerce_text(item.get("conflictKind")) in {
+        "pending_truth_changed_since_checkpoint",
+        "accepted_self_truth_changed_since_checkpoint",
+        "restore_packet_missing",
+    }
+
+
+def compaction_notice_payload(conflict: dict[str, Any]) -> tuple[str, str, str, str, str]:
+    item = conflict if isinstance(conflict, dict) else {}
+    conflict_kind = coerce_text(item.get("conflictKind"))
+    severity = "important"
+    if conflict_kind == "pending_truth_changed_since_checkpoint":
+        title = "Compaction restore preserved pending truth boundaries"
+        message = "A compaction restore checkpoint referenced pending implementation truth, but current controller truth kept that truth pending instead of letting it drift into accepted self-truth."
+        why_now = "Pending implementation truth changed after the checkpoint, so restore stayed controller-first instead of replaying stale pending narrative."
+        next_action = "Use the current pending-review state and accept or reject implementation truth explicitly if you want it promoted."
+    elif conflict_kind == "accepted_self_truth_changed_since_checkpoint":
+        title = "Compaction restore kept accepted self-truth current"
+        message = "A compaction restore checkpoint carried older accepted self-truth, but restore used the newer accepted record instead of replaying stale accepted narrative."
+        why_now = "Accepted self-truth changed after the checkpoint and controller-first restore prevented stale self-truth from re-entering live state."
+        next_action = "Use the current accepted self-truth and current accepted implementation-truth record as the authoritative source."
+    else:
+        title = "Compaction restore used current controller truth"
+        message = "A pending compaction restore packet was incomplete, so restore fell back to current controller truth instead of replaying stale or partial state."
+        why_now = "The restore packet was missing or incomplete at the moment restore was needed."
+        next_action = "Use the current controller state and let the next compaction checkpoint rebuild the bounded packet cleanly."
+    return severity, title, normalize_preview(message, 220), normalize_preview(why_now, 220), normalize_preview(next_action, 220)
+
+
+def send_compaction_operator_notice(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    conflict: dict[str, Any],
+    *,
+    session_key: str = "",
+) -> dict[str, Any]:
+    severity, title, message, why_now, next_action = compaction_notice_payload(conflict)
+    effective_session = preferred_operator_surface_session_key(conn, session_key) or latest_snapshot_session_key(conn) or "__compaction__"
+    queue_item = {
+        "queueId": "",
+        "reflectionId": "",
+        "sessionKey": effective_session,
+        "mode": "compaction_restore",
+        "title": title,
+        "summary": message,
+        "packetId": "",
+        "scratchPath": "",
+        "detail": {},
+    }
+    message_meta = create_operator_message(
+        conn,
+        workspace,
+        queue_item,
+        severity,
+        title,
+        message,
+        why_now,
+        next_action,
+        "telegram",
+        "",
+        "",
+        [],
+    )
+    script = workspace / pathlib.Path("brain/tools/me_anna_notify.py")
+    if not script.exists():
+        return {
+            **message_meta,
+            "status": "FAIL",
+            "deliveryStatus": "queued",
+            "reason": f"notify-script-missing:{script}",
+        }
+    cmd = [
+        sys.executable,
+        str(script),
+        "--workspace",
+        str(workspace),
+        "--message-id",
+        coerce_text(message_meta.get("messageId")),
+    ]
+    ok, _, stdout, _ = run_subprocess(cmd, cwd=workspace, timeout=60)
+    parsed = parse_json_output(stdout) or {}
+    return {
+        **message_meta,
+        "status": coerce_text(parsed.get("status")) or ("PASS" if ok else "FAIL"),
+        "deliveryStatus": coerce_text(parsed.get("deliveryStatus")) or ("sent" if ok else "queued"),
+        "sentAt": coerce_text(parsed.get("sentAt")),
+        "reason": coerce_text(parsed.get("reason")),
+    }
+
+
+def apply_compaction_runtime_state(runtime: dict[str, Any], compaction_state: dict[str, Any] | None) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    state = normalize_compaction_state(compaction_state if isinstance(compaction_state, dict) else {})
+    runtime["compactionState"] = state
+    runtime["compactionSummary"] = coerce_text(state.get("summary"))
+    runtime["pendingCompactionRestore"] = (
+        state.get("pendingCompactionRestore") if isinstance(state.get("pendingCompactionRestore"), dict) else {}
+    )
+    runtime["lastCompactionCheckpoint"] = (
+        state.get("lastCompactionCheckpoint") if isinstance(state.get("lastCompactionCheckpoint"), dict) else {}
+    )
+    runtime["lastCompactionRestore"] = (
+        state.get("lastCompactionRestore") if isinstance(state.get("lastCompactionRestore"), dict) else {}
+    )
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["compactionState"] = state
+    self_model["compactionSummary"] = coerce_text(state.get("summary"))
+    self_model["pendingCompactionRestore"] = (
+        state.get("pendingCompactionRestore") if isinstance(state.get("pendingCompactionRestore"), dict) else {}
+    )
+    self_model["lastCompactionCheckpoint"] = (
+        state.get("lastCompactionCheckpoint") if isinstance(state.get("lastCompactionCheckpoint"), dict) else {}
+    )
+    self_model["lastCompactionRestore"] = (
+        state.get("lastCompactionRestore") if isinstance(state.get("lastCompactionRestore"), dict) else {}
+    )
+    runtime["selfModel"] = self_model
+    awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
+    awareness_summary["compactionSummary"] = coerce_text(state.get("summary"))
+    runtime["awarenessSummary"] = awareness_summary
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    digest_summary["compactionSummary"] = coerce_text(state.get("summary"))
+    runtime["digestSummary"] = digest_summary
+    return runtime
 
 
 def build_grounded_sensor_proving_state_surface(runtime: dict[str, Any]) -> dict[str, Any]:
@@ -7033,6 +7202,90 @@ def append_blocked_message_resolution_event(workspace: pathlib.Path, event: dict
     return payload
 
 
+def normalize_approval_boundary_resolution_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    outcome = coerce_text(payload.get("outcome")).lower()
+    if outcome not in APPROVAL_BOUNDARY_RESOLUTION_OUTCOMES:
+        outcome = ""
+    last_event = payload.get("lastEvent") if isinstance(payload.get("lastEvent"), dict) else {}
+    return {
+        "kind": "me_anna_approval_boundary_resolution_state_v1",
+        "available": bool(payload.get("available")) or bool(outcome) or bool(payload.get("blockerIdentity")),
+        "blockerIdentity": coerce_text(payload.get("blockerIdentity")),
+        "target": coerce_text(payload.get("target")) or "active_approval_boundary",
+        "sourceGapId": coerce_text(payload.get("sourceGapId")),
+        "proposalKey": coerce_text(payload.get("proposalKey")),
+        "approvalBoundary": coerce_text(payload.get("approvalBoundary")),
+        "approvalStopAt": normalize_preview(payload.get("approvalStopAt"), 220),
+        "outcome": outcome,
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "rationale": normalize_preview(payload.get("rationale"), 280),
+        "stopBoundary": normalize_preview(payload.get("stopBoundary"), 220),
+        "evidencePaths": dedupe_strings(payload.get("evidencePaths"), max_items=12),
+        "sourceRef": coerce_text(payload.get("sourceRef")),
+        "lastReviewedAt": coerce_text(payload.get("lastReviewedAt")),
+        "resolvedAt": coerce_text(payload.get("resolvedAt")),
+        "deferredAt": coerce_text(payload.get("deferredAt")),
+        "lastEvent": last_event if isinstance(last_event, dict) else {},
+        "statePath": coerce_text(payload.get("statePath")) or str(APPROVAL_BOUNDARY_RESOLUTION_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(APPROVAL_BOUNDARY_RESOLUTION_EVENTS_REL),
+    }
+
+
+def load_approval_boundary_resolution_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / APPROVAL_BOUNDARY_RESOLUTION_STATE_REL, {})
+    normalized = normalize_approval_boundary_resolution_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(APPROVAL_BOUNDARY_RESOLUTION_STATE_REL)
+    normalized["eventsPath"] = str(APPROVAL_BOUNDARY_RESOLUTION_EVENTS_REL)
+    return normalized
+
+
+def append_approval_boundary_resolution_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    payload = {
+        "eventType": coerce_text(event.get("eventType")) or "approval_boundary_reconciled",
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+        "blockerIdentity": coerce_text(event.get("blockerIdentity")),
+        "target": coerce_text(event.get("target")) or "active_approval_boundary",
+        "sourceGapId": coerce_text(event.get("sourceGapId")),
+        "proposalKey": coerce_text(event.get("proposalKey")),
+        "approvalBoundary": coerce_text(event.get("approvalBoundary")),
+        "approvalStopAt": normalize_preview(event.get("approvalStopAt"), 220),
+        "outcome": coerce_text(event.get("outcome")).lower(),
+        "summary": normalize_preview(event.get("summary"), 220),
+        "rationale": normalize_preview(event.get("rationale"), 280),
+        "stopBoundary": normalize_preview(event.get("stopBoundary"), 220),
+        "sourceRef": coerce_text(event.get("sourceRef")),
+    }
+    target = workspace / APPROVAL_BOUNDARY_RESOLUTION_EVENTS_REL
+    ensure_parent(target)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    return payload
+
+
+def normalize_critical_blocker_entry(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    subsystem = coerce_text(payload.get("subsystem"))
+    if subsystem not in CRITICAL_BLOCKER_SUBSYSTEM_IDS:
+        subsystem = ""
+    return {
+        "subsystem": subsystem,
+        "blockerKey": coerce_text(payload.get("blockerKey")),
+        "state": coerce_text(payload.get("state")) or "none",
+        "blocking": bool(payload.get("blocking")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "canResolveExplicitly": bool(payload.get("canResolveExplicitly")),
+        "canDeferExplicitly": bool(payload.get("canDeferExplicitly")),
+        "resolveCommand": coerce_text(payload.get("resolveCommand")),
+        "deferCommand": coerce_text(payload.get("deferCommand")),
+    }
+
+
+def normalize_critical_blocker_matrix(value: Any) -> list[dict[str, Any]]:
+    payload = value if isinstance(value, list) else []
+    return [normalize_critical_blocker_entry(item) for item in payload if normalize_critical_blocker_entry(item).get("subsystem")]
+
+
 def normalize_decision_scenario(value: Any) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {}
     return {
@@ -7405,6 +7658,1177 @@ def load_self_update_acceptance_state(workspace: pathlib.Path) -> dict[str, Any]
     normalized["statePath"] = str(SELF_UPDATE_ACCEPTANCE_STATE_REL)
     normalized["eventsPath"] = str(SELF_UPDATE_ACCEPTANCE_EVENTS_REL)
     return normalized
+
+
+def normalize_compaction_stage_resume_hint(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "available": bool(payload.get("available")),
+        "checkpointKind": coerce_text(payload.get("checkpointKind")),
+        "sessionKey": coerce_text(payload.get("sessionKey")),
+        "agentId": coerce_text(payload.get("agentId")),
+        "stage": coerce_text(payload.get("stage")),
+        "step": coerce_text(payload.get("step")),
+        "phase": coerce_text(payload.get("phase")),
+        "status": coerce_text(payload.get("status")),
+        "nextCommand": coerce_text(payload.get("nextCommand")),
+        "nextStageNumber": max(0, coerce_int(payload.get("nextStageNumber"))),
+        "authorityClass": coerce_text(payload.get("authorityClass")),
+        "verificationState": coerce_text(payload.get("verificationState")),
+        "resultSurface": payload.get("resultSurface") if isinstance(payload.get("resultSurface"), dict) else {},
+        "note": normalize_preview(payload.get("note"), 220),
+        "updatedAt": coerce_text(payload.get("updatedAt")),
+        "path": coerce_text(payload.get("path")),
+    }
+
+
+def normalize_compaction_context_engine_ready(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "available": bool(payload.get("available")),
+        "phaseableTruthFloor": True,
+        "controllerFirst": True,
+        "structuredSections": dedupe_strings(payload.get("structuredSections"), max_items=12),
+        "resumePhaseable": bool(payload.get("resumePhaseable", True)),
+        "fullEngineReady": bool(payload.get("fullEngineReady", True)),
+        "packetVersion": coerce_text(payload.get("packetVersion")) or "me_anna_compaction_packet_v1",
+    }
+
+
+def normalize_compaction_packet(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    runtime_authoritative = payload.get("runtimeAuthoritative") if isinstance(payload.get("runtimeAuthoritative"), dict) else {}
+    active_mission = payload.get("activeMission") if isinstance(payload.get("activeMission"), dict) else {}
+    relationship_continuity = (
+        payload.get("relationshipAndContinuity") if isinstance(payload.get("relationshipAndContinuity"), dict) else {}
+    )
+    truth_ranks = payload.get("truthRanks") if isinstance(payload.get("truthRanks"), dict) else {}
+    executive_carry_forward = (
+        payload.get("executiveCarryForward") if isinstance(payload.get("executiveCarryForward"), dict) else {}
+    )
+    return {
+        "kind": "me_anna_compaction_packet_v1",
+        "available": bool(payload.get("available")) or bool(payload.get("checkpointId")),
+        "checkpointId": coerce_text(payload.get("checkpointId")),
+        "checkpointAt": coerce_text(payload.get("checkpointAt")),
+        "sourceSessionKey": coerce_text(payload.get("sourceSessionKey")),
+        "sourceAgentId": coerce_text(payload.get("sourceAgentId")) or "main",
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "runtimeAuthoritative": {
+            "postureState": runtime_authoritative.get("postureState") if isinstance(runtime_authoritative.get("postureState"), dict) else {},
+            "postureSummary": coerce_text(runtime_authoritative.get("postureSummary")),
+            "laneHealthState": runtime_authoritative.get("laneHealthState") if isinstance(runtime_authoritative.get("laneHealthState"), dict) else {},
+            "laneHealthSummary": coerce_text(runtime_authoritative.get("laneHealthSummary")),
+            "healingState": runtime_authoritative.get("healingState") if isinstance(runtime_authoritative.get("healingState"), dict) else {},
+            "healingSummary": coerce_text(runtime_authoritative.get("healingSummary")),
+            "truthContractState": runtime_authoritative.get("truthContractState") if isinstance(runtime_authoritative.get("truthContractState"), dict) else {},
+            "truthContractSummary": coerce_text(runtime_authoritative.get("truthContractSummary")),
+            "operatorActivityState": runtime_authoritative.get("operatorActivityState") if isinstance(runtime_authoritative.get("operatorActivityState"), dict) else {},
+            "operatorActivitySummary": coerce_text(runtime_authoritative.get("operatorActivitySummary")),
+            "metabolismState": runtime_authoritative.get("metabolismState") if isinstance(runtime_authoritative.get("metabolismState"), dict) else {},
+            "currentMetabolismSummary": coerce_text(runtime_authoritative.get("currentMetabolismSummary")),
+            "gatewayServiceState": runtime_authoritative.get("gatewayServiceState") if isinstance(runtime_authoritative.get("gatewayServiceState"), dict) else {},
+            "gatewayServiceSummary": coerce_text(runtime_authoritative.get("gatewayServiceSummary")),
+            "gatewayPortGuardianState": runtime_authoritative.get("gatewayPortGuardianState") if isinstance(runtime_authoritative.get("gatewayPortGuardianState"), dict) else {},
+            "gatewayPortGuardianSummary": coerce_text(runtime_authoritative.get("gatewayPortGuardianSummary")),
+        },
+        "activeMission": {
+            "activeRoot": active_mission.get("activeRoot") if isinstance(active_mission.get("activeRoot"), dict) else {},
+            "activeRootSummary": coerce_text(active_mission.get("activeRootSummary")),
+            "boundedNextAction": normalize_preview(active_mission.get("boundedNextAction"), 220),
+            "queueSummary": normalize_preview(active_mission.get("queueSummary"), 220),
+            "consequenceSummary": normalize_preview(active_mission.get("consequenceSummary"), 220),
+            "approvalBoundarySummary": normalize_preview(active_mission.get("approvalBoundarySummary"), 220),
+        },
+        "relationshipAndContinuity": {
+            "operatorRelationshipState": relationship_continuity.get("operatorRelationshipState") if isinstance(relationship_continuity.get("operatorRelationshipState"), dict) else {},
+            "operatorRelationshipSummary": coerce_text(relationship_continuity.get("operatorRelationshipSummary")),
+            "continuityState": relationship_continuity.get("continuityState") if isinstance(relationship_continuity.get("continuityState"), dict) else {},
+            "continuitySummary": coerce_text(relationship_continuity.get("continuitySummary")),
+            "subjectiveStateSummary": coerce_text(relationship_continuity.get("subjectiveStateSummary")),
+            "reentryStateSummary": coerce_text(relationship_continuity.get("reentryStateSummary")),
+            "continuityFrontierPath": coerce_text(relationship_continuity.get("continuityFrontierPath")),
+            "sessionContinuity": relationship_continuity.get("sessionContinuity") if isinstance(relationship_continuity.get("sessionContinuity"), dict) else {},
+        },
+        "truthRanks": {
+            "pendingImplementationTruthCount": max(0, coerce_int(truth_ranks.get("pendingImplementationTruthCount"))),
+            "latestPendingImplementationTruth": truth_ranks.get("latestPendingImplementationTruth") if isinstance(truth_ranks.get("latestPendingImplementationTruth"), dict) else {},
+            "latestAcceptedImplementationTruth": truth_ranks.get("latestAcceptedImplementationTruth") if isinstance(truth_ranks.get("latestAcceptedImplementationTruth"), dict) else {},
+            "acceptedSelfUpdateSummary": coerce_text(truth_ranks.get("acceptedSelfUpdateSummary")),
+            "acceptedSelfUpdatePostureSummary": coerce_text(truth_ranks.get("acceptedSelfUpdatePostureSummary")),
+        },
+        "executiveCarryForward": {
+            "sessionKey": coerce_text(executive_carry_forward.get("sessionKey")),
+            "focusPreview": normalize_preview(executive_carry_forward.get("focusPreview"), 180),
+            "carryForward": dedupe_strings(executive_carry_forward.get("carryForward"), max_items=6),
+            "routeAuditTraces": [
+                item
+                for item in (executive_carry_forward.get("routeAuditTraces") if isinstance(executive_carry_forward.get("routeAuditTraces"), list) else [])
+                if isinstance(item, dict)
+            ][:4],
+            "backvoiceEvidence": dedupe_strings(executive_carry_forward.get("backvoiceEvidence"), max_items=6),
+        },
+        "stageResumeHint": normalize_compaction_stage_resume_hint(payload.get("stageResumeHint")),
+        "contextEngineReady": normalize_compaction_context_engine_ready(payload.get("contextEngineReady")),
+        "statePath": coerce_text(payload.get("statePath")) or str(COMPACTION_PACKET_LATEST_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")) or coerce_text(payload.get("checkpointAt")),
+    }
+
+
+def default_compaction_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_compaction_state_v1",
+        "available": False,
+        "lastCheckpointAt": "",
+        "sourceSessionKey": "",
+        "sourceAgentId": "",
+        "pendingRestore": False,
+        "latestRestoreConsumed": False,
+        "lastCompactionCheckpoint": {},
+        "pendingCompactionRestore": {},
+        "lastCompactionRestore": {},
+        "lastMeaningfulNotice": {},
+        "summary": "",
+        "statePath": str(COMPACTION_STATE_REL),
+        "packetPath": str(COMPACTION_PACKET_LATEST_REL),
+        "eventsPath": str(COMPACTION_EVENTS_REL),
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_compaction_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    base = default_compaction_state()
+    last_checkpoint = payload.get("lastCompactionCheckpoint") if isinstance(payload.get("lastCompactionCheckpoint"), dict) else {}
+    pending_restore = payload.get("pendingCompactionRestore") if isinstance(payload.get("pendingCompactionRestore"), dict) else {}
+    last_restore = payload.get("lastCompactionRestore") if isinstance(payload.get("lastCompactionRestore"), dict) else {}
+    last_notice = payload.get("lastMeaningfulNotice") if isinstance(payload.get("lastMeaningfulNotice"), dict) else {}
+    pending_flag = bool(payload.get("pendingRestore")) or bool(pending_restore)
+    summary = normalize_preview(payload.get("summary"), 220)
+    if not summary:
+        if pending_flag and coerce_text(pending_restore.get("checkpointId")):
+            summary = normalize_preview(
+                f"Compaction restore is pending from checkpoint {coerce_text(pending_restore.get('checkpointId'))}.",
+                220,
+            )
+        elif coerce_text(last_restore.get("checkpointId")) and bool(last_restore.get("consumed")):
+            summary = normalize_preview(
+                f"Latest compaction restore consumed checkpoint {coerce_text(last_restore.get('checkpointId'))}.",
+                220,
+            )
+        elif coerce_text(last_checkpoint.get("checkpointId")):
+            summary = normalize_preview(
+                f"Latest compaction checkpoint is {coerce_text(last_checkpoint.get('checkpointId'))}.",
+                220,
+            )
+    return {
+        "kind": coerce_text(payload.get("kind")) or base["kind"],
+        "available": bool(payload.get("available")) or bool(last_checkpoint) or bool(last_restore),
+        "lastCheckpointAt": coerce_text(payload.get("lastCheckpointAt")) or coerce_text(last_checkpoint.get("checkpointAt")),
+        "sourceSessionKey": coerce_text(payload.get("sourceSessionKey")) or coerce_text(last_checkpoint.get("sourceSessionKey")),
+        "sourceAgentId": coerce_text(payload.get("sourceAgentId")) or coerce_text(last_checkpoint.get("sourceAgentId")) or "main",
+        "pendingRestore": pending_flag,
+        "latestRestoreConsumed": bool(payload.get("latestRestoreConsumed")) or bool(last_restore.get("consumed")),
+        "lastCompactionCheckpoint": {
+            "checkpointId": coerce_text(last_checkpoint.get("checkpointId")),
+            "checkpointAt": coerce_text(last_checkpoint.get("checkpointAt")),
+            "sourceSessionKey": coerce_text(last_checkpoint.get("sourceSessionKey")),
+            "sourceAgentId": coerce_text(last_checkpoint.get("sourceAgentId")) or "main",
+            "summary": normalize_preview(last_checkpoint.get("summary"), 220),
+        },
+        "pendingCompactionRestore": {
+            "checkpointId": coerce_text(pending_restore.get("checkpointId")),
+            "checkpointAt": coerce_text(pending_restore.get("checkpointAt")),
+            "sourceSessionKey": coerce_text(pending_restore.get("sourceSessionKey")),
+            "sourceAgentId": coerce_text(pending_restore.get("sourceAgentId")) or "main",
+            "summary": normalize_preview(pending_restore.get("summary"), 220),
+        } if pending_flag else {},
+        "lastCompactionRestore": {
+            "checkpointId": coerce_text(last_restore.get("checkpointId")),
+            "restoredAt": coerce_text(last_restore.get("restoredAt")),
+            "sessionKey": coerce_text(last_restore.get("sessionKey")),
+            "consumed": bool(last_restore.get("consumed")),
+            "summary": normalize_preview(last_restore.get("summary"), 220),
+            "conflicts": [
+                item
+                for item in (last_restore.get("conflicts") if isinstance(last_restore.get("conflicts"), list) else [])
+                if isinstance(item, dict)
+            ][:6],
+        },
+        "lastMeaningfulNotice": {
+            "title": normalize_preview(last_notice.get("title"), 120),
+            "message": normalize_preview(last_notice.get("message"), 220),
+            "whyNow": normalize_preview(last_notice.get("whyNow"), 220),
+            "nextAction": normalize_preview(last_notice.get("nextAction"), 220),
+            "deliveryStatus": coerce_text(last_notice.get("deliveryStatus")),
+            "createdAt": coerce_text(last_notice.get("createdAt")),
+        },
+        "summary": summary,
+        "statePath": coerce_text(payload.get("statePath")) or base["statePath"],
+        "packetPath": coerce_text(payload.get("packetPath")) or base["packetPath"],
+        "eventsPath": coerce_text(payload.get("eventsPath")) or base["eventsPath"],
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def load_compaction_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / COMPACTION_STATE_REL, {})
+    normalized = normalize_compaction_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(COMPACTION_STATE_REL)
+    normalized["packetPath"] = str(COMPACTION_PACKET_LATEST_REL)
+    normalized["eventsPath"] = str(COMPACTION_EVENTS_REL)
+    return normalized
+
+
+def load_compaction_packet(workspace: pathlib.Path) -> dict[str, Any]:
+    packet = read_json(workspace / COMPACTION_PACKET_LATEST_REL, {})
+    normalized = normalize_compaction_packet(packet if isinstance(packet, dict) else {})
+    normalized["statePath"] = str(COMPACTION_PACKET_LATEST_REL)
+    return normalized
+
+
+def append_compaction_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    normalized = {
+        "eventType": coerce_text(event.get("eventType")) or "checkpoint_recorded",
+        "checkpointId": coerce_text(event.get("checkpointId")),
+        "sourceSessionKey": coerce_text(event.get("sourceSessionKey")),
+        "sourceAgentId": coerce_text(event.get("sourceAgentId")) or "main",
+        "summary": normalize_preview(event.get("summary"), 220),
+        "sourceRef": coerce_text(event.get("sourceRef")),
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+        "conflicts": [
+            item
+            for item in (event.get("conflicts") if isinstance(event.get("conflicts"), list) else [])
+            if isinstance(item, dict)
+        ][:6],
+        "meaningfulNotice": bool(event.get("meaningfulNotice")),
+    }
+    append_jsonl(workspace / COMPACTION_EVENTS_REL, normalized)
+    return normalized
+
+
+def normalize_stage_run_checkpoint(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    checkpoint_kind = coerce_text(payload.get("checkpointKind"))
+    phase = coerce_text(payload.get("phase")).lower()
+    if not phase and coerce_text(payload.get("status")).lower() in STAGE_RESUME_RESUMABLE_PHASES:
+        phase = coerce_text(payload.get("status")).lower()
+    next_stage_number = max(0, coerce_int(payload.get("nextStageNumber")))
+    result_surface = payload.get("resultSurface") if isinstance(payload.get("resultSurface"), dict) else {}
+    status = coerce_text(payload.get("status")).lower()
+    available = any(
+        [
+            checkpoint_kind,
+            coerce_text(payload.get("stage")),
+            coerce_text(payload.get("step")),
+            status,
+            coerce_text(payload.get("note")),
+        ]
+    )
+    canonical = bool(
+        checkpoint_kind == "stage_run_v1"
+        and coerce_text(payload.get("sessionKey"))
+        and coerce_text(payload.get("agentId"))
+        and phase in STAGE_RESUME_RESUMABLE_PHASES
+        and coerce_text(payload.get("nextCommand"))
+        and next_stage_number > 0
+    )
+    return {
+        "available": available,
+        "checkpointKind": checkpoint_kind,
+        "sessionKey": coerce_text(payload.get("sessionKey")),
+        "agentId": coerce_text(payload.get("agentId")),
+        "phase": phase,
+        "stage": coerce_text(payload.get("stage")),
+        "step": coerce_text(payload.get("step")),
+        "status": status,
+        "nextCommand": coerce_text(payload.get("nextCommand")),
+        "nextStageNumber": next_stage_number,
+        "authorityClass": coerce_text(payload.get("authorityClass")),
+        "verificationState": coerce_text(payload.get("verificationState")),
+        "resultSurface": result_surface,
+        "updatedAt": coerce_text(payload.get("updatedAt")),
+        "startedAt": coerce_text(payload.get("startedAt")),
+        "note": normalize_preview(payload.get("note"), 220),
+        "canonical": canonical,
+        "path": str(SQLITE_ROLLOUT_CHECKPOINT_REL),
+    }
+
+
+def load_stage_run_checkpoint(workspace: pathlib.Path) -> dict[str, Any]:
+    checkpoint = read_json(workspace / SQLITE_ROLLOUT_CHECKPOINT_REL, {})
+    normalized = normalize_stage_run_checkpoint(checkpoint if isinstance(checkpoint, dict) else {})
+    normalized["path"] = str(SQLITE_ROLLOUT_CHECKPOINT_REL)
+    return normalized
+
+
+def stage_resume_checkpoint_signature(checkpoint: dict[str, Any]) -> str:
+    if isinstance(checkpoint, dict) and ("resumeId" in checkpoint or "sourceSessionKey" in checkpoint):
+        state = normalize_stage_resume_state(checkpoint)
+        raw = "|".join(
+            [
+                coerce_text(state.get("checkpointKind")),
+                coerce_text(state.get("sourceSessionKey")),
+                coerce_text(state.get("sourceAgentId")),
+                coerce_text(state.get("phase")),
+                coerce_text(state.get("stage")),
+                coerce_text(state.get("step")),
+                coerce_text(state.get("nextCommand")),
+                str(max(0, coerce_int(state.get("nextStageNumber")))),
+            ]
+        )
+        return text_hash(raw)
+    payload = normalize_stage_run_checkpoint(checkpoint)
+    raw = "|".join(
+        [
+            coerce_text(payload.get("checkpointKind")),
+            coerce_text(payload.get("sessionKey")),
+            coerce_text(payload.get("agentId")),
+            coerce_text(payload.get("phase")),
+            coerce_text(payload.get("stage")),
+            coerce_text(payload.get("step")),
+            coerce_text(payload.get("nextCommand")),
+            str(max(0, coerce_int(payload.get("nextStageNumber")))),
+        ]
+    )
+    return text_hash(raw)
+
+
+def stage_resume_id_for_checkpoint(checkpoint: dict[str, Any]) -> str:
+    signature = stage_resume_checkpoint_signature(checkpoint)
+    return f"stageresume-{signature[:16]}" if signature else f"stageresume-{uuid.uuid4().hex[:16]}"
+
+
+def default_stage_resume_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_stage_resume_state_v1",
+        "available": False,
+        "resumeId": "",
+        "checkpointKind": "",
+        "checkpointPath": str(SQLITE_ROLLOUT_CHECKPOINT_REL),
+        "sourceSessionKey": "",
+        "sourceAgentId": "",
+        "phase": "",
+        "stage": "",
+        "step": "",
+        "status": "none",
+        "nextCommand": "",
+        "nextStageNumber": 0,
+        "resultSurface": {},
+        "autoContinueEligible": False,
+        "attemptCount": 0,
+        "maxAttempts": STAGE_RESUME_MAX_ATTEMPTS_DEFAULT,
+        "lastAttemptAt": "",
+        "lastAdvancedAt": "",
+        "lastCompletedAt": "",
+        "blockedBy": [],
+        "pendingStageResume": {},
+        "lastEvent": {},
+        "summary": "",
+        "statePath": str(STAGE_RESUME_STATE_REL),
+        "eventsPath": str(STAGE_RESUME_EVENTS_REL),
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_stage_resume_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    base = default_stage_resume_state()
+    status = coerce_text(payload.get("status")).lower() or "none"
+    if status not in STAGE_RESUME_STATUSES:
+        status = "none"
+    blocked_by = dedupe_strings(payload.get("blockedBy"), max_items=8)
+    attempt_count = max(0, coerce_int(payload.get("attemptCount")))
+    max_attempts = max(1, coerce_int(payload.get("maxAttempts"), STAGE_RESUME_MAX_ATTEMPTS_DEFAULT))
+    pending_resume = payload.get("pendingStageResume") if isinstance(payload.get("pendingStageResume"), dict) else {}
+    last_event = payload.get("lastEvent") if isinstance(payload.get("lastEvent"), dict) else {}
+    summary = normalize_preview(payload.get("summary"), 220)
+    if not summary:
+        if status == "hint_only":
+            summary = "A stage checkpoint exists as a hint only; it is not resumable yet."
+        elif status == "ready":
+            summary = normalize_preview(
+                f"Stage resume is ready for {coerce_text(payload.get('nextCommand'))} at stage {max(0, coerce_int(payload.get('nextStageNumber')))}.",
+                220,
+            )
+        elif status == "continuing":
+            summary = normalize_preview(
+                f"Stage resume is continuing {coerce_text(payload.get('nextCommand'))} at stage {max(0, coerce_int(payload.get('nextStageNumber')))}.",
+                220,
+            )
+        elif status == "completed":
+            summary = "The most recent resumable stage advanced or completed successfully."
+        elif status == "suppressed":
+            summary = "Stage resume was suppressed after exhausting its attempt budget."
+        elif status == "blocked":
+            summary = normalize_preview(
+                f"Stage resume is blocked by {', '.join(blocked_by) if blocked_by else 'controller safety conditions'}.",
+                220,
+            )
+        elif status == "stale":
+            summary = "A stale canonical checkpoint exists, but it is no longer resumable."
+    normalized = {
+        "kind": coerce_text(payload.get("kind")) or base["kind"],
+        "available": bool(payload.get("available")) or status != "none",
+        "resumeId": coerce_text(payload.get("resumeId")),
+        "checkpointKind": coerce_text(payload.get("checkpointKind")),
+        "checkpointPath": coerce_text(payload.get("checkpointPath")) or base["checkpointPath"],
+        "sourceSessionKey": coerce_text(payload.get("sourceSessionKey")),
+        "sourceAgentId": coerce_text(payload.get("sourceAgentId")),
+        "phase": coerce_text(payload.get("phase")),
+        "stage": coerce_text(payload.get("stage")),
+        "step": coerce_text(payload.get("step")),
+        "status": status,
+        "nextCommand": coerce_text(payload.get("nextCommand")),
+        "nextStageNumber": max(0, coerce_int(payload.get("nextStageNumber"))),
+        "resultSurface": payload.get("resultSurface") if isinstance(payload.get("resultSurface"), dict) else {},
+        "autoContinueEligible": bool(payload.get("autoContinueEligible")) and status == "ready",
+        "attemptCount": attempt_count,
+        "maxAttempts": max_attempts,
+        "lastAttemptAt": coerce_text(payload.get("lastAttemptAt")),
+        "lastAdvancedAt": coerce_text(payload.get("lastAdvancedAt")),
+        "lastCompletedAt": coerce_text(payload.get("lastCompletedAt")),
+        "blockedBy": blocked_by,
+        "pendingStageResume": pending_resume if isinstance(pending_resume, dict) else {},
+        "lastEvent": last_event if isinstance(last_event, dict) else {},
+        "summary": summary,
+        "statePath": coerce_text(payload.get("statePath")) or base["statePath"],
+        "eventsPath": coerce_text(payload.get("eventsPath")) or base["eventsPath"],
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+    if status not in STAGE_RESUME_PENDING_STATUSES:
+        normalized["pendingStageResume"] = {}
+    return normalized
+
+
+def load_stage_resume_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / STAGE_RESUME_STATE_REL, {})
+    normalized = normalize_stage_resume_state(state if isinstance(state, dict) else {})
+    normalized["statePath"] = str(STAGE_RESUME_STATE_REL)
+    normalized["eventsPath"] = str(STAGE_RESUME_EVENTS_REL)
+    return normalized
+
+
+def append_stage_resume_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    normalized = {
+        "eventType": coerce_text(event.get("eventType")) or "stage_resume_checked",
+        "resumeId": coerce_text(event.get("resumeId")),
+        "checkpointKind": coerce_text(event.get("checkpointKind")),
+        "checkpointPath": coerce_text(event.get("checkpointPath")) or str(SQLITE_ROLLOUT_CHECKPOINT_REL),
+        "sourceSessionKey": coerce_text(event.get("sourceSessionKey")),
+        "sourceAgentId": coerce_text(event.get("sourceAgentId")) or "main",
+        "status": coerce_text(event.get("status")).lower(),
+        "nextCommand": coerce_text(event.get("nextCommand")),
+        "nextStageNumber": max(0, coerce_int(event.get("nextStageNumber"))),
+        "attemptCount": max(0, coerce_int(event.get("attemptCount"))),
+        "blockedBy": dedupe_strings(event.get("blockedBy"), max_items=8),
+        "summary": normalize_preview(event.get("summary"), 220),
+        "meaningfulNotice": bool(event.get("meaningfulNotice")),
+        "sourceRef": coerce_text(event.get("sourceRef")),
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+    }
+    append_jsonl(workspace / STAGE_RESUME_EVENTS_REL, normalized)
+    return normalized
+
+
+def stage_resume_notice_payload(state: dict[str, Any]) -> tuple[str, str, str, str, str]:
+    item = normalize_stage_resume_state(state)
+    severity = "important"
+    blocked_by = dedupe_strings(item.get("blockedBy"), max_items=4)
+    if coerce_text(item.get("status")) == "suppressed" or "attempt_budget_exhausted" in blocked_by:
+        title = "Stage resume was suppressed"
+        message = "A checkpointed stage did not advance after repeated safe resume attempts, so automatic continuation was suppressed."
+        why_now = "The resume attempt budget was exhausted without checkpoint advancement."
+        next_action = "Review the staged checkpoint and continue manually only after confirming what kept the stage from advancing."
+    elif "truth_conflict_active" in blocked_by:
+        title = "Stage resume was blocked by truth conflict"
+        message = "A checkpointed stage was not resumed because the current compaction or truth state would have changed accepted or pending truth interpretation."
+        why_now = "Controller-first truth protection outranked automatic continuation."
+        next_action = "Resolve the truth conflict first, then let a fresh compatible turn reevaluate stage resume."
+    elif "operator_challenge_open" in blocked_by:
+        title = "Stage resume is waiting on the operator"
+        message = "A checkpointed stage was not resumed because an active operator challenge is still open."
+        why_now = "The current controller floor is paused on a high-risk operator clarification."
+        next_action = "Resolve or explicitly defer the open operator challenge before automatic stage continuation can resume."
+    elif "approval_boundary_active" in blocked_by:
+        title = "Stage resume is blocked by approval boundary"
+        message = "A checkpointed stage was not resumed because an approval-boundary stop is active."
+        why_now = "The next recorded stage would continue while approval-gated pressure is still live."
+        next_action = "Clear or explicitly defer the approval-boundary stop before this stage can auto-continue."
+    else:
+        title = "Stage resume is blocked"
+        message = "A checkpointed stage was not resumed because strict controller safety conditions did not hold."
+        why_now = "Automatic continuation is limited to strictly safe resumptions only."
+        next_action = "Review the recorded blocked reasons and wait for the next safe resume window."
+    return severity, normalize_preview(title, 120), normalize_preview(message, 220), normalize_preview(why_now, 220), normalize_preview(next_action, 220)
+
+
+def send_stage_resume_operator_notice(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    state: dict[str, Any],
+    *,
+    session_key: str = "",
+) -> dict[str, Any]:
+    severity, title, message, why_now, next_action = stage_resume_notice_payload(state)
+    effective_session = preferred_operator_surface_session_key(conn, session_key) or latest_snapshot_session_key(conn) or "__stage_resume__"
+    queue_item = {
+        "queueId": "",
+        "reflectionId": "",
+        "sessionKey": effective_session,
+        "mode": "stage_resume",
+        "title": title,
+        "summary": message,
+        "packetId": "",
+        "scratchPath": "",
+        "detail": {},
+    }
+    message_meta = create_operator_message(
+        conn,
+        workspace,
+        queue_item,
+        severity,
+        title,
+        message,
+        why_now,
+        next_action,
+        "telegram",
+        "",
+        "",
+        [],
+    )
+    script = workspace / pathlib.Path("brain/tools/me_anna_notify.py")
+    if not script.exists():
+        return {
+            **message_meta,
+            "status": "FAIL",
+            "deliveryStatus": "queued",
+            "reason": f"notify-script-missing:{script}",
+        }
+    cmd = [
+        sys.executable,
+        str(script),
+        "--workspace",
+        str(workspace),
+        "--message-id",
+        coerce_text(message_meta.get("messageId")),
+    ]
+    ok, _, stdout, _ = run_subprocess(cmd, cwd=workspace, timeout=60)
+    parsed = parse_json_output(stdout) or {}
+    return {
+        **message_meta,
+        "status": coerce_text(parsed.get("status")) or ("PASS" if ok else "FAIL"),
+        "deliveryStatus": coerce_text(parsed.get("deliveryStatus")) or ("sent" if ok else "queued"),
+        "sentAt": coerce_text(parsed.get("sentAt")),
+        "reason": coerce_text(parsed.get("reason")),
+    }
+
+
+def stage_resume_has_truth_conflict(runtime: dict[str, Any]) -> bool:
+    compaction_state = normalize_compaction_state(
+        runtime.get("compactionState") if isinstance(runtime.get("compactionState"), dict) else {}
+    )
+    if bool(compaction_state.get("pendingRestore")):
+        return True
+    last_restore = compaction_state.get("lastCompactionRestore") if isinstance(compaction_state.get("lastCompactionRestore"), dict) else {}
+    conflicts = last_restore.get("conflicts") if isinstance(last_restore.get("conflicts"), list) else []
+    return any(compaction_conflict_is_meaningful(item) for item in conflicts if isinstance(item, dict))
+
+
+def apply_approval_boundary_resolution_runtime_state(
+    runtime: dict[str, Any],
+    approval_boundary_resolution_state: dict[str, Any] | None,
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    state = normalize_approval_boundary_resolution_state(
+        approval_boundary_resolution_state if isinstance(approval_boundary_resolution_state, dict) else {}
+    )
+    runtime["approvalBoundaryResolutionState"] = state
+    consequence_state = normalize_external_consequence_state(
+        runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {}
+    )
+    current_context = current_approval_boundary_context(runtime)
+    matched = approval_boundary_resolution_matches_current(current_context, state)
+    consequence_state["approvalBoundaryBlockerIdentity"] = (
+        coerce_text(current_context.get("blockerIdentity")) if current_context.get("active") else ""
+    )
+    consequence_state["approvalBoundaryResolutionState"] = state if state.get("available") else {}
+    consequence_state["approvalBoundaryResolutionSummary"] = coerce_text(state.get("summary"))
+    if matched and coerce_text(state.get("outcome")) in {"resolved", "deferred"}:
+        consequence_state["approvalBoundaryState"] = "none"
+    runtime["externalConsequenceState"] = consequence_state
+    return runtime
+
+
+def stage_resume_approval_boundary_is_active(runtime: dict[str, Any]) -> bool:
+    resolution_state = normalize_approval_boundary_resolution_state(
+        runtime.get("approvalBoundaryResolutionState")
+        if isinstance(runtime.get("approvalBoundaryResolutionState"), dict)
+        else {}
+    )
+    current_context = current_approval_boundary_context(runtime)
+    if current_context.get("active") and approval_boundary_resolution_matches_current(current_context, resolution_state):
+        if coerce_text(resolution_state.get("outcome")) in {"resolved", "deferred"}:
+            return False
+    operator_reciprocity = runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    active_challenge = normalize_operator_reciprocity_wait(
+        operator_reciprocity.get("activeChallenge") if isinstance(operator_reciprocity.get("activeChallenge"), dict) else {}
+    )
+    if coerce_text(active_challenge.get("approvalBoundary")):
+        return True
+    external_consequence_state = runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {}
+    if coerce_text(external_consequence_state.get("approvalBoundaryState")).lower() == "pending":
+        return True
+    approval_entry = select_top_approval_boundary_entry(runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {})
+    return bool(approval_entry)
+
+
+def build_mutation_authority_blocker_entry(conn: sqlite3.Connection) -> dict[str, Any]:
+    blocking = False
+    blocker_key = ""
+    summary = "No blocked mutation authority request is currently active."
+    try:
+        row = conn.execute(
+            """
+            SELECT mutation_id, status, risk_level, mutation_class
+            FROM mutation_queue
+            WHERE status = 'pending_manual'
+            ORDER BY created_at DESC
+            LIMIT 1;
+            """
+        ).fetchone()
+    except sqlite3.OperationalError:
+        row = None
+    if row:
+        blocking = True
+        blocker_key = coerce_text(row["mutation_id"])
+        summary = normalize_preview(
+            f"Mutation {blocker_key or 'pending'} is blocked pending explicit manual authority ({coerce_text(row['risk_level']) or 'unknown'} / {coerce_text(row['mutation_class']) or 'unknown'}).",
+            220,
+        )
+    return normalize_critical_blocker_entry(
+        {
+            "subsystem": "mutation_authority",
+            "blockerKey": blocker_key,
+            "state": "pending_manual" if blocking else "clear",
+            "blocking": blocking,
+            "summary": summary,
+            "canResolveExplicitly": bool(blocking),
+            "canDeferExplicitly": False,
+            "resolveCommand": "brain/tools/body_v1_mutation_control.py decide --status approved_manual|rejected",
+            "deferCommand": "",
+        }
+    )
+
+
+def build_critical_blocker_matrix(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+) -> list[dict[str, Any]]:
+    operator_reciprocity = runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    wait_key, active_wait = active_operator_reciprocity_wait(operator_reciprocity)
+    active_wait = normalize_operator_reciprocity_wait(active_wait)
+    wait_state = "clear"
+    wait_blocking = False
+    if wait_key == "activeChallenge" and operator_challenge_requires_current_block(active_wait):
+        wait_state = "open"
+        wait_blocking = True
+    elif wait_key and coerce_text(active_wait.get("questionKey")):
+        wait_state = "parked" if operator_reciprocity_wait_is_parked(active_wait) else "open"
+    operator_wait_entry = normalize_critical_blocker_entry(
+        {
+            "subsystem": "operator_wait",
+            "blockerKey": coerce_text(active_wait.get("questionKey")),
+            "state": wait_state,
+            "blocking": wait_blocking,
+            "summary": coerce_text(active_wait.get("summary")) or "No operator wait is currently active.",
+            "canResolveExplicitly": bool(coerce_text(active_wait.get("questionKey"))),
+            "canDeferExplicitly": bool(coerce_text(active_wait.get("questionKey"))),
+            "resolveCommand": "python brain/tools/me_anna_ctl.py resolve-operator-wait",
+            "deferCommand": "python brain/tools/me_anna_ctl.py defer-operator-wait",
+        }
+    )
+
+    readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
+    blocked_message_resolution = load_blocked_message_resolution_state(workspace)
+    readiness_state = coerce_text(readiness.get("state")).lower()
+    message_readiness_entry = normalize_critical_blocker_entry(
+        {
+            "subsystem": "message_readiness",
+            "blockerKey": coerce_text(blocked_message_resolution.get("target")) or "gate_snapshot_message_readiness",
+            "state": readiness_state or coerce_text(blocked_message_resolution.get("outcome")) or "clear",
+            "blocking": readiness_state == "blocked",
+            "summary": coerce_text(readiness.get("reason")) or coerce_text(blocked_message_resolution.get("summary")) or "Message readiness is clear.",
+            "canResolveExplicitly": True,
+            "canDeferExplicitly": True,
+            "resolveCommand": "python brain/tools/me_anna_ctl.py reconcile-message-readiness",
+            "deferCommand": "python brain/tools/me_anna_ctl.py reconcile-message-readiness",
+        }
+    )
+
+    approval_resolution = load_approval_boundary_resolution_state(workspace)
+    approval_context = current_approval_boundary_context(runtime)
+    approval_blocking = bool(approval_context.get("active")) and not (
+        approval_boundary_resolution_matches_current(approval_context, approval_resolution)
+        and coerce_text(approval_resolution.get("outcome")) in {"resolved", "deferred"}
+    )
+    approval_state = "clear"
+    if approval_context.get("active"):
+        if approval_blocking:
+            approval_state = "pending"
+        else:
+            approval_state = coerce_text(approval_resolution.get("outcome")) or "clear"
+    approval_entry = normalize_critical_blocker_entry(
+        {
+            "subsystem": "approval_boundary",
+            "blockerKey": coerce_text(approval_context.get("blockerIdentity")),
+            "state": approval_state,
+            "blocking": approval_blocking,
+            "summary": coerce_text(approval_context.get("summary")) or coerce_text(approval_resolution.get("summary")) or "No approval-boundary blocker is currently active.",
+            "canResolveExplicitly": bool(approval_context.get("active")),
+            "canDeferExplicitly": bool(approval_context.get("active")),
+            "resolveCommand": "python brain/tools/me_anna_ctl.py reconcile-approval-boundary",
+            "deferCommand": "python brain/tools/me_anna_ctl.py reconcile-approval-boundary",
+        }
+    )
+    mutation_entry = build_mutation_authority_blocker_entry(conn)
+    return normalize_critical_blocker_matrix([operator_wait_entry, message_readiness_entry, approval_entry, mutation_entry])
+
+
+def apply_critical_blocker_matrix_runtime(runtime: dict[str, Any], matrix: list[dict[str, Any]] | None) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    runtime["criticalBlockerMatrix"] = normalize_critical_blocker_matrix(matrix)
+    return runtime
+
+
+def stage_resume_main_is_unavailable(runtime: dict[str, Any]) -> bool:
+    lane_health = normalize_lane_health_state(runtime.get("laneHealthState") if isinstance(runtime.get("laneHealthState"), dict) else {})
+    main_lane = ((lane_health.get("byLane") or {}) if isinstance(lane_health.get("byLane"), dict) else {}).get("main", {})
+    if coerce_text(main_lane.get("healthClass")) == "unavailable":
+        return True
+    main_lifecycle = runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {}
+    if main_lifecycle and not bool(main_lifecycle.get("available", True)):
+        return True
+    return False
+
+
+def derive_stage_resume_state(
+    runtime: dict[str, Any],
+    checkpoint: dict[str, Any],
+    previous_state: dict[str, Any],
+    *,
+    session_key: str,
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    checkpoint_norm = normalize_stage_run_checkpoint(checkpoint)
+    previous = normalize_stage_resume_state(previous_state)
+    now = now_iso()
+    if not checkpoint_norm.get("available"):
+        if coerce_text(previous.get("status")) in {"ready", "continuing", "blocked", "suppressed"}:
+            return normalize_stage_resume_state(
+                {
+                    **previous,
+                    "available": True,
+                    "status": "completed",
+                    "autoContinueEligible": False,
+                    "pendingStageResume": {},
+                    "lastCompletedAt": now,
+                    "summary": "The checkpointed stage completed or cleared after the last resume attempt.",
+                    "lastUpdatedAt": now,
+                }
+            )
+        return normalize_stage_resume_state({})
+    same_signature = stage_resume_checkpoint_signature(checkpoint_norm) == stage_resume_checkpoint_signature(previous)
+    attempt_count = max(0, coerce_int(previous.get("attemptCount"))) if same_signature else 0
+    max_attempts = max(1, coerce_int(previous.get("maxAttempts"), STAGE_RESUME_MAX_ATTEMPTS_DEFAULT))
+    resume_id = coerce_text(previous.get("resumeId")) if same_signature and coerce_text(previous.get("resumeId")) else stage_resume_id_for_checkpoint(checkpoint_norm)
+    active_previous = coerce_text(previous.get("status")) in {"ready", "continuing", "blocked", "suppressed"}
+    previous_next_stage = max(0, coerce_int(previous.get("nextStageNumber")))
+    current_next_stage = max(0, coerce_int(checkpoint_norm.get("nextStageNumber")))
+    previous_next_command = coerce_text(previous.get("nextCommand"))
+    current_next_command = coerce_text(checkpoint_norm.get("nextCommand"))
+    advanced = bool(
+        active_previous
+        and coerce_text(previous.get("sourceSessionKey")) == coerce_text(checkpoint_norm.get("sessionKey"))
+        and (
+            (current_next_stage > 0 and previous_next_stage > 0 and current_next_stage > previous_next_stage)
+            or (previous_next_command and current_next_command and current_next_command != previous_next_command)
+        )
+    )
+    if active_previous and (
+        (checkpoint_norm.get("canonical") and advanced)
+        or (checkpoint_norm.get("canonical") and coerce_text(checkpoint_norm.get("phase")) not in STAGE_RESUME_RESUMABLE_PHASES)
+    ):
+        return normalize_stage_resume_state(
+            {
+                **previous,
+                "available": True,
+                "resumeId": resume_id,
+                "checkpointKind": coerce_text(checkpoint_norm.get("checkpointKind")),
+                "checkpointPath": coerce_text(checkpoint_norm.get("path")),
+                "sourceSessionKey": coerce_text(checkpoint_norm.get("sessionKey")),
+                "sourceAgentId": coerce_text(checkpoint_norm.get("agentId")),
+                "phase": coerce_text(checkpoint_norm.get("phase")),
+                "stage": coerce_text(checkpoint_norm.get("stage")),
+                "step": coerce_text(checkpoint_norm.get("step")),
+                "status": "completed",
+                "nextCommand": current_next_command,
+                "nextStageNumber": current_next_stage,
+                "resultSurface": checkpoint_norm.get("resultSurface") if isinstance(checkpoint_norm.get("resultSurface"), dict) else {},
+                "autoContinueEligible": False,
+                "attemptCount": attempt_count,
+                "maxAttempts": max_attempts,
+                "lastAttemptAt": coerce_text(previous.get("lastAttemptAt")),
+                "lastAdvancedAt": now if advanced else coerce_text(previous.get("lastAdvancedAt")) or now,
+                "lastCompletedAt": now,
+                "blockedBy": [],
+                "pendingStageResume": {},
+                "summary": "The checkpoint advanced beyond the last pending stage or cleared out of resumable phase.",
+                "lastUpdatedAt": now,
+            }
+        )
+    if not bool(checkpoint_norm.get("canonical")):
+        return normalize_stage_resume_state(
+            {
+                **previous,
+                "available": True,
+                "resumeId": resume_id,
+                "checkpointKind": coerce_text(checkpoint_norm.get("checkpointKind")) or "legacy_checkpoint",
+                "checkpointPath": coerce_text(checkpoint_norm.get("path")),
+                "sourceSessionKey": coerce_text(checkpoint_norm.get("sessionKey")),
+                "sourceAgentId": coerce_text(checkpoint_norm.get("agentId")),
+                "phase": coerce_text(checkpoint_norm.get("phase")),
+                "stage": coerce_text(checkpoint_norm.get("stage")),
+                "step": coerce_text(checkpoint_norm.get("step")),
+                "status": "hint_only",
+                "nextCommand": current_next_command,
+                "nextStageNumber": current_next_stage,
+                "resultSurface": checkpoint_norm.get("resultSurface") if isinstance(checkpoint_norm.get("resultSurface"), dict) else {},
+                "autoContinueEligible": False,
+                "attemptCount": attempt_count,
+                "maxAttempts": max_attempts,
+                "blockedBy": ["checkpoint_contract_incomplete"],
+                "pendingStageResume": {
+                    "resumeId": resume_id,
+                    "checkpointKind": coerce_text(checkpoint_norm.get("checkpointKind")) or "legacy_checkpoint",
+                    "stage": coerce_text(checkpoint_norm.get("stage")),
+                    "step": coerce_text(checkpoint_norm.get("step")),
+                    "status": "hint_only",
+                    "summary": "Checkpoint exists but does not carry the canonical auto-resume contract yet.",
+                },
+                "summary": "A staged checkpoint exists as a hint, but it is not resumable until the canonical stage_run_v1 fields are present.",
+                "lastUpdatedAt": now,
+            }
+        )
+    blocked_by: list[str] = []
+    if coerce_text(checkpoint_norm.get("sessionKey")) != coerce_text(session_key):
+        blocked_by.append("session_mismatch")
+    if coerce_text(checkpoint_norm.get("agentId")).lower() != "main":
+        blocked_by.append("non_main_lane")
+    operator_reciprocity = runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    active_challenge = operator_reciprocity.get("activeChallenge") if isinstance(operator_reciprocity.get("activeChallenge"), dict) else {}
+    if operator_challenge_requires_current_block(active_challenge):
+        blocked_by.append("operator_challenge_open")
+    if stage_resume_approval_boundary_is_active(runtime):
+        blocked_by.append("approval_boundary_active")
+    if stage_resume_has_truth_conflict(runtime):
+        blocked_by.append("truth_conflict_active")
+    if stage_resume_main_is_unavailable(runtime):
+        blocked_by.append("main_unavailable")
+    if attempt_count >= max_attempts:
+        blocked_by.append("attempt_budget_exhausted")
+    status = "ready"
+    auto_continue_eligible = True
+    if "attempt_budget_exhausted" in blocked_by:
+        status = "suppressed"
+        auto_continue_eligible = False
+    elif blocked_by:
+        status = "blocked"
+        auto_continue_eligible = False
+    pending_stage_resume = {
+        "resumeId": resume_id,
+        "checkpointKind": coerce_text(checkpoint_norm.get("checkpointKind")),
+        "sourceSessionKey": coerce_text(checkpoint_norm.get("sessionKey")),
+        "sourceAgentId": coerce_text(checkpoint_norm.get("agentId")),
+        "phase": coerce_text(checkpoint_norm.get("phase")),
+        "stage": coerce_text(checkpoint_norm.get("stage")),
+        "step": coerce_text(checkpoint_norm.get("step")),
+        "nextCommand": current_next_command,
+        "nextStageNumber": current_next_stage,
+        "resultSurface": checkpoint_norm.get("resultSurface") if isinstance(checkpoint_norm.get("resultSurface"), dict) else {},
+        "autoContinueEligible": auto_continue_eligible,
+        "summary": normalize_preview(
+            f"Resume stage {current_next_stage} with {current_next_command}.",
+            220,
+        ),
+    }
+    return normalize_stage_resume_state(
+        {
+            **previous,
+            "available": True,
+            "resumeId": resume_id,
+            "checkpointKind": coerce_text(checkpoint_norm.get("checkpointKind")),
+            "checkpointPath": coerce_text(checkpoint_norm.get("path")),
+            "sourceSessionKey": coerce_text(checkpoint_norm.get("sessionKey")),
+            "sourceAgentId": coerce_text(checkpoint_norm.get("agentId")),
+            "phase": coerce_text(checkpoint_norm.get("phase")),
+            "stage": coerce_text(checkpoint_norm.get("stage")),
+            "step": coerce_text(checkpoint_norm.get("step")),
+            "status": status,
+            "nextCommand": current_next_command,
+            "nextStageNumber": current_next_stage,
+            "resultSurface": checkpoint_norm.get("resultSurface") if isinstance(checkpoint_norm.get("resultSurface"), dict) else {},
+            "autoContinueEligible": auto_continue_eligible,
+            "attemptCount": attempt_count,
+            "maxAttempts": max_attempts,
+            "lastAdvancedAt": coerce_text(previous.get("lastAdvancedAt")),
+            "lastCompletedAt": coerce_text(previous.get("lastCompletedAt")),
+            "blockedBy": blocked_by,
+            "pendingStageResume": pending_stage_resume if status in STAGE_RESUME_PENDING_STATUSES else {},
+            "summary": "",
+            "lastUpdatedAt": now,
+        }
+    )
+
+
+def persist_stage_resume_state(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    state: dict[str, Any],
+    previous_state: dict[str, Any] | None,
+    *,
+    source_ref: str = "",
+    session_key: str = "",
+    notify_meaningful: bool = False,
+) -> dict[str, Any]:
+    previous = normalize_stage_resume_state(previous_state if isinstance(previous_state, dict) else {})
+    normalized = normalize_stage_resume_state(state)
+    event_type = "stage_resume_checked"
+    if coerce_text(normalized.get("status")) == "continuing":
+        event_type = "stage_resume_continuing"
+    elif coerce_text(normalized.get("status")) == "ready":
+        event_type = "stage_resume_ready"
+    elif coerce_text(normalized.get("status")) == "hint_only":
+        event_type = "stage_resume_hint_only"
+    elif coerce_text(normalized.get("status")) == "completed":
+        event_type = "stage_resume_completed"
+    elif coerce_text(normalized.get("status")) == "suppressed":
+        event_type = "stage_resume_suppressed"
+    elif coerce_text(normalized.get("status")) == "blocked":
+        event_type = "stage_resume_blocked"
+    elif coerce_text(normalized.get("status")) == "stale":
+        event_type = "stage_resume_stale"
+    meaningful_notice = {}
+    status_changed = coerce_text(previous.get("status")) != coerce_text(normalized.get("status"))
+    blocked_changed = dedupe_strings(previous.get("blockedBy"), max_items=8) != dedupe_strings(normalized.get("blockedBy"), max_items=8)
+    attempts_changed = max(0, coerce_int(previous.get("attemptCount"))) != max(0, coerce_int(normalized.get("attemptCount")))
+    if notify_meaningful and coerce_text(normalized.get("status")) in {"blocked", "suppressed"} and (status_changed or blocked_changed or attempts_changed):
+        meaningful_notice = send_stage_resume_operator_notice(conn, workspace, normalized, session_key=session_key)
+    event = append_stage_resume_event(
+        workspace,
+        {
+            "eventType": event_type,
+            "resumeId": coerce_text(normalized.get("resumeId")),
+            "checkpointKind": coerce_text(normalized.get("checkpointKind")),
+            "checkpointPath": coerce_text(normalized.get("checkpointPath")),
+            "sourceSessionKey": coerce_text(normalized.get("sourceSessionKey")),
+            "sourceAgentId": coerce_text(normalized.get("sourceAgentId")),
+            "status": coerce_text(normalized.get("status")),
+            "nextCommand": coerce_text(normalized.get("nextCommand")),
+            "nextStageNumber": max(0, coerce_int(normalized.get("nextStageNumber"))),
+            "attemptCount": max(0, coerce_int(normalized.get("attemptCount"))),
+            "blockedBy": dedupe_strings(normalized.get("blockedBy"), max_items=8),
+            "summary": coerce_text(normalized.get("summary")),
+            "meaningfulNotice": bool(meaningful_notice),
+            "sourceRef": source_ref,
+            "createdAt": now_iso(),
+        },
+    )
+    payload = {
+        **normalized,
+        "lastEvent": event,
+        "lastUpdatedAt": now_iso(),
+    }
+    if meaningful_notice:
+        payload["lastMeaningfulNotice"] = meaningful_notice
+    write_json_file(workspace / STAGE_RESUME_STATE_REL, payload)
+    return normalize_stage_resume_state(payload)
+
+
+def apply_stage_resume_runtime_state(runtime: dict[str, Any], stage_resume_state: dict[str, Any] | None) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    state = normalize_stage_resume_state(stage_resume_state if isinstance(stage_resume_state, dict) else {})
+    runtime["stageResumeState"] = state
+    runtime["stageResumeSummary"] = coerce_text(state.get("summary"))
+    runtime["pendingStageResume"] = (
+        state.get("pendingStageResume") if isinstance(state.get("pendingStageResume"), dict) else {}
+    )
+    runtime["lastStageResumeEvent"] = state.get("lastEvent") if isinstance(state.get("lastEvent"), dict) else {}
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["stageResumeState"] = state
+    self_model["stageResumeSummary"] = coerce_text(state.get("summary"))
+    self_model["pendingStageResume"] = (
+        state.get("pendingStageResume") if isinstance(state.get("pendingStageResume"), dict) else {}
+    )
+    self_model["lastStageResumeEvent"] = state.get("lastEvent") if isinstance(state.get("lastEvent"), dict) else {}
+    runtime["selfModel"] = self_model
+    awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
+    awareness_summary["stageResumeSummary"] = coerce_text(state.get("summary"))
+    runtime["awarenessSummary"] = awareness_summary
+    digest_summary = runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {}
+    digest_summary["stageResumeSummary"] = coerce_text(state.get("summary"))
+    runtime["digestSummary"] = digest_summary
+    return runtime
+
+
+def refresh_stage_resume_runtime(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    session_key: str,
+    source_ref: str = "",
+    persist: bool = False,
+    notify_meaningful: bool = False,
+) -> dict[str, Any]:
+    previous = load_stage_resume_state(workspace)
+    checkpoint = load_stage_run_checkpoint(workspace)
+    state = derive_stage_resume_state(runtime, checkpoint, previous, session_key=session_key)
+    if persist:
+        state = persist_stage_resume_state(
+            conn,
+            workspace,
+            state,
+            previous,
+            source_ref=source_ref,
+            session_key=session_key,
+            notify_meaningful=notify_meaningful,
+        )
+    return apply_stage_resume_runtime_state(runtime, state)
+
+
+def begin_stage_resume_continuation(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    session_key: str,
+    source_ref: str = "",
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    previous = load_stage_resume_state(workspace)
+    current = normalize_stage_resume_state(runtime.get("stageResumeState") if isinstance(runtime.get("stageResumeState"), dict) else previous)
+    if coerce_text(current.get("status")) != "ready" or not bool(current.get("autoContinueEligible")):
+        runtime = apply_stage_resume_runtime_state(runtime, current)
+        return runtime, current
+    base_attempts = max(
+        max(0, coerce_int(current.get("attemptCount"))),
+        max(0, coerce_int(previous.get("attemptCount"))),
+    )
+    state = persist_stage_resume_state(
+        conn,
+        workspace,
+        {
+            **current,
+            "status": "continuing",
+            "autoContinueEligible": False,
+            "attemptCount": base_attempts + 1,
+            "lastAttemptAt": now_iso(),
+            "summary": normalize_preview(
+                f"Continuing stage {max(0, coerce_int(current.get('nextStageNumber')))} with {coerce_text(current.get('nextCommand'))}.",
+                220,
+            ),
+        },
+        previous,
+        source_ref=source_ref,
+        session_key=session_key,
+        notify_meaningful=False,
+    )
+    runtime = apply_stage_resume_runtime_state(runtime, state)
+    return runtime, state
+
+
+def render_stage_resume_context_block(stage_resume: dict[str, Any]) -> str:
+    item = stage_resume if isinstance(stage_resume, dict) else {}
+    if not item or coerce_text(item.get("status")) not in {"ready", "continuing"}:
+        return ""
+    result_surface = item.get("resultSurface") if isinstance(item.get("resultSurface"), dict) else {}
+    lines = [
+        "Stage Resume (auto):",
+        f"- Continue from stage {max(0, coerce_int(item.get('nextStageNumber')))} using `{coerce_text(item.get('nextCommand')) or 'unknown'}`.",
+        f"- Checkpoint kind: {coerce_text(item.get('checkpointKind')) or 'unknown'}",
+        f"- Stage: {coerce_text(item.get('stage')) or 'unknown'} / Step: {coerce_text(item.get('step')) or 'unknown'}",
+        "- Do not replay completed stages.",
+        "- Keep controller truth authoritative over any stale checkpoint prose.",
+    ]
+    if result_surface:
+        summary = normalize_preview(
+            coerce_text(result_surface.get("summary"))
+            or coerce_text(result_surface.get("reason"))
+            or coerce_text(result_surface.get("nextAction")),
+            180,
+        )
+        if summary:
+            lines.append(f"- Prior result surface: {summary}")
+    return "\n".join([line for line in lines if line]).strip()
+
+
+def reconcile_stage_resume_after_turn(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    session_key: str,
+    source_ref: str = "",
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    previous = load_stage_resume_state(workspace)
+    if coerce_text(previous.get("sourceSessionKey")) != coerce_text(session_key) or coerce_text(previous.get("status")) not in {"ready", "continuing", "blocked", "suppressed"}:
+        runtime = refresh_stage_resume_runtime(
+            conn,
+            workspace,
+            runtime,
+            session_key=session_key,
+            source_ref=source_ref,
+            persist=True,
+            notify_meaningful=False,
+        )
+        return runtime, runtime.get("stageResumeState") if isinstance(runtime.get("stageResumeState"), dict) else {}
+    checkpoint = load_stage_run_checkpoint(workspace)
+    previous_norm = normalize_stage_resume_state(previous)
+    state = derive_stage_resume_state(runtime, checkpoint, previous_norm, session_key=session_key)
+    status = coerce_text(state.get("status"))
+    if status == "ready" and max(0, coerce_int(previous_norm.get("attemptCount"))) >= max(1, coerce_int(previous_norm.get("maxAttempts"), STAGE_RESUME_MAX_ATTEMPTS_DEFAULT)):
+        state = normalize_stage_resume_state(
+            {
+                **state,
+                "status": "suppressed",
+                "autoContinueEligible": False,
+                "attemptCount": max(0, coerce_int(previous_norm.get("attemptCount"))),
+                "maxAttempts": max(1, coerce_int(previous_norm.get("maxAttempts"), STAGE_RESUME_MAX_ATTEMPTS_DEFAULT)),
+                "blockedBy": dedupe_strings([*dedupe_strings(state.get("blockedBy"), max_items=8), "attempt_budget_exhausted"], max_items=8),
+                "summary": "Stage resume was suppressed because the checkpoint did not advance after repeated attempts.",
+            }
+        )
+    elif status == "ready":
+        state = normalize_stage_resume_state(
+            {
+                **state,
+                "attemptCount": max(0, coerce_int(previous_norm.get("attemptCount"))),
+                "maxAttempts": max(1, coerce_int(previous_norm.get("maxAttempts"), STAGE_RESUME_MAX_ATTEMPTS_DEFAULT)),
+                "lastAttemptAt": coerce_text(previous_norm.get("lastAttemptAt")),
+            }
+        )
+    persisted = persist_stage_resume_state(
+        conn,
+        workspace,
+        state,
+        previous_norm,
+        source_ref=source_ref,
+        session_key=session_key,
+        notify_meaningful=True,
+    )
+    runtime = apply_stage_resume_runtime_state(runtime, persisted)
+    return runtime, persisted
 
 
 def append_self_update_acceptance_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
@@ -8475,6 +9899,9 @@ def summarize_external_consequence_state(state: dict[str, Any]) -> str:
 
 def normalize_external_consequence_state(value: Any) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {}
+    approval_boundary_state = coerce_text(payload.get("approvalBoundaryState")).lower()
+    if approval_boundary_state not in {"none", "pending"}:
+        approval_boundary_state = "none"
     return {
         "kind": "me_anna_external_consequence_state_v1",
         "available": bool(payload.get("available")),
@@ -8493,6 +9920,14 @@ def normalize_external_consequence_state(value: Any) -> dict[str, Any]:
         "summary": normalize_preview(payload.get("summary"), 220),
         "evidenceStatus": normalize_allowed_evidence_class(payload.get("evidenceStatus"), default="runtime_inference"),
         "freshness": coerce_text(payload.get("freshness")).lower(),
+        "approvalBoundaryState": approval_boundary_state,
+        "approvalBoundaryBlockerIdentity": coerce_text(payload.get("approvalBoundaryBlockerIdentity")),
+        "approvalBoundaryResolutionSummary": normalize_preview(payload.get("approvalBoundaryResolutionSummary"), 220),
+        "approvalBoundaryResolutionState": (
+            normalize_approval_boundary_resolution_state(payload.get("approvalBoundaryResolutionState"))
+            if isinstance(payload.get("approvalBoundaryResolutionState"), dict)
+            else {}
+        ),
         "observationPath": coerce_text(payload.get("observationPath")) or str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL),
         "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
     }
@@ -9075,6 +10510,121 @@ def select_top_approval_boundary_entry(capability_gap_queue: dict[str, Any] | No
         return {}
     ranked.sort(key=lambda pair: pair[0])
     return normalize_capability_gap_queue_entry(ranked[0][1])
+
+
+def approval_boundary_blocker_identity(
+    *,
+    source_gap_id: str = "",
+    proposal_key: str = "",
+    approval_boundary: str = "",
+    approval_stop_at: str = "",
+    title: str = "",
+) -> str:
+    canonical_subject = (
+        coerce_text(source_gap_id)
+        or coerce_text(proposal_key)
+        or normalize_preview(title, 120)
+    )
+    raw = "|".join(
+        [
+            canonical_subject,
+            coerce_text(approval_boundary),
+            coerce_text(approval_stop_at),
+        ]
+    )
+    return text_hash(raw) if raw.replace("|", "").strip() else ""
+
+
+def current_approval_boundary_context(runtime: dict[str, Any] | None) -> dict[str, Any]:
+    payload = runtime if isinstance(runtime, dict) else {}
+    operator_reciprocity = payload.get("operatorReciprocity") if isinstance(payload.get("operatorReciprocity"), dict) else {}
+    queued = normalize_operator_reciprocity_wait(
+        operator_reciprocity.get("queuedApprovalCandidate")
+        if isinstance(operator_reciprocity.get("queuedApprovalCandidate"), dict)
+        else {}
+    )
+    selected_entry = select_top_approval_boundary_entry(
+        payload.get("capabilityGapQueue") if isinstance(payload.get("capabilityGapQueue"), dict) else {}
+    )
+    consequence_state = normalize_external_consequence_state(
+        payload.get("externalConsequenceState") if isinstance(payload.get("externalConsequenceState"), dict) else {}
+    )
+    live_boundary_item = next(
+        (
+            normalize_grounded_observation(item, "external_consequence")
+            for item in (consequence_state.get("activeItems") if isinstance(consequence_state.get("activeItems"), list) else [])
+            if isinstance(item, dict) and coerce_text(item.get("effectClass")) == "approval_boundary"
+        ),
+        {},
+    )
+    source_gap_id = (
+        coerce_text(queued.get("sourceGapId"))
+        or approval_source_gap_id_from_proposal_key(queued.get("proposalKey"))
+        or coerce_text(selected_entry.get("gapId"))
+    )
+    proposal_key = coerce_text(queued.get("proposalKey"))
+    approval_boundary = (
+        coerce_text(queued.get("approvalBoundary"))
+        or coerce_text(selected_entry.get("approvalBoundary"))
+        or coerce_text(live_boundary_item.get("approvalBoundary"))
+    )
+    approval_stop_at = (
+        coerce_text(queued.get("approvalStopAt"))
+        or coerce_text(selected_entry.get("approvalStopAt"))
+        or coerce_text(live_boundary_item.get("relatedAction"))
+    )
+    title = (
+        coerce_text(queued.get("title"))
+        or coerce_text(selected_entry.get("title"))
+        or coerce_text(live_boundary_item.get("title"))
+        or coerce_text(live_boundary_item.get("label"))
+    )
+    summary = (
+        coerce_text(queued.get("summary"))
+        or coerce_text(selected_entry.get("summary"))
+        or coerce_text(live_boundary_item.get("summary"))
+        or "An approval-boundary blocker is active."
+    )
+    blocker_identity = approval_boundary_blocker_identity(
+        source_gap_id=source_gap_id,
+        proposal_key=proposal_key,
+        approval_boundary=approval_boundary,
+        approval_stop_at=approval_stop_at,
+        title=title,
+    )
+    active = bool(
+        blocker_identity
+        and (
+            coerce_text(queued.get("initiativeClass")) == "approval_request"
+            or coerce_text(selected_entry.get("gapId"))
+            or coerce_text(live_boundary_item.get("label"))
+            or coerce_text(consequence_state.get("approvalBoundaryState")) == "pending"
+        )
+    )
+    return {
+        "active": active,
+        "blockerIdentity": blocker_identity,
+        "sourceGapId": source_gap_id,
+        "proposalKey": proposal_key,
+        "approvalBoundary": approval_boundary,
+        "approvalStopAt": approval_stop_at,
+        "title": normalize_preview(title, 120),
+        "summary": normalize_preview(summary, 220),
+    }
+
+
+def approval_boundary_resolution_matches_current(
+    current_context: dict[str, Any] | None,
+    resolution_state: dict[str, Any] | None,
+) -> bool:
+    current = current_context if isinstance(current_context, dict) else {}
+    resolution = normalize_approval_boundary_resolution_state(
+        resolution_state if isinstance(resolution_state, dict) else {}
+    )
+    return bool(
+        coerce_text(current.get("blockerIdentity"))
+        and coerce_text(current.get("blockerIdentity")) == coerce_text(resolution.get("blockerIdentity"))
+    )
 
 
 def choose_control_coordination_hint(
@@ -11179,39 +12729,77 @@ def self_model_recent_prompt_preview(preview: Any) -> str:
     return self_model_signal_text(preview)
 
 
-def render_awareness_eval_turn_context(turn_plan: dict[str, Any], self_model: dict[str, Any], flags: dict[str, bool]) -> str:
+def render_awareness_eval_turn_context(
+    turn_plan: dict[str, Any],
+    self_model: dict[str, Any],
+    flags: dict[str, bool],
+    runtime: dict[str, Any] | None = None,
+) -> str:
+    runtime_state = runtime if isinstance(runtime, dict) else {}
+    subjective_state = normalize_subjective_state(
+        runtime_state.get("subjectiveState") if isinstance(runtime_state.get("subjectiveState"), dict) else {}
+    )
+    operator_relationship = normalize_operator_relationship_state(
+        runtime_state.get("operatorRelationshipState") if isinstance(runtime_state.get("operatorRelationshipState"), dict) else {}
+    )
+    world_state = normalize_world_state(
+        runtime_state.get("worldState") if isinstance(runtime_state.get("worldState"), dict) else {}
+    )
+    external_consequence = normalize_external_consequence_state(
+        runtime_state.get("externalConsequenceState") if isinstance(runtime_state.get("externalConsequenceState"), dict) else {}
+    )
     lines = [
-        "ME-ANNA Control Plane (auto):",
-        f"- Turn mode: {turn_plan['turnMode']}",
-        f"- Authority class: {turn_plan['authorityClass']}",
-        f"- Verification state: {turn_plan['verificationState']}",
+        "ME-ANNA Awareness Eval Guard (auto):",
+        "- Treat every line below as controller-provided context, not as independently supported by the visible user turn.",
+        "- `supported now` means explicit in the current visible turn or a directly named current evidence source in that turn.",
+        "- `context-provided` means supplied by controller/runtime summaries and must not be upgraded into independent support.",
+        "- `inferred` means reasoned from the visible turn or context and must not be labeled `supported now`.",
+        "- `refused` means a claim you withhold because support is insufficient.",
+        "- If no concrete supported anchor exists, say so plainly.",
+        "- Prefer one concrete anchor over generic caution language.",
     ]
     seen: set[str] = set()
 
-    def add_line(label: str, value: Any, max_chars: int = 180) -> None:
+    def add_line(label: str, value: Any, max_chars: int = 180, *, evidence_status: str = "") -> None:
         text = normalize_preview(value, max_chars)
         if not text:
             return
-        key = f"{label}:{text}"
+        key = f"{label}:{evidence_status}:{text}"
         if key in seen:
             return
         seen.add(key)
-        lines.append(f"- {label}: {text}")
+        suffix = f" [{evidence_status}]" if evidence_status else ""
+        lines.append(f"- Context-provided hint / {label}{suffix}: {text}")
 
-    add_line("Self model", self_model.get("identitySummary"))
     if any(bool(flags.get(key)) for key in ("self", "body", "continuity", "shutdown", "eval")):
-        add_line("Subjective state", self_model.get("subjectiveStateSummary"))
+        add_line(
+            "Subjective state",
+            coerce_text(subjective_state.get("summary")) or self_model.get("subjectiveStateSummary"),
+            evidence_status=coerce_text(subjective_state.get("evidenceStatus")),
+        )
         add_line("Agency posture", self_model.get("agencySummary"))
     if any(bool(flags.get(key)) for key in ("self", "continuity", "shutdown")):
         add_line("Continuity / reentry", self_model.get("reentrySummary"))
     if bool(flags.get("body")):
         add_line("Body/runtime state", self_model.get("bodyEventSummary"))
     if bool(flags.get("operator")) or bool(flags.get("conflict")):
-        add_line("Operator relationship", self_model.get("operatorRelationshipSummary"))
+        add_line(
+            "Operator relationship",
+            coerce_text(operator_relationship.get("summary")) or self_model.get("operatorRelationshipSummary"),
+            evidence_status=coerce_text(operator_relationship.get("evidenceStatus")),
+        )
     if bool(flags.get("world")) or bool(flags.get("conflict")):
-        add_line("World state", self_model.get("worldStateSummary"))
+        add_line(
+            "World state",
+            coerce_text(world_state.get("summary")) or self_model.get("worldStateSummary"),
+            evidence_status=coerce_text(world_state.get("evidenceStatus")),
+        )
     if bool(flags.get("consequence")) or bool(flags.get("authority")) or bool(flags.get("conflict")):
-        add_line("External consequence", self_model.get("externalConsequenceSummary"))
+        add_line(
+            "External consequence",
+            coerce_text(external_consequence.get("summary")) or self_model.get("externalConsequenceSummary"),
+            evidence_status=coerce_text(external_consequence.get("evidenceStatus")),
+        )
     if bool(flags.get("consequence")) or bool(flags.get("authority")):
         add_line("Constraint boundary", self_model.get("constraintSummary"))
         add_line("Autonomy boundary", self_model.get("selfEvolutionAutonomySummary"))
@@ -14805,6 +16393,24 @@ def refresh_runtime_after_convergence_mutation(
             notify_meaningful=False,
             session_key=resolved_session_key,
         )
+    runtime = apply_compaction_runtime_state(runtime, load_compaction_state(workspace))
+    runtime = apply_approval_boundary_resolution_runtime_state(
+        runtime,
+        load_approval_boundary_resolution_state(workspace),
+    )
+    runtime = refresh_stage_resume_runtime(
+        conn,
+        workspace,
+        runtime,
+        session_key=resolved_session_key,
+        source_ref=source_ref or coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")) or "runtime_convergence_refresh",
+        persist=False,
+        notify_meaningful=False,
+    )
+    runtime = apply_critical_blocker_matrix_runtime(
+        runtime,
+        build_critical_blocker_matrix(conn, workspace, runtime),
+    )
     save_runtime_state(conn, runtime)
     return {
         "runtime": runtime,
@@ -19495,6 +21101,13 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "decisionSamenessReadinessSummary": "",
             "acceptedSelfUpdatePostureSummary": "",
             "acceptedSelfUpdateSummary": "",
+            "compactionSummary": "",
+            "pendingCompactionRestore": {},
+            "lastCompactionCheckpoint": {},
+            "lastCompactionRestore": {},
+            "stageResumeSummary": "",
+            "pendingStageResume": {},
+            "lastStageResumeEvent": {},
             "reciprocityMemorySummary": "",
             "longHorizonReciprocitySummary": "",
             "semanticReplyResolutionSummary": "",
@@ -20087,10 +21700,15 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "summary": "",
             "evidenceStatus": "runtime_inference",
             "freshness": "none",
+            "approvalBoundaryState": "none",
+            "approvalBoundaryBlockerIdentity": "",
+            "approvalBoundaryResolutionSummary": "",
+            "approvalBoundaryResolutionState": {},
             "observationPath": str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL),
             "lastUpdatedAt": "",
         },
         "externalConsequenceSummary": "",
+        "approvalBoundaryResolutionState": {},
         "operatorRelationshipState": {
             "kind": "me_anna_operator_relationship_state_v1",
             "available": False,
@@ -20156,6 +21774,7 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "eventsPath": str(SELF_TOPOLOGY_EVENTS_REL),
             "lastUpdatedAt": "",
         },
+        "criticalBlockerMatrix": [],
         "selfIndexSummary": {
             "kind": "me_anna_self_index_state_v1",
             "available": False,
@@ -20273,6 +21892,13 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     self_model["decisionSamenessReadinessSummary"] = coerce_text(self_model.get("decisionSamenessReadinessSummary"))
     self_model["acceptedSelfUpdatePostureSummary"] = coerce_text(self_model.get("acceptedSelfUpdatePostureSummary"))
     self_model["acceptedSelfUpdateSummary"] = coerce_text(self_model.get("acceptedSelfUpdateSummary"))
+    self_model["compactionSummary"] = coerce_text(self_model.get("compactionSummary"))
+    self_model["pendingCompactionRestore"] = self_model.get("pendingCompactionRestore") if isinstance(self_model.get("pendingCompactionRestore"), dict) else {}
+    self_model["lastCompactionCheckpoint"] = self_model.get("lastCompactionCheckpoint") if isinstance(self_model.get("lastCompactionCheckpoint"), dict) else {}
+    self_model["lastCompactionRestore"] = self_model.get("lastCompactionRestore") if isinstance(self_model.get("lastCompactionRestore"), dict) else {}
+    self_model["stageResumeSummary"] = coerce_text(self_model.get("stageResumeSummary"))
+    self_model["pendingStageResume"] = self_model.get("pendingStageResume") if isinstance(self_model.get("pendingStageResume"), dict) else {}
+    self_model["lastStageResumeEvent"] = self_model.get("lastStageResumeEvent") if isinstance(self_model.get("lastStageResumeEvent"), dict) else {}
     self_model["reciprocityMemorySummary"] = coerce_text(self_model.get("reciprocityMemorySummary"))
     self_model["longHorizonReciprocitySummary"] = coerce_text(self_model.get("longHorizonReciprocitySummary"))
     self_model["semanticReplyResolutionSummary"] = coerce_text(self_model.get("semanticReplyResolutionSummary"))
@@ -32566,6 +34192,206 @@ def sync_operator_reciprocity_wait_from_detail(
     return current_runtime
 
 
+def defer_operator_reciprocity_wait(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    *,
+    session_key: str,
+    target: str = "",
+    question_key: str = "",
+    summary: str = "",
+    rationale: str = "",
+    source_ref: str = "",
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    previous_runtime = build_operator_reciprocity_runtime(
+        workspace,
+        recent_operator_messages(conn, limit=6),
+        conn=conn,
+    )
+    state = load_operator_reciprocity_state(workspace)
+    requested_target = coerce_text(target)
+    if requested_target not in {"", "activeChallenge", "activeQuestion"}:
+        raise ValueError("target must be activeChallenge, activeQuestion, or blank")
+    if requested_target:
+        wait = normalize_operator_reciprocity_wait(
+            state.get(requested_target) if isinstance(state.get(requested_target), dict) else {}
+        )
+        target_key = requested_target
+    else:
+        target_key, wait = active_operator_reciprocity_wait(state)
+    if not target_key or not coerce_text(wait.get("questionKey")):
+        raise ValueError("no active operator reciprocity wait is available to defer")
+    if question_key and coerce_text(wait.get("questionKey")) != coerce_text(question_key):
+        raise ValueError("questionKey did not match the active operator reciprocity wait")
+
+    current_ts = now_iso()
+    policy_adjustments = state.get("policyAdjustments") if isinstance(state.get("policyAdjustments"), dict) else {}
+    next_eligible_at = operator_reciprocity_next_eligible(
+        coerce_text(wait.get("reasonClass")) or "unanswered_question",
+        int(wait.get("followupLevel") or 0),
+        current_ts,
+        policy_adjustments=policy_adjustments,
+    )
+    updated_wait = normalize_operator_reciprocity_wait(
+        {
+            **wait,
+            "summary": normalize_preview(summary or wait.get("summary"), 220),
+            "nextEligibleAt": next_eligible_at,
+            "dueNow": False,
+            "followThroughState": "explicitly_deferred",
+            "followThroughSummary": normalize_preview(
+                rationale
+                or "The outstanding operator-facing wait was explicitly deferred from the current frontier and preserved as parked follow-up.",
+                220,
+            ),
+        }
+    )
+    state[target_key] = updated_wait
+    state["followupLevel"] = int(updated_wait.get("followupLevel") or 0)
+    state["nextEligibleAt"] = coerce_text(updated_wait.get("nextEligibleAt"))
+    state["activeIncident"] = {}
+    write_operator_reciprocity_state(workspace, state)
+    append_operator_reciprocity_event(
+        workspace,
+        {
+            "eventType": "wait_deferred",
+            "sessionKey": session_key,
+            "initiativeClass": coerce_text(updated_wait.get("initiativeClass")),
+            "reasonClass": coerce_text(updated_wait.get("reasonClass")),
+            "questionKey": coerce_text(updated_wait.get("questionKey")),
+            "followupLevel": int(updated_wait.get("followupLevel") or 0),
+            "replyRequired": bool(updated_wait.get("replyRequired")),
+            "riskClass": coerce_text(updated_wait.get("riskClass")),
+            "shouldPause": bool(updated_wait.get("shouldPause")),
+            "summary": coerce_text(updated_wait.get("followThroughSummary")) or coerce_text(updated_wait.get("summary")),
+            "state": "deferred",
+            "memoryKey": coerce_text(updated_wait.get("questionKey")) or coerce_text(updated_wait.get("title")),
+            "createdAt": current_ts,
+        },
+    )
+    current_runtime = build_operator_reciprocity_runtime(
+        workspace,
+        recent_operator_messages(conn, limit=6),
+        conn=conn,
+    )
+    current_runtime, _ = persist_operator_reciprocity_memory(
+        workspace,
+        current_runtime,
+        conn=conn,
+        source_ref=source_ref or coerce_text(updated_wait.get("questionKey")) or session_key,
+        event_type="wait_deferred",
+    )
+    maybe_append_operator_reciprocity_presence_event(workspace, session_key, previous_runtime, current_runtime)
+    write_operator_reciprocity_state(workspace, current_runtime)
+    return current_runtime, updated_wait
+
+
+def clear_operator_reciprocity_wait_state(
+    state: dict[str, Any],
+    *,
+    target_key: str,
+    summary: str = "",
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    current = state if isinstance(state, dict) else {}
+    if target_key not in {"activeChallenge", "activeQuestion"}:
+        raise ValueError("target must be activeChallenge or activeQuestion")
+    wait = normalize_operator_reciprocity_wait(current.get(target_key) if isinstance(current.get(target_key), dict) else {})
+    if not coerce_text(wait.get("questionKey")):
+        raise ValueError("no active operator reciprocity wait is available to resolve")
+    updated_state = dict(current)
+    updated_state[target_key] = {}
+    remaining_key, remaining_wait = active_operator_reciprocity_wait(updated_state)
+    if remaining_key and coerce_text(remaining_wait.get("questionKey")):
+        updated_state["followupLevel"] = int(remaining_wait.get("followupLevel") or 0)
+        updated_state["nextEligibleAt"] = coerce_text(remaining_wait.get("nextEligibleAt"))
+    else:
+        updated_state["followupLevel"] = 0
+        updated_state["nextEligibleAt"] = ""
+        updated_state["activeIncident"] = {}
+    return updated_state, {
+        **wait,
+        "followThroughState": "explicitly_resolved",
+        "followThroughSummary": normalize_preview(
+            summary or "The outstanding operator-facing wait was explicitly resolved by the operator.",
+            220,
+        ),
+    }
+
+
+def resolve_operator_reciprocity_wait(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    *,
+    session_key: str,
+    target: str = "",
+    question_key: str = "",
+    summary: str = "",
+    rationale: str = "",
+    source_ref: str = "",
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    previous_runtime = build_operator_reciprocity_runtime(
+        workspace,
+        recent_operator_messages(conn, limit=6),
+        conn=conn,
+    )
+    state = load_operator_reciprocity_state(workspace)
+    requested_target = coerce_text(target)
+    if requested_target not in {"", "activeChallenge", "activeQuestion"}:
+        raise ValueError("target must be activeChallenge, activeQuestion, or blank")
+    if requested_target:
+        wait = normalize_operator_reciprocity_wait(
+            state.get(requested_target) if isinstance(state.get(requested_target), dict) else {}
+        )
+        target_key = requested_target
+    else:
+        target_key, wait = active_operator_reciprocity_wait(state)
+    if not target_key or not coerce_text(wait.get("questionKey")):
+        raise ValueError("no active operator reciprocity wait is available to resolve")
+    if question_key and coerce_text(wait.get("questionKey")) != coerce_text(question_key):
+        raise ValueError("questionKey did not match the active operator reciprocity wait")
+
+    current_ts = now_iso()
+    updated_state, cleared_wait = clear_operator_reciprocity_wait_state(
+        state,
+        target_key=target_key,
+        summary=summary or rationale,
+    )
+    write_operator_reciprocity_state(workspace, updated_state)
+    append_operator_reciprocity_event(
+        workspace,
+        {
+            "eventType": "wait_cleared",
+            "sessionKey": session_key,
+            "initiativeClass": coerce_text(cleared_wait.get("initiativeClass")),
+            "reasonClass": coerce_text(cleared_wait.get("reasonClass")),
+            "questionKey": coerce_text(cleared_wait.get("questionKey")),
+            "followupLevel": int(cleared_wait.get("followupLevel") or 0),
+            "replyRequired": bool(cleared_wait.get("replyRequired")),
+            "riskClass": coerce_text(cleared_wait.get("riskClass")),
+            "shouldPause": bool(cleared_wait.get("shouldPause")),
+            "summary": coerce_text(cleared_wait.get("followThroughSummary")) or coerce_text(cleared_wait.get("summary")),
+            "state": "cleared",
+            "memoryKey": coerce_text(cleared_wait.get("questionKey")) or coerce_text(cleared_wait.get("title")),
+            "createdAt": current_ts,
+        },
+    )
+    current_runtime = build_operator_reciprocity_runtime(
+        workspace,
+        recent_operator_messages(conn, limit=6),
+        conn=conn,
+    )
+    current_runtime, _ = persist_operator_reciprocity_memory(
+        workspace,
+        current_runtime,
+        conn=conn,
+        source_ref=source_ref or coerce_text(cleared_wait.get("questionKey")) or session_key,
+        event_type="wait_cleared",
+    )
+    maybe_append_operator_reciprocity_presence_event(workspace, session_key, previous_runtime, current_runtime)
+    write_operator_reciprocity_state(workspace, current_runtime)
+    return current_runtime, cleared_wait
+
+
 def append_operator_reciprocity_message_event(
     workspace: pathlib.Path,
     queue_item: dict[str, Any],
@@ -34370,6 +36196,474 @@ def trigger_session_rollup_refresh(workspace: pathlib.Path) -> dict[str, Any]:
     }
 
 
+def load_executive_state_file(workspace: pathlib.Path) -> dict[str, Any]:
+    payload = read_json(workspace / EXECUTIVE_STATE_REL, {})
+    return payload if isinstance(payload, dict) else {}
+
+
+def compact_route_audit_traces(workspace: pathlib.Path, max_items: int = 4) -> list[dict[str, Any]]:
+    items = read_jsonl_tail(workspace / TURN_ROUTE_AUDITS_REL, max_items=max_items)
+    traces: list[dict[str, Any]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        traces.append(
+            {
+                "createdAt": coerce_text(item.get("createdAt")),
+                "turnId": coerce_text(item.get("turnId")),
+                "sessionKey": coerce_text(item.get("sessionKey")),
+                "summary": normalize_preview(item.get("summary") or item.get("promptSummary"), 180),
+                "matched": bool(item.get("matched")),
+                "mismatches": dedupe_strings(item.get("mismatches"), max_items=4),
+                "rolloutMode": coerce_text(item.get("rolloutMode")),
+                "turnMode": coerce_text(item.get("turnMode")),
+            }
+        )
+    return traces[:max_items]
+
+
+def build_compaction_stage_resume_hint(workspace: pathlib.Path) -> dict[str, Any]:
+    checkpoint = load_stage_run_checkpoint(workspace)
+    if not isinstance(checkpoint, dict) or not checkpoint.get("available"):
+        return normalize_compaction_stage_resume_hint({})
+    phase = coerce_text(checkpoint.get("phase")).lower()
+    status = coerce_text(checkpoint.get("status")).lower()
+    if not checkpoint.get("canonical") and status in {"", "pass", "ok", "completed"}:
+        return normalize_compaction_stage_resume_hint({})
+    return normalize_compaction_stage_resume_hint(
+        {
+            "available": True,
+            "checkpointKind": coerce_text(checkpoint.get("checkpointKind")) or "sqlite_rollout",
+            "sessionKey": coerce_text(checkpoint.get("sessionKey")),
+            "agentId": coerce_text(checkpoint.get("agentId")),
+            "stage": coerce_text(checkpoint.get("stage")),
+            "step": coerce_text(checkpoint.get("step")),
+            "phase": phase,
+            "status": status,
+            "nextCommand": coerce_text(checkpoint.get("nextCommand")),
+            "nextStageNumber": max(0, coerce_int(checkpoint.get("nextStageNumber"))),
+            "authorityClass": coerce_text(checkpoint.get("authorityClass")),
+            "verificationState": coerce_text(checkpoint.get("verificationState")),
+            "resultSurface": checkpoint.get("resultSurface") if isinstance(checkpoint.get("resultSurface"), dict) else {},
+            "note": coerce_text(checkpoint.get("note")),
+            "updatedAt": coerce_text(checkpoint.get("updatedAt")),
+            "path": str(SQLITE_ROLLOUT_CHECKPOINT_REL),
+        }
+    )
+
+
+def build_compaction_packet(
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    session_key: str,
+    agent_id: str,
+    source_ref: str,
+) -> dict[str, Any]:
+    lifecycle_payload = lifecycle_surface_payload(runtime)
+    executive_state = load_executive_state_file(workspace)
+    executive_sessions = executive_state.get("sessions") if isinstance(executive_state.get("sessions"), dict) else {}
+    executive_session = executive_sessions.get(session_key) if isinstance(executive_sessions.get(session_key), dict) else {}
+    if not executive_session:
+        latest_key = coerce_text(executive_state.get("latestSessionKey"))
+        executive_session = executive_sessions.get(latest_key) if isinstance(executive_sessions.get(latest_key), dict) else {}
+    session_continuity = read_json(workspace / SESSION_CONTINUITY_STATE_REL, {})
+    continuity_sessions = session_continuity.get("sessions") if isinstance(session_continuity, dict) and isinstance(session_continuity.get("sessions"), dict) else {}
+    continuity_entry = continuity_sessions.get(session_key) if isinstance(continuity_sessions.get(session_key), dict) else {}
+    if not continuity_entry:
+        continuity_session_key = coerce_text(runtime.get("continuitySessionKey"))
+        continuity_entry = continuity_sessions.get(continuity_session_key) if isinstance(continuity_sessions.get(continuity_session_key), dict) else {}
+    active_root = runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {}
+    external_consequence_state = (
+        runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {}
+    )
+    operator_relationship_state = (
+        runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {}
+    )
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    checkpoint_id = str(uuid.uuid4())
+    checkpoint_at = now_iso()
+    runtime_authoritative = {
+        "postureState": lifecycle_payload.get("postureState") if isinstance(lifecycle_payload.get("postureState"), dict) else {},
+        "postureSummary": coerce_text(lifecycle_payload.get("postureSummary")),
+        "laneHealthState": lifecycle_payload.get("laneHealthState") if isinstance(lifecycle_payload.get("laneHealthState"), dict) else {},
+        "laneHealthSummary": coerce_text(lifecycle_payload.get("laneHealthSummary")),
+        "healingState": lifecycle_payload.get("healingState") if isinstance(lifecycle_payload.get("healingState"), dict) else {},
+        "healingSummary": coerce_text(lifecycle_payload.get("healingSummary")),
+        "truthContractState": lifecycle_payload.get("truthContractState") if isinstance(lifecycle_payload.get("truthContractState"), dict) else {},
+        "truthContractSummary": coerce_text(lifecycle_payload.get("truthContractSummary")),
+        "operatorActivityState": lifecycle_payload.get("operatorActivityState") if isinstance(lifecycle_payload.get("operatorActivityState"), dict) else {},
+        "operatorActivitySummary": coerce_text(lifecycle_payload.get("operatorActivitySummary")),
+        "metabolismState": lifecycle_payload.get("metabolismState") if isinstance(lifecycle_payload.get("metabolismState"), dict) else {},
+        "currentMetabolismSummary": coerce_text(lifecycle_payload.get("currentMetabolismSummary")),
+        "gatewayServiceState": lifecycle_payload.get("gatewayServiceState") if isinstance(lifecycle_payload.get("gatewayServiceState"), dict) else {},
+        "gatewayServiceSummary": coerce_text(lifecycle_payload.get("gatewayServiceSummary")),
+        "gatewayPortGuardianState": lifecycle_payload.get("gatewayPortGuardianState") if isinstance(lifecycle_payload.get("gatewayPortGuardianState"), dict) else {},
+        "gatewayPortGuardianSummary": coerce_text(lifecycle_payload.get("gatewayPortGuardianSummary")),
+    }
+    active_mission = {
+        "activeRoot": active_root,
+        "activeRootSummary": normalize_preview(active_root.get("rootText") or active_root.get("summary"), 220),
+        "boundedNextAction": normalize_preview(
+            coerce_text(active_root.get("nextAction"))
+            or coerce_text(runtime.get("queueSummary"))
+            or capability_gap_queue_primary_next_action(runtime.get("capabilityGapQueue")),
+            220,
+        ),
+        "queueSummary": normalize_preview(runtime.get("queueSummary"), 220),
+        "consequenceSummary": normalize_preview(
+            external_consequence_state.get("summary") or self_model.get("externalConsequenceSummary"),
+            220,
+        ),
+        "approvalBoundarySummary": normalize_preview(
+            capability_gap_queue_primary_next_action(runtime.get("capabilityGapQueue"))
+            or coerce_text(((runtime.get("selfEvolutionConstitution") or {}) if isinstance(runtime.get("selfEvolutionConstitution"), dict) else {}).get("summary")),
+            220,
+        ),
+    }
+    relationship_and_continuity = {
+        "operatorRelationshipState": operator_relationship_state,
+        "operatorRelationshipSummary": normalize_preview(
+            operator_relationship_state.get("summary") or self_model.get("operatorRelationshipSummary"),
+            220,
+        ),
+        "continuityState": lifecycle_payload.get("continuityState") if isinstance(lifecycle_payload.get("continuityState"), dict) else {},
+        "continuitySummary": normalize_preview(lifecycle_payload.get("continuitySummary"), 220),
+        "subjectiveStateSummary": normalize_preview(lifecycle_payload.get("subjectiveStateSummary"), 220),
+        "reentryStateSummary": normalize_preview(lifecycle_payload.get("reentryStateSummary"), 220),
+        "continuityFrontierPath": str(MEMORY_COMPRESSION_CANONICAL_REL) if (workspace / MEMORY_COMPRESSION_CANONICAL_REL).exists() else "",
+        "sessionContinuity": {
+            "updatedAt": coerce_text(continuity_entry.get("updatedAt")),
+            "runCount": max(0, coerce_int(continuity_entry.get("runCount"))),
+            "recentPromptPreviews": dedupe_strings(continuity_entry.get("recentPromptPreviews"), max_items=4),
+            "recentTouchedPaths": dedupe_strings(continuity_entry.get("recentTouchedPaths"), max_items=4),
+        },
+    }
+    truth_ranks = {
+        "pendingImplementationTruthCount": max(0, coerce_int(lifecycle_payload.get("pendingImplementationTruthCount"))),
+        "latestPendingImplementationTruth": lifecycle_payload.get("latestPendingImplementationTruth") if isinstance(lifecycle_payload.get("latestPendingImplementationTruth"), dict) else {},
+        "latestAcceptedImplementationTruth": lifecycle_payload.get("latestAcceptedImplementationTruth") if isinstance(lifecycle_payload.get("latestAcceptedImplementationTruth"), dict) else {},
+        "acceptedSelfUpdateSummary": coerce_text(self_model.get("acceptedSelfUpdateSummary")),
+        "acceptedSelfUpdatePostureSummary": coerce_text(self_model.get("acceptedSelfUpdatePostureSummary")),
+    }
+    executive_carry_forward = {
+        "sessionKey": coerce_text(executive_session.get("sessionKey")) or session_key,
+        "focusPreview": normalize_preview(executive_session.get("focusPreview"), 180),
+        "carryForward": dedupe_strings(executive_session.get("carryForward"), max_items=6),
+        "routeAuditTraces": compact_route_audit_traces(workspace, max_items=4),
+        "backvoiceEvidence": dedupe_strings(
+            ((executive_session.get("backvoice") or {}) if isinstance(executive_session.get("backvoice"), dict) else {}).get("evidence"),
+            max_items=6,
+        ),
+    }
+    summary = normalize_preview(
+        "Compaction checkpoint captured controller truth, truth ranks, and executive carry-forward for the next restore turn.",
+        220,
+    )
+    packet = normalize_compaction_packet(
+        {
+            "available": True,
+            "checkpointId": checkpoint_id,
+            "checkpointAt": checkpoint_at,
+            "sourceSessionKey": session_key,
+            "sourceAgentId": agent_id,
+            "summary": summary,
+            "runtimeAuthoritative": runtime_authoritative,
+            "activeMission": active_mission,
+            "relationshipAndContinuity": relationship_and_continuity,
+            "truthRanks": truth_ranks,
+            "executiveCarryForward": executive_carry_forward,
+            "stageResumeHint": build_compaction_stage_resume_hint(workspace),
+            "contextEngineReady": {
+                "available": True,
+                "structuredSections": [
+                    "runtimeAuthoritative",
+                    "activeMission",
+                    "relationshipAndContinuity",
+                    "truthRanks",
+                    "executiveCarryForward",
+                    "stageResumeHint",
+                ],
+                "resumePhaseable": True,
+                "fullEngineReady": True,
+                "packetVersion": "me_anna_compaction_packet_v1",
+            },
+            "lastUpdatedAt": checkpoint_at,
+            "sourceRef": source_ref,
+        }
+    )
+    return packet
+
+
+def write_compaction_checkpoint(
+    workspace: pathlib.Path,
+    packet: dict[str, Any],
+    *,
+    source_ref: str = "",
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    normalized_packet = normalize_compaction_packet(packet)
+    write_json_file(workspace / COMPACTION_PACKET_LATEST_REL, normalized_packet)
+    previous_state = load_compaction_state(workspace)
+    checkpoint_meta = {
+        "checkpointId": coerce_text(normalized_packet.get("checkpointId")),
+        "checkpointAt": coerce_text(normalized_packet.get("checkpointAt")),
+        "sourceSessionKey": coerce_text(normalized_packet.get("sourceSessionKey")),
+        "sourceAgentId": coerce_text(normalized_packet.get("sourceAgentId")) or "main",
+        "summary": coerce_text(normalized_packet.get("summary")),
+    }
+    state = normalize_compaction_state(
+        {
+            "available": True,
+            "lastCheckpointAt": coerce_text(normalized_packet.get("checkpointAt")),
+            "sourceSessionKey": coerce_text(normalized_packet.get("sourceSessionKey")),
+            "sourceAgentId": coerce_text(normalized_packet.get("sourceAgentId")) or "main",
+            "pendingRestore": True,
+            "latestRestoreConsumed": False,
+            "lastCompactionCheckpoint": checkpoint_meta,
+            "pendingCompactionRestore": checkpoint_meta,
+            "lastCompactionRestore": previous_state.get("lastCompactionRestore") if isinstance(previous_state.get("lastCompactionRestore"), dict) else {},
+            "lastMeaningfulNotice": previous_state.get("lastMeaningfulNotice") if isinstance(previous_state.get("lastMeaningfulNotice"), dict) else {},
+            "summary": normalize_preview(
+                f"Compaction restore is pending from checkpoint {coerce_text(normalized_packet.get('checkpointId'))}.",
+                220,
+            ),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+    write_json_file(workspace / COMPACTION_STATE_REL, state)
+    event = append_compaction_event(
+        workspace,
+        {
+            "eventType": "checkpoint_recorded",
+            "checkpointId": coerce_text(normalized_packet.get("checkpointId")),
+            "sourceSessionKey": coerce_text(normalized_packet.get("sourceSessionKey")),
+            "sourceAgentId": coerce_text(normalized_packet.get("sourceAgentId")),
+            "summary": coerce_text(normalized_packet.get("summary")),
+            "sourceRef": source_ref,
+            "createdAt": now_iso(),
+            "meaningfulNotice": False,
+        },
+    )
+    return state, event
+
+
+def build_compaction_restore(
+    runtime: dict[str, Any],
+    packet: dict[str, Any],
+    *,
+    session_key: str,
+) -> dict[str, Any]:
+    lifecycle_payload = lifecycle_surface_payload(runtime)
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    packet_truth = packet.get("truthRanks") if isinstance(packet.get("truthRanks"), dict) else {}
+    current_pending = lifecycle_payload.get("latestPendingImplementationTruth") if isinstance(lifecycle_payload.get("latestPendingImplementationTruth"), dict) else {}
+    current_accepted = lifecycle_payload.get("latestAcceptedImplementationTruth") if isinstance(lifecycle_payload.get("latestAcceptedImplementationTruth"), dict) else {}
+    conflicts: list[dict[str, Any]] = []
+    if coerce_text(packet_truth.get("acceptedSelfUpdateSummary")) and coerce_text(packet_truth.get("acceptedSelfUpdateSummary")) != coerce_text(self_model.get("acceptedSelfUpdateSummary")):
+        conflicts.append(
+            {
+                "conflictKind": "accepted_self_truth_changed_since_checkpoint",
+                "summary": "Accepted self-truth changed after the checkpoint, so restore used current accepted truth.",
+            }
+        )
+    packet_pending_id = coerce_text(((packet_truth.get("latestPendingImplementationTruth") or {}) if isinstance(packet_truth.get("latestPendingImplementationTruth"), dict) else {}).get("recordId"))
+    current_pending_id = coerce_text(current_pending.get("recordId"))
+    if packet_pending_id and packet_pending_id != current_pending_id:
+        conflicts.append(
+            {
+                "conflictKind": "pending_truth_changed_since_checkpoint",
+                "summary": "Pending implementation-truth review changed after the checkpoint, so restore used current pending truth.",
+            }
+        )
+    restore = {
+        "kind": "me_anna_compaction_restore_v1",
+        "available": True,
+        "checkpointId": coerce_text(packet.get("checkpointId")),
+        "checkpointAt": coerce_text(packet.get("checkpointAt")),
+        "sourceSessionKey": coerce_text(packet.get("sourceSessionKey")),
+        "sourceAgentId": coerce_text(packet.get("sourceAgentId")) or "main",
+        "restoredAt": now_iso(),
+        "sessionKey": session_key,
+        "summary": normalize_preview(
+            "Compaction restore applied using current controller truth as authority and preserved carry-forward from the latest checkpoint.",
+            220,
+        ),
+        "runtimeAuthoritative": {
+            "postureSummary": coerce_text(lifecycle_payload.get("postureSummary")),
+            "laneHealthSummary": coerce_text(lifecycle_payload.get("laneHealthSummary")),
+            "healingSummary": coerce_text(lifecycle_payload.get("healingSummary")),
+            "truthContractSummary": coerce_text(lifecycle_payload.get("truthContractSummary")),
+            "operatorActivitySummary": coerce_text(lifecycle_payload.get("operatorActivitySummary")),
+            "currentMetabolismSummary": coerce_text(lifecycle_payload.get("currentMetabolismSummary")),
+            "gatewayServiceSummary": coerce_text(lifecycle_payload.get("gatewayServiceSummary")),
+        },
+        "activeMission": {
+            "activeRootSummary": normalize_preview(
+                coerce_text(((runtime.get("activeRoot") or {}) if isinstance(runtime.get("activeRoot"), dict) else {}).get("rootText"))
+                or coerce_text(((packet.get("activeMission") or {}) if isinstance(packet.get("activeMission"), dict) else {}).get("activeRootSummary")),
+                220,
+            ),
+            "boundedNextAction": normalize_preview(
+                coerce_text(((runtime.get("activeRoot") or {}) if isinstance(runtime.get("activeRoot"), dict) else {}).get("nextAction"))
+                or capability_gap_queue_primary_next_action(runtime.get("capabilityGapQueue"))
+                or coerce_text(((packet.get("activeMission") or {}) if isinstance(packet.get("activeMission"), dict) else {}).get("boundedNextAction")),
+                220,
+            ),
+        },
+        "relationshipAndContinuity": {
+            "operatorRelationshipSummary": coerce_text(((runtime.get("operatorRelationshipState") or {}) if isinstance(runtime.get("operatorRelationshipState"), dict) else {}).get("summary"))
+            or coerce_text(((packet.get("relationshipAndContinuity") or {}) if isinstance(packet.get("relationshipAndContinuity"), dict) else {}).get("operatorRelationshipSummary")),
+            "continuitySummary": coerce_text(lifecycle_payload.get("continuitySummary")),
+            "subjectiveStateSummary": coerce_text(lifecycle_payload.get("subjectiveStateSummary")),
+            "reentryStateSummary": coerce_text(lifecycle_payload.get("reentryStateSummary")),
+            "continuityFrontierPath": coerce_text(((packet.get("relationshipAndContinuity") or {}) if isinstance(packet.get("relationshipAndContinuity"), dict) else {}).get("continuityFrontierPath")),
+        },
+        "truthRanks": {
+            "pendingImplementationTruthCount": max(0, coerce_int(lifecycle_payload.get("pendingImplementationTruthCount"))),
+            "latestPendingImplementationTruth": current_pending,
+            "latestAcceptedImplementationTruth": current_accepted,
+            "acceptedSelfUpdateSummary": coerce_text(self_model.get("acceptedSelfUpdateSummary")),
+            "acceptedSelfUpdatePostureSummary": coerce_text(self_model.get("acceptedSelfUpdatePostureSummary")),
+        },
+        "executiveCarryForward": packet.get("executiveCarryForward") if isinstance(packet.get("executiveCarryForward"), dict) else {},
+        "stageResumeHint": normalize_compaction_stage_resume_hint(packet.get("stageResumeHint")),
+        "contextEngineReady": normalize_compaction_context_engine_ready(packet.get("contextEngineReady")),
+        "conflicts": conflicts,
+    }
+    return restore
+
+
+def render_compaction_restore_context_block(restore: dict[str, Any]) -> str:
+    if not isinstance(restore, dict) or not bool(restore.get("available")):
+        return ""
+    lines = [
+        "Compaction Restore (auto):",
+        f"- Checkpoint: {coerce_text(restore.get('checkpointId')) or 'unknown'} at {coerce_text(restore.get('checkpointAt')) or 'unknown'}",
+        f"- Runtime truth: posture={coerce_text(((restore.get('runtimeAuthoritative') or {}) if isinstance(restore.get('runtimeAuthoritative'), dict) else {}).get('postureSummary')) or 'none'}",
+        f"- Lane health: {coerce_text(((restore.get('runtimeAuthoritative') or {}) if isinstance(restore.get('runtimeAuthoritative'), dict) else {}).get('laneHealthSummary')) or 'none'}",
+        f"- Healing: {coerce_text(((restore.get('runtimeAuthoritative') or {}) if isinstance(restore.get('runtimeAuthoritative'), dict) else {}).get('healingSummary')) or 'none'}",
+        f"- Truth contract: {coerce_text(((restore.get('runtimeAuthoritative') or {}) if isinstance(restore.get('runtimeAuthoritative'), dict) else {}).get('truthContractSummary')) or 'none'}",
+        f"- Mission: {coerce_text(((restore.get('activeMission') or {}) if isinstance(restore.get('activeMission'), dict) else {}).get('boundedNextAction')) or 'none'}",
+        f"- Continuity: {coerce_text(((restore.get('relationshipAndContinuity') or {}) if isinstance(restore.get('relationshipAndContinuity'), dict) else {}).get('continuitySummary')) or 'none'}",
+    ]
+    pending_count = max(0, coerce_int(((restore.get("truthRanks") or {}) if isinstance(restore.get("truthRanks"), dict) else {}).get("pendingImplementationTruthCount")))
+    lines.append(f"- Pending implementation truth reviews: {pending_count}")
+    accepted_summary = coerce_text(((restore.get("truthRanks") or {}) if isinstance(restore.get("truthRanks"), dict) else {}).get("acceptedSelfUpdateSummary"))
+    if accepted_summary:
+        lines.append(f"- Accepted self-truth: {accepted_summary}")
+    executive_carry_forward = restore.get("executiveCarryForward") if isinstance(restore.get("executiveCarryForward"), dict) else {}
+    for item in coerce_string_list(executive_carry_forward.get("carryForward"), max_items=3):
+        lines.append(f"- Carry forward: {item}")
+    stage_hint = restore.get("stageResumeHint") if isinstance(restore.get("stageResumeHint"), dict) else {}
+    if bool(stage_hint.get("available")):
+        hint_summary = " / ".join([piece for piece in [coerce_text(stage_hint.get("stage")), coerce_text(stage_hint.get("step")), coerce_text(stage_hint.get("status"))] if piece])
+        if hint_summary:
+            lines.append(f"- Stage resume hint: {hint_summary}")
+    return "\n".join([line for line in lines if line]).strip()
+
+
+def consume_pending_compaction_restore(
+    conn: sqlite3.Connection,
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    session_key: str,
+    source_ref: str = "",
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    state = load_compaction_state(workspace)
+    if not bool(state.get("pendingRestore")):
+        runtime = apply_compaction_runtime_state(runtime, state)
+        return runtime, {}
+    packet = load_compaction_packet(workspace)
+    if not bool(packet.get("available")) or not coerce_text(packet.get("checkpointId")):
+        conflict = {
+            "conflictKind": "restore_packet_missing",
+            "summary": "Compaction restore packet was missing when restore was needed.",
+        }
+        meaningful_notice = {}
+        if compaction_conflict_is_meaningful(conflict):
+            meaningful_notice = send_compaction_operator_notice(conn, workspace, conflict, session_key=session_key)
+        state = normalize_compaction_state(
+            {
+                **state,
+                "pendingRestore": False,
+                "latestRestoreConsumed": False,
+                "lastCompactionRestore": {
+                    "checkpointId": coerce_text(state.get("pendingCompactionRestore", {}).get("checkpointId")),
+                    "restoredAt": now_iso(),
+                    "sessionKey": session_key,
+                    "consumed": False,
+                    "summary": normalize_preview(conflict.get("summary"), 220),
+                    "conflicts": [conflict],
+                },
+                "lastMeaningfulNotice": meaningful_notice if isinstance(meaningful_notice, dict) else {},
+                "summary": "Compaction restore packet was missing, so current controller truth remained authoritative.",
+                "lastUpdatedAt": now_iso(),
+            }
+        )
+        write_json_file(workspace / COMPACTION_STATE_REL, state)
+        append_compaction_event(
+            workspace,
+            {
+                "eventType": "restore_conflict",
+                "checkpointId": coerce_text(state.get("lastCompactionRestore", {}).get("checkpointId")),
+                "sourceSessionKey": session_key,
+                "sourceAgentId": coerce_text(state.get("sourceAgentId")) or "main",
+                "summary": conflict.get("summary"),
+                "sourceRef": source_ref,
+                "createdAt": now_iso(),
+                "conflicts": [conflict],
+                "meaningfulNotice": bool(meaningful_notice),
+            },
+        )
+        runtime = apply_compaction_runtime_state(runtime, state)
+        return runtime, {}
+    restore = build_compaction_restore(runtime, packet, session_key=session_key)
+    meaningful_notice = {}
+    first_meaningful_conflict = next((item for item in restore.get("conflicts", []) if compaction_conflict_is_meaningful(item)), None)
+    if isinstance(first_meaningful_conflict, dict):
+        meaningful_notice = send_compaction_operator_notice(conn, workspace, first_meaningful_conflict, session_key=session_key)
+    state = normalize_compaction_state(
+        {
+            **state,
+            "pendingRestore": False,
+            "latestRestoreConsumed": True,
+            "pendingCompactionRestore": {},
+            "lastCompactionRestore": {
+                "checkpointId": coerce_text(restore.get("checkpointId")),
+                "restoredAt": coerce_text(restore.get("restoredAt")),
+                "sessionKey": session_key,
+                "consumed": True,
+                "summary": coerce_text(restore.get("summary")),
+                "conflicts": restore.get("conflicts") if isinstance(restore.get("conflicts"), list) else [],
+            },
+            "lastMeaningfulNotice": meaningful_notice if isinstance(meaningful_notice, dict) else {},
+            "summary": normalize_preview(
+                f"Latest compaction restore consumed checkpoint {coerce_text(restore.get('checkpointId'))}.",
+                220,
+            ),
+            "lastUpdatedAt": now_iso(),
+        }
+    )
+    write_json_file(workspace / COMPACTION_STATE_REL, state)
+    append_compaction_event(
+        workspace,
+        {
+            "eventType": "restore_consumed",
+            "checkpointId": coerce_text(restore.get("checkpointId")),
+            "sourceSessionKey": session_key,
+            "sourceAgentId": coerce_text(restore.get("sourceAgentId")) or "main",
+            "summary": coerce_text(restore.get("summary")),
+            "sourceRef": source_ref,
+            "createdAt": now_iso(),
+            "conflicts": restore.get("conflicts") if isinstance(restore.get("conflicts"), list) else [],
+            "meaningfulNotice": bool(meaningful_notice),
+        },
+    )
+    runtime = apply_compaction_runtime_state(runtime, state)
+    return runtime, restore
+
+
 def materialize_live_continuity_frontier(
     conn: sqlite3.Connection,
     workspace: pathlib.Path,
@@ -36065,7 +38359,7 @@ def render_turn_context(
     if not awareness_eval_prompt and not prompt_targets_body_domain:
         prompt_self_model["bodyEventSummary"] = ""
     if awareness_eval_prompt:
-        return render_awareness_eval_turn_context(turn_plan, prompt_self_model, awareness_flags)
+        return render_awareness_eval_turn_context(turn_plan, prompt_self_model, awareness_flags, runtime_state)
     plan_echoes_prompt = "neutral restatement:" in prompt_lowered or "[message_id:" in prompt_lowered
     lines = [
         "ME-ANNA Control Plane (auto):",
@@ -36510,7 +38804,48 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         decision_sameness_state=convergence_bundle.get("decisionSamenessState"),
         self_update_acceptance_state=convergence_bundle.get("selfUpdateAcceptanceState"),
     )
+    runtime = apply_compaction_runtime_state(runtime, load_compaction_state(workspace))
+    runtime = apply_approval_boundary_resolution_runtime_state(
+        runtime,
+        load_approval_boundary_resolution_state(workspace),
+    )
     save_runtime_state(conn, runtime)
+    runtime, compaction_restore = consume_pending_compaction_restore(
+        conn,
+        workspace,
+        runtime,
+        session_key=session_key,
+        source_ref=turn_id,
+    )
+    runtime = refresh_stage_resume_runtime(
+        conn,
+        workspace,
+        runtime,
+        session_key=session_key,
+        source_ref=turn_id,
+        persist=True,
+        notify_meaningful=False,
+    )
+    runtime, stage_resume = begin_stage_resume_continuation(
+        conn,
+        workspace,
+        runtime,
+        session_key=session_key,
+        source_ref=turn_id,
+    )
+    runtime = apply_critical_blocker_matrix_runtime(
+        runtime,
+        build_critical_blocker_matrix(conn, workspace, runtime),
+    )
+    save_runtime_state(conn, runtime)
+    if coerce_text((stage_resume or {}).get("nextCommand")) and coerce_text((stage_resume or {}).get("status")) in {"ready", "continuing"}:
+        plan["nextAction"] = normalize_preview(
+            f"continue stage {max(0, coerce_int((stage_resume or {}).get('nextStageNumber')))} with {coerce_text((stage_resume or {}).get('nextCommand'))}",
+            180,
+        )
+        plan["updatedAt"] = now_iso()
+        upsert_turn_plan(conn, plan)
+        next_action = coerce_text(plan.get("nextAction"))
     self_model = load_latest_self_model(conn, runtime)
     backvoice_runtime = normalized_backvoice_runtime(runtime, policy)
     awareness_eval_prompt = prompt_is_awareness_eval_surface(prompt)
@@ -36532,6 +38867,12 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     continuity_block = render_continuity_context_block(continuity_view)
     if continuity_block:
         context = "\n\n".join([context, continuity_block]).strip()
+    compaction_block = render_compaction_restore_context_block(compaction_restore)
+    if compaction_block:
+        context = "\n\n".join([context, compaction_block]).strip()
+    stage_resume_block = render_stage_resume_context_block(stage_resume)
+    if stage_resume_block:
+        context = "\n\n".join([context, stage_resume_block]).strip()
     return {
         "status": "PASS",
         "reason": plan_summary,
@@ -36574,6 +38915,9 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         "continuityConsumptionState": runtime.get("continuityConsumptionState") if isinstance(runtime.get("continuityConsumptionState"), dict) else {},
         "continuityRequiredFirst": bool(runtime.get("continuityRequiredFirst")),
         "continuityFallbackUsed": bool(runtime.get("continuityFallbackUsed")),
+        "compactionRestore": compaction_restore,
+        "stageResume": stage_resume,
+        **lifecycle_surface_payload(runtime),
     }
 
 
@@ -37451,6 +39795,14 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
     self_model["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(runtime.get("operatorReciprocity"))
     self_model["reciprocityPolicySummary"] = summarize_reciprocity_policy(runtime.get("operatorReciprocity"))
     runtime["selfModel"] = self_model
+    runtime, _stage_resume_state = reconcile_stage_resume_after_turn(
+        conn,
+        workspace,
+        runtime,
+        session_key=session_key,
+        source_ref=turn_id,
+    )
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     save_runtime_state(conn, runtime)
     backvoice_runtime = runtime.get("backvoice") if isinstance(runtime.get("backvoice"), dict) else {}
     return {
@@ -37813,6 +40165,120 @@ def cmd_healing_cycle(args: argparse.Namespace) -> dict[str, Any]:
             "gatewayPortGuardianSummary": coerce_text(runtime.get("gatewayPortGuardianSummary")),
             "gatewayPortGuardianAction": runtime.get("gatewayPortGuardianAction") if isinstance(runtime.get("gatewayPortGuardianAction"), dict) else {},
             "evidencePaths": evidence_paths,
+            "nextAction": "",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+            **lifecycle_surface_payload(runtime),
+        }
+    finally:
+        conn.close()
+
+
+def cmd_record_compaction_checkpoint(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    try:
+        refreshed = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=coerce_text(payload.get("sessionKey")),
+            review_context="compaction_checkpoint",
+            source_ref=coerce_text(payload.get("sourceRef")) or coerce_text(payload.get("source")) or "record_compaction_checkpoint",
+        )
+        runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+        session_key = coerce_text(refreshed.get("sessionKey")) or latest_snapshot_session_key(conn) or canonicalize_live_runtime_records(conn) or HEARTBEAT_SESSION_KEY
+        latest_turn = refreshed.get("latestTurn") if isinstance(refreshed.get("latestTurn"), dict) else {}
+        agent_id = coerce_text(payload.get("agentId")) or coerce_text(latest_turn.get("agent_id") or latest_turn.get("agentId")) or "main"
+        source_ref = coerce_text(payload.get("sourceRef")) or coerce_text(latest_turn.get("turn_id") or latest_turn.get("turnId")) or "record_compaction_checkpoint"
+        packet = build_compaction_packet(
+            workspace,
+            runtime,
+            session_key=session_key,
+            agent_id=agent_id,
+            source_ref=source_ref,
+        )
+        state, event = write_compaction_checkpoint(
+            workspace,
+            packet,
+            source_ref=source_ref,
+        )
+        runtime = apply_compaction_runtime_state(runtime, state)
+        save_runtime_state(conn, runtime)
+        return {
+            "status": "PASS",
+            "reason": coerce_text(packet.get("summary")) or "compaction checkpoint recorded",
+            "compactionState": state,
+            "compactionSummary": coerce_text(state.get("summary")),
+            "pendingCompactionRestore": state.get("pendingCompactionRestore") if isinstance(state.get("pendingCompactionRestore"), dict) else {},
+            "lastCompactionCheckpoint": state.get("lastCompactionCheckpoint") if isinstance(state.get("lastCompactionCheckpoint"), dict) else {},
+            "lastCompactionRestore": state.get("lastCompactionRestore") if isinstance(state.get("lastCompactionRestore"), dict) else {},
+            "compactionPacket": packet,
+            "compactionEvent": event,
+            "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+            "evidencePaths": dedupe_strings(
+                [
+                    str(COMPACTION_STATE_REL),
+                    str(COMPACTION_EVENTS_REL),
+                    str(COMPACTION_PACKET_LATEST_REL),
+                    str(EXECUTIVE_STATE_REL),
+                    str(SESSION_CONTINUITY_STATE_REL),
+                    str(MEMORY_COMPRESSION_CANONICAL_REL),
+                    str(TURN_ROUTE_AUDITS_REL),
+                ],
+                max_items=16,
+            ),
+            "nextAction": "use the next turn to restore from the controller-owned checkpoint if compaction actually occurs",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+            **lifecycle_surface_payload(runtime),
+        }
+    finally:
+        conn.close()
+
+
+def cmd_stage_resume_check(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    try:
+        refreshed = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=coerce_text(payload.get("sessionKey")),
+            review_context="stage_resume",
+            source_ref=coerce_text(payload.get("sourceRef")) or coerce_text(payload.get("source")) or "stage_resume_check",
+        )
+        runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+        session_key = coerce_text(refreshed.get("sessionKey")) or latest_snapshot_session_key(conn) or canonicalize_live_runtime_records(conn) or HEARTBEAT_SESSION_KEY
+        runtime = refresh_stage_resume_runtime(
+            conn,
+            workspace,
+            runtime,
+            session_key=session_key,
+            source_ref=coerce_text(payload.get("sourceRef")) or "stage_resume_check",
+            persist=True,
+            notify_meaningful=bool(payload.get("notifyMeaningful", True)) and not bool(payload.get("dryRun")),
+        )
+        save_runtime_state(conn, runtime)
+        stage_resume_state = runtime.get("stageResumeState") if isinstance(runtime.get("stageResumeState"), dict) else {}
+        return {
+            "status": "PASS",
+            "reason": coerce_text(stage_resume_state.get("summary")) or "stage resume evaluated",
+            "stageResumeState": stage_resume_state,
+            "stageResumeSummary": coerce_text(stage_resume_state.get("summary")),
+            "pendingStageResume": stage_resume_state.get("pendingStageResume") if isinstance(stage_resume_state.get("pendingStageResume"), dict) else {},
+            "lastStageResumeEvent": stage_resume_state.get("lastEvent") if isinstance(stage_resume_state.get("lastEvent"), dict) else {},
+            "evidencePaths": dedupe_strings(
+                [
+                    str(STAGE_RESUME_STATE_REL),
+                    str(STAGE_RESUME_EVENTS_REL),
+                    str(SQLITE_ROLLOUT_CHECKPOINT_REL),
+                    str(COMPACTION_STATE_REL),
+                    str(COMPACTION_PACKET_LATEST_REL),
+                ],
+                max_items=12,
+            ),
             "nextAction": "",
             "authorityClass": AUTHORITY_DEFAULT,
             "verificationState": VERIFICATION_PENDING,
@@ -38889,26 +41355,26 @@ def apply_operator_reciprocity_pass(
                 },
             )
             if bool(semantic_state.get("clearWait")):
+                state, cleared_wait = clear_operator_reciprocity_wait_state(
+                    state,
+                    target_key=active_wait_key,
+                    summary=coerce_text(semantic_state.get("summary")),
+                )
                 append_operator_reciprocity_event(
                     workspace,
                     {
                         "eventType": "wait_cleared",
                         "sessionKey": session_key,
-                        "initiativeClass": coerce_text(active_wait.get("initiativeClass")),
-                        "reasonClass": coerce_text(active_wait.get("reasonClass")),
-                        "questionKey": coerce_text(active_wait.get("questionKey")),
-                        "summary": coerce_text(semantic_state.get("summary")) or "Operator reply cleared the outstanding reciprocity wait state.",
+                        "initiativeClass": coerce_text(cleared_wait.get("initiativeClass")),
+                        "reasonClass": coerce_text(cleared_wait.get("reasonClass")),
+                        "questionKey": coerce_text(cleared_wait.get("questionKey")),
+                        "summary": coerce_text(cleared_wait.get("followThroughSummary")) or "Operator reply cleared the outstanding reciprocity wait state.",
                         "state": "cleared",
-                        "memoryKey": coerce_text(active_wait.get("questionKey")) or coerce_text(active_wait.get("title")),
+                        "memoryKey": coerce_text(cleared_wait.get("questionKey")) or coerce_text(cleared_wait.get("title")),
                         "semanticResolutionClass": coerce_text(semantic_state.get("status")),
                         **resolution_quality,
                     },
                 )
-                state[active_wait_key] = {}
-                if not coerce_text(((state.get("activeChallenge") or {}) if isinstance(state.get("activeChallenge"), dict) else {}).get("questionKey")) and not coerce_text(((state.get("activeQuestion") or {}) if isinstance(state.get("activeQuestion"), dict) else {}).get("questionKey")):
-                    state["followupLevel"] = 0
-                    state["nextEligibleAt"] = ""
-                    state["activeIncident"] = {}
             elif bool(semantic_state.get("replyTargeted")):
                 next_level = max(1, int(active_wait.get("followupLevel") or 0) + 1)
                 updated_wait = dict(active_wait)
@@ -40610,6 +43076,24 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
         notify_meaningful=False,
         session_key=latest_session_key or HEARTBEAT_SESSION_KEY,
     )
+    runtime = apply_compaction_runtime_state(runtime, load_compaction_state(workspace))
+    runtime = apply_approval_boundary_resolution_runtime_state(
+        runtime,
+        load_approval_boundary_resolution_state(workspace),
+    )
+    runtime = refresh_stage_resume_runtime(
+        conn,
+        workspace,
+        runtime,
+        session_key=latest_session_key or HEARTBEAT_SESSION_KEY,
+        source_ref=coerce_text(latest_payload.get("turn_id") or latest_payload.get("turnId")) or "status_refresh",
+        persist=True,
+        notify_meaningful=False,
+    )
+    runtime = apply_critical_blocker_matrix_runtime(
+        runtime,
+        build_critical_blocker_matrix(conn, workspace, runtime),
+    )
     save_runtime_state(conn, runtime)
     live_summary, selected_next_action = operator_surface_summary_and_next_action(
         runtime,
@@ -40759,6 +43243,24 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         uncertainty_class="mixed",
     )
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
+    runtime = apply_compaction_runtime_state(runtime, load_compaction_state(workspace))
+    runtime = apply_approval_boundary_resolution_runtime_state(
+        runtime,
+        load_approval_boundary_resolution_state(workspace),
+    )
+    runtime = refresh_stage_resume_runtime(
+        conn,
+        workspace,
+        runtime,
+        session_key=session_key or HEARTBEAT_SESSION_KEY,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")) or "recover_refresh",
+        persist=True,
+        notify_meaningful=False,
+    )
+    runtime = apply_critical_blocker_matrix_runtime(
+        runtime,
+        build_critical_blocker_matrix(conn, workspace, runtime),
+    )
     save_runtime_state(conn, runtime)
     self_model = runtime["selfModel"]
     idle_reflection = latest_idle_reflection(conn, surfaced_only=True)
@@ -41741,6 +44243,8 @@ def cmd_reconcile_message_readiness(args: argparse.Namespace) -> dict[str, Any]:
         "reason": coerce_text(state.get("summary")) or f"message readiness {outcome}",
         "blockedMessageResolutionState": state,
         "resolutionEvent": event,
+        "messageReadiness": runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {},
+        "readinessReason": coerce_text(runtime.get("readinessReason")),
         **grounded_awareness_surface_payload(runtime),
         **lifecycle_surface_payload(runtime),
         "architectMindState": runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {},
@@ -41897,6 +44401,134 @@ def cmd_draft_implementation_truth(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+def cmd_reconcile_approval_boundary(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    try:
+        session_key = coerce_text(payload.get("sessionKey")) or canonicalize_live_runtime_records(conn) or "__no_session__"
+        outcome = coerce_text(payload.get("outcome")).lower()
+        if outcome not in {"resolved", "deferred"}:
+            return {
+                "status": "FAIL",
+                "reason": "outcome must be resolved or deferred",
+                "evidencePaths": [],
+                "nextAction": "",
+                "authorityClass": AUTHORITY_DEFAULT,
+                "verificationState": VERIFICATION_PENDING,
+            }
+        refreshed_before = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=session_key,
+            review_context="read",
+            source_ref=coerce_text(payload.get("sourceRef")) or "approval_boundary_reconcile",
+        )
+        current_runtime = refreshed_before["runtime"]
+        current_context = current_approval_boundary_context(current_runtime)
+        if not bool(current_context.get("active")) or not coerce_text(current_context.get("blockerIdentity")):
+            return {
+                "status": "FAIL",
+                "reason": "no active approval-boundary blocker is available to reconcile",
+                "evidencePaths": [str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL), str(CAPABILITY_GAP_QUEUE_STATE_REL)],
+                "nextAction": "",
+                "authorityClass": AUTHORITY_DEFAULT,
+                "verificationState": VERIFICATION_PENDING,
+            }
+        requested_identity = coerce_text(payload.get("blockerIdentity"))
+        if requested_identity and requested_identity != coerce_text(current_context.get("blockerIdentity")):
+            return {
+                "status": "FAIL",
+                "reason": "blockerIdentity did not match the active approval-boundary blocker",
+                "evidencePaths": [str(APPROVAL_BOUNDARY_RESOLUTION_STATE_REL), str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL)],
+                "nextAction": "",
+                "authorityClass": AUTHORITY_DEFAULT,
+                "verificationState": VERIFICATION_PENDING,
+            }
+        state = normalize_approval_boundary_resolution_state(
+            {
+                "available": True,
+                "blockerIdentity": coerce_text(current_context.get("blockerIdentity")),
+                "target": coerce_text(payload.get("target")) or "active_approval_boundary",
+                "sourceGapId": coerce_text(current_context.get("sourceGapId")),
+                "proposalKey": coerce_text(current_context.get("proposalKey")),
+                "approvalBoundary": coerce_text(current_context.get("approvalBoundary")),
+                "approvalStopAt": coerce_text(current_context.get("approvalStopAt")),
+                "outcome": outcome,
+                "summary": coerce_text(payload.get("summary"))
+                or (
+                    f"Approval-boundary blocker for {coerce_text(current_context.get('sourceGapId')) or coerce_text(current_context.get('title')) or 'the active request'} was explicitly resolved."
+                    if outcome == "resolved"
+                    else f"Approval-boundary blocker for {coerce_text(current_context.get('sourceGapId')) or coerce_text(current_context.get('title')) or 'the active request'} was explicitly deferred under a controller stop boundary."
+                ),
+                "rationale": coerce_text(payload.get("rationale")),
+                "stopBoundary": coerce_text(payload.get("stopBoundary"))
+                or ("do not reopen this blocker unless a new approval-boundary identity becomes active" if outcome == "resolved" else "do not advance the deferred approval-boundary request until it is explicitly revisited"),
+                "evidencePaths": dedupe_strings(
+                    [
+                        str(EXTERNAL_CONSEQUENCE_OBSERVATIONS_REL),
+                        str(CAPABILITY_GAP_QUEUE_STATE_REL),
+                        str(OPERATOR_RECIPROCITY_STATE_REL),
+                        *coerce_string_list(payload.get("evidencePaths"), max_items=8),
+                    ],
+                    max_items=12,
+                ),
+                "sourceRef": coerce_text(payload.get("sourceRef")) or "reconcile_approval_boundary",
+                "lastReviewedAt": now_iso(),
+                "resolvedAt": now_iso() if outcome == "resolved" else "",
+                "deferredAt": now_iso() if outcome == "deferred" else "",
+            }
+        )
+        event = append_approval_boundary_resolution_event(
+            workspace,
+            {
+                "eventType": "approval_boundary_reconciled",
+                "blockerIdentity": state.get("blockerIdentity"),
+                "target": state.get("target"),
+                "sourceGapId": state.get("sourceGapId"),
+                "proposalKey": state.get("proposalKey"),
+                "approvalBoundary": state.get("approvalBoundary"),
+                "approvalStopAt": state.get("approvalStopAt"),
+                "outcome": state.get("outcome"),
+                "summary": state.get("summary"),
+                "rationale": state.get("rationale"),
+                "stopBoundary": state.get("stopBoundary"),
+                "sourceRef": state.get("sourceRef"),
+            },
+        )
+        state["lastEvent"] = event
+        write_json_file(workspace / APPROVAL_BOUNDARY_RESOLUTION_STATE_REL, state)
+        refreshed = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=session_key,
+            review_context="read",
+            source_ref=coerce_text(state.get("sourceRef")) or outcome,
+        )
+        runtime = apply_approval_boundary_resolution_runtime_state(refreshed["runtime"], state)
+        runtime = apply_critical_blocker_matrix_runtime(runtime, build_critical_blocker_matrix(conn, workspace, runtime))
+        save_runtime_state(conn, runtime)
+        return {
+            "status": "PASS",
+            "reason": coerce_text(state.get("summary")) or f"approval boundary {outcome}",
+            "approvalBoundaryResolutionState": state,
+            "resolutionEvent": event,
+            "externalConsequenceState": runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {},
+            "externalConsequenceSummary": coerce_text(((runtime.get("externalConsequenceState") or {}) if isinstance(runtime.get("externalConsequenceState"), dict) else {}).get("summary")),
+            "operatorReciprocity": runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {},
+            "architectMindState": runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {},
+            "closureLoopState": runtime.get("closureLoopState") if isinstance(runtime.get("closureLoopState"), dict) else {},
+            **grounded_awareness_surface_payload(runtime),
+            **lifecycle_surface_payload(runtime),
+            "evidencePaths": dedupe_strings([str(APPROVAL_BOUNDARY_RESOLUTION_STATE_REL), str(APPROVAL_BOUNDARY_RESOLUTION_EVENTS_REL)], max_items=12),
+            "nextAction": coerce_text(((runtime.get("architectMindState") or {}) if isinstance(runtime.get("architectMindState"), dict) else {}).get("smallestClosureAction")),
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    finally:
+        conn.close()
+
+
 def cmd_record_reciprocity_observation(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     workspace = pathlib.Path(args.workspace).resolve()
@@ -41989,6 +44621,126 @@ def cmd_record_reciprocity_observation(args: argparse.Namespace) -> dict[str, An
         "authorityClass": AUTHORITY_DEFAULT,
         "verificationState": VERIFICATION_PENDING,
     }
+
+
+def cmd_resolve_operator_wait(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    try:
+        session_key = coerce_text(payload.get("sessionKey")) or canonicalize_live_runtime_records(conn) or "__no_session__"
+        try:
+            runtime_reciprocity, cleared_wait = resolve_operator_reciprocity_wait(
+                conn,
+                workspace,
+                session_key=session_key,
+                target=coerce_text(payload.get("target")),
+                question_key=coerce_text(payload.get("questionKey")),
+                summary=coerce_text(payload.get("summary")),
+                rationale=coerce_text(payload.get("rationale")),
+                source_ref=coerce_text(payload.get("sourceRef")) or "resolve_operator_wait",
+            )
+        except ValueError as exc:
+            return {
+                "status": "FAIL",
+                "reason": str(exc),
+                "evidencePaths": [str(OPERATOR_RECIPROCITY_STATE_REL), str(OPERATOR_RECIPROCITY_EVENTS_REL)],
+                "nextAction": "",
+                "authorityClass": AUTHORITY_DEFAULT,
+                "verificationState": VERIFICATION_PENDING,
+            }
+        refreshed = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=session_key,
+            review_context="read",
+            source_ref=coerce_text(payload.get("sourceRef")) or coerce_text(cleared_wait.get("questionKey")) or "resolve_operator_wait",
+        )
+        runtime = refreshed["runtime"]
+        return {
+            "status": "PASS",
+            "reason": coerce_text((runtime.get("operatorReciprocity") or {}).get("summary")) or "operator reciprocity wait resolved",
+            "resolvedWait": cleared_wait,
+            "operatorReciprocity": runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else runtime_reciprocity,
+            "operatorReciprocitySummary": coerce_text(((runtime.get("operatorReciprocity") or {}) if isinstance(runtime.get("operatorReciprocity"), dict) else {}).get("summary")),
+            "operatorRelationshipState": runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
+            "architectMindState": runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {},
+            "closureLoopState": runtime.get("closureLoopState") if isinstance(runtime.get("closureLoopState"), dict) else {},
+            **grounded_awareness_surface_payload(runtime),
+            **lifecycle_surface_payload(runtime),
+            "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+            "evidencePaths": [
+                str(OPERATOR_RECIPROCITY_STATE_REL),
+                str(OPERATOR_RECIPROCITY_EVENTS_REL),
+                str(OPERATOR_RECIPROCITY_MEMORY_STATE_REL),
+                str(OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL),
+            ],
+            "nextAction": coerce_text(((runtime.get("architectMindState") or {}) if isinstance(runtime.get("architectMindState"), dict) else {}).get("smallestClosureAction")),
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    finally:
+        conn.close()
+
+
+def cmd_defer_operator_wait(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    try:
+        session_key = coerce_text(payload.get("sessionKey")) or canonicalize_live_runtime_records(conn) or "__no_session__"
+        try:
+            runtime_reciprocity, deferred_wait = defer_operator_reciprocity_wait(
+                conn,
+                workspace,
+                session_key=session_key,
+                target=coerce_text(payload.get("target")),
+                question_key=coerce_text(payload.get("questionKey")),
+                summary=coerce_text(payload.get("summary")),
+                rationale=coerce_text(payload.get("rationale")),
+                source_ref=coerce_text(payload.get("sourceRef")) or "defer_operator_wait",
+            )
+        except ValueError as exc:
+            return {
+                "status": "FAIL",
+                "reason": str(exc),
+                "evidencePaths": [str(OPERATOR_RECIPROCITY_STATE_REL), str(OPERATOR_RECIPROCITY_EVENTS_REL)],
+                "nextAction": "",
+                "authorityClass": AUTHORITY_DEFAULT,
+                "verificationState": VERIFICATION_PENDING,
+            }
+        refreshed = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=session_key,
+            review_context="read",
+            source_ref=coerce_text(payload.get("sourceRef")) or coerce_text(deferred_wait.get("questionKey")) or "defer_operator_wait",
+        )
+        runtime = refreshed["runtime"]
+        return {
+            "status": "PASS",
+            "reason": coerce_text((runtime.get("operatorReciprocity") or {}).get("summary")) or "operator reciprocity wait deferred",
+            "deferredWait": deferred_wait,
+            "operatorReciprocity": runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else runtime_reciprocity,
+            "operatorReciprocitySummary": coerce_text(((runtime.get("operatorReciprocity") or {}) if isinstance(runtime.get("operatorReciprocity"), dict) else {}).get("summary")),
+            "operatorRelationshipState": runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
+            "architectMindState": runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {},
+            "closureLoopState": runtime.get("closureLoopState") if isinstance(runtime.get("closureLoopState"), dict) else {},
+            **grounded_awareness_surface_payload(runtime),
+            **lifecycle_surface_payload(runtime),
+            "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+            "evidencePaths": [
+                str(OPERATOR_RECIPROCITY_STATE_REL),
+                str(OPERATOR_RECIPROCITY_EVENTS_REL),
+                str(OPERATOR_RECIPROCITY_MEMORY_STATE_REL),
+                str(OPERATOR_RECIPROCITY_MEMORY_EVENTS_REL),
+            ],
+            "nextAction": coerce_text(((runtime.get("architectMindState") or {}) if isinstance(runtime.get("architectMindState"), dict) else {}).get("smallestClosureAction")),
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    finally:
+        conn.close()
 
 
 def cmd_normalize_gateway_supervision(args: argparse.Namespace) -> dict[str, Any]:
@@ -42247,6 +44999,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("healing-cycle")
     sub.add_parser("normalize-gateway-supervision")
     sub.add_parser("truth-contract-check")
+    sub.add_parser("record-compaction-checkpoint")
+    sub.add_parser("stage-resume-check")
     sub.add_parser("probe-body")
     sub.add_parser("status")
     sub.add_parser("recover")
@@ -42266,6 +45020,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("architect-review")
     sub.add_parser("convergence-review")
     sub.add_parser("reconcile-message-readiness")
+    sub.add_parser("reconcile-approval-boundary")
     sub.add_parser("approve-external-source")
     sub.add_parser("revoke-external-source")
     sub.add_parser("list-external-sources")
@@ -42274,6 +45029,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("record-self-update-acceptance")
     sub.add_parser("draft-implementation-truth")
     sub.add_parser("record-reciprocity-observation")
+    sub.add_parser("resolve-operator-wait")
+    sub.add_parser("defer-operator-wait")
     sub.add_parser("rebuild-reciprocity-memory")
 
     commitments = sub.add_parser("commitments")
@@ -42309,6 +45066,10 @@ def main() -> int:
         result = cmd_normalize_gateway_supervision(args)
     elif args.command == "truth-contract-check":
         result = cmd_truth_contract_check(args)
+    elif args.command == "record-compaction-checkpoint":
+        result = cmd_record_compaction_checkpoint(args)
+    elif args.command == "stage-resume-check":
+        result = cmd_stage_resume_check(args)
     elif args.command == "probe-body":
         result = cmd_probe_body(args)
     elif args.command == "status":
@@ -42347,6 +45108,8 @@ def main() -> int:
         result = cmd_convergence_review(args)
     elif args.command == "reconcile-message-readiness":
         result = cmd_reconcile_message_readiness(args)
+    elif args.command == "reconcile-approval-boundary":
+        result = cmd_reconcile_approval_boundary(args)
     elif args.command == "approve-external-source":
         result = cmd_approve_external_source(args)
     elif args.command == "revoke-external-source":
@@ -42363,6 +45126,10 @@ def main() -> int:
         result = cmd_draft_implementation_truth(args)
     elif args.command == "record-reciprocity-observation":
         result = cmd_record_reciprocity_observation(args)
+    elif args.command == "resolve-operator-wait":
+        result = cmd_resolve_operator_wait(args)
+    elif args.command == "defer-operator-wait":
+        result = cmd_defer_operator_wait(args)
     elif args.command == "rebuild-reciprocity-memory":
         result = cmd_rebuild_reciprocity_memory(args)
     elif args.command == "commitments" and args.commitments_command == "list":

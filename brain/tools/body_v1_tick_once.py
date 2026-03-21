@@ -266,12 +266,15 @@ DEFAULT_PLAN_DEFS = (
 DEFAULT_PLAN_DEF_BY_ID = {
     str(item.get("plan_id") or ""): item for item in DEFAULT_PLAN_DEFS if str(item.get("plan_id") or "")
 }
-SLEEP_STRETCHED_PLAN_IDS = {
+SLEEP_SENTINEL_PLAN_IDS = {
     "heartbeat_check",
-    "gate_snapshot",
+    "wake_queue_consume",
     "runtime_watch",
     "gateway_transport_watch",
     "continuity_watch",
+}
+SLEEP_DEEP_STRETCHED_PLAN_IDS = {
+    "gate_snapshot",
     "queue_authority_watch",
     "workspace_local_host_watch",
     "operator_reciprocity_watch",
@@ -280,7 +283,6 @@ SLEEP_STRETCHED_PLAN_IDS = {
 }
 SLEEP_SUPPRESSED_PLAN_IDS = {
     "internal_voice_tick",
-    "wake_queue_consume",
 }
 SLEEP_DEEP_RECURRENCE = "every_4h"
 SLEEP_DEFER_PAYLOAD_FLAG = "sleepDeferred"
@@ -3153,7 +3155,7 @@ def reconcile_sleep_plan_cadence(
     now_dt = parse_iso(now_iso) or now_utc()
     deep_due_at = to_iso(now_dt + timedelta(hours=4))
 
-    for plan_id in sorted(SLEEP_STRETCHED_PLAN_IDS | SLEEP_SUPPRESSED_PLAN_IDS):
+    for plan_id in sorted(SLEEP_SENTINEL_PLAN_IDS | SLEEP_DEEP_STRETCHED_PLAN_IDS | SLEEP_SUPPRESSED_PLAN_IDS):
         cur.execute(f"{PLAN_SELECT} WHERE plan_id = ? LIMIT 1;", (plan_id,))
         row = cur.fetchone()
         plan = row_to_plan(row)
@@ -3165,7 +3167,28 @@ def reconcile_sleep_plan_cadence(
         default_def = DEFAULT_PLAN_DEF_BY_ID.get(plan_id) or {}
         default_recurrence = str(default_def.get("recurrence") or current_recurrence or "hourly")
 
-        if sleeping and plan_id in SLEEP_STRETCHED_PLAN_IDS:
+        if sleeping and plan_id in SLEEP_SENTINEL_PLAN_IDS:
+            sentinel_minutes = recurrence_minutes(default_recurrence) or 60
+            sentinel_due_at = to_iso(now_dt + timedelta(minutes=max(15, sentinel_minutes)))
+            if (
+                current_recurrence != default_recurrence
+                or current_due_dt is None
+                or current_due_dt > (parse_iso(sentinel_due_at) or now_dt)
+                or bool(payload.get(SLEEP_DEFER_PAYLOAD_FLAG))
+            ):
+                if schedule_plan(
+                    cur,
+                    plan_id,
+                    due_at=sentinel_due_at,
+                    now_iso=now_iso,
+                    status="active",
+                    recurrence=default_recurrence,
+                    payload_patch={SLEEP_DEFER_PAYLOAD_FLAG: False},
+                ):
+                    writes += 1
+            continue
+
+        if sleeping and plan_id in SLEEP_DEEP_STRETCHED_PLAN_IDS:
             if current_recurrence != SLEEP_DEEP_RECURRENCE or current_due_dt is None or current_due_dt <= now_dt:
                 if schedule_plan(
                     cur,
@@ -3195,7 +3218,7 @@ def reconcile_sleep_plan_cadence(
                     writes += 1
             continue
 
-        if (not sleeping) and plan_id in SLEEP_STRETCHED_PLAN_IDS:
+        if (not sleeping) and plan_id in SLEEP_DEEP_STRETCHED_PLAN_IDS:
             if current_recurrence == SLEEP_DEEP_RECURRENCE:
                 if schedule_plan(
                     cur,

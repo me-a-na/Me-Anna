@@ -50,12 +50,26 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--stage", default="", help="Stage label (S0/S1/S2/S3/S4)")
     parser.add_argument("--step", default="", help="Step label")
+    parser.add_argument("--checkpoint-kind", default="", help="Checkpoint kind (for example stage_run_v1)")
+    parser.add_argument("--session-key", default="", help="Session key for resumable staged work")
+    parser.add_argument("--agent-id", default="", help="Agent id for resumable staged work")
+    parser.add_argument(
+        "--phase",
+        default="",
+        choices=["", "stage_pending", "stage_running", "completed", "blocked"],
+        help="Resume phase",
+    )
     parser.add_argument(
         "--status",
         default="",
-        choices=["", "planned", "running", "waiting_restart", "pass", "fail"],
+        choices=["", "planned", "running", "waiting_restart", "pass", "fail", "hint_only", "ready", "continuing", "completed", "suppressed", "blocked", "stale"],
         help="Checkpoint status",
     )
+    parser.add_argument("--next-command", default="", help="Next resumable command")
+    parser.add_argument("--next-stage-number", type=int, default=-1, help="Next resumable stage number")
+    parser.add_argument("--authority-class", default="", help="Authority class for the next resumable stage")
+    parser.add_argument("--verification-state", default="", help="Verification state for the next resumable stage")
+    parser.add_argument("--result-surface-json", default="", help="Optional bounded resultSurface JSON object")
     parser.add_argument("--desired-percent", type=int, default=-1, help="Canary percent target")
     parser.add_argument("--note", default="", help="Optional note")
     return parser.parse_args()
@@ -78,12 +92,33 @@ def main() -> int:
 
     data = load(path)
     if args.action == "set":
+        result_surface: dict[str, Any] = data.get("resultSurface", {}) if isinstance(data.get("resultSurface"), dict) else {}
+        if args.result_surface_json.strip():
+            try:
+                parsed_result_surface = json.loads(args.result_surface_json)
+                if isinstance(parsed_result_surface, dict):
+                    result_surface = parsed_result_surface
+            except Exception:
+                pass
         updated = {
             "version": 1,
             "updatedAt": now_iso(),
+            "checkpointKind": args.checkpoint_kind or data.get("checkpointKind", ""),
+            "sessionKey": args.session_key or data.get("sessionKey", ""),
+            "agentId": args.agent_id or data.get("agentId", ""),
+            "phase": args.phase or data.get("phase", ""),
             "stage": args.stage or data.get("stage", ""),
             "step": args.step or data.get("step", ""),
             "status": args.status or data.get("status", ""),
+            "nextCommand": args.next_command or data.get("nextCommand", ""),
+            "nextStageNumber": (
+                int(args.next_stage_number)
+                if int(args.next_stage_number) >= 0
+                else int(data.get("nextStageNumber", 0) or 0)
+            ),
+            "authorityClass": args.authority_class or data.get("authorityClass", ""),
+            "verificationState": args.verification_state or data.get("verificationState", ""),
+            "resultSurface": result_surface,
             "desiredPercent": (
                 int(args.desired_percent)
                 if int(args.desired_percent) >= 0
