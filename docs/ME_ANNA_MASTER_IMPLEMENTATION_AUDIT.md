@@ -405,11 +405,19 @@ Evidence:
 ## Immediate Re-Scope After Audit
 - Semantic router, route self-audit, posture/blink, wake consumption, and sleep/metabolism are no longer future build-order items; they are part of the current floor.
 - Implementation truth promotion is now the canonical rule for “implemented + verified -> controller-owned truth,” but it still needs one live accepted-candidate proof on the working operator surface.
+- `implemented_and_proven` `9A-shadow` mission arbitration proof is now complete:
+  - shadow gate is satisfied
+  - no suspicious divergences remain
+  - no authority widening, operator-turn floor theft, or oscillation was observed in the proven window
 - The next major frontier is therefore:
-  - controller-owned mission / salience / role-arbitration
-  - not more Stage 4 packet polishing
-  - not reopening router just because the browser control-ui input box is still broken
-  - not more sleep/metabolism first-implementation work
+  - no new major frontier is opened in this audit note
+  - `9A-cutover` is already landed and closed
+  - `ordinary-turn backvoice / inner-deliberation escalation` is now landed and closed as a shadow-first consult-policy rollout
+  - the active rollout control is:
+    - `brain/_state/lifecycle/ordinary-turn-consult-rollout-state.json`
+    - `python brain/tools/me_anna_ctl.py ordinary-turn-consult-rollout-set --mode off|shadow|enforce --visibility-mode always_inline|inline_relevant|controller_only`
+  - this tranche widened consult policy, not execution authority
+  - live controller-path closeout passed across `shadow`, `enforce`, unavailable, and direct-main checks
 - Reciprocity lifecycle hard gate is now `passed`.
 - Voice-gift embodiment hard gate remains `deferred`.
 - Outward grounded awareness is now `implemented_and_restore_proven`:

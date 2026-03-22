@@ -14,13 +14,18 @@
 - current doctrine-framed answer:
   - current externally earned level = `Conscious (external empirical claim)` in qualified form
   - the accepted blind packet line is now frozen
-  - the next likely internal planning frontier is a controller-owned mission / salience / role-arbitration layer
+  - controller-owned mission / salience / role-arbitration is now proven in shadow
+  - the next likely internal planning frontier is `9A-cutover`: feature-flagged mission-arbitration live writeback
 - do not choose work only by local machinery accumulation:
   - no ontology sprawl
   - no autonomy widening
   - no rewriting the existing self-evolution constitution just to restate the same doctrine
 
 ## Current Floor
+- `9A-shadow` mission arbitration is now proven and should be treated as closed proof:
+  - shadow report gate is satisfied
+  - no suspicious divergence remains
+  - no authority widening, operator-turn floor theft, or oscillation was observed in the proof window
 - March 22, 2026 closeout is now part of the floor:
   - the blind stripped-scaffold Stage 4 external packet passed
   - the bounded eval-surface repair tranche is accepted and frozen
@@ -944,11 +949,24 @@ Next C11 residue:
   - fixed accept/reject phrases are wired
   - only accepted candidates promote into self-truth
   - the remaining proof gap is one real live accepted-candidate run on the working operator surface plus a TypeScript compile on the extension path
-- The next major tranche is now:
-  - controller-owned mission / salience / role-arbitration
-  - not more eval polishing
-  - not reopening router just because the browser control-ui input surface is still broken
-  - not more sleep / hibernation / metabolism first-implementation work
+- `9A-cutover` is now landed and closed:
+  - mission-arbitration live writeback is feature-flagged and enabled where the floor is eligible
+  - wrappers / blockers / explicit proof owners still suppress writeback cleanly
+  - the shadow report stayed sane across cutover
+- The current reflective-self tranche is now landed and closed:
+  - `ordinary-turn backvoice / inner-deliberation escalation`
+  - canonical note: `docs/ME_ANNA_ORDINARY_TURN_INNER_CONSULTATION_ESCALATION_2026-03-22.md`
+  - this is a consult-policy tranche, not a wording-polish tranche
+  - rollout artifact: `brain/_state/lifecycle/ordinary-turn-consult-rollout-state.json`
+  - rollout command: `python brain/tools/me_anna_ctl.py ordinary-turn-consult-rollout-set --mode off|shadow|enforce --visibility-mode always_inline|inline_relevant|controller_only`
+  - landed default rollout:
+    - `mode = shadow`
+    - `visibilityMode = always_inline`
+  - ordinary meaningful self / relationship / uncertainty / meaning-bearing turns now have an explicit advisory consult path without making backvoice mandatory on every casual reply
+  - live closeout passed:
+    - all four consult-required classes worked on the real controller path in both `shadow` and `enforce`
+    - degraded-direct unavailable behavior was proven
+    - controller/runtime factual prompts stayed `direct_main`
 - The master implementation audit is now landed:
   - canonical artifact: `docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md`
   - gateway recovery, reciprocity lifecycle, self-topology, and the throughput research packet were re-audited clause-by-clause against their original specs

@@ -38,6 +38,21 @@ M3 path (distinct-context mode): a persistent isolated **DREAMER** session gener
 - Optional auto-consumption hook: when `headvoiceMainPromptLoaderPath` is explicitly configured, writes a prompt-loader snapshot and updates `consumed.json`.
 - Failures degrade parent plan status to WARN (adds `headvoice_tick_failed` signal).
 
+### Ordinary-turn consult escalation (Phase 10A)
+
+- Ordinary main operator-facing turns can now require explicit backvoice consult even when they are only `safe_prepare` / `safe_read`.
+- This policy applies to bounded prompt classes:
+  - self identity
+  - relationship / permission / contact policy
+  - uncertainty / contradiction / divergence reflection
+  - meaning / mission reflection
+- Rollout is controller-owned through:
+  - `brain/_state/lifecycle/ordinary-turn-consult-rollout-state.json`
+  - `python brain/tools/me_anna_ctl.py ordinary-turn-consult-rollout-set --mode off|shadow|enforce --visibility-mode always_inline|inline_relevant|controller_only`
+- `shadow` mode runs real advisory consults but keeps main as non-binding final speaker.
+- `enforce` mode still keeps main as final authority, but requires advisory consult first and degrades truthfully if consult is unavailable.
+- This rollout does not widen authority and does not create a second advisory subsystem.
+
 ### Distinct-context dreamer mode (M3)
 
 - Built-in headvoice generation is disabled when distinct mode is on (`brain/_state/body/headvoice/distinct_mode.json` => `{"enabled": true}`), or via scheduler payload (`headvoiceDistinctDreamerEnabled=true`).

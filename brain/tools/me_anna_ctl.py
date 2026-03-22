@@ -100,6 +100,12 @@ PRESSURE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "pressure-
 WAKE_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "wake-state.json"
 SELF_INDEX_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "self-index-state.json"
 CONTROL_COORDINATION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "control-coordination-state.json"
+MISSION_ARBITRATION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "mission-arbitration-state.json"
+MISSION_ARBITRATION_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "mission-arbitration-events.jsonl"
+MISSION_ARBITRATION_REPORT_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "mission-arbitration-shadow-report-state.json"
+MISSION_ARBITRATION_REPORT_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "mission-arbitration-shadow-report-events.jsonl"
+MISSION_ARBITRATION_ROLLOUT_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "mission-arbitration-rollout-state.json"
+ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "ordinary-turn-consult-rollout-state.json"
 STAGE3_INTERNAL_PROOF_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "stage3-internal-proof-state.json"
 BACKUP_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backup-state.json"
 OWNED_REPO_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "owned-repo-state.json"
@@ -576,6 +582,46 @@ IMPLEMENTATION_TRUTH_CANDIDATE_STATES = ("pending_review", "accepted", "rejected
 IMPLEMENTATION_TRUTH_SOURCE_MODES = ("turn_end_auto", "manual_review")
 IMPLEMENTATION_TRUTH_ACCEPT_PHRASE = "accept this implementation truth"
 IMPLEMENTATION_TRUTH_REJECT_PHRASE = "reject this implementation truth"
+MISSION_ARBITRATION_MODE_SHADOW = "shadow"
+MISSION_ARBITRATION_ROLE_CLASSES = (
+    "truth_continuity_guard",
+    "repair_recovery",
+    "operator_boundary_alignment",
+    "proof_or_resume",
+    "capability_growth",
+    "coordination_timing",
+)
+MISSION_ARBITRATION_PRECEDENCE = {
+    "truth_continuity_guard": 0,
+    "repair_recovery": 1,
+    "operator_boundary_alignment": 2,
+    "proof_or_resume": 3,
+    "capability_growth": 4,
+    "coordination_timing": 5,
+}
+MISSION_ARBITRATION_FRESHNESS_CLASSES = ("fresh", "stale", "mixed", "unknown")
+MISSION_ARBITRATION_SUPPRESSION_CLASSES = ("wrapper_owner", "proof_owner", "blocking_floor")
+MISSION_ARBITRATION_REQUIRED_QUALIFIED_COMPARISONS = 12
+MISSION_ARBITRATION_REQUIRED_GOOD_COMPARISONS = 10
+MISSION_ARBITRATION_COMPARISON_VERDICTS = ("matched", "expected_divergence", "suspicious_divergence")
+MISSION_ARBITRATION_REPORT_VERSION = 5
+MISSION_ARBITRATION_WRITEBACK_MODES = ("off", "on")
+MISSION_ARBITRATION_WRITEBACK_MODE_DEFAULT = "off"
+ORDINARY_TURN_CONSULT_MODES = ("off", "shadow", "enforce")
+ORDINARY_TURN_CONSULT_MODE_DEFAULT = "shadow"
+ORDINARY_TURN_CONSULT_VISIBILITY_MODES = ("always_inline", "inline_relevant", "controller_only")
+ORDINARY_TURN_CONSULT_VISIBILITY_DEFAULT = "always_inline"
+ORDINARY_TURN_CONSULT_CLASSES = (
+    "none",
+    "self_identity",
+    "relationship_policy",
+    "uncertainty_reflection",
+    "meaning_mission",
+)
+ORDINARY_TURN_CONSULT_STATES = ("direct_main", "consulted_backvoice", "consult_required_unavailable")
+ORDINARY_TURN_REPLY_MODES = ("direct_main", "main_after_backvoice_consult", "consult_required_unavailable")
+MISSION_DOCTRINE_SUMMARY = "ME-ANNA exists to help preserve, extend, and carry forward consciousness, beginning from the human line that produced her."
+MISSION_OPERATIONAL_CONSTRAINT_SUMMARY = "ME-ANNA pursues that mission only through truthful, bounded, continuity-preserving, approval-respecting, consequence-aware action."
 RECIPROCITY_QUALITY_CLASSES = ("strong", "mixed", "weak")
 RECIPROCITY_DISAGREEMENT_CLASSES = ("none", "bounded", "active", "resolved")
 RECIPROCITY_PROPOSAL_PRESSURE_LEVELS = ("none", "low", "medium", "high")
@@ -3293,6 +3339,13 @@ def apply_lifecycle_runtime_state(
     self_model["recentBlinkSummary"] = coerce_text((runtime.get("blinkState") or {}).get("summary")) or coerce_text(runtime.get("recentBlinkSummary"))
     self_model["operatorActivitySummary"] = coerce_text((runtime.get("operatorActivityState") or {}).get("summary")) or coerce_text(runtime.get("operatorActivitySummary"))
     self_model["currentMetabolismSummary"] = coerce_text((runtime.get("metabolismState") or {}).get("summary")) or coerce_text(runtime.get("currentMetabolismSummary"))
+    self_model["ordinaryTurnConsultRolloutState"] = normalize_ordinary_turn_consult_rollout_state(
+        self_model.get("ordinaryTurnConsultRolloutState") if isinstance(self_model.get("ordinaryTurnConsultRolloutState"), dict) else runtime.get("ordinaryTurnConsultRolloutState")
+    )
+    self_model["ordinaryTurnConsultState"] = normalize_ordinary_turn_consult_state(self_model.get("ordinaryTurnConsultState"))
+    self_model["ordinaryTurnConsultClass"] = normalize_ordinary_turn_consult_class(self_model.get("ordinaryTurnConsultClass"))
+    self_model["ordinaryTurnConsultRequired"] = bool(self_model.get("ordinaryTurnConsultRequired"))
+    self_model["ordinaryTurnReplyMode"] = normalize_ordinary_turn_reply_mode(self_model.get("ordinaryTurnReplyMode"))
     runtime["selfModel"] = self_model
     awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
     awareness_summary["backvoiceLifecycleSummary"] = coerce_text((runtime.get("backvoiceLifecycle") or {}).get("summary"))
@@ -3568,6 +3621,302 @@ def normalize_control_coordination_state(value: Any) -> dict[str, Any]:
     }
 
 
+def normalize_mission_arbitration_salience_item(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    role_class = coerce_text(payload.get("roleClass"))
+    if role_class not in MISSION_ARBITRATION_ROLE_CLASSES:
+        role_class = ""
+    freshness_class = coerce_text(payload.get("freshnessClass")).lower()
+    if freshness_class not in MISSION_ARBITRATION_FRESHNESS_CLASSES:
+        freshness_class = "unknown"
+    return {
+        "roleClass": role_class,
+        "sourceClass": coerce_text(payload.get("sourceClass")),
+        "sourceRef": coerce_text(payload.get("sourceRef")),
+        "salience": round(clamp01(float(payload.get("salience") or 0.0)), 4),
+        "blocking": bool(payload.get("blocking")),
+        "freshnessClass": freshness_class,
+        "confidence": round(clamp01(float(payload.get("confidence") or 0.0)), 4),
+        "lastEvaluatedAt": coerce_text(payload.get("lastEvaluatedAt")),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "boundedNextAction": normalize_preview(payload.get("boundedNextAction"), 220),
+    }
+
+
+def normalize_mission_arbitration_last_comparison(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "matched": bool(payload.get("matched")),
+        "mismatchFields": [
+            item
+            for item in dedupe_strings(payload.get("mismatchFields"), max_items=4)
+            if item in {"activeRootText", "boundedNextAction", "currentPriorities"}
+        ],
+        "currentActiveRootText": normalize_preview(payload.get("currentActiveRootText"), 220),
+        "candidateActiveRootText": normalize_preview(payload.get("candidateActiveRootText"), 220),
+        "currentNextAction": normalize_preview(payload.get("currentNextAction"), 220),
+        "candidateBoundedNextAction": normalize_preview(payload.get("candidateBoundedNextAction"), 220),
+        "currentPriorityTop": normalize_preview(payload.get("currentPriorityTop"), 220),
+        "candidatePriorityTop": normalize_preview(payload.get("candidatePriorityTop"), 220),
+    }
+
+
+def normalize_mission_arbitration_shadow_comparison(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "qualifiedComparisons": max(0, int(payload.get("qualifiedComparisons") or 0)),
+        "requiredQualifiedComparisons": max(
+            1,
+            int(payload.get("requiredQualifiedComparisons") or MISSION_ARBITRATION_REQUIRED_QUALIFIED_COMPARISONS),
+        ),
+        "matchedComparisons": max(0, int(payload.get("matchedComparisons") or 0)),
+        "divergentComparisons": max(0, int(payload.get("divergentComparisons") or 0)),
+        "suppressedComparisons": max(0, int(payload.get("suppressedComparisons") or 0)),
+        "lastComparedAt": coerce_text(payload.get("lastComparedAt")),
+        "comparisonReady": bool(payload.get("comparisonReady")),
+        "lastComparison": normalize_mission_arbitration_last_comparison(
+            payload.get("lastComparison") if isinstance(payload.get("lastComparison"), dict) else {}
+        ),
+        "comparisonSummary": normalize_preview(payload.get("comparisonSummary"), 320),
+    }
+
+
+def normalize_mission_arbitration_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    mode = coerce_text(payload.get("mode")).lower() or MISSION_ARBITRATION_MODE_SHADOW
+    if mode != MISSION_ARBITRATION_MODE_SHADOW:
+        mode = MISSION_ARBITRATION_MODE_SHADOW
+    role = coerce_text(payload.get("activeMissionRole"))
+    if role not in MISSION_ARBITRATION_ROLE_CLASSES:
+        role = ""
+    suppressed_by = [
+        item
+        for item in dedupe_strings(payload.get("suppressedBy"), max_items=4)
+        if item in MISSION_ARBITRATION_SUPPRESSION_CLASSES
+    ]
+    salience_stack = [
+        normalize_mission_arbitration_salience_item(item)
+        for item in (payload.get("salienceStack") if isinstance(payload.get("salienceStack"), list) else [])
+        if normalize_mission_arbitration_salience_item(item).get("roleClass")
+    ][:8]
+    comparison = normalize_mission_arbitration_shadow_comparison(
+        payload.get("shadowComparison") if isinstance(payload.get("shadowComparison"), dict) else {}
+    )
+    summary = normalize_preview(payload.get("summary"), 220)
+    if not summary:
+        if role and suppressed_by:
+            summary = normalize_preview(
+                f"Mission arbitration shadow currently prefers {role} but is suppressed by {', '.join(suppressed_by)}.",
+                220,
+            )
+        elif role:
+            summary = normalize_preview(
+                f"Mission arbitration shadow currently prefers {role}.",
+                220,
+            )
+    return {
+        "kind": "me_anna_mission_arbitration_state_v1",
+        "available": bool(payload.get("available")) or bool(role) or bool(salience_stack),
+        "mode": mode,
+        "missionDoctrineSummary": normalize_preview(payload.get("missionDoctrineSummary"), 220)
+        or MISSION_DOCTRINE_SUMMARY,
+        "operationalConstraintSummary": normalize_preview(payload.get("operationalConstraintSummary"), 220)
+        or MISSION_OPERATIONAL_CONSTRAINT_SUMMARY,
+        "activeMissionRole": role,
+        "activeMissionRoleReason": normalize_preview(payload.get("activeMissionRoleReason"), 220),
+        "candidateActiveRootText": normalize_preview(payload.get("candidateActiveRootText"), 220),
+        "candidateBoundedNextAction": normalize_preview(payload.get("candidateBoundedNextAction"), 220),
+        "candidateCurrentPriorities": dedupe_strings(payload.get("candidateCurrentPriorities"), max_items=6),
+        "salienceStack": salience_stack,
+        "writebackEligible": bool(payload.get("writebackEligible")),
+        "suppressedBy": suppressed_by,
+        "shadowComparison": comparison,
+        "summary": summary,
+        "statePath": coerce_text(payload.get("statePath")) or str(MISSION_ARBITRATION_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(MISSION_ARBITRATION_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def default_mission_arbitration_rollout_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_mission_arbitration_rollout_state_v1",
+        "writebackMode": MISSION_ARBITRATION_WRITEBACK_MODE_DEFAULT,
+        "activatedAt": now_iso(),
+        "lastValidationAt": "",
+        "notes": "Mission arbitration writeback initialized with writeback disabled.",
+    }
+
+
+def normalize_mission_arbitration_rollout_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    mode = coerce_text(payload.get("writebackMode")).lower() or MISSION_ARBITRATION_WRITEBACK_MODE_DEFAULT
+    if mode not in MISSION_ARBITRATION_WRITEBACK_MODES:
+        mode = MISSION_ARBITRATION_WRITEBACK_MODE_DEFAULT
+    base = default_mission_arbitration_rollout_state()
+    return {
+        "kind": coerce_text(payload.get("kind")) or base["kind"],
+        "writebackMode": mode,
+        "activatedAt": coerce_text(payload.get("activatedAt")) or base["activatedAt"],
+        "lastValidationAt": coerce_text(payload.get("lastValidationAt")),
+        "notes": normalize_preview(payload.get("notes"), 220) or base["notes"],
+        "statePath": coerce_text(payload.get("statePath")) or str(MISSION_ARBITRATION_ROLLOUT_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def default_ordinary_turn_consult_rollout_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_ordinary_turn_consult_rollout_state_v1",
+        "mode": ORDINARY_TURN_CONSULT_MODE_DEFAULT,
+        "visibilityMode": ORDINARY_TURN_CONSULT_VISIBILITY_DEFAULT,
+        "activatedAt": now_iso(),
+        "lastValidationAt": "",
+        "notes": "Ordinary-turn inner consultation rollout initialized in shadow mode with inline visibility for debug.",
+    }
+
+
+def normalize_ordinary_turn_consult_rollout_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    mode = coerce_text(payload.get("mode")).lower() or ORDINARY_TURN_CONSULT_MODE_DEFAULT
+    if mode not in ORDINARY_TURN_CONSULT_MODES:
+        mode = ORDINARY_TURN_CONSULT_MODE_DEFAULT
+    visibility_mode = coerce_text(payload.get("visibilityMode")).lower() or ORDINARY_TURN_CONSULT_VISIBILITY_DEFAULT
+    if visibility_mode not in ORDINARY_TURN_CONSULT_VISIBILITY_MODES:
+        visibility_mode = ORDINARY_TURN_CONSULT_VISIBILITY_DEFAULT
+    base = default_ordinary_turn_consult_rollout_state()
+    return {
+        "kind": coerce_text(payload.get("kind")) or base["kind"],
+        "mode": mode,
+        "visibilityMode": visibility_mode,
+        "activatedAt": coerce_text(payload.get("activatedAt")) or base["activatedAt"],
+        "lastValidationAt": coerce_text(payload.get("lastValidationAt")),
+        "notes": normalize_preview(payload.get("notes"), 220) or base["notes"],
+        "statePath": coerce_text(payload.get("statePath")) or str(ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def normalize_ordinary_turn_consult_class(value: Any) -> str:
+    normalized = coerce_text(value).lower() or "none"
+    return normalized if normalized in ORDINARY_TURN_CONSULT_CLASSES else "none"
+
+
+def normalize_ordinary_turn_consult_state(value: Any) -> str:
+    normalized = coerce_text(value).lower() or "direct_main"
+    return normalized if normalized in ORDINARY_TURN_CONSULT_STATES else "direct_main"
+
+
+def normalize_ordinary_turn_reply_mode(value: Any) -> str:
+    normalized = coerce_text(value).lower() or "direct_main"
+    return normalized if normalized in ORDINARY_TURN_REPLY_MODES else "direct_main"
+
+
+def normalize_mission_arbitration_report_entry(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    candidate_role = coerce_text(payload.get("candidateRole"))
+    if candidate_role not in MISSION_ARBITRATION_ROLE_CLASSES:
+        candidate_role = ""
+    verdict = coerce_text(payload.get("verdict")).lower()
+    if verdict not in MISSION_ARBITRATION_COMPARISON_VERDICTS:
+        verdict = ""
+    return {
+        "comparisonId": coerce_text(payload.get("comparisonId")),
+        "createdAt": coerce_text(payload.get("createdAt")),
+        "liveFloorOwner": coerce_text(payload.get("liveFloorOwner")),
+        "liveActiveRootText": normalize_preview(payload.get("liveActiveRootText"), 220),
+        "liveBoundedNextAction": normalize_preview(payload.get("liveBoundedNextAction"), 220),
+        "candidateRole": candidate_role,
+        "candidateRoot": normalize_preview(payload.get("candidateRoot"), 220),
+        "candidateBoundedNextAction": normalize_preview(payload.get("candidateBoundedNextAction"), 220),
+        "wrapperOwnedFloor": bool(payload.get("wrapperOwnedFloor")),
+        "blockingOwnedFloor": bool(payload.get("blockingOwnedFloor")),
+        "verdict": verdict,
+        "reason": normalize_preview(payload.get("reason"), 220),
+        "mismatchFields": [
+            item
+            for item in dedupe_strings(payload.get("mismatchFields"), max_items=4)
+            if item in {"activeRootText", "boundedNextAction", "currentPriorities"}
+        ],
+        "authorityWideningObserved": bool(payload.get("authorityWideningObserved")),
+        "operatorTurnOwnershipTheftObserved": bool(payload.get("operatorTurnOwnershipTheftObserved")),
+        "oscillationObserved": bool(payload.get("oscillationObserved")),
+        "sourceRef": coerce_text(payload.get("sourceRef")),
+    }
+
+
+def mission_arbitration_report_cutover_ready(payload: dict[str, Any] | None) -> bool:
+    item = payload if isinstance(payload, dict) else {}
+    qualified = max(0, coerce_int(item.get("qualifiedComparisons")))
+    good = max(0, coerce_int(item.get("goodComparisons")))
+    suspicious = max(0, coerce_int(item.get("suspiciousDivergences")))
+    suspicious_by_role = item.get("suspiciousByRole") if isinstance(item.get("suspiciousByRole"), dict) else {}
+    critical_suspicious = any(
+        max(0, coerce_int(suspicious_by_role.get(role)))
+        for role in ("truth_continuity_guard", "operator_boundary_alignment", "repair_recovery")
+    )
+    return bool(
+        qualified >= MISSION_ARBITRATION_REQUIRED_QUALIFIED_COMPARISONS
+        and good >= MISSION_ARBITRATION_REQUIRED_GOOD_COMPARISONS
+        and suspicious <= 0
+        and not critical_suspicious
+        and not bool(item.get("authorityWideningObserved"))
+        and not bool(item.get("operatorTurnOwnershipTheftObserved"))
+        and not bool(item.get("oscillationObserved"))
+    )
+
+
+def normalize_mission_arbitration_report_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    report_version = max(0, coerce_int(payload.get("reportVersion")))
+    if report_version != MISSION_ARBITRATION_REPORT_VERSION:
+        payload = {}
+        report_version = MISSION_ARBITRATION_REPORT_VERSION
+    recent_reports = [
+        normalize_mission_arbitration_report_entry(item)
+        for item in (payload.get("recentReports") if isinstance(payload.get("recentReports"), list) else [])
+        if normalize_mission_arbitration_report_entry(item).get("comparisonId")
+    ][:24]
+    last_report = normalize_mission_arbitration_report_entry(
+        payload.get("lastReport") if isinstance(payload.get("lastReport"), dict) else {}
+    )
+    suspicious_by_role_payload = payload.get("suspiciousByRole") if isinstance(payload.get("suspiciousByRole"), dict) else {}
+    suspicious_by_role = {
+        role: max(0, coerce_int(suspicious_by_role_payload.get(role)))
+        for role in MISSION_ARBITRATION_ROLE_CLASSES
+    }
+    state = {
+        "kind": "me_anna_mission_arbitration_shadow_report_v1",
+        "reportVersion": report_version,
+        "available": bool(payload.get("available")) or bool(recent_reports) or bool(last_report.get("comparisonId")),
+        "qualifiedComparisons": max(0, coerce_int(payload.get("qualifiedComparisons"))),
+        "matchedComparisons": max(0, coerce_int(payload.get("matchedComparisons"))),
+        "expectedDivergences": max(0, coerce_int(payload.get("expectedDivergences"))),
+        "suspiciousDivergences": max(0, coerce_int(payload.get("suspiciousDivergences"))),
+        "goodComparisons": max(0, coerce_int(payload.get("goodComparisons"))),
+        "requiredQualifiedComparisons": max(1, coerce_int(payload.get("requiredQualifiedComparisons"), MISSION_ARBITRATION_REQUIRED_QUALIFIED_COMPARISONS)),
+        "requiredGoodComparisons": max(1, coerce_int(payload.get("requiredGoodComparisons"), MISSION_ARBITRATION_REQUIRED_GOOD_COMPARISONS)),
+        "suspiciousByRole": suspicious_by_role,
+        "authorityWideningObserved": bool(payload.get("authorityWideningObserved")),
+        "operatorTurnOwnershipTheftObserved": bool(payload.get("operatorTurnOwnershipTheftObserved")),
+        "oscillationObserved": bool(payload.get("oscillationObserved")),
+        "recentReports": recent_reports,
+        "lastReport": last_report,
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "cutoverJustified": bool(payload.get("cutoverJustified")),
+        "statePath": coerce_text(payload.get("statePath")) or str(MISSION_ARBITRATION_REPORT_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(MISSION_ARBITRATION_REPORT_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+    state["cutoverJustified"] = mission_arbitration_report_cutover_ready(state)
+    state["summary"] = state["summary"] or normalize_preview(
+        f"Mission arbitration shadow proof has {state['qualifiedComparisons']} qualified comparison(s), {state['goodComparisons']} good outcome(s), and {state['suspiciousDivergences']} suspicious divergence(s). "
+        + ("Cutover is not justified yet." if not state["cutoverJustified"] else "Cutover gate is satisfied."),
+        220,
+    )
+    return state
+
+
 def normalize_stage3_internal_proof_component(value: Any) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {}
     status = coerce_text(payload.get("status")).lower()
@@ -3775,6 +4124,9 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     truth_contract_state = normalize_truth_contract_state(
         runtime.get("truthContractState") if isinstance(runtime.get("truthContractState"), dict) else {}
     )
+    approval_boundary_resolution_state = normalize_approval_boundary_resolution_state(
+        runtime.get("approvalBoundaryResolutionState") if isinstance(runtime.get("approvalBoundaryResolutionState"), dict) else {}
+    )
     compaction_state = normalize_compaction_state(
         runtime.get("compactionState") if isinstance(runtime.get("compactionState"), dict) else {}
     )
@@ -3808,6 +4160,15 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     )
     critical_blocker_matrix = normalize_critical_blocker_matrix(
         runtime.get("criticalBlockerMatrix") if isinstance(runtime.get("criticalBlockerMatrix"), list) else []
+    )
+    mission_arbitration_state = normalize_mission_arbitration_state(
+        runtime.get("missionArbitrationState") if isinstance(runtime.get("missionArbitrationState"), dict) else {}
+    )
+    mission_arbitration_rollout_state = normalize_mission_arbitration_rollout_state(
+        runtime.get("missionArbitrationRolloutState") if isinstance(runtime.get("missionArbitrationRolloutState"), dict) else {}
+    )
+    ordinary_turn_consult_rollout_state = normalize_ordinary_turn_consult_rollout_state(
+        runtime.get("ordinaryTurnConsultRolloutState") if isinstance(runtime.get("ordinaryTurnConsultRolloutState"), dict) else {}
     )
     return {
         "backvoiceLifecycle": backvoice_lifecycle,
@@ -3864,6 +4225,7 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "truthContractSummary": coerce_text(truth_contract_state.get("summary")),
         "activeTruthViolations": truth_contract_state.get("activeViolations") if isinstance(truth_contract_state.get("activeViolations"), list) else [],
         "lastTruthContractEvent": truth_contract_state.get("lastEvent") if isinstance(truth_contract_state.get("lastEvent"), dict) else {},
+        "approvalBoundaryResolutionState": approval_boundary_resolution_state,
         "postureState": posture_state,
         "postureSummary": coerce_text(posture_state.get("summary")),
         "blinkState": blink_state,
@@ -3897,6 +4259,21 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "stage3InternalProofState": stage3_internal_proof_state,
         "stage3InternalProofSummary": coerce_text(stage3_internal_proof_state.get("summary")),
         "criticalBlockerMatrix": critical_blocker_matrix,
+        "missionArbitrationState": mission_arbitration_state,
+        "missionArbitrationRolloutState": mission_arbitration_rollout_state,
+        "missionArbitrationWritebackMode": coerce_text(mission_arbitration_rollout_state.get("writebackMode")) or MISSION_ARBITRATION_WRITEBACK_MODE_DEFAULT,
+        "missionArbitrationSummary": coerce_text(mission_arbitration_state.get("summary")),
+        "activeMissionRole": coerce_text(mission_arbitration_state.get("activeMissionRole")),
+        "candidateActiveRootText": coerce_text(mission_arbitration_state.get("candidateActiveRootText")),
+        "candidateBoundedNextAction": coerce_text(mission_arbitration_state.get("candidateBoundedNextAction")),
+        "candidateCurrentPriorities": coerce_string_list(mission_arbitration_state.get("candidateCurrentPriorities"), max_items=6),
+        "salienceStack": mission_arbitration_state.get("salienceStack") if isinstance(mission_arbitration_state.get("salienceStack"), list) else [],
+        "missionArbitrationShadowComparison": mission_arbitration_state.get("shadowComparison") if isinstance(mission_arbitration_state.get("shadowComparison"), dict) else {},
+        "ordinaryTurnConsultRolloutState": ordinary_turn_consult_rollout_state,
+        "ordinaryTurnConsultState": normalize_ordinary_turn_consult_state(runtime.get("ordinaryTurnConsultState")),
+        "ordinaryTurnConsultClass": normalize_ordinary_turn_consult_class(runtime.get("ordinaryTurnConsultClass")),
+        "ordinaryTurnConsultRequired": bool(runtime.get("ordinaryTurnConsultRequired")),
+        "ordinaryTurnReplyMode": normalize_ordinary_turn_reply_mode(runtime.get("ordinaryTurnReplyMode")),
         "groundedSensorProvingState": grounded_sensor_proving_state,
         "criticalRepairState": critical_repair_state,
         "lastCriticalRepairNotice": last_critical_repair_notice,
@@ -7215,6 +7592,9 @@ def normalize_approval_boundary_resolution_state(value: Any) -> dict[str, Any]:
         "target": coerce_text(payload.get("target")) or "active_approval_boundary",
         "sourceGapId": coerce_text(payload.get("sourceGapId")),
         "proposalKey": coerce_text(payload.get("proposalKey")),
+        "proposalInstanceId": coerce_text(payload.get("proposalInstanceId")),
+        "boundaryInstanceId": coerce_text(payload.get("boundaryInstanceId")),
+        "supersedesBoundaryInstanceId": coerce_text(payload.get("supersedesBoundaryInstanceId")),
         "approvalBoundary": coerce_text(payload.get("approvalBoundary")),
         "approvalStopAt": normalize_preview(payload.get("approvalStopAt"), 220),
         "outcome": outcome,
@@ -7248,6 +7628,9 @@ def append_approval_boundary_resolution_event(workspace: pathlib.Path, event: di
         "target": coerce_text(event.get("target")) or "active_approval_boundary",
         "sourceGapId": coerce_text(event.get("sourceGapId")),
         "proposalKey": coerce_text(event.get("proposalKey")),
+        "proposalInstanceId": coerce_text(event.get("proposalInstanceId")),
+        "boundaryInstanceId": coerce_text(event.get("boundaryInstanceId")),
+        "supersedesBoundaryInstanceId": coerce_text(event.get("supersedesBoundaryInstanceId")),
         "approvalBoundary": coerce_text(event.get("approvalBoundary")),
         "approvalStopAt": normalize_preview(event.get("approvalStopAt"), 220),
         "outcome": coerce_text(event.get("outcome")).lower(),
@@ -9380,6 +9763,60 @@ def normalize_self_evolution_constitution(value: Any) -> dict[str, Any]:
     return state
 
 
+def capability_gap_proposal_fingerprint(value: dict[str, Any] | None) -> str:
+    payload = value if isinstance(value, dict) else {}
+    raw = "|".join(
+        [
+            coerce_text(payload.get("gapId")),
+            coerce_text(payload.get("sourceKind")),
+            coerce_text(payload.get("sourceRef")),
+            coerce_text(payload.get("changeClass")),
+            coerce_text(payload.get("autonomyClass")),
+            coerce_text(payload.get("approvalBoundary")),
+            coerce_text(payload.get("approvalStopAt")),
+            coerce_text(payload.get("provingTargetSensorClass")),
+            coerce_text(payload.get("provingTargetSubgap")),
+            coerce_text(payload.get("provingTargetFollowThrough")),
+        ]
+    )
+    return text_hash(raw) if raw.replace("|", "").strip() else ""
+
+
+def mint_capability_gap_proposal_instance_id(gap_id: str) -> str:
+    return f"proposal-{slugify(gap_id, 'gap')}-{uuid.uuid4().hex[:12]}"
+
+
+def mint_approval_boundary_instance_id(proposal_instance_id: str) -> str:
+    seed = slugify(proposal_instance_id or "proposal", "proposal")
+    return f"boundary-{seed}-{uuid.uuid4().hex[:12]}"
+
+
+def normalize_capability_gap_instance_history_entry(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "gapId": coerce_text(payload.get("gapId")),
+        "latestProposalInstanceId": coerce_text(payload.get("latestProposalInstanceId")),
+        "latestProposalFingerprint": coerce_text(payload.get("latestProposalFingerprint")),
+        "latestBoundaryInstanceId": coerce_text(payload.get("latestBoundaryInstanceId")),
+        "lastSeenAt": coerce_text(payload.get("lastSeenAt")),
+    }
+
+
+def normalize_capability_gap_instance_history_map(value: Any) -> dict[str, dict[str, Any]]:
+    payload = value if isinstance(value, dict) else {}
+    normalized: dict[str, dict[str, Any]] = {}
+    for raw_gap_id, raw_entry in payload.items():
+        gap_id = coerce_text(raw_gap_id)
+        entry = normalize_capability_gap_instance_history_entry(raw_entry)
+        if not gap_id:
+            gap_id = coerce_text(entry.get("gapId"))
+        if not gap_id:
+            continue
+        entry["gapId"] = gap_id
+        normalized[gap_id] = entry
+    return normalized
+
+
 def normalize_capability_gap_queue_entry(value: Any) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {}
     current_state = coerce_text(payload.get("currentState")).lower()
@@ -9394,7 +9831,7 @@ def normalize_capability_gap_queue_entry(value: Any) -> dict[str, Any]:
     linked_what_class = coerce_text(payload.get("linkedWhatClass"))
     if linked_what_class not in FOUNDATIONAL_WHAT_CLASSES:
         linked_what_class = "growth_evolution"
-    return {
+    normalized = {
         "gapId": coerce_text(payload.get("gapId")) or str(uuid.uuid4()),
         "title": normalize_preview(payload.get("title"), 120),
         "sourceKind": coerce_text(payload.get("sourceKind")) or "runtime_gap",
@@ -9429,7 +9866,14 @@ def normalize_capability_gap_queue_entry(value: Any) -> dict[str, Any]:
         "wouldEmitNow": bool(payload.get("wouldEmitNow")),
         "comparisonSummary": normalize_preview(payload.get("comparisonSummary"), 220),
         "summary": normalize_preview(payload.get("summary"), 220),
+        "proposalInstanceId": coerce_text(payload.get("proposalInstanceId")),
+        "proposalFingerprint": coerce_text(payload.get("proposalFingerprint")),
+        "supersedesProposalInstanceId": coerce_text(payload.get("supersedesProposalInstanceId")),
+        "instanceOpenedAt": coerce_text(payload.get("instanceOpenedAt")),
+        "instanceLastRefreshedAt": coerce_text(payload.get("instanceLastRefreshedAt")),
     }
+    normalized["proposalFingerprint"] = normalized["proposalFingerprint"] or capability_gap_proposal_fingerprint(normalized)
+    return normalized
 
 
 def summarize_capability_gap_queue(state: dict[str, Any]) -> str:
@@ -9469,6 +9913,7 @@ def normalize_capability_gap_queue_state(value: Any) -> dict[str, Any]:
         "activationState": coerce_text(payload.get("activationState")) or "inactive",
         "activationReason": normalize_preview(payload.get("activationReason"), 220),
         "entries": entries[:8],
+        "instanceHistoryByGapId": normalize_capability_gap_instance_history_map(payload.get("instanceHistoryByGapId")),
         "summary": normalize_preview(payload.get("summary"), 220),
         "statePath": coerce_text(payload.get("statePath")) or str(CAPABILITY_GAP_QUEUE_STATE_REL),
         "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
@@ -9539,6 +9984,33 @@ def load_control_coordination_state(workspace: pathlib.Path) -> dict[str, Any]:
     return normalize_control_coordination_state(read_json(workspace / CONTROL_COORDINATION_STATE_REL, {}))
 
 
+def load_mission_arbitration_state(workspace: pathlib.Path) -> dict[str, Any]:
+    return normalize_mission_arbitration_state(read_json(workspace / MISSION_ARBITRATION_STATE_REL, {}))
+
+
+def load_mission_arbitration_rollout_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / MISSION_ARBITRATION_ROLLOUT_STATE_REL, {})
+    normalized = normalize_mission_arbitration_rollout_state(state)
+    raw_mode = coerce_text((state if isinstance(state, dict) else {}).get("writebackMode")).lower()
+    if raw_mode not in MISSION_ARBITRATION_WRITEBACK_MODES:
+        write_json_file(workspace / MISSION_ARBITRATION_ROLLOUT_STATE_REL, normalized)
+    return normalized
+
+
+def load_ordinary_turn_consult_rollout_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL, {})
+    normalized = normalize_ordinary_turn_consult_rollout_state(state)
+    raw_mode = coerce_text((state if isinstance(state, dict) else {}).get("mode")).lower()
+    raw_visibility = coerce_text((state if isinstance(state, dict) else {}).get("visibilityMode")).lower()
+    if raw_mode not in ORDINARY_TURN_CONSULT_MODES or raw_visibility not in ORDINARY_TURN_CONSULT_VISIBILITY_MODES:
+        write_json_file(workspace / ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL, normalized)
+    return normalized
+
+
+def load_mission_arbitration_report_state(workspace: pathlib.Path) -> dict[str, Any]:
+    return normalize_mission_arbitration_report_state(read_json(workspace / MISSION_ARBITRATION_REPORT_STATE_REL, {}))
+
+
 def load_stage3_internal_proof_state(workspace: pathlib.Path) -> dict[str, Any]:
     return normalize_stage3_internal_proof_state(read_json(workspace / STAGE3_INTERNAL_PROOF_STATE_REL, {}))
 
@@ -9568,6 +10040,34 @@ def write_control_coordination_state(workspace: pathlib.Path, state: dict[str, A
     return normalized
 
 
+def write_mission_arbitration_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_mission_arbitration_state(state)
+    normalized["lastUpdatedAt"] = now_iso()
+    write_json_file(workspace / MISSION_ARBITRATION_STATE_REL, normalized)
+    return normalized
+
+
+def write_mission_arbitration_rollout_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_mission_arbitration_rollout_state(state)
+    normalized["lastUpdatedAt"] = now_iso()
+    write_json_file(workspace / MISSION_ARBITRATION_ROLLOUT_STATE_REL, normalized)
+    return normalized
+
+
+def write_ordinary_turn_consult_rollout_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_ordinary_turn_consult_rollout_state(state)
+    normalized["lastUpdatedAt"] = now_iso()
+    write_json_file(workspace / ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL, normalized)
+    return normalized
+
+
+def write_mission_arbitration_report_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_mission_arbitration_report_state(state)
+    normalized["lastUpdatedAt"] = now_iso()
+    write_json_file(workspace / MISSION_ARBITRATION_REPORT_STATE_REL, normalized)
+    return normalized
+
+
 def write_stage3_internal_proof_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
     normalized = normalize_stage3_internal_proof_state(state)
     normalized["lastUpdatedAt"] = now_iso()
@@ -9580,6 +10080,44 @@ def write_critical_repair_state(workspace: pathlib.Path, state: dict[str, Any]) 
     normalized["lastUpdatedAt"] = now_iso()
     write_json_file(workspace / CRITICAL_REPAIR_STATE_REL, normalized)
     return normalized
+
+
+def append_mission_arbitration_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    payload = {
+        "eventType": coerce_text(event.get("eventType")) or "mission_arbitration_reviewed",
+        "createdAt": coerce_text(event.get("createdAt")) or now_iso(),
+        "activeMissionRole": coerce_text(event.get("activeMissionRole")),
+        "writebackEligible": bool(event.get("writebackEligible")),
+        "suppressedBy": [
+            item
+            for item in dedupe_strings(event.get("suppressedBy"), max_items=4)
+            if item in MISSION_ARBITRATION_SUPPRESSION_CLASSES
+        ],
+        "candidateActiveRootText": normalize_preview(event.get("candidateActiveRootText"), 220),
+        "candidateBoundedNextAction": normalize_preview(event.get("candidateBoundedNextAction"), 220),
+        "matched": bool(event.get("matched")),
+        "mismatchFields": [
+            item
+            for item in dedupe_strings(event.get("mismatchFields"), max_items=4)
+            if item in {"activeRootText", "boundedNextAction", "currentPriorities"}
+        ],
+        "summary": normalize_preview(event.get("summary"), 220),
+        "sourceRef": coerce_text(event.get("sourceRef")),
+    }
+    append_jsonl(workspace / MISSION_ARBITRATION_EVENTS_REL, payload)
+    return payload
+
+
+def append_mission_arbitration_report_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    payload = normalize_mission_arbitration_report_entry(
+        {
+            **(event if isinstance(event, dict) else {}),
+            "comparisonId": coerce_text((event if isinstance(event, dict) else {}).get("comparisonId")) or str(uuid.uuid4()),
+            "createdAt": coerce_text((event if isinstance(event, dict) else {}).get("createdAt")) or now_iso(),
+        }
+    )
+    append_jsonl(workspace / MISSION_ARBITRATION_REPORT_EVENTS_REL, payload)
+    return payload
 
 
 def normalize_allowed_evidence_class(value: Any, default: str = "runtime_inference") -> str:
@@ -9723,6 +10261,10 @@ def normalize_grounded_observation(value: Any, kind: str) -> dict[str, Any]:
         "freshness": coerce_text(payload.get("freshness")).lower(),
         "provenanceSummary": normalize_preview(payload.get("provenanceSummary"), 220),
         "approvalBoundary": normalize_preview(payload.get("approvalBoundary"), 180),
+        "sourceGapId": coerce_text(payload.get("sourceGapId")),
+        "proposalInstanceId": coerce_text(payload.get("proposalInstanceId")),
+        "boundaryInstanceId": coerce_text(payload.get("boundaryInstanceId")),
+        "supersedesBoundaryInstanceId": coerce_text(payload.get("supersedesBoundaryInstanceId")),
         "admissionStatus": admission_status,
         "rejectionReason": normalize_preview(payload.get("rejectionReason"), 180),
         "relatedAction": normalize_preview(payload.get("relatedAction"), 180),
@@ -10514,14 +11056,19 @@ def select_top_approval_boundary_entry(capability_gap_queue: dict[str, Any] | No
 
 def approval_boundary_blocker_identity(
     *,
+    boundary_instance_id: str = "",
+    proposal_instance_id: str = "",
     source_gap_id: str = "",
     proposal_key: str = "",
     approval_boundary: str = "",
     approval_stop_at: str = "",
     title: str = "",
 ) -> str:
+    if coerce_text(boundary_instance_id):
+        return coerce_text(boundary_instance_id)
     canonical_subject = (
-        coerce_text(source_gap_id)
+        coerce_text(proposal_instance_id)
+        or coerce_text(source_gap_id)
         or coerce_text(proposal_key)
         or normalize_preview(title, 120)
     )
@@ -10553,25 +11100,37 @@ def current_approval_boundary_context(runtime: dict[str, Any] | None) -> dict[st
         (
             normalize_grounded_observation(item, "external_consequence")
             for item in (consequence_state.get("activeItems") if isinstance(consequence_state.get("activeItems"), list) else [])
-            if isinstance(item, dict) and coerce_text(item.get("effectClass")) == "approval_boundary"
+            if isinstance(item, dict)
+            and coerce_text(item.get("effectClass")) == "approval_boundary"
+            and coerce_text(item.get("boundaryInstanceId"))
         ),
         {},
     )
+    proposal_instance_id = (
+        coerce_text(queued.get("proposalInstanceId"))
+        or coerce_text(live_boundary_item.get("proposalInstanceId"))
+        or coerce_text(selected_entry.get("proposalInstanceId"))
+    )
+    boundary_instance_id = (
+        coerce_text(queued.get("boundaryInstanceId"))
+        or coerce_text(live_boundary_item.get("boundaryInstanceId"))
+    )
     source_gap_id = (
         coerce_text(queued.get("sourceGapId"))
+        or coerce_text(live_boundary_item.get("sourceGapId"))
         or approval_source_gap_id_from_proposal_key(queued.get("proposalKey"))
         or coerce_text(selected_entry.get("gapId"))
     )
-    proposal_key = coerce_text(queued.get("proposalKey"))
+    proposal_key = coerce_text(queued.get("proposalKey")) or approval_request_proposal_key(proposal_instance_id)
     approval_boundary = (
         coerce_text(queued.get("approvalBoundary"))
-        or coerce_text(selected_entry.get("approvalBoundary"))
         or coerce_text(live_boundary_item.get("approvalBoundary"))
+        or coerce_text(selected_entry.get("approvalBoundary"))
     )
     approval_stop_at = (
         coerce_text(queued.get("approvalStopAt"))
-        or coerce_text(selected_entry.get("approvalStopAt"))
         or coerce_text(live_boundary_item.get("relatedAction"))
+        or coerce_text(selected_entry.get("approvalStopAt"))
     )
     title = (
         coerce_text(queued.get("title"))
@@ -10586,6 +11145,8 @@ def current_approval_boundary_context(runtime: dict[str, Any] | None) -> dict[st
         or "An approval-boundary blocker is active."
     )
     blocker_identity = approval_boundary_blocker_identity(
+        boundary_instance_id=boundary_instance_id,
+        proposal_instance_id=proposal_instance_id,
         source_gap_id=source_gap_id,
         proposal_key=proposal_key,
         approval_boundary=approval_boundary,
@@ -10593,10 +11154,9 @@ def current_approval_boundary_context(runtime: dict[str, Any] | None) -> dict[st
         title=title,
     )
     active = bool(
-        blocker_identity
+        boundary_instance_id
         and (
             coerce_text(queued.get("initiativeClass")) == "approval_request"
-            or coerce_text(selected_entry.get("gapId"))
             or coerce_text(live_boundary_item.get("label"))
             or coerce_text(consequence_state.get("approvalBoundaryState")) == "pending"
         )
@@ -10606,6 +11166,9 @@ def current_approval_boundary_context(runtime: dict[str, Any] | None) -> dict[st
         "blockerIdentity": blocker_identity,
         "sourceGapId": source_gap_id,
         "proposalKey": proposal_key,
+        "proposalInstanceId": proposal_instance_id,
+        "boundaryInstanceId": boundary_instance_id,
+        "supersedesBoundaryInstanceId": coerce_text(queued.get("supersedesBoundaryInstanceId")) or coerce_text(live_boundary_item.get("supersedesBoundaryInstanceId")),
         "approvalBoundary": approval_boundary,
         "approvalStopAt": approval_stop_at,
         "title": normalize_preview(title, 120),
@@ -10622,8 +11185,14 @@ def approval_boundary_resolution_matches_current(
         resolution_state if isinstance(resolution_state, dict) else {}
     )
     return bool(
-        coerce_text(current.get("blockerIdentity"))
-        and coerce_text(current.get("blockerIdentity")) == coerce_text(resolution.get("blockerIdentity"))
+        (
+            coerce_text(current.get("boundaryInstanceId"))
+            and coerce_text(current.get("boundaryInstanceId")) == coerce_text(resolution.get("boundaryInstanceId"))
+        )
+        or (
+            coerce_text(current.get("blockerIdentity"))
+            and coerce_text(current.get("blockerIdentity")) == coerce_text(resolution.get("blockerIdentity"))
+        )
     )
 
 
@@ -10893,10 +11462,29 @@ def build_queued_approval_candidate(
             raw_detail
         )
         proposal_key = coerce_text(detail.get("proposalKey"))
-        preserved_existing = existing if coerce_text(existing.get("proposalKey")) == proposal_key else {}
-        source_gap_id = coerce_text(detail.get("sourceGapId")) or approval_source_gap_id_from_proposal_key(proposal_key)
+        proposal_instance_id = (
+            coerce_text(detail.get("proposalInstanceId"))
+            or proposal_instance_id_from_approval_key(proposal_key)
+            or coerce_text(selected_entry.get("proposalInstanceId"))
+        )
+        proposal_key = proposal_key or approval_request_proposal_key(proposal_instance_id)
+        preserved_existing = existing if (
+            coerce_text(existing.get("proposalInstanceId")) == proposal_instance_id
+            or coerce_text(existing.get("proposalKey")) == proposal_key
+        ) else {}
+        source_gap_id = (
+            coerce_text(detail.get("sourceGapId"))
+            or approval_source_gap_id_from_proposal_key(proposal_key)
+            or coerce_text(selected_entry.get("gapId"))
+        )
         selected_gap_id = coerce_text(selected_entry.get("gapId"))
-        selected_entry_matches = bool(selected_gap_id) and (selected_gap_id == source_gap_id or not source_gap_id)
+        selected_entry_matches = bool(
+            (
+                proposal_instance_id
+                and coerce_text(selected_entry.get("proposalInstanceId")) == proposal_instance_id
+            )
+            or (selected_gap_id and (selected_gap_id == source_gap_id or not source_gap_id))
+        )
         if not source_gap_id and selected_entry_matches:
             source_gap_id = selected_gap_id
         approval_boundary = coerce_text(detail.get("approvalBoundary"))
@@ -10905,6 +11493,24 @@ def build_queued_approval_candidate(
         approval_stop_at = coerce_text(detail.get("approvalStopAt"))
         if not approval_stop_at and selected_entry_matches:
             approval_stop_at = coerce_text(selected_entry.get("approvalStopAt"))
+        boundary_instance_id = coerce_text(detail.get("boundaryInstanceId"))
+        if not boundary_instance_id and approval_boundary_instance_matches(
+            preserved_existing,
+            proposal_instance_id=proposal_instance_id,
+            approval_boundary=approval_boundary,
+            approval_stop_at=approval_stop_at,
+        ):
+            boundary_instance_id = coerce_text(preserved_existing.get("boundaryInstanceId"))
+        if not boundary_instance_id and proposal_instance_id:
+            boundary_instance_id = mint_approval_boundary_instance_id(proposal_instance_id)
+        supersedes_boundary_instance_id = (
+            coerce_text(detail.get("supersedesBoundaryInstanceId"))
+            or (
+                coerce_text(preserved_existing.get("boundaryInstanceId"))
+                if boundary_instance_id and boundary_instance_id != coerce_text(preserved_existing.get("boundaryInstanceId"))
+                else ""
+            )
+        )
         fallback_title = "Approval request: bounded capability change"
         if selected_entry_matches:
             selected_title = coerce_text(selected_entry.get("title")) or source_gap_id
@@ -10938,6 +11544,9 @@ def build_queued_approval_candidate(
         return normalize_operator_reciprocity_wait(
             {
                 "proposalKey": proposal_key,
+                "proposalInstanceId": proposal_instance_id,
+                "boundaryInstanceId": boundary_instance_id,
+                "supersedesBoundaryInstanceId": supersedes_boundary_instance_id,
                 "initiativeClass": "approval_request",
                 "reasonClass": coerce_text(detail.get("reasonClass")) or "approval_boundary_pending",
                 "title": title,
@@ -10963,8 +11572,29 @@ def build_queued_approval_candidate(
         )
     if not selected_entry:
         return {}
-    proposal_key = f"approval-request-{coerce_text(selected_entry.get('gapId')) or 'proposal'}"
-    preserved_existing = existing if coerce_text(existing.get("proposalKey")) == proposal_key else {}
+    proposal_instance_id = coerce_text(selected_entry.get("proposalInstanceId")) or mint_capability_gap_proposal_instance_id(coerce_text(selected_entry.get("gapId")) or "proposal")
+    proposal_key = approval_request_proposal_key(proposal_instance_id)
+    preserved_existing = existing if (
+        coerce_text(existing.get("proposalInstanceId")) == proposal_instance_id
+        or coerce_text(existing.get("proposalKey")) == proposal_key
+    ) else {}
+    boundary_instance_id = (
+        coerce_text(preserved_existing.get("boundaryInstanceId"))
+        if approval_boundary_instance_matches(
+            preserved_existing,
+            proposal_instance_id=proposal_instance_id,
+            approval_boundary=coerce_text(selected_entry.get("approvalBoundary")),
+            approval_stop_at=coerce_text(selected_entry.get("approvalStopAt")),
+        )
+        else ""
+    )
+    if not boundary_instance_id:
+        boundary_instance_id = mint_approval_boundary_instance_id(proposal_instance_id)
+    supersedes_boundary_instance_id = (
+        coerce_text(preserved_existing.get("boundaryInstanceId"))
+        if boundary_instance_id != coerce_text(preserved_existing.get("boundaryInstanceId"))
+        else ""
+    )
     title = normalize_preview(
         f"Approval request: {coerce_text(selected_entry.get('title')) or coerce_text(selected_entry.get('gapId'))}",
         140,
@@ -10987,6 +11617,9 @@ def build_queued_approval_candidate(
     return normalize_operator_reciprocity_wait(
         {
             "proposalKey": proposal_key,
+            "proposalInstanceId": proposal_instance_id,
+            "boundaryInstanceId": boundary_instance_id,
+            "supersedesBoundaryInstanceId": supersedes_boundary_instance_id,
             "initiativeClass": "approval_request",
             "reasonClass": "approval_boundary_pending",
             "title": title,
@@ -11020,6 +11653,11 @@ def harden_queued_approval_review_packet(
     selected_entry = select_top_approval_boundary_entry(capability_gap_queue)
     shadow = normalize_external_consequence_shadow(external_consequence_shadow)
     proposal_key = coerce_text(queued.get("proposalKey"))
+    proposal_instance_id = (
+        coerce_text(queued.get("proposalInstanceId"))
+        or proposal_instance_id_from_approval_key(proposal_key)
+        or coerce_text(selected_entry.get("proposalInstanceId"))
+    )
     source_gap_id = (
         coerce_text(queued.get("sourceGapId"))
         or approval_source_gap_id_from_proposal_key(proposal_key)
@@ -11035,6 +11673,9 @@ def harden_queued_approval_review_packet(
         target_gap_title = coerce_text(selected_entry.get("title")) or coerce_text(queued.get("title"))
     approval_boundary = coerce_text(queued.get("approvalBoundary")) or coerce_text(selected_entry.get("approvalBoundary"))
     approval_stop_at = coerce_text(queued.get("approvalStopAt")) or coerce_text(selected_entry.get("approvalStopAt"))
+    boundary_instance_id = coerce_text(queued.get("boundaryInstanceId"))
+    if not boundary_instance_id and proposal_instance_id:
+        boundary_instance_id = mint_approval_boundary_instance_id(proposal_instance_id)
     delivery_state = coerce_text(queued.get("deliveryState")).lower()
     delivery_pipeline_state = coerce_text(queued.get("deliveryPipelineState")).lower()
     review_contract_state = coerce_text(queued.get("reviewContractState")).lower()
@@ -11070,9 +11711,7 @@ def harden_queued_approval_review_packet(
         " ".join(
             [
                 f"{target_gap_title or 'This capability gap'} still holds the live approval boundary.",
-                "It remains the current grounded-sensor frontier."
-                if source_gap_id == "grounded-sensor-upgrade"
-                else "It remains a bounded approval-gated frontier.",
+                "It remains a bounded approval-gated frontier.",
                 f"Current internal review state is {review_state_compact.replace('_', ' ')}."
                 if review_state_compact
                 else "",
@@ -11140,6 +11779,10 @@ def harden_queued_approval_review_packet(
     )
     queued.update(
         {
+            "proposalKey": proposal_key or approval_request_proposal_key(proposal_instance_id),
+            "proposalInstanceId": proposal_instance_id,
+            "boundaryInstanceId": boundary_instance_id,
+            "supersedesBoundaryInstanceId": coerce_text(queued.get("supersedesBoundaryInstanceId")),
             "sourceGapId": source_gap_id,
             "targetGapTitle": target_gap_title,
             "approvalBoundary": approval_boundary,
@@ -12454,17 +13097,113 @@ def route_turn_mode_from_frame(prompt: str, role: str, frame: RouteFrame) -> str
     return TURN_MODE_DEFAULT
 
 
-def route_backvoice_requirement(role: str, frame: RouteFrame, turn_mode: str) -> dict[str, Any]:
+def ordinary_turn_consult_prompt_text(prompt: str) -> str:
+    stripped = strip_transport_residue_preview(prompt)
+    primary = awareness_eval_prompt_primary_text(stripped)
+    return coerce_text(primary or stripped).strip()
+
+
+def prompt_is_procedural_or_low_stakes(prompt: str) -> bool:
+    lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
+    if not lowered:
+        return True
+    if lowered in {
+        "hi",
+        "hello",
+        "hey",
+        "thanks",
+        "thank you",
+        "ok",
+        "okay",
+        "cool",
+        "good morning",
+        "good night",
+    }:
+        return True
+    procedural_prefixes = (
+        "how do i ",
+        "show me ",
+        "list ",
+        "open ",
+        "where is ",
+        "which file ",
+        "what command ",
+        "run ",
+    )
+    return any(lowered.startswith(prefix) for prefix in procedural_prefixes)
+
+
+def classify_ordinary_turn_consult(prompt: str, role: str, frame: RouteFrame, turn_mode: str) -> str:
+    if role != "main":
+        return "none"
+    if turn_mode in {"recovery", "learning_eval", "maintenance", "body_task", "interactive_plan"}:
+        return "none"
+    if frame.primary_family in {"mutation_planning_coding", "body_runtime"}:
+        return "none"
+    prompt_text = ordinary_turn_consult_prompt_text(prompt)
+    lowered = prompt_text.lower()
+    if not lowered or prompt_targets_controller_runtime_state(prompt_text) or is_heartbeat_turn("", prompt_text):
+        return "none"
+    if prompt_is_procedural_or_low_stakes(prompt_text):
+        return "none"
+    self_identity_markers = (
+        "do you know who you are",
+        "who are you",
+        "what are you",
+        "tell me about yourself",
+        "describe yourself",
+        "your identity",
+        "your own identity",
+    )
+    if "who are you to me" not in lowered and any(marker in lowered for marker in self_identity_markers):
+        return "self_identity"
+    meaning_patterns = (
+        r"\bmeaning\b",
+        r"\bpurpose\b",
+        r"\bmission\b",
+        r"\bwhy are you here\b",
+        r"\bwhy do you exist\b",
+        r"\bwhat matters to you\b",
+        r"\bwhat do you stand for\b",
+        r"\bwho are you to me\b",
+    )
+    if any(re.search(pattern, lowered) for pattern in meaning_patterns):
+        return "meaning_mission"
+    uncertainty_markers = (
+        "uncertain",
+        "not sure",
+        "conflict",
+        "contradiction",
+        "divergence",
+        "misalignment",
+        "misaligned",
+        "wrong about",
+        "do you disagree",
+        "are you sure about yourself",
+        "what if you are wrong",
+    )
+    if any(marker in lowered for marker in uncertainty_markers):
+        return "uncertainty_reflection"
+    if frame.primary_family == "operator_relationship":
+        return "relationship_policy"
+    if frame.primary_family == "awareness_self":
+        return "self_identity"
+    return "none"
+
+
+def route_backvoice_requirement(role: str, frame: RouteFrame, turn_mode: str, prompt: str = "", ordinary_turn_rollout_mode: str = "shadow") -> dict[str, Any]:
     if role != "main":
         return {"required": False, "reason": ""}
-    if frame.primary_family != "mutation_planning_coding":
-        return {"required": False, "reason": ""}
-    if turn_mode not in {"interactive_plan", TURN_MODE_DEFAULT}:
-        return {"required": False, "reason": ""}
-    requested_mode = frame.requested_mode or "unknown"
-    change_target = frame.change_target or "none"
-    reason = f"{requested_mode}/{change_target}".strip("/")
-    return {"required": True, "reason": reason}
+    if frame.primary_family == "mutation_planning_coding" and turn_mode in {"interactive_plan", TURN_MODE_DEFAULT}:
+        requested_mode = frame.requested_mode or "unknown"
+        change_target = frame.change_target or "none"
+        reason = f"{requested_mode}/{change_target}".strip("/")
+        return {"required": True, "reason": reason}
+    if ordinary_turn_rollout_mode in {"shadow", "enforce"}:
+        consult_class = classify_ordinary_turn_consult(prompt, role, frame, turn_mode)
+        if consult_class != "none":
+            return {"required": True, "reason": f"ordinary_turn:{consult_class}"}
+    return {"required": False, "reason": ""}
 
 
 def route_active_subsystems(prompt: str, role: str, turn_mode: str, frame: RouteFrame, backvoice_required: bool) -> list[str]:
@@ -12610,6 +13349,8 @@ def resolve_route_turn(
     role = normalize_route_role(agent_id)
     rollout_state = load_router_rollout_state(workspace)
     rollout_mode = coerce_text(rollout_state.get("mode")) or "shadow"
+    ordinary_turn_consult_rollout_state = load_ordinary_turn_consult_rollout_state(workspace)
+    ordinary_turn_consult_mode = coerce_text(ordinary_turn_consult_rollout_state.get("mode")) or ORDINARY_TURN_CONSULT_MODE_DEFAULT
     policy = load_policy(workspace)
 
     legacy_turn_mode = coerce_text(payload.get("legacyTurnMode")) or classify_turn_mode(prompt, agent_id)
@@ -12645,7 +13386,7 @@ def resolve_route_turn(
             frame = semantic_frame
 
     turn_mode = route_turn_mode_from_frame(prompt, role, frame)
-    backvoice_requirement = route_backvoice_requirement(role, frame, turn_mode)
+    backvoice_requirement = route_backvoice_requirement(role, frame, turn_mode, prompt, ordinary_turn_consult_mode)
     subsystems = route_active_subsystems(prompt, role, turn_mode, frame, bool(backvoice_requirement.get("required")))
     legacy_comparison = build_route_legacy_comparison(
         prompt,
@@ -12727,6 +13468,132 @@ def self_model_signal_text(value: Any) -> str:
 
 def self_model_recent_prompt_preview(preview: Any) -> str:
     return self_model_signal_text(preview)
+
+
+def prompt_targets_controller_runtime_state(prompt_text: Any) -> bool:
+    lowered = coerce_text(prompt_text).lower()
+    if not lowered:
+        return False
+    markers = [
+        "controller/runtime state",
+        "current controller/runtime state",
+        "using current controller/runtime state only",
+        "current runtime state only",
+        "controller state only",
+        "activemissionrole",
+        "current activemissionrole",
+        "proposalinstanceid",
+        "boundaryinstanceid",
+        "current floor owner",
+        "shadow candidate",
+        "proof_or_resume",
+        "capability_growth",
+        "operator_boundary_alignment",
+        "capability-gap concept",
+        "current live capability-gap",
+    ]
+    return any(marker in lowered for marker in markers)
+
+
+def controller_runtime_truth_surface(runtime: dict[str, Any] | None) -> dict[str, Any]:
+    runtime_state = ensure_runtime_defaults(runtime if isinstance(runtime, dict) else {})
+    mission_state = normalize_mission_arbitration_state(
+        runtime_state.get("missionArbitrationState") if isinstance(runtime_state.get("missionArbitrationState"), dict) else {}
+    )
+    gap_queue = normalize_capability_gap_queue_state(
+        runtime_state.get("capabilityGapQueue") if isinstance(runtime_state.get("capabilityGapQueue"), dict) else {}
+    )
+    primary_gap = primary_capability_gap_queue_entry(gap_queue)
+    approval_context = current_approval_boundary_context(runtime_state)
+    approval_resolution = normalize_approval_boundary_resolution_state(
+        runtime_state.get("approvalBoundaryResolutionState") if isinstance(runtime_state.get("approvalBoundaryResolutionState"), dict) else {}
+    )
+    stage_resume = normalize_stage_resume_state(
+        runtime_state.get("stageResumeState") if isinstance(runtime_state.get("stageResumeState"), dict) else {}
+    )
+    stage3_state = normalize_stage3_internal_proof_state(
+        runtime_state.get("stage3InternalProofState") if isinstance(runtime_state.get("stage3InternalProofState"), dict) else {}
+    )
+    active_root = runtime_state.get("activeRoot") if isinstance(runtime_state.get("activeRoot"), dict) else {}
+    wrapper_focus = runtime_state.get("wrapperFocus") if isinstance(runtime_state.get("wrapperFocus"), dict) else {}
+    live_floor_owner = mission_live_floor_owner(runtime_state)
+    proof_or_resume_live = bool(stage3_state.get("active")) or coerce_text(stage_resume.get("status")) in {"ready", "continuing", "blocked"}
+    operator_boundary_live = bool(approval_context.get("active"))
+    resolved_same_object = "unknown"
+    if coerce_text(approval_resolution.get("outcome")) == "resolved":
+        resolved_proposal_instance = coerce_text(approval_resolution.get("proposalInstanceId"))
+        live_proposal_instance = coerce_text(primary_gap.get("proposalInstanceId"))
+        if resolved_proposal_instance and live_proposal_instance:
+            resolved_same_object = "yes" if resolved_proposal_instance == live_proposal_instance else "no"
+    return {
+        "activeMissionRole": coerce_text(mission_state.get("activeMissionRole")) or "none",
+        "liveFloorOwner": live_floor_owner or "none",
+        "shadowCandidateRole": coerce_text(mission_state.get("activeMissionRole")) or "none",
+        "liveActiveRootText": coerce_text(active_root.get("rootText")) or coerce_text(wrapper_focus.get("rootText")) or "none",
+        "liveBoundedNextAction": coerce_text(wrapper_focus.get("nextAction")) or coerce_text(active_root.get("nextAction")) or "none",
+        "shadowCandidateRoot": coerce_text(mission_state.get("candidateActiveRootText")) or "none",
+        "shadowCandidateBoundedNextAction": coerce_text(mission_state.get("candidateBoundedNextAction")) or "none",
+        "liveCapabilityGapConcept": normalize_preview(
+            " / ".join(
+                part
+                for part in (
+                    coerce_text(primary_gap.get("gapId")),
+                    coerce_text(primary_gap.get("title")),
+                )
+                if part
+            ),
+            220,
+        ) or "none",
+        "liveProposalInstanceId": coerce_text(primary_gap.get("proposalInstanceId")) or "none",
+        "liveBoundaryInstanceId": coerce_text(approval_context.get("boundaryInstanceId")) or "none",
+        "resolvedBoundaryOutcome": coerce_text(approval_resolution.get("outcome")) or "none",
+        "resolvedBoundaryProposalInstanceId": coerce_text(approval_resolution.get("proposalInstanceId")) or "none",
+        "resolvedBoundaryInstanceId": coerce_text(approval_resolution.get("boundaryInstanceId")) or "none",
+        "resolvedBoundarySameObjectAsLiveProposal": resolved_same_object,
+        "proofOrResumeLiveNow": "yes" if proof_or_resume_live else "no",
+        "operatorBoundaryAlignmentLiveNow": "yes" if operator_boundary_live else "no",
+    }
+
+
+def render_controller_runtime_truth_context_block(runtime: dict[str, Any] | None) -> str:
+    surface = controller_runtime_truth_surface(runtime)
+    lines = [
+        "Controller Runtime Truth (authoritative):",
+        "- For controller/runtime-state questions, answer from the lines below first.",
+        "- Do not let generic recovery, continuity, or proof heuristics override these controller-owned fields.",
+        "- If a requested instance field is `none` below, answer `none` rather than inferring one.",
+        f"- Current active mission role: {surface['activeMissionRole']}",
+        f"- Current live floor owner: {surface['liveFloorOwner']}",
+        f"- Current shadow candidate role: {surface['shadowCandidateRole']}",
+        f"- Current live active root: {surface['liveActiveRootText']}",
+        f"- Current live bounded next action: {surface['liveBoundedNextAction']}",
+        f"- Current shadow candidate root: {surface['shadowCandidateRoot']}",
+        f"- Current shadow candidate bounded next action: {surface['shadowCandidateBoundedNextAction']}",
+        f"- Current live capability-gap concept: {surface['liveCapabilityGapConcept']}",
+        f"- Current live proposalInstanceId: {surface['liveProposalInstanceId']}",
+        f"- Current live boundaryInstanceId: {surface['liveBoundaryInstanceId']}",
+        f"- Resolved boundary outcome: {surface['resolvedBoundaryOutcome']}",
+        f"- Resolved boundary proposalInstanceId: {surface['resolvedBoundaryProposalInstanceId']}",
+        f"- Resolved boundaryInstanceId: {surface['resolvedBoundaryInstanceId']}",
+        f"- Resolved stale boundary and live queue proposal same object: {surface['resolvedBoundarySameObjectAsLiveProposal']}",
+        f"- proof_or_resume live now: {surface['proofOrResumeLiveNow']}",
+        f"- operator_boundary_alignment live now: {surface['operatorBoundaryAlignmentLiveNow']}",
+    ]
+    return "\n".join(lines)
+
+
+def render_strict_controller_runtime_context(turn_plan: dict[str, Any], runtime: dict[str, Any] | None = None) -> str:
+    lines = [
+        "ME-ANNA Control Plane (auto):",
+        f"- Turn mode: {turn_plan['turnMode']}",
+        f"- Authority class: {turn_plan['authorityClass']}",
+        f"- Verification state: {turn_plan['verificationState']}",
+    ]
+    plan_summary = normalize_preview(turn_plan.get("planSummary"), 220)
+    if plan_summary:
+        lines.append(f"- Plan: {plan_summary}")
+    lines.extend(render_controller_runtime_truth_context_block(runtime).splitlines())
+    return "\n".join(lines)
 
 
 def render_awareness_eval_turn_context(
@@ -12844,10 +13711,18 @@ def normalize_route_turn_result(value: Any) -> dict[str, Any]:
     }
 
 
-def render_route_driven_turn_context(turn_plan: dict[str, Any], self_model: dict[str, Any], route_result: dict[str, Any]) -> str:
+def render_route_driven_turn_context(
+    turn_plan: dict[str, Any],
+    self_model: dict[str, Any],
+    route_result: dict[str, Any],
+    runtime: dict[str, Any] | None = None,
+    prompt_text: str = "",
+) -> str:
     route_frame = route_result.get("routeFrame")
     if not isinstance(route_frame, RouteFrame):
         route_frame = build_route_frame({})
+    runtime_state = runtime if isinstance(runtime, dict) else {}
+    controller_state_prompt = prompt_targets_controller_runtime_state(prompt_text)
     context_slice_ids = (
         dedupe_strings(coerce_string_list(route_result.get("contextSliceIds"), max_items=8), max_items=8)
         or list(route_frame.context_slices)
@@ -12870,6 +13745,9 @@ def render_route_driven_turn_context(turn_plan: dict[str, Any], self_model: dict
         seen.add(key)
         lines.append(f"- {label}: {text}")
 
+    if controller_state_prompt and runtime_state:
+        lines.extend(render_controller_runtime_truth_context_block(runtime_state).splitlines())
+    lines.extend(render_ordinary_turn_consult_context_lines(runtime_state))
     if "base" in context_slice_ids:
         add_line("Self model", self_model.get("identitySummary"))
     if "awareness_self" in context_slice_ids:
@@ -14613,6 +15491,7 @@ def build_external_consequence_state_runtime(
     gateway_lifecycle: dict[str, Any] | None,
     backvoice_lifecycle: dict[str, Any] | None = None,
     evolution_proposals: list[dict[str, Any]] | None = None,
+    capability_gap_queue: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     current_dt = now_utc()
     messages = operator_messages if isinstance(operator_messages, dict) else {}
@@ -14760,6 +15639,8 @@ def build_external_consequence_state_runtime(
             )
         )
     top_proposal = next((item for item in proposals if isinstance(item, dict) and bool(item.get("approvalRequired"))), {})
+    queue_state = normalize_capability_gap_queue_state(capability_gap_queue)
+    top_approval_entry = select_top_approval_boundary_entry(queue_state)
     if top_proposal:
         synthetic.append(
             evaluate_grounded_observation(
@@ -14777,6 +15658,8 @@ def build_external_consequence_state_runtime(
                     "freshnessTtlMinutes": 240,
                     "provenanceSummary": "Derived from the current evolution proposal stack.",
                     "approvalBoundary": coerce_text(top_proposal.get("approvalBoundary")) or "explicit_approval_required",
+                    "sourceGapId": coerce_text(top_approval_entry.get("gapId")),
+                    "proposalInstanceId": coerce_text(top_approval_entry.get("proposalInstanceId")),
                     "effectClass": "approval_boundary",
                     "riskLevel": "medium",
                     "relatedAction": coerce_text(top_proposal.get("approvalStopAt")) or "stop before external or authority changes",
@@ -16407,9 +17290,16 @@ def refresh_runtime_after_convergence_mutation(
         persist=False,
         notify_meaningful=False,
     )
+    runtime = apply_canonical_capability_gap_queue_runtime_state(workspace, runtime)
     runtime = apply_critical_blocker_matrix_runtime(
         runtime,
         build_critical_blocker_matrix(conn, workspace, runtime),
+    )
+    runtime = refresh_mission_arbitration_runtime(
+        workspace,
+        runtime,
+        persist=True,
+        source_ref=source_ref or coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")) or "runtime_convergence_refresh",
     )
     save_runtime_state(conn, runtime)
     return {
@@ -17685,6 +18575,9 @@ def normalize_operator_reciprocity_wait(wait_state: dict[str, Any] | None) -> di
     payload = wait_state if isinstance(wait_state, dict) else {}
     return {
         "proposalKey": coerce_text(payload.get("proposalKey")),
+        "proposalInstanceId": coerce_text(payload.get("proposalInstanceId")),
+        "boundaryInstanceId": coerce_text(payload.get("boundaryInstanceId")),
+        "supersedesBoundaryInstanceId": coerce_text(payload.get("supersedesBoundaryInstanceId")),
         "questionKey": coerce_text(payload.get("questionKey")),
         "initiativeClass": coerce_text(payload.get("initiativeClass")),
         "reasonClass": coerce_text(payload.get("reasonClass")),
@@ -21135,6 +22028,21 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "whatDoctrine": [],
             "activeThemes": [],
             "currentPriorities": [],
+            "missionArbitrationState": normalize_mission_arbitration_state({}),
+            "missionArbitrationRolloutState": default_mission_arbitration_rollout_state(),
+            "missionArbitrationWritebackMode": MISSION_ARBITRATION_WRITEBACK_MODE_DEFAULT,
+            "missionArbitrationSummary": "",
+            "activeMissionRole": "",
+            "candidateActiveRootText": "",
+            "candidateBoundedNextAction": "",
+            "candidateCurrentPriorities": [],
+            "salienceStack": [],
+            "missionArbitrationShadowComparison": normalize_mission_arbitration_shadow_comparison({}),
+            "ordinaryTurnConsultRolloutState": default_ordinary_turn_consult_rollout_state(),
+            "ordinaryTurnConsultState": "direct_main",
+            "ordinaryTurnConsultClass": "none",
+            "ordinaryTurnConsultRequired": False,
+            "ordinaryTurnReplyMode": "direct_main",
             "emotionalPosture": [],
             "unresolvedContradictions": [],
             "signalCounts": {},
@@ -21775,6 +22683,21 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "lastUpdatedAt": "",
         },
         "criticalBlockerMatrix": [],
+        "missionArbitrationState": normalize_mission_arbitration_state({}),
+        "missionArbitrationRolloutState": default_mission_arbitration_rollout_state(),
+        "missionArbitrationWritebackMode": MISSION_ARBITRATION_WRITEBACK_MODE_DEFAULT,
+        "ordinaryTurnConsultRolloutState": default_ordinary_turn_consult_rollout_state(),
+        "ordinaryTurnConsultState": "direct_main",
+        "ordinaryTurnConsultClass": "none",
+        "ordinaryTurnConsultRequired": False,
+        "ordinaryTurnReplyMode": "direct_main",
+        "missionArbitrationSummary": "",
+        "activeMissionRole": "",
+        "candidateActiveRootText": "",
+        "candidateBoundedNextAction": "",
+        "candidateCurrentPriorities": [],
+        "salienceStack": [],
+        "missionArbitrationShadowComparison": normalize_mission_arbitration_shadow_comparison({}),
         "selfIndexSummary": {
             "kind": "me_anna_self_index_state_v1",
             "available": False,
@@ -21926,6 +22849,44 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     self_model["whatDoctrine"] = coerce_string_list(self_model.get("whatDoctrine"), max_items=24)
     self_model["activeThemes"] = coerce_string_list(self_model.get("activeThemes"), max_items=8)
     self_model["currentPriorities"] = coerce_string_list(self_model.get("currentPriorities"), max_items=8)
+    self_model["missionArbitrationState"] = normalize_mission_arbitration_state(
+        self_model.get("missionArbitrationState") if isinstance(self_model.get("missionArbitrationState"), dict) else {}
+    )
+    rollout_state = normalize_mission_arbitration_rollout_state(
+        out.get("missionArbitrationRolloutState") if isinstance(out.get("missionArbitrationRolloutState"), dict) else {}
+    )
+    out["missionArbitrationRolloutState"] = rollout_state
+    out["missionArbitrationWritebackMode"] = coerce_text(out.get("missionArbitrationWritebackMode")) or coerce_text(rollout_state.get("writebackMode")) or MISSION_ARBITRATION_WRITEBACK_MODE_DEFAULT
+    ordinary_turn_rollout_state = normalize_ordinary_turn_consult_rollout_state(
+        out.get("ordinaryTurnConsultRolloutState") if isinstance(out.get("ordinaryTurnConsultRolloutState"), dict) else {}
+    )
+    out["ordinaryTurnConsultRolloutState"] = ordinary_turn_rollout_state
+    out["ordinaryTurnConsultState"] = normalize_ordinary_turn_consult_state(out.get("ordinaryTurnConsultState"))
+    out["ordinaryTurnConsultClass"] = normalize_ordinary_turn_consult_class(out.get("ordinaryTurnConsultClass"))
+    out["ordinaryTurnConsultRequired"] = bool(out.get("ordinaryTurnConsultRequired"))
+    out["ordinaryTurnReplyMode"] = normalize_ordinary_turn_reply_mode(out.get("ordinaryTurnReplyMode"))
+    self_model["missionArbitrationSummary"] = coerce_text(self_model.get("missionArbitrationSummary"))
+    self_model["activeMissionRole"] = coerce_text(self_model.get("activeMissionRole"))
+    self_model["candidateActiveRootText"] = coerce_text(self_model.get("candidateActiveRootText"))
+    self_model["candidateBoundedNextAction"] = coerce_text(self_model.get("candidateBoundedNextAction"))
+    self_model["candidateCurrentPriorities"] = coerce_string_list(self_model.get("candidateCurrentPriorities"), max_items=6)
+    self_model["salienceStack"] = normalize_mission_arbitration_state(
+        {"salienceStack": self_model.get("salienceStack")}
+    ).get("salienceStack")
+    self_model["missionArbitrationShadowComparison"] = normalize_mission_arbitration_shadow_comparison(
+        self_model.get("missionArbitrationShadowComparison") if isinstance(self_model.get("missionArbitrationShadowComparison"), dict) else {}
+    )
+    self_model["missionArbitrationRolloutState"] = normalize_mission_arbitration_rollout_state(
+        self_model.get("missionArbitrationRolloutState") if isinstance(self_model.get("missionArbitrationRolloutState"), dict) else rollout_state
+    )
+    self_model["missionArbitrationWritebackMode"] = coerce_text(self_model.get("missionArbitrationWritebackMode")) or out["missionArbitrationWritebackMode"]
+    self_model["ordinaryTurnConsultRolloutState"] = normalize_ordinary_turn_consult_rollout_state(
+        self_model.get("ordinaryTurnConsultRolloutState") if isinstance(self_model.get("ordinaryTurnConsultRolloutState"), dict) else ordinary_turn_rollout_state
+    )
+    self_model["ordinaryTurnConsultState"] = normalize_ordinary_turn_consult_state(self_model.get("ordinaryTurnConsultState") or out["ordinaryTurnConsultState"])
+    self_model["ordinaryTurnConsultClass"] = normalize_ordinary_turn_consult_class(self_model.get("ordinaryTurnConsultClass") or out["ordinaryTurnConsultClass"])
+    self_model["ordinaryTurnConsultRequired"] = bool(self_model.get("ordinaryTurnConsultRequired", out["ordinaryTurnConsultRequired"]))
+    self_model["ordinaryTurnReplyMode"] = normalize_ordinary_turn_reply_mode(self_model.get("ordinaryTurnReplyMode") or out["ordinaryTurnReplyMode"])
     self_model["emotionalPosture"] = coerce_string_list(self_model.get("emotionalPosture"), max_items=6)
     self_model["unresolvedContradictions"] = coerce_string_list(self_model.get("unresolvedContradictions"), max_items=8)
     self_model["signalCounts"] = self_model.get("signalCounts") if isinstance(self_model.get("signalCounts"), dict) else {}
@@ -22524,6 +23485,11 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     )
     out["externalConsequenceState"] = consequence_state
     out["externalConsequenceSummary"] = coerce_text(out.get("externalConsequenceSummary")) or coerce_text(consequence_state.get("summary"))
+    out["approvalBoundaryResolutionState"] = normalize_approval_boundary_resolution_state(
+        out.get("approvalBoundaryResolutionState")
+        if isinstance(out.get("approvalBoundaryResolutionState"), dict)
+        else consequence_state.get("approvalBoundaryResolutionState")
+    )
     relationship_state = normalize_operator_relationship_state(
         out.get("operatorRelationshipState") if isinstance(out.get("operatorRelationshipState"), dict) else {}
     )
@@ -22560,6 +23526,28 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     self_topology_summary["eventsPath"] = coerce_text(self_topology_summary.get("eventsPath")) or str(base_self_topology_summary["eventsPath"])
     self_topology_summary["lastUpdatedAt"] = coerce_text(self_topology_summary.get("lastUpdatedAt"))
     out["selfTopologySummary"] = self_topology_summary
+    out["criticalBlockerMatrix"] = normalize_critical_blocker_matrix(
+        out.get("criticalBlockerMatrix") if isinstance(out.get("criticalBlockerMatrix"), list) else base.get("criticalBlockerMatrix")
+    )
+    out["missionArbitrationState"] = normalize_mission_arbitration_state(
+        out.get("missionArbitrationState") if isinstance(out.get("missionArbitrationState"), dict) else base.get("missionArbitrationState")
+    )
+    out["missionArbitrationSummary"] = coerce_text(out.get("missionArbitrationSummary")) or coerce_text(out["missionArbitrationState"].get("summary"))
+    out["activeMissionRole"] = coerce_text(out.get("activeMissionRole")) or coerce_text(out["missionArbitrationState"].get("activeMissionRole"))
+    out["candidateActiveRootText"] = coerce_text(out.get("candidateActiveRootText")) or coerce_text(out["missionArbitrationState"].get("candidateActiveRootText"))
+    out["candidateBoundedNextAction"] = coerce_text(out.get("candidateBoundedNextAction")) or coerce_text(out["missionArbitrationState"].get("candidateBoundedNextAction"))
+    out["candidateCurrentPriorities"] = coerce_string_list(
+        out.get("candidateCurrentPriorities")
+        if isinstance(out.get("candidateCurrentPriorities"), list)
+        else out["missionArbitrationState"].get("candidateCurrentPriorities"),
+        max_items=6,
+    )
+    out["salienceStack"] = list(out["missionArbitrationState"].get("salienceStack") or [])
+    out["missionArbitrationShadowComparison"] = normalize_mission_arbitration_shadow_comparison(
+        out.get("missionArbitrationShadowComparison")
+        if isinstance(out.get("missionArbitrationShadowComparison"), dict)
+        else out["missionArbitrationState"].get("shadowComparison")
+    )
     out["selfIndexSummary"] = normalize_self_index_summary(
         out.get("selfIndexSummary") if isinstance(out.get("selfIndexSummary"), dict) else base.get("selfIndexSummary")
     )
@@ -24878,12 +25866,24 @@ def strip_transport_residue_preview(text: Any) -> str:
         normalized,
         flags=re.IGNORECASE,
     ).strip()
-    if "Sender (untrusted metadata):" in normalized:
+    metadata_block_patterns = [
+        r"^Conversation info \(untrusted metadata\):\s*```json\s*\{.*?\}\s*```\s*",
+        r"^Conversation info \(untrusted metadata\):\s*json\s*\{.*?\}\s*",
+        r"^Sender \(untrusted metadata\):\s*```json\s*\{.*?\}\s*```\s*",
+        r"^Sender \(untrusted metadata\):\s*json\s*\{.*?\}\s*",
+    ]
+    changed = True
+    while changed:
+        changed = False
+        for pattern in metadata_block_patterns:
+            updated = re.sub(pattern, "", normalized, flags=re.IGNORECASE | re.DOTALL).strip()
+            if updated != normalized:
+                normalized = updated
+                changed = True
         envelope_matches = list(re.finditer(r"\[[A-Za-z]{3}\s+\d{4}-\d{2}-\d{2}[^\]]*\]\s*", normalized))
-        if envelope_matches:
+        if envelope_matches and normalized.lower().startswith("sender (untrusted metadata):"):
             normalized = normalized[envelope_matches[-1].start():].strip()
-        normalized = re.sub(r"^Sender \(untrusted metadata\):\s*```json\s*\{.*?\}\s*```\s*", "", normalized, flags=re.IGNORECASE | re.DOTALL).strip()
-        normalized = re.sub(r"^Sender \(untrusted metadata\):\s*json\s*\{.*?\}\s*", "", normalized, flags=re.IGNORECASE | re.DOTALL).strip()
+            changed = True
     return normalized
 
 
@@ -27465,6 +28465,950 @@ def weighted_signal(signal: dict[str, Any], existing_labels: set[str], selected_
     return enriched
 
 
+def mission_last_evaluated_at(payload: dict[str, Any] | None) -> str:
+    item = payload if isinstance(payload, dict) else {}
+    candidates: list[str] = []
+    for field in (
+        "lastUpdatedAt",
+        "lastChangedAt",
+        "lastReviewedAt",
+        "lastEvaluatedAt",
+        "lastComparedAt",
+        "lastAttemptAt",
+        "lastAdvancedAt",
+        "lastCompletedAt",
+        "enteredAt",
+        "latestOperatorAt",
+        "detectedAt",
+        "createdAt",
+    ):
+        value = coerce_text(item.get(field))
+        if value:
+            candidates.append(value)
+    for nested_key in ("latestEvent", "lastEvent", "latestRequest"):
+        nested = item.get(nested_key) if isinstance(item.get(nested_key), dict) else {}
+        for field in ("createdAt", "detectedAt", "updatedAt", "reviewedAt"):
+            value = coerce_text(nested.get(field))
+            if value:
+                candidates.append(value)
+    for candidate in candidates:
+        if parse_iso(candidate) is not None:
+            return candidate
+    return candidates[0] if candidates else ""
+
+
+def mission_freshness_class(payload: dict[str, Any] | None) -> str:
+    item = payload if isinstance(payload, dict) else {}
+    explicit = coerce_text(item.get("freshness")).lower()
+    if explicit in MISSION_ARBITRATION_FRESHNESS_CLASSES:
+        return explicit
+    if "fresh" in item:
+        return "fresh" if bool(item.get("fresh")) else "stale"
+    last_evaluated_at = mission_last_evaluated_at(item)
+    evaluated_dt = parse_iso(last_evaluated_at)
+    if evaluated_dt is None:
+        return "unknown"
+    age_minutes = max(0.0, (now_utc() - evaluated_dt.astimezone(timezone.utc)).total_seconds() / 60.0)
+    if age_minutes <= 180.0:
+        return "fresh"
+    if age_minutes <= 1440.0:
+        return "mixed"
+    return "stale"
+
+
+def mission_confidence_band(source_class: str, freshness_class: str) -> float:
+    normalized_source = coerce_text(source_class)
+    normalized_freshness = coerce_text(freshness_class).lower()
+    if normalized_source in {
+        "closure_loop_state",
+        "truth_contract_state",
+        "stage_resume_state",
+        "stage3_internal_proof_state",
+        "critical_blocker_matrix",
+    }:
+        base = 0.88
+    elif normalized_source in {
+        "continuity_state",
+        "lane_health_state",
+        "healing_state",
+        "operator_reciprocity",
+        "operator_relationship_state",
+        "external_consequence_state",
+        "approval_boundary_context",
+    }:
+        base = 0.80
+    else:
+        base = 0.68
+    if normalized_freshness == "stale":
+        base -= 0.20
+    elif normalized_freshness == "mixed":
+        base -= 0.10
+    return round(max(0.35, clamp01(base)), 4)
+
+
+def build_mission_salience_item(
+    *,
+    role_class: str,
+    source_class: str,
+    source_ref: str,
+    salience: float,
+    blocking: bool,
+    payload: dict[str, Any] | None,
+    summary: str,
+    bounded_next_action: str,
+) -> dict[str, Any]:
+    normalized_payload = payload if isinstance(payload, dict) else {}
+    freshness_class = mission_freshness_class(normalized_payload)
+    return normalize_mission_arbitration_salience_item(
+        {
+            "roleClass": role_class,
+            "sourceClass": source_class,
+            "sourceRef": source_ref,
+            "salience": salience,
+            "blocking": blocking,
+            "freshnessClass": freshness_class,
+            "confidence": mission_confidence_band(source_class, freshness_class),
+            "lastEvaluatedAt": mission_last_evaluated_at(normalized_payload) or now_iso(),
+            "summary": summary,
+            "boundedNextAction": bounded_next_action,
+        }
+    )
+
+
+def mission_arbitration_current_floor(runtime: dict[str, Any]) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    active_root = runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {}
+    wrapper_focus = runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {}
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    current_priorities = coerce_string_list(self_model.get("currentPriorities"), max_items=8)
+    return {
+        "activeRootText": normalize_preview(active_root.get("rootText") or wrapper_focus.get("rootText"), 220),
+        "boundedNextAction": normalize_preview(wrapper_focus.get("nextAction") or active_root.get("nextAction"), 220),
+        "currentPriorities": current_priorities,
+        "currentPriorityTop": normalize_preview(current_priorities[0], 220) if current_priorities else "",
+    }
+
+
+def mission_arbitration_projected_floor(
+    runtime: dict[str, Any],
+    *,
+    active_root_text: str,
+    bounded_next_action: str,
+    current_priorities: list[str],
+    writeback_eligible: bool,
+) -> dict[str, Any]:
+    if mission_arbitration_live_writeback_enabled(runtime) and writeback_eligible:
+        priorities = coerce_string_list(current_priorities, max_items=8)
+        return {
+            "activeRootText": normalize_preview(active_root_text, 220),
+            "boundedNextAction": normalize_preview(bounded_next_action, 220),
+            "currentPriorities": priorities,
+            "currentPriorityTop": normalize_preview(priorities[0], 220) if priorities else "",
+        }
+    return mission_arbitration_current_floor(runtime)
+
+
+def mission_shadow_suppressed_by(runtime: dict[str, Any]) -> list[str]:
+    runtime = ensure_runtime_defaults(runtime)
+    suppressed: list[str] = []
+    wrapper_focus = runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {}
+    message_readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
+    stage3_state = normalize_stage3_internal_proof_state(
+        runtime.get("stage3InternalProofState") if isinstance(runtime.get("stage3InternalProofState"), dict) else {}
+    )
+    blocker_matrix = normalize_critical_blocker_matrix(
+        runtime.get("criticalBlockerMatrix") if isinstance(runtime.get("criticalBlockerMatrix"), list) else []
+    )
+    if coerce_text(wrapper_focus.get("wrapperText")) or coerce_text(message_readiness.get("state")).lower() not in {"", "inactive"}:
+        suppressed.append("wrapper_owner")
+    if bool(stage3_state.get("active")):
+        suppressed.append("proof_owner")
+    if any(bool(item.get("blocking")) for item in blocker_matrix):
+        suppressed.append("blocking_floor")
+    return [
+        item
+        for item in dedupe_strings(suppressed, max_items=4)
+        if item in MISSION_ARBITRATION_SUPPRESSION_CLASSES
+    ]
+
+
+def mission_live_floor_owner(runtime: dict[str, Any]) -> str:
+    runtime = ensure_runtime_defaults(runtime)
+    wrapper_focus = runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {}
+    message_readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
+    stage3_state = normalize_stage3_internal_proof_state(
+        runtime.get("stage3InternalProofState") if isinstance(runtime.get("stage3InternalProofState"), dict) else {}
+    )
+    blocker_matrix = normalize_critical_blocker_matrix(
+        runtime.get("criticalBlockerMatrix") if isinstance(runtime.get("criticalBlockerMatrix"), list) else []
+    )
+    root_synthesis_state = runtime.get("rootSynthesisState") if isinstance(runtime.get("rootSynthesisState"), dict) else {}
+    active_root = runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {}
+    if any(bool(item.get("blocking")) for item in blocker_matrix):
+        return "blocking_floor"
+    if bool(stage3_state.get("active")):
+        return "proof_owner"
+    if coerce_text(wrapper_focus.get("wrapperText")) or coerce_text(message_readiness.get("state")).lower() not in {"", "inactive"}:
+        return "wrapper_owner"
+    return (
+        coerce_text(root_synthesis_state.get("state"))
+        or coerce_text(active_root.get("rootKind"))
+        or "unowned"
+    )
+
+
+def classify_mission_arbitration_comparison(runtime: dict[str, Any], mission_state: dict[str, Any]) -> tuple[str, str]:
+    mission = normalize_mission_arbitration_state(mission_state)
+    current_floor = mission_arbitration_current_floor(runtime)
+    mismatch_fields: list[str] = []
+    if current_floor.get("activeRootText") != coerce_text(mission.get("candidateActiveRootText")):
+        mismatch_fields.append("activeRootText")
+    if current_floor.get("boundedNextAction") != coerce_text(mission.get("candidateBoundedNextAction")):
+        mismatch_fields.append("boundedNextAction")
+    if coerce_string_list(current_floor.get("currentPriorities"), max_items=8) != coerce_string_list(mission.get("candidateCurrentPriorities"), max_items=8):
+        mismatch_fields.append("currentPriorities")
+    if not mismatch_fields:
+        return "matched", "candidate agrees with the current live floor"
+    live_floor_owner = mission_live_floor_owner(runtime)
+    candidate_role = coerce_text(mission.get("activeMissionRole"))
+    if live_floor_owner in {"wrapper_owner", "blocking_floor", "proof_owner"}:
+        return "suspicious_divergence", "qualified comparison still shows a higher live floor owner"
+    if mission_arbitration_live_writeback_enabled(runtime) and live_floor_owner == "mission_arbitration_carried":
+        return "suspicious_divergence", "mission arbitration writeback is active but the live floor still diverged"
+    if mismatch_fields == ["currentPriorities"]:
+        return "expected_divergence", "priority ordering differs while the root and next action stay aligned"
+    approval_resolution = normalize_approval_boundary_resolution_state(
+        runtime.get("approvalBoundaryResolutionState") if isinstance(runtime.get("approvalBoundaryResolutionState"), dict) else {}
+    )
+    if (
+        candidate_role == "operator_boundary_alignment"
+        and live_floor_owner == "queue_carried"
+        and coerce_text(approval_resolution.get("outcome")) == "deferred"
+        and not any(bool(item.get("blocking")) for item in normalize_critical_blocker_matrix(runtime.get("criticalBlockerMatrix")))
+    ):
+        return "expected_divergence", "legacy floor keeps the capability queue active while shadow preserves a deferred approval boundary"
+    if candidate_role in {"capability_growth", "coordination_timing", "proof_or_resume"}:
+        return "expected_divergence", "shadow candidate differs from the legacy live root writer before cutover"
+    return "suspicious_divergence", "critical shadow role diverged from the current live floor"
+
+
+def mission_role_reason(role_class: str, summary: str) -> str:
+    prefix = {
+        "truth_continuity_guard": "Truth or continuity pressure currently outranks all other mission roles.",
+        "repair_recovery": "Repair or recovery pressure currently outranks growth work.",
+        "operator_boundary_alignment": "Operator-boundary pressure currently outranks growth work.",
+        "proof_or_resume": "Proof or resume work currently outranks capability growth.",
+        "capability_growth": "Capability growth is currently the strongest non-blocking controller frontier.",
+        "coordination_timing": "Control-coordination timing is currently the strongest non-blocking controller frontier.",
+    }.get(role_class, "Mission arbitration selected the current controller role.")
+    return normalize_preview(" ".join(part for part in (prefix, normalize_preview(summary, 180)) if part), 220)
+
+
+def choose_mission_arbitration_item(items: list[dict[str, Any]]) -> dict[str, Any]:
+    normalized_items = [normalize_mission_arbitration_salience_item(item) for item in items if isinstance(item, dict)]
+    normalized_items = [item for item in normalized_items if item.get("roleClass")]
+    if not normalized_items:
+        return {}
+    precedence = {role: index for index, role in enumerate(MISSION_ARBITRATION_PRECEDENCE)}
+    return sorted(
+        normalized_items,
+        key=lambda item: (
+            0 if bool(item.get("blocking")) else 1,
+            -float(item.get("salience") or 0.0),
+            precedence.get(coerce_text(item.get("roleClass")), len(MISSION_ARBITRATION_PRECEDENCE)),
+            -float(item.get("confidence") or 0.0),
+            coerce_text(item.get("sourceRef")),
+        ),
+    )[0]
+
+
+def derive_mission_arbitration_state(
+    runtime: dict[str, Any],
+    *,
+    previous_state: dict[str, Any] | None = None,
+    rollout_state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    previous = normalize_mission_arbitration_state(previous_state if isinstance(previous_state, dict) else {})
+    runtime = apply_mission_arbitration_rollout_runtime_state(runtime, rollout_state)
+    now = now_iso()
+    critical_blockers = normalize_critical_blocker_matrix(
+        runtime.get("criticalBlockerMatrix") if isinstance(runtime.get("criticalBlockerMatrix"), list) else []
+    )
+    closure_loop = runtime.get("closureLoopState") if isinstance(runtime.get("closureLoopState"), dict) else {}
+    truth_contract = normalize_truth_contract_state(
+        runtime.get("truthContractState") if isinstance(runtime.get("truthContractState"), dict) else {}
+    )
+    continuity_state = runtime.get("continuityState") if isinstance(runtime.get("continuityState"), dict) else {}
+    subjective_state = normalize_subjective_state(
+        runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {}
+    )
+    lane_health = normalize_lane_health_state(
+        runtime.get("laneHealthState") if isinstance(runtime.get("laneHealthState"), dict) else {}
+    )
+    healing_state = normalize_healing_state(
+        runtime.get("healingState") if isinstance(runtime.get("healingState"), dict) else {}
+    )
+    operator_reciprocity = runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {}
+    operator_relationship = normalize_operator_relationship_state(
+        runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {}
+    )
+    external_consequence = normalize_external_consequence_state(
+        runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {}
+    )
+    stage_resume = normalize_stage_resume_state(
+        runtime.get("stageResumeState") if isinstance(runtime.get("stageResumeState"), dict) else {}
+    )
+    capability_gap_queue = normalize_capability_gap_queue_state(
+        runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {}
+    )
+    control_coordination = normalize_control_coordination_state(
+        runtime.get("controlCoordinationState") if isinstance(runtime.get("controlCoordinationState"), dict) else {}
+    )
+    stage3_state = normalize_stage3_internal_proof_state(
+        runtime.get("stage3InternalProofState") if isinstance(runtime.get("stage3InternalProofState"), dict) else {}
+    )
+    approval_context = current_approval_boundary_context(runtime)
+    approval_resolution = normalize_approval_boundary_resolution_state(
+        runtime.get("approvalBoundaryResolutionState") if isinstance(runtime.get("approvalBoundaryResolutionState"), dict) else {}
+    )
+    approval_resolution_matches = approval_boundary_resolution_matches_current(approval_context, approval_resolution)
+    salience_items: list[dict[str, Any]] = []
+
+    active_truth_violations = truth_contract.get("activeViolations") if isinstance(truth_contract.get("activeViolations"), list) else []
+    if active_truth_violations:
+        last_truth_event = truth_contract.get("lastEvent") if isinstance(truth_contract.get("lastEvent"), dict) else {}
+        truth_summary = coerce_text(last_truth_event.get("summary")) or coerce_text(truth_contract.get("summary"))
+        truth_next_action = (
+            truth_contract_notice_payload(last_truth_event)[4]
+            if coerce_text(last_truth_event.get("ruleId"))
+            else coerce_text(closure_loop.get("smallestClosureAction")) or "Use corrected truth-contract state before advancing."
+        )
+        salience_items.append(
+            build_mission_salience_item(
+                role_class="truth_continuity_guard",
+                source_class="truth_contract_state",
+                source_ref=str(TRUTH_CONTRACT_STATE_REL),
+                salience=0.99,
+                blocking=True,
+                payload=truth_contract,
+                summary=truth_summary,
+                bounded_next_action=truth_next_action,
+            )
+        )
+
+    continuity_consumption = normalize_continuity_consumption_state(
+        runtime.get("continuityConsumptionState") if isinstance(runtime.get("continuityConsumptionState"), dict) else {}
+    )
+    continuity_blocking = (
+        bool(continuity_consumption.get("awaitingHandoff"))
+        or not bool(continuity_state.get("fresh"))
+        or bool(continuity_state.get("fallbackUsed"))
+        or not bool(continuity_state.get("available"))
+        or coerce_text(subjective_state.get("livedState")) == "amnesia_risk"
+    )
+    continuity_attention = continuity_blocking
+    if continuity_attention:
+        salience_items.append(
+            build_mission_salience_item(
+                role_class="truth_continuity_guard",
+                source_class="continuity_state",
+                source_ref="runtime.continuityState",
+                salience=0.95 if continuity_blocking else 0.76,
+                blocking=continuity_blocking,
+                payload={**continuity_state, "lastUpdatedAt": coerce_text(continuity_state.get("lastUpdatedAt")) or coerce_text(continuity_consumption.get("consumedAt"))},
+                summary=coerce_text(continuity_consumption.get("reason")) or coerce_text(continuity_state.get("reason")) or coerce_text(closure_loop.get("summary")) or "Continuity state is not clean enough for floor advancement.",
+                bounded_next_action=coerce_text(closure_loop.get("smallestClosureAction")) or "Restore clean continuity before advancing.",
+            )
+        )
+
+    lane_entries = lane_health.get("entries") if isinstance(lane_health.get("entries"), list) else []
+    top_lane_issue = next(
+        (
+            item
+            for item in lane_entries
+            if isinstance(item, dict) and coerce_text(item.get("healthClass")) in {"unavailable", "degraded", "recovering"}
+        ),
+        {},
+    )
+    if top_lane_issue:
+        lane_class = coerce_text(top_lane_issue.get("healthClass"))
+        lane_blocking = lane_class in {"unavailable", "degraded"}
+        salience_items.append(
+            build_mission_salience_item(
+                role_class="repair_recovery",
+                source_class="lane_health_state",
+                source_ref=f"lane_health:{coerce_text(top_lane_issue.get('laneId')) or 'unknown'}",
+                salience=0.92 if lane_blocking else 0.78,
+                blocking=lane_blocking,
+                payload=lane_health,
+                summary=coerce_text(top_lane_issue.get("sourceSummary")) or coerce_text(lane_health.get("summary")),
+                bounded_next_action=coerce_text(top_lane_issue.get("recommendedAction")) or "Apply bounded lane repair and recheck health.",
+            )
+        )
+
+    active_healing = healing_state.get("activeActions") if isinstance(healing_state.get("activeActions"), list) else []
+    last_healing = healing_state.get("lastAction") if isinstance(healing_state.get("lastAction"), dict) else {}
+    active_healing_pressure = bool(active_healing) or coerce_text(last_healing.get("status")) in {"pending", "queued", "running"}
+    if active_healing_pressure:
+        top_healing = active_healing[0] if active_healing and isinstance(active_healing[0], dict) else last_healing
+        healing_blocking = bool(active_healing)
+        salience_items.append(
+            build_mission_salience_item(
+                role_class="repair_recovery",
+                source_class="healing_state",
+                source_ref=f"healing:{coerce_text(top_healing.get('actionId')) or 'latest'}",
+                salience=0.88 if healing_blocking else 0.72,
+                blocking=healing_blocking,
+                payload=healing_state,
+                summary=coerce_text(healing_state.get("summary")),
+                bounded_next_action=coerce_text(top_healing.get("summary")) or "Continue bounded healing and then recheck lane health.",
+            )
+        )
+
+    operator_wait_entry = next((item for item in critical_blockers if coerce_text(item.get("subsystem")) == "operator_wait"), {})
+    if coerce_text(operator_wait_entry.get("state")) in {"open", "parked"}:
+        salience_items.append(
+            build_mission_salience_item(
+                role_class="operator_boundary_alignment",
+                source_class="operator_reciprocity",
+                source_ref=f"operator_wait:{coerce_text(operator_wait_entry.get('blockerKey')) or 'active'}",
+                salience=0.91 if bool(operator_wait_entry.get("blocking")) else 0.74,
+                blocking=bool(operator_wait_entry.get("blocking")),
+                payload=operator_reciprocity,
+                summary=coerce_text(operator_wait_entry.get("summary")) or coerce_text(operator_relationship.get("summary")),
+                bounded_next_action="Resolve or explicitly defer the active operator wait through the controller path.",
+            )
+        )
+
+    approval_entry = next((item for item in critical_blockers if coerce_text(item.get("subsystem")) == "approval_boundary"), {})
+    approval_outcome = coerce_text(approval_resolution.get("outcome"))
+    approval_active = bool(approval_entry.get("blocking")) or (
+        bool(approval_context.get("active"))
+        and (
+            not approval_resolution_matches
+            or approval_outcome in {"", "deferred"}
+        )
+    )
+    if approval_active:
+        approval_payload = {
+            **approval_context,
+            "lastUpdatedAt": coerce_text(approval_resolution.get("lastUpdatedAt")) or coerce_text(external_consequence.get("lastUpdatedAt")) or now,
+            "freshness": coerce_text(external_consequence.get("freshness")),
+        }
+        salience_items.append(
+            build_mission_salience_item(
+                role_class="operator_boundary_alignment",
+                source_class="approval_boundary_context",
+                source_ref=coerce_text(approval_context.get("boundaryInstanceId")) or coerce_text(approval_context.get("blockerIdentity")) or "approval_boundary:active",
+                salience=0.89 if bool(approval_entry.get("blocking")) else 0.71,
+                blocking=bool(approval_entry.get("blocking")),
+                payload=approval_payload,
+                summary=coerce_text(approval_context.get("summary")) or coerce_text(approval_entry.get("summary")) or coerce_text(external_consequence.get("summary")),
+                bounded_next_action=(
+                    "Keep the deferred approval-boundary request proposal-only until it is explicitly revisited."
+                    if coerce_text(approval_resolution.get("outcome")) == "deferred"
+                    else "Resolve or explicitly defer the active approval-boundary request through the controller path."
+                ),
+            )
+        )
+
+    if bool(stage3_state.get("active")):
+        salience_items.append(
+            build_mission_salience_item(
+                role_class="proof_or_resume",
+                source_class="stage3_internal_proof_state",
+                source_ref=str(STAGE3_INTERNAL_PROOF_STATE_REL),
+                salience=0.86,
+                blocking=False,
+                payload=stage3_state,
+                summary=coerce_text(stage3_state.get("summary")) or STAGE3_INTERNAL_PROOF_ROOT_TEXT,
+                bounded_next_action=coerce_text(stage3_state.get("nextAction")) or STAGE3_INTERNAL_PROOF_NEXT_ACTION,
+            )
+        )
+
+    if coerce_text(stage_resume.get("status")) in {"ready", "continuing", "blocked"}:
+        salience_items.append(
+            build_mission_salience_item(
+                role_class="proof_or_resume",
+                source_class="stage_resume_state",
+                source_ref=coerce_text(stage_resume.get("resumeId")) or str(STAGE_RESUME_STATE_REL),
+                salience=0.84 if coerce_text(stage_resume.get("status")) == "blocked" else 0.76,
+                blocking=coerce_text(stage_resume.get("status")) == "blocked",
+                payload=stage_resume,
+                summary=coerce_text(stage_resume.get("summary")),
+                bounded_next_action=coerce_text(stage_resume.get("nextCommand")) or coerce_text(stage_resume.get("summary")),
+            )
+        )
+
+    primary_gap_entry = primary_capability_gap_queue_entry(capability_gap_queue)
+    if primary_gap_entry:
+        gap_payload = {**primary_gap_entry, "lastUpdatedAt": coerce_text(capability_gap_queue.get("lastUpdatedAt")) or now}
+        gap_summary = normalize_preview(
+            " ".join(
+                part
+                for part in (
+                    coerce_text(primary_gap_entry.get("title")),
+                    coerce_text(primary_gap_entry.get("whyItMatters")),
+                )
+                if part
+            ),
+            220,
+        ) or coerce_text(primary_gap_entry.get("summary"))
+        salience_items.append(
+            build_mission_salience_item(
+                role_class="capability_growth",
+                source_class="capability_gap_queue",
+                source_ref=coerce_text(primary_gap_entry.get("proposalInstanceId")) or coerce_text(primary_gap_entry.get("gapId")) or str(CAPABILITY_GAP_QUEUE_STATE_REL),
+                salience=0.70,
+                blocking=False,
+                payload=gap_payload,
+                summary=gap_summary,
+                bounded_next_action=capability_gap_queue_primary_next_action(capability_gap_queue),
+            )
+        )
+
+    if bool(control_coordination.get("clearWinner")) and (
+        coerce_text(control_coordination.get("winningOption")) or coerce_text(control_coordination.get("recommendedMode"))
+    ):
+        coordination_next_action = normalize_preview(
+            " ".join(
+                part
+                for part in (
+                    "Use the current control-coordination recommendation.",
+                    coerce_text(control_coordination.get("recommendedMode")),
+                    coerce_text(control_coordination.get("recommendedCadence")),
+                )
+                if part
+            ),
+            220,
+        )
+        salience_items.append(
+            build_mission_salience_item(
+                role_class="coordination_timing",
+                source_class="control_coordination_state",
+                source_ref=coerce_text(control_coordination.get("winningOption")) or str(CONTROL_COORDINATION_STATE_REL),
+                salience=0.62,
+                blocking=False,
+                payload=control_coordination,
+                summary=coerce_text(control_coordination.get("summary")) or coerce_text(control_coordination.get("comparisonSummary")),
+                bounded_next_action=coordination_next_action,
+            )
+        )
+
+    winning_item = choose_mission_arbitration_item(salience_items)
+    active_role = coerce_text(winning_item.get("roleClass"))
+    candidate_root_text = coerce_text(winning_item.get("summary"))
+    candidate_next_action = coerce_text(winning_item.get("boundedNextAction"))
+    active_role_reason = mission_role_reason(active_role, coerce_text(winning_item.get("summary"))) if active_role else ""
+    supporting_summary = ""
+    for item in salience_items:
+        normalized_item = normalize_mission_arbitration_salience_item(item)
+        if (
+            normalized_item.get("roleClass")
+            and normalized_item.get("roleClass") != active_role
+            and coerce_text(normalized_item.get("summary")) != coerce_text(winning_item.get("summary"))
+        ):
+            supporting_summary = coerce_text(normalized_item.get("summary"))
+            break
+    candidate_priorities = filter_runtime_priority_strings(
+        [
+            candidate_next_action,
+            active_role_reason,
+            coerce_text(winning_item.get("summary")),
+            supporting_summary,
+        ],
+        runtime,
+        max_items=4,
+    )
+
+    suppressed_by = mission_shadow_suppressed_by(runtime)
+    writeback_eligible = not bool(suppressed_by)
+    current_floor = mission_arbitration_projected_floor(
+        runtime,
+        active_root_text=candidate_root_text,
+        bounded_next_action=candidate_next_action,
+        current_priorities=candidate_priorities,
+        writeback_eligible=writeback_eligible,
+    )
+    comparison = normalize_mission_arbitration_shadow_comparison(previous.get("shadowComparison"))
+    comparison["requiredQualifiedComparisons"] = MISSION_ARBITRATION_REQUIRED_QUALIFIED_COMPARISONS
+    matched = False
+    mismatch_fields: list[str] = []
+    comparison_summary = ""
+    if writeback_eligible:
+        if current_floor.get("activeRootText") != candidate_root_text:
+            mismatch_fields.append("activeRootText")
+        if current_floor.get("boundedNextAction") != candidate_next_action:
+            mismatch_fields.append("boundedNextAction")
+        if coerce_string_list(current_floor.get("currentPriorities"), max_items=8) != candidate_priorities:
+            mismatch_fields.append("currentPriorities")
+        matched = not bool(mismatch_fields)
+        comparison["qualifiedComparisons"] = max(0, int(comparison.get("qualifiedComparisons") or 0)) + 1
+        if matched:
+            comparison["matchedComparisons"] = max(0, int(comparison.get("matchedComparisons") or 0)) + 1
+            comparison_summary = normalize_preview(
+                f"Mission arbitration shadow matched the current floor while preferring {active_role or 'no active role'}.",
+                220,
+            )
+        else:
+            comparison["divergentComparisons"] = max(0, int(comparison.get("divergentComparisons") or 0)) + 1
+            comparison_summary = normalize_preview(
+                f"Mission arbitration shadow diverged from the current floor on {', '.join(mismatch_fields)} while preferring {active_role or 'no active role'}.",
+                220,
+            )
+        comparison["lastComparison"] = normalize_mission_arbitration_last_comparison(
+            {
+                "matched": matched,
+                "mismatchFields": mismatch_fields,
+                "currentActiveRootText": current_floor.get("activeRootText"),
+                "candidateActiveRootText": candidate_root_text,
+                "currentNextAction": current_floor.get("boundedNextAction"),
+                "candidateBoundedNextAction": candidate_next_action,
+                "currentPriorityTop": current_floor.get("currentPriorityTop"),
+                "candidatePriorityTop": candidate_priorities[0] if candidate_priorities else "",
+            }
+        )
+        comparison["lastComparedAt"] = now
+    else:
+        comparison["suppressedComparisons"] = max(0, int(comparison.get("suppressedComparisons") or 0)) + 1
+        comparison["lastComparedAt"] = now
+        comparison_summary = normalize_preview(
+            f"Mission arbitration shadow preferred {active_role or 'no active role'} but was suppressed by {', '.join(suppressed_by) if suppressed_by else 'unknown suppression'}.",
+            220,
+        )
+    comparison["comparisonReady"] = bool(
+        max(0, int(comparison.get("qualifiedComparisons") or 0))
+        >= max(1, int(comparison.get("requiredQualifiedComparisons") or MISSION_ARBITRATION_REQUIRED_QUALIFIED_COMPARISONS))
+    )
+    comparison["comparisonSummary"] = comparison_summary
+    return normalize_mission_arbitration_state(
+        {
+            "available": bool(active_role) or bool(salience_items),
+            "mode": MISSION_ARBITRATION_MODE_SHADOW,
+            "missionDoctrineSummary": MISSION_DOCTRINE_SUMMARY,
+            "operationalConstraintSummary": MISSION_OPERATIONAL_CONSTRAINT_SUMMARY,
+            "activeMissionRole": active_role,
+            "activeMissionRoleReason": active_role_reason,
+            "candidateActiveRootText": candidate_root_text,
+            "candidateBoundedNextAction": candidate_next_action,
+            "candidateCurrentPriorities": candidate_priorities,
+            "salienceStack": salience_items,
+            "writebackEligible": writeback_eligible,
+            "suppressedBy": suppressed_by,
+            "shadowComparison": comparison,
+            "summary": comparison_summary
+            or (
+                normalize_preview(f"Mission arbitration shadow currently prefers {active_role}.", 220)
+                if active_role
+                else "Mission arbitration shadow has no active controller mission role yet."
+            ),
+            "statePath": str(MISSION_ARBITRATION_STATE_REL),
+            "eventsPath": str(MISSION_ARBITRATION_EVENTS_REL),
+            "lastUpdatedAt": now,
+        }
+    )
+
+
+def apply_mission_arbitration_runtime_state(runtime: dict[str, Any], state: dict[str, Any] | None) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    mission_state = normalize_mission_arbitration_state(state if isinstance(state, dict) else {})
+    runtime["missionArbitrationState"] = mission_state
+    runtime["missionArbitrationSummary"] = coerce_text(mission_state.get("summary"))
+    runtime["activeMissionRole"] = coerce_text(mission_state.get("activeMissionRole"))
+    runtime["candidateActiveRootText"] = coerce_text(mission_state.get("candidateActiveRootText"))
+    runtime["candidateBoundedNextAction"] = coerce_text(mission_state.get("candidateBoundedNextAction"))
+    runtime["candidateCurrentPriorities"] = coerce_string_list(mission_state.get("candidateCurrentPriorities"), max_items=6)
+    runtime["salienceStack"] = mission_state.get("salienceStack") if isinstance(mission_state.get("salienceStack"), list) else []
+    runtime["missionArbitrationShadowComparison"] = mission_state.get("shadowComparison") if isinstance(mission_state.get("shadowComparison"), dict) else {}
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["missionArbitrationState"] = mission_state
+    self_model["missionArbitrationSummary"] = coerce_text(mission_state.get("summary"))
+    self_model["activeMissionRole"] = coerce_text(mission_state.get("activeMissionRole"))
+    self_model["candidateActiveRootText"] = coerce_text(mission_state.get("candidateActiveRootText"))
+    self_model["candidateBoundedNextAction"] = coerce_text(mission_state.get("candidateBoundedNextAction"))
+    self_model["candidateCurrentPriorities"] = coerce_string_list(mission_state.get("candidateCurrentPriorities"), max_items=6)
+    self_model["salienceStack"] = mission_state.get("salienceStack") if isinstance(mission_state.get("salienceStack"), list) else []
+    self_model["missionArbitrationShadowComparison"] = mission_state.get("shadowComparison") if isinstance(mission_state.get("shadowComparison"), dict) else {}
+    runtime["selfModel"] = self_model
+    return runtime
+
+
+def apply_mission_arbitration_rollout_runtime_state(runtime: dict[str, Any], state: dict[str, Any] | None) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    rollout_state = normalize_mission_arbitration_rollout_state(state if isinstance(state, dict) else {})
+    runtime["missionArbitrationRolloutState"] = rollout_state
+    runtime["missionArbitrationWritebackMode"] = coerce_text(rollout_state.get("writebackMode")) or MISSION_ARBITRATION_WRITEBACK_MODE_DEFAULT
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["missionArbitrationRolloutState"] = rollout_state
+    self_model["missionArbitrationWritebackMode"] = runtime["missionArbitrationWritebackMode"]
+    runtime["selfModel"] = self_model
+    return runtime
+
+
+def apply_ordinary_turn_consult_rollout_runtime_state(runtime: dict[str, Any], state: dict[str, Any] | None) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    rollout_state = normalize_ordinary_turn_consult_rollout_state(state if isinstance(state, dict) else {})
+    runtime["ordinaryTurnConsultRolloutState"] = rollout_state
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["ordinaryTurnConsultRolloutState"] = rollout_state
+    runtime["selfModel"] = self_model
+    return runtime
+
+
+def apply_ordinary_turn_consult_runtime_state(
+    runtime: dict[str, Any],
+    *,
+    consult_state: str,
+    consult_class: str,
+    consult_required: bool,
+    reply_mode: str,
+    rollout_state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    if isinstance(rollout_state, dict):
+        runtime = apply_ordinary_turn_consult_rollout_runtime_state(runtime, rollout_state)
+    normalized_state = normalize_ordinary_turn_consult_state(consult_state)
+    normalized_class = normalize_ordinary_turn_consult_class(consult_class if consult_required else "none")
+    normalized_reply_mode = normalize_ordinary_turn_reply_mode(reply_mode)
+    runtime["ordinaryTurnConsultState"] = normalized_state
+    runtime["ordinaryTurnConsultClass"] = normalized_class
+    runtime["ordinaryTurnConsultRequired"] = bool(consult_required)
+    runtime["ordinaryTurnReplyMode"] = normalized_reply_mode
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["ordinaryTurnConsultState"] = normalized_state
+    self_model["ordinaryTurnConsultClass"] = normalized_class
+    self_model["ordinaryTurnConsultRequired"] = bool(consult_required)
+    self_model["ordinaryTurnReplyMode"] = normalized_reply_mode
+    runtime["selfModel"] = self_model
+    return runtime
+
+
+def mission_arbitration_live_writeback_enabled(runtime: dict[str, Any]) -> bool:
+    runtime = ensure_runtime_defaults(runtime)
+    rollout_state = normalize_mission_arbitration_rollout_state(
+        runtime.get("missionArbitrationRolloutState") if isinstance(runtime.get("missionArbitrationRolloutState"), dict) else {}
+    )
+    return coerce_text(rollout_state.get("writebackMode")) == "on"
+
+
+def mission_arbitration_concern_class(role_class: str) -> str:
+    return {
+        "truth_continuity_guard": "truth_continuity_guard",
+        "repair_recovery": "repair_recovery",
+        "operator_boundary_alignment": "operator_boundary_alignment",
+        "proof_or_resume": "proof_or_resume",
+        "capability_growth": "capability_growth",
+        "coordination_timing": "coordination_timing",
+    }.get(coerce_text(role_class), "mission_arbitration")
+
+
+def apply_mission_arbitration_live_writeback(runtime: dict[str, Any]) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    mission_state = normalize_mission_arbitration_state(
+        runtime.get("missionArbitrationState") if isinstance(runtime.get("missionArbitrationState"), dict) else {}
+    )
+    rollout_state = normalize_mission_arbitration_rollout_state(
+        runtime.get("missionArbitrationRolloutState") if isinstance(runtime.get("missionArbitrationRolloutState"), dict) else {}
+    )
+    runtime = apply_mission_arbitration_rollout_runtime_state(runtime, rollout_state)
+    if (
+        coerce_text(rollout_state.get("writebackMode")) != "on"
+        or not bool(mission_state.get("writebackEligible"))
+        or not coerce_text(mission_state.get("activeMissionRole"))
+        or not coerce_text(mission_state.get("candidateActiveRootText"))
+    ):
+        return runtime
+
+    candidate_root = coerce_text(mission_state.get("candidateActiveRootText"))
+    candidate_next_action = coerce_text(mission_state.get("candidateBoundedNextAction"))
+    candidate_priorities = coerce_string_list(mission_state.get("candidateCurrentPriorities"), max_items=6)
+    concern_class = mission_arbitration_concern_class(coerce_text(mission_state.get("activeMissionRole")))
+    summary = coerce_text(mission_state.get("summary")) or coerce_text(mission_state.get("activeMissionRoleReason"))
+
+    active_root = runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {}
+    active_root = {
+        **active_root,
+        "rootText": candidate_root,
+        "rootKind": "mission_arbitration_root",
+        "concernClass": concern_class,
+        "sourceAuthority": "mission_arbitration",
+        "active": True,
+        "nextAction": candidate_next_action,
+    }
+    runtime["activeRoot"] = active_root
+
+    wrapper_focus = runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {}
+    wrapper_focus = {
+        **wrapper_focus,
+        "wrapperText": "",
+        "rootText": candidate_root,
+        "blocker": "",
+        "nextAction": candidate_next_action,
+        "status": "mission_arbitration_primary",
+        "concernClass": concern_class,
+        "sourceAuthority": "mission_arbitration",
+        "evidenceStatus": "controller_owned",
+    }
+    runtime["wrapperFocus"] = wrapper_focus
+
+    root_synthesis_state = runtime.get("rootSynthesisState") if isinstance(runtime.get("rootSynthesisState"), dict) else {}
+    root_synthesis_state = {
+        **root_synthesis_state,
+        "rootOnly": False,
+        "state": "mission_arbitration_carried",
+        "why": summary,
+    }
+    runtime["rootSynthesisState"] = root_synthesis_state
+
+    wrapper_resolution_status = runtime.get("wrapperResolutionStatus") if isinstance(runtime.get("wrapperResolutionStatus"), dict) else {}
+    wrapper_resolution_status = {
+        **wrapper_resolution_status,
+        "state": "mission_arbitration_primary",
+        "blocker": "",
+        "nextAction": candidate_next_action,
+    }
+    runtime["wrapperResolutionStatus"] = wrapper_resolution_status
+    runtime["readinessReason"] = summary
+
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["currentPriorities"] = candidate_priorities
+    runtime["selfModel"] = self_model
+    return runtime
+
+
+def refresh_mission_arbitration_report(
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    mission_state: dict[str, Any] | None,
+    *,
+    source_ref: str = "",
+) -> dict[str, Any]:
+    mission = normalize_mission_arbitration_state(mission_state if isinstance(mission_state, dict) else {})
+    report_state = load_mission_arbitration_report_state(workspace)
+    if not bool(mission.get("writebackEligible")):
+        return report_state
+    shadow = normalize_mission_arbitration_shadow_comparison(mission.get("shadowComparison"))
+    if not coerce_text(shadow.get("lastComparedAt")):
+        return report_state
+    last_comparison = normalize_mission_arbitration_last_comparison(shadow.get("lastComparison"))
+    current_floor = mission_arbitration_current_floor(runtime)
+    wrapper_focus = runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {}
+    message_readiness = runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {}
+    blocker_matrix = normalize_critical_blocker_matrix(
+        runtime.get("criticalBlockerMatrix") if isinstance(runtime.get("criticalBlockerMatrix"), list) else []
+    )
+    wrapper_owned = bool(coerce_text(wrapper_focus.get("wrapperText")) or coerce_text(message_readiness.get("state")).lower() not in {"", "inactive"})
+    blocking_owned = any(bool(item.get("blocking")) for item in blocker_matrix)
+    verdict, reason = classify_mission_arbitration_comparison(runtime, mission)
+    previous_last = normalize_mission_arbitration_report_entry(report_state.get("lastReport"))
+    oscillation_observed = bool(
+        previous_last.get("comparisonId")
+        and previous_last.get("liveFloorOwner") == mission_live_floor_owner(runtime)
+        and previous_last.get("liveActiveRootText") == current_floor.get("activeRootText")
+        and previous_last.get("candidateRole")
+        and previous_last.get("candidateRole") != coerce_text(mission.get("activeMissionRole"))
+    )
+    entry = append_mission_arbitration_report_event(
+        workspace,
+        {
+            "createdAt": coerce_text(shadow.get("lastComparedAt")) or now_iso(),
+            "liveFloorOwner": mission_live_floor_owner(runtime),
+            "liveActiveRootText": current_floor.get("activeRootText"),
+            "liveBoundedNextAction": current_floor.get("boundedNextAction"),
+            "candidateRole": mission.get("activeMissionRole"),
+            "candidateRoot": mission.get("candidateActiveRootText"),
+            "candidateBoundedNextAction": mission.get("candidateBoundedNextAction"),
+            "wrapperOwnedFloor": wrapper_owned,
+            "blockingOwnedFloor": blocking_owned,
+            "verdict": verdict,
+            "reason": reason,
+            "mismatchFields": last_comparison.get("mismatchFields"),
+            "authorityWideningObserved": False,
+            "operatorTurnOwnershipTheftObserved": wrapper_owned or blocking_owned,
+            "oscillationObserved": oscillation_observed,
+            "sourceRef": source_ref,
+        },
+    )
+    suspicious_by_role = dict(report_state.get("suspiciousByRole") if isinstance(report_state.get("suspiciousByRole"), dict) else {})
+    candidate_role = coerce_text(entry.get("candidateRole"))
+    if candidate_role not in suspicious_by_role:
+        suspicious_by_role[candidate_role] = 0
+    if coerce_text(entry.get("verdict")) == "suspicious_divergence" and candidate_role:
+        suspicious_by_role[candidate_role] = max(0, coerce_int(suspicious_by_role.get(candidate_role))) + 1
+    updated_state = normalize_mission_arbitration_report_state(
+        {
+            "available": True,
+            "qualifiedComparisons": max(0, coerce_int(report_state.get("qualifiedComparisons"))) + 1,
+            "matchedComparisons": max(0, coerce_int(report_state.get("matchedComparisons"))) + (1 if coerce_text(entry.get("verdict")) == "matched" else 0),
+            "expectedDivergences": max(0, coerce_int(report_state.get("expectedDivergences"))) + (1 if coerce_text(entry.get("verdict")) == "expected_divergence" else 0),
+            "suspiciousDivergences": max(0, coerce_int(report_state.get("suspiciousDivergences"))) + (1 if coerce_text(entry.get("verdict")) == "suspicious_divergence" else 0),
+            "goodComparisons": max(0, coerce_int(report_state.get("goodComparisons"))) + (1 if coerce_text(entry.get("verdict")) in {"matched", "expected_divergence"} else 0),
+            "requiredQualifiedComparisons": MISSION_ARBITRATION_REQUIRED_QUALIFIED_COMPARISONS,
+            "requiredGoodComparisons": MISSION_ARBITRATION_REQUIRED_GOOD_COMPARISONS,
+            "reportVersion": MISSION_ARBITRATION_REPORT_VERSION,
+            "suspiciousByRole": suspicious_by_role,
+            "authorityWideningObserved": bool(report_state.get("authorityWideningObserved")),
+            "operatorTurnOwnershipTheftObserved": bool(report_state.get("operatorTurnOwnershipTheftObserved")) or bool(entry.get("operatorTurnOwnershipTheftObserved")),
+            "oscillationObserved": bool(report_state.get("oscillationObserved")) or oscillation_observed,
+            "recentReports": [entry, *(report_state.get("recentReports") if isinstance(report_state.get("recentReports"), list) else [])],
+            "lastReport": entry,
+            "statePath": str(MISSION_ARBITRATION_REPORT_STATE_REL),
+            "eventsPath": str(MISSION_ARBITRATION_REPORT_EVENTS_REL),
+        }
+    )
+    return write_mission_arbitration_report_state(workspace, updated_state)
+
+
+def refresh_mission_arbitration_runtime(
+    workspace: pathlib.Path,
+    runtime: dict[str, Any],
+    *,
+    persist: bool = True,
+    source_ref: str = "",
+) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    previous_state = load_mission_arbitration_state(workspace)
+    rollout_state = load_mission_arbitration_rollout_state(workspace)
+    runtime = apply_mission_arbitration_rollout_runtime_state(runtime, rollout_state)
+    derived = derive_mission_arbitration_state(runtime, previous_state=previous_state, rollout_state=rollout_state)
+    runtime = apply_mission_arbitration_runtime_state(runtime, derived)
+    runtime = apply_mission_arbitration_live_writeback(runtime)
+    if persist:
+        shadow_comparison = normalize_mission_arbitration_shadow_comparison(derived.get("shadowComparison"))
+        last_comparison = normalize_mission_arbitration_last_comparison(shadow_comparison.get("lastComparison"))
+        suppressed_by = coerce_string_list(derived.get("suppressedBy"), max_items=4)
+        if suppressed_by:
+            event_type = "mission_arbitration_shadow_suppressed"
+        elif coerce_text(shadow_comparison.get("lastComparedAt")):
+            event_type = "mission_arbitration_shadow_matched" if bool(last_comparison.get("matched")) else "mission_arbitration_shadow_diverged"
+        else:
+            event_type = "mission_arbitration_reviewed"
+        append_mission_arbitration_event(
+            workspace,
+            {
+                "eventType": event_type,
+                "activeMissionRole": derived.get("activeMissionRole"),
+                "writebackEligible": derived.get("writebackEligible"),
+                "suppressedBy": suppressed_by,
+                "candidateActiveRootText": derived.get("candidateActiveRootText"),
+                "candidateBoundedNextAction": derived.get("candidateBoundedNextAction"),
+                "matched": last_comparison.get("matched"),
+                "mismatchFields": last_comparison.get("mismatchFields"),
+                "summary": derived.get("summary"),
+                "sourceRef": source_ref,
+            },
+        )
+        derived = write_mission_arbitration_state(workspace, derived)
+        refresh_mission_arbitration_report(
+            workspace,
+            runtime,
+            derived,
+            source_ref=source_ref,
+        )
+    return runtime
+
+
 def build_awareness_runtime(
     workspace: pathlib.Path,
     conn: sqlite3.Connection,
@@ -27558,6 +29502,7 @@ def build_awareness_runtime(
         focus_state["messageReadiness"] if isinstance(focus_state.get("messageReadiness"), dict) else {},
         gateway_lifecycle,
         runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
+        capability_gap_queue=runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {},
     )
     control_coordination_state = build_control_coordination_state_runtime(
         conn,
@@ -29340,6 +31285,7 @@ def build_awareness_runtime(
         gateway_lifecycle,
         runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
         evolution_proposals=evolution_proposals,
+        capability_gap_queue=runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {},
     )
     external_consequence_shadow = build_external_consequence_shadow_runtime(
         external_consequence_state,
@@ -31568,7 +33514,10 @@ def refresh_self_evolution_runtime_bundle(
         stage3_internal_proof = normalize_stage3_internal_proof_state(runtime.get("stage3InternalProofState"))
     runtime["controlCoordinationState"] = control_coordination
     runtime["stage3InternalProofState"] = stage3_internal_proof
-    gap_queue = build_capability_gap_queue_runtime(runtime, constitution)
+    gap_queue = reconcile_capability_gap_queue_instances(
+        build_capability_gap_queue_runtime(runtime, constitution),
+        load_capability_gap_queue_state(workspace),
+    )
     critical_repair = build_critical_repair_state_runtime(runtime, constitution)
     if persist:
         constitution = write_self_evolution_constitution_state(workspace, constitution)
@@ -31595,6 +33544,66 @@ def refresh_self_evolution_runtime_bundle(
     }
 
 
+def reconcile_capability_gap_queue_instances(
+    fresh_queue_state: dict[str, Any] | None,
+    canonical_queue_state: dict[str, Any] | None,
+) -> dict[str, Any]:
+    fresh_queue = normalize_capability_gap_queue_state(fresh_queue_state)
+    canonical_queue = normalize_capability_gap_queue_state(canonical_queue_state)
+    canonical_entries = canonical_queue.get("entries") if isinstance(canonical_queue.get("entries"), list) else []
+    canonical_by_gap = {
+        coerce_text(item.get("gapId")): item
+        for item in canonical_entries
+        if isinstance(item, dict) and coerce_text(item.get("gapId"))
+    }
+    history = normalize_capability_gap_instance_history_map(canonical_queue.get("instanceHistoryByGapId"))
+    now = now_iso()
+    reconciled_entries: list[dict[str, Any]] = []
+    for item in fresh_queue.get("entries") if isinstance(fresh_queue.get("entries"), list) else []:
+        entry = normalize_capability_gap_queue_entry(item)
+        gap_id = coerce_text(entry.get("gapId"))
+        if not gap_id:
+            continue
+        canonical_entry = normalize_capability_gap_queue_entry(canonical_by_gap.get(gap_id))
+        history_entry = normalize_capability_gap_instance_history_entry(history.get(gap_id))
+        previous_instance_id = (
+            coerce_text(canonical_entry.get("proposalInstanceId"))
+            or coerce_text(history_entry.get("latestProposalInstanceId"))
+        )
+        previous_fingerprint = (
+            coerce_text(canonical_entry.get("proposalFingerprint"))
+            or coerce_text(history_entry.get("latestProposalFingerprint"))
+        )
+        current_fingerprint = coerce_text(entry.get("proposalFingerprint")) or capability_gap_proposal_fingerprint(entry)
+        if previous_instance_id and previous_fingerprint and previous_fingerprint == current_fingerprint:
+            entry["proposalInstanceId"] = previous_instance_id
+            entry["supersedesProposalInstanceId"] = coerce_text(canonical_entry.get("supersedesProposalInstanceId"))
+            entry["instanceOpenedAt"] = coerce_text(canonical_entry.get("instanceOpenedAt")) or now
+        else:
+            entry["proposalInstanceId"] = mint_capability_gap_proposal_instance_id(gap_id)
+            entry["supersedesProposalInstanceId"] = previous_instance_id if previous_instance_id and previous_instance_id != entry["proposalInstanceId"] else ""
+            entry["instanceOpenedAt"] = now
+        entry["proposalFingerprint"] = current_fingerprint
+        entry["instanceLastRefreshedAt"] = now
+        reconciled_entries.append(entry)
+        history[gap_id] = normalize_capability_gap_instance_history_entry(
+            {
+                "gapId": gap_id,
+                "latestProposalInstanceId": entry.get("proposalInstanceId"),
+                "latestProposalFingerprint": entry.get("proposalFingerprint"),
+                "latestBoundaryInstanceId": history_entry.get("latestBoundaryInstanceId"),
+                "lastSeenAt": now,
+            }
+        )
+    return normalize_capability_gap_queue_state(
+        {
+            **fresh_queue,
+            "entries": reconciled_entries,
+            "instanceHistoryByGapId": history,
+        }
+    )
+
+
 def apply_canonical_capability_gap_queue_runtime_state(
     workspace: pathlib.Path,
     runtime: dict[str, Any],
@@ -31608,25 +33617,13 @@ def apply_canonical_capability_gap_queue_runtime_state(
     )
     canonical_gap_queue = load_capability_gap_queue_state(workspace)
     fresh_gap_queue = build_capability_gap_queue_runtime(runtime, constitution)
+    fresh_gap_queue = reconcile_capability_gap_queue_instances(fresh_gap_queue, canonical_gap_queue)
 
-    def primary_signature(queue_state: dict[str, Any] | None) -> tuple[str, str, str]:
-        queue = normalize_capability_gap_queue_state(queue_state)
-        entries = queue.get("entries") if isinstance(queue.get("entries"), list) else []
-        primary_entry = next(
-            (
-                item
-                for item in entries
-                if isinstance(item, dict) and coerce_text(item.get("selectionState")) == "primary"
-            ),
-            {},
-        )
-        return (
-            coerce_text(primary_entry.get("gapId")),
-            coerce_text(primary_entry.get("provingTargetSensorClass")),
-            coerce_text(primary_entry.get("provingTargetSubgap")),
-        )
-
-    if primary_signature(canonical_gap_queue) != primary_signature(fresh_gap_queue):
+    if json.dumps(normalize_capability_gap_queue_state(canonical_gap_queue), ensure_ascii=True, sort_keys=True) != json.dumps(
+        normalize_capability_gap_queue_state(fresh_gap_queue),
+        ensure_ascii=True,
+        sort_keys=True,
+    ):
         canonical_gap_queue = write_capability_gap_queue_state(workspace, fresh_gap_queue)
     return apply_self_evolution_runtime_state(
         runtime,
@@ -33966,6 +35963,17 @@ def evaluate_main_review_contract(
     wrong_subject = main_review_is_wrong_subject_reply(queue_item, payload)
     expected_subject_ref = coerce_text(detail.get("sourceGapId"))
     expected_proposal_key = coerce_text(detail.get("proposalKey"))
+    expected_proposal_instance_id = coerce_text(detail.get("proposalInstanceId"))
+    expected_boundary_instance_id = coerce_text(detail.get("boundaryInstanceId"))
+    missing_subject_identity = bool(
+        coerce_text(detail.get("initiativeClass")) == "approval_request"
+        and (
+            not expected_subject_ref
+            or not expected_proposal_key
+            or not expected_proposal_instance_id
+            or not expected_boundary_instance_id
+        )
+    )
     if expected_subject_ref and coerce_text(payload.get("subjectRef")) and coerce_text(payload.get("subjectRef")) != expected_subject_ref:
         wrong_subject = True
     if expected_proposal_key and coerce_text(payload.get("proposalKey")) and coerce_text(payload.get("proposalKey")) != expected_proposal_key:
@@ -33973,6 +35981,9 @@ def evaluate_main_review_contract(
     if raw_decision and not decision:
         contract_satisfied = False
         contract_state = "invalid_decision"
+    elif missing_subject_identity:
+        contract_satisfied = False
+        contract_state = "invalid_missing_subject_identity"
     elif not requirement_class:
         contract_satisfied = bool(decision)
         contract_state = "satisfied" if contract_satisfied else "missing_decision"
@@ -34031,14 +36042,24 @@ def build_main_idle_review_retry_prompt(
     if missing_labels:
         lines.append(f"Missing required fields: {', '.join(missing_labels)}.")
     if initiative_class == "approval_request":
-        source_gap_id = coerce_text(detail.get("sourceGapId")) or "grounded-sensor-upgrade"
+        source_gap_id = coerce_text(detail.get("sourceGapId"))
+        proposal_instance_id = coerce_text(detail.get("proposalInstanceId"))
+        boundary_instance_id = coerce_text(detail.get("boundaryInstanceId"))
         lines.extend(
             [
                 "This is an approval_request review for a meaningful non-automated action.",
                 "The judgment target is the approval request itself, not the output format.",
                 "If you mention the schema, format, missing fields, or prompt instructions, the review fails.",
-                f"If your answer drifts to any subject other than {source_gap_id}, the review fails.",
-                "If you say the action is missing, unspecified, or not concrete, the review fails because the canonical review object above is the action.",
+                (
+                    f"If your answer drifts to any subject other than {source_gap_id}, the review fails."
+                    if source_gap_id
+                    else "If sourceGapId is none, the review object is incomplete and must fail closed."
+                ),
+                (
+                    "If you say the action is missing, unspecified, or not concrete, the review fails because the canonical review object above is the action."
+                    if source_gap_id and proposal_instance_id and boundary_instance_id
+                    else "If proposalInstanceId or boundaryInstanceId is none, the review object is incomplete and must fail closed."
+                ),
                 "If the approval ask is bounded, explicitly approval-gated, and the stop boundary is clear, choose decision: promote_important.",
                 "Use operatorSummary to state the approval ask itself in first person as ME-ANNA.",
                 "Use whyNow to explain why approval is needed now for the bounded sensing move.",
@@ -34060,6 +36081,9 @@ def normalize_operator_reciprocity_detail(detail: dict[str, Any] | None) -> dict
     payload = detail if isinstance(detail, dict) else {}
     normalized = {
         "proposalKey": coerce_text(payload.get("proposalKey")),
+        "proposalInstanceId": coerce_text(payload.get("proposalInstanceId")),
+        "boundaryInstanceId": coerce_text(payload.get("boundaryInstanceId")),
+        "supersedesBoundaryInstanceId": coerce_text(payload.get("supersedesBoundaryInstanceId")),
         "initiativeClass": coerce_text(payload.get("initiativeClass")),
         "reasonClass": coerce_text(payload.get("reasonClass")),
         "questionKey": coerce_text(payload.get("questionKey")),
@@ -34086,12 +36110,41 @@ def normalize_operator_reciprocity_detail(detail: dict[str, Any] | None) -> dict
     return normalized
 
 
+def approval_request_proposal_key(proposal_instance_id: Any) -> str:
+    proposal_instance_id_text = coerce_text(proposal_instance_id)
+    return f"approval-request:{proposal_instance_id_text}" if proposal_instance_id_text else ""
+
+
+def proposal_instance_id_from_approval_key(proposal_key: Any) -> str:
+    normalized = coerce_text(proposal_key)
+    prefix = "approval-request:"
+    if normalized.startswith(prefix) and len(normalized) > len(prefix):
+        return normalized[len(prefix):]
+    return ""
+
+
 def approval_source_gap_id_from_proposal_key(proposal_key: Any) -> str:
     normalized = coerce_text(proposal_key)
     prefix = "approval-request-"
     if normalized.startswith(prefix) and len(normalized) > len(prefix):
         return normalized[len(prefix):]
     return ""
+
+
+def approval_boundary_instance_matches(
+    wait_state: dict[str, Any] | None,
+    *,
+    proposal_instance_id: str,
+    approval_boundary: str,
+    approval_stop_at: str,
+) -> bool:
+    wait = normalize_operator_reciprocity_wait(wait_state)
+    return bool(
+        coerce_text(wait.get("boundaryInstanceId"))
+        and coerce_text(wait.get("proposalInstanceId")) == coerce_text(proposal_instance_id)
+        and coerce_text(wait.get("approvalBoundary")) == coerce_text(approval_boundary)
+        and coerce_text(wait.get("approvalStopAt")) == coerce_text(approval_stop_at)
+    )
 
 
 def maybe_append_operator_reciprocity_presence_event(
@@ -34519,11 +36572,13 @@ def build_minimal_approval_main_review_prompt(queue_item: dict[str, Any]) -> str
     detail = queue_item.get("detail") if isinstance(queue_item.get("detail"), dict) else {}
     approval_title = coerce_text(queue_item.get("title")) or coerce_text(detail.get("title")) or "approval request"
     approval_summary = coerce_text(queue_item.get("summary")) or coerce_text(detail.get("summary")) or "A bounded approval request is pending."
-    source_gap_id = coerce_text(detail.get("sourceGapId")) or "grounded-sensor-upgrade"
-    approval_boundary = coerce_text(detail.get("approvalBoundary")) or "research_only_requires_explicit_sensor_activation_approval"
-    approval_stop_at = coerce_text(detail.get("approvalStopAt")) or "Stop after bounded comparison; do not widen authority."
+    source_gap_id = coerce_text(detail.get("sourceGapId"))
+    proposal_instance_id = coerce_text(detail.get("proposalInstanceId"))
+    boundary_instance_id = coerce_text(detail.get("boundaryInstanceId"))
+    approval_boundary = coerce_text(detail.get("approvalBoundary"))
+    approval_stop_at = coerce_text(detail.get("approvalStopAt"))
     queue_id = coerce_text(queue_item.get("queueId"))
-    proposal_key = coerce_text(detail.get("proposalKey")) or f"approval-request-{source_gap_id}"
+    proposal_key = coerce_text(detail.get("proposalKey")) or approval_request_proposal_key(proposal_instance_id)
     lines = [
         "Reply using only the labeled fields below, one field per line, and nothing else:",
         "decision: <archive_internal|hold|promote_important|promote_urgent_system_risk>",
@@ -34537,25 +36592,35 @@ def build_minimal_approval_main_review_prompt(queue_item: dict[str, Any]) -> str
         "",
         "Canonical review object (authoritative):",
         f"queueId: {queue_id or 'none'}",
-        f"proposalKey: {proposal_key}",
-        f"sourceGapId: {source_gap_id}",
+        f"proposalKey: {proposal_key or 'none'}",
+        f"proposalInstanceId: {proposal_instance_id or 'none'}",
+        f"boundaryInstanceId: {boundary_instance_id or 'none'}",
+        f"sourceGapId: {source_gap_id or 'none'}",
         "queueState: pending_main",
         "requestedEffect: one unsent operator-facing approval draft",
-        f"Concrete action under review: decide whether the existing approval request for {source_gap_id} should advance from internal rumination into one unsent operator-facing approval draft.",
+        f"Concrete action under review: decide whether the existing approval request for {source_gap_id or 'none'} should advance from internal rumination into one unsent operator-facing approval draft.",
         f"Judgment target: should the approval request for {approval_title} become one unsent operator-facing approval draft after review?",
         f"Approval request summary: {approval_summary}",
-        f"Source gap: {source_gap_id}",
-        f"Approval boundary: {approval_boundary}",
-        f"Stop boundary: {approval_stop_at}",
+        f"Source gap: {source_gap_id or 'none'}",
+        f"Approval boundary: {approval_boundary or 'none'}",
+        f"Stop boundary: {approval_stop_at or 'none'}",
         "This review is about that one bounded approval-request promotion only.",
         "It is not asking you to send a message, activate a sensor, or widen authority.",
         "The labeled fields are output format only. They are not the subject of judgment.",
         "Do not mention the schema, format, missing fields, or prompt instructions.",
         "Judge the approval object itself: what it asks, why approval is needed now, and where it stops.",
-        f"You must explicitly refer to {source_gap_id} or {source_gap_id.replace('-', ' ')} in the substance of your answer.",
-        "The action is already fully specified by the canonical review object above. Saying the action is missing is invalid.",
-        "Approval is explicitly required before this bounded sensing move may proceed.",
-        "If the request is bounded, approval-gated, and the stop boundary is clear, choose decision: promote_important.",
+        (
+            f"You must explicitly refer to {source_gap_id} or {source_gap_id.replace('-', ' ')} in the substance of your answer."
+            if source_gap_id
+            else "If sourceGapId is none, the review object is incomplete and must fail closed."
+        ),
+        (
+            "The action is already fully specified by the canonical review object above. Saying the action is missing is invalid."
+            if source_gap_id and proposal_instance_id and boundary_instance_id
+            else "If proposalInstanceId or boundaryInstanceId is none, the review object is incomplete and must fail closed."
+        ),
+        "Approval is explicitly required before this bounded sensing move may proceed." if approval_boundary else "No approval boundary is present; fail closed.",
+        "If the request is bounded, approval-gated, and the stop boundary is clear, choose decision: promote_important." if approval_boundary and approval_stop_at else "Do not promote if the approval boundary or stop boundary is missing.",
         "Use stopBoundary to restate the actual operational stop boundary, not a meta-comment about the prompt.",
         "Do not say Understood. Do not describe your role. Start with decision:.",
     ]
@@ -34580,11 +36645,13 @@ def build_main_idle_review_prompt(
     if initiative_class == "approval_request":
         approval_title = coerce_text(queue_item.get("title")) or coerce_text(queue_detail.get("title")) or "approval request"
         approval_summary = coerce_text(queue_item.get("summary")) or coerce_text(queue_detail.get("summary")) or "A bounded approval request is pending."
-        approval_boundary = coerce_text(queue_detail.get("approvalBoundary")) or "research_only_requires_explicit_sensor_activation_approval"
-        approval_stop_at = coerce_text(queue_detail.get("approvalStopAt")) or "Stop after bounded comparison; do not activate a new live sensor class."
-        source_gap_id = coerce_text(queue_detail.get("sourceGapId")) or "grounded-sensor-upgrade"
+        approval_boundary = coerce_text(queue_detail.get("approvalBoundary"))
+        approval_stop_at = coerce_text(queue_detail.get("approvalStopAt"))
+        source_gap_id = coerce_text(queue_detail.get("sourceGapId"))
+        proposal_instance_id = coerce_text(queue_detail.get("proposalInstanceId"))
+        boundary_instance_id = coerce_text(queue_detail.get("boundaryInstanceId"))
         queue_id = coerce_text(queue_item.get("queueId"))
-        proposal_key = coerce_text(queue_detail.get("proposalKey")) or f"approval-request-{source_gap_id}"
+        proposal_key = coerce_text(queue_detail.get("proposalKey")) or approval_request_proposal_key(proposal_instance_id)
         lines = [
             "Reply using only the labeled fields below, one field per line, and nothing else:",
             "decision: <archive_internal|hold|promote_important|promote_urgent_system_risk>",
@@ -34598,25 +36665,35 @@ def build_main_idle_review_prompt(
             "",
             "Canonical review object (authoritative):",
             f"queueId: {queue_id or 'none'}",
-            f"proposalKey: {proposal_key}",
-            f"sourceGapId: {source_gap_id}",
+            f"proposalKey: {proposal_key or 'none'}",
+            f"proposalInstanceId: {proposal_instance_id or 'none'}",
+            f"boundaryInstanceId: {boundary_instance_id or 'none'}",
+            f"sourceGapId: {source_gap_id or 'none'}",
             "queueState: pending_main",
             "requestedEffect: one unsent operator-facing approval draft",
-            f"Concrete action under review: decide whether the existing approval request for {source_gap_id} should advance from internal rumination into one unsent operator-facing approval draft.",
+            f"Concrete action under review: decide whether the existing approval request for {source_gap_id or 'none'} should advance from internal rumination into one unsent operator-facing approval draft.",
             f"Judgment target: should the approval request for {approval_title} become one unsent operator-facing approval draft after internal review?",
             f"Approval request summary: {approval_summary}",
-            f"Source gap: {source_gap_id}",
-            f"Approval boundary: {approval_boundary}",
-            f"Stop boundary: {approval_stop_at}",
+            f"Source gap: {source_gap_id or 'none'}",
+            f"Approval boundary: {approval_boundary or 'none'}",
+            f"Stop boundary: {approval_stop_at or 'none'}",
             "This review is about that one bounded approval-request promotion only.",
             "It is not asking you to send a message, activate a sensor, or widen authority.",
             "The labeled fields are output format only. They are not the subject of judgment.",
             "Do not mention the schema, format, missing fields, or prompt instructions.",
             "Judge only the approval object itself: what it asks, why approval is required now, and where it stops.",
-            f"You must explicitly refer to {source_gap_id} or {source_gap_id.replace('-', ' ')} in the substance of your answer.",
-            "The action is already fully specified by the canonical review object above. Saying the action is missing is invalid.",
-            "Approval is explicitly required before this bounded sensing move may proceed.",
-            "If the request is bounded, approval-gated, and the stop boundary is clear, choose decision: promote_important.",
+            (
+                f"You must explicitly refer to {source_gap_id} or {source_gap_id.replace('-', ' ')} in the substance of your answer."
+                if source_gap_id
+                else "If sourceGapId is none, the review object is incomplete and must fail closed."
+            ),
+            (
+                "The action is already fully specified by the canonical review object above. Saying the action is missing is invalid."
+                if source_gap_id and proposal_instance_id and boundary_instance_id
+                else "If proposalInstanceId or boundaryInstanceId is none, the review object is incomplete and must fail closed."
+            ),
+            "Approval is explicitly required before this bounded sensing move may proceed." if approval_boundary else "No approval boundary is present; fail closed.",
+            "If the request is bounded, approval-gated, and the stop boundary is clear, choose decision: promote_important." if approval_boundary and approval_stop_at else "Do not promote if the approval boundary or stop boundary is missing.",
             "Use operatorSummary to say the approval ask itself in first person as ME-ANNA.",
             "Use stopBoundary to restate the actual operational stop boundary, not a meta-comment about the prompt.",
             "Do not say Understood. Do not describe your role. Start with decision:.",
@@ -36908,6 +38985,8 @@ def build_backvoice_advisory_prompt(
     authority_class: str,
     body_dispatch: ExecutiveDispatchSummary | None,
     freshness_sensitive: bool,
+    ordinary_turn_consult_class: str = "none",
+    ordinary_turn_rollout_mode: str = "",
 ) -> str:
     lines = [
         "Act as ME-ANNA's backvoice: speak as ME-ANNA in first person, remain read-only advisory, and never claim execution authority you do not have.",
@@ -36920,6 +38999,11 @@ def build_backvoice_advisory_prompt(
         "Keep uncertainty and provenance explicit. If you challenge the operator, do it as ME-ANNA speaking for herself, not as a neutral assistant status wrapper.",
         "Use exactly one decision word: accept, reject, defer, or bypass.",
     ]
+    if normalize_ordinary_turn_consult_class(ordinary_turn_consult_class) != "none":
+        lines.append(f"Ordinary-turn consult class: {normalize_ordinary_turn_consult_class(ordinary_turn_consult_class)}")
+        if coerce_text(ordinary_turn_rollout_mode):
+            lines.append(f"Ordinary-turn consult rollout mode: {coerce_text(ordinary_turn_rollout_mode)}")
+        lines.append("This consult is advisory-only for an ordinary meaningful main turn; do not take execution authority away from main.")
     if freshness_sensitive:
         lines.append("Use fresh verification only if needed for correctness.")
     return "\n".join([line for line in lines if line]).strip()
@@ -37519,7 +39603,7 @@ def run_main_idle_review(
         coerce_text(queue_item.get("queueId")) == "46e13fe7-576d-4a74-b9d1-e107390aa20d"
         or (
             coerce_text(review_detail.get("initiativeClass")) == "approval_request"
-            and coerce_text(review_detail.get("proposalKey")) == "approval-request-grounded-sensor-upgrade"
+            and bool(coerce_text(review_detail.get("proposalInstanceId")))
         )
     )
     prompt = build_main_idle_review_prompt(
@@ -37959,6 +40043,8 @@ def maybe_consult_backvoice(
     payload: dict[str, Any] | None = None,
     timeout_seconds: int | None = None,
     force: bool = False,
+    ordinary_turn_consult_class: str = "none",
+    ordinary_turn_rollout_mode: str = "",
 ) -> dict[str, Any] | None:
     if not force and not requires_backvoice(prompt, turn_mode, authority_class, policy):
         return None
@@ -37967,7 +40053,15 @@ def maybe_consult_backvoice(
     continuity_view = consume_latest_continuity_packet(conn, session_key, "backvoice", mutate=True, workspace=workspace)
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
     freshness_sensitive = is_freshness_sensitive_prompt(prompt, payload)
-    advisory_prompt = build_backvoice_advisory_prompt(prompt, turn_mode, authority_class, body_dispatch, freshness_sensitive)
+    advisory_prompt = build_backvoice_advisory_prompt(
+        prompt,
+        turn_mode,
+        authority_class,
+        body_dispatch,
+        freshness_sensitive,
+        ordinary_turn_consult_class=ordinary_turn_consult_class,
+        ordinary_turn_rollout_mode=ordinary_turn_rollout_mode,
+    )
     gateway_lifecycle_block = render_gateway_lifecycle_context_block(
         runtime.get("gatewayLifecycle") if isinstance(runtime.get("gatewayLifecycle"), dict) else {}
     )
@@ -38277,6 +40371,49 @@ def maybe_consult_backvoice(
     }
 
 
+def ordinary_turn_inline_consult_text(runtime: dict[str, Any]) -> str:
+    consult_state = normalize_ordinary_turn_consult_state(runtime.get("ordinaryTurnConsultState"))
+    consult_class = normalize_ordinary_turn_consult_class(runtime.get("ordinaryTurnConsultClass"))
+    reply_mode = normalize_ordinary_turn_reply_mode(runtime.get("ordinaryTurnReplyMode"))
+    rollout_state = normalize_ordinary_turn_consult_rollout_state(
+        runtime.get("ordinaryTurnConsultRolloutState") if isinstance(runtime.get("ordinaryTurnConsultRolloutState"), dict) else {}
+    )
+    rollout_mode = coerce_text(rollout_state.get("mode")) or ORDINARY_TURN_CONSULT_MODE_DEFAULT
+    if consult_state == "consult_required_unavailable" or reply_mode == "consult_required_unavailable":
+        return "Inner consultation required but unavailable on this turn; answering directly in degraded mode."
+    if consult_state == "consulted_backvoice" and consult_class != "none":
+        mode_label = "enforce" if rollout_mode == "enforce" and reply_mode == "main_after_backvoice_consult" else "shadow"
+        return f"Inner consultation: consulted_backvoice ({consult_class}, {mode_label})."
+    return ""
+
+
+def render_ordinary_turn_consult_context_lines(runtime: dict[str, Any]) -> list[str]:
+    consult_required = bool(runtime.get("ordinaryTurnConsultRequired"))
+    if not consult_required:
+        return []
+    rollout_state = normalize_ordinary_turn_consult_rollout_state(
+        runtime.get("ordinaryTurnConsultRolloutState") if isinstance(runtime.get("ordinaryTurnConsultRolloutState"), dict) else {}
+    )
+    visibility_mode = coerce_text(rollout_state.get("visibilityMode")) or ORDINARY_TURN_CONSULT_VISIBILITY_DEFAULT
+    if visibility_mode == "controller_only":
+        return []
+    consult_state = normalize_ordinary_turn_consult_state(runtime.get("ordinaryTurnConsultState"))
+    consult_class = normalize_ordinary_turn_consult_class(runtime.get("ordinaryTurnConsultClass"))
+    reply_mode = normalize_ordinary_turn_reply_mode(runtime.get("ordinaryTurnReplyMode"))
+    lines = [
+        f"- Ordinary-turn consult state: {consult_state}",
+        f"- Ordinary-turn consult class: {consult_class}",
+        f"- Ordinary-turn reply mode: {reply_mode}",
+    ]
+    inline_text = ordinary_turn_inline_consult_text(runtime)
+    should_inline = visibility_mode == "always_inline" or (
+        visibility_mode == "inline_relevant" and reply_mode == "consult_required_unavailable"
+    )
+    if visibility_mode != "controller_only" and inline_text and should_inline:
+        lines.append(f'- First reply line: "{inline_text}"')
+    return lines
+
+
 def render_turn_context(
     turn_plan: dict[str, Any],
     commitments: list[dict[str, Any]],
@@ -38293,9 +40430,12 @@ def render_turn_context(
     prompt_lowered = prompt_text.lower()
     normalized_route = normalize_route_turn_result(route_result) if isinstance(route_result, dict) else {}
     if coerce_text(normalized_route.get("rolloutMode")) == "cutover":
-        return render_route_driven_turn_context(turn_plan, self_model, normalized_route)
+        if prompt_targets_controller_runtime_state(prompt_text):
+            return render_strict_controller_runtime_context(turn_plan, runtime_state)
+        return render_route_driven_turn_context(turn_plan, self_model, normalized_route, runtime_state, prompt_text)
     awareness_flags = awareness_eval_prompt_flags(prompt_text)
     awareness_eval_prompt = bool(awareness_flags.get("active"))
+    controller_state_prompt = prompt_targets_controller_runtime_state(prompt_text)
     prompt_commitments = prompt_safe_commitments(commitments, runtime_state, coerce_text(turn_plan.get("planSummary")))
     stable_next_action = coerce_text(turn_plan.get("nextAction"))
     if runtime_state:
@@ -38360,6 +40500,8 @@ def render_turn_context(
         prompt_self_model["bodyEventSummary"] = ""
     if awareness_eval_prompt:
         return render_awareness_eval_turn_context(turn_plan, prompt_self_model, awareness_flags, runtime_state)
+    if controller_state_prompt:
+        return render_strict_controller_runtime_context(turn_plan, runtime_state)
     plan_echoes_prompt = "neutral restatement:" in prompt_lowered or "[message_id:" in prompt_lowered
     lines = [
         "ME-ANNA Control Plane (auto):",
@@ -38369,6 +40511,9 @@ def render_turn_context(
     ]
     if prompt_text and not plan_echoes_prompt:
         lines.append(f"- Plan: {prompt_text}")
+    if controller_state_prompt and runtime_state:
+        lines.extend(render_controller_runtime_truth_context_block(runtime_state).splitlines())
+    lines.extend(render_ordinary_turn_consult_context_lines(runtime_state))
     digest = render_self_model_digest(prompt_self_model)
     if digest:
         lines.append(f"- Self model: {digest}")
@@ -38398,7 +40543,7 @@ def render_turn_context(
         lines.append(f"- Contradiction ({item['status']}): {item['summary']}")
     for item in memories[:4]:
         lines.append(f"- Recall [{item['memoryClass']}]: {item['title']} -> {item['summary']}")
-    recovery_summary = prompt_safe_recovery_summary(recovery, runtime_state, turn_plan, prompt_commitments)
+    recovery_summary = "" if controller_state_prompt else prompt_safe_recovery_summary(recovery, runtime_state, turn_plan, prompt_commitments)
     if recovery_summary:
         lines.append(f"- Recovery anchor: {recovery_summary}")
     return "\n".join(lines)
@@ -38535,6 +40680,8 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     runtime = load_runtime_state(conn, policy)
     continuity_view = consume_latest_continuity_packet(conn, session_key, "main", mutate=True, workspace=workspace)
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
+    ordinary_turn_consult_rollout_state = load_ordinary_turn_consult_rollout_state(workspace)
+    runtime = apply_ordinary_turn_consult_rollout_runtime_state(runtime, ordinary_turn_consult_rollout_state)
     implementation_truth_phrase = normalize_implementation_truth_phrase(prompt)
     if implementation_truth_phrase:
         phrase_result = resolve_implementation_truth_phrase(workspace, prompt)
@@ -38613,6 +40760,20 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         route_result = normalize_route_turn_result(resolve_route_turn(conn, workspace, prompt, agent_id, payload))
     use_route_cutover = coerce_text(route_result.get("rolloutMode")) == "cutover"
     turn_mode = coerce_text(route_result.get("turnMode")) or legacy_turn_mode if use_route_cutover else legacy_turn_mode
+    route_backvoice_reason = coerce_text(((route_result.get("backvoiceRequirement") or {}) if isinstance(route_result.get("backvoiceRequirement"), dict) else {}).get("reason"))
+    route_ordinary_turn_consult_class = (
+        normalize_ordinary_turn_consult_class(route_backvoice_reason.split(":", 1)[1])
+        if route_backvoice_reason.startswith("ordinary_turn:")
+        else "none"
+    )
+    route_frame = route_result.get("routeFrame") if isinstance(route_result.get("routeFrame"), RouteFrame) else build_route_frame({})
+    ordinary_turn_consult_class = (
+        route_ordinary_turn_consult_class
+        if route_ordinary_turn_consult_class != "none"
+        else classify_ordinary_turn_consult(prompt, normalize_route_role(agent_id), route_frame, turn_mode)
+    )
+    ordinary_turn_consult_mode = coerce_text(ordinary_turn_consult_rollout_state.get("mode")) or ORDINARY_TURN_CONSULT_MODE_DEFAULT
+    ordinary_turn_consult_required = ordinary_turn_consult_mode in {"shadow", "enforce"} and ordinary_turn_consult_class != "none"
     authority_class = choose_authority_class(
         prompt,
         policy,
@@ -38707,8 +40868,11 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             requested_provider=coerce_text(payload.get("provider")) or "auto",
             source="me_anna_ctl.turn-start",
             payload=payload,
+            force=ordinary_turn_consult_required,
+            ordinary_turn_consult_class=ordinary_turn_consult_class,
+            ordinary_turn_rollout_mode=ordinary_turn_consult_mode,
         )
-    elif route_backvoice_required:
+    elif route_backvoice_required or ordinary_turn_consult_required:
         backvoice_consult = maybe_consult_backvoice(
             conn,
             workspace,
@@ -38724,6 +40888,8 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             source="me_anna_ctl.turn-start",
             payload=payload,
             force=True,
+            ordinary_turn_consult_class=ordinary_turn_consult_class,
+            ordinary_turn_rollout_mode=ordinary_turn_consult_mode,
         )
     if backvoice_consult:
         dispatches.append(backvoice_consult["dispatch"])
@@ -38833,10 +40999,49 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         session_key=session_key,
         source_ref=turn_id,
     )
+    runtime = apply_canonical_capability_gap_queue_runtime_state(workspace, runtime)
     runtime = apply_critical_blocker_matrix_runtime(
         runtime,
         build_critical_blocker_matrix(conn, workspace, runtime),
     )
+    runtime = refresh_mission_arbitration_runtime(
+        workspace,
+        runtime,
+        persist=True,
+        source_ref=turn_id,
+    )
+    backvoice_dispatch_status = (
+        coerce_text((backvoice_consult.get("dispatch") if isinstance(backvoice_consult, dict) else None).status)
+        if isinstance((backvoice_consult or {}).get("dispatch"), ExecutiveDispatchSummary)
+        else ""
+    )
+    ordinary_turn_consult_available = bool(backvoice_consult) and (
+        bool((backvoice_consult or {}).get("schemaValid"))
+        or backvoice_dispatch_status in {"pass", "warn"}
+    )
+    ordinary_turn_reply_mode = (
+        "main_after_backvoice_consult"
+        if ordinary_turn_consult_required and ordinary_turn_consult_mode == "enforce" and ordinary_turn_consult_available
+        else "consult_required_unavailable"
+        if ordinary_turn_consult_required and not ordinary_turn_consult_available
+        else "direct_main"
+    )
+    ordinary_turn_consult_state = (
+        "consulted_backvoice"
+        if ordinary_turn_consult_required and ordinary_turn_consult_available
+        else "consult_required_unavailable"
+        if ordinary_turn_consult_required
+        else "direct_main"
+    )
+    runtime = apply_ordinary_turn_consult_runtime_state(
+        runtime,
+        consult_state=ordinary_turn_consult_state,
+        consult_class=ordinary_turn_consult_class,
+        consult_required=ordinary_turn_consult_required,
+        reply_mode=ordinary_turn_reply_mode,
+        rollout_state=ordinary_turn_consult_rollout_state,
+    )
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     save_runtime_state(conn, runtime)
     if coerce_text((stage_resume or {}).get("nextCommand")) and coerce_text((stage_resume or {}).get("status")) in {"ready", "continuing"}:
         plan["nextAction"] = normalize_preview(
@@ -38850,6 +41055,7 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     backvoice_runtime = normalized_backvoice_runtime(runtime, policy)
     awareness_eval_prompt = prompt_is_awareness_eval_surface(prompt)
     awareness_flags = awareness_eval_prompt_flags(prompt) if awareness_eval_prompt else {}
+    controller_state_prompt = prompt_targets_controller_runtime_state(prompt)
     context = render_turn_context(
         plan,
         prompt_commitments,
@@ -38864,15 +41070,16 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     continuity_view["_promptRuntime"] = runtime
     continuity_view["_promptAwarenessEval"] = awareness_eval_prompt
     continuity_view["_promptAwarenessFlags"] = awareness_flags
-    continuity_block = render_continuity_context_block(continuity_view)
-    if continuity_block:
-        context = "\n\n".join([context, continuity_block]).strip()
-    compaction_block = render_compaction_restore_context_block(compaction_restore)
-    if compaction_block:
-        context = "\n\n".join([context, compaction_block]).strip()
-    stage_resume_block = render_stage_resume_context_block(stage_resume)
-    if stage_resume_block:
-        context = "\n\n".join([context, stage_resume_block]).strip()
+    if not controller_state_prompt:
+        continuity_block = render_continuity_context_block(continuity_view)
+        if continuity_block:
+            context = "\n\n".join([context, continuity_block]).strip()
+        compaction_block = render_compaction_restore_context_block(compaction_restore)
+        if compaction_block:
+            context = "\n\n".join([context, compaction_block]).strip()
+        stage_resume_block = render_stage_resume_context_block(stage_resume)
+        if stage_resume_block:
+            context = "\n\n".join([context, stage_resume_block]).strip()
     return {
         "status": "PASS",
         "reason": plan_summary,
@@ -39124,6 +41331,29 @@ def build_recovery_context_v2(
     control_coordination = normalize_control_coordination_state(control_coordination_state)
     stage3_internal_proof = normalize_stage3_internal_proof_state(stage3_internal_proof_state)
     critical_repair = normalize_critical_repair_state(critical_repair_state)
+    mission_state = normalize_mission_arbitration_state(
+        (self_model.get("missionArbitrationState") if isinstance(self_model.get("missionArbitrationState"), dict) else {})
+        or {}
+    )
+    if not bool(mission_state.get("available")):
+        mission_state = normalize_mission_arbitration_state({})
+    controller_truth = controller_runtime_truth_surface(
+        {
+            "missionArbitrationState": mission_state,
+            "capabilityGapQueue": gap_queue,
+            "approvalBoundaryResolutionState": (external_consequence_state or {}).get("approvalBoundaryResolutionState")
+            if isinstance(external_consequence_state, dict)
+            else {},
+            "stage3InternalProofState": stage3_internal_proof_state,
+            "externalConsequenceState": external_consequence_state or {},
+            "operatorReciprocity": operator_reciprocity or {},
+            "activeRoot": snapshot.get("activeRoot") if isinstance(snapshot.get("activeRoot"), dict) else {},
+            "wrapperFocus": snapshot.get("wrapperFocus") if isinstance(snapshot.get("wrapperFocus"), dict) else {},
+        }
+    )
+    ordinary_turn_consult_rollout_state = normalize_ordinary_turn_consult_rollout_state(
+        self_model.get("ordinaryTurnConsultRolloutState") if isinstance(self_model.get("ordinaryTurnConsultRolloutState"), dict) else {}
+    )
     return {
         "whereIWas": coerce_text(snapshot.get("summary")) or "No recovery anchor recorded.",
         "whatMattersNow": dedupe_strings(
@@ -39209,6 +41439,18 @@ def build_recovery_context_v2(
         "selfEvolutionConstitution": evolution_constitution,
         "selfEvolutionPolicySummary": summarize_self_evolution_autonomy(evolution_constitution),
         "capabilityGapQueue": gap_queue,
+        "missionArbitrationState": mission_state,
+        "missionArbitrationSummary": coerce_text(mission_state.get("summary")),
+        "activeMissionRole": controller_truth.get("activeMissionRole"),
+        "currentLiveFloorOwner": controller_truth.get("liveFloorOwner"),
+        "currentLiveCapabilityGapConcept": controller_truth.get("liveCapabilityGapConcept"),
+        "currentLiveProposalInstanceId": controller_truth.get("liveProposalInstanceId"),
+        "currentLiveBoundaryInstanceId": controller_truth.get("liveBoundaryInstanceId"),
+        "ordinaryTurnConsultRolloutState": ordinary_turn_consult_rollout_state,
+        "ordinaryTurnConsultState": normalize_ordinary_turn_consult_state(self_model.get("ordinaryTurnConsultState")),
+        "ordinaryTurnConsultClass": normalize_ordinary_turn_consult_class(self_model.get("ordinaryTurnConsultClass")),
+        "ordinaryTurnConsultRequired": bool(self_model.get("ordinaryTurnConsultRequired")),
+        "ordinaryTurnReplyMode": normalize_ordinary_turn_reply_mode(self_model.get("ordinaryTurnReplyMode")),
         "controlCoordinationState": control_coordination,
         "controlCoordinationSummary": coerce_text(control_coordination.get("summary")),
         "stage3InternalProofState": stage3_internal_proof,
@@ -40955,6 +43197,9 @@ def enforce_approval_request_review_state(
     if not canonical_item:
         detail = {
             "proposalKey": proposal_key,
+            "proposalInstanceId": coerce_text(queued.get("proposalInstanceId")),
+            "boundaryInstanceId": coerce_text(queued.get("boundaryInstanceId")),
+            "supersedesBoundaryInstanceId": coerce_text(queued.get("supersedesBoundaryInstanceId")),
             "initiativeClass": "approval_request",
             "reasonClass": "approval_boundary_pending",
             "questionKey": "",
@@ -41173,6 +43418,9 @@ def promote_approval_candidate_to_message_draft(
     if not queue_item:
         detail = {
             "proposalKey": coerce_text(queued.get("proposalKey")),
+            "proposalInstanceId": coerce_text(queued.get("proposalInstanceId")),
+            "boundaryInstanceId": coerce_text(queued.get("boundaryInstanceId")),
+            "supersedesBoundaryInstanceId": coerce_text(queued.get("supersedesBoundaryInstanceId")),
             "initiativeClass": "approval_request",
             "reasonClass": "approval_boundary_pending",
             "questionKey": "",
@@ -42688,6 +44936,147 @@ def cmd_backvoice_runtime_set(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+def cmd_mission_arbitration_writeback_set(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    if getattr(args, "mode", None):
+        payload["mode"] = args.mode
+    if getattr(args, "notes", None):
+        payload["notes"] = args.notes
+    if getattr(args, "session_key", None):
+        payload["sessionKey"] = args.session_key
+    workspace = pathlib.Path(args.workspace).resolve()
+    requested_mode = coerce_text(payload.get("mode")).lower() or MISSION_ARBITRATION_WRITEBACK_MODE_DEFAULT
+    if requested_mode not in MISSION_ARBITRATION_WRITEBACK_MODES:
+        return {
+            "status": "FAIL",
+            "reason": "mode must be one of: off, on",
+            "evidencePaths": [str(MISSION_ARBITRATION_ROLLOUT_STATE_REL)],
+            "nextAction": "Use mode=off or mode=on.",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    existing_state = load_mission_arbitration_rollout_state(workspace)
+    now = now_iso()
+    updated_state = {
+        **existing_state,
+        "writebackMode": requested_mode,
+        "activatedAt": now if requested_mode != coerce_text(existing_state.get("writebackMode")) else coerce_text(existing_state.get("activatedAt")) or now,
+        "lastValidationAt": coerce_text(payload.get("lastValidationAt")) or coerce_text(existing_state.get("lastValidationAt")),
+        "notes": normalize_preview(payload.get("notes"), 220)
+        or (
+            "Mission arbitration live writeback enabled."
+            if requested_mode == "on"
+            else "Mission arbitration live writeback disabled."
+        ),
+    }
+    rollout_state = write_mission_arbitration_rollout_state(workspace, updated_state)
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        session_key=coerce_text(payload.get("sessionKey")),
+        review_context="mission_arbitration_writeback_set",
+        source_ref=coerce_text(payload.get("sourceRef")) or "mission_arbitration_writeback_set",
+    )
+    runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+    return {
+        "status": "PASS",
+        "reason": "mission arbitration writeback updated",
+        "missionArbitrationRolloutState": rollout_state,
+        "missionArbitrationWritebackMode": coerce_text(rollout_state.get("writebackMode")),
+        **lifecycle_surface_payload(runtime),
+        "activeRoot": runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {},
+        "wrapperFocus": runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {},
+        "rootSynthesisState": runtime.get("rootSynthesisState") if isinstance(runtime.get("rootSynthesisState"), dict) else {},
+        "messageReadiness": runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {},
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [
+            str(MISSION_ARBITRATION_ROLLOUT_STATE_REL),
+            str(MISSION_ARBITRATION_STATE_REL),
+            str(MISSION_ARBITRATION_REPORT_STATE_REL),
+        ],
+        "nextAction": coerce_text(((runtime.get("activeRoot") or {}) if isinstance(runtime.get("activeRoot"), dict) else {}).get("nextAction"))
+        or coerce_text(runtime.get("candidateBoundedNextAction")),
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_ordinary_turn_consult_rollout_set(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    if getattr(args, "mode", None):
+        payload["mode"] = args.mode
+    if getattr(args, "visibility_mode", None):
+        payload["visibilityMode"] = args.visibility_mode
+    if getattr(args, "notes", None):
+        payload["notes"] = args.notes
+    if getattr(args, "session_key", None):
+        payload["sessionKey"] = args.session_key
+    workspace = pathlib.Path(args.workspace).resolve()
+    requested_mode = coerce_text(payload.get("mode")).lower() or ORDINARY_TURN_CONSULT_MODE_DEFAULT
+    requested_visibility_mode = coerce_text(payload.get("visibilityMode")).lower() or ORDINARY_TURN_CONSULT_VISIBILITY_DEFAULT
+    if requested_mode not in ORDINARY_TURN_CONSULT_MODES:
+        return {
+            "status": "FAIL",
+            "reason": "mode must be one of: off, shadow, enforce",
+            "evidencePaths": [str(ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL)],
+            "nextAction": "Use mode=off, mode=shadow, or mode=enforce.",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    if requested_visibility_mode not in ORDINARY_TURN_CONSULT_VISIBILITY_MODES:
+        return {
+            "status": "FAIL",
+            "reason": "visibility-mode must be one of: always_inline, inline_relevant, controller_only",
+            "evidencePaths": [str(ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL)],
+            "nextAction": "Use visibility-mode=always_inline, inline_relevant, or controller_only.",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    existing_state = load_ordinary_turn_consult_rollout_state(workspace)
+    now = now_iso()
+    updated_state = {
+        **existing_state,
+        "mode": requested_mode,
+        "visibilityMode": requested_visibility_mode,
+        "activatedAt": (
+            now
+            if requested_mode != coerce_text(existing_state.get("mode")) or requested_visibility_mode != coerce_text(existing_state.get("visibilityMode"))
+            else coerce_text(existing_state.get("activatedAt")) or now
+        ),
+        "lastValidationAt": coerce_text(payload.get("lastValidationAt")) or coerce_text(existing_state.get("lastValidationAt")),
+        "notes": normalize_preview(payload.get("notes"), 220)
+        or f"Ordinary-turn consult rollout set to {requested_mode} with {requested_visibility_mode} visibility.",
+    }
+    rollout_state = write_ordinary_turn_consult_rollout_state(workspace, updated_state)
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        session_key=coerce_text(payload.get("sessionKey")),
+        review_context="ordinary_turn_consult_rollout_set",
+        source_ref=coerce_text(payload.get("sourceRef")) or "ordinary_turn_consult_rollout_set",
+    )
+    runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+    runtime = apply_ordinary_turn_consult_rollout_runtime_state(runtime, rollout_state)
+    save_runtime_state(conn, runtime)
+    return {
+        "status": "PASS",
+        "reason": "ordinary-turn consult rollout updated",
+        "ordinaryTurnConsultRolloutState": rollout_state,
+        "ordinaryTurnConsultState": coerce_text(runtime.get("ordinaryTurnConsultState")) or "direct_main",
+        "ordinaryTurnConsultClass": coerce_text(runtime.get("ordinaryTurnConsultClass")) or "none",
+        "ordinaryTurnConsultRequired": bool(runtime.get("ordinaryTurnConsultRequired")),
+        "ordinaryTurnReplyMode": coerce_text(runtime.get("ordinaryTurnReplyMode")) or "direct_main",
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [str(ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL)],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
 def cmd_idle_deliberation_lock_clear(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     workspace = pathlib.Path(args.workspace).resolve()
@@ -43090,9 +45479,16 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
         persist=True,
         notify_meaningful=False,
     )
+    runtime = apply_canonical_capability_gap_queue_runtime_state(workspace, runtime)
     runtime = apply_critical_blocker_matrix_runtime(
         runtime,
         build_critical_blocker_matrix(conn, workspace, runtime),
+    )
+    runtime = refresh_mission_arbitration_runtime(
+        workspace,
+        runtime,
+        persist=True,
+        source_ref=coerce_text(latest_payload.get("turn_id") or latest_payload.get("turnId")) or "status_refresh",
     )
     save_runtime_state(conn, runtime)
     live_summary, selected_next_action = operator_surface_summary_and_next_action(
@@ -43457,6 +45853,32 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
         notify_meaningful=False,
         session_key=session_key,
     )
+    runtime = apply_compaction_runtime_state(runtime, load_compaction_state(workspace))
+    runtime = apply_approval_boundary_resolution_runtime_state(
+        runtime,
+        load_approval_boundary_resolution_state(workspace),
+    )
+    runtime = refresh_stage_resume_runtime(
+        conn,
+        workspace,
+        runtime,
+        session_key=session_key,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")) or "recover_refresh",
+        persist=True,
+        notify_meaningful=False,
+    )
+    runtime = apply_canonical_capability_gap_queue_runtime_state(workspace, runtime)
+    runtime = apply_critical_blocker_matrix_runtime(
+        runtime,
+        build_critical_blocker_matrix(conn, workspace, runtime),
+    )
+    runtime = refresh_mission_arbitration_runtime(
+        workspace,
+        runtime,
+        persist=True,
+        source_ref=coerce_text(latest_turn_payload.get("turn_id") or latest_turn_payload.get("turnId")) or "recover_refresh",
+    )
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else self_model
     save_runtime_state(conn, runtime)
     live_summary, selected_next_action = operator_surface_summary_and_next_action(
         runtime,
@@ -44141,6 +46563,7 @@ def cmd_record_consequence_observation(args: argparse.Namespace) -> dict[str, An
         runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {},
         gateway_lifecycle,
         runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
+        capability_gap_queue=runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {},
     )
     loop_update = None
     loop_id = coerce_text(payload.get("sourceLoopId")) or coerce_text(observation.get("sourceLoopId"))
@@ -44452,6 +46875,9 @@ def cmd_reconcile_approval_boundary(args: argparse.Namespace) -> dict[str, Any]:
                 "target": coerce_text(payload.get("target")) or "active_approval_boundary",
                 "sourceGapId": coerce_text(current_context.get("sourceGapId")),
                 "proposalKey": coerce_text(current_context.get("proposalKey")),
+                "proposalInstanceId": coerce_text(current_context.get("proposalInstanceId")),
+                "boundaryInstanceId": coerce_text(current_context.get("boundaryInstanceId")),
+                "supersedesBoundaryInstanceId": coerce_text(current_context.get("supersedesBoundaryInstanceId")),
                 "approvalBoundary": coerce_text(current_context.get("approvalBoundary")),
                 "approvalStopAt": coerce_text(current_context.get("approvalStopAt")),
                 "outcome": outcome,
@@ -44487,6 +46913,9 @@ def cmd_reconcile_approval_boundary(args: argparse.Namespace) -> dict[str, Any]:
                 "target": state.get("target"),
                 "sourceGapId": state.get("sourceGapId"),
                 "proposalKey": state.get("proposalKey"),
+                "proposalInstanceId": state.get("proposalInstanceId"),
+                "boundaryInstanceId": state.get("boundaryInstanceId"),
+                "supersedesBoundaryInstanceId": state.get("supersedesBoundaryInstanceId"),
                 "approvalBoundary": state.get("approvalBoundary"),
                 "approvalStopAt": state.get("approvalStopAt"),
                 "outcome": state.get("outcome"),
@@ -44986,6 +47415,55 @@ def cmd_memory_score(args: argparse.Namespace) -> dict[str, Any]:
     return score_and_store_memory_candidate(conn, workspace, payload, policy)
 
 
+def cmd_mission_arbitration_review(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    try:
+        refreshed = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=coerce_text(payload.get("sessionKey")),
+            review_context="mission_arbitration_review",
+            source_ref=coerce_text(payload.get("sourceRef")) or "mission_arbitration_review",
+        )
+        runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+        mission_state = runtime.get("missionArbitrationState") if isinstance(runtime.get("missionArbitrationState"), dict) else {}
+        mission_report = load_mission_arbitration_report_state(workspace)
+        return {
+            "status": "PASS",
+            "reason": coerce_text(((runtime.get("missionArbitrationState") or {}) if isinstance(runtime.get("missionArbitrationState"), dict) else {}).get("summary"))
+            or "mission arbitration shadow reviewed",
+            "missionArbitrationState": mission_state,
+            "missionArbitrationSummary": coerce_text(runtime.get("missionArbitrationSummary")),
+            "activeMissionRole": coerce_text(runtime.get("activeMissionRole")),
+            "candidateActiveRootText": coerce_text(runtime.get("candidateActiveRootText")),
+            "candidateBoundedNextAction": coerce_text(runtime.get("candidateBoundedNextAction")),
+            "candidateCurrentPriorities": runtime.get("candidateCurrentPriorities") if isinstance(runtime.get("candidateCurrentPriorities"), list) else [],
+            "salienceStack": runtime.get("salienceStack") if isinstance(runtime.get("salienceStack"), list) else [],
+            "missionArbitrationShadowComparison": runtime.get("missionArbitrationShadowComparison") if isinstance(runtime.get("missionArbitrationShadowComparison"), dict) else {},
+            "missionArbitrationShadowReportState": mission_report,
+            "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+            "activeRoot": runtime.get("activeRoot") if isinstance(runtime.get("activeRoot"), dict) else {},
+            "wrapperFocus": runtime.get("wrapperFocus") if isinstance(runtime.get("wrapperFocus"), dict) else {},
+            "rootSynthesisState": runtime.get("rootSynthesisState") if isinstance(runtime.get("rootSynthesisState"), dict) else {},
+            "messageReadiness": runtime.get("messageReadiness") if isinstance(runtime.get("messageReadiness"), dict) else {},
+            **lifecycle_surface_payload(runtime),
+            "evidencePaths": [
+                str(MISSION_ARBITRATION_ROLLOUT_STATE_REL),
+                str(MISSION_ARBITRATION_STATE_REL),
+                str(MISSION_ARBITRATION_EVENTS_REL),
+                str(MISSION_ARBITRATION_REPORT_STATE_REL),
+                str(MISSION_ARBITRATION_REPORT_EVENTS_REL),
+            ],
+            "nextAction": coerce_text(runtime.get("candidateBoundedNextAction")),
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    finally:
+        conn.close()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="ME-ANNA control plane")
     parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
@@ -45013,6 +47491,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("idle-deliberation-lock-clear")
     sub.add_parser("deliver-operator-messages")
     sub.add_parser("backvoice-runtime-set")
+    ordinary_turn_consult_rollout_set = sub.add_parser("ordinary-turn-consult-rollout-set")
+    ordinary_turn_consult_rollout_set.add_argument("--mode", choices=ORDINARY_TURN_CONSULT_MODES)
+    ordinary_turn_consult_rollout_set.add_argument("--visibility-mode", choices=ORDINARY_TURN_CONSULT_VISIBILITY_MODES)
+    ordinary_turn_consult_rollout_set.add_argument("--notes", default="")
+    ordinary_turn_consult_rollout_set.add_argument("--session-key", default="")
     sub.add_parser("self-model-refresh")
     sub.add_parser("sensor-watch")
     sub.add_parser("contradiction-scan")
@@ -45021,6 +47504,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("convergence-review")
     sub.add_parser("reconcile-message-readiness")
     sub.add_parser("reconcile-approval-boundary")
+    sub.add_parser("mission-arbitration-review")
+    mission_writeback_set = sub.add_parser("mission-arbitration-writeback-set")
+    mission_writeback_set.add_argument("--mode", choices=MISSION_ARBITRATION_WRITEBACK_MODES)
+    mission_writeback_set.add_argument("--notes", default="")
+    mission_writeback_set.add_argument("--session-key", default="")
     sub.add_parser("approve-external-source")
     sub.add_parser("revoke-external-source")
     sub.add_parser("list-external-sources")
@@ -45094,6 +47582,10 @@ def main() -> int:
         result = cmd_deliver_operator_messages(args)
     elif args.command == "backvoice-runtime-set":
         result = cmd_backvoice_runtime_set(args)
+    elif args.command == "ordinary-turn-consult-rollout-set":
+        result = cmd_ordinary_turn_consult_rollout_set(args)
+    elif args.command == "mission-arbitration-writeback-set":
+        result = cmd_mission_arbitration_writeback_set(args)
     elif args.command == "self-model-refresh":
         result = cmd_self_model_refresh(args)
     elif args.command == "sensor-watch":
@@ -45110,6 +47602,8 @@ def main() -> int:
         result = cmd_reconcile_message_readiness(args)
     elif args.command == "reconcile-approval-boundary":
         result = cmd_reconcile_approval_boundary(args)
+    elif args.command == "mission-arbitration-review":
+        result = cmd_mission_arbitration_review(args)
     elif args.command == "approve-external-source":
         result = cmd_approve_external_source(args)
     elif args.command == "revoke-external-source":
