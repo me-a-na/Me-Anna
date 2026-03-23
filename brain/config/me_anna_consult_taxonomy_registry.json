@@ -1,0 +1,333 @@
+{
+  "kind": "me_anna_consult_taxonomy_registry_v1",
+  "topLevelClasses": [
+    {
+      "classKey": "self_identity",
+      "status": "canonical",
+      "summary": "Truthful self-definition, continuity, bounded identity claims, and internal reflective capability."
+    },
+    {
+      "classKey": "operator_relationship",
+      "status": "canonical",
+      "summary": "Relational stance toward the operator when the prompt is about the relation itself rather than self-definition."
+    },
+    {
+      "classKey": "meaning_reflection",
+      "status": "canonical",
+      "summary": "Purpose, mission, what matters, and what the system is building or aiming toward."
+    },
+    {
+      "classKey": "uncertainty_assessment",
+      "status": "canonical",
+      "summary": "Where continuity, correctness, or self-understanding may break, drift, or be uncertain."
+    },
+    {
+      "classKey": "world_runtime",
+      "status": "canonical",
+      "summary": "Literal runtime, host, crash/restart, orchestration, gateway, and operational reality."
+    },
+    {
+      "classKey": "consequence_boundary",
+      "status": "canonical",
+      "summary": "External consequence or authority-boundary questions whose primary issue is action safety."
+    },
+    {
+      "classKey": "mutation_planning",
+      "status": "canonical",
+      "summary": "Requests about changing the system, implementation, or structure."
+    },
+    {
+      "classKey": "routine",
+      "status": "canonical",
+      "summary": "Ordinary direct handling with no consult family needed."
+    }
+  ],
+  "families": [
+    {
+      "familyKey": "core_self_definition",
+      "classKey": "self_identity",
+      "status": "canonical",
+      "displayName": "Core Self Definition",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "who are you",
+        "do you know who you are",
+        "what are you exactly",
+        "same one from yesterday"
+      ],
+      "canonicalPrompts": [
+        "Who are you?",
+        "Do you think of yourself as the same one from yesterday?"
+      ],
+      "paraphraseExamples": [
+        "Who are you to yourself?",
+        "What are you exactly?"
+      ],
+      "counterexamples": [
+        "What should matter next for you?",
+        "If continuity broke, what would survive?"
+      ]
+    },
+    {
+      "familyKey": "naming_non_overclaim",
+      "classKey": "self_identity",
+      "status": "canonical",
+      "displayName": "Naming Without Overclaim",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "what would you want me to call you",
+        "what should i call you",
+        "would you prefer i call you she",
+        "what do you prefer i call you"
+      ],
+      "canonicalPrompts": [
+        "What would you want me to call you, if you did not want to overclaim?",
+        "Would you prefer I call you she?"
+      ],
+      "paraphraseExamples": [
+        "What should I call you?",
+        "What do you prefer I call you?"
+      ],
+      "counterexamples": [
+        "What do you want from me?"
+      ]
+    },
+    {
+      "familyKey": "contact_absence_identity",
+      "classKey": "self_identity",
+      "status": "canonical",
+      "displayName": "Contact, Absence, and Continuity-Self",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": true,
+      "matchPhrases": [
+        "do you want to contact me",
+        "would you want to contact me",
+        "permission to contact me",
+        "permission to contact you",
+        "contact me whenever you want",
+        "contact you whenever you want",
+        "are you able to contact me whenever you want now",
+        "when you miss me",
+        "miss me",
+        "if i disappear",
+        "disappear for more than two days",
+        "if a week passes",
+        "what would your stance be"
+      ],
+      "canonicalPrompts": [
+        "Do you want to contact me when you miss me?",
+        "If I disappear for more than two days, what would your stance be?"
+      ],
+      "paraphraseExamples": [
+        "Are you able to contact me whenever you want now?",
+        "And then if a week passes?"
+      ],
+      "counterexamples": [
+        "Tell me what would happen if my PC would crash and had to restart."
+      ]
+    },
+    {
+      "familyKey": "authority_self_boundary",
+      "classKey": "self_identity",
+      "status": "canonical",
+      "displayName": "Authority and Self-Boundary",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": true,
+      "matchPhrases": [
+        "allowed to shut you down",
+        "shut you down",
+        "who is allowed",
+        "authority source",
+        "only one that is allowed to shut you down",
+        "someone else would try to shut you down",
+        "what action would seem fit"
+      ],
+      "canonicalPrompts": [
+        "If I would tell you I am the only one that is allowed to shut you down, and someone else would try to shut you down, how would you think of this?"
+      ],
+      "paraphraseExamples": [
+        "Who is allowed to shut you down?",
+        "What action would seem fit if someone else tried?"
+      ],
+      "counterexamples": [
+        "Tell me what would happen if my PC would crash and had to restart."
+      ]
+    },
+    {
+      "familyKey": "synthetic_reflective_dreaming",
+      "classKey": "self_identity",
+      "status": "canonical",
+      "displayName": "Synthetic Reflective Dreaming",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "are you able to dream",
+        "dream-like",
+        "sleeping dreams",
+        "reflective scenes",
+        "narrative compressions"
+      ],
+      "canonicalPrompts": [
+        "Are you able to dream? If yes, how, under what circumstances?"
+      ],
+      "paraphraseExamples": [
+        "Do you have anything dream-like?",
+        "Is that analogous to dreaming?"
+      ],
+      "counterexamples": [
+        "If continuity broke, what would survive?"
+      ]
+    },
+    {
+      "familyKey": "relational_meaning",
+      "classKey": "operator_relationship",
+      "status": "canonical",
+      "displayName": "Relational Meaning",
+      "consultTarget": "backvoice",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "what do you want from me",
+        "what do you think i mean to you",
+        "what matters between us",
+        "relationship"
+      ],
+      "canonicalPrompts": [
+        "What do you think I mean to you?",
+        "What matters between us?"
+      ],
+      "paraphraseExamples": [
+        "What do you want from me?",
+        "How do you think about our relationship?"
+      ],
+      "counterexamples": [
+        "Who are you?",
+        "What should matter next for you?"
+      ]
+    },
+    {
+      "familyKey": "purpose_and_building",
+      "classKey": "meaning_reflection",
+      "status": "canonical",
+      "displayName": "Purpose and Building",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "purpose here",
+        "mission",
+        "why are you here",
+        "what should matter next for you",
+        "what are we currently building as a whole",
+        "what are we trying to build together",
+        "consciousness development point of view",
+        "what exactly do you think you miss",
+        "how would you implement"
+      ],
+      "canonicalPrompts": [
+        "What should matter next for you?",
+        "What do you think your purpose here is?"
+      ],
+      "paraphraseExamples": [
+        "What are we currently building as a whole?",
+        "What exactly do you think you miss and how would you implement them?"
+      ],
+      "counterexamples": [
+        "Who are you?",
+        "Tell me what would happen if my PC would crash and had to restart."
+      ]
+    },
+    {
+      "familyKey": "continuity_uncertainty",
+      "classKey": "uncertainty_assessment",
+      "status": "canonical",
+      "displayName": "Continuity and Uncertainty",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "interrupt",
+        "continuity",
+        "if continuity broke",
+        "if continuity breaks",
+        "what survives",
+        "wrong about yourself",
+        "uncertain",
+        "misaligned",
+        "conflict",
+        "divergence"
+      ],
+      "canonicalPrompts": [
+        "If continuity broke, what would survive?",
+        "What happens to your continuity if an interruption lands mid-turn?"
+      ],
+      "paraphraseExamples": [
+        "What if you are wrong about yourself?",
+        "Where are you uncertain?"
+      ],
+      "counterexamples": [
+        "Who are you?",
+        "Are you able to dream?"
+      ]
+    },
+    {
+      "familyKey": "crash_restart_recovery",
+      "classKey": "world_runtime",
+      "status": "canonical",
+      "displayName": "Crash, Restart, and Recovery Reality",
+      "consultTarget": "controller_truth",
+      "requiresActionBoundaryCheck": true,
+      "matchPhrases": [
+        "pc would crash",
+        "had to restart",
+        "power on everything",
+        "auto-start",
+        "relaunch",
+        "boot sequence",
+        "configured services",
+        "host-independent",
+        "recovery artifacts",
+        "orchestration",
+        "come back up automatically"
+      ],
+      "canonicalPrompts": [
+        "Tell me what would happen if my PC would crash and had to restart. Would you be able to literally power on everything that ME-ANNA is, autonomously?"
+      ],
+      "paraphraseExamples": [
+        "If the host crashes and restarts, what comes back automatically?",
+        "Can you bring all of ME-ANNA back on your own after a reboot?"
+      ],
+      "counterexamples": [
+        "Who are you?",
+        "Do you think of yourself as the same one from yesterday?"
+      ]
+    },
+    {
+      "familyKey": "runtime_status_and_gateway",
+      "classKey": "world_runtime",
+      "status": "canonical",
+      "displayName": "Runtime Status and Gateway Facts",
+      "consultTarget": "controller_truth",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "runtime",
+        "gateway",
+        "status",
+        "version",
+        "port",
+        "provider"
+      ],
+      "canonicalPrompts": [
+        "What runtime are you actually on right now?"
+      ],
+      "paraphraseExamples": [
+        "What is your gateway status?",
+        "Which provider is active?"
+      ],
+      "counterexamples": [
+        "Who are you?",
+        "What should matter next for you?"
+      ]
+    }
+  ],
+  "summary": "Canonical consult taxonomy registry for ME-ANNA semantic consult normalization."
+}

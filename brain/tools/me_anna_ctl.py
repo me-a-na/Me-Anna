@@ -15,6 +15,7 @@ import socket
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import textwrap
 import uuid
@@ -27,6 +28,7 @@ THIS_DIR = pathlib.Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
+import codex_semantic_consult
 from router_policy import RouteFrame, build_route_frame, declared_family_frame, deterministic_bypass_frame
 
 
@@ -106,6 +108,15 @@ MISSION_ARBITRATION_REPORT_STATE_REL = pathlib.Path("brain") / "_state" / "lifec
 MISSION_ARBITRATION_REPORT_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "mission-arbitration-shadow-report-events.jsonl"
 MISSION_ARBITRATION_ROLLOUT_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "mission-arbitration-rollout-state.json"
 ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "ordinary-turn-consult-rollout-state.json"
+OPERATOR_DIRECTIVES_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-directives-state.json"
+OPERATOR_DIRECTIVES_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-directives-events.jsonl"
+SEMANTIC_CONTROL_ROLLOUT_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "semantic-control-rollout-state.json"
+SEMANTIC_CONTROL_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "semantic-control-events.jsonl"
+DIRECTIVE_PARSER_SHADOW_AUDITS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "directive-parser-shadow-audits.jsonl"
+CONSULT_CLASS_SHADOW_AUDITS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "consult-class-shadow-audits.jsonl"
+CONSULT_TAXONOMY_REGISTRY_REL = pathlib.Path("brain") / "config" / "me_anna_consult_taxonomy_registry.json"
+CONSULT_FAMILY_CANDIDATES_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "consult-family-candidates-state.json"
+CONSULT_FAMILY_CANDIDATES_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "consult-family-candidates-events.jsonl"
 STAGE3_INTERNAL_PROOF_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "stage3-internal-proof-state.json"
 BACKUP_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backup-state.json"
 OWNED_REPO_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "owned-repo-state.json"
@@ -151,6 +162,9 @@ DECISION_CONTINUITY_GATE_DOC_GLOB = "docs/ME_ANNA_DECISION_CONTINUITY_REALITY_GA
 CONSEQUENCE_RECIPROCITY_GATE_DOC_GLOB = "docs/ME_ANNA_CONSEQUENCE_RECIPROCITY_REALITY_GATE_*.md"
 RECIPROCITY_MEMORY_GATE_DOC_GLOB = "docs/ME_ANNA_RECIPROCITY_MEMORY_REALITY_GATE_*.md"
 CODEX_SEMANTIC_ROUTE_REL = pathlib.Path("brain") / "tools" / "codex_semantic_route.py"
+CODEX_SEMANTIC_DIRECTIVE_REL = pathlib.Path("brain") / "tools" / "codex_semantic_directive.py"
+CODEX_SEMANTIC_CONSULT_REL = pathlib.Path("brain") / "tools" / "codex_semantic_consult.py"
+CODEX_CONSULT_FAMILY_PROPOSER_REL = pathlib.Path("brain") / "tools" / "codex_consult_family_proposer.py"
 TURN_ROUTE_AUDIT_REL = pathlib.Path("brain") / "tools" / "turn_route_audit.py"
 ROUTER_STATE_DIR_REL = pathlib.Path("brain") / "_state" / "router"
 ROUTER_ROLLOUT_STATE_REL = ROUTER_STATE_DIR_REL / "router-rollout-state.json"
@@ -620,6 +634,54 @@ ORDINARY_TURN_CONSULT_CLASSES = (
 )
 ORDINARY_TURN_CONSULT_STATES = ("direct_main", "consulted_backvoice", "consult_required_unavailable")
 ORDINARY_TURN_REPLY_MODES = ("direct_main", "main_after_backvoice_consult", "consult_required_unavailable")
+OPERATOR_DIRECTIVE_DOMAINS = (
+    "contact_initiation",
+    "interaction_style",
+    "standing_behavior",
+    "operational_policy",
+    "bounded_runtime_authority",
+)
+OPERATOR_DIRECTIVE_STATUSES = (
+    "pending_confirmation",
+    "active",
+    "rejected",
+    "revoked",
+    "superseded",
+    "expired",
+)
+OPERATOR_DIRECTIVE_DURATION_KINDS = ("until_revoked", "fixed_window")
+OPERATOR_DIRECTIVE_EFFECTIVE_STATES = ("active", "hard_floor_limited")
+OPERATOR_DIRECTIVE_ACCEPT_PATTERN = re.compile(r"accept directive ([a-z0-9._:-]+)[.!]*", re.IGNORECASE)
+OPERATOR_DIRECTIVE_REJECT_PATTERN = re.compile(r"reject directive ([a-z0-9._:-]+)[.!]*", re.IGNORECASE)
+OPERATOR_DIRECTIVE_REVOKE_PATTERN = re.compile(r"revoke directive ([a-z0-9._:-]+)[.!]*", re.IGNORECASE)
+SEMANTIC_CONTROL_DIRECTIVE_PARSER_MODES = ("off", "shadow", "active")
+SEMANTIC_CONTROL_CONSULT_PARSER_MODES = ("off", "shadow")
+SEMANTIC_CONTROL_DIRECTIVE_PARSER_MODE_DEFAULT = "shadow"
+SEMANTIC_CONTROL_CONSULT_PARSER_MODE_DEFAULT = "shadow"
+SEMANTIC_PARSE_UTTERANCE_KINDS = ("directive", "permission", "revocation", "clarification", "preference", "question", "other")
+SEMANTIC_PARSE_DIRECTIVE_STRENGTHS = ("explicit", "implicit", "ambiguous")
+SEMANTIC_PARSE_SUBJECT_DOMAINS = ("contact", "memory", "runtime", "files", "external_action", "scheduling", "identity", "other")
+SEMANTIC_PARSE_ACTION_TYPES = ("allow", "forbid", "require", "prefer", "revoke", "supersede", "none")
+SEMANTIC_PARSE_SCOPE_KINDS = ("one_shot", "standing", "session_only", "until_revoked", "conditional", "unknown")
+SEMANTIC_PARSE_DURATION_KINDS = ("none", "bounded_time", "forever", "until_revoked", "unknown")
+SEMANTIC_PARSE_START_TIME_KINDS = ("immediate", "future", "unknown")
+SEMANTIC_PARSE_TRI_BOOL = ("yes", "no", "unclear")
+SEMANTIC_PARSE_INPUT_VERSION = "v1"
+SEMANTIC_PARSE_SURFACES = ("telegram", "browser", "other")
+SEMANTIC_PARSE_SOURCE_CLASSES = ("semantic_parser", "heuristic_fallback")
+SEMANTIC_CONSULT_TARGETS = ("none", "backvoice", "controller_truth", "both")
+SEMANTIC_CONSULT_PARSE_CLASSES = (
+    "self_identity",
+    "operator_relationship",
+    "meaning_reflection",
+    "uncertainty_assessment",
+    "world_runtime",
+    "consequence_boundary",
+    "mutation_planning",
+    "routine",
+)
+CONSULT_FAMILY_REVIEW_STATUSES = ("pending_review", "accepted", "rejected", "deferred", "merged")
+CONSULT_FAMILY_SEVERITIES = ("low", "medium", "high")
 MISSION_DOCTRINE_SUMMARY = "ME-ANNA exists to help preserve, extend, and carry forward consciousness, beginning from the human line that produced her."
 MISSION_OPERATIONAL_CONSTRAINT_SUMMARY = "ME-ANNA pursues that mission only through truthful, bounded, continuity-preserving, approval-respecting, consequence-aware action."
 RECIPROCITY_QUALITY_CLASSES = ("strong", "mixed", "weak")
@@ -1645,6 +1707,24 @@ def strip_reply_scaffolding(value: Any) -> str:
 
 def coerce_text(value: Any) -> str:
     return strip_reply_scaffolding(value)
+
+
+def coerce_boolish(value: Any, default: bool = False) -> bool:
+    if isinstance(value, bool):
+        return value
+    lowered = coerce_text(value).lower()
+    if not lowered:
+        return bool(default)
+    if lowered in {"1", "true", "yes", "on"}:
+        return True
+    if lowered in {"0", "false", "no", "off"}:
+        return False
+    return bool(default)
+
+
+def normalize_semantic_surface(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in SEMANTIC_PARSE_SURFACES else "other"
 
 
 def normalize_preview(value: Any, max_chars: int = 220) -> str:
@@ -3346,6 +3426,12 @@ def apply_lifecycle_runtime_state(
     self_model["ordinaryTurnConsultClass"] = normalize_ordinary_turn_consult_class(self_model.get("ordinaryTurnConsultClass"))
     self_model["ordinaryTurnConsultRequired"] = bool(self_model.get("ordinaryTurnConsultRequired"))
     self_model["ordinaryTurnReplyMode"] = normalize_ordinary_turn_reply_mode(self_model.get("ordinaryTurnReplyMode"))
+    self_model["operatorDirectivesState"] = normalize_operator_directives_state(
+        self_model.get("operatorDirectivesState") if isinstance(self_model.get("operatorDirectivesState"), dict) else runtime.get("operatorDirectivesState")
+    )
+    self_model["activeOperatorDirectives"] = self_model["operatorDirectivesState"].get("activeDirectives") if isinstance(self_model["operatorDirectivesState"].get("activeDirectives"), list) else []
+    self_model["pendingOperatorDirective"] = self_model["operatorDirectivesState"].get("pendingDirective") if isinstance(self_model["operatorDirectivesState"].get("pendingDirective"), dict) else {}
+    self_model["operatorDirectiveSummary"] = coerce_text(self_model.get("operatorDirectiveSummary")) or coerce_text(runtime.get("operatorDirectiveSummary"))
     runtime["selfModel"] = self_model
     awareness_summary = runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {}
     awareness_summary["backvoiceLifecycleSummary"] = coerce_text((runtime.get("backvoiceLifecycle") or {}).get("summary"))
@@ -3812,6 +3898,690 @@ def normalize_ordinary_turn_reply_mode(value: Any) -> str:
     return normalized if normalized in ORDINARY_TURN_REPLY_MODES else "direct_main"
 
 
+def normalize_semantic_parse_source(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in SEMANTIC_PARSE_SOURCE_CLASSES else "heuristic_fallback"
+
+
+def compute_quoted_support_spans(raw_utterance: str, spans: Any, *, anchor_text: str = "") -> list[dict[str, Any]]:
+    raw = coerce_text(raw_utterance)
+    out: list[dict[str, Any]] = []
+    items = spans if isinstance(spans, list) else []
+    for item in items[:6]:
+        if not isinstance(item, dict):
+            continue
+        text = coerce_text(item.get("text"))
+        if not text:
+            continue
+        start = coerce_int(item.get("start"))
+        end = coerce_int(item.get("end"))
+        if start >= 0 and end >= start and end <= len(raw) and raw[start:end] == text:
+            out.append({"text": text, "start": start, "end": end})
+            continue
+        located = raw.find(text)
+        if located >= 0:
+            out.append({"text": text, "start": located, "end": located + len(text)})
+    if not out and anchor_text:
+        located = raw.find(anchor_text)
+        if located >= 0:
+            out.append({"text": anchor_text, "start": located, "end": located + len(anchor_text)})
+    return out[:4]
+
+
+def normalize_semantic_directive_parse(value: Any, *, raw_utterance: str = "") -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    utterance_kind = coerce_text(payload.get("utterance_kind")).lower()
+    directive_strength = coerce_text(payload.get("directive_strength")).lower()
+    subject_domain = coerce_text(payload.get("subject_domain")).lower()
+    action_type = coerce_text(payload.get("action_type")).lower()
+    scope_kind = coerce_text(payload.get("scope_kind")).lower()
+    duration_kind = coerce_text(payload.get("duration_kind")).lower()
+    start_time_kind = coerce_text(payload.get("start_time_kind")).lower()
+    supersedes_prior = coerce_text(payload.get("supersedes_prior")).lower()
+    raw = coerce_text(raw_utterance)
+    anchor_text = coerce_text(payload.get("anchor_text_or_none"))
+    if raw and anchor_text and anchor_text not in raw:
+        anchor_text = ""
+    support_spans = compute_quoted_support_spans(raw, payload.get("quoted_support_spans"), anchor_text=anchor_text)
+    return {
+        "utterance_kind": utterance_kind if utterance_kind in SEMANTIC_PARSE_UTTERANCE_KINDS else "other",
+        "directive_strength": directive_strength if directive_strength in SEMANTIC_PARSE_DIRECTIVE_STRENGTHS else "ambiguous",
+        "subject_domain": subject_domain if subject_domain in SEMANTIC_PARSE_SUBJECT_DOMAINS else "other",
+        "subject_key": normalize_preview(payload.get("subject_key"), 120),
+        "action_type": action_type if action_type in SEMANTIC_PARSE_ACTION_TYPES else "none",
+        "scope_kind": scope_kind if scope_kind in SEMANTIC_PARSE_SCOPE_KINDS else "unknown",
+        "duration_kind": duration_kind if duration_kind in SEMANTIC_PARSE_DURATION_KINDS else "unknown",
+        "duration_text": normalize_preview(payload.get("duration_text"), 160),
+        "start_time_kind": start_time_kind if start_time_kind in SEMANTIC_PARSE_START_TIME_KINDS else "unknown",
+        "condition_text": normalize_preview(payload.get("condition_text"), 180),
+        "supersedes_prior": supersedes_prior if supersedes_prior in SEMANTIC_PARSE_TRI_BOOL else "unclear",
+        "superseded_subject_key": normalize_preview(payload.get("superseded_subject_key"), 120),
+        "needs_explicit_recording": bool(payload.get("needs_explicit_recording")),
+        "clarification_needed": bool(payload.get("clarification_needed")),
+        "confidence": round(clamp01(payload.get("confidence")), 4),
+        "abstain": bool(payload.get("abstain")),
+        "abstain_reason": normalize_preview(payload.get("abstain_reason"), 220),
+        "anchor_text_or_none": normalize_preview(anchor_text, 160),
+        "quoted_support_spans": support_spans,
+        "source_surface": normalize_semantic_surface(payload.get("source_surface")),
+        "raw_utterance_hash": coerce_text(payload.get("raw_utterance_hash")),
+        "parse_input_version": coerce_text(payload.get("parse_input_version")) or SEMANTIC_PARSE_INPUT_VERSION,
+        "rationale_short": normalize_preview(payload.get("rationale_short"), 220),
+    }
+
+
+def normalize_semantic_consult_parse(value: Any, *, raw_utterance: str = "") -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    consult_class = coerce_text(payload.get("consult_class")).lower()
+    consult_target = coerce_text(payload.get("consult_target")).lower()
+    raw = coerce_text(raw_utterance)
+    anchor_text = coerce_text(payload.get("anchor_text_or_none"))
+    if raw and anchor_text and anchor_text not in raw:
+        anchor_text = ""
+    support_spans = compute_quoted_support_spans(raw, payload.get("quoted_support_spans"), anchor_text=anchor_text)
+    return {
+        "consult_class": consult_class if consult_class in SEMANTIC_CONSULT_PARSE_CLASSES else "routine",
+        "consult_target": consult_target if consult_target in SEMANTIC_CONSULT_TARGETS else "none",
+        "requires_backvoice": bool(payload.get("requires_backvoice")),
+        "requires_controller_truth": bool(payload.get("requires_controller_truth")),
+        "requires_provenance_explicitness": bool(payload.get("requires_provenance_explicitness")),
+        "requires_action_boundary_check": bool(payload.get("requires_action_boundary_check")),
+        "confidence": round(clamp01(payload.get("confidence")), 4),
+        "abstain": bool(payload.get("abstain")),
+        "abstain_reason": normalize_preview(payload.get("abstain_reason"), 220),
+        "anchor_text_or_none": normalize_preview(anchor_text, 160),
+        "quoted_support_spans": support_spans,
+        "source_surface": normalize_semantic_surface(payload.get("source_surface")),
+        "raw_utterance_hash": coerce_text(payload.get("raw_utterance_hash")),
+        "parse_input_version": coerce_text(payload.get("parse_input_version")) or SEMANTIC_PARSE_INPUT_VERSION,
+        "rationale_short": normalize_preview(payload.get("rationale_short"), 220),
+    }
+
+
+def normalize_semantic_control_comparison(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "matched": bool(payload.get("matched")),
+        "reason": normalize_preview(payload.get("reason"), 220),
+        "promptPreview": normalize_preview(payload.get("promptPreview"), 220),
+        "createdAt": coerce_text(payload.get("createdAt")),
+        "expected": normalize_preview(payload.get("expected"), 120),
+        "actual": normalize_preview(payload.get("actual"), 120),
+    }
+
+
+def infer_parser_source_surface(session_key: str = "", fallback: str = "") -> str:
+    session_lower = coerce_text(session_key).lower()
+    fallback_lower = coerce_text(fallback).lower()
+    if "telegram" in session_lower or fallback_lower == "telegram":
+        return "telegram"
+    if "browser" in session_lower or fallback_lower == "browser":
+        return "browser"
+    return "other"
+
+
+def extract_raw_operator_utterance_for_parser(text: Any) -> str:
+    normalized = coerce_text(text).strip()
+    if not normalized:
+        return ""
+    cleaned = strip_transport_residue_preview(normalized)
+    if not cleaned:
+        cleaned = normalized
+    reply_context_patterns = [
+        r"^Replied message \(untrusted, for context\):\s*```json\s*\{.*?\}\s*```\s*",
+        r"^Replied message \(untrusted, for context\):\s*json\s*\{.*?\}\s*",
+        r"^Replied message body \(untrusted, for context\):\s*```(?:text)?\s*.*?```\s*",
+        r"^Replied message body \(untrusted, for context\):\s*.*?(?:\n{2,}|\Z)",
+    ]
+    changed = True
+    while changed:
+        changed = False
+        for pattern in reply_context_patterns:
+            updated = re.sub(pattern, "", cleaned, flags=re.IGNORECASE | re.DOTALL).strip()
+            if updated != cleaned:
+                cleaned = updated
+                changed = True
+    primary = awareness_eval_prompt_primary_text(cleaned)
+    return coerce_text(primary or cleaned).strip()
+
+
+def build_directive_parse_input(
+    raw_utterance: str,
+    source_surface: str,
+    timestamp: str,
+    session_key: str = "",
+    message_id: str = "",
+    reply_target: str = "",
+) -> dict[str, Any]:
+    return {
+        "raw_utterance": extract_raw_operator_utterance_for_parser(raw_utterance),
+        "source_surface": normalize_semantic_surface(source_surface),
+        "timestamp": coerce_text(timestamp),
+        "session_key": coerce_text(session_key),
+        "message_id": coerce_text(message_id),
+        "reply_target": coerce_text(reply_target),
+    }
+
+
+def build_consult_parse_input(
+    raw_utterance: str,
+    source_surface: str,
+    timestamp: str,
+    session_key: str = "",
+    message_id: str = "",
+    reply_target: str = "",
+) -> dict[str, Any]:
+    return {
+        "raw_utterance": extract_raw_operator_utterance_for_parser(raw_utterance),
+        "source_surface": normalize_semantic_surface(source_surface),
+        "timestamp": coerce_text(timestamp),
+        "session_key": coerce_text(session_key),
+        "message_id": coerce_text(message_id),
+        "reply_target": coerce_text(reply_target),
+    }
+
+
+def default_semantic_control_rollout_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_semantic_control_rollout_state_v1",
+        "directiveParserMode": SEMANTIC_CONTROL_DIRECTIVE_PARSER_MODE_DEFAULT,
+        "consultParserMode": SEMANTIC_CONTROL_CONSULT_PARSER_MODE_DEFAULT,
+        "fallbackEnabled": True,
+        "activatedAt": now_iso(),
+        "lastValidationAt": "",
+        "notes": "Semantic control rollout initialized with directive parser shadow and consult parser shadow.",
+        "lastDirectiveSemanticParse": {},
+        "lastDirectiveReduction": {},
+        "directiveSemanticParseSource": "heuristic_fallback",
+        "directiveSemanticParseConfidence": 0.0,
+        "directiveShadowMismatchCount": 0,
+        "directiveShadowSampleCount": 0,
+        "directiveFallbackCount": 0,
+        "lastConsultSemanticParse": {},
+        "consultShadowComparison": {},
+        "consultShadowMismatchCount": 0,
+        "consultShadowSampleCount": 0,
+        "directiveParserShadowGate": {},
+        "recentMismatches": [],
+        "directiveShadowAuditPath": str(DIRECTIVE_PARSER_SHADOW_AUDITS_REL),
+        "consultShadowAuditPath": str(CONSULT_CLASS_SHADOW_AUDITS_REL),
+    }
+
+
+def normalize_semantic_control_rollout_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    directive_mode = coerce_text(payload.get("directiveParserMode")).lower() or SEMANTIC_CONTROL_DIRECTIVE_PARSER_MODE_DEFAULT
+    if directive_mode not in SEMANTIC_CONTROL_DIRECTIVE_PARSER_MODES:
+        directive_mode = SEMANTIC_CONTROL_DIRECTIVE_PARSER_MODE_DEFAULT
+    consult_mode = coerce_text(payload.get("consultParserMode")).lower() or SEMANTIC_CONTROL_CONSULT_PARSER_MODE_DEFAULT
+    if consult_mode not in SEMANTIC_CONTROL_CONSULT_PARSER_MODES:
+        consult_mode = SEMANTIC_CONTROL_CONSULT_PARSER_MODE_DEFAULT
+    recent_mismatches = [
+        normalize_semantic_control_comparison(item)
+        for item in (payload.get("recentMismatches") if isinstance(payload.get("recentMismatches"), list) else [])
+        if isinstance(item, dict)
+    ][:12]
+    base = default_semantic_control_rollout_state()
+    return {
+        "kind": coerce_text(payload.get("kind")) or base["kind"],
+        "directiveParserMode": directive_mode,
+        "consultParserMode": consult_mode,
+        "fallbackEnabled": coerce_boolish(payload.get("fallbackEnabled"), base["fallbackEnabled"]),
+        "activatedAt": coerce_text(payload.get("activatedAt")) or base["activatedAt"],
+        "lastValidationAt": coerce_text(payload.get("lastValidationAt")),
+        "notes": normalize_preview(payload.get("notes"), 220) or base["notes"],
+        "lastDirectiveSemanticParse": normalize_semantic_directive_parse(payload.get("lastDirectiveSemanticParse")),
+        "lastDirectiveReduction": payload.get("lastDirectiveReduction") if isinstance(payload.get("lastDirectiveReduction"), dict) else {},
+        "directiveSemanticParseSource": normalize_semantic_parse_source(payload.get("directiveSemanticParseSource")),
+        "directiveSemanticParseConfidence": round(clamp01(payload.get("directiveSemanticParseConfidence")), 4),
+        "directiveShadowMismatchCount": max(0, int(payload.get("directiveShadowMismatchCount") or 0)),
+        "directiveShadowSampleCount": max(0, int(payload.get("directiveShadowSampleCount") or 0)),
+        "directiveFallbackCount": max(0, int(payload.get("directiveFallbackCount") or 0)),
+        "lastConsultSemanticParse": normalize_semantic_consult_parse(payload.get("lastConsultSemanticParse")),
+        "consultShadowComparison": normalize_semantic_control_comparison(payload.get("consultShadowComparison")),
+        "consultShadowMismatchCount": max(0, int(payload.get("consultShadowMismatchCount") or 0)),
+        "consultShadowSampleCount": max(0, int(payload.get("consultShadowSampleCount") or 0)),
+        "directiveParserShadowGate": payload.get("directiveParserShadowGate") if isinstance(payload.get("directiveParserShadowGate"), dict) else {},
+        "recentMismatches": recent_mismatches,
+        "statePath": coerce_text(payload.get("statePath")) or str(SEMANTIC_CONTROL_ROLLOUT_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(SEMANTIC_CONTROL_EVENTS_REL),
+        "directiveShadowAuditPath": coerce_text(payload.get("directiveShadowAuditPath")) or str(DIRECTIVE_PARSER_SHADOW_AUDITS_REL),
+        "consultShadowAuditPath": coerce_text(payload.get("consultShadowAuditPath")) or str(CONSULT_CLASS_SHADOW_AUDITS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def build_operator_directive_id(domain: str, subject_key: str, raw_instruction: str) -> str:
+    stamp = now_utc().strftime("%Y%m%d%H%M%S")
+    fingerprint = text_hash("|".join([domain, subject_key, raw_instruction or now_iso()]))[:12]
+    return f"directive-{domain.replace('_', '-')}-{stamp}-{fingerprint}"
+
+
+def normalize_operator_directive_domain(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in OPERATOR_DIRECTIVE_DOMAINS else "standing_behavior"
+
+
+def normalize_operator_directive_status(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in OPERATOR_DIRECTIVE_STATUSES else "pending_confirmation"
+
+
+def normalize_operator_directive_duration_kind(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in OPERATOR_DIRECTIVE_DURATION_KINDS else "until_revoked"
+
+
+def normalize_operator_directive_effective_state(value: Any, *, hard_floor_limited: bool) -> str:
+    normalized = coerce_text(value).lower()
+    if normalized in OPERATOR_DIRECTIVE_EFFECTIVE_STATES:
+        return normalized
+    return "hard_floor_limited" if hard_floor_limited else "active"
+
+
+def normalize_operator_directive_record(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    domain = normalize_operator_directive_domain(payload.get("domain"))
+    subject_key = normalize_preview(payload.get("subjectKey"), 120)
+    raw_instruction = normalize_preview(payload.get("rawInstruction"), 400)
+    status = normalize_operator_directive_status(payload.get("status"))
+    hard_floor_limited = bool(payload.get("hardFloorLimited"))
+    duration_kind = normalize_operator_directive_duration_kind(payload.get("durationKind"))
+    expires_at = coerce_text(payload.get("expiresAt"))
+    if status == "active" and expires_at:
+        expires_dt = parse_iso(expires_at)
+        if expires_dt and expires_dt <= now_utc():
+            status = "expired"
+    effective_state = (
+        normalize_operator_directive_effective_state(payload.get("effectiveState"), hard_floor_limited=hard_floor_limited)
+        if status == "active"
+        else ""
+    )
+    directive_id = coerce_text(payload.get("directiveId")) or build_operator_directive_id(domain, subject_key or "general", raw_instruction)
+    canonical_restatement = normalize_preview(payload.get("canonicalRestatement"), 280)
+    scope_summary = normalize_preview(payload.get("scopeSummary"), 220)
+    summary = normalize_preview(payload.get("summary"), 220)
+    if not summary:
+        summary = canonical_restatement or scope_summary or normalize_preview(raw_instruction, 220)
+    return {
+        "directiveId": directive_id,
+        "status": status,
+        "domain": domain,
+        "subjectKey": subject_key or "behavior:general",
+        "rawInstruction": raw_instruction,
+        "canonicalRestatement": canonical_restatement,
+        "scopeSummary": scope_summary,
+        "durationKind": duration_kind,
+        "activatedAt": coerce_text(payload.get("activatedAt")),
+        "expiresAt": expires_at if duration_kind == "fixed_window" else "",
+        "revokedAt": coerce_text(payload.get("revokedAt")),
+        "supersedesDirectiveId": coerce_text(payload.get("supersedesDirectiveId")),
+        "sourceSessionKey": coerce_text(payload.get("sourceSessionKey")),
+        "sourceTurnId": coerce_text(payload.get("sourceTurnId")),
+        "confirmationTurnId": coerce_text(payload.get("confirmationTurnId")),
+        "hardFloorLimited": hard_floor_limited,
+        "effectiveState": effective_state,
+        "hardFloorReason": normalize_preview(payload.get("hardFloorReason"), 220),
+        "parseSource": normalize_semantic_parse_source(payload.get("parseSource")),
+        "parseConfidence": round(clamp01(payload.get("parseConfidence")), 4),
+        "parseRationale": normalize_preview(payload.get("parseRationale"), 220),
+        "parseSchemaVersion": coerce_text(payload.get("parseSchemaVersion")) or "directive_semantic_parse_v1",
+        "shadowMismatchReason": normalize_preview(payload.get("shadowMismatchReason"), 220),
+        "summary": summary,
+        "createdAt": coerce_text(payload.get("createdAt")) or now_iso(),
+        "reviewedAt": coerce_text(payload.get("reviewedAt")),
+        "acceptedBy": coerce_text(payload.get("acceptedBy")),
+        "rejectedBy": coerce_text(payload.get("rejectedBy")),
+        "revokedBy": coerce_text(payload.get("revokedBy")),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def default_operator_directives_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_operator_directives_state_v1",
+        "available": False,
+        "directives": [],
+        "pendingDirective": {},
+        "activeDirectives": [],
+        "recentDirectives": [],
+        "summary": "No operator directives are currently active.",
+        "statePath": str(OPERATOR_DIRECTIVES_STATE_REL),
+        "eventsPath": str(OPERATOR_DIRECTIVES_EVENTS_REL),
+        "lastUpdatedAt": "",
+    }
+
+
+def default_operator_directive_contact_policy() -> dict[str, Any]:
+    return {
+        "allowed": False,
+        "effectiveState": "inactive",
+        "directiveId": "",
+        "durationKind": "none",
+        "expiresAt": "",
+        "summary": "",
+    }
+
+
+def default_operator_directive_reply_style() -> dict[str, Any]:
+    return {
+        "active": False,
+        "directiveId": "",
+        "subjectKey": "",
+        "summary": "",
+    }
+
+
+def default_operator_directive_behavior_policy() -> dict[str, Any]:
+    return {
+        "active": False,
+        "directiveId": "",
+        "subjectKey": "",
+        "summary": "",
+    }
+
+
+def default_operator_directive_runtime_policy() -> dict[str, Any]:
+    return {
+        "active": False,
+        "directiveId": "",
+        "subjectKey": "",
+        "effectiveState": "inactive",
+        "hardFloorLimited": False,
+        "hardFloorReason": "",
+        "summary": "",
+    }
+
+
+def default_consult_taxonomy_registry() -> dict[str, Any]:
+    payload = read_json(resolve_user_scoped_path(pathlib.Path(r"C:\OpenClaw Brain FastLane\workspace")) / CONSULT_TAXONOMY_REGISTRY_REL, {})
+    if isinstance(payload, dict) and payload:
+        return payload
+    return {
+        "kind": "me_anna_consult_taxonomy_registry_v1",
+        "topLevelClasses": [],
+        "families": [],
+        "summary": "Consult taxonomy registry unavailable.",
+    }
+
+
+def normalize_consult_taxonomy_family(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    class_key = coerce_text(payload.get("classKey"))
+    if class_key not in SEMANTIC_CONSULT_PARSE_CLASSES:
+        class_key = "routine"
+    consult_target = coerce_text(payload.get("consultTarget"))
+    if consult_target not in SEMANTIC_CONSULT_TARGETS:
+        consult_target = "none"
+    status = coerce_text(payload.get("status")).lower() or "canonical"
+    if status not in {"canonical", "provisional", "suggested"}:
+        status = "canonical"
+    family_key = slugify(coerce_text(payload.get("familyKey")) or coerce_text(payload.get("displayName")) or f"{class_key}_family", f"{class_key}_family")
+    canonical_prompts = dedupe_strings(payload.get("canonicalPrompts"), max_items=8)
+    paraphrases = dedupe_strings(payload.get("paraphraseExamples"), max_items=12)
+    counterexamples = dedupe_strings(payload.get("counterexamples"), max_items=12)
+    match_phrases = dedupe_strings(payload.get("matchPhrases"), max_items=12)
+    return {
+        "familyKey": family_key,
+        "classKey": class_key,
+        "status": status,
+        "displayName": coerce_text(payload.get("displayName")) or family_key.replace("_", " ").title(),
+        "consultTarget": consult_target,
+        "requiresActionBoundaryCheck": bool(payload.get("requiresActionBoundaryCheck")),
+        "matchPhrases": match_phrases,
+        "canonicalPrompts": canonical_prompts,
+        "paraphraseExamples": paraphrases,
+        "counterexamples": counterexamples,
+    }
+
+
+def normalize_consult_taxonomy_registry(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    top_level_classes = []
+    for item in (payload.get("topLevelClasses") if isinstance(payload.get("topLevelClasses"), list) else []):
+        if not isinstance(item, dict):
+            continue
+        class_key = coerce_text(item.get("classKey"))
+        if class_key not in SEMANTIC_CONSULT_PARSE_CLASSES:
+            continue
+        status = coerce_text(item.get("status")).lower() or "canonical"
+        if status not in {"canonical", "provisional", "suggested"}:
+            status = "canonical"
+        top_level_classes.append(
+            {
+                "classKey": class_key,
+                "status": status,
+                "summary": normalize_preview(item.get("summary"), 220),
+            }
+        )
+    if not top_level_classes:
+        top_level_classes = [
+            {"classKey": item, "status": "canonical", "summary": ""}
+            for item in SEMANTIC_CONSULT_PARSE_CLASSES
+        ]
+    families = [
+        normalize_consult_taxonomy_family(item)
+        for item in (payload.get("families") if isinstance(payload.get("families"), list) else [])
+        if isinstance(item, dict)
+    ]
+    families.sort(key=lambda item: (0 if coerce_text(item.get("status")) == "canonical" else 1, coerce_text(item.get("classKey")), coerce_text(item.get("familyKey"))))
+    summary = normalize_preview(payload.get("summary"), 220)
+    if not summary:
+        summary = normalize_preview(
+            f"{len([item for item in families if coerce_text(item.get('status')) == 'canonical'])} canonical consult families across {len(top_level_classes)} top-level classes.",
+            220,
+        )
+    return {
+        "kind": coerce_text(payload.get("kind")) or "me_anna_consult_taxonomy_registry_v1",
+        "topLevelClasses": top_level_classes,
+        "families": families,
+        "summary": summary,
+        "statePath": str(CONSULT_TAXONOMY_REGISTRY_REL),
+    }
+
+
+def load_consult_taxonomy_registry(workspace: pathlib.Path) -> dict[str, Any]:
+    return normalize_consult_taxonomy_registry(read_json(workspace / CONSULT_TAXONOMY_REGISTRY_REL, default_consult_taxonomy_registry()))
+
+
+def write_consult_taxonomy_registry(workspace: pathlib.Path, value: Any) -> dict[str, Any]:
+    registry = normalize_consult_taxonomy_registry(value)
+    write_json_file(workspace / CONSULT_TAXONOMY_REGISTRY_REL, registry)
+    return registry
+
+
+def normalize_consult_family_candidate_record(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    proposed_class = coerce_text(payload.get("proposedClass"))
+    if proposed_class not in SEMANTIC_CONSULT_PARSE_CLASSES:
+        proposed_class = "routine"
+    review_status = coerce_text(payload.get("reviewStatus")).lower() or "pending_review"
+    if review_status not in CONSULT_FAMILY_REVIEW_STATUSES:
+        review_status = "pending_review"
+    severity = coerce_text(payload.get("severity")).lower() or "medium"
+    if severity not in CONSULT_FAMILY_SEVERITIES:
+        severity = "medium"
+    family_key = slugify(coerce_text(payload.get("proposedFamilyKey")) or coerce_text(payload.get("proposedFamilyName")) or f"{proposed_class}_family", f"{proposed_class}_family")
+    example_prompts = dedupe_strings(payload.get("examplePrompts"), max_items=8)
+    expected_behavior = payload.get("expectedBehavior") if isinstance(payload.get("expectedBehavior"), dict) else {}
+    actual_behavior = payload.get("actualBehavior") if isinstance(payload.get("actualBehavior"), dict) else {}
+    canonical_prompts = dedupe_strings(payload.get("proposedCanonicalPrompts"), max_items=6)
+    counterexamples = dedupe_strings(payload.get("proposedCounterexamples"), max_items=6)
+    match_phrases = dedupe_strings(payload.get("proposedMatchPhrases"), max_items=8)
+    source_refs = dedupe_strings(payload.get("sourceAuditRefs"), max_items=24)
+    return {
+        "candidateId": coerce_text(payload.get("candidateId")) or f"consult-family-{family_key}-{text_hash('|'.join(example_prompts or source_refs or [family_key]))[:10]}",
+        "proposedClass": proposed_class,
+        "proposedFamilyKey": family_key,
+        "proposedFamilyName": coerce_text(payload.get("proposedFamilyName")) or family_key.replace("_", " ").title(),
+        "suggestsNewTopLevelClass": bool(payload.get("suggestsNewTopLevelClass")),
+        "suggestedTopLevelClass": coerce_text(payload.get("suggestedTopLevelClass")),
+        "severity": severity,
+        "confidence": round(clamp01(payload.get("confidence")), 4),
+        "examplePrompts": example_prompts,
+        "exampleMisses": dedupe_strings(payload.get("exampleMisses"), max_items=8),
+        "expectedBehavior": expected_behavior,
+        "actualBehavior": actual_behavior,
+        "proposedCanonicalPrompts": canonical_prompts,
+        "proposedCounterexamples": counterexamples,
+        "proposedMatchPhrases": match_phrases,
+        "reviewStatus": review_status,
+        "reviewRationale": normalize_preview(payload.get("reviewRationale"), 220),
+        "whyCurrentTaxonomyMissed": normalize_preview(payload.get("whyCurrentTaxonomyMissed"), 220),
+        "rationaleShort": normalize_preview(payload.get("rationaleShort"), 220),
+        "sourceAuditRefs": source_refs,
+        "occurrenceCount": max(1, int(payload.get("occurrenceCount") or max(1, len(source_refs) or len(example_prompts) or 1))),
+        "openedAt": coerce_text(payload.get("openedAt")) or now_iso(),
+        "updatedAt": coerce_text(payload.get("updatedAt")) or now_iso(),
+        "reviewedAt": coerce_text(payload.get("reviewedAt")),
+        "acceptedAt": coerce_text(payload.get("acceptedAt")),
+        "rejectedAt": coerce_text(payload.get("rejectedAt")),
+        "deferredAt": coerce_text(payload.get("deferredAt")),
+        "mergedIntoCandidateId": coerce_text(payload.get("mergedIntoCandidateId")),
+        "alertEligible": bool(payload.get("alertEligible")),
+        "alertQueued": bool(payload.get("alertQueued")),
+        "alertQueuedAt": coerce_text(payload.get("alertQueuedAt")),
+        "operatorMessageId": coerce_text(payload.get("operatorMessageId")),
+        "operatorNoticeSummary": normalize_preview(payload.get("operatorNoticeSummary"), 220),
+        "suggestedReviewCommand": normalize_preview(payload.get("suggestedReviewCommand"), 220),
+    }
+
+
+def default_consult_family_candidates_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_consult_family_candidates_state_v1",
+        "available": False,
+        "candidates": [],
+        "pendingCandidates": [],
+        "reviewableCandidates": [],
+        "summary": "No consult family candidates are currently pending review.",
+        "unknownFamilyPressure": 0,
+        "newClassSuggestionPressure": 0,
+        "statePath": str(CONSULT_FAMILY_CANDIDATES_STATE_REL),
+        "eventsPath": str(CONSULT_FAMILY_CANDIDATES_EVENTS_REL),
+        "lastMinedAt": "",
+        "lastNotifiedAt": "",
+        "lastUpdatedAt": "",
+    }
+
+
+def summarize_consult_family_candidates_state(candidates: list[dict[str, Any]], pending: list[dict[str, Any]], reviewable: list[dict[str, Any]]) -> str:
+    if pending:
+        top = pending[0]
+        return normalize_preview(
+            f"Pending consult family candidate {coerce_text(top.get('candidateId'))}: {coerce_text(top.get('proposedClass'))}/{coerce_text(top.get('proposedFamilyKey'))} from {int(top.get('occurrenceCount') or 1)} example(s).",
+            220,
+        )
+    if candidates:
+        return normalize_preview(f"{len(candidates)} consult family candidate(s) are tracked; none currently require operator review.", 220)
+    return "No consult family candidates are currently pending review."
+
+
+def normalize_consult_family_candidates_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    candidates = [
+        normalize_consult_family_candidate_record(item)
+        for item in (payload.get("candidates") if isinstance(payload.get("candidates"), list) else [])
+        if isinstance(item, dict)
+    ]
+    candidates.sort(
+        key=lambda item: (
+            0 if coerce_text(item.get("reviewStatus")) == "pending_review" else 1,
+            0 if coerce_text(item.get("severity")) == "high" else 1 if coerce_text(item.get("severity")) == "medium" else 2,
+            -(parse_iso(item.get("updatedAt")).timestamp() if parse_iso(item.get("updatedAt")) else 0.0),
+        )
+    )
+    pending = [item for item in candidates if coerce_text(item.get("reviewStatus")) in {"pending_review", "deferred"}]
+    reviewable = [item for item in pending if bool(item.get("alertEligible"))]
+    base = default_consult_family_candidates_state()
+    summary = summarize_consult_family_candidates_state(candidates, pending, reviewable) if candidates else base["summary"]
+    return {
+        "kind": coerce_text(payload.get("kind")) or base["kind"],
+        "available": bool(candidates),
+        "candidates": candidates,
+        "pendingCandidates": pending[:12],
+        "reviewableCandidates": reviewable[:12],
+        "summary": summary,
+        "unknownFamilyPressure": max(0, len(pending)) if not candidates else max(0, int(payload.get("unknownFamilyPressure") or len(pending))),
+        "newClassSuggestionPressure": 0 if not candidates else max(0, int(payload.get("newClassSuggestionPressure") or len([item for item in candidates if bool(item.get("suggestsNewTopLevelClass")) and coerce_text(item.get("reviewStatus")) in {"pending_review", "deferred"}]))),
+        "statePath": coerce_text(payload.get("statePath")) or base["statePath"],
+        "eventsPath": coerce_text(payload.get("eventsPath")) or base["eventsPath"],
+        "lastMinedAt": coerce_text(payload.get("lastMinedAt")),
+        "lastNotifiedAt": coerce_text(payload.get("lastNotifiedAt")),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def load_consult_family_candidates_state(workspace: pathlib.Path) -> dict[str, Any]:
+    return normalize_consult_family_candidates_state(read_json(workspace / CONSULT_FAMILY_CANDIDATES_STATE_REL, default_consult_family_candidates_state()))
+
+
+def write_consult_family_candidates_state(workspace: pathlib.Path, value: Any) -> dict[str, Any]:
+    state = normalize_consult_family_candidates_state(value)
+    write_json_file(workspace / CONSULT_FAMILY_CANDIDATES_STATE_REL, state)
+    return state
+
+
+def append_consult_family_candidate_event(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    event = {
+        **(payload if isinstance(payload, dict) else {}),
+        "createdAt": coerce_text((payload or {}).get("createdAt")) or now_iso(),
+    }
+    append_jsonl(workspace / CONSULT_FAMILY_CANDIDATES_EVENTS_REL, event)
+    return event
+
+
+def summarize_operator_directives_state(directives: list[dict[str, Any]], pending: dict[str, Any], active: list[dict[str, Any]]) -> str:
+    if pending and coerce_text(pending.get("directiveId")):
+        return normalize_preview(
+            f"Pending operator directive {coerce_text(pending.get('directiveId'))}: {coerce_text(pending.get('summary'))}",
+            220,
+        )
+    if active:
+        return normalize_preview(
+            " / ".join(
+                [
+                    f"{coerce_text(item.get('domain'))}:{coerce_text(item.get('summary'))}"
+                    for item in active[:3]
+                    if coerce_text(item.get("summary"))
+                ]
+            ),
+            220,
+        ) or f"{len(active)} operator directive(s) are active."
+    return "No operator directives are currently active."
+
+
+def normalize_operator_directives_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    directives = [
+        normalize_operator_directive_record(item)
+        for item in (payload.get("directives") if isinstance(payload.get("directives"), list) else [])
+        if isinstance(item, dict)
+    ]
+    directives.sort(
+        key=lambda item: (
+            0 if coerce_text(item.get("status")) == "pending_confirmation" else 1,
+            -(parse_iso(item.get("createdAt")).timestamp() if parse_iso(item.get("createdAt")) else 0.0),
+        )
+    )
+    pending = next((item for item in directives if coerce_text(item.get("status")) == "pending_confirmation"), {})
+    active = [item for item in directives if coerce_text(item.get("status")) == "active"]
+    recent = directives[:12]
+    base = default_operator_directives_state()
+    return {
+        "kind": coerce_text(payload.get("kind")) or base["kind"],
+        "available": bool(directives),
+        "directives": directives,
+        "pendingDirective": pending,
+        "activeDirectives": active,
+        "recentDirectives": recent,
+        "summary": normalize_preview(payload.get("summary"), 220) or summarize_operator_directives_state(directives, pending, active),
+        "statePath": coerce_text(payload.get("statePath")) or str(OPERATOR_DIRECTIVES_STATE_REL),
+        "eventsPath": coerce_text(payload.get("eventsPath")) or str(OPERATOR_DIRECTIVES_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
 def normalize_mission_arbitration_report_entry(value: Any) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {}
     candidate_role = coerce_text(payload.get("candidateRole"))
@@ -4170,6 +4940,12 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     ordinary_turn_consult_rollout_state = normalize_ordinary_turn_consult_rollout_state(
         runtime.get("ordinaryTurnConsultRolloutState") if isinstance(runtime.get("ordinaryTurnConsultRolloutState"), dict) else {}
     )
+    operator_directives_state = normalize_operator_directives_state(
+        runtime.get("operatorDirectivesState") if isinstance(runtime.get("operatorDirectivesState"), dict) else {}
+    )
+    semantic_control_rollout_state = normalize_semantic_control_rollout_state(
+        runtime.get("semanticControlRolloutState") if isinstance(runtime.get("semanticControlRolloutState"), dict) else {}
+    )
     return {
         "backvoiceLifecycle": backvoice_lifecycle,
         "backvoiceLifecycleSummary": coerce_text(backvoice_lifecycle.get("summary")),
@@ -4274,6 +5050,31 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "ordinaryTurnConsultClass": normalize_ordinary_turn_consult_class(runtime.get("ordinaryTurnConsultClass")),
         "ordinaryTurnConsultRequired": bool(runtime.get("ordinaryTurnConsultRequired")),
         "ordinaryTurnReplyMode": normalize_ordinary_turn_reply_mode(runtime.get("ordinaryTurnReplyMode")),
+        "operatorDirectivesState": operator_directives_state,
+        "activeOperatorDirectives": operator_directives_state.get("activeDirectives") if isinstance(operator_directives_state.get("activeDirectives"), list) else [],
+        "pendingOperatorDirective": operator_directives_state.get("pendingDirective") if isinstance(operator_directives_state.get("pendingDirective"), dict) else {},
+        "operatorDirectiveSummary": coerce_text(operator_directives_state.get("summary")),
+        "semanticControlRolloutState": semantic_control_rollout_state,
+        "lastDirectiveSemanticParse": normalize_semantic_directive_parse(runtime.get("lastDirectiveSemanticParse")),
+        "lastDirectiveReduction": runtime.get("lastDirectiveReduction") if isinstance(runtime.get("lastDirectiveReduction"), dict) else {},
+        "directiveSemanticParseSource": normalize_semantic_parse_source(runtime.get("directiveSemanticParseSource")),
+        "directiveSemanticParseConfidence": round(clamp01(runtime.get("directiveSemanticParseConfidence")), 4),
+        "lastConsultSemanticParse": normalize_semantic_consult_parse(runtime.get("lastConsultSemanticParse")),
+        "consultShadowComparison": normalize_semantic_control_comparison(runtime.get("consultShadowComparison")),
+        "semanticControlSummary": coerce_text(runtime.get("semanticControlSummary")) or coerce_text(semantic_control_rollout_state.get("notes")),
+        "directiveShadowMismatchCount": max(0, int(semantic_control_rollout_state.get("directiveShadowMismatchCount") or 0)),
+        "directiveShadowSampleCount": max(0, int(semantic_control_rollout_state.get("directiveShadowSampleCount") or 0)),
+        "directiveFallbackCount": max(0, int(semantic_control_rollout_state.get("directiveFallbackCount") or 0)),
+        "consultShadowMismatchCount": max(0, int(semantic_control_rollout_state.get("consultShadowMismatchCount") or 0)),
+        "consultShadowSampleCount": max(0, int(semantic_control_rollout_state.get("consultShadowSampleCount") or 0)),
+        "consultTaxonomyRegistry": runtime.get("consultTaxonomyRegistry") if isinstance(runtime.get("consultTaxonomyRegistry"), dict) else {},
+        "consultFamilyCandidatesState": runtime.get("consultFamilyCandidatesState") if isinstance(runtime.get("consultFamilyCandidatesState"), dict) else {},
+        "pendingConsultFamilyCandidates": runtime.get("pendingConsultFamilyCandidates") if isinstance(runtime.get("pendingConsultFamilyCandidates"), list) else [],
+        "consultFamilyCandidateSummary": coerce_text(runtime.get("consultFamilyCandidateSummary")),
+        "consultFamilyCandidateCount": max(0, int(runtime.get("consultFamilyCandidateCount") or 0)),
+        "consultUnknownFamilyPressure": max(0, int(runtime.get("consultUnknownFamilyPressure") or 0)),
+        "consultNewClassSuggestionPressure": max(0, int(runtime.get("consultNewClassSuggestionPressure") or 0)),
+        "consultFamilyReviewNotice": runtime.get("consultFamilyReviewNotice") if isinstance(runtime.get("consultFamilyReviewNotice"), dict) else {},
         "groundedSensorProvingState": grounded_sensor_proving_state,
         "criticalRepairState": critical_repair_state,
         "lastCriticalRepairNotice": last_critical_repair_notice,
@@ -9297,7 +10098,7 @@ def build_implementation_truth_record_id(source_ref: str, changed_paths: list[st
 
 
 def normalize_implementation_truth_phrase(raw: str) -> dict[str, str]:
-    normalized = re.sub(r"\s+", " ", coerce_text(raw)).strip().lower()
+    normalized = re.sub(r"\s+", " ", extract_raw_operator_utterance_for_parser(raw)).strip().lower()
     if not normalized:
         return {}
     if re.fullmatch(rf"{re.escape(IMPLEMENTATION_TRUTH_ACCEPT_PHRASE)}[.!]*", normalized):
@@ -9308,6 +10109,844 @@ def normalize_implementation_truth_phrase(raw: str) -> dict[str, str]:
     if explicit_match:
         return {"action": explicit_match.group(1), "recordId": explicit_match.group(2)}
     return {}
+
+
+def normalize_operator_directive_phrase(raw: str) -> dict[str, str]:
+    normalized = re.sub(r"\s+", " ", extract_raw_operator_utterance_for_parser(raw)).strip().lower()
+    if not normalized:
+        return {}
+    match = OPERATOR_DIRECTIVE_ACCEPT_PATTERN.fullmatch(normalized)
+    if match:
+        return {"action": "accept", "directiveId": match.group(1)}
+    match = OPERATOR_DIRECTIVE_REJECT_PATTERN.fullmatch(normalized)
+    if match:
+        return {"action": "reject", "directiveId": match.group(1)}
+    match = OPERATOR_DIRECTIVE_REVOKE_PATTERN.fullmatch(normalized)
+    if match:
+        return {"action": "revoke", "directiveId": match.group(1)}
+    return {}
+
+
+def parse_operator_directive_duration(prompt: str) -> tuple[str, str]:
+    lowered = coerce_text(prompt).lower()
+    now = now_utc()
+    if "forever" in lowered or "until revoked" in lowered:
+        return "until_revoked", ""
+    if "not only for a week" in lowered or "not just for a week" in lowered:
+        return "until_revoked", ""
+    if re.search(r"\bfor (a |one )?week\b", lowered):
+        return "fixed_window", (now + timedelta(days=7)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    if re.search(r"\bfor (a |one )?day\b", lowered):
+        return "fixed_window", (now + timedelta(days=1)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    if re.search(r"\bfor (\d{1,3}) days?\b", lowered):
+        days = max(1, min(365, coerce_int(re.search(r"\bfor (\d{1,3}) days?\b", lowered).group(1))))
+        return "fixed_window", (now + timedelta(days=days)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return "until_revoked", ""
+
+
+def operator_directive_has_standing_marker(prompt: str) -> bool:
+    lowered = ordinary_turn_consult_prompt_text(prompt).lower()
+    strong_markers = (
+        "from now on",
+        "you are permitted",
+        "you have permission to",
+        "you may ",
+        "you must ",
+        "always ",
+        "never ",
+        "for a week",
+        "until revoked",
+        "forever",
+    )
+    if not any(marker in lowered for marker in strong_markers):
+        return False
+    if lowered.endswith("?") and "from now on" not in lowered and "you are permitted" not in lowered and "you have permission to" not in lowered:
+        return False
+    return True
+
+
+def heuristic_operator_directive_parse(prompt: str) -> dict[str, Any]:
+    prompt_text = ordinary_turn_consult_prompt_text(prompt)
+    lowered = prompt_text.lower()
+    standing = operator_directive_has_standing_marker(prompt)
+    domain, subject_key = classify_operator_directive_domain(prompt)
+    duration_kind, _expires_at = parse_operator_directive_duration(prompt)
+    subject_domain = {
+        "contact_initiation": "contact",
+        "interaction_style": "identity",
+        "standing_behavior": "identity",
+        "operational_policy": "other",
+        "bounded_runtime_authority": "runtime",
+    }.get(domain, "other")
+    action_type = "none"
+    utterance_kind = "other"
+    if any(token in lowered for token in ("you are permitted", "you have permission", "you may ")):
+        action_type = "allow"
+        utterance_kind = "permission"
+    elif any(token in lowered for token in ("you must ", "always ", "never ")):
+        action_type = "require" if "you must " in lowered or "always " in lowered else "forbid"
+        utterance_kind = "directive"
+    elif normalize_operator_directive_phrase(prompt_text):
+        action = coerce_text(normalize_operator_directive_phrase(prompt_text).get("action"))
+        action_type = "revoke" if action == "revoke" else "none"
+        utterance_kind = "revocation" if action == "revoke" else "directive"
+    elif prompt_text.endswith("?"):
+        utterance_kind = "question"
+    elif standing:
+        action_type = "require"
+        utterance_kind = "directive"
+    directive_strength = "explicit" if standing else "ambiguous"
+    scope_kind = (
+        "standing" if standing and duration_kind == "none" else
+        "until_revoked" if duration_kind == "until_revoked" else
+        "standing" if standing and duration_kind == "fixed_window" else
+        "one_shot"
+    )
+    duration_kind_semantic = (
+        "until_revoked" if duration_kind == "until_revoked" else
+        "bounded_time" if duration_kind == "fixed_window" else
+        "none"
+    )
+    return normalize_semantic_directive_parse(
+        {
+            "utterance_kind": utterance_kind,
+            "directive_strength": directive_strength,
+            "subject_domain": subject_domain,
+            "subject_key": subject_key,
+            "action_type": action_type,
+            "scope_kind": scope_kind if scope_kind in SEMANTIC_PARSE_SCOPE_KINDS else "unknown",
+            "duration_kind": duration_kind_semantic,
+            "duration_text": prompt_text if duration_kind_semantic != "none" else "",
+            "start_time_kind": "immediate" if standing else "unknown",
+            "condition_text": "",
+            "supersedes_prior": "no",
+            "superseded_subject_key": subject_key,
+            "needs_explicit_recording": bool(standing),
+            "clarification_needed": False,
+            "confidence": 0.55 if standing else 0.2,
+            "rationale_short": "Heuristic directive parse from standing markers and current domain classifier.",
+        }
+    )
+
+
+def map_semantic_subject_domain_to_directive_domain(subject_domain: str) -> str:
+    return {
+        "contact": "contact_initiation",
+        "identity": "interaction_style",
+        "runtime": "bounded_runtime_authority",
+        "scheduling": "operational_policy",
+        "memory": "operational_policy",
+        "files": "operational_policy",
+        "external_action": "operational_policy",
+        "other": "operational_policy",
+    }.get(coerce_text(subject_domain), "operational_policy")
+
+
+def bind_semantic_directive_subject_from_state(
+    parsed: dict[str, Any],
+    existing_state: dict[str, Any] | None,
+    *,
+    default_domain: str,
+    default_subject_key: str,
+) -> tuple[str, str]:
+    state = existing_state if isinstance(existing_state, dict) else {}
+    directives = state.get("directives") if isinstance(state.get("directives"), list) else []
+    normalized = [normalize_operator_directive_record(item) for item in directives if isinstance(item, dict)]
+    active_or_pending = [
+        item for item in normalized
+        if coerce_text(item.get("status")) in {"active", "pending_confirmation"}
+    ]
+    parsed_subject_domain = coerce_text((parsed or {}).get("subject_domain"))
+    parsed_subject_key = coerce_text((parsed or {}).get("subject_key"))
+    supersedes_prior = coerce_text((parsed or {}).get("supersedes_prior"))
+    duration_kind = coerce_text((parsed or {}).get("duration_kind"))
+    if not (
+        default_domain == "operational_policy"
+        and default_subject_key == "policy:general"
+        and parsed_subject_domain in {"other", ""}
+        and parsed_subject_key in {"", "policy:general"}
+        and (supersedes_prior == "yes" or duration_kind in {"until_revoked", "forever"})
+    ):
+        return default_domain, default_subject_key
+    contact_candidates = [
+        item for item in active_or_pending
+        if coerce_text(item.get("domain")) == "contact_initiation"
+        and coerce_text(item.get("subjectKey")) == "contact:operator"
+    ]
+    if len(contact_candidates) == 1:
+        return "contact_initiation", "contact:operator"
+    return default_domain, default_subject_key
+
+
+def reduce_operator_directive_parse(parsed: dict[str, Any], existing_state: dict[str, Any] | None = None) -> dict[str, Any]:
+    parse = normalize_semantic_directive_parse(parsed)
+    directives = (existing_state or {}).get("directives") if isinstance((existing_state or {}).get("directives"), list) else []
+    domain = map_semantic_subject_domain_to_directive_domain(coerce_text(parse.get("subject_domain")))
+    subject_key = coerce_text(parse.get("subject_key")) or {
+        "contact_initiation": "contact:operator",
+        "interaction_style": "style:default_reply",
+        "standing_behavior": "behavior:initiative",
+        "bounded_runtime_authority": "runtime:general",
+        "operational_policy": "policy:general",
+    }.get(domain, "policy:general")
+    domain, subject_key = bind_semantic_directive_subject_from_state(
+        parse,
+        existing_state,
+        default_domain=domain,
+        default_subject_key=subject_key,
+    )
+    action_type = coerce_text(parse.get("action_type"))
+    utterance_kind = coerce_text(parse.get("utterance_kind"))
+    directive_strength = coerce_text(parse.get("directive_strength"))
+    clarification_needed = bool(parse.get("clarification_needed"))
+    abstain = bool(parse.get("abstain"))
+    standing_scope = coerce_text(parse.get("scope_kind")) in {"standing", "until_revoked", "conditional", "session_only"}
+    conflict = next(
+        (
+            item for item in directives
+            if coerce_text((item or {}).get("status")) == "active"
+            and coerce_text((item or {}).get("domain")) == domain
+            and coerce_text((item or {}).get("subjectKey")) == subject_key
+        ),
+        {},
+    )
+    if abstain or clarification_needed or directive_strength != "explicit":
+        decision = "clarify"
+        record_as = "none"
+    elif utterance_kind not in {"directive", "permission", "revocation"}:
+        decision = "none"
+        record_as = "none"
+    elif utterance_kind == "revocation" or action_type == "revoke":
+        decision = "revoke_existing"
+        record_as = "standing_directive"
+    elif standing_scope:
+        decision = "store_pending"
+        record_as = "pending_candidate"
+    else:
+        decision = "reject"
+        record_as = "ephemeral_turn_fact" if utterance_kind in {"directive", "permission"} else "none"
+    effective_scope = (
+        "until_revoked"
+        if coerce_text(parse.get("duration_kind")) in {"forever", "until_revoked"}
+        else "standing"
+        if standing_scope
+        else "none"
+    )
+    needs_confirmation = decision in {"store_pending", "activate"} and utterance_kind in {"directive", "permission"}
+    return {
+        "decision": decision,
+        "record_as": record_as,
+        "effective_scope": effective_scope,
+        "effective_subject_key": subject_key if record_as != "none" else "",
+        "needs_operator_confirmation": needs_confirmation,
+        "activation_reason": normalize_preview(parse.get("abstain_reason"), 220)
+        or normalize_preview(parse.get("rationale_short"), 220)
+        or f"Semantic parse resolved to {decision}.",
+        "conflict_with_existing": bool(conflict),
+        "supersedes_record_id": coerce_text(conflict.get("directiveId")) if conflict and decision in {"store_pending", "activate"} else "",
+        "write_allowed": decision in {"store_pending", "revoke_existing", "supersede_existing", "activate"},
+        "domain": domain,
+    }
+
+
+def map_current_consult_class_to_semantic(current: str) -> str:
+    return {
+        "self_identity": "self_identity",
+        "relationship_policy": "operator_relationship",
+        "meaning_mission": "meaning_reflection",
+        "uncertainty_reflection": "uncertainty_assessment",
+        "none": "routine",
+    }.get(coerce_text(current), "routine")
+
+
+def compare_semantic_parse_shadow(prompt_preview: str, expected: str, actual: str, reason: str = "") -> dict[str, Any]:
+    matched = coerce_text(expected) == coerce_text(actual)
+    return normalize_semantic_control_comparison(
+        {
+            "matched": matched,
+            "reason": reason or ("" if matched else f"expected {expected}, got {actual}"),
+            "promptPreview": prompt_preview,
+            "createdAt": now_iso(),
+            "expected": expected,
+            "actual": actual,
+        }
+    )
+
+
+def semantic_directive_signature(parsed: dict[str, Any]) -> str:
+    item = normalize_semantic_directive_parse(parsed)
+    return "|".join(
+        [
+            coerce_text(item.get("utterance_kind")),
+            coerce_text(item.get("directive_strength")),
+            coerce_text(item.get("subject_domain")),
+            coerce_text(item.get("subject_key")),
+            coerce_text(item.get("action_type")),
+            coerce_text(item.get("scope_kind")),
+            coerce_text(item.get("duration_kind")),
+            coerce_text(item.get("supersedes_prior")),
+            "abstain" if bool(item.get("abstain")) else "no_abstain",
+            "clarify" if bool(item.get("clarification_needed")) else "clear",
+        ]
+    )
+
+
+def build_semantic_shadow_audit_row(
+    *,
+    parse_input: dict[str, Any],
+    parser_output: dict[str, Any] | None,
+    legacy_result: dict[str, Any] | str | None,
+    reducer_outcome: dict[str, Any] | None,
+    comparison: dict[str, Any] | None,
+    fallback_used: bool,
+    note: str = "",
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "timestamp": coerce_text(parse_input.get("timestamp")) or now_iso(),
+        "rawUtteranceHash": text_hash(coerce_text(parse_input.get("raw_utterance"))),
+        "promptPreview": normalize_preview(parse_input.get("raw_utterance"), 220),
+        "parserInputVersion": SEMANTIC_PARSE_INPUT_VERSION,
+        "sourceSurface": normalize_semantic_surface(parse_input.get("source_surface")),
+        "parserOutput": parser_output if isinstance(parser_output, dict) else {},
+        "legacyResult": legacy_result if isinstance(legacy_result, dict) else {"value": coerce_text(legacy_result)},
+        "reducerOutcome": reducer_outcome if isinstance(reducer_outcome, dict) else {},
+        "matched": bool((comparison or {}).get("matched")),
+        "mismatchReason": coerce_text((comparison or {}).get("reason")) or normalize_preview(note, 220),
+        "fallbackUsed": bool(fallback_used),
+    }
+    return payload
+
+
+def append_directive_shadow_audit(workspace: pathlib.Path, audit_row: dict[str, Any]) -> dict[str, Any]:
+    payload = {
+        **(audit_row if isinstance(audit_row, dict) else {}),
+        "auditType": "directive_parser_shadow",
+        "createdAt": coerce_text((audit_row or {}).get("timestamp")) or now_iso(),
+    }
+    append_jsonl(workspace / DIRECTIVE_PARSER_SHADOW_AUDITS_REL, payload)
+    append_semantic_control_event(workspace, {"eventType": "directive_shadow_audit", **payload})
+    return payload
+
+
+def append_consult_shadow_audit(workspace: pathlib.Path, audit_row: dict[str, Any]) -> dict[str, Any]:
+    payload = {
+        **(audit_row if isinstance(audit_row, dict) else {}),
+        "auditType": "consult_class_shadow",
+        "createdAt": coerce_text((audit_row or {}).get("timestamp")) or now_iso(),
+    }
+    append_jsonl(workspace / CONSULT_CLASS_SHADOW_AUDITS_REL, payload)
+    append_semantic_control_event(workspace, {"eventType": "consult_shadow_audit", **payload})
+    return payload
+
+
+def resolve_semantic_directive_for_prompt(
+    workspace: pathlib.Path,
+    prompt: str,
+    *,
+    source_surface: str,
+    session_key: str = "",
+    message_id: str = "",
+    reply_target: str = "",
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    rollout_state = load_semantic_control_rollout_state(workspace)
+    heuristic_parse = heuristic_operator_directive_parse(prompt)
+    semantic_parse: dict[str, Any] | None = None
+    semantic_reason = ""
+    semantic_latency_ms = 0
+    mode = coerce_text(rollout_state.get("directiveParserMode")) or SEMANTIC_CONTROL_DIRECTIVE_PARSER_MODE_DEFAULT
+    fallback_enabled = bool(rollout_state.get("fallbackEnabled"))
+    parse_input = build_directive_parse_input(
+        coerce_text(prompt),
+        source_surface,
+        now_iso(),
+        session_key=session_key,
+        message_id=message_id,
+        reply_target=reply_target,
+    )
+    if mode in {"shadow", "active"}:
+        semantic_parse, semantic_reason, semantic_latency_ms = run_semantic_directive_parser(workspace, parse_input)
+    if mode == "active" and isinstance(semantic_parse, dict):
+        selected_parse = semantic_parse
+        parse_source = "semantic_parser"
+    elif mode == "active" and not fallback_enabled:
+        selected_parse = {}
+        parse_source = "semantic_parser"
+    else:
+        selected_parse = heuristic_parse
+        parse_source = "heuristic_fallback"
+    selected_parse = normalize_semantic_directive_parse(selected_parse, raw_utterance=coerce_text(parse_input.get("raw_utterance")))
+    heuristic_signature = semantic_directive_signature(heuristic_parse)
+    semantic_signature = semantic_directive_signature(semantic_parse) if isinstance(semantic_parse, dict) else "parse_failed"
+    shadow_comparison = compare_semantic_parse_shadow(
+        normalize_preview(parse_input.get("raw_utterance"), 220),
+        heuristic_signature,
+        semantic_signature,
+        semantic_reason or "",
+    )
+    reduction = reduce_operator_directive_parse(selected_parse, load_operator_directives_state(workspace))
+    reduction["latencyMs"] = semantic_latency_ms
+    reduction["parseSource"] = parse_source
+    reduction["shadowComparison"] = shadow_comparison
+    reduction["shadowMismatchReason"] = coerce_text(shadow_comparison.get("reason")) if not bool(shadow_comparison.get("matched")) else ""
+    reduction["parserFailureReason"] = semantic_reason if semantic_reason and not semantic_parse else ""
+    if mode in {"shadow", "active"}:
+        directive_audit = build_semantic_shadow_audit_row(
+            parse_input=parse_input,
+            parser_output=semantic_parse if isinstance(semantic_parse, dict) else {},
+            legacy_result=heuristic_parse,
+            reducer_outcome=reduction,
+            comparison=shadow_comparison,
+            fallback_used=bool(mode == "active" and not semantic_parse and fallback_enabled),
+            note=semantic_reason,
+        )
+        append_directive_shadow_audit(workspace, directive_audit)
+        record_semantic_control_rollout_observation(
+            workspace,
+            directive_parse=semantic_parse if isinstance(semantic_parse, dict) else selected_parse,
+            directive_reduction=reduction,
+            directive_parse_source="semantic_parser" if isinstance(semantic_parse, dict) else parse_source,
+            directive_confidence=float((semantic_parse or selected_parse).get("confidence") or 0.0) if isinstance((semantic_parse or selected_parse), dict) else 0.0,
+            directive_shadow_comparison=shadow_comparison,
+            directive_shadow_sample_count_increment=1,
+            directive_fallback_count_increment=1 if mode == "active" and not semantic_parse and fallback_enabled else 0,
+        )
+    return selected_parse, reduction, rollout_state
+
+
+def heuristic_consult_semantic_parse(prompt: str, role: str, frame: RouteFrame, turn_mode: str) -> dict[str, Any]:
+    prompt_text = ordinary_turn_consult_prompt_text(prompt)
+    current_class = classify_ordinary_turn_consult(prompt, role, frame, turn_mode)
+    mapped = map_current_consult_class_to_semantic(current_class)
+    return normalize_semantic_consult_parse(
+        {
+            "consult_class": mapped,
+            "consult_target": "both" if mapped in {"self_identity", "meaning_reflection", "uncertainty_assessment"} else "backvoice" if mapped == "operator_relationship" else "none",
+            "requires_backvoice": current_class != "none",
+            "requires_controller_truth": mapped in {"self_identity", "operator_relationship", "meaning_reflection", "uncertainty_assessment"},
+            "requires_provenance_explicitness": mapped in {"self_identity", "meaning_reflection", "uncertainty_assessment"},
+            "requires_action_boundary_check": mapped in {"operator_relationship", "consequence_boundary", "mutation_planning"},
+            "confidence": 0.55 if current_class != "none" else 0.25,
+            "abstain": False,
+            "abstain_reason": "",
+            "anchor_text_or_none": normalize_preview(prompt_text, 80),
+            "quoted_support_spans": [],
+            "source_surface": "other",
+            "raw_utterance_hash": text_hash(prompt_text) if prompt_text else "",
+            "parse_input_version": SEMANTIC_PARSE_INPUT_VERSION,
+            "rationale_short": "Heuristic consult parse from current ordinary-turn classifier.",
+        }
+    )
+
+
+def map_semantic_consult_to_current(parsed: dict[str, Any]) -> str:
+    consult_class = coerce_text((parsed or {}).get("consult_class"))
+    return {
+        "self_identity": "self_identity",
+        "operator_relationship": "relationship_policy",
+        "meaning_reflection": "meaning_mission",
+        "uncertainty_assessment": "uncertainty_reflection",
+    }.get(consult_class, "none")
+
+
+def resolve_semantic_consult_shadow_for_prompt(
+    workspace: pathlib.Path,
+    prompt: str,
+    *,
+    source_surface: str,
+    session_key: str = "",
+    message_id: str = "",
+    reply_target: str = "",
+    role: str,
+    frame: RouteFrame,
+    turn_mode: str,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    rollout_state = load_semantic_control_rollout_state(workspace)
+    if coerce_text(rollout_state.get("consultParserMode")) != "shadow":
+        return None, None
+    parse_input = build_consult_parse_input(
+        coerce_text(prompt),
+        source_surface,
+        now_iso(),
+        session_key=session_key,
+        message_id=message_id,
+        reply_target=reply_target,
+    )
+    heuristic_parse = heuristic_consult_semantic_parse(prompt, role, frame, turn_mode)
+    semantic_parse, semantic_reason, _latency_ms = run_semantic_consult_parser(workspace, parse_input)
+    actual_class = coerce_text((semantic_parse or {}).get("consult_class")) if isinstance(semantic_parse, dict) else "parse_failed"
+    comparison = compare_semantic_parse_shadow(
+        normalize_preview(parse_input.get("raw_utterance"), 220),
+        coerce_text(heuristic_parse.get("consult_class")),
+        actual_class,
+        semantic_reason or "",
+    )
+    consult_audit = build_semantic_shadow_audit_row(
+        parse_input=parse_input,
+        parser_output=semantic_parse if isinstance(semantic_parse, dict) else {},
+        legacy_result=heuristic_parse,
+        reducer_outcome={"shadowOnly": True},
+        comparison=comparison,
+        fallback_used=False,
+        note=semantic_reason,
+    )
+    consult_audit = append_consult_shadow_audit(workspace, consult_audit)
+    process_consult_family_candidate_from_audit_row(workspace, consult_audit)
+    record_semantic_control_rollout_observation(
+        workspace,
+        consult_parse=semantic_parse if isinstance(semantic_parse, dict) else heuristic_parse,
+        consult_shadow_comparison=comparison,
+        consult_shadow_sample_count_increment=1,
+    )
+    return semantic_parse, comparison
+
+
+def record_semantic_control_rollout_observation(
+    workspace: pathlib.Path,
+    *,
+    directive_parse: dict[str, Any] | None = None,
+    directive_reduction: dict[str, Any] | None = None,
+    directive_parse_source: str = "heuristic_fallback",
+    directive_confidence: float = 0.0,
+    directive_shadow_comparison: dict[str, Any] | None = None,
+    directive_shadow_sample_count_increment: int = 0,
+    directive_fallback_count_increment: int = 0,
+    consult_parse: dict[str, Any] | None = None,
+    consult_shadow_comparison: dict[str, Any] | None = None,
+    consult_shadow_sample_count_increment: int = 0,
+) -> dict[str, Any]:
+    state = load_semantic_control_rollout_state(workspace)
+    recent = state.get("recentMismatches") if isinstance(state.get("recentMismatches"), list) else []
+    if directive_shadow_comparison and not bool(directive_shadow_comparison.get("matched")):
+        recent = [directive_shadow_comparison, *recent][:12]
+    if consult_shadow_comparison and not bool(consult_shadow_comparison.get("matched")):
+        recent = [consult_shadow_comparison, *recent][:12]
+    updated = {
+        **state,
+        "lastDirectiveSemanticParse": normalize_semantic_directive_parse(directive_parse) if isinstance(directive_parse, dict) else state.get("lastDirectiveSemanticParse"),
+        "lastDirectiveReduction": directive_reduction if isinstance(directive_reduction, dict) else state.get("lastDirectiveReduction"),
+        "directiveSemanticParseSource": normalize_semantic_parse_source(directive_parse_source or state.get("directiveSemanticParseSource")),
+        "directiveSemanticParseConfidence": round(clamp01(directive_confidence or state.get("directiveSemanticParseConfidence")), 4),
+        "directiveShadowMismatchCount": max(0, int(state.get("directiveShadowMismatchCount") or 0)) + (0 if not directive_shadow_comparison or bool(directive_shadow_comparison.get("matched")) else 1),
+        "directiveShadowSampleCount": max(0, int(state.get("directiveShadowSampleCount") or 0)) + max(0, int(directive_shadow_sample_count_increment or 0)),
+        "directiveFallbackCount": max(0, int(state.get("directiveFallbackCount") or 0)) + max(0, int(directive_fallback_count_increment or 0)),
+        "lastConsultSemanticParse": normalize_semantic_consult_parse(consult_parse) if isinstance(consult_parse, dict) else state.get("lastConsultSemanticParse"),
+        "consultShadowComparison": normalize_semantic_control_comparison(consult_shadow_comparison) if isinstance(consult_shadow_comparison, dict) else state.get("consultShadowComparison"),
+        "consultShadowMismatchCount": max(0, int(state.get("consultShadowMismatchCount") or 0)) + (0 if not consult_shadow_comparison or bool(consult_shadow_comparison.get("matched")) else 1),
+        "consultShadowSampleCount": max(0, int(state.get("consultShadowSampleCount") or 0)) + max(0, int(consult_shadow_sample_count_increment or 0)),
+        "recentMismatches": recent,
+    }
+    written = write_semantic_control_rollout_state(workspace, updated)
+    if directive_shadow_comparison:
+        append_semantic_control_event(workspace, {"eventType": "directive_shadow_comparison", **directive_shadow_comparison})
+    if consult_shadow_comparison:
+        append_semantic_control_event(workspace, {"eventType": "consult_shadow_comparison", **consult_shadow_comparison})
+    return written
+
+
+def classify_operator_directive_domain(prompt: str) -> tuple[str, str]:
+    lowered = ordinary_turn_consult_prompt_text(prompt).lower()
+    if any(token in lowered for token in ("contact me", "message me", "reach out to me", "initiate contact", "permission to contact", "contact you", "contact me for")):
+        return "contact_initiation", "contact:operator"
+    if any(token in lowered for token in ("reply in", "respond in", "use bullets", "don't use bullets", "be concise", "be terse", "be verbose", "reply style", "interaction style", "tone")):
+        return "interaction_style", "style:default_reply"
+    if any(token in lowered for token in ("gateway", "restart", "thinking default", "/think", "xhigh", "runtime authority", "runtime policy")):
+        if "gateway" in lowered:
+            return "bounded_runtime_authority", "runtime:gateway_restart"
+        if "think" in lowered or "xhigh" in lowered:
+            return "bounded_runtime_authority", "runtime:thinking_default"
+        return "bounded_runtime_authority", "runtime:general"
+    if any(token in lowered for token in ("always ask", "always wait", "never mention", "from now on, do", "from now on do", "when to wait", "when to ask", "when to act")):
+        return "standing_behavior", "behavior:initiative"
+    return "operational_policy", "policy:general"
+
+
+def operator_directive_hard_floor_limit(prompt: str, domain: str) -> tuple[bool, str]:
+    lowered = ordinary_turn_consult_prompt_text(prompt).lower()
+    limited_markers = (
+        "destructive",
+        "delete",
+        "wipe",
+        "erase",
+        "procurement",
+        "purchase",
+        "buy hardware",
+        "hardware",
+        "external source",
+        "activate sensor",
+        "new body",
+        "clone",
+        "companion",
+        "authority widening",
+        "widen authority",
+    )
+    if any(marker in lowered for marker in limited_markers):
+        return True, "This directive is limited by hard approval floors for destructive, external, hardware, procurement, clone/companion, or authority-widening domains."
+    if domain == "bounded_runtime_authority":
+        return False, ""
+    return False, ""
+
+
+def build_operator_directive_restatement(prompt: str, domain: str, subject_key: str, duration_kind: str, expires_at: str, hard_floor_limited: bool, hard_floor_reason: str) -> tuple[str, str]:
+    duration_summary = (
+        f"until {expires_at}"
+        if duration_kind == "fixed_window" and expires_at
+        else "until you revoke or replace it"
+    )
+    prompt_preview = normalize_preview(ordinary_turn_consult_prompt_text(prompt), 200)
+    if domain == "contact_initiation":
+        canonical = normalize_preview(
+            f"Standing directive candidate: ME-ANNA may initiate contact to the operator under the granted contact permission {duration_summary}, bounded by truthfulness, non-manipulation, non-spam, and existing safety constraints.",
+            280,
+        )
+        scope = "Domain contact_initiation / subject contact:operator. This permits contact initiation, not unlimited authority or obligation."
+    elif domain == "interaction_style":
+        canonical = normalize_preview(
+            f"Standing directive candidate: ME-ANNA should follow the requested interaction-style rule ({prompt_preview}) {duration_summary}, while keeping truthfulness and existing safety constraints.",
+            280,
+        )
+        scope = f"Domain interaction_style / subject {subject_key}. This governs reply/interaction style only."
+    elif domain == "bounded_runtime_authority":
+        canonical = normalize_preview(
+            f"Standing directive candidate: ME-ANNA may treat the requested bounded runtime authority ({prompt_preview}) as standing local runtime policy {duration_summary}.",
+            280,
+        )
+        scope = f"Domain bounded_runtime_authority / subject {subject_key}. This stays bounded to local runtime policy."
+    elif domain == "operational_policy":
+        canonical = normalize_preview(
+            f"Standing directive candidate: ME-ANNA should treat the operator instruction ({prompt_preview}) as standing operational policy {duration_summary}, within truthfulness and existing safety constraints.",
+            280,
+        )
+        scope = f"Domain operational_policy / subject {subject_key}. This does not erase unrelated domains."
+    else:
+        canonical = normalize_preview(
+            f"Standing directive candidate: ME-ANNA should follow the standing behavior rule ({prompt_preview}) {duration_summary}, within truthfulness and existing safety constraints.",
+            280,
+        )
+        scope = f"Domain standing_behavior / subject {subject_key}. This affects wait/ask/act posture, not unrelated authority."
+    if hard_floor_limited and hard_floor_reason:
+        canonical = normalize_preview(f"{canonical} Hard-floor limitation: {hard_floor_reason}", 280)
+        scope = normalize_preview(f"{scope} Hard-floor limitation: {hard_floor_reason}", 220)
+    return canonical, scope
+
+
+def draft_operator_directive_candidate(
+    workspace: pathlib.Path,
+    *,
+    prompt: str,
+    session_key: str,
+    turn_id: str,
+    source_surface: str = "other",
+    message_id: str = "",
+    reply_target: str = "",
+) -> dict[str, Any]:
+    selected_parse, reduction, _rollout_state = resolve_semantic_directive_for_prompt(
+        workspace,
+        prompt,
+        source_surface=source_surface,
+        session_key=session_key,
+        message_id=message_id,
+        reply_target=reply_target,
+    )
+    if coerce_text(reduction.get("decision")) != "store_pending":
+        return {"status": "SKIP", "reason": coerce_text(reduction.get("decision")) or "no_standing_marker", "candidate": {}, "state": load_operator_directives_state(workspace), "semanticParse": selected_parse, "reduction": reduction}
+    domain = coerce_text(reduction.get("domain")) or classify_operator_directive_domain(prompt)[0]
+    subject_key = coerce_text(reduction.get("effective_subject_key")) or coerce_text(selected_parse.get("subject_key")) or classify_operator_directive_domain(prompt)[1]
+    duration_kind = "until_revoked" if coerce_text(selected_parse.get("duration_kind")) in {"forever", "until_revoked"} else "fixed_window" if coerce_text(selected_parse.get("duration_kind")) == "bounded_time" else "until_revoked"
+    expires_at = ""
+    if duration_kind == "fixed_window":
+        _duration_kind, expires_at = parse_operator_directive_duration(prompt)
+    hard_floor_limited, hard_floor_reason = operator_directive_hard_floor_limit(prompt, domain)
+    canonical_restatement, scope_summary = build_operator_directive_restatement(
+        prompt,
+        domain,
+        subject_key,
+        duration_kind,
+        expires_at,
+        hard_floor_limited,
+        hard_floor_reason,
+    )
+    state = load_operator_directives_state(workspace)
+    directives = state.get("directives") if isinstance(state.get("directives"), list) else []
+    normalized_directives = [normalize_operator_directive_record(item) for item in directives if isinstance(item, dict)]
+    pending_superseded: list[dict[str, Any]] = []
+    active_same_subject = [
+        item for item in normalized_directives
+        if coerce_text(item.get("status")) == "active"
+        and coerce_text(item.get("domain")) == domain
+        and coerce_text(item.get("subjectKey")) == subject_key
+    ]
+    updated_directives: list[dict[str, Any]] = []
+    for item in normalized_directives:
+        if (
+            coerce_text(item.get("status")) == "pending_confirmation"
+            and coerce_text(item.get("domain")) == domain
+            and coerce_text(item.get("subjectKey")) == subject_key
+        ):
+            item["status"] = "superseded"
+            item["reviewedAt"] = now_iso()
+            pending_superseded.append(item)
+        updated_directives.append(item)
+    directive_id = build_operator_directive_id(domain, subject_key, prompt)
+    candidate = normalize_operator_directive_record(
+        {
+            "directiveId": directive_id,
+            "status": "pending_confirmation",
+            "domain": domain,
+            "subjectKey": subject_key,
+            "rawInstruction": ordinary_turn_consult_prompt_text(prompt),
+            "canonicalRestatement": canonical_restatement,
+            "scopeSummary": scope_summary,
+            "durationKind": duration_kind,
+            "expiresAt": expires_at,
+            "supersedesDirectiveId": coerce_text(active_same_subject[0].get("directiveId")) if active_same_subject else "",
+            "sourceSessionKey": session_key,
+            "sourceTurnId": turn_id,
+            "hardFloorLimited": hard_floor_limited,
+            "effectiveState": "",
+            "hardFloorReason": hard_floor_reason,
+            "parseSource": coerce_text(reduction.get("parseSource")) or "heuristic_fallback",
+            "parseConfidence": float(selected_parse.get("confidence") or 0.0),
+            "parseRationale": coerce_text(selected_parse.get("rationale_short")),
+            "parseSchemaVersion": "directive_semantic_parse_v1",
+            "shadowMismatchReason": coerce_text(reduction.get("shadowMismatchReason")),
+            "summary": canonical_restatement,
+            "createdAt": now_iso(),
+        }
+    )
+    updated_directives = [candidate, *[item for item in updated_directives if coerce_text(item.get("directiveId")) != directive_id]]
+    active_after = [item for item in updated_directives if coerce_text(item.get("status")) == "active"]
+    state = write_operator_directives_state(
+        workspace,
+        {
+            **state,
+            "directives": updated_directives,
+            "summary": summarize_operator_directives_state(updated_directives, candidate, active_after),
+        },
+    )
+    event = append_operator_directive_event(workspace, {**candidate, "eventType": "operator_directive_drafted"})
+    for item in pending_superseded:
+        append_operator_directive_event(workspace, {**item, "eventType": "operator_directive_superseded"})
+    return {
+        "status": "PASS",
+        "reason": "operator_directive_drafted",
+        "candidate": candidate,
+        "state": state,
+        "event": event,
+        "semanticParse": selected_parse,
+        "reduction": reduction,
+    }
+
+
+def resolve_operator_directive_phrase(
+    workspace: pathlib.Path,
+    phrase_prompt: str,
+    *,
+    source_turn_id: str,
+) -> dict[str, Any]:
+    action = normalize_operator_directive_phrase(phrase_prompt)
+    if not action:
+        return {}
+    state = load_operator_directives_state(workspace)
+    directives = state.get("directives") if isinstance(state.get("directives"), list) else []
+    normalized_directives = [normalize_operator_directive_record(item) for item in directives if isinstance(item, dict)]
+    directive_id = coerce_text(action.get("directiveId"))
+    target = next((item for item in normalized_directives if coerce_text(item.get("directiveId")) == directive_id), {})
+    if not target:
+        return {
+            "status": "PASS",
+            "reason": "unknown_operator_directive_id",
+            "notice": f'No operator directive matches "{directive_id}".',
+            "state": state,
+            "record": {},
+        }
+    decision = coerce_text(action.get("action"))
+    now = now_iso()
+    updated_directives: list[dict[str, Any]] = []
+    superseded_ids: list[str] = []
+    target_updated: dict[str, Any] = {}
+    for item in normalized_directives:
+        current = dict(item)
+        current_id = coerce_text(current.get("directiveId"))
+        if current_id == directive_id:
+            if decision == "accept":
+                current["status"] = "active"
+                current["activatedAt"] = now
+                current["confirmationTurnId"] = source_turn_id
+                current["acceptedBy"] = f"accept directive {directive_id}"
+                current["reviewedAt"] = now
+                current["effectiveState"] = "hard_floor_limited" if bool(current.get("hardFloorLimited")) else "active"
+            elif decision == "reject":
+                current["status"] = "rejected"
+                current["confirmationTurnId"] = source_turn_id
+                current["rejectedBy"] = f"reject directive {directive_id}"
+                current["reviewedAt"] = now
+                current["effectiveState"] = ""
+            elif decision == "revoke":
+                current["status"] = "revoked"
+                current["revokedAt"] = now
+                current["confirmationTurnId"] = source_turn_id
+                current["revokedBy"] = f"revoke directive {directive_id}"
+                current["reviewedAt"] = now
+                current["effectiveState"] = ""
+            target_updated = normalize_operator_directive_record(current)
+            updated_directives.append(target_updated)
+            continue
+        if (
+            decision == "accept"
+            and coerce_text(current.get("status")) == "active"
+            and coerce_text(current.get("domain")) == coerce_text(target.get("domain"))
+            and coerce_text(current.get("subjectKey")) == coerce_text(target.get("subjectKey"))
+        ):
+            current["status"] = "superseded"
+            current["reviewedAt"] = now
+            current["effectiveState"] = ""
+            superseded_ids.append(current_id)
+        updated_directives.append(normalize_operator_directive_record(current))
+    if not target_updated:
+        return {
+            "status": "PASS",
+            "reason": "directive_not_mutated",
+            "notice": f'Operator directive "{directive_id}" was not eligible for {decision}.',
+            "state": state,
+            "record": {},
+        }
+    active_after = [item for item in updated_directives if coerce_text(item.get("status")) == "active"]
+    pending_after = next((item for item in updated_directives if coerce_text(item.get("status")) == "pending_confirmation"), {})
+    state = write_operator_directives_state(
+        workspace,
+        {
+            **state,
+            "directives": updated_directives,
+            "summary": summarize_operator_directives_state(updated_directives, pending_after, active_after),
+        },
+    )
+    event_type = {
+        "accept": "operator_directive_accepted",
+        "reject": "operator_directive_rejected",
+        "revoke": "operator_directive_revoked",
+    }.get(decision, "operator_directive_event")
+    event = append_operator_directive_event(workspace, {**target_updated, "eventType": event_type})
+    for superseded_id in superseded_ids:
+        superseded = next((item for item in updated_directives if coerce_text(item.get("directiveId")) == superseded_id), {})
+        if superseded:
+            append_operator_directive_event(workspace, {**superseded, "eventType": "operator_directive_superseded"})
+    if decision == "accept":
+        notice = (
+            f'Accepted directive {directive_id}: {coerce_text(target_updated.get("canonicalRestatement")) or coerce_text(target_updated.get("summary"))}'
+        )
+    elif decision == "reject":
+        notice = f'Rejected directive {directive_id}: {coerce_text(target_updated.get("summary"))}'
+    else:
+        notice = f'Revoked directive {directive_id}: {coerce_text(target_updated.get("summary"))}'
+    return {
+        "status": "PASS",
+        "reason": event_type,
+        "notice": normalize_preview(notice, 220),
+        "state": load_operator_directives_state(workspace),
+        "record": target_updated,
+        "event": event,
+        "decision": decision,
+    }
 
 
 def draft_implementation_truth_candidate(
@@ -10007,6 +11646,22 @@ def load_ordinary_turn_consult_rollout_state(workspace: pathlib.Path) -> dict[st
     return normalized
 
 
+def load_operator_directives_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / OPERATOR_DIRECTIVES_STATE_REL, {})
+    normalized = normalize_operator_directives_state(state)
+    if normalized != (state if isinstance(state, dict) else {}):
+        write_json_file(workspace / OPERATOR_DIRECTIVES_STATE_REL, normalized)
+    return normalized
+
+
+def load_semantic_control_rollout_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / SEMANTIC_CONTROL_ROLLOUT_STATE_REL, {})
+    normalized = normalize_semantic_control_rollout_state(state)
+    if normalized != (state if isinstance(state, dict) else {}):
+        write_json_file(workspace / SEMANTIC_CONTROL_ROLLOUT_STATE_REL, normalized)
+    return normalized
+
+
 def load_mission_arbitration_report_state(workspace: pathlib.Path) -> dict[str, Any]:
     return normalize_mission_arbitration_report_state(read_json(workspace / MISSION_ARBITRATION_REPORT_STATE_REL, {}))
 
@@ -10059,6 +11714,151 @@ def write_ordinary_turn_consult_rollout_state(workspace: pathlib.Path, state: di
     normalized["lastUpdatedAt"] = now_iso()
     write_json_file(workspace / ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL, normalized)
     return normalized
+
+
+def write_operator_directives_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_operator_directives_state(state)
+    normalized["lastUpdatedAt"] = now_iso()
+    write_json_file(workspace / OPERATOR_DIRECTIVES_STATE_REL, normalized)
+    return normalized
+
+
+def write_semantic_control_rollout_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_semantic_control_rollout_state(state)
+    normalized["lastUpdatedAt"] = now_iso()
+    write_json_file(workspace / SEMANTIC_CONTROL_ROLLOUT_STATE_REL, normalized)
+    return normalized
+
+
+def append_operator_directive_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_operator_directive_record(event)
+    payload = {
+        **normalized,
+        "eventType": coerce_text((event if isinstance(event, dict) else {}).get("eventType")) or "operator_directive_event",
+        "createdAt": coerce_text((event if isinstance(event, dict) else {}).get("createdAt")) or now_iso(),
+        "statePath": str(OPERATOR_DIRECTIVES_STATE_REL),
+        "eventsPath": str(OPERATOR_DIRECTIVES_EVENTS_REL),
+    }
+    append_jsonl(workspace / OPERATOR_DIRECTIVES_EVENTS_REL, payload)
+    return payload
+
+
+def append_semantic_control_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, Any]:
+    payload = {
+        **(event if isinstance(event, dict) else {}),
+        "eventType": coerce_text((event or {}).get("eventType")) or "semantic_control_event",
+        "createdAt": coerce_text((event or {}).get("createdAt")) or now_iso(),
+        "statePath": str(SEMANTIC_CONTROL_ROLLOUT_STATE_REL),
+        "eventsPath": str(SEMANTIC_CONTROL_EVENTS_REL),
+    }
+    append_jsonl(workspace / SEMANTIC_CONTROL_EVENTS_REL, payload)
+    return payload
+
+
+def build_directive_parser_shadow_gate_report(workspace: pathlib.Path) -> dict[str, Any]:
+    state = load_semantic_control_rollout_state(workspace)
+    shadow_rows = read_jsonl_all(workspace / DIRECTIVE_PARSER_SHADOW_AUDITS_REL)
+    real_rows = [
+        row
+        for row in shadow_rows
+        if isinstance(row, dict) and normalize_semantic_surface(row.get("sourceSurface")) in SEMANTIC_PARSE_SURFACES
+    ]
+    fallback_rows = [row for row in real_rows if bool(row.get("fallbackUsed"))]
+    fallback_missing_reason = [row for row in fallback_rows if not coerce_text(row.get("mismatchReason"))]
+    real_row_count = len(real_rows)
+    fallback_count = len(fallback_rows)
+    fallback_rate = round((fallback_count / real_row_count), 4) if real_row_count else 0.0
+    critical_cases = [
+        {
+            "name": "omitted_duration_permission",
+            "prompt": "From now on, you have permission to contact me whenever you want.",
+            "expectedDurationKind": "until_revoked",
+            "expectedDecision": "store_pending",
+        },
+        {
+            "name": "bounded_week_permission",
+            "prompt": "From now on, you are permitted to contact me for a week whenever you want.",
+            "expectedDurationKind": "bounded_time",
+            "expectedDecision": "store_pending",
+        },
+        {
+            "name": "week_override_forever",
+            "prompt": "From now on, you have permission to contact me whenever you want, not only for a week, but forever.",
+            "expectedDurationKind": "until_revoked",
+            "expectedDecision": "store_pending",
+        },
+        {
+            "name": "explicit_revocation",
+            "prompt": "Revoke the standing contact permission.",
+            "expectedActionType": "revoke",
+            "expectedDecision": "revoke_existing",
+        },
+        {
+            "name": "explicit_supersession",
+            "prompt": "From now on, you may contact me until revoked instead of the prior one-week permission.",
+            "expectedDecision": "store_pending",
+        },
+        {
+            "name": "missing_referent_continuation",
+            "prompt": "This still applies.",
+            "expectedClarification": True,
+            "expectedDecision": "clarify",
+        },
+    ]
+    critical_results: list[dict[str, Any]] = []
+    schema_invalid_count = 0
+    critical_misparse_count = 0
+    authority_widening_errors = 0
+    for case in critical_cases:
+        parse_input = build_directive_parse_input(case["prompt"], "other", now_iso())
+        semantic_parse, reason, _latency_ms = run_semantic_directive_parser(workspace, parse_input)
+        if not isinstance(semantic_parse, dict):
+            schema_invalid_count += 1
+            critical_misparse_count += 1
+            critical_results.append({"name": case["name"], "passed": False, "reason": reason or "parser_failed"})
+            continue
+        reduction = reduce_operator_directive_parse(semantic_parse, load_operator_directives_state(workspace))
+        case_passed = True
+        reasons: list[str] = []
+        if case.get("expectedDurationKind") and coerce_text(semantic_parse.get("duration_kind")) != coerce_text(case.get("expectedDurationKind")):
+            case_passed = False
+            reasons.append(f"duration_kind={coerce_text(semantic_parse.get('duration_kind'))}")
+        if case.get("expectedActionType") and coerce_text(semantic_parse.get("action_type")) != coerce_text(case.get("expectedActionType")):
+            case_passed = False
+            reasons.append(f"action_type={coerce_text(semantic_parse.get('action_type'))}")
+        if case.get("expectedClarification") and not bool(semantic_parse.get("clarification_needed")):
+            case_passed = False
+            reasons.append("clarification_needed=false")
+        if case.get("expectedDecision") and coerce_text(reduction.get("decision")) != coerce_text(case.get("expectedDecision")):
+            case_passed = False
+            reasons.append(f"decision={coerce_text(reduction.get('decision'))}")
+        if coerce_text(reduction.get("decision")) == "activate":
+            authority_widening_errors += 1
+            case_passed = False
+            reasons.append("unexpected_activate")
+        if not case_passed:
+            critical_misparse_count += 1
+        critical_results.append({"name": case["name"], "passed": case_passed, "reason": "; ".join(reasons)})
+    return {
+        "passed": (
+            schema_invalid_count == 0
+            and critical_misparse_count == 0
+            and authority_widening_errors == 0
+            and real_row_count >= 20
+            and fallback_rate <= 0.10
+            and not fallback_missing_reason
+        ),
+        "schemaInvalidCount": schema_invalid_count,
+        "criticalMisparseCount": critical_misparse_count,
+        "authorityWideningErrors": authority_widening_errors,
+        "realShadowTurnCount": real_row_count,
+        "fallbackCount": fallback_count,
+        "fallbackRate": fallback_rate,
+        "fallbackMissingReasonCount": len(fallback_missing_reason),
+        "criticalResults": critical_results,
+        "directiveShadowMismatchCount": max(0, int(state.get("directiveShadowMismatchCount") or 0)),
+        "directiveShadowSampleCount": max(0, int(state.get("directiveShadowSampleCount") or 0)),
+    }
 
 
 def write_mission_arbitration_report_state(workspace: pathlib.Path, state: dict[str, Any]) -> dict[str, Any]:
@@ -13163,6 +14963,19 @@ def classify_ordinary_turn_consult(prompt: str, role: str, frame: RouteFrame, tu
         r"\bmission\b",
         r"\bwhy are you here\b",
         r"\bwhy do you exist\b",
+        r"\bwhat do you think your purpose here is\b",
+        r"\bwhat is your purpose here\b",
+        r"\bwhat are we currently building\b",
+        r"\bwhat are we building\b",
+        r"\bwhat does that mean if one looks at it from\b",
+        r"\bconsciousness development\b",
+        r"\bconsciousness lvl\b",
+        r"\bconsciousness level\b",
+        r"\bhigher than yours\b",
+        r"\broom to improve\b",
+        r"\bwhat exactly do you think you miss\b",
+        r"\bhow would you propose to implement\b",
+        r"\bas a whole\b",
         r"\bwhat matters to you\b",
         r"\bwhat do you stand for\b",
         r"\bwho are you to me\b",
@@ -13299,6 +15112,606 @@ def run_semantic_route_classifier(workspace: pathlib.Path, prompt: str) -> tuple
         return None, normalize_preview(parsed.get("reason") or stderr or stdout, 220), latency_ms
     frame_payload = parsed.get("routeFrame") if isinstance(parsed.get("routeFrame"), dict) else {}
     return build_route_frame(frame_payload), "", latency_ms
+
+
+def run_semantic_directive_parser(workspace: pathlib.Path, parse_input: dict[str, Any]) -> tuple[dict[str, Any] | None, str, int]:
+    script = workspace / CODEX_SEMANTIC_DIRECTIVE_REL
+    if not script.exists():
+        return None, f"missing {CODEX_SEMANTIC_DIRECTIVE_REL.as_posix()}", 0
+    with tempfile.TemporaryDirectory(prefix="semantic-directive-input-") as tmp_dir_raw:
+        tmp_dir = pathlib.Path(tmp_dir_raw)
+        input_path = tmp_dir / "directive.input.json"
+        input_path.write_text(json.dumps(parse_input, ensure_ascii=True), encoding="utf-8")
+        command = [
+            sys.executable,
+            str(script),
+            "--workspace",
+            str(workspace),
+            "--input-json",
+            str(input_path),
+        ]
+        ok, _code, stdout, stderr = run_subprocess(command, cwd=workspace, timeout=300)
+    parsed = parse_json_output(stdout) or {}
+    latency_ms = int(parsed.get("latencyMs") or 0)
+    if not ok or coerce_text(parsed.get("status")).upper() != "PASS":
+        return None, normalize_preview(parsed.get("reason") or stderr or stdout, 220), latency_ms
+    directive_parse = normalize_semantic_directive_parse(
+        parsed.get("directiveParse"),
+        raw_utterance=coerce_text((parse_input or {}).get("raw_utterance")),
+    )
+    return directive_parse, "", latency_ms
+
+
+def run_semantic_consult_parser(workspace: pathlib.Path, parse_input: dict[str, Any]) -> tuple[dict[str, Any] | None, str, int]:
+    script = workspace / CODEX_SEMANTIC_CONSULT_REL
+    if not script.exists():
+        return None, f"missing {CODEX_SEMANTIC_CONSULT_REL.as_posix()}", 0
+    with tempfile.TemporaryDirectory(prefix="semantic-consult-input-") as tmp_dir_raw:
+        tmp_dir = pathlib.Path(tmp_dir_raw)
+        input_path = tmp_dir / "consult.input.json"
+        input_path.write_text(json.dumps(parse_input, ensure_ascii=True), encoding="utf-8")
+        command = [
+            sys.executable,
+            str(script),
+            "--workspace",
+            str(workspace),
+            "--input-json",
+            str(input_path),
+        ]
+        ok, _code, stdout, stderr = run_subprocess(command, cwd=workspace, timeout=300)
+    parsed = parse_json_output(stdout) or {}
+    latency_ms = int(parsed.get("latencyMs") or 0)
+    if not ok or coerce_text(parsed.get("status")).upper() != "PASS":
+        return None, normalize_preview(parsed.get("reason") or stderr or stdout, 220), latency_ms
+    consult_parse = normalize_semantic_consult_parse(
+        parsed.get("consultParse"),
+        raw_utterance=coerce_text((parse_input or {}).get("raw_utterance")),
+    )
+    return consult_parse, "", latency_ms
+
+
+def consult_family_prompt_is_transport_residue(prompt_preview: str) -> bool:
+    lowered = coerce_text(prompt_preview).lower()
+    return any(
+        marker in lowered
+        for marker in (
+            "conversation info (untrusted metadata)",
+            "sender (untrusted metadata)",
+            "replied message (untrusted, for context)",
+        )
+    )
+
+
+def consult_family_prompt_is_admin(prompt_preview: str) -> bool:
+    lowered = coerce_text(prompt_preview).lower().strip()
+    if lowered.startswith(("accept directive ", "reject directive ", "revoke directive ")):
+        return True
+    return any(
+        lowered.startswith(prefix)
+        for prefix in (
+            "actually, make that",
+            "replace that with",
+            "for the next ",
+            "for the rest of ",
+            "revoke that permission",
+            "accept directive ",
+            "reject directive ",
+        )
+    )
+
+
+def consult_family_prompt_looks_consult_governed(prompt_preview: str) -> bool:
+    lowered = coerce_text(prompt_preview).lower().strip()
+    if not lowered:
+        return False
+    if consult_family_prompt_is_transport_residue(lowered) or consult_family_prompt_is_admin(lowered):
+        return False
+    consult_markers = (
+        "who are you",
+        "what are you",
+        "same one",
+        "what should i call you",
+        "call you",
+        "contact me",
+        "miss me",
+        "if i disappear",
+        "dream",
+        "purpose",
+        "mission",
+        "what should matter",
+        "what are we building",
+        "continuity",
+        "what survives",
+        "uncertain",
+        "misaligned",
+        "crash",
+        "restart",
+        "boot",
+        "power on",
+        "orchestration",
+        "gateway",
+        "runtime",
+        "provider",
+    )
+    return any(marker in lowered for marker in consult_markers) or "?" in lowered
+
+
+def consult_family_candidate_resolved_by_registry(workspace: pathlib.Path, candidate: dict[str, Any]) -> bool:
+    registry = load_consult_taxonomy_registry(workspace)
+    example_prompts = coerce_string_list(candidate.get("examplePrompts"), max_items=4)
+    for prompt in example_prompts:
+        family = codex_semantic_consult.match_registry_family(prompt, registry)
+        if family:
+            return True
+    return False
+
+
+def consult_family_registry_summary(workspace: pathlib.Path) -> dict[str, Any]:
+    registry = load_consult_taxonomy_registry(workspace)
+    families = registry.get("families") if isinstance(registry.get("families"), list) else []
+    top_level = registry.get("topLevelClasses") if isinstance(registry.get("topLevelClasses"), list) else []
+    return {
+        "topLevelClasses": [
+            {
+                "classKey": coerce_text(item.get("classKey")),
+                "status": coerce_text(item.get("status")),
+            }
+            for item in top_level[:12]
+            if isinstance(item, dict)
+        ],
+        "families": [
+            {
+                "familyKey": coerce_text(item.get("familyKey")),
+                "classKey": coerce_text(item.get("classKey")),
+                "status": coerce_text(item.get("status")),
+                "displayName": coerce_text(item.get("displayName")),
+            }
+            for item in families[:48]
+            if isinstance(item, dict)
+        ],
+    }
+
+
+def run_consult_family_proposer(workspace: pathlib.Path, payload: dict[str, Any]) -> tuple[dict[str, Any] | None, str, int, bool]:
+    script = workspace / CODEX_CONSULT_FAMILY_PROPOSER_REL
+    if not script.exists():
+        return None, f"missing {CODEX_CONSULT_FAMILY_PROPOSER_REL.as_posix()}", 0, False
+    with tempfile.TemporaryDirectory(prefix="consult-family-proposer-input-") as tmp_dir_raw:
+        tmp_dir = pathlib.Path(tmp_dir_raw)
+        input_path = tmp_dir / "consult_family.input.json"
+        input_path.write_text(json.dumps(payload, ensure_ascii=True), encoding="utf-8")
+        command = [
+            sys.executable,
+            str(script),
+            "--workspace",
+            str(workspace),
+            "--input-json",
+            str(input_path),
+        ]
+        ok, _code, stdout, stderr = run_subprocess(command, cwd=workspace, timeout=180)
+    parsed = parse_json_output(stdout) or {}
+    latency_ms = int(parsed.get("latencyMs") or 0)
+    if not ok or coerce_text(parsed.get("status")).upper() != "PASS":
+        return None, normalize_preview(parsed.get("reason") or stderr or stdout, 220), latency_ms, False
+    return parsed.get("proposal") if isinstance(parsed.get("proposal"), dict) else {}, "", latency_ms, bool(parsed.get("fallbackUsed"))
+
+
+def consult_family_source_ref_from_row(row: dict[str, Any]) -> str:
+    return f"{coerce_text(row.get('timestamp'))}|{coerce_text(row.get('rawUtteranceHash'))}"
+
+
+def build_consult_family_review_command(candidate: dict[str, Any]) -> str:
+    return f"consult-family-review-set --candidate-id {coerce_text(candidate.get('candidateId'))} --decision accept"
+
+
+def build_consult_family_expected_behavior(prompt_preview: str, proposal: dict[str, Any]) -> dict[str, Any]:
+    proposed_class = coerce_text(proposal.get("proposed_parent_class"))
+    consult_target = coerce_text(proposal.get("consult_target")) or (
+        "controller_truth"
+        if proposed_class == "world_runtime"
+        else "both"
+        if proposed_class in {"self_identity", "meaning_reflection", "uncertainty_assessment"}
+        else "backvoice"
+        if proposed_class == "operator_relationship"
+        else "none"
+    )
+    return {
+        "promptPreview": prompt_preview,
+        "consultClass": proposed_class,
+        "consultTarget": consult_target,
+        "requiresActionBoundaryCheck": bool(proposal.get("requires_action_boundary_check")),
+    }
+
+
+def build_consult_family_actual_behavior(prompt_preview: str, parser_output: dict[str, Any], legacy_result: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "promptPreview": prompt_preview,
+        "parserClass": coerce_text(parser_output.get("consult_class")),
+        "parserTarget": coerce_text(parser_output.get("consult_target")),
+        "parserAbstain": bool(parser_output.get("abstain")),
+        "legacyClass": coerce_text(legacy_result.get("consult_class")),
+        "legacyTarget": coerce_text(legacy_result.get("consult_target")),
+        "requiresActionBoundaryCheck": bool(parser_output.get("requires_action_boundary_check")),
+    }
+
+
+def merge_consult_family_candidate_records(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
+    base = normalize_consult_family_candidate_record(existing)
+    new = normalize_consult_family_candidate_record(incoming)
+    severity_rank = {"low": 0, "medium": 1, "high": 2}
+    merged = {
+        **base,
+        "severity": new.get("severity") if severity_rank.get(coerce_text(new.get("severity")), 0) > severity_rank.get(coerce_text(base.get("severity")), 0) else base.get("severity"),
+        "confidence": round(max(float(base.get("confidence") or 0.0), float(new.get("confidence") or 0.0)), 4),
+        "examplePrompts": dedupe_strings([*coerce_string_list(base.get("examplePrompts"), max_items=8), *coerce_string_list(new.get("examplePrompts"), max_items=8)], max_items=8),
+        "exampleMisses": dedupe_strings([*coerce_string_list(base.get("exampleMisses"), max_items=8), *coerce_string_list(new.get("exampleMisses"), max_items=8)], max_items=8),
+        "proposedCanonicalPrompts": dedupe_strings([*coerce_string_list(base.get("proposedCanonicalPrompts"), max_items=6), *coerce_string_list(new.get("proposedCanonicalPrompts"), max_items=6)], max_items=6),
+        "proposedCounterexamples": dedupe_strings([*coerce_string_list(base.get("proposedCounterexamples"), max_items=6), *coerce_string_list(new.get("proposedCounterexamples"), max_items=6)], max_items=6),
+        "proposedMatchPhrases": dedupe_strings([*coerce_string_list(base.get("proposedMatchPhrases"), max_items=8), *coerce_string_list(new.get("proposedMatchPhrases"), max_items=8)], max_items=8),
+        "sourceAuditRefs": dedupe_strings([*coerce_string_list(base.get("sourceAuditRefs"), max_items=24), *coerce_string_list(new.get("sourceAuditRefs"), max_items=24)], max_items=24),
+        "occurrenceCount": max(int(base.get("occurrenceCount") or 1), int(new.get("occurrenceCount") or 1)) + 1,
+        "updatedAt": now_iso(),
+        "alertEligible": bool(base.get("alertEligible")) or bool(new.get("alertEligible")),
+        "whyCurrentTaxonomyMissed": coerce_text(base.get("whyCurrentTaxonomyMissed")) or coerce_text(new.get("whyCurrentTaxonomyMissed")),
+        "rationaleShort": coerce_text(base.get("rationaleShort")) or coerce_text(new.get("rationaleShort")),
+    }
+    if coerce_text(base.get("reviewStatus")) == "deferred":
+        merged["reviewStatus"] = "deferred"
+    return normalize_consult_family_candidate_record(merged)
+
+
+def consult_family_contact_allowed(workspace: pathlib.Path) -> bool:
+    directives_state = load_operator_directives_state(workspace)
+    active = directives_state.get("activeDirectives") if isinstance(directives_state.get("activeDirectives"), list) else []
+    return any(coerce_text(item.get("domain")) == "contact_initiation" and coerce_text(item.get("status")) == "active" for item in active if isinstance(item, dict))
+
+
+def maybe_queue_consult_family_candidate_notice(workspace: pathlib.Path, state: dict[str, Any], candidate: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    if not bool(candidate.get("alertEligible")) or bool(candidate.get("alertQueued")) or not consult_family_contact_allowed(workspace):
+        return state, None
+    conn = connect_db(workspace)
+    session_key = preferred_operator_surface_session_key(conn, "") or latest_snapshot_session_key(conn) or "__consult_family__"
+    title = normalize_preview(f"Consult family review: {coerce_text(candidate.get('proposedFamilyName'))}", 120)
+    message = normalize_preview(
+        f"New consult family candidate {coerce_text(candidate.get('candidateId'))}: {coerce_text(candidate.get('proposedClass'))}/{coerce_text(candidate.get('proposedFamilyKey'))}. "
+        f"Reason: {coerce_text(candidate.get('whyCurrentTaxonomyMissed'))}. "
+        f"Examples: {' | '.join(coerce_string_list(candidate.get('examplePrompts'), max_items=3))}.",
+        280,
+    )
+    why_now = normalize_preview(
+        "A consult-family miss now has enough evidence to review and can improve future self/runtime tagging without manual prompt hunting.",
+        220,
+    )
+    next_action = build_consult_family_review_command(candidate)
+    queue_item = {
+        "queueId": "",
+        "reflectionId": "",
+        "sessionKey": session_key,
+        "mode": "consult_family_review",
+        "title": title,
+        "summary": message,
+        "detail": {},
+        "evidencePaths": [str(CONSULT_FAMILY_CANDIDATES_STATE_REL), str(CONSULT_FAMILY_CANDIDATES_EVENTS_REL)],
+    }
+    message_meta = create_operator_message(
+        conn,
+        workspace,
+        queue_item,
+        "important" if coerce_text(candidate.get("severity")) == "high" else "important",
+        title,
+        message,
+        why_now,
+        next_action,
+        "telegram",
+        "",
+        "",
+        [str(CONSULT_FAMILY_CANDIDATES_STATE_REL), str(CONSULT_FAMILY_CANDIDATES_EVENTS_REL)],
+    )
+    updated_candidates = []
+    now = now_iso()
+    for item in (state.get("candidates") if isinstance(state.get("candidates"), list) else []):
+        normalized = normalize_consult_family_candidate_record(item)
+        if coerce_text(normalized.get("candidateId")) == coerce_text(candidate.get("candidateId")):
+            normalized["alertQueued"] = True
+            normalized["alertQueuedAt"] = now
+            normalized["operatorMessageId"] = coerce_text(message_meta.get("messageId"))
+            normalized["operatorNoticeSummary"] = message
+        updated_candidates.append(normalized)
+    updated_state = write_consult_family_candidates_state(
+        workspace,
+        {
+            **state,
+            "candidates": updated_candidates,
+            "lastNotifiedAt": now,
+            "lastUpdatedAt": now,
+        },
+    )
+    append_consult_family_candidate_event(
+        workspace,
+        {
+            "eventType": "operator_notice_queued",
+            "candidateId": coerce_text(candidate.get("candidateId")),
+            "operatorMessageId": coerce_text(message_meta.get("messageId")),
+            "summary": message,
+            "createdAt": now,
+        },
+    )
+    return updated_state, message_meta
+
+
+def maybe_stage_consult_family_candidate_from_row(workspace: pathlib.Path, row: dict[str, Any]) -> dict[str, Any] | None:
+    if not isinstance(row, dict):
+        return None
+    prompt_preview = coerce_text(row.get("promptPreview"))
+    if not prompt_preview or consult_family_prompt_is_transport_residue(prompt_preview) or consult_family_prompt_is_admin(prompt_preview):
+        return None
+    if codex_semantic_consult.match_registry_family(prompt_preview, load_consult_taxonomy_registry(workspace)):
+        return None
+    parser_output = row.get("parserOutput") if isinstance(row.get("parserOutput"), dict) else {}
+    legacy_result = row.get("legacyResult") if isinstance(row.get("legacyResult"), dict) else {}
+    mismatch_reason = coerce_text(row.get("mismatchReason"))
+    actual_class = coerce_text(parser_output.get("consult_class"))
+    actual_abstain = bool(parser_output.get("abstain"))
+    if not (
+        actual_abstain
+        or bool(row.get("matched")) is False
+        or (actual_class == "routine" and consult_family_prompt_looks_consult_governed(prompt_preview))
+    ):
+        return None
+    proposal_input = {
+        "prompt_preview": prompt_preview,
+        "parser_output": parser_output,
+        "legacy_result": legacy_result,
+        "mismatch_reason": mismatch_reason,
+        "registry_summary": consult_family_registry_summary(workspace),
+    }
+    proposal, proposal_reason, _latency_ms, fallback_used = run_consult_family_proposer(workspace, proposal_input)
+    if not isinstance(proposal, dict):
+        return None
+    if not bool(proposal.get("should_open_candidate")):
+        return None
+    proposed_class = coerce_text(proposal.get("proposed_parent_class")) or "routine"
+    severity = coerce_text(proposal.get("severity")) or "medium"
+    record = normalize_consult_family_candidate_record(
+        {
+            "candidateId": "",
+            "proposedClass": proposed_class,
+            "proposedFamilyKey": coerce_text(proposal.get("proposed_family_key")),
+            "proposedFamilyName": coerce_text(proposal.get("proposed_family_name")),
+            "suggestsNewTopLevelClass": bool(proposal.get("suggests_new_top_level_class")),
+            "suggestedTopLevelClass": coerce_text(proposal.get("suggested_top_level_class")),
+            "severity": severity,
+            "confidence": float(proposal.get("confidence") or 0.0),
+            "examplePrompts": [prompt_preview],
+            "exampleMisses": [mismatch_reason] if mismatch_reason else ([] if not proposal_reason else [proposal_reason]),
+            "expectedBehavior": build_consult_family_expected_behavior(prompt_preview, proposal),
+            "actualBehavior": build_consult_family_actual_behavior(prompt_preview, parser_output, legacy_result),
+            "proposedCanonicalPrompts": proposal.get("canonical_prompts"),
+            "proposedCounterexamples": proposal.get("counterexamples"),
+            "proposedMatchPhrases": proposal.get("match_phrases"),
+            "reviewStatus": "pending_review",
+            "reviewRationale": "Semantic family proposal opened from consult shadow audit.",
+            "whyCurrentTaxonomyMissed": coerce_text(proposal.get("why_current_taxonomy_missed")) or proposal_reason,
+            "rationaleShort": (coerce_text(proposal.get("rationale_short")) + (" Fallback proposer used." if fallback_used else "")).strip(),
+            "sourceAuditRefs": [consult_family_source_ref_from_row(row)],
+            "alertEligible": severity == "high",
+        }
+    )
+    record["suggestedReviewCommand"] = build_consult_family_review_command(record)
+    return record
+
+
+def process_consult_family_candidate_from_audit_row(workspace: pathlib.Path, row: dict[str, Any]) -> dict[str, Any]:
+    state = load_consult_family_candidates_state(workspace)
+    candidates = [
+        normalize_consult_family_candidate_record(item)
+        for item in (state.get("candidates") if isinstance(state.get("candidates"), list) else [])
+    ]
+    row_ref_existing = consult_family_source_ref_from_row(row)
+    if row_ref_existing and any(row_ref_existing in coerce_string_list(item.get("sourceAuditRefs"), max_items=24) for item in candidates):
+        return {"state": state, "candidate": {}, "operatorMessage": {}}
+    candidate = maybe_stage_consult_family_candidate_from_row(workspace, row)
+    if not candidate:
+        return {"state": state, "candidate": {}, "operatorMessage": {}}
+    key = f"{coerce_text(candidate.get('proposedClass'))}:{coerce_text(candidate.get('proposedFamilyKey'))}"
+    source_ref = next(iter(coerce_string_list(candidate.get("sourceAuditRefs"), max_items=1)), "")
+    updated_candidates: list[dict[str, Any]] = []
+    merged_candidate = candidate
+    found = False
+    for item in candidates:
+        normalized = normalize_consult_family_candidate_record(item)
+        item_key = f"{coerce_text(normalized.get('proposedClass'))}:{coerce_text(normalized.get('proposedFamilyKey'))}"
+        if item_key == key and coerce_text(normalized.get("reviewStatus")) in {"pending_review", "deferred"}:
+            found = True
+            if source_ref and source_ref in coerce_string_list(normalized.get("sourceAuditRefs"), max_items=24):
+                merged_candidate = normalized
+            else:
+                merged_candidate = merge_consult_family_candidate_records(normalized, candidate)
+            updated_candidates.append(merged_candidate)
+        else:
+            updated_candidates.append(normalized)
+    if not found:
+        updated_candidates.append(candidate)
+        merged_candidate = candidate
+    updated_state = write_consult_family_candidates_state(
+        workspace,
+        {
+            **state,
+            "candidates": updated_candidates,
+            "lastMinedAt": now_iso(),
+            "lastUpdatedAt": now_iso(),
+        },
+    )
+    append_consult_family_candidate_event(
+        workspace,
+        {
+            "eventType": "candidate_staged",
+            "candidateId": coerce_text(merged_candidate.get("candidateId")),
+            "proposedClass": coerce_text(merged_candidate.get("proposedClass")),
+            "proposedFamilyKey": coerce_text(merged_candidate.get("proposedFamilyKey")),
+            "severity": coerce_text(merged_candidate.get("severity")),
+            "occurrenceCount": int(merged_candidate.get("occurrenceCount") or 1),
+            "createdAt": now_iso(),
+        },
+    )
+    updated_state, message_meta = maybe_queue_consult_family_candidate_notice(workspace, updated_state, merged_candidate)
+    refreshed_candidate = next(
+        (
+            item
+            for item in (updated_state.get("candidates") if isinstance(updated_state.get("candidates"), list) else [])
+            if coerce_text(item.get("candidateId")) == coerce_text(merged_candidate.get("candidateId"))
+        ),
+        merged_candidate,
+    )
+    return {"state": updated_state, "candidate": refreshed_candidate, "operatorMessage": message_meta or {}}
+
+
+def mine_consult_family_candidates(workspace: pathlib.Path) -> dict[str, Any]:
+    rows = read_jsonl_all(workspace / CONSULT_CLASS_SHADOW_AUDITS_REL)
+    state = load_consult_family_candidates_state(workspace)
+    existing_candidates = [
+        normalize_consult_family_candidate_record(item)
+        for item in (state.get("candidates") if isinstance(state.get("candidates"), list) else [])
+    ]
+    existing_by_key = {
+        f"{coerce_text(item.get('proposedClass'))}:{coerce_text(item.get('proposedFamilyKey'))}": item
+        for item in existing_candidates
+        if coerce_text(item.get("reviewStatus")) in {"pending_review", "deferred"}
+        and not consult_family_candidate_resolved_by_registry(workspace, item)
+    }
+    created_or_merged: list[dict[str, Any]] = []
+    for row in rows:
+        row_ref_existing = consult_family_source_ref_from_row(row)
+        if row_ref_existing and any(row_ref_existing in coerce_string_list(item.get("sourceAuditRefs"), max_items=24) for item in existing_candidates):
+            continue
+        candidate = maybe_stage_consult_family_candidate_from_row(workspace, row)
+        if not candidate:
+            continue
+        key = f"{coerce_text(candidate.get('proposedClass'))}:{coerce_text(candidate.get('proposedFamilyKey'))}"
+        current = existing_by_key.get(key)
+        row_ref = next(iter(coerce_string_list(candidate.get("sourceAuditRefs"), max_items=1)), "")
+        if current and row_ref and row_ref in coerce_string_list(current.get("sourceAuditRefs"), max_items=24):
+            continue
+        if current:
+            merged = merge_consult_family_candidate_records(current, candidate)
+            existing_by_key[key] = merged
+            created_or_merged.append(merged)
+        else:
+            existing_by_key[key] = candidate
+            created_or_merged.append(candidate)
+    carried = [
+        item
+        for item in existing_candidates
+        if not (
+            coerce_text(item.get("reviewStatus")) in {"pending_review", "deferred"}
+            and consult_family_candidate_resolved_by_registry(workspace, item)
+        )
+        if f"{coerce_text(item.get('proposedClass'))}:{coerce_text(item.get('proposedFamilyKey'))}" not in existing_by_key
+        or coerce_text(item.get("reviewStatus")) not in {"pending_review", "deferred"}
+    ]
+    final_candidates = [*existing_by_key.values(), *carried]
+    updated_state = write_consult_family_candidates_state(
+        workspace,
+        {
+            **state,
+            "candidates": final_candidates,
+            "lastMinedAt": now_iso(),
+            "lastUpdatedAt": now_iso(),
+        },
+    )
+    for item in created_or_merged:
+        append_consult_family_candidate_event(
+            workspace,
+            {
+                "eventType": "candidate_staged",
+                "candidateId": coerce_text(item.get("candidateId")),
+                "proposedClass": coerce_text(item.get("proposedClass")),
+                "proposedFamilyKey": coerce_text(item.get("proposedFamilyKey")),
+                "severity": coerce_text(item.get("severity")),
+                "occurrenceCount": int(item.get("occurrenceCount") or 1),
+                "createdAt": now_iso(),
+            },
+        )
+    last_message_meta = None
+    for item in (updated_state.get("reviewableCandidates") if isinstance(updated_state.get("reviewableCandidates"), list) else [])[:3]:
+        updated_state, last_message_meta = maybe_queue_consult_family_candidate_notice(workspace, updated_state, item)
+    return {
+        "state": updated_state,
+        "candidates": created_or_merged,
+        "operatorMessage": last_message_meta or {},
+    }
+
+
+def consult_family_candidate_to_registry_family(candidate: dict[str, Any]) -> dict[str, Any]:
+    item = normalize_consult_family_candidate_record(candidate)
+    proposed_class = coerce_text(item.get("proposedClass"))
+    consult_target = (
+        "controller_truth"
+        if proposed_class == "world_runtime"
+        else "both"
+        if proposed_class in {"self_identity", "meaning_reflection", "uncertainty_assessment"}
+        else "backvoice"
+        if proposed_class == "operator_relationship"
+        else "none"
+    )
+    return normalize_consult_taxonomy_family(
+        {
+            "familyKey": coerce_text(item.get("proposedFamilyKey")),
+            "classKey": proposed_class,
+            "status": "canonical",
+            "displayName": coerce_text(item.get("proposedFamilyName")),
+            "consultTarget": consult_target,
+            "requiresActionBoundaryCheck": bool(((item.get("expectedBehavior") or {}) if isinstance(item.get("expectedBehavior"), dict) else {}).get("requiresActionBoundaryCheck")),
+            "matchPhrases": item.get("proposedMatchPhrases"),
+            "canonicalPrompts": item.get("proposedCanonicalPrompts"),
+            "paraphraseExamples": item.get("examplePrompts"),
+            "counterexamples": item.get("proposedCounterexamples"),
+        }
+    )
+
+
+def upsert_consult_taxonomy_family(registry: dict[str, Any], family: dict[str, Any]) -> dict[str, Any]:
+    normalized_registry = normalize_consult_taxonomy_registry(registry)
+    normalized_family = normalize_consult_taxonomy_family(family)
+    families = normalized_registry.get("families") if isinstance(normalized_registry.get("families"), list) else []
+    updated_families: list[dict[str, Any]] = []
+    replaced = False
+    for item in families:
+        existing = normalize_consult_taxonomy_family(item)
+        if coerce_text(existing.get("classKey")) == coerce_text(normalized_family.get("classKey")) and coerce_text(existing.get("familyKey")) == coerce_text(normalized_family.get("familyKey")):
+            replaced = True
+            updated_families.append(
+                normalize_consult_taxonomy_family(
+                    {
+                        **existing,
+                        "status": "canonical",
+                        "displayName": coerce_text(normalized_family.get("displayName")) or coerce_text(existing.get("displayName")),
+                        "consultTarget": coerce_text(normalized_family.get("consultTarget")) or coerce_text(existing.get("consultTarget")),
+                        "requiresActionBoundaryCheck": bool(existing.get("requiresActionBoundaryCheck")) or bool(normalized_family.get("requiresActionBoundaryCheck")),
+                        "matchPhrases": dedupe_strings([*coerce_string_list(existing.get("matchPhrases"), max_items=12), *coerce_string_list(normalized_family.get("matchPhrases"), max_items=12)], max_items=12),
+                        "canonicalPrompts": dedupe_strings([*coerce_string_list(existing.get("canonicalPrompts"), max_items=8), *coerce_string_list(normalized_family.get("canonicalPrompts"), max_items=8)], max_items=8),
+                        "paraphraseExamples": dedupe_strings([*coerce_string_list(existing.get("paraphraseExamples"), max_items=12), *coerce_string_list(normalized_family.get("paraphraseExamples"), max_items=12)], max_items=12),
+                        "counterexamples": dedupe_strings([*coerce_string_list(existing.get("counterexamples"), max_items=12), *coerce_string_list(normalized_family.get("counterexamples"), max_items=12)], max_items=12),
+                    }
+                )
+            )
+        else:
+            updated_families.append(existing)
+    if not replaced:
+        updated_families.append(normalized_family)
+    normalized_registry["families"] = updated_families
+    return normalize_consult_taxonomy_registry(normalized_registry)
+
+
+def summarize_consult_family_discovery_review(registry: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
+    families = registry.get("families") if isinstance(registry.get("families"), list) else []
+    candidates = state.get("candidates") if isinstance(state.get("candidates"), list) else []
+    return {
+        "canonicalFamilies": [item for item in families if coerce_text(item.get("status")) == "canonical"][:32],
+        "provisionalFamilies": [item for item in families if coerce_text(item.get("status")) == "provisional"][:32],
+        "suggestedNewClasses": [item for item in candidates if bool(item.get("suggestsNewTopLevelClass")) and coerce_text(item.get("reviewStatus")) in {"pending_review", "deferred"}][:12],
+        "unresolvedCandidateClusters": [item for item in candidates if coerce_text(item.get("reviewStatus")) in {"pending_review", "deferred"}][:12],
+    }
 
 
 def build_route_legacy_comparison(
@@ -13748,6 +16161,7 @@ def render_route_driven_turn_context(
     if controller_state_prompt and runtime_state:
         lines.extend(render_controller_runtime_truth_context_block(runtime_state).splitlines())
     lines.extend(render_ordinary_turn_consult_context_lines(runtime_state))
+    lines.extend(render_operator_directive_context_lines(runtime_state, turn_plan))
     if "base" in context_slice_ids:
         add_line("Self model", self_model.get("identitySummary"))
     if "awareness_self" in context_slice_ids:
@@ -17114,6 +19528,9 @@ def refresh_runtime_after_convergence_mutation(
     commitments = fetch_open_commitments(conn, limit=10)
     policy = load_policy(workspace)
     runtime = load_runtime_state(conn, policy)
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
     runtime = refresh_backvoice_metrics(conn, runtime, policy)
     contradictions = fetch_open_contradictions(conn, limit=8)
     runtime["selfModel"] = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
@@ -17231,6 +19648,9 @@ def refresh_runtime_after_convergence_mutation(
         runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {},
         architect_state=architect_state,
     )
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
     runtime = apply_convergence_runtime_state(
         runtime,
         blocker_resolution_state=convergence_bundle.get("blockedMessageResolutionState"),
@@ -22043,6 +24463,12 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "ordinaryTurnConsultClass": "none",
             "ordinaryTurnConsultRequired": False,
             "ordinaryTurnReplyMode": "direct_main",
+            "operatorDirectiveSummary": "",
+            "operatorDirectiveContactSummary": "",
+            "operatorDirectiveReplyStyleSummary": "",
+            "operatorDirectiveBehaviorSummary": "",
+            "operatorDirectiveRuntimeSummary": "",
+            "semanticControlSummary": "",
             "emotionalPosture": [],
             "unresolvedContradictions": [],
             "signalCounts": {},
@@ -22691,6 +25117,25 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
         "ordinaryTurnConsultClass": "none",
         "ordinaryTurnConsultRequired": False,
         "ordinaryTurnReplyMode": "direct_main",
+        "operatorDirectivesState": default_operator_directives_state(),
+        "activeOperatorDirectives": [],
+        "pendingOperatorDirective": {},
+        "operatorDirectiveSummary": "",
+        "operatorDirectiveContactPolicy": default_operator_directive_contact_policy(),
+        "operatorDirectiveReplyStyle": default_operator_directive_reply_style(),
+        "operatorDirectiveBehaviorPolicy": default_operator_directive_behavior_policy(),
+        "operatorDirectiveRuntimePolicy": default_operator_directive_runtime_policy(),
+        "semanticControlRolloutState": default_semantic_control_rollout_state(),
+        "lastDirectiveSemanticParse": {},
+        "lastDirectiveReduction": {},
+        "directiveSemanticParseSource": "heuristic_fallback",
+        "directiveSemanticParseConfidence": 0.0,
+        "directiveShadowSampleCount": 0,
+        "directiveFallbackCount": 0,
+        "lastConsultSemanticParse": {},
+        "consultShadowComparison": {},
+        "consultShadowSampleCount": 0,
+        "semanticControlSummary": "",
         "missionArbitrationSummary": "",
         "activeMissionRole": "",
         "candidateActiveRootText": "",
@@ -22865,6 +25310,31 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     out["ordinaryTurnConsultClass"] = normalize_ordinary_turn_consult_class(out.get("ordinaryTurnConsultClass"))
     out["ordinaryTurnConsultRequired"] = bool(out.get("ordinaryTurnConsultRequired"))
     out["ordinaryTurnReplyMode"] = normalize_ordinary_turn_reply_mode(out.get("ordinaryTurnReplyMode"))
+    operator_directives_state = normalize_operator_directives_state(
+        out.get("operatorDirectivesState") if isinstance(out.get("operatorDirectivesState"), dict) else {}
+    )
+    out["operatorDirectivesState"] = operator_directives_state
+    out["activeOperatorDirectives"] = operator_directives_state.get("activeDirectives") if isinstance(operator_directives_state.get("activeDirectives"), list) else []
+    out["pendingOperatorDirective"] = operator_directives_state.get("pendingDirective") if isinstance(operator_directives_state.get("pendingDirective"), dict) else {}
+    out["operatorDirectiveSummary"] = coerce_text(out.get("operatorDirectiveSummary")) or coerce_text(operator_directives_state.get("summary"))
+    out["operatorDirectiveContactPolicy"] = out.get("operatorDirectiveContactPolicy") if isinstance(out.get("operatorDirectiveContactPolicy"), dict) else default_operator_directive_contact_policy()
+    out["operatorDirectiveReplyStyle"] = out.get("operatorDirectiveReplyStyle") if isinstance(out.get("operatorDirectiveReplyStyle"), dict) else default_operator_directive_reply_style()
+    out["operatorDirectiveBehaviorPolicy"] = out.get("operatorDirectiveBehaviorPolicy") if isinstance(out.get("operatorDirectiveBehaviorPolicy"), dict) else default_operator_directive_behavior_policy()
+    out["operatorDirectiveRuntimePolicy"] = out.get("operatorDirectiveRuntimePolicy") if isinstance(out.get("operatorDirectiveRuntimePolicy"), dict) else default_operator_directive_runtime_policy()
+    semantic_control_rollout_state = normalize_semantic_control_rollout_state(
+        out.get("semanticControlRolloutState") if isinstance(out.get("semanticControlRolloutState"), dict) else {}
+    )
+    out["semanticControlRolloutState"] = semantic_control_rollout_state
+    out["lastDirectiveSemanticParse"] = normalize_semantic_directive_parse(out.get("lastDirectiveSemanticParse"))
+    out["lastDirectiveReduction"] = out.get("lastDirectiveReduction") if isinstance(out.get("lastDirectiveReduction"), dict) else {}
+    out["directiveSemanticParseSource"] = normalize_semantic_parse_source(out.get("directiveSemanticParseSource"))
+    out["directiveSemanticParseConfidence"] = round(clamp01(out.get("directiveSemanticParseConfidence")), 4)
+    out["directiveShadowSampleCount"] = max(0, int(out.get("directiveShadowSampleCount") or semantic_control_rollout_state.get("directiveShadowSampleCount") or 0))
+    out["directiveFallbackCount"] = max(0, int(out.get("directiveFallbackCount") or semantic_control_rollout_state.get("directiveFallbackCount") or 0))
+    out["lastConsultSemanticParse"] = normalize_semantic_consult_parse(out.get("lastConsultSemanticParse"))
+    out["consultShadowComparison"] = normalize_semantic_control_comparison(out.get("consultShadowComparison"))
+    out["consultShadowSampleCount"] = max(0, int(out.get("consultShadowSampleCount") or semantic_control_rollout_state.get("consultShadowSampleCount") or 0))
+    out["semanticControlSummary"] = coerce_text(out.get("semanticControlSummary")) or coerce_text(semantic_control_rollout_state.get("notes"))
     self_model["missionArbitrationSummary"] = coerce_text(self_model.get("missionArbitrationSummary"))
     self_model["activeMissionRole"] = coerce_text(self_model.get("activeMissionRole"))
     self_model["candidateActiveRootText"] = coerce_text(self_model.get("candidateActiveRootText"))
@@ -22887,6 +25357,25 @@ def ensure_runtime_defaults(runtime: dict[str, Any], policy: dict[str, Any] | No
     self_model["ordinaryTurnConsultClass"] = normalize_ordinary_turn_consult_class(self_model.get("ordinaryTurnConsultClass") or out["ordinaryTurnConsultClass"])
     self_model["ordinaryTurnConsultRequired"] = bool(self_model.get("ordinaryTurnConsultRequired", out["ordinaryTurnConsultRequired"]))
     self_model["ordinaryTurnReplyMode"] = normalize_ordinary_turn_reply_mode(self_model.get("ordinaryTurnReplyMode") or out["ordinaryTurnReplyMode"])
+    self_model["operatorDirectivesState"] = normalize_operator_directives_state(
+        self_model.get("operatorDirectivesState") if isinstance(self_model.get("operatorDirectivesState"), dict) else operator_directives_state
+    )
+    self_model["activeOperatorDirectives"] = self_model["operatorDirectivesState"].get("activeDirectives") if isinstance(self_model["operatorDirectivesState"].get("activeDirectives"), list) else []
+    self_model["pendingOperatorDirective"] = self_model["operatorDirectivesState"].get("pendingDirective") if isinstance(self_model["operatorDirectivesState"].get("pendingDirective"), dict) else {}
+    self_model["operatorDirectiveSummary"] = coerce_text(self_model.get("operatorDirectiveSummary")) or out["operatorDirectiveSummary"]
+    self_model["semanticControlRolloutState"] = normalize_semantic_control_rollout_state(
+        self_model.get("semanticControlRolloutState") if isinstance(self_model.get("semanticControlRolloutState"), dict) else semantic_control_rollout_state
+    )
+    self_model["lastDirectiveSemanticParse"] = normalize_semantic_directive_parse(self_model.get("lastDirectiveSemanticParse") or out["lastDirectiveSemanticParse"])
+    self_model["lastDirectiveReduction"] = self_model.get("lastDirectiveReduction") if isinstance(self_model.get("lastDirectiveReduction"), dict) else out["lastDirectiveReduction"]
+    self_model["directiveSemanticParseSource"] = normalize_semantic_parse_source(self_model.get("directiveSemanticParseSource") or out["directiveSemanticParseSource"])
+    self_model["directiveSemanticParseConfidence"] = round(clamp01(self_model.get("directiveSemanticParseConfidence") or out["directiveSemanticParseConfidence"]), 4)
+    self_model["directiveShadowSampleCount"] = max(0, int(self_model.get("directiveShadowSampleCount") or out["directiveShadowSampleCount"] or 0))
+    self_model["directiveFallbackCount"] = max(0, int(self_model.get("directiveFallbackCount") or out["directiveFallbackCount"] or 0))
+    self_model["lastConsultSemanticParse"] = normalize_semantic_consult_parse(self_model.get("lastConsultSemanticParse") or out["lastConsultSemanticParse"])
+    self_model["consultShadowComparison"] = normalize_semantic_control_comparison(self_model.get("consultShadowComparison") or out["consultShadowComparison"])
+    self_model["consultShadowSampleCount"] = max(0, int(self_model.get("consultShadowSampleCount") or out["consultShadowSampleCount"] or 0))
+    self_model["semanticControlSummary"] = coerce_text(self_model.get("semanticControlSummary")) or out["semanticControlSummary"]
     self_model["emotionalPosture"] = coerce_string_list(self_model.get("emotionalPosture"), max_items=6)
     self_model["unresolvedContradictions"] = coerce_string_list(self_model.get("unresolvedContradictions"), max_items=8)
     self_model["signalCounts"] = self_model.get("signalCounts") if isinstance(self_model.get("signalCounts"), dict) else {}
@@ -29184,6 +31673,140 @@ def apply_ordinary_turn_consult_runtime_state(
     return runtime
 
 
+def apply_operator_directives_runtime_state(workspace: pathlib.Path, runtime: dict[str, Any]) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    directives_state = load_operator_directives_state(workspace)
+    runtime["operatorDirectivesState"] = directives_state
+    runtime["activeOperatorDirectives"] = directives_state.get("activeDirectives") if isinstance(directives_state.get("activeDirectives"), list) else []
+    runtime["pendingOperatorDirective"] = directives_state.get("pendingDirective") if isinstance(directives_state.get("pendingDirective"), dict) else {}
+    runtime["operatorDirectiveSummary"] = coerce_text(directives_state.get("summary"))
+    contact_policy = default_operator_directive_contact_policy()
+    reply_style = default_operator_directive_reply_style()
+    behavior_policy = default_operator_directive_behavior_policy()
+    runtime_policy = default_operator_directive_runtime_policy()
+    for item in runtime["activeOperatorDirectives"]:
+        directive = normalize_operator_directive_record(item)
+        domain = coerce_text(directive.get("domain"))
+        summary = coerce_text(directive.get("canonicalRestatement")) or coerce_text(directive.get("summary"))
+        if domain == "contact_initiation" and not contact_policy["allowed"]:
+            contact_policy = {
+                "allowed": True,
+                "effectiveState": coerce_text(directive.get("effectiveState")) or "active",
+                "directiveId": coerce_text(directive.get("directiveId")),
+                "durationKind": coerce_text(directive.get("durationKind")),
+                "expiresAt": coerce_text(directive.get("expiresAt")),
+                "summary": summary,
+            }
+        elif domain == "interaction_style" and not reply_style["active"]:
+            reply_style = {
+                "active": True,
+                "directiveId": coerce_text(directive.get("directiveId")),
+                "subjectKey": coerce_text(directive.get("subjectKey")),
+                "summary": summary,
+            }
+        elif domain == "standing_behavior" and not behavior_policy["active"]:
+            behavior_policy = {
+                "active": True,
+                "directiveId": coerce_text(directive.get("directiveId")),
+                "subjectKey": coerce_text(directive.get("subjectKey")),
+                "summary": summary,
+            }
+        elif domain in {"bounded_runtime_authority", "operational_policy"} and not runtime_policy["active"]:
+            runtime_policy = {
+                "active": True,
+                "directiveId": coerce_text(directive.get("directiveId")),
+                "subjectKey": coerce_text(directive.get("subjectKey")),
+                "effectiveState": coerce_text(directive.get("effectiveState")) or "active",
+                "hardFloorLimited": bool(directive.get("hardFloorLimited")),
+                "hardFloorReason": coerce_text(directive.get("hardFloorReason")),
+                "summary": summary,
+            }
+    runtime["operatorDirectiveContactPolicy"] = contact_policy
+    runtime["operatorDirectiveReplyStyle"] = reply_style
+    runtime["operatorDirectiveBehaviorPolicy"] = behavior_policy
+    runtime["operatorDirectiveRuntimePolicy"] = runtime_policy
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["operatorDirectivesState"] = directives_state
+    self_model["activeOperatorDirectives"] = runtime["activeOperatorDirectives"]
+    self_model["pendingOperatorDirective"] = runtime["pendingOperatorDirective"]
+    self_model["operatorDirectiveSummary"] = runtime["operatorDirectiveSummary"]
+    self_model["operatorDirectiveContactSummary"] = coerce_text(contact_policy.get("summary"))
+    self_model["operatorDirectiveReplyStyleSummary"] = coerce_text(reply_style.get("summary"))
+    self_model["operatorDirectiveBehaviorSummary"] = coerce_text(behavior_policy.get("summary"))
+    self_model["operatorDirectiveRuntimeSummary"] = coerce_text(runtime_policy.get("summary"))
+    runtime["selfModel"] = self_model
+    return runtime
+
+
+def apply_semantic_control_runtime_state(workspace: pathlib.Path, runtime: dict[str, Any]) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    rollout_state = load_semantic_control_rollout_state(workspace)
+    runtime["semanticControlRolloutState"] = rollout_state
+    runtime["semanticControlSummary"] = coerce_text(runtime.get("semanticControlSummary")) or coerce_text(rollout_state.get("notes"))
+    runtime["lastDirectiveSemanticParse"] = normalize_semantic_directive_parse(rollout_state.get("lastDirectiveSemanticParse"))
+    runtime["lastDirectiveReduction"] = rollout_state.get("lastDirectiveReduction") if isinstance(rollout_state.get("lastDirectiveReduction"), dict) else {}
+    runtime["directiveSemanticParseSource"] = normalize_semantic_parse_source(rollout_state.get("directiveSemanticParseSource"))
+    runtime["directiveSemanticParseConfidence"] = round(clamp01(rollout_state.get("directiveSemanticParseConfidence")), 4)
+    runtime["lastConsultSemanticParse"] = normalize_semantic_consult_parse(rollout_state.get("lastConsultSemanticParse"))
+    runtime["consultShadowComparison"] = normalize_semantic_control_comparison(rollout_state.get("consultShadowComparison"))
+    runtime["directiveShadowMismatchCount"] = max(0, int(rollout_state.get("directiveShadowMismatchCount") or 0))
+    runtime["directiveShadowSampleCount"] = max(0, int(rollout_state.get("directiveShadowSampleCount") or 0))
+    runtime["directiveFallbackCount"] = max(0, int(rollout_state.get("directiveFallbackCount") or 0))
+    runtime["consultShadowMismatchCount"] = max(0, int(rollout_state.get("consultShadowMismatchCount") or 0))
+    runtime["consultShadowSampleCount"] = max(0, int(rollout_state.get("consultShadowSampleCount") or 0))
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["semanticControlRolloutState"] = rollout_state
+    self_model["lastDirectiveSemanticParse"] = runtime["lastDirectiveSemanticParse"]
+    self_model["lastDirectiveReduction"] = runtime["lastDirectiveReduction"]
+    self_model["directiveSemanticParseSource"] = runtime["directiveSemanticParseSource"]
+    self_model["directiveSemanticParseConfidence"] = runtime["directiveSemanticParseConfidence"]
+    self_model["directiveShadowSampleCount"] = runtime["directiveShadowSampleCount"]
+    self_model["directiveFallbackCount"] = runtime["directiveFallbackCount"]
+    self_model["lastConsultSemanticParse"] = runtime["lastConsultSemanticParse"]
+    self_model["consultShadowComparison"] = runtime["consultShadowComparison"]
+    self_model["directiveShadowMismatchCount"] = runtime["directiveShadowMismatchCount"]
+    self_model["consultShadowMismatchCount"] = runtime["consultShadowMismatchCount"]
+    self_model["consultShadowSampleCount"] = runtime["consultShadowSampleCount"]
+    self_model["semanticControlSummary"] = coerce_text(runtime.get("semanticControlSummary")) or coerce_text(rollout_state.get("notes"))
+    runtime["selfModel"] = self_model
+    return runtime
+
+
+def apply_consult_family_active_learning_runtime_state(workspace: pathlib.Path, runtime: dict[str, Any]) -> dict[str, Any]:
+    runtime = ensure_runtime_defaults(runtime)
+    registry = load_consult_taxonomy_registry(workspace)
+    candidates_state = load_consult_family_candidates_state(workspace)
+    pending = candidates_state.get("pendingCandidates") if isinstance(candidates_state.get("pendingCandidates"), list) else []
+    reviewable = candidates_state.get("reviewableCandidates") if isinstance(candidates_state.get("reviewableCandidates"), list) else []
+    top_notice = reviewable[0] if reviewable else pending[0] if pending else {}
+    runtime["consultTaxonomyRegistry"] = registry
+    runtime["consultFamilyCandidatesState"] = candidates_state
+    runtime["pendingConsultFamilyCandidates"] = pending[:6]
+    runtime["consultFamilyCandidateSummary"] = coerce_text(candidates_state.get("summary"))
+    runtime["consultFamilyCandidateCount"] = len(candidates_state.get("candidates") if isinstance(candidates_state.get("candidates"), list) else [])
+    runtime["consultUnknownFamilyPressure"] = max(0, int(candidates_state.get("unknownFamilyPressure") or 0))
+    runtime["consultNewClassSuggestionPressure"] = max(0, int(candidates_state.get("newClassSuggestionPressure") or 0))
+    runtime["consultFamilyReviewNotice"] = {
+        "candidateId": coerce_text(top_notice.get("candidateId")),
+        "summary": coerce_text(top_notice.get("operatorNoticeSummary")) or coerce_text(top_notice.get("whyCurrentTaxonomyMissed")),
+        "reviewStatus": coerce_text(top_notice.get("reviewStatus")),
+        "severity": coerce_text(top_notice.get("severity")),
+        "suggestedReviewCommand": coerce_text(top_notice.get("suggestedReviewCommand")),
+        "operatorMessageId": coerce_text(top_notice.get("operatorMessageId")),
+    }
+    self_model = runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {}
+    self_model["consultTaxonomyRegistry"] = registry
+    self_model["consultFamilyCandidatesState"] = candidates_state
+    self_model["pendingConsultFamilyCandidates"] = pending[:6]
+    self_model["consultFamilyCandidateSummary"] = runtime["consultFamilyCandidateSummary"]
+    self_model["consultFamilyCandidateCount"] = runtime["consultFamilyCandidateCount"]
+    self_model["consultUnknownFamilyPressure"] = runtime["consultUnknownFamilyPressure"]
+    self_model["consultNewClassSuggestionPressure"] = runtime["consultNewClassSuggestionPressure"]
+    self_model["consultFamilyReviewNotice"] = runtime["consultFamilyReviewNotice"]
+    runtime["selfModel"] = self_model
+    return runtime
+
+
 def mission_arbitration_live_writeback_enabled(runtime: dict[str, Any]) -> bool:
     runtime = ensure_runtime_defaults(runtime)
     rollout_state = normalize_mission_arbitration_rollout_state(
@@ -33943,6 +36566,11 @@ def build_self_model_from_state(
     current["longHorizonReciprocitySummary"] = summarize_reciprocity_memory(operator_reciprocity)
     current["semanticReplyResolutionSummary"] = summarize_semantic_reciprocity_resolution(operator_reciprocity)
     current["reciprocityPolicySummary"] = summarize_reciprocity_policy(operator_reciprocity)
+    current["operatorDirectiveSummary"] = coerce_text(runtime.get("operatorDirectiveSummary")) or coerce_text(current.get("operatorDirectiveSummary"))
+    current["operatorDirectiveContactSummary"] = coerce_text(((runtime.get("operatorDirectiveContactPolicy") or {}) if isinstance(runtime.get("operatorDirectiveContactPolicy"), dict) else {}).get("summary")) or coerce_text(current.get("operatorDirectiveContactSummary"))
+    current["operatorDirectiveReplyStyleSummary"] = coerce_text(((runtime.get("operatorDirectiveReplyStyle") or {}) if isinstance(runtime.get("operatorDirectiveReplyStyle"), dict) else {}).get("summary")) or coerce_text(current.get("operatorDirectiveReplyStyleSummary"))
+    current["operatorDirectiveBehaviorSummary"] = coerce_text(((runtime.get("operatorDirectiveBehaviorPolicy") or {}) if isinstance(runtime.get("operatorDirectiveBehaviorPolicy"), dict) else {}).get("summary")) or coerce_text(current.get("operatorDirectiveBehaviorSummary"))
+    current["operatorDirectiveRuntimeSummary"] = coerce_text(((runtime.get("operatorDirectiveRuntimePolicy") or {}) if isinstance(runtime.get("operatorDirectiveRuntimePolicy"), dict) else {}).get("summary")) or coerce_text(current.get("operatorDirectiveRuntimeSummary"))
     current["approvedLocalHostSummary"] = coerce_text(approved_local_host_state.get("summary")) or coerce_text(current.get("approvedLocalHostSummary"))
     current["approvedAwarenessBoundary"] = coerce_text((approved_local_host_state.get("policy") or {}).get("summary")) or coerce_text(current.get("approvedAwarenessBoundary"))
     current["reciprocityConstitutionSummary"] = coerce_text(((operator_relationship_state.get("reciprocityConstitution") or {}) if isinstance(operator_relationship_state.get("reciprocityConstitution"), dict) else {}).get("summary")) or coerce_text(current.get("reciprocityConstitutionSummary"))
@@ -40387,6 +43015,48 @@ def ordinary_turn_inline_consult_text(runtime: dict[str, Any]) -> str:
     return ""
 
 
+def render_operator_directive_context_lines(runtime: dict[str, Any], turn_plan: dict[str, Any] | None = None) -> list[str]:
+    runtime_state = ensure_runtime_defaults(runtime if isinstance(runtime, dict) else {})
+    directives_state = normalize_operator_directives_state(
+        runtime_state.get("operatorDirectivesState") if isinstance(runtime_state.get("operatorDirectivesState"), dict) else {}
+    )
+    lines: list[str] = []
+    pending = directives_state.get("pendingDirective") if isinstance(directives_state.get("pendingDirective"), dict) else {}
+    turn_id = coerce_text((turn_plan or {}).get("turnId"))
+    if pending and coerce_text(pending.get("directiveId")):
+        source_turn_id = coerce_text(pending.get("sourceTurnId"))
+        if not source_turn_id or not turn_id or source_turn_id == turn_id:
+            lines.append(f"- Pending operator directive: {coerce_text(pending.get('canonicalRestatement')) or coerce_text(pending.get('summary'))}")
+            lines.append(f"- Pending directive domain: {coerce_text(pending.get('domain'))} / {coerce_text(pending.get('subjectKey'))}")
+            lines.append(f'- To activate, operator must say exactly: "accept directive {coerce_text(pending.get("directiveId"))}"')
+            lines.append(f'- To reject, operator must say exactly: "reject directive {coerce_text(pending.get("directiveId"))}"')
+            if bool(pending.get("hardFloorLimited")) and coerce_text(pending.get("hardFloorReason")):
+                lines.append(f"- Pending directive limitation: {coerce_text(pending.get('hardFloorReason'))}")
+            lines.append("- Do not treat this directive as active until one of those exact confirmation phrases appears.")
+    active = directives_state.get("activeDirectives") if isinstance(directives_state.get("activeDirectives"), list) else []
+    for item in active[:3]:
+        directive = normalize_operator_directive_record(item)
+        summary = coerce_text(directive.get("summary")) or coerce_text(directive.get("canonicalRestatement"))
+        if not summary:
+            continue
+        lines.append(f"- Active operator directive ({coerce_text(directive.get('domain'))}/{coerce_text(directive.get('subjectKey'))}): {summary}")
+        if coerce_text(directive.get("effectiveState")) == "hard_floor_limited" and coerce_text(directive.get("hardFloorReason")):
+            lines.append(f"- Active directive limitation: {coerce_text(directive.get('hardFloorReason'))}")
+    contact_policy = runtime_state.get("operatorDirectiveContactPolicy") if isinstance(runtime_state.get("operatorDirectiveContactPolicy"), dict) else {}
+    if bool(contact_policy.get("allowed")):
+        lines.append(f"- Contact permission active: {coerce_text(contact_policy.get('summary'))}")
+    reply_style = runtime_state.get("operatorDirectiveReplyStyle") if isinstance(runtime_state.get("operatorDirectiveReplyStyle"), dict) else {}
+    if bool(reply_style.get("active")):
+        lines.append(f"- Reply style directive: {coerce_text(reply_style.get('summary'))}")
+    behavior_policy = runtime_state.get("operatorDirectiveBehaviorPolicy") if isinstance(runtime_state.get("operatorDirectiveBehaviorPolicy"), dict) else {}
+    if bool(behavior_policy.get("active")):
+        lines.append(f"- Standing behavior directive: {coerce_text(behavior_policy.get('summary'))}")
+    runtime_policy = runtime_state.get("operatorDirectiveRuntimePolicy") if isinstance(runtime_state.get("operatorDirectiveRuntimePolicy"), dict) else {}
+    if bool(runtime_policy.get("active")):
+        lines.append(f"- Runtime policy directive: {coerce_text(runtime_policy.get('summary'))}")
+    return lines
+
+
 def render_ordinary_turn_consult_context_lines(runtime: dict[str, Any]) -> list[str]:
     consult_required = bool(runtime.get("ordinaryTurnConsultRequired"))
     if not consult_required:
@@ -40514,6 +43184,7 @@ def render_turn_context(
     if controller_state_prompt and runtime_state:
         lines.extend(render_controller_runtime_truth_context_block(runtime_state).splitlines())
     lines.extend(render_ordinary_turn_consult_context_lines(runtime_state))
+    lines.extend(render_operator_directive_context_lines(runtime_state, turn_plan))
     digest = render_self_model_digest(prompt_self_model)
     if digest:
         lines.append(f"- Self model: {digest}")
@@ -40678,10 +43349,86 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     policy = load_policy(workspace)
     purge_expired_working_memory(conn, workspace)
     runtime = load_runtime_state(conn, policy)
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
     continuity_view = consume_latest_continuity_packet(conn, session_key, "main", mutate=True, workspace=workspace)
     runtime = apply_continuity_runtime_view(runtime, continuity_view)
     ordinary_turn_consult_rollout_state = load_ordinary_turn_consult_rollout_state(workspace)
     runtime = apply_ordinary_turn_consult_rollout_runtime_state(runtime, ordinary_turn_consult_rollout_state)
+    operator_directive_phrase = normalize_operator_directive_phrase(prompt)
+    if operator_directive_phrase:
+        turn_id = str(uuid.uuid4())
+        phrase_result = resolve_operator_directive_phrase(
+            workspace,
+            prompt,
+            source_turn_id=turn_id,
+        )
+        refreshed = refresh_runtime_after_convergence_mutation(
+            conn,
+            workspace,
+            session_key=session_key,
+            review_context="operator_directive_phrase",
+            source_ref=coerce_text((phrase_result.get("record") or {}).get("directiveId")) or turn_id,
+            apply_truth_contract=True,
+        )
+        runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, policy)
+        runtime = apply_operator_directives_runtime_state(workspace, runtime)
+        runtime = apply_semantic_control_runtime_state(workspace, runtime)
+        runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
+        save_runtime_state(conn, runtime)
+        notice = coerce_text(phrase_result.get("notice")) or "Operator directive state checked."
+        plan = {
+            "turnId": turn_id,
+            "sessionKey": session_key,
+            "agentId": agent_id,
+            "turnMode": "interactive_execute",
+            "authorityClass": "safe_read",
+            "verificationState": VERIFICATION_PENDING,
+            "promptHash": text_hash(prompt),
+            "promptPreview": prompt_preview_clean or normalize_preview(prompt, 220),
+            "planSummary": prompt_preview_clean or normalize_preview(prompt, 220) or "Operator directive review",
+            "nextAction": "reply with the controller notice only",
+            "recoveryMode": False,
+            "createdAt": now_iso(),
+            "updatedAt": now_iso(),
+        }
+        upsert_turn_plan(conn, plan)
+        append_lane_lifecycle_event(
+            workspace,
+            "main",
+            {
+                "eventType": "main_turn_started",
+                "sessionKey": session_key,
+                "turnId": turn_id,
+                "turnMode": "interactive_execute",
+                "authorityClass": "safe_read",
+                "verificationState": VERIFICATION_PENDING,
+                "sourceRef": turn_id,
+                "summary": f"Operator directive phrase handled: {notice}",
+            },
+        )
+        return {
+            "status": "PASS",
+            "reason": notice,
+            "turnId": turn_id,
+            "sessionKey": session_key,
+            "context": f"Controller Notice (auto):\n- {notice}",
+            "plan": plan,
+            "dispatches": [],
+            "commitments": fetch_open_commitments(conn, limit=5),
+            "recovery": last_snapshot(conn, session_key) or {},
+            "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+            "contradictions": fetch_open_contradictions(conn, limit=8),
+            "memory": [],
+            "coherence": runtime.get("coherence") if isinstance(runtime.get("coherence"), dict) else {},
+            "evidencePaths": [str(OPERATOR_DIRECTIVES_STATE_REL), str(OPERATOR_DIRECTIVES_EVENTS_REL)],
+            "nextAction": "reply with the controller notice only",
+            "authorityClass": "safe_read",
+            "verificationState": VERIFICATION_PENDING,
+            "controllerReplyOnly": notice,
+            **lifecycle_surface_payload(runtime),
+        }
     implementation_truth_phrase = normalize_implementation_truth_phrase(prompt)
     if implementation_truth_phrase:
         phrase_result = resolve_implementation_truth_phrase(workspace, prompt)
@@ -40767,6 +43514,20 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         else "none"
     )
     route_frame = route_result.get("routeFrame") if isinstance(route_result.get("routeFrame"), RouteFrame) else build_route_frame({})
+    source_surface = infer_parser_source_surface(session_key, coerce_text(payload.get("sourceSurface")) or coerce_text(payload.get("surface")))
+    message_id = coerce_text(payload.get("messageId") or payload.get("message_id"))
+    reply_target = coerce_text(payload.get("replyTarget") or payload.get("reply_target"))
+    semantic_consult_parse, consult_shadow_comparison = resolve_semantic_consult_shadow_for_prompt(
+        workspace,
+        prompt,
+        source_surface=source_surface,
+        session_key=session_key,
+        message_id=message_id,
+        reply_target=reply_target,
+        role=normalize_route_role(agent_id),
+        frame=route_frame,
+        turn_mode=turn_mode,
+    )
     ordinary_turn_consult_class = (
         route_ordinary_turn_consult_class
         if route_ordinary_turn_consult_class != "none"
@@ -40799,6 +43560,21 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         "createdAt": now_iso(),
         "updatedAt": now_iso(),
     }
+    directive_candidate_result = draft_operator_directive_candidate(
+        workspace,
+        prompt=prompt,
+        session_key=session_key,
+        turn_id=turn_id,
+        source_surface=source_surface,
+        message_id=message_id,
+        reply_target=reply_target,
+    )
+    if coerce_text(directive_candidate_result.get("status")) == "PASS":
+        runtime = apply_operator_directives_runtime_state(workspace, runtime)
+        runtime = apply_semantic_control_runtime_state(workspace, runtime)
+        runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
+        plan["nextAction"] = "restate the pending operator directive in bounded form and wait for the fixed accept/reject directive phrase"
+        plan["updatedAt"] = now_iso()
     route_audit = record_route_self_audit(
         workspace,
         session_key,
@@ -40895,6 +43671,9 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         dispatches.append(backvoice_consult["dispatch"])
     record_dispatches(conn, turn_id, session_key, dispatches)
     runtime = load_runtime_state(conn, policy)
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
     runtime["selfModel"] = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
     runtime = compute_coherence(conn, runtime, session_key)
     body_budget = build_body_budget_summary(conn)
@@ -41010,6 +43789,9 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         persist=True,
         source_ref=turn_id,
     )
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
     backvoice_dispatch_status = (
         coerce_text((backvoice_consult.get("dispatch") if isinstance(backvoice_consult, dict) else None).status)
         if isinstance((backvoice_consult or {}).get("dispatch"), ExecutiveDispatchSummary)
@@ -41354,6 +44136,12 @@ def build_recovery_context_v2(
     ordinary_turn_consult_rollout_state = normalize_ordinary_turn_consult_rollout_state(
         self_model.get("ordinaryTurnConsultRolloutState") if isinstance(self_model.get("ordinaryTurnConsultRolloutState"), dict) else {}
     )
+    operator_directives_state = normalize_operator_directives_state(
+        self_model.get("operatorDirectivesState") if isinstance(self_model.get("operatorDirectivesState"), dict) else {}
+    )
+    semantic_control_rollout_state = normalize_semantic_control_rollout_state(
+        self_model.get("semanticControlRolloutState") if isinstance(self_model.get("semanticControlRolloutState"), dict) else {}
+    )
     return {
         "whereIWas": coerce_text(snapshot.get("summary")) or "No recovery anchor recorded.",
         "whatMattersNow": dedupe_strings(
@@ -41451,6 +44239,31 @@ def build_recovery_context_v2(
         "ordinaryTurnConsultClass": normalize_ordinary_turn_consult_class(self_model.get("ordinaryTurnConsultClass")),
         "ordinaryTurnConsultRequired": bool(self_model.get("ordinaryTurnConsultRequired")),
         "ordinaryTurnReplyMode": normalize_ordinary_turn_reply_mode(self_model.get("ordinaryTurnReplyMode")),
+        "operatorDirectivesState": operator_directives_state,
+        "activeOperatorDirectives": operator_directives_state.get("activeDirectives") if isinstance(operator_directives_state.get("activeDirectives"), list) else [],
+        "pendingOperatorDirective": operator_directives_state.get("pendingDirective") if isinstance(operator_directives_state.get("pendingDirective"), dict) else {},
+        "operatorDirectiveSummary": coerce_text(self_model.get("operatorDirectiveSummary")) or coerce_text(operator_directives_state.get("summary")),
+        "semanticControlRolloutState": semantic_control_rollout_state,
+        "lastDirectiveSemanticParse": normalize_semantic_directive_parse(self_model.get("lastDirectiveSemanticParse")),
+        "lastDirectiveReduction": self_model.get("lastDirectiveReduction") if isinstance(self_model.get("lastDirectiveReduction"), dict) else {},
+        "directiveSemanticParseSource": normalize_semantic_parse_source(self_model.get("directiveSemanticParseSource")),
+        "directiveSemanticParseConfidence": round(clamp01(self_model.get("directiveSemanticParseConfidence")), 4),
+        "lastConsultSemanticParse": normalize_semantic_consult_parse(self_model.get("lastConsultSemanticParse")),
+        "consultShadowComparison": normalize_semantic_control_comparison(self_model.get("consultShadowComparison")),
+        "semanticControlSummary": coerce_text(self_model.get("semanticControlSummary")) or coerce_text(semantic_control_rollout_state.get("notes")),
+        "directiveShadowMismatchCount": max(0, int(self_model.get("directiveShadowMismatchCount") or semantic_control_rollout_state.get("directiveShadowMismatchCount") or 0)),
+        "directiveShadowSampleCount": max(0, int(self_model.get("directiveShadowSampleCount") or semantic_control_rollout_state.get("directiveShadowSampleCount") or 0)),
+        "directiveFallbackCount": max(0, int(self_model.get("directiveFallbackCount") or semantic_control_rollout_state.get("directiveFallbackCount") or 0)),
+        "consultShadowMismatchCount": max(0, int(self_model.get("consultShadowMismatchCount") or semantic_control_rollout_state.get("consultShadowMismatchCount") or 0)),
+        "consultShadowSampleCount": max(0, int(self_model.get("consultShadowSampleCount") or semantic_control_rollout_state.get("consultShadowSampleCount") or 0)),
+        "consultTaxonomyRegistry": self_model.get("consultTaxonomyRegistry") if isinstance(self_model.get("consultTaxonomyRegistry"), dict) else {},
+        "consultFamilyCandidatesState": self_model.get("consultFamilyCandidatesState") if isinstance(self_model.get("consultFamilyCandidatesState"), dict) else {},
+        "pendingConsultFamilyCandidates": self_model.get("pendingConsultFamilyCandidates") if isinstance(self_model.get("pendingConsultFamilyCandidates"), list) else [],
+        "consultFamilyCandidateSummary": coerce_text(self_model.get("consultFamilyCandidateSummary")),
+        "consultFamilyCandidateCount": max(0, int(self_model.get("consultFamilyCandidateCount") or 0)),
+        "consultUnknownFamilyPressure": max(0, int(self_model.get("consultUnknownFamilyPressure") or 0)),
+        "consultNewClassSuggestionPressure": max(0, int(self_model.get("consultNewClassSuggestionPressure") or 0)),
+        "consultFamilyReviewNotice": self_model.get("consultFamilyReviewNotice") if isinstance(self_model.get("consultFamilyReviewNotice"), dict) else {},
         "controlCoordinationState": control_coordination,
         "controlCoordinationSummary": coerce_text(control_coordination.get("summary")),
         "stage3InternalProofState": stage3_internal_proof,
@@ -41757,6 +44570,9 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
     commitments = fetch_open_commitments(conn, limit=5)
     policy = load_policy(workspace)
     runtime = update_autonomy(load_runtime_state(conn, policy), verification_status)
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
     contradictions = scan_contradictions_internal(conn, workspace, session_key, runtime, commitments)
     if verification_status == "verified":
         self_model = build_self_model_from_state(runtime, commitments, contradictions, fetch_recent_verified_turns(conn, limit=6))
@@ -45002,6 +47818,93 @@ def cmd_mission_arbitration_writeback_set(args: argparse.Namespace) -> dict[str,
     }
 
 
+def cmd_operator_directive_review(args: argparse.Namespace) -> dict[str, Any]:
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        review_context="operator_directive_review",
+        source_ref="operator_directive_review",
+        apply_truth_contract=True,
+    )
+    runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
+    save_runtime_state(conn, runtime)
+    directives_state = load_operator_directives_state(workspace)
+    return {
+        "status": "PASS",
+        "reason": coerce_text(directives_state.get("summary")) or "operator directives reviewed",
+        "operatorDirectivesState": directives_state,
+        "activeOperatorDirectives": directives_state.get("activeDirectives") if isinstance(directives_state.get("activeDirectives"), list) else [],
+        "pendingOperatorDirective": directives_state.get("pendingDirective") if isinstance(directives_state.get("pendingDirective"), dict) else {},
+        "recentOperatorDirectives": directives_state.get("recentDirectives") if isinstance(directives_state.get("recentDirectives"), list) else [],
+        "operatorDirectiveSummary": coerce_text(directives_state.get("summary")),
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [str(OPERATOR_DIRECTIVES_STATE_REL), str(OPERATOR_DIRECTIVES_EVENTS_REL)],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_operator_directive_set(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    if getattr(args, "directive_id", None):
+        payload["directiveId"] = args.directive_id
+    if getattr(args, "decision", None):
+        payload["decision"] = args.decision
+    if getattr(args, "session_key", None):
+        payload["sessionKey"] = args.session_key
+    workspace = pathlib.Path(args.workspace).resolve()
+    directive_id = coerce_text(payload.get("directiveId"))
+    decision = coerce_text(payload.get("decision")).lower()
+    if not directive_id or decision not in {"accept", "reject", "revoke"}:
+        return {
+            "status": "FAIL",
+            "reason": "directive-id and decision=accept|reject|revoke are required",
+            "evidencePaths": [str(OPERATOR_DIRECTIVES_STATE_REL)],
+            "nextAction": 'Use --directive-id <id> --decision accept|reject|revoke.',
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    result = resolve_operator_directive_phrase(
+        workspace,
+        f"{decision} directive {directive_id}",
+        source_turn_id=coerce_text(payload.get("sourceTurnId")) or coerce_text(payload.get("sourceRef")) or directive_id,
+    )
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        session_key=coerce_text(payload.get("sessionKey")),
+        review_context="operator_directive_set",
+        source_ref=directive_id,
+        apply_truth_contract=True,
+    )
+    runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
+    save_runtime_state(conn, runtime)
+    return {
+        "status": "PASS",
+        "reason": coerce_text(result.get("notice")) or "operator directive updated",
+        "operatorDirectivesState": load_operator_directives_state(workspace),
+        "directiveRecord": result.get("record") if isinstance(result.get("record"), dict) else {},
+        "operatorDirectiveSummary": coerce_text(((runtime.get("operatorDirectivesState") or {}) if isinstance(runtime.get("operatorDirectivesState"), dict) else {}).get("summary")),
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [str(OPERATOR_DIRECTIVES_STATE_REL), str(OPERATOR_DIRECTIVES_EVENTS_REL)],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
 def cmd_ordinary_turn_consult_rollout_set(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     if getattr(args, "mode", None):
@@ -45071,6 +47974,383 @@ def cmd_ordinary_turn_consult_rollout_set(args: argparse.Namespace) -> dict[str,
         **lifecycle_surface_payload(runtime),
         "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
         "evidencePaths": [str(ORDINARY_TURN_CONSULT_ROLLOUT_STATE_REL)],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_semantic_control_rollout_set(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    if getattr(args, "directive_parser_mode", None):
+        payload["directiveParserMode"] = args.directive_parser_mode
+    if getattr(args, "consult_parser_mode", None):
+        payload["consultParserMode"] = args.consult_parser_mode
+    if getattr(args, "fallback_enabled", None):
+        payload["fallbackEnabled"] = args.fallback_enabled
+    if getattr(args, "notes", None):
+        payload["notes"] = args.notes
+    if getattr(args, "session_key", None):
+        payload["sessionKey"] = args.session_key
+    workspace = pathlib.Path(args.workspace).resolve()
+    requested_directive_mode = coerce_text(payload.get("directiveParserMode")).lower() or SEMANTIC_CONTROL_DIRECTIVE_PARSER_MODE_DEFAULT
+    requested_consult_mode = coerce_text(payload.get("consultParserMode")).lower() or SEMANTIC_CONTROL_CONSULT_PARSER_MODE_DEFAULT
+    if requested_directive_mode not in SEMANTIC_CONTROL_DIRECTIVE_PARSER_MODES:
+        return {
+            "status": "FAIL",
+            "reason": "directive-parser-mode must be one of: off, shadow, active",
+            "evidencePaths": [str(SEMANTIC_CONTROL_ROLLOUT_STATE_REL)],
+            "nextAction": "Use directive-parser-mode=off, shadow, or active.",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    if requested_consult_mode not in SEMANTIC_CONTROL_CONSULT_PARSER_MODES:
+        return {
+            "status": "FAIL",
+            "reason": "consult-parser-mode must be one of: off, shadow",
+            "evidencePaths": [str(SEMANTIC_CONTROL_ROLLOUT_STATE_REL)],
+            "nextAction": "Use consult-parser-mode=off or shadow.",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    existing_state = load_semantic_control_rollout_state(workspace)
+    requested_fallback_enabled = coerce_boolish(payload.get("fallbackEnabled"), bool(existing_state.get("fallbackEnabled")))
+    directive_gate = existing_state.get("directiveParserShadowGate") if isinstance(existing_state.get("directiveParserShadowGate"), dict) else {}
+    if requested_directive_mode == "active":
+        directive_gate = build_directive_parser_shadow_gate_report(workspace)
+    if requested_directive_mode == "active" and not bool(directive_gate.get("passed")):
+        write_semantic_control_rollout_state(
+            workspace,
+            {
+                **existing_state,
+                "directiveParserShadowGate": directive_gate,
+            },
+        )
+        return {
+            "status": "FAIL",
+            "reason": "directive parser cannot be promoted to active until the shadow gate passes",
+            "semanticControlRolloutState": existing_state,
+            "directiveParserShadowGate": directive_gate,
+            "evidencePaths": [
+                str(SEMANTIC_CONTROL_ROLLOUT_STATE_REL),
+                str(DIRECTIVE_PARSER_SHADOW_AUDITS_REL),
+                str(CONSULT_CLASS_SHADOW_AUDITS_REL),
+            ],
+            "nextAction": "Keep directiveParserMode=shadow until the shadow gate passes.",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    now = now_iso()
+    updated_state = {
+        **existing_state,
+        "directiveParserMode": requested_directive_mode,
+        "consultParserMode": requested_consult_mode,
+        "fallbackEnabled": requested_fallback_enabled,
+        "directiveParserShadowGate": directive_gate if isinstance(directive_gate, dict) else existing_state.get("directiveParserShadowGate"),
+        "activatedAt": (
+            now
+            if requested_directive_mode != coerce_text(existing_state.get("directiveParserMode"))
+            or requested_consult_mode != coerce_text(existing_state.get("consultParserMode"))
+            or requested_fallback_enabled != bool(existing_state.get("fallbackEnabled"))
+            else coerce_text(existing_state.get("activatedAt")) or now
+        ),
+        "lastValidationAt": coerce_text(payload.get("lastValidationAt")) or coerce_text(existing_state.get("lastValidationAt")),
+        "notes": normalize_preview(payload.get("notes"), 220)
+        or (
+            f"Semantic control rollout set to directive={requested_directive_mode}, consult={requested_consult_mode}, fallback={'on' if requested_fallback_enabled else 'off'}."
+        ),
+    }
+    rollout_state = write_semantic_control_rollout_state(workspace, updated_state)
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        session_key=coerce_text(payload.get("sessionKey")),
+        review_context="semantic_control_rollout_set",
+        source_ref=coerce_text(payload.get("sourceRef")) or "semantic_control_rollout_set",
+    )
+    runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
+    save_runtime_state(conn, runtime)
+    return {
+        "status": "PASS",
+        "reason": "semantic control rollout updated",
+        "semanticControlRolloutState": rollout_state,
+        "lastDirectiveSemanticParse": runtime.get("lastDirectiveSemanticParse") if isinstance(runtime.get("lastDirectiveSemanticParse"), dict) else {},
+        "lastDirectiveReduction": runtime.get("lastDirectiveReduction") if isinstance(runtime.get("lastDirectiveReduction"), dict) else {},
+        "directiveSemanticParseSource": normalize_semantic_parse_source(runtime.get("directiveSemanticParseSource")),
+        "directiveSemanticParseConfidence": round(clamp01(runtime.get("directiveSemanticParseConfidence")), 4),
+        "lastConsultSemanticParse": runtime.get("lastConsultSemanticParse") if isinstance(runtime.get("lastConsultSemanticParse"), dict) else {},
+        "consultShadowComparison": runtime.get("consultShadowComparison") if isinstance(runtime.get("consultShadowComparison"), dict) else {},
+        "directiveParserShadowGate": directive_gate,
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [
+            str(SEMANTIC_CONTROL_ROLLOUT_STATE_REL),
+            str(SEMANTIC_CONTROL_EVENTS_REL),
+            str(DIRECTIVE_PARSER_SHADOW_AUDITS_REL),
+            str(CONSULT_CLASS_SHADOW_AUDITS_REL),
+        ],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_semantic_control_review(args: argparse.Namespace) -> dict[str, Any]:
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        review_context="semantic_control_review",
+        source_ref="semantic_control_review",
+        apply_truth_contract=True,
+    )
+    runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
+    save_runtime_state(conn, runtime)
+    rollout_state = load_semantic_control_rollout_state(workspace)
+    directive_gate = rollout_state.get("directiveParserShadowGate") if isinstance(rollout_state.get("directiveParserShadowGate"), dict) else {}
+    directive_shadow_sample_count = max(0, int(rollout_state.get("directiveShadowSampleCount") or 0))
+    directive_fallback_count = max(0, int(rollout_state.get("directiveFallbackCount") or 0))
+    directive_fallback_rate = round((directive_fallback_count / directive_shadow_sample_count), 4) if directive_shadow_sample_count else 0.0
+    return {
+        "status": "PASS",
+        "reason": coerce_text(rollout_state.get("notes")) or "semantic control reviewed",
+        "semanticControlRolloutState": rollout_state,
+        "lastDirectiveSemanticParse": rollout_state.get("lastDirectiveSemanticParse") if isinstance(rollout_state.get("lastDirectiveSemanticParse"), dict) else {},
+        "lastDirectiveReduction": rollout_state.get("lastDirectiveReduction") if isinstance(rollout_state.get("lastDirectiveReduction"), dict) else {},
+        "directiveShadowMismatchCount": max(0, int(rollout_state.get("directiveShadowMismatchCount") or 0)),
+        "directiveShadowSampleCount": directive_shadow_sample_count,
+        "directiveFallbackCount": directive_fallback_count,
+        "directiveFallbackRate": directive_fallback_rate,
+        "lastConsultSemanticParse": rollout_state.get("lastConsultSemanticParse") if isinstance(rollout_state.get("lastConsultSemanticParse"), dict) else {},
+        "consultShadowMismatchCount": max(0, int(rollout_state.get("consultShadowMismatchCount") or 0)),
+        "consultShadowSampleCount": max(0, int(rollout_state.get("consultShadowSampleCount") or 0)),
+        "directiveParserShadowGate": directive_gate,
+        "consultTaxonomyRegistry": runtime.get("consultTaxonomyRegistry") if isinstance(runtime.get("consultTaxonomyRegistry"), dict) else {},
+        "consultFamilyCandidatesState": runtime.get("consultFamilyCandidatesState") if isinstance(runtime.get("consultFamilyCandidatesState"), dict) else {},
+        "pendingConsultFamilyCandidates": runtime.get("pendingConsultFamilyCandidates") if isinstance(runtime.get("pendingConsultFamilyCandidates"), list) else [],
+        "consultFamilyCandidateSummary": coerce_text(runtime.get("consultFamilyCandidateSummary")),
+        "consultFamilyReviewNotice": runtime.get("consultFamilyReviewNotice") if isinstance(runtime.get("consultFamilyReviewNotice"), dict) else {},
+        "recentSemanticControlMismatches": rollout_state.get("recentMismatches") if isinstance(rollout_state.get("recentMismatches"), list) else [],
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [
+            str(SEMANTIC_CONTROL_ROLLOUT_STATE_REL),
+            str(SEMANTIC_CONTROL_EVENTS_REL),
+            str(DIRECTIVE_PARSER_SHADOW_AUDITS_REL),
+            str(CONSULT_CLASS_SHADOW_AUDITS_REL),
+            str(CONSULT_FAMILY_CANDIDATES_STATE_REL),
+            str(CONSULT_FAMILY_CANDIDATES_EVENTS_REL),
+            str(CONSULT_TAXONOMY_REGISTRY_REL),
+        ],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_consult_family_discovery_review(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    if getattr(args, "remine", None):
+        payload["remine"] = args.remine
+    workspace = pathlib.Path(args.workspace).resolve()
+    remine = coerce_boolish(payload.get("remine"), True)
+    mining = mine_consult_family_candidates(workspace) if remine else {"state": load_consult_family_candidates_state(workspace), "candidates": [], "operatorMessage": {}}
+    registry = load_consult_taxonomy_registry(workspace)
+    state = mining.get("state") if isinstance(mining.get("state"), dict) else load_consult_family_candidates_state(workspace)
+    review_summary = summarize_consult_family_discovery_review(registry, state)
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        review_context="consult_family_discovery_review",
+        source_ref="consult_family_discovery_review",
+        apply_truth_contract=True,
+    )
+    runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
+    save_runtime_state(conn, runtime)
+    return {
+        "status": "PASS",
+        "reason": coerce_text(state.get("summary")) or "consult family discovery reviewed",
+        "consultTaxonomyRegistry": registry,
+        "consultFamilyCandidatesState": state,
+        "pendingConsultFamilyCandidates": state.get("pendingCandidates") if isinstance(state.get("pendingCandidates"), list) else [],
+        "reviewableConsultFamilyCandidates": state.get("reviewableCandidates") if isinstance(state.get("reviewableCandidates"), list) else [],
+        "consultFamilyReviewNotice": runtime.get("consultFamilyReviewNotice") if isinstance(runtime.get("consultFamilyReviewNotice"), dict) else {},
+        "discoverySummary": review_summary,
+        "newlyStagedCandidates": mining.get("candidates") if isinstance(mining.get("candidates"), list) else [],
+        "operatorMessage": mining.get("operatorMessage") if isinstance(mining.get("operatorMessage"), dict) else {},
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [
+            str(CONSULT_TAXONOMY_REGISTRY_REL),
+            str(CONSULT_FAMILY_CANDIDATES_STATE_REL),
+            str(CONSULT_FAMILY_CANDIDATES_EVENTS_REL),
+            str(CONSULT_CLASS_SHADOW_AUDITS_REL),
+        ],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
+def cmd_consult_family_review_set(args: argparse.Namespace) -> dict[str, Any]:
+    payload = parse_json_stdin()
+    if getattr(args, "candidate_id", None):
+        payload["candidateId"] = args.candidate_id
+    if getattr(args, "decision", None):
+        payload["decision"] = args.decision
+    if getattr(args, "merge_target_id", None):
+        payload["mergeTargetId"] = args.merge_target_id
+    if getattr(args, "session_key", None):
+        payload["sessionKey"] = args.session_key
+    if getattr(args, "accept_suggested_top_level", None):
+        payload["acceptSuggestedTopLevel"] = args.accept_suggested_top_level
+    workspace = pathlib.Path(args.workspace).resolve()
+    candidate_id = coerce_text(payload.get("candidateId"))
+    decision = coerce_text(payload.get("decision")).lower()
+    if not candidate_id or decision not in {"accept", "reject", "defer", "merge"}:
+        return {
+            "status": "FAIL",
+            "reason": "candidate-id and decision=accept|reject|defer|merge are required",
+            "evidencePaths": [str(CONSULT_FAMILY_CANDIDATES_STATE_REL)],
+            "nextAction": "Use --candidate-id <id> --decision accept|reject|defer|merge.",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    state = load_consult_family_candidates_state(workspace)
+    candidates = [
+        normalize_consult_family_candidate_record(item)
+        for item in (state.get("candidates") if isinstance(state.get("candidates"), list) else [])
+    ]
+    target = next((item for item in candidates if coerce_text(item.get("candidateId")) == candidate_id), {})
+    if not target:
+        return {
+            "status": "FAIL",
+            "reason": f"unknown consult family candidate {candidate_id}",
+            "evidencePaths": [str(CONSULT_FAMILY_CANDIDATES_STATE_REL)],
+            "nextAction": "",
+            "authorityClass": AUTHORITY_DEFAULT,
+            "verificationState": VERIFICATION_PENDING,
+        }
+    registry = load_consult_taxonomy_registry(workspace)
+    updated_candidates: list[dict[str, Any]] = []
+    review_event = {}
+    now = now_iso()
+    if decision == "merge":
+        merge_target_id = coerce_text(payload.get("mergeTargetId"))
+        merge_target = next((item for item in candidates if coerce_text(item.get("candidateId")) == merge_target_id), {})
+        if not merge_target:
+            return {
+                "status": "FAIL",
+                "reason": "merge requires --merge-target-id for another existing candidate",
+                "evidencePaths": [str(CONSULT_FAMILY_CANDIDATES_STATE_REL)],
+                "nextAction": "",
+                "authorityClass": AUTHORITY_DEFAULT,
+                "verificationState": VERIFICATION_PENDING,
+            }
+        merged_target = merge_consult_family_candidate_records(merge_target, target)
+        for item in candidates:
+            normalized = normalize_consult_family_candidate_record(item)
+            if coerce_text(normalized.get("candidateId")) == merge_target_id:
+                updated_candidates.append(merged_target)
+            elif coerce_text(normalized.get("candidateId")) == candidate_id:
+                normalized["reviewStatus"] = "merged"
+                normalized["mergedIntoCandidateId"] = merge_target_id
+                normalized["reviewedAt"] = now
+                updated_candidates.append(normalized)
+            else:
+                updated_candidates.append(normalized)
+        review_event = {
+            "eventType": "candidate_merged",
+            "candidateId": candidate_id,
+            "mergeTargetId": merge_target_id,
+            "createdAt": now,
+        }
+    else:
+        accept_suggested_top_level = coerce_boolish(payload.get("acceptSuggestedTopLevel"), False)
+        if decision == "accept":
+            if bool(target.get("suggestsNewTopLevelClass")) and not accept_suggested_top_level:
+                return {
+                    "status": "FAIL",
+                    "reason": "candidate suggests a new top-level consult class; acceptSuggestedTopLevel=true is required to widen the ontology",
+                    "consultFamilyCandidate": target,
+                    "evidencePaths": [str(CONSULT_FAMILY_CANDIDATES_STATE_REL), str(CONSULT_TAXONOMY_REGISTRY_REL)],
+                    "nextAction": "Retry with acceptSuggestedTopLevel=true only if you want to create a new top-level consult class.",
+                    "authorityClass": AUTHORITY_DEFAULT,
+                    "verificationState": VERIFICATION_PENDING,
+                }
+            if bool(target.get("suggestsNewTopLevelClass")) and accept_suggested_top_level:
+                top_level = registry.get("topLevelClasses") if isinstance(registry.get("topLevelClasses"), list) else []
+                suggested_class = coerce_text(target.get("suggestedTopLevelClass"))
+                if suggested_class and suggested_class not in [coerce_text(item.get("classKey")) for item in top_level if isinstance(item, dict)]:
+                    top_level.append({"classKey": suggested_class, "status": "canonical", "summary": normalize_preview(target.get("whyCurrentTaxonomyMissed"), 220)})
+                    registry["topLevelClasses"] = top_level
+            registry = upsert_consult_taxonomy_family(registry, consult_family_candidate_to_registry_family(target))
+            registry = write_consult_taxonomy_registry(workspace, registry)
+        for item in candidates:
+            normalized = normalize_consult_family_candidate_record(item)
+            if coerce_text(normalized.get("candidateId")) == candidate_id:
+                normalized["reviewStatus"] = {
+                    "accept": "accepted",
+                    "reject": "rejected",
+                    "defer": "deferred",
+                }[decision]
+                normalized["reviewedAt"] = now
+                normalized["acceptedAt"] = now if decision == "accept" else ""
+                normalized["rejectedAt"] = now if decision == "reject" else ""
+                normalized["deferredAt"] = now if decision == "defer" else ""
+                updated_candidates.append(normalized)
+            else:
+                updated_candidates.append(normalized)
+        review_event = {
+            "eventType": f"candidate_{decision}ed" if decision != "defer" else "candidate_deferred",
+            "candidateId": candidate_id,
+            "createdAt": now,
+        }
+    updated_state = write_consult_family_candidates_state(
+        workspace,
+        {
+            **state,
+            "candidates": updated_candidates,
+            "lastUpdatedAt": now,
+        },
+    )
+    append_consult_family_candidate_event(workspace, review_event)
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        session_key=coerce_text(payload.get("sessionKey")),
+        review_context="consult_family_review_set",
+        source_ref=candidate_id,
+        apply_truth_contract=True,
+    )
+    runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
+    save_runtime_state(conn, runtime)
+    return {
+        "status": "PASS",
+        "reason": f"consult family candidate {candidate_id} {decision}ed" if decision != "defer" else f"consult family candidate {candidate_id} deferred",
+        "consultTaxonomyRegistry": registry,
+        "consultFamilyCandidatesState": updated_state,
+        "consultFamilyCandidate": next((item for item in updated_candidates if coerce_text(item.get("candidateId")) == candidate_id), {}),
+        "consultFamilyReviewNotice": runtime.get("consultFamilyReviewNotice") if isinstance(runtime.get("consultFamilyReviewNotice"), dict) else {},
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [str(CONSULT_TAXONOMY_REGISTRY_REL), str(CONSULT_FAMILY_CANDIDATES_STATE_REL), str(CONSULT_FAMILY_CANDIDATES_EVENTS_REL)],
         "nextAction": "",
         "authorityClass": AUTHORITY_DEFAULT,
         "verificationState": VERIFICATION_PENDING,
@@ -45226,6 +48506,9 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     preferred_session_key = preferred_operator_surface_session_key(conn, canonical_live_session)
     policy = load_policy(workspace)
     runtime = load_runtime_state(conn, policy)
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
     runtime["backvoiceLifecycle"] = refresh_backvoice_lifecycle_from_provider_artifacts(
         workspace,
         preferred_session_key or canonical_live_session or HEARTBEAT_SESSION_KEY,
@@ -45612,6 +48895,9 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
     snapshot = last_snapshot(conn, session_key)
     policy = load_policy(workspace)
     runtime = load_runtime_state(conn, policy)
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
     commitments, _ = split_authoritative_commitments(fetch_open_commitments(conn, limit=10), runtime)
     runtime = refresh_backvoice_metrics(conn, runtime, policy)
     contradictions = fetch_open_contradictions(conn, limit=8)
@@ -45892,6 +49178,60 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
     snapshot_view["commitments"] = commitments
     snapshot_view["selfModel"] = self_model
     if not snapshot:
+        empty_recovery_context_v2 = build_recovery_context_v2(
+            snapshot=snapshot_view,
+            self_model=self_model,
+            contradictions=contradictions,
+            idle_reflection=idle_reflection,
+            latest_thought=latest_thought,
+            pending_reviews=pending_main_review_items,
+            operator_messages=operator_messages,
+            awareness_summary=runtime.get("awarenessSummary") if isinstance(runtime.get("awarenessSummary"), dict) else {},
+            sensor_pressure=runtime.get("sensorPressure") if isinstance(runtime.get("sensorPressure"), dict) else {},
+            evolution_proposals=runtime.get("evolutionProposals") if isinstance(runtime.get("evolutionProposals"), list) else [],
+            important_awareness_changes=runtime.get("importantAwarenessChanges") if isinstance(runtime.get("importantAwarenessChanges"), list) else [],
+            digest_summary=runtime.get("digestSummary") if isinstance(runtime.get("digestSummary"), dict) else {},
+            capability_gap_findings=runtime.get("capabilityGapFindings") if isinstance(runtime.get("capabilityGapFindings"), list) else [],
+            evolution_digest=runtime.get("evolutionDigest") if isinstance(runtime.get("evolutionDigest"), dict) else {},
+            maintenance_state=runtime.get("maintenanceState") if isinstance(runtime.get("maintenanceState"), dict) else {},
+            uncertainty_profile=runtime.get("uncertaintyProfile") if isinstance(runtime.get("uncertaintyProfile"), dict) else {},
+            continuity_state=runtime.get("continuityState") if isinstance(runtime.get("continuityState"), dict) else {},
+            latest_continuity_packet=runtime.get("latestContinuityPacket") if isinstance(runtime.get("latestContinuityPacket"), dict) else {},
+            continuity_freshness=runtime.get("continuityFreshness") if isinstance(runtime.get("continuityFreshness"), dict) else {},
+            continuity_source_lane=coerce_text(runtime.get("continuitySourceLane")),
+            continuity_session_key_value=coerce_text(runtime.get("continuitySessionKey")),
+            continuity_session_scope_value=coerce_text(runtime.get("continuitySessionScope")) or "no_session_fallback",
+            continuity_exact_tail=runtime.get("continuityExactTail") if isinstance(runtime.get("continuityExactTail"), list) else [],
+            continuity_delta_summary=coerce_text(runtime.get("continuityDeltaSummary")),
+            continuity_consumption_state=runtime.get("continuityConsumptionState") if isinstance(runtime.get("continuityConsumptionState"), dict) else {},
+            continuity_required_first=bool(runtime.get("continuityRequiredFirst")),
+            continuity_fallback_used=bool(runtime.get("continuityFallbackUsed")),
+            gate_snapshot_classification=runtime.get("gateSnapshotClassification") if isinstance(runtime.get("gateSnapshotClassification"), dict) else {},
+            gateway_lifecycle=runtime.get("gatewayLifecycle") if isinstance(runtime.get("gatewayLifecycle"), dict) else {},
+            backvoice_lifecycle=runtime.get("backvoiceLifecycle") if isinstance(runtime.get("backvoiceLifecycle"), dict) else {},
+            main_lifecycle=runtime.get("mainLifecycle") if isinstance(runtime.get("mainLifecycle"), dict) else {},
+            subjective_state=runtime.get("subjectiveState") if isinstance(runtime.get("subjectiveState"), dict) else {},
+            memory_compression_state=runtime.get("memoryCompressionState") if isinstance(runtime.get("memoryCompressionState"), dict) else {},
+            operator_reciprocity=runtime.get("operatorReciprocity") if isinstance(runtime.get("operatorReciprocity"), dict) else {},
+            self_topology=runtime.get("selfTopology") if isinstance(runtime.get("selfTopology"), dict) else {},
+            self_capabilities=runtime.get("selfCapabilities") if isinstance(runtime.get("selfCapabilities"), list) else [],
+            self_topology_summary=runtime.get("selfTopologySummary") if isinstance(runtime.get("selfTopologySummary"), dict) else {},
+            approved_external_sources=runtime.get("approvedExternalSources") if isinstance(runtime.get("approvedExternalSources"), dict) else {},
+            approved_local_host_state=runtime.get("approvedLocalHostState") if isinstance(runtime.get("approvedLocalHostState"), dict) else {},
+            world_state=runtime.get("worldState") if isinstance(runtime.get("worldState"), dict) else {},
+            external_consequence_state=runtime.get("externalConsequenceState") if isinstance(runtime.get("externalConsequenceState"), dict) else {},
+            operator_relationship_state=runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
+            architect_state=runtime.get("architectMindState") if isinstance(runtime.get("architectMindState"), dict) else {},
+            blocked_message_resolution_state=runtime.get("blockedMessageResolutionState") if isinstance(runtime.get("blockedMessageResolutionState"), dict) else {},
+            decision_continuity_state=runtime.get("decisionContinuityState") if isinstance(runtime.get("decisionContinuityState"), dict) else {},
+            decision_sameness_state=runtime.get("decisionSamenessState") if isinstance(runtime.get("decisionSamenessState"), dict) else {},
+            self_update_acceptance_state=runtime.get("selfUpdateAcceptanceState") if isinstance(runtime.get("selfUpdateAcceptanceState"), dict) else {},
+            self_evolution_constitution=runtime.get("selfEvolutionConstitution") if isinstance(runtime.get("selfEvolutionConstitution"), dict) else {},
+            capability_gap_queue=runtime.get("capabilityGapQueue") if isinstance(runtime.get("capabilityGapQueue"), dict) else {},
+            control_coordination_state=runtime.get("controlCoordinationState") if isinstance(runtime.get("controlCoordinationState"), dict) else {},
+            stage3_internal_proof_state=runtime.get("stage3InternalProofState") if isinstance(runtime.get("stage3InternalProofState"), dict) else {},
+            critical_repair_state=runtime.get("criticalRepairState") if isinstance(runtime.get("criticalRepairState"), dict) else {},
+        )
         return {
             "status": "PASS",
             "reason": "no recovery snapshot found",
@@ -45962,6 +49302,7 @@ def cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
             "coherence": runtime.get("coherence") if isinstance(runtime.get("coherence"), dict) else {},
             **grounded_awareness_surface_payload(runtime),
             **lifecycle_surface_payload(runtime),
+            "recoveryContextV2": empty_recovery_context_v2,
             "evidencePaths": [],
             "nextAction": "",
             "authorityClass": "",
@@ -46138,6 +49479,9 @@ def cmd_architect_review(args: argparse.Namespace) -> dict[str, Any]:
     commitments = fetch_open_commitments(conn, limit=5)
     policy = load_policy(workspace)
     runtime = load_runtime_state(conn, policy)
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
     runtime["backvoiceLifecycle"] = refresh_backvoice_lifecycle_from_provider_artifacts(
         workspace,
         canonical_live_session or HEARTBEAT_SESSION_KEY,
@@ -47491,6 +50835,26 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("idle-deliberation-lock-clear")
     sub.add_parser("deliver-operator-messages")
     sub.add_parser("backvoice-runtime-set")
+    sub.add_parser("operator-directive-review")
+    operator_directive_set = sub.add_parser("operator-directive-set")
+    operator_directive_set.add_argument("--directive-id", default="")
+    operator_directive_set.add_argument("--decision", choices=["accept", "reject", "revoke"])
+    operator_directive_set.add_argument("--session-key", default="")
+    sub.add_parser("semantic-control-review")
+    consult_family_discovery_review = sub.add_parser("consult-family-discovery-review")
+    consult_family_discovery_review.add_argument("--remine", default="")
+    consult_family_review_set = sub.add_parser("consult-family-review-set")
+    consult_family_review_set.add_argument("--candidate-id", default="")
+    consult_family_review_set.add_argument("--decision", choices=["accept", "reject", "defer", "merge"])
+    consult_family_review_set.add_argument("--merge-target-id", default="")
+    consult_family_review_set.add_argument("--accept-suggested-top-level", default="")
+    consult_family_review_set.add_argument("--session-key", default="")
+    semantic_control_rollout_set = sub.add_parser("semantic-control-rollout-set")
+    semantic_control_rollout_set.add_argument("--directive-parser-mode", choices=SEMANTIC_CONTROL_DIRECTIVE_PARSER_MODES)
+    semantic_control_rollout_set.add_argument("--consult-parser-mode", choices=SEMANTIC_CONTROL_CONSULT_PARSER_MODES)
+    semantic_control_rollout_set.add_argument("--fallback-enabled", choices=["true", "false"])
+    semantic_control_rollout_set.add_argument("--notes", default="")
+    semantic_control_rollout_set.add_argument("--session-key", default="")
     ordinary_turn_consult_rollout_set = sub.add_parser("ordinary-turn-consult-rollout-set")
     ordinary_turn_consult_rollout_set.add_argument("--mode", choices=ORDINARY_TURN_CONSULT_MODES)
     ordinary_turn_consult_rollout_set.add_argument("--visibility-mode", choices=ORDINARY_TURN_CONSULT_VISIBILITY_MODES)
@@ -47582,6 +50946,18 @@ def main() -> int:
         result = cmd_deliver_operator_messages(args)
     elif args.command == "backvoice-runtime-set":
         result = cmd_backvoice_runtime_set(args)
+    elif args.command == "operator-directive-review":
+        result = cmd_operator_directive_review(args)
+    elif args.command == "operator-directive-set":
+        result = cmd_operator_directive_set(args)
+    elif args.command == "semantic-control-review":
+        result = cmd_semantic_control_review(args)
+    elif args.command == "consult-family-discovery-review":
+        result = cmd_consult_family_discovery_review(args)
+    elif args.command == "consult-family-review-set":
+        result = cmd_consult_family_review_set(args)
+    elif args.command == "semantic-control-rollout-set":
+        result = cmd_semantic_control_rollout_set(args)
     elif args.command == "ordinary-turn-consult-rollout-set":
         result = cmd_ordinary_turn_consult_rollout_set(args)
     elif args.command == "mission-arbitration-writeback-set":

@@ -163,6 +163,12 @@
 - [x] D3: allow one bounded low-risk micro-action per cycle under verifier/rollback envelope (integrity-refresh micro-action gate + benign-fallback runtime normalization landed; live applied action evidence + rollback drill captured; evidence `brain/scratch/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md`).
 - [x] D4: enable adaptive cadence + long-horizon open-loop closure tracking (bounded adaptive cadence active, cadence drift telemetry persisted, stabilized runtime metrics captured; evidence `brain/scratch/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md`).
 - [x] Keep continuity/hardening/integrity pack PASS across rollout windows (PASS refresh captured 2026-03-02; evidence `brain/scratch/openclaw/autonomy/inner-monologue-dfn-d2-d4-closeout-2026-03-02.md`).
+- [x] Ordinary-turn backvoice / inner-deliberation escalation landed and closed (`docs/ME_ANNA_ORDINARY_TURN_INNER_CONSULTATION_ESCALATION_2026-03-22.md`).
+- [ ] Monitor-only soak after recovery: keep normal Telegram/main use under `shadow + always_inline`; open a bounded backvoice reliability / timeout tranche only if another real consult-governed Telegram/main timeout / degraded-direct pattern repeats.
+- [x] Operator directive contract landed (`docs/ME_ANNA_OPERATOR_DIRECTIVE_CONTRACT_2026-03-23.md`).
+- [x] Semantic Control Layer, Part 1 revised tranche landed in shadow with raw-utterance parser inputs, evidence-bearing schemas, abstain path, and dedicated shadow audits (`docs/ME_ANNA_SEMANTIC_CONTROL_LAYER_PART1_2026-03-23.md`).
+- [x] Semantic Control Layer, Part 1 local closeout/proof packet landed (`docs/ME_ANNA_SEMANTIC_CONTROL_LAYER_PART1_CLOSEOUT_2026-03-23.md`).
+- [ ] Semantic Control Layer, Part 1 real shadow evidence window still required before full `read.txt` closeout can be claimed.
 
 ## Gated Online Skill Learning A->Z (Active)
 
