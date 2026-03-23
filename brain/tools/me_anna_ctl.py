@@ -119,6 +119,8 @@ CONSULT_FAMILY_CANDIDATES_STATE_REL = pathlib.Path("brain") / "_state" / "lifecy
 CONSULT_FAMILY_CANDIDATES_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "consult-family-candidates-events.jsonl"
 STAGE3_INTERNAL_PROOF_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "stage3-internal-proof-state.json"
 BACKUP_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backup-state.json"
+EXACT_RECOVERY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "exact-recovery-state.json"
+EXACT_RECOVERY_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "exact-recovery-events.jsonl"
 OWNED_REPO_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "owned-repo-state.json"
 BACKUP_GUARDIAN_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backup-archive-guardian-state.json"
 BLOCKED_MESSAGE_RESOLUTION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "blocked-message-resolution-state.json"
@@ -152,6 +154,7 @@ SESSION_CONTINUITY_STATE_REL = pathlib.Path("brain") / "_state" / "session-conti
 SQLITE_ROLLOUT_CHECKPOINT_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "sqlite-rollout-checkpoint.json"
 FULL_SAVE_MANIFEST_REL = pathlib.Path("private-state") / "full-save" / "manifest.json"
 BACKUP_POLICY_REL = pathlib.Path("brain") / "config" / "me_anna_backup_policy.json"
+EXACT_RECOVERY_POLICY_REL = pathlib.Path("brain") / "config" / "me_anna_exact_recovery_policy.json"
 OWNED_REPO_CONFIG_REL = pathlib.Path("brain") / "config" / "me_anna_owned_repo.json"
 ARCHITECT_TRAIT_MAP_REL = pathlib.Path("docs") / "ME_ANNA_ARCHITECT_TRAIT_MAP.md"
 ARCHITECT_MIND_PACKET_REL = pathlib.Path("docs") / "ME_ANNA_ARCHITECT_MIND_PACKET.md"
@@ -1722,6 +1725,13 @@ def coerce_boolish(value: Any, default: bool = False) -> bool:
     return bool(default)
 
 
+def normalize_text_list(value: Any) -> list[str]:
+    if isinstance(value, (list, tuple, set)):
+        return [item for item in (coerce_text(part) for part in value) if item]
+    text = coerce_text(value)
+    return [text] if text else []
+
+
 def normalize_semantic_surface(value: Any) -> str:
     normalized = coerce_text(value).lower()
     return normalized if normalized in SEMANTIC_PARSE_SURFACES else "other"
@@ -2461,6 +2471,113 @@ def load_backup_policy(workspace: pathlib.Path) -> dict[str, Any]:
     }
 
 
+def load_exact_recovery_policy(workspace: pathlib.Path) -> dict[str, Any]:
+    payload = read_json(workspace / EXACT_RECOVERY_POLICY_REL, {})
+    item = payload if isinstance(payload, dict) else {}
+    offsite_root_text = coerce_text(item.get("offsiteRoot")) or r"E:\me-anna"
+    crypto = item.get("crypto") if isinstance(item.get("crypto"), dict) else {}
+    dpapi_secret = item.get("dpapiSecret") if isinstance(item.get("dpapiSecret"), dict) else {}
+    bundle_layout = item.get("bundleLayout") if isinstance(item.get("bundleLayout"), dict) else {}
+    exactness_profile = item.get("exactnessProfile") if isinstance(item.get("exactnessProfile"), dict) else {}
+    return {
+        "kind": coerce_text(item.get("kind")) or "me_anna_exact_recovery_policy_v1",
+        "enabled": bool(item.get("enabled", True)),
+        "offsiteRoot": offsite_root_text,
+        "offsiteRootResolved": str(resolve_user_scoped_path(offsite_root_text)),
+        "latestDirName": coerce_text(item.get("latestDirName")) or "latest",
+        "historyDirName": coerce_text(item.get("historyDirName")) or "history",
+        "bundleBaseName": coerce_text(item.get("bundleBaseName")) or "me-anna-exact-recovery",
+        "bundleManifestName": coerce_text(item.get("bundleManifestName")) or "me-anna-exact-recovery.manifest.json",
+        "historyRetentionCount": max(1, int(item.get("historyRetentionCount") or 7)),
+        "maxBundleAgeHours": max(1, int(item.get("maxBundleAgeHours") or 24)),
+        "rotateOnManifestChange": bool(item.get("rotateOnManifestChange", True)),
+        "rotateOnAgeExpiry": bool(item.get("rotateOnAgeExpiry", True)),
+        "crypto": {
+            "mode": coerce_text(crypto.get("mode")) or "age_passphrase",
+            "provider": coerce_text(crypto.get("provider")) or "pyrage",
+            "pythonPackageSpec": coerce_text(crypto.get("pythonPackageSpec")) or "pyrage==1.3.0",
+            "allowTestStub": bool(crypto.get("allowTestStub", False)),
+        },
+        "dpapiSecret": {
+            "relativePath": coerce_text(dpapi_secret.get("relativePath")) or ".openclaw-fastlane\\secrets\\me-anna-exact-recovery-passphrase.dpapi.json",
+            "entropyLabel": coerce_text(dpapi_secret.get("entropyLabel")) or "me_anna_exact_recovery_passphrase_v1",
+        },
+        "bundleLayout": {
+            "fullSaveRelative": coerce_text(bundle_layout.get("fullSaveRelative")) or "private-state\\full-save",
+            "bootstrapManifestRelative": coerce_text(bundle_layout.get("bootstrapManifestRelative")) or "brain\\config\\me_anna_host_bootstrap_manifest.json",
+            "taskTemplatesRelative": coerce_text(bundle_layout.get("taskTemplatesRelative")) or "brain\\config\\windows_task_templates",
+        },
+        "exactnessProfile": {
+            "knownOrganRecoveryOnly": bool(exactness_profile.get("knownOrganRecoveryOnly", True)),
+            "forbidArbitrarySelfRebuild": bool(exactness_profile.get("forbidArbitrarySelfRebuild", True)),
+            "requiresBackvoiceFunctionality": bool(exactness_profile.get("requiresBackvoiceFunctionality", True)),
+            "requiresPostRestoreBackvoiceDrill": bool(exactness_profile.get("requiresPostRestoreBackvoiceDrill", True)),
+            "dreamArtifactsIncludedWhenPersisted": bool(exactness_profile.get("dreamArtifactsIncludedWhenPersisted", True)),
+            "constitutiveOrganIds": normalize_text_list(exactness_profile.get("constitutiveOrganIds")),
+            "scheduledTaskPrimaryTaskNames": normalize_text_list(exactness_profile.get("scheduledTaskPrimaryTaskNames")),
+            "startupFallbackAllowedTaskNames": normalize_text_list(exactness_profile.get("startupFallbackAllowedTaskNames")),
+            "outOfScope": normalize_text_list(exactness_profile.get("outOfScope")),
+        },
+    }
+
+
+def exact_recovery_mode_for_organ_id(organ_id: str) -> str:
+    normalized = coerce_text(organ_id)
+    if normalized == "codex_backvoice":
+        return "functional_restore_required"
+    if normalized in {"main_lane", "gateway_body"}:
+        return "bootstrap_and_runtime_restore"
+    if normalized == "gateway_restart_supervisor":
+        return "scheduled_task_or_startup_restore"
+    if normalized == "frontier_model_provider":
+        return "dependency_and_provider_restore"
+    if normalized == "telegram_interrupt_channel":
+        return "runtime_channel_restore"
+    return "full_save_restore"
+
+
+def exact_recovery_coverage_for_mode(mode: str) -> str:
+    normalized = coerce_text(mode)
+    if normalized == "functional_restore_required":
+        return "backvoice_exactness_probe"
+    if normalized == "bootstrap_and_runtime_restore":
+        return "bootstrap_manifest_and_runtime_restore"
+    if normalized == "scheduled_task_or_startup_restore":
+        return "bootstrap_manifest_and_relaunch_path"
+    if normalized == "dependency_and_provider_restore":
+        return "host_bootstrap_dependency_floor"
+    if normalized == "runtime_channel_restore":
+        return "runtime_restore_and_channel_rebind"
+    return "encrypted_full_save_bundle"
+
+
+def build_exact_recovery_constitutive_organs(workspace: pathlib.Path, organ_ids: list[str]) -> list[dict[str, Any]]:
+    registry_payload = read_json(workspace / SELF_TOPOLOGY_REGISTRY_REL, {})
+    organs = registry_payload.get("organs") if isinstance(registry_payload, dict) else []
+    organ_index = {
+        coerce_text(item.get("organId")): item
+        for item in organs
+        if isinstance(item, dict) and coerce_text(item.get("organId"))
+    }
+    rows: list[dict[str, Any]] = []
+    for organ_id in organ_ids:
+        normalized_id = coerce_text(organ_id)
+        organ = organ_index.get(normalized_id, {})
+        recovery_mode = exact_recovery_mode_for_organ_id(normalized_id)
+        rows.append(
+            {
+                "organId": normalized_id,
+                "name": coerce_text(organ.get("name")) or normalized_id,
+                "organClass": coerce_text(organ.get("organClass")),
+                "role": normalize_preview(organ.get("role"), 220),
+                "recoveryMode": recovery_mode,
+                "coveredBy": exact_recovery_coverage_for_mode(recovery_mode),
+                "status": "required",
+            }
+        )
+    return rows
+
+
 def load_owned_repo_config(workspace: pathlib.Path) -> dict[str, Any]:
     payload = read_json(workspace / OWNED_REPO_CONFIG_REL, {})
     item = payload if isinstance(payload, dict) else {}
@@ -2564,6 +2681,60 @@ def build_backup_state_runtime(workspace: pathlib.Path) -> dict[str, Any]:
             summary = "No canonical hard-save export or dated archive is visible yet."
         if startup_mode and startup_mode != "none":
             summary = f"{summary[:-1]} Backup guardian startup mode is {startup_mode}."
+    normalized["summary"] = normalize_preview(summary, 220)
+    return normalized
+
+
+def build_exact_recovery_state_runtime(workspace: pathlib.Path) -> dict[str, Any]:
+    policy = load_exact_recovery_policy(workspace)
+    state = read_json(workspace / EXACT_RECOVERY_STATE_REL, {})
+    payload = state if isinstance(state, dict) else {}
+    exactness_profile = policy.get("exactnessProfile") if isinstance(policy.get("exactnessProfile"), dict) else {}
+    constitutive_organ_ids = normalize_text_list(exactness_profile.get("constitutiveOrganIds"))
+    constitutive_organs = build_exact_recovery_constitutive_organs(workspace, constitutive_organ_ids)
+    offsite_root = resolve_user_scoped_path(coerce_text(payload.get("offsiteRoot")) or coerce_text(policy.get("offsiteRootResolved")))
+    latest_dir = offsite_root / coerce_text(policy.get("latestDirName") or "latest")
+    bundle_name = f"{coerce_text(policy.get('bundleBaseName')) or 'me-anna-exact-recovery'}.age"
+    latest_bundle_path = pathlib.Path(coerce_text(payload.get("latestBundlePath"))) if coerce_text(payload.get("latestBundlePath")) else latest_dir / bundle_name
+    latest_manifest_path = pathlib.Path(coerce_text(payload.get("latestBundleManifestPath"))) if coerce_text(payload.get("latestBundleManifestPath")) else latest_dir / (coerce_text(policy.get("bundleManifestName")) or "me-anna-exact-recovery.manifest.json")
+    available = latest_bundle_path.exists() or latest_manifest_path.exists() or bool(payload)
+    normalized = normalize_exact_recovery_state(
+        {
+            **payload,
+            "available": available,
+            "offsiteRoot": str(offsite_root),
+            "latestBundlePath": str(latest_bundle_path) if latest_bundle_path else "",
+            "latestBundleManifestPath": str(latest_manifest_path) if latest_manifest_path else "",
+            "cryptoProvider": coerce_text(((policy.get("crypto") or {}) if isinstance(policy.get("crypto"), dict) else {}).get("mode")) or "age_passphrase",
+            "knownOrganRecoveryOnly": bool(exactness_profile.get("knownOrganRecoveryOnly", True)),
+            "forbidArbitrarySelfRebuild": bool(exactness_profile.get("forbidArbitrarySelfRebuild", True)),
+            "requiresBackvoiceFunctionality": bool(exactness_profile.get("requiresBackvoiceFunctionality", True)),
+            "requiresPostRestoreBackvoiceDrill": bool(exactness_profile.get("requiresPostRestoreBackvoiceDrill", True)),
+            "dreamArtifactsIncludedWhenPersisted": bool(exactness_profile.get("dreamArtifactsIncludedWhenPersisted", True)),
+            "constitutiveOrganIds": constitutive_organ_ids,
+            "constitutiveOrganCount": len(constitutive_organ_ids),
+            "constitutiveOrgans": constitutive_organs,
+            "scheduledTaskPrimaryTaskNames": normalize_text_list(exactness_profile.get("scheduledTaskPrimaryTaskNames")),
+            "startupFallbackAllowedTaskNames": normalize_text_list(exactness_profile.get("startupFallbackAllowedTaskNames")),
+            "outOfScope": normalize_text_list(exactness_profile.get("outOfScope")),
+            "lastAppliedRestoreAt": coerce_text(payload.get("lastAppliedRestoreAt")),
+            "lastAppliedBundlePath": coerce_text(payload.get("lastAppliedBundlePath")),
+            "lastBackvoiceDrillStatus": coerce_text(payload.get("lastBackvoiceDrillStatus")),
+            "lastBackvoiceDrillAt": coerce_text(payload.get("lastBackvoiceDrillAt")),
+            "lastBackvoiceDrillReason": normalize_preview(payload.get("lastBackvoiceDrillReason"), 220),
+            "lastBackvoiceDrillProvider": coerce_text(payload.get("lastBackvoiceDrillProvider")),
+            "lastBackvoiceDrillLatencyMs": max(0, int(payload.get("lastBackvoiceDrillLatencyMs") or 0)),
+            "statePath": str(EXACT_RECOVERY_STATE_REL),
+        }
+    )
+    summary = coerce_text(normalized.get("summary"))
+    if not summary:
+        if coerce_text(normalized.get("latestBundleTimestamp")) and latest_bundle_path.exists():
+            summary = f"Latest encrypted exact recovery bundle at {coerce_text(normalized.get('latestBundleTimestamp'))}."
+        elif latest_bundle_path.exists():
+            summary = "Encrypted exact recovery bundle exists, but the latest timestamp is not recorded."
+        else:
+            summary = "No encrypted exact recovery bundle is currently recorded."
     normalized["summary"] = normalize_preview(summary, 220)
     return normalized
 
@@ -4808,6 +4979,64 @@ def normalize_backup_state(value: Any) -> dict[str, Any]:
     }
 
 
+def normalize_exact_recovery_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    constitutive_organs = payload.get("constitutiveOrgans") if isinstance(payload.get("constitutiveOrgans"), list) else []
+    return {
+        "kind": "me_anna_exact_recovery_state_v1",
+        "available": bool(payload.get("available", False)),
+        "offsiteRoot": coerce_text(payload.get("offsiteRoot")),
+        "latestBundleTimestamp": coerce_text(payload.get("latestBundleTimestamp")),
+        "latestBundlePath": coerce_text(payload.get("latestBundlePath")),
+        "latestBundleManifestPath": coerce_text(payload.get("latestBundleManifestPath")),
+        "latestBundleSha256": coerce_text(payload.get("latestBundleSha256")),
+        "latestBundleBytes": max(0, int(payload.get("latestBundleBytes") or 0)),
+        "latestFullSaveManifestSha256": coerce_text(payload.get("latestFullSaveManifestSha256")),
+        "lastSuccessfulExportStatus": coerce_text(payload.get("lastSuccessfulExportStatus")),
+        "lastSuccessfulExportAt": coerce_text(payload.get("lastSuccessfulExportAt")),
+        "lastRestoreTestStatus": coerce_text(payload.get("lastRestoreTestStatus")),
+        "lastRestoreTestAt": coerce_text(payload.get("lastRestoreTestAt")),
+        "lastSamenessGateStatus": coerce_text(payload.get("lastSamenessGateStatus")),
+        "lastSamenessGateCheckedAt": coerce_text(payload.get("lastSamenessGateCheckedAt")),
+        "sourceBranch": coerce_text(payload.get("sourceBranch")),
+        "sourceCommit": coerce_text(payload.get("sourceCommit")),
+        "cryptoProvider": coerce_text(payload.get("cryptoProvider")) or "age_passphrase",
+        "knownOrganRecoveryOnly": bool(payload.get("knownOrganRecoveryOnly", True)),
+        "forbidArbitrarySelfRebuild": bool(payload.get("forbidArbitrarySelfRebuild", True)),
+        "requiresBackvoiceFunctionality": bool(payload.get("requiresBackvoiceFunctionality", True)),
+        "requiresPostRestoreBackvoiceDrill": bool(payload.get("requiresPostRestoreBackvoiceDrill", True)),
+        "dreamArtifactsIncludedWhenPersisted": bool(payload.get("dreamArtifactsIncludedWhenPersisted", True)),
+        "constitutiveOrganIds": normalize_text_list(payload.get("constitutiveOrganIds")),
+        "constitutiveOrganCount": max(0, int(payload.get("constitutiveOrganCount") or 0)),
+        "constitutiveOrgans": [
+            {
+                "organId": coerce_text(item.get("organId")) if isinstance(item, dict) else "",
+                "name": coerce_text(item.get("name")) if isinstance(item, dict) else "",
+                "organClass": coerce_text(item.get("organClass")) if isinstance(item, dict) else "",
+                "role": normalize_preview(item.get("role"), 220) if isinstance(item, dict) else "",
+                "recoveryMode": coerce_text(item.get("recoveryMode")) if isinstance(item, dict) else "",
+                "coveredBy": coerce_text(item.get("coveredBy")) if isinstance(item, dict) else "",
+                "status": coerce_text(item.get("status")) if isinstance(item, dict) else "",
+            }
+            for item in constitutive_organs
+            if isinstance(item, dict) and coerce_text(item.get("organId"))
+        ],
+        "scheduledTaskPrimaryTaskNames": normalize_text_list(payload.get("scheduledTaskPrimaryTaskNames")),
+        "startupFallbackAllowedTaskNames": normalize_text_list(payload.get("startupFallbackAllowedTaskNames")),
+        "outOfScope": normalize_text_list(payload.get("outOfScope")),
+        "lastAppliedRestoreAt": coerce_text(payload.get("lastAppliedRestoreAt")),
+        "lastAppliedBundlePath": coerce_text(payload.get("lastAppliedBundlePath")),
+        "lastBackvoiceDrillStatus": coerce_text(payload.get("lastBackvoiceDrillStatus")),
+        "lastBackvoiceDrillAt": coerce_text(payload.get("lastBackvoiceDrillAt")),
+        "lastBackvoiceDrillReason": normalize_preview(payload.get("lastBackvoiceDrillReason"), 220),
+        "lastBackvoiceDrillProvider": coerce_text(payload.get("lastBackvoiceDrillProvider")),
+        "lastBackvoiceDrillLatencyMs": max(0, int(payload.get("lastBackvoiceDrillLatencyMs") or 0)),
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "statePath": coerce_text(payload.get("statePath")) or str(EXACT_RECOVERY_STATE_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
 def normalize_owned_repo_state(value: Any) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {}
     return {
@@ -4918,6 +5147,9 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
     backup_state = normalize_backup_state(
         runtime.get("backupState") if isinstance(runtime.get("backupState"), dict) else {}
     )
+    exact_recovery_state = normalize_exact_recovery_state(
+        runtime.get("exactRecoveryState") if isinstance(runtime.get("exactRecoveryState"), dict) else {}
+    )
     owned_repo_state = normalize_owned_repo_state(
         runtime.get("ownedRepoState") if isinstance(runtime.get("ownedRepoState"), dict) else {}
     )
@@ -5011,6 +5243,8 @@ def lifecycle_surface_payload(runtime: dict[str, Any]) -> dict[str, Any]:
         "selfIndexSummary": self_index_summary,
         "backupState": backup_state,
         "backupSummary": coerce_text(backup_state.get("summary")),
+        "exactRecoveryState": exact_recovery_state,
+        "exactRecoverySummary": coerce_text(exact_recovery_state.get("summary")),
         "ownedRepoState": owned_repo_state,
         "ownedRepoSummary": coerce_text(owned_repo_state.get("summary")),
         "selfUpdateAcceptanceState": self_update_acceptance,
@@ -24070,6 +24304,7 @@ def refresh_stage3_substrate_runtime(
     runtime = ensure_runtime_defaults(runtime)
     runtime = refresh_posture_blink_runtime(workspace, runtime, persist=False)
     runtime["backupState"] = build_backup_state_runtime(workspace)
+    runtime["exactRecoveryState"] = build_exact_recovery_state_runtime(workspace)
     runtime["ownedRepoState"] = build_owned_repo_state_runtime(workspace)
     wake_state, queued_requests = reconcile_blink_wake_queue(conn, runtime)
     sensor_mesh_state = build_sensor_mesh_state_runtime(conn)
@@ -25176,6 +25411,47 @@ def default_runtime_state(policy: dict[str, Any] | None = None) -> dict[str, Any
             "retention": {},
             "summary": "",
             "statePath": str(BACKUP_STATE_REL),
+            "lastUpdatedAt": "",
+        },
+        "exactRecoveryState": {
+            "kind": "me_anna_exact_recovery_state_v1",
+            "available": False,
+            "offsiteRoot": "",
+            "latestBundleTimestamp": "",
+            "latestBundlePath": "",
+            "latestBundleManifestPath": "",
+            "latestBundleSha256": "",
+            "latestBundleBytes": 0,
+            "latestFullSaveManifestSha256": "",
+            "lastSuccessfulExportStatus": "",
+            "lastSuccessfulExportAt": "",
+            "lastRestoreTestStatus": "",
+            "lastRestoreTestAt": "",
+            "lastSamenessGateStatus": "",
+            "lastSamenessGateCheckedAt": "",
+            "sourceBranch": "",
+            "sourceCommit": "",
+            "cryptoProvider": "age_passphrase",
+            "knownOrganRecoveryOnly": True,
+            "forbidArbitrarySelfRebuild": True,
+            "requiresBackvoiceFunctionality": True,
+            "requiresPostRestoreBackvoiceDrill": True,
+            "dreamArtifactsIncludedWhenPersisted": True,
+            "constitutiveOrganIds": [],
+            "constitutiveOrganCount": 0,
+            "constitutiveOrgans": [],
+            "scheduledTaskPrimaryTaskNames": [],
+            "startupFallbackAllowedTaskNames": [],
+            "outOfScope": [],
+            "lastAppliedRestoreAt": "",
+            "lastAppliedBundlePath": "",
+            "lastBackvoiceDrillStatus": "",
+            "lastBackvoiceDrillAt": "",
+            "lastBackvoiceDrillReason": "",
+            "lastBackvoiceDrillProvider": "",
+            "lastBackvoiceDrillLatencyMs": 0,
+            "summary": "",
+            "statePath": str(EXACT_RECOVERY_STATE_REL),
             "lastUpdatedAt": "",
         },
         "ownedRepoState": {
@@ -44142,6 +44418,9 @@ def build_recovery_context_v2(
     semantic_control_rollout_state = normalize_semantic_control_rollout_state(
         self_model.get("semanticControlRolloutState") if isinstance(self_model.get("semanticControlRolloutState"), dict) else {}
     )
+    exact_recovery_state = normalize_exact_recovery_state(
+        self_model.get("exactRecoveryState") if isinstance(self_model.get("exactRecoveryState"), dict) else {}
+    )
     return {
         "whereIWas": coerce_text(snapshot.get("summary")) or "No recovery anchor recorded.",
         "whatMattersNow": dedupe_strings(
@@ -44244,6 +44523,8 @@ def build_recovery_context_v2(
         "pendingOperatorDirective": operator_directives_state.get("pendingDirective") if isinstance(operator_directives_state.get("pendingDirective"), dict) else {},
         "operatorDirectiveSummary": coerce_text(self_model.get("operatorDirectiveSummary")) or coerce_text(operator_directives_state.get("summary")),
         "semanticControlRolloutState": semantic_control_rollout_state,
+        "exactRecoveryState": exact_recovery_state,
+        "exactRecoverySummary": coerce_text(exact_recovery_state.get("summary")),
         "lastDirectiveSemanticParse": normalize_semantic_directive_parse(self_model.get("lastDirectiveSemanticParse")),
         "lastDirectiveReduction": self_model.get("lastDirectiveReduction") if isinstance(self_model.get("lastDirectiveReduction"), dict) else {},
         "directiveSemanticParseSource": normalize_semantic_parse_source(self_model.get("directiveSemanticParseSource")),
@@ -48156,6 +48437,35 @@ def cmd_semantic_control_review(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+def cmd_exact_recovery_review(args: argparse.Namespace) -> dict[str, Any]:
+    workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    refreshed = refresh_runtime_after_convergence_mutation(
+        conn,
+        workspace,
+        review_context="exact_recovery_review",
+        source_ref="exact_recovery_review",
+        apply_truth_contract=True,
+    )
+    runtime = refreshed.get("runtime") if isinstance(refreshed.get("runtime"), dict) else load_runtime_state(conn, load_policy(workspace))
+    runtime = apply_operator_directives_runtime_state(workspace, runtime)
+    runtime = apply_semantic_control_runtime_state(workspace, runtime)
+    runtime = apply_consult_family_active_learning_runtime_state(workspace, runtime)
+    save_runtime_state(conn, runtime)
+    exact_recovery_state = normalize_exact_recovery_state(runtime.get("exactRecoveryState") if isinstance(runtime.get("exactRecoveryState"), dict) else {})
+    return {
+        "status": "PASS",
+        "reason": coerce_text(exact_recovery_state.get("summary")) or "exact recovery reviewed",
+        "exactRecoveryState": exact_recovery_state,
+        **lifecycle_surface_payload(runtime),
+        "selfModel": runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        "evidencePaths": [str(EXACT_RECOVERY_STATE_REL), str(EXACT_RECOVERY_POLICY_REL)],
+        "nextAction": "",
+        "authorityClass": AUTHORITY_DEFAULT,
+        "verificationState": VERIFICATION_PENDING,
+    }
+
+
 def cmd_consult_family_discovery_review(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     if getattr(args, "remine", None):
@@ -50840,6 +51150,7 @@ def build_parser() -> argparse.ArgumentParser:
     operator_directive_set.add_argument("--directive-id", default="")
     operator_directive_set.add_argument("--decision", choices=["accept", "reject", "revoke"])
     operator_directive_set.add_argument("--session-key", default="")
+    sub.add_parser("exact-recovery-review")
     sub.add_parser("semantic-control-review")
     consult_family_discovery_review = sub.add_parser("consult-family-discovery-review")
     consult_family_discovery_review.add_argument("--remine", default="")
@@ -50950,6 +51261,8 @@ def main() -> int:
         result = cmd_operator_directive_review(args)
     elif args.command == "operator-directive-set":
         result = cmd_operator_directive_set(args)
+    elif args.command == "exact-recovery-review":
+        result = cmd_exact_recovery_review(args)
     elif args.command == "semantic-control-review":
         result = cmd_semantic_control_review(args)
     elif args.command == "consult-family-discovery-review":

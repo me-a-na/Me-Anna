@@ -1,0 +1,65 @@
+{
+  "kind": "me_anna_exact_recovery_policy_v1",
+  "enabled": true,
+  "offsiteRoot": "E:\\me-anna",
+  "latestDirName": "latest",
+  "historyDirName": "history",
+  "bundleBaseName": "me-anna-exact-recovery",
+  "historyRetentionCount": 7,
+  "maxBundleAgeHours": 24,
+  "rotateOnManifestChange": true,
+  "rotateOnAgeExpiry": true,
+  "bundleManifestName": "me-anna-exact-recovery.manifest.json",
+  "crypto": {
+    "mode": "age_passphrase",
+    "provider": "pyrage",
+    "pythonPackageSpec": "pyrage==1.3.0",
+    "allowTestStub": false
+  },
+  "dpapiSecret": {
+    "relativePath": ".openclaw-fastlane\\secrets\\me-anna-exact-recovery-passphrase.dpapi.json",
+    "entropyLabel": "me_anna_exact_recovery_passphrase_v1"
+  },
+  "bundleLayout": {
+    "fullSaveRelative": "private-state\\full-save",
+    "bootstrapManifestRelative": "brain\\config\\me_anna_host_bootstrap_manifest.json",
+    "taskTemplatesRelative": "brain\\config\\windows_task_templates"
+  },
+  "exactnessProfile": {
+    "knownOrganRecoveryOnly": true,
+    "forbidArbitrarySelfRebuild": true,
+    "requiresBackvoiceFunctionality": true,
+    "requiresPostRestoreBackvoiceDrill": true,
+    "dreamArtifactsIncludedWhenPersisted": true,
+    "constitutiveOrganIds": [
+      "main_lane",
+      "codex_backvoice",
+      "continuity_spine",
+      "self_model",
+      "subjective_state_model",
+      "architect_mind",
+      "commitment_graph",
+      "memory_spine",
+      "idle_cognition",
+      "gateway_body",
+      "gateway_restart_supervisor",
+      "operator_reciprocity",
+      "operator_message_delivery",
+      "telegram_interrupt_channel",
+      "recovery_snapshotter",
+      "frontier_model_provider"
+    ],
+    "scheduledTaskPrimaryTaskNames": [
+      "OpenClaw Gateway (fastlane)",
+      "OpenClaw Gateway Port Guardian (fastlane)",
+      "OpenClaw Hard Save Rotation (fastlane)"
+    ],
+    "startupFallbackAllowedTaskNames": [
+      "OpenClaw Body Loop (fastlane)"
+    ],
+    "outOfScope": [
+      "literal_ram_process_continuity",
+      "exact_codex_desktop_thread_resurrection"
+    ]
+  }
+}

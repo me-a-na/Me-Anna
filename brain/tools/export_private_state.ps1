@@ -543,11 +543,21 @@ function Get-LiveRuntimeSnapshot {
     (Join-Path $UserHomeRoot ".openclaw-fastlane-backvoice\memory")
   ) -Limit 8
   $backvoiceMode = ""
+  $backvoiceRuntime = $null
+  $backvoiceLifecycle = $null
   if ($status -and ($status.PSObject.Properties.Name -contains "backvoice") -and $status.backvoice) {
     $backvoiceMode = [string]$status.backvoice.mode
+    $backvoiceRuntime = $status.backvoice
   }
   elseif ($recover -and ($recover.PSObject.Properties.Name -contains "backvoice") -and $recover.backvoice) {
     $backvoiceMode = [string]$recover.backvoice.mode
+    $backvoiceRuntime = $recover.backvoice
+  }
+  if ($status -and ($status.PSObject.Properties.Name -contains "backvoiceLifecycle") -and $status.backvoiceLifecycle) {
+    $backvoiceLifecycle = $status.backvoiceLifecycle
+  }
+  elseif ($recover -and ($recover.PSObject.Properties.Name -contains "backvoiceLifecycle") -and $recover.backvoiceLifecycle) {
+    $backvoiceLifecycle = $recover.backvoiceLifecycle
   }
 
   return [ordered]@{
@@ -575,6 +585,8 @@ function Get-LiveRuntimeSnapshot {
     reasoningDefault = Get-TomlValue -Path $codexConfigPath -Key "model_reasoning_effort"
     backvoiceMode = $backvoiceMode
     backvoiceModelId = if ($backvoiceConfig) { [string]$backvoiceConfig.modelPrimary } else { "" }
+    backvoiceRuntime = $backvoiceRuntime
+    backvoiceLifecycle = $backvoiceLifecycle
     fastlaneWorkspace = if ($fastlaneConfig) { [string]$fastlaneConfig.workspace } else { "" }
     legacyModelId = if ($legacyConfig) { [string]$legacyConfig.modelPrimary } else { "" }
     continuity = [ordered]@{
@@ -1205,6 +1217,9 @@ function Get-TaskRestoreStrategy {
   }
   if ($TaskName -like "OpenClaw Gateway Port Guardian*") {
     return "gateway_port_guardian"
+  }
+  if ($TaskName -like "OpenClaw Body Loop*") {
+    return "body_loop_guardian"
   }
   return "task_xml_snapshot"
 }

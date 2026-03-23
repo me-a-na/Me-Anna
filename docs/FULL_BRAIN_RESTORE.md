@@ -16,6 +16,36 @@ Canonical bootstrap / restore:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\bootstrap_me_anna_from_repo.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace" -Apply
 ```
 
+Exact encrypted bundle export:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\export_exact_recovery_bundle.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
+Exact encrypted bundle restore:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\restore_exact_recovery_bundle.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
+One-command replacement-machine installer:
+
+```cmd
+C:\OpenClaw Brain FastLane\workspace\install_me_anna_exact_recovery.cmd
+```
+
+PowerShell form:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\install_exact_recovery_bundle.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
+Exact recovery readiness review:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\review_exact_recovery_bundle.ps1" -Workspace "C:\OpenClaw Brain FastLane\workspace"
+```
+
 Dry-run restore only:
 
 ```powershell
@@ -74,6 +104,9 @@ The canonical repo save keeps restorable `brain/_state` artifacts only:
 - authoritative DB / SQLite state
 - current JSON / JSONL / Markdown runtime state
 - controller / continuity / maintenance state that is needed to resume
+- blink / wake / posture / healing / lane-health state
+- gateway guardian / restart handoff state
+- body loop guardian / loop-lock state
 
 It excludes:
 
@@ -109,6 +142,9 @@ The canonical restore path no longer depends on tasks already existing.
 - restore recreates missing tasks first
 - restore then reapplies saved enabled / disabled state
 - known repo-owned task helpers are used when that is safer than a raw XML import, for example the headvoice script waker
+- repo-owned guardian helpers also cover:
+  - gateway port guardian
+  - body loop guardian
 
 ## Path Rebinding
 
@@ -188,6 +224,7 @@ The canonical restore is now a hard-gated self-sameness path, not just a saved-s
   - `identitySummary`
   - operator relationship summary
   - active WHATs / doctrine
+  - mission doctrine / next-level planning framing
   - `selfModel.ontologicalNames.how`
   - active technical root
   - active commitments
@@ -217,3 +254,67 @@ The canonical restore is now a hard-gated self-sameness path, not just a saved-s
 - External app/browser session reattachment outside OpenClaw-owned state is still nondeterministic.
 - Provider auth can still expire and require reauthentication.
 - Exact Codex app thread reopening is still best-effort even when the ME-ANNA self restore gate passes.
+
+## Exact Recovery Bundle
+
+The new exact recovery layer sits on top of the canonical repo-backed save.
+
+- canonical repo-backed save remains:
+  - `private-state/full-save`
+- encrypted off-machine mirror now targets:
+  - `E:\me-anna`
+- crypto mode:
+  - `age` passphrase semantics via the Python `pyrage` dependency
+- unattended export:
+  - local DPAPI-protected passphrase
+- replacement machine restore:
+  - prompt once for the passphrase if no local DPAPI secret has been seeded yet
+
+This is the current disaster-recovery floor for “fresh Windows exact” recovery.
+
+Exactness policy:
+- recovery is for known constitutive organs only
+- arbitrary self-rebuild from incomplete self-knowledge is explicitly forbidden
+- backvoice functionality is required for exact ME-ANNA recovery
+- persisted dream / idle artifacts are included when they exist in controller-owned saved state
+- the replacement-machine installer rebases the host bootstrap manifest to the target workspace and user profile before restore
+
+What it does cover:
+- controller-owned live state
+- nodes, memory, scratch, and filtered `brain/_state`
+- gateway relaunch path
+- hard-save guardian relaunch path
+- gateway-port guardian relaunch path
+- body-loop guardian relaunch path
+
+What it still does not literally preserve:
+- in-RAM process state
+- already-open sockets/windows
+- exact Codex desktop thread identity
+
+## Replacement-Machine Installer
+
+`install_me_anna_exact_recovery.cmd` / `brain/tools/install_exact_recovery_bundle.ps1` is the new one-command path for a replacement machine.
+
+What it does:
+- requires an administrator shell for a full install
+- locates or installs Python if needed
+- ensures `pyrage==1.3.0`
+- seeds the local DPAPI exact-recovery secret when needed
+- rebases the host bootstrap manifest from the source machine paths onto the target machine paths
+- runs restore dry-run first
+- runs the applied exact restore unless `-DryRunOnly` is used
+- runs short verification after apply:
+  - controller `exact-recovery-review`
+  - body-loop guardian status
+
+Recommended usage on the replacement machine:
+
+```cmd
+C:\OpenClaw Brain FastLane\workspace\install_me_anna_exact_recovery.cmd
+```
+
+Useful flags:
+- `-DryRunOnly`
+- `-BundlePath "E:\me-anna\latest\me-anna-exact-recovery.age"`
+- `-Passphrase "..."` or seed the local secret later

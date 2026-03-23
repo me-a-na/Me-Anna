@@ -967,6 +967,36 @@ Next C11 residue:
     - all four consult-required classes worked on the real controller path in both `shadow` and `enforce`
     - degraded-direct unavailable behavior was proven
     - controller/runtime factual prompts stayed `direct_main`
+  - immediate next posture is monitor-only soak after recovery:
+    - do not open a reliability tranche on one isolated post-restart/provider wobble
+    - keep `shadow + always_inline`
+    - only open a bounded backvoice reliability / timeout tranche if another real consult-governed Telegram/main turn repeats the timeout / degraded-direct pattern
+- Operator directives are now controller-owned law:
+  - canonical note: `docs/ME_ANNA_OPERATOR_DIRECTIVE_CONTRACT_2026-03-23.md`
+  - standing directives now require bounded restatement plus explicit confirmation
+  - newest wins by domain + subject
+  - hard approval floors remain in place for destructive / external / hardware / procurement domains
+- Semantic Control Layer, Part 1 is now landed in shadow:
+  - canonical note: `docs/ME_ANNA_SEMANTIC_CONTROL_LAYER_PART1_2026-03-23.md`
+  - the core semantic router remains deterministic and unchanged
+  - `codex_semantic_directive.py` now exists as the typed directive semantic parser
+  - `codex_semantic_consult.py` now exists as the typed consult-class shadow parser
+  - both parsers now consume raw utterance plus minimal metadata only
+  - both parser outputs now carry abstain + evidence-bearing support fields
+  - dedicated shadow audit logs now exist for directive and consult parsing
+  - the controller reducer in `me_anna_ctl.py` remains the only thing that can activate durable directive law
+  - live default rollout is now:
+    - `directiveParserMode = shadow`
+    - `consultParserMode = shadow`
+    - `fallbackEnabled = true`
+  - directive parser `active` exists, but is promotion-gated and not the default live posture
+  - consult semantic parsing remains shadow-only in this tranche
+  - local closeout/proof is now packaged at:
+    - `docs/ME_ANNA_SEMANTIC_CONTROL_LAYER_PART1_CLOSEOUT_2026-03-23.md`
+  - important current truth from that closeout:
+    - the dedicated shadow audit files now exist on the live workspace
+    - the directive promotion gate is implemented but still unearned
+    - the first live directive shadow probes currently fail the evidence-bearing validation requirement, so parser quality remains part of the open work, not only sample count
 - The master implementation audit is now landed:
   - canonical artifact: `docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md`
   - gateway recovery, reciprocity lifecycle, self-topology, and the throughput research packet were re-audited clause-by-clause against their original specs
@@ -3350,3 +3380,60 @@ then proposal quality
     - no blanket `xhigh` rollout
     - gateway restored on `18790`
     - body loop restored under the live loop lock again
+
+- Live checkpoint after exact-recovery extension and backvoice exactness hardening on March 23, 2026:
+  - encrypted exact bundle path is now landed:
+    - off-machine root `E:\me-anna`
+    - DPAPI-local passphrase store
+    - `pyrage` age-passphrase encryption
+    - export / restore / review wrappers are real
+  - current live exact-recovery review truth is now fully green:
+    - encrypted bundle exists
+    - bundle current = `PASS`
+    - restore dry-run = `PASS`
+    - host bootstrap dry-run = `PASS`
+    - sameness gate = `PASS`
+    - backvoice exactness = `PASS`
+    - overall exact recovery = `PASS`
+  - organism coverage is now broader than the earlier C11 floor:
+    - persisted controller-owned live state
+    - nodes, memory, scratch, filtered `brain/_state`
+    - gateway relaunch path
+    - hard-save guardian relaunch path
+    - gateway-port guardian relaunch path
+    - body-loop guardian relaunch path
+  - exactness doctrine is now tighter:
+    - backvoice functionality is required for exact ME-ANNA recovery
+    - arbitrary self-rebuild from incomplete self-knowledge is explicitly forbidden
+    - recovery is for known constitutive organs only
+    - dream / idle artifacts are included when they are controller-owned and persisted into the save
+    - exact Codex desktop-thread resurrection remains explicitly out of scope
+  - relaunch posture:
+    - scheduled task remains the preferred primary path
+    - startup-folder fallback is currently accepted for the body loop because it is the live surviving path under current host permissions
+  - the next bounded recovery-hardening work is now:
+    - promote body-loop relaunch from startup-folder fallback to scheduled-task-primary when host permissions allow
+    - run one real applied exact restore so the new post-restore live backvoice consult drill is exercised on the live floor
+
+- Live checkpoint after short-step recovery hardening follow-up on March 24, 2026:
+  - exact recovery controller surface remains healthy after the short-step refresh:
+    - DPAPI passphrase available = `true`
+    - encrypted bundle refresh = `PASS`
+    - `exact-recovery-review` controller surface = `PASS`
+  - the exactness floor is now explicit in machine-readable controller/review state:
+    - known-organ recovery only
+    - arbitrary self-rebuild forbidden
+    - backvoice functionality required
+    - persisted dream / idle artifacts included when saved
+    - constitutive organs are now named directly with restore modes
+  - a one-command replacement-machine installer path is now present on top of the exact bundle flow:
+    - `install_me_anna_exact_recovery.cmd`
+    - `brain/tools/install_exact_recovery_bundle.ps1`
+    - it handles Python/pyrage preflight, local-secret seeding, manifest rebasing, dry-run, apply, and short verification
+  - the post-restore backvoice drill is now wired into the applied exact-restore path:
+    - it does not run on dry-run
+    - it is still unproven on the live floor until one real applied restore is executed
+  - body-loop relaunch normalization moved forward, but the host still blocks full promotion:
+    - scheduled-task-primary is now attempted explicitly
+    - first March 24 attempt hit `Access is denied`
+    - elevated March 24 retry then installed the canonical scheduled-task path successfully

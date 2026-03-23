@@ -553,6 +553,49 @@ function Restore-GatewayPortGuardian {
   }
 }
 
+function Restore-BodyLoopGuardian {
+  param(
+    [string]$WorkspaceRoot,
+    [switch]$ApplyRestore
+  )
+
+  $scriptPath = Join-Path $WorkspaceRoot "brain\tools\body-loop-guardian.ps1"
+  if (-not (Test-Path -LiteralPath $scriptPath)) {
+    return [ordered]@{
+      restored = $false
+      error = "body-loop-guardian script missing"
+    }
+  }
+
+  if (-not $ApplyRestore) {
+    return [ordered]@{
+      restored = $false
+      error = ""
+    }
+  }
+
+  try {
+    $output = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath -WorkspaceRoot $WorkspaceRoot -InstallStartup 2>&1 | Out-String
+    if ($LASTEXITCODE -eq 0) {
+      return [ordered]@{
+        restored = $true
+        error = ""
+        output = $output.Trim()
+      }
+    }
+    return [ordered]@{
+      restored = $false
+      error = $output.Trim()
+    }
+  }
+  catch {
+    return [ordered]@{
+      restored = $false
+      error = [string]$_.Exception.Message
+    }
+  }
+}
+
 function Apply-ScheduledTaskSnapshot {
   param(
     [object[]]$TaskSnapshot,
@@ -591,6 +634,9 @@ function Apply-ScheduledTaskSnapshot {
         }
         "gateway_port_guardian" {
           Restore-GatewayPortGuardian -WorkspaceRoot $WorkspaceRoot -ApplyRestore:$ApplyState
+        }
+        "body_loop_guardian" {
+          Restore-BodyLoopGuardian -WorkspaceRoot $WorkspaceRoot -ApplyRestore:$ApplyState
         }
         default {
           Restore-TaskFromXml -TaskEntry $entry -InputRootPath $InputRootPath -ReplacementPairs $ReplacementPairs -ApplyRestore:$ApplyState

@@ -169,6 +169,24 @@
 - [x] Semantic Control Layer, Part 1 revised tranche landed in shadow with raw-utterance parser inputs, evidence-bearing schemas, abstain path, and dedicated shadow audits (`docs/ME_ANNA_SEMANTIC_CONTROL_LAYER_PART1_2026-03-23.md`).
 - [x] Semantic Control Layer, Part 1 local closeout/proof packet landed (`docs/ME_ANNA_SEMANTIC_CONTROL_LAYER_PART1_CLOSEOUT_2026-03-23.md`).
 - [ ] Semantic Control Layer, Part 1 real shadow evidence window still required before full `read.txt` closeout can be claimed.
+- [x] Phase 11C encrypted exact-recovery bundle layer landed (`export_exact_recovery_bundle.ps1`, `restore_exact_recovery_bundle.ps1`, `review_exact_recovery_bundle.ps1`, `me_anna_exact_recovery_secret.ps1`, `me_anna_exact_recovery_crypto.py`).
+- [x] Exact recovery now covers persisted organism state plus guardian/body-loop relaunch definitions, not just repo source.
+- [x] Backvoice exactness is now an explicit exact-recovery proof surface and currently passes on the live review.
+- [x] Exact recovery is now green on the live floor:
+  - bundle current
+  - restore dry-run `PASS`
+  - bootstrap `PASS`
+  - sameness gate `PASS`
+  - backvoice exactness `PASS`
+- [x] Exact recovery policy now explicitly forbids arbitrary self-rebuild from incomplete self-knowledge and locks recovery to known constitutive organs only.
+- [x] Exact recovery policy now explicitly includes persisted dream/idle artifacts when they are controller-owned and saved, while leaving volatile in-RAM process state out of scope.
+- [x] Exact recovery controller/review surfaces now expose the constitutive organ inventory and each organ's required restore mode directly.
+- [x] One-command replacement-machine installer wrapper landed (`install_me_anna_exact_recovery.cmd`, `install_exact_recovery_bundle.ps1`) on top of the existing exact-recovery bundle flow.
+- [x] Post-restore backvoice functionality drill is now wired into applied exact restore, not just assumed by parity.
+- [x] Promote body-loop relaunch from startup-folder fallback to scheduled-task-primary when host permissions allow, while keeping startup as fallback.
+  - elevated March 24 retry installed the canonical scheduled task successfully
+- [ ] Run one real applied exact restore to exercise the post-restore backvoice consult drill on the live floor.
+- [ ] Keep re-running exact bundle export/review after each recovery-hardening change so the encrypted bundle stays current against the live floor.
 
 ## Gated Online Skill Learning A->Z (Active)
 

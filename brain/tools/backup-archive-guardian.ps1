@@ -18,6 +18,7 @@ $lockPath = Join-Path $stateDir "backup-archive-guardian.lock"
 $logPath = Join-Path $stateDir "backup-archive-guardian.log"
 $rotationScriptPath = Join-Path $WorkspaceRoot "brain\tools\hard_save_rotation.py"
 $ownedRepoScriptPath = Join-Path $WorkspaceRoot "brain\tools\owned_repo_watch.py"
+$exactRecoveryScriptPath = Join-Path $WorkspaceRoot "brain\tools\export_exact_recovery_bundle.ps1"
 $heartbeatStaleSeconds = [Math]::Max(120, $PollSeconds * 3)
 
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
@@ -149,6 +150,19 @@ function Invoke-PythonJson {
   return Convert-ObjectToHashtable -InputObject ($joined | ConvertFrom-Json)
 }
 
+function Invoke-PowerShellJson {
+  param([string]$ScriptPath, [string[]]$Arguments)
+  $raw = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $ScriptPath @Arguments 2>&1
+  if ($LASTEXITCODE -ne 0) {
+    throw ($raw | Out-String)
+  }
+  $joined = ($raw | Out-String).Trim()
+  if ([string]::IsNullOrWhiteSpace($joined)) {
+    return [ordered]@{}
+  }
+  return Convert-ObjectToHashtable -InputObject ($joined | ConvertFrom-Json)
+}
+
 function Build-StatusSnapshot {
   $state = Read-State
   $lock = Get-LockInfo
@@ -178,6 +192,21 @@ function Run-Pass {
   $startup = Get-StartupStatus
   $backupResult = Invoke-PythonJson -ScriptPath $rotationScriptPath -Arguments @("--workspace", $WorkspaceRoot, "tick")
   $ownedRepoResult = Invoke-PythonJson -ScriptPath $ownedRepoScriptPath -Arguments @("--workspace", $WorkspaceRoot)
+  $exactRecoveryResult = if (Test-Path -LiteralPath $exactRecoveryScriptPath) {
+    try {
+      Invoke-PowerShellJson -ScriptPath $exactRecoveryScriptPath -Arguments @("-Workspace", $WorkspaceRoot)
+    } catch {
+      [ordered]@{
+        status = "FAIL"
+        reason = [string]$_.Exception.Message
+      }
+    }
+  } else {
+    [ordered]@{
+      status = "WARN"
+      reason = "exact recovery export script missing"
+    }
+  }
   $state = Read-State
   $state.kind = "me_anna_backup_guardian_state_v1"
   $state.guardianHeartbeatAt = (Get-Date).ToUniversalTime().ToString("o")
@@ -190,10 +219,11 @@ function Run-Pass {
   $state.lastSuccessfulPassAt = $state.guardianHeartbeatAt
   $state.lastBackupResult = $backupResult
   $state.lastOwnedRepoResult = $ownedRepoResult
+  $state.lastExactRecoveryResult = $exactRecoveryResult
   $state.status = "OK"
   $state.updatedAt = $state.guardianHeartbeatAt
   Write-State -State $state
-  Write-Log -Message ("Guardian pass completed: backup={0} ownedRepo={1}" -f [string]$backupResult.status, [string]$ownedRepoResult.status)
+  Write-Log -Message ("Guardian pass completed: backup={0} ownedRepo={1} exactRecovery={2}" -f [string]$backupResult.status, [string]$ownedRepoResult.status, [string]$exactRecoveryResult.status)
   return [ordered]@{
     status = "PASS"
     reason = "backup guardian pass completed"
@@ -201,6 +231,7 @@ function Run-Pass {
     startup = $startup
     backupResult = $backupResult
     ownedRepoResult = $ownedRepoResult
+    exactRecoveryResult = $exactRecoveryResult
   }
 }
 

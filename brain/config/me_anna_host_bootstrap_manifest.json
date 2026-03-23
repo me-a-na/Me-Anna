@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "manifestDate": "2026-03-15",
+  "profile": "fastlane",
+  "scope": "Host bootstrap prerequisites required in addition to canonical workspace + .openclaw-fastlane restore.",
+  "currentGatewayRuntime": {
+    "mode": "global_fallback_due_workspace_model_gap",
+    "status": "live",
+    "launcherPath": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd",
+    "cliPath": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\openclaw.cmd",
+    "nodePath": "C:\\Program Files\\nodejs\\node.exe",
+    "openclawEntry": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\dist\\index.js",
+    "openclawVersion": "2026.2.6-3",
+    "runtimeRoot": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw",
+    "stateDir": "C:\\Users\\Ceausexu\\.openclaw-fastlane",
+    "port": 18790,
+    "note": "The live gateway currently falls back to the global OpenClaw runtime because the workspace-pinned runtime is missing support for the configured primary model openai-codex/gpt-5.4. The workspace runtime remains staged for later parity repair."
+  },
+  "recommendedTargetRuntime": {
+    "mode": "workspace_pinned_or_explicitly_bootstrapped",
+    "status": "deferred_until_model_parity",
+    "reason": "Workspace-pinned fastlane remains the intended direction, but the current local runtime is not yet model-compatible with the known-good global runtime for openai-codex/gpt-5.4."
+  },
+  "restoreCoverage": {
+    "currentlyCoveredByCanonicalRestore": [
+      "C:\\OpenClaw Brain FastLane\\workspace",
+      "C:\\Users\\Ceausexu\\.openclaw-fastlane",
+      "C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice"
+    ],
+    "notReinstalledByCanonicalRestore": [
+      "Windows host OS",
+      "PATH and registry state",
+      "C:\\Program Files\\nodejs",
+      "C:\\Program Files (x86)\\cloudflared",
+      "Scheduled tasks"
+    ]
+  },
+  "dependencies": {
+    "required": [
+      {
+        "id": "node_runtime",
+        "kind": "binary",
+        "path": "C:\\Program Files\\nodejs\\node.exe",
+        "version": "v24.13.1",
+        "minimumVersion": "22.12.0",
+        "install": {
+          "manager": "winget",
+          "packageId": "OpenJS.NodeJS.LTS"
+        },
+        "role": "Runs the live fastlane gateway."
+      },
+      {
+        "id": "openclaw_global_runtime",
+        "kind": "global_package",
+        "path": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw",
+        "version": "2026.3.13",
+        "entryPath": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\dist\\index.js",
+        "install": {
+          "manager": "npm",
+          "packageSpec": "openclaw@2026.2.6-3",
+          "npmCommand": "C:\\Program Files\\nodejs\\npm.cmd"
+        },
+        "role": "Current live runtime for fastlane until the workspace-pinned runtime regains model parity."
+      },
+      {
+        "id": "fastlane_state_dir",
+        "kind": "state_directory",
+        "path": "C:\\Users\\Ceausexu\\.openclaw-fastlane",
+        "role": "Holds fastlane config, gateway launcher, token, and local gateway state."
+      },
+      {
+        "id": "workspace_repo",
+        "kind": "workspace",
+        "path": "C:\\OpenClaw Brain FastLane\\workspace",
+        "role": "Holds ME-ANNA code, tools, lifecycle state, docs, and restore scripts."
+      },
+      {
+        "id": "pyrage_python_package",
+        "kind": "python_package",
+        "path": "C:\\Python313\\python.exe",
+        "packageName": "pyrage",
+        "version": "1.3.0",
+        "install": {
+          "manager": "pip",
+          "pythonCommand": "C:\\Python313\\python.exe",
+          "packageSpec": "pyrage==1.3.0",
+          "userScope": false
+        },
+        "role": "Provides age-passphrase encryption/decryption for exact-recovery bundles."
+      }
+    ],
+    "optionalOrScopeLimited": [
+      {
+        "id": "cloudflared",
+        "kind": "binary",
+        "path": "C:\\Program Files (x86)\\cloudflared\\cloudflared.exe",
+        "version": "2025.8.1",
+        "install": {
+          "manager": "winget",
+          "packageId": "Cloudflare.cloudflared"
+        },
+        "role": "Needed only for tunnel-based external exposure, not for local OpenClaw main-path use."
+      },
+      {
+        "id": "openclaw_workspace_runtime",
+        "kind": "workspace_package",
+        "path": "C:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-runtime\\node_modules\\openclaw",
+        "version": "2026.2.6-3",
+        "entryPath": "C:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-runtime\\node_modules\\openclaw\\dist\\index.js",
+        "cliPath": "C:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-runtime\\node_modules\\.bin\\openclaw.cmd",
+        "install": {
+          "manager": "npm_local",
+          "workingDirectory": "C:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-runtime",
+          "npmCommand": "C:\\Program Files\\nodejs\\npm.cmd"
+        },
+        "role": "Staged workspace-pinned runtime candidate. The shared wrapper uses it only when it supports the configured primary model."
+      },
+      {
+        "id": "git",
+        "kind": "binary",
+        "path": "C:\\Program Files\\Git\\cmd\\git.exe",
+        "role": "Needed for repo operations and some maintenance flows."
+      },
+      {
+        "id": "python313",
+        "kind": "binary",
+        "path": "C:\\Python313\\python.exe",
+        "role": "Needed for the restore/export toolchain and some controller utilities."
+      }
+    ]
+  },
+  "scheduledTasks": [
+    {
+      "taskName": "OpenClaw Gateway (fastlane)",
+      "requiredForFastlane": true,
+      "desiredState": "ready",
+      "execute": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd",
+      "arguments": "",
+      "enabled": true,
+      "trigger": {
+        "type": "time_anchor",
+        "startBoundary": "2099-12-31T23:59:00"
+      },
+      "templatePath": "brain\\config\\windows_task_templates\\openclaw-gateway-fastlane.task.xml"
+    },
+    {
+      "taskName": "OpenClaw Gateway Port Guardian (fastlane)",
+      "requiredForFastlane": true,
+      "desiredState": "running_or_triggerable",
+      "execute": "powershell.exe",
+      "arguments": "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\gateway-port-guardian.ps1\" -WorkspaceRoot \"C:\\OpenClaw Brain FastLane\\workspace\" -Profile \"fastlane\" -Port 18790 -Bind \"loopback\" -PollMilliseconds 1000 -RetryDelayMs 250 -LaunchCooldownSeconds 20 -HealthCheckIntervalSeconds 30 -HealthFailureThreshold 2 -PostLaunchHealthGraceSeconds 90 -ConfirmFailureDelayMilliseconds 1500 -TaskName \"OpenClaw Gateway Port Guardian (fastlane)\"",
+      "enabled": true,
+      "trigger": {
+        "type": "logon_current_user"
+      },
+      "templatePath": "brain\\config\\windows_task_templates\\openclaw-gateway-port-guardian-fastlane.task.xml"
+    },
+    {
+      "taskName": "OpenClaw Body Loop (fastlane)",
+      "requiredForFastlane": true,
+      "desiredState": "running_or_triggerable",
+      "execute": "powershell.exe",
+      "arguments": "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\body-loop-guardian.ps1\" -WorkspaceRoot \"C:\\OpenClaw Brain FastLane\\workspace\" -TaskName \"OpenClaw Body Loop (fastlane)\"",
+      "enabled": true,
+      "preferScheduledTaskPrimary": true,
+      "allowStartupFolderFallback": true,
+      "startupCmdName": "openclaw-body-loop-fastlane.cmd",
+      "trigger": {
+        "type": "logon_current_user"
+      },
+      "templatePath": "brain\\config\\windows_task_templates\\openclaw-body-loop-fastlane.task.xml"
+    },
+    {
+      "taskName": "OpenClaw Hard Save Rotation (fastlane)",
+      "requiredForFastlane": true,
+      "desiredState": "running_or_triggerable",
+      "execute": "powershell.exe",
+      "arguments": "-NoProfile -ExecutionPolicy Bypass -File \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\backup-archive-guardian.ps1\" -WorkspaceRoot \"C:\\OpenClaw Brain FastLane\\workspace\"",
+      "enabled": true,
+      "trigger": {
+        "type": "logon_current_user"
+      },
+      "templatePath": "brain\\config\\windows_task_templates\\openclaw-hard-save-rotation-fastlane.task.xml"
+    },
+    {
+      "taskName": "OpenClaw Headvoice Script Waker (fastlane)",
+      "requiredForFastlane": false,
+      "desiredState": "disabled_or_explicitly_reenabled",
+      "execute": "powershell.exe",
+      "arguments": "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\\tmp\\openclaw\\headvoice-script-waker-run-fastlane.ps1",
+      "enabled": false,
+      "trigger": {
+        "type": "time_repeating",
+        "startBoundary": "2026-03-05T20:55:00",
+        "interval": "PT5M"
+      },
+      "templatePath": "brain\\config\\windows_task_templates\\openclaw-headvoice-script-waker-fastlane.task.xml"
+    },
+    {
+      "taskName": "OpenClaw Gateway",
+      "requiredForFastlane": false,
+      "desiredState": "ready",
+      "execute": "C:\\Users\\Ceausexu\\.openclaw\\gateway.cmd",
+      "arguments": ""
+    }
+  ],
+  "bootstrapOrder": [
+    "Restore workspace and fastlane state with the canonical full-brain restore path.",
+    "Restore or reinstall the current live OpenClaw runtime in %APPDATA%\\npm\\node_modules\\openclaw.",
+    "Restore or recreate the staged workspace-pinned OpenClaw runtime in workspace\\vendor\\openclaw-runtime if node_modules is absent.",
+    "Reinstall or restore the required host binaries: Node and optional cloudflared if tunnel exposure is needed.",
+    "Confirm C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd still points at the workspace fastlane CLI wrapper.",
+    "Recreate or verify the fastlane scheduled tasks listed in this manifest.",
+    "Launch or trigger the fastlane gateway and hard-save guardian.",
+    "Run status, recover, and restore_sameness_gate.ps1 to confirm controller parity."
+  ],
+  "verification": [
+    {
+      "check": "workspace_runtime_entry_exists",
+      "expectation": "C:\\OpenClaw Brain FastLane\\workspace\\vendor\\openclaw-runtime\\node_modules\\openclaw\\dist\\index.js exists and the wrapper can invoke it."
+    },
+    {
+      "check": "gateway_port",
+      "expectation": "Port 18790 has a node.exe listener started from the compatibility-selected OpenClaw runtime; current live expectation is the global runtime until workspace parity is repaired."
+    },
+    {
+      "check": "scheduled_tasks_present",
+      "expectation": "Fastlane gateway and hard-save rotation tasks exist with the actions recorded here."
+    },
+    {
+      "check": "controller_parity",
+      "expectation": "status = PASS, recover = PASS, decisionSameness = matched, closureLoop = ready."
+    }
+  ]
+}

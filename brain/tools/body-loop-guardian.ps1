@@ -637,7 +637,7 @@ function Install-StartupTask {
 
   try {
     Import-Module ScheduledTasks -ErrorAction Stop
-    $argLine = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guardianScriptPath`" -WorkspaceRoot `"$WorkspaceRoot`" -PythonCmd `"$PythonCmd`" -SleepMinSeconds $SleepMinSeconds -SleepMaxSeconds $SleepMaxSeconds -IdleSleepSeconds $IdleSleepSeconds -PollMilliseconds $PollMilliseconds -LaunchCooldownSeconds $LaunchCooldownSeconds"
+    $argLine = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guardianScriptPath`" -WorkspaceRoot `"$WorkspaceRoot`" -TaskName `"$TaskName`""
     $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $argLine
     $trigger = New-ScheduledTaskTrigger -AtLogOn
     $settings = New-ScheduledTaskSettingsSet `
@@ -674,7 +674,7 @@ function Install-StartupTask {
   if (-not $scheduledTaskInstalled) {
     $cmdContent = @(
       "@echo off",
-      "start `"`" /min powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guardianScriptPath`" -WorkspaceRoot `"$WorkspaceRoot`" -PythonCmd `"$PythonCmd`" -SleepMinSeconds $SleepMinSeconds -SleepMaxSeconds $SleepMaxSeconds -IdleSleepSeconds $IdleSleepSeconds -PollMilliseconds $PollMilliseconds -LaunchCooldownSeconds $LaunchCooldownSeconds"
+      "start `"`" /min powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guardianScriptPath`" -WorkspaceRoot `"$WorkspaceRoot`" -TaskName `"$TaskName`""
     ) -join [Environment]::NewLine
     Set-Content -LiteralPath $startupCmdPath -Value $cmdContent -Encoding ASCII
     if ($StartTaskNow.IsPresent) {
@@ -685,12 +685,7 @@ function Install-StartupTask {
         "-WindowStyle", "Hidden",
         "-File", $guardianScriptPath,
         "-WorkspaceRoot", $WorkspaceRoot,
-        "-PythonCmd", $PythonCmd,
-        "-SleepMinSeconds", "$SleepMinSeconds",
-        "-SleepMaxSeconds", "$SleepMaxSeconds",
-        "-IdleSleepSeconds", "$IdleSleepSeconds",
-        "-PollMilliseconds", "$PollMilliseconds",
-        "-LaunchCooldownSeconds", "$LaunchCooldownSeconds"
+        "-TaskName", $TaskName
       )
       Start-Process -FilePath "powershell.exe" -ArgumentList $launchArgs -WindowStyle Hidden | Out-Null
       $launchVerification = Wait-ForGuardianHeartbeat -StartedAfterUtc $launchRequestedAt
