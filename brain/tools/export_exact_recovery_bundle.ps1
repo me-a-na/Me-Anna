@@ -115,7 +115,7 @@ function Get-NowIso {
 }
 
 function Get-GitText {
-  param([string[]]$Args)
+  param([string[]]$GitArgs)
   $gitCmd = (Get-Command git.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
   if ([string]::IsNullOrWhiteSpace($gitCmd)) {
     $gitCmd = (Get-Command git -ErrorAction SilentlyContinue | Select-Object -First 1).Source
@@ -123,7 +123,7 @@ function Get-GitText {
   if ([string]::IsNullOrWhiteSpace($gitCmd)) {
     return ""
   }
-  $raw = & $gitCmd -C $resolvedWorkspace @Args 2>$null
+  $raw = & $gitCmd -C $resolvedWorkspace @GitArgs 2>$null
   if ($LASTEXITCODE -ne 0) {
     return ""
   }
@@ -276,9 +276,16 @@ $existingState = Normalize-State (Read-JsonFile -Path $exactStatePath)
 $latestManifestPath = Join-Path $latestDir $bundleManifestName
 $latestPublicManifest = Read-JsonFile -Path $latestManifestPath
 $nowIso = Get-NowIso
-$sourceRemoteUrl = Get-GitText -Args @("remote", "get-url", "origin")
-$sourceBranch = Get-GitText -Args @("rev-parse", "--abbrev-ref", "HEAD")
-$sourceCommit = Get-GitText -Args @("rev-parse", "HEAD")
+$sourceRemoteUrl = Get-GitText -GitArgs @("remote", "get-url", "origin")
+$sourceRemoteUrlFallback = Get-GitText -GitArgs @("config", "--get", "remote.origin.url")
+$sourceBranch = Get-GitText -GitArgs @("rev-parse", "--abbrev-ref", "HEAD")
+$sourceCommit = Get-GitText -GitArgs @("rev-parse", "HEAD")
+if ([string]::IsNullOrWhiteSpace($sourceRemoteUrl)) {
+  $sourceRemoteUrl = $sourceRemoteUrlFallback
+}
+if ([string]::IsNullOrWhiteSpace($sourceRemoteUrl) -and $latestPublicManifest) {
+  $sourceRemoteUrl = [string]$latestPublicManifest.sourceRemoteUrl
+}
 if ([string]::IsNullOrWhiteSpace($sourceBranch) -and $fullSaveManifest.PSObject.Properties.Name -contains "sourceRepo" -and $fullSaveManifest.sourceRepo) {
   $sourceBranch = [string]$fullSaveManifest.sourceRepo.branch
 }
