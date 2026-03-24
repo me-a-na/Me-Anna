@@ -302,6 +302,7 @@ If you carry the whole `me-anna` folder to another machine, you can start from t
 What it does:
 - reads the public bundle manifest next to the `.age` bundle
 - uses the recorded repo URL and branch
+- prefers an HTTPS clone URL for portability even when the source machine exported an SSH remote
 - clones or updates the repo into a local `workspace` folder beside the bundle
 - then invokes the repo installer with the correct bundle path
 

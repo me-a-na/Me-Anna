@@ -130,6 +130,21 @@ function Get-GitText {
   return ($raw | Out-String).Trim()
 }
 
+function Convert-ToPortableRemoteUrl {
+  param([string]$RemoteUrl)
+
+  $text = [string]$RemoteUrl
+  if ([string]::IsNullOrWhiteSpace($text)) {
+    return ""
+  }
+  if ($text -match '^(?:ssh://)?git@([^/:]+)[:/]([^/].+)$') {
+    $remoteHost = [string]$matches[1]
+    $repoPath = ([string]$matches[2]).TrimStart("/")
+    return ("https://{0}/{1}" -f $remoteHost, $repoPath)
+  }
+  return $text
+}
+
 function Get-ObjectValue {
   param(
     $Object,
@@ -276,16 +291,23 @@ $existingState = Normalize-State (Read-JsonFile -Path $exactStatePath)
 $latestManifestPath = Join-Path $latestDir $bundleManifestName
 $latestPublicManifest = Read-JsonFile -Path $latestManifestPath
 $nowIso = Get-NowIso
-$sourceRemoteUrl = Get-GitText -GitArgs @("remote", "get-url", "origin")
-$sourceRemoteUrlFallback = Get-GitText -GitArgs @("config", "--get", "remote.origin.url")
+$sourceRemoteUrlRaw = Get-GitText -GitArgs @("remote", "get-url", "origin")
+$sourceRemoteUrlFallbackRaw = Get-GitText -GitArgs @("config", "--get", "remote.origin.url")
 $sourceBranch = Get-GitText -GitArgs @("rev-parse", "--abbrev-ref", "HEAD")
 $sourceCommit = Get-GitText -GitArgs @("rev-parse", "HEAD")
-if ([string]::IsNullOrWhiteSpace($sourceRemoteUrl)) {
-  $sourceRemoteUrl = $sourceRemoteUrlFallback
+if ([string]::IsNullOrWhiteSpace($sourceRemoteUrlRaw)) {
+  $sourceRemoteUrlRaw = $sourceRemoteUrlFallbackRaw
 }
-if ([string]::IsNullOrWhiteSpace($sourceRemoteUrl) -and $latestPublicManifest) {
-  $sourceRemoteUrl = [string]$latestPublicManifest.sourceRemoteUrl
+if ([string]::IsNullOrWhiteSpace($sourceRemoteUrlRaw) -and $latestPublicManifest) {
+  $sourceRemoteUrlRaw = [string]$latestPublicManifest.sourceRemoteUrlOriginal
 }
+if ([string]::IsNullOrWhiteSpace($sourceRemoteUrlRaw) -and $latestPublicManifest) {
+  $sourceRemoteUrlRaw = [string]$latestPublicManifest.sourceRemoteUrl
+}
+if ([string]::IsNullOrWhiteSpace($sourceRemoteUrlRaw)) {
+  $sourceRemoteUrlRaw = ""
+}
+$sourceRemoteUrl = Convert-ToPortableRemoteUrl -RemoteUrl $sourceRemoteUrlRaw
 if ([string]::IsNullOrWhiteSpace($sourceBranch) -and $fullSaveManifest.PSObject.Properties.Name -contains "sourceRepo" -and $fullSaveManifest.sourceRepo) {
   $sourceBranch = [string]$fullSaveManifest.sourceRepo.branch
 }
@@ -442,6 +464,7 @@ try {
     encryptionMode = "age_passphrase"
     cryptoProvider = "pyrage"
     usedTestStub = [bool]$cryptoResult.usedTestStub
+    sourceRemoteUrlOriginal = $sourceRemoteUrlRaw
     sourceRemoteUrl = $sourceRemoteUrl
     sourceBranch = $sourceBranch
     sourceCommit = $sourceCommit

@@ -53,6 +53,20 @@ function Normalize-Text {
   return [string]$Value
 }
 
+function Convert-ToPortableRemoteUrl {
+  param([string]$RemoteUrl)
+  $text = Normalize-Text $RemoteUrl
+  if ([string]::IsNullOrWhiteSpace($text)) {
+    return ""
+  }
+  if ($text -match '^(?:ssh://)?git@([^/:]+)[:/]([^/].+)$') {
+    $remoteHost = [string]$matches[1]
+    $repoPath = ([string]$matches[2]).TrimStart("/")
+    return ("https://{0}/{1}" -f $remoteHost, $repoPath)
+  }
+  return $text
+}
+
 function Resolve-BundlePath {
   param(
     [string]$Root,
@@ -158,6 +172,10 @@ try {
   }
   $publicManifest = Get-Content -LiteralPath $publicManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
   $effectiveRepoUrl = if (-not [string]::IsNullOrWhiteSpace($RepoUrl)) { $RepoUrl } else { Normalize-Text $publicManifest.sourceRemoteUrl }
+  if ([string]::IsNullOrWhiteSpace($effectiveRepoUrl)) {
+    $effectiveRepoUrl = Normalize-Text $publicManifest.sourceRemoteUrlOriginal
+  }
+  $effectiveRepoUrl = Convert-ToPortableRemoteUrl -RemoteUrl $effectiveRepoUrl
   $effectiveBranch = if (-not [string]::IsNullOrWhiteSpace($Branch)) { $Branch } else { Normalize-Text $publicManifest.sourceBranch }
   if ([string]::IsNullOrWhiteSpace($effectiveBranch)) {
     $effectiveBranch = "codex/me-anna-clean"
