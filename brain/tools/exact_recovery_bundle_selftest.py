@@ -68,6 +68,8 @@ def main() -> int:
             "me_anna_exact_recovery_secret.ps1",
             "me_anna_exact_recovery_crypto.py",
             "export_exact_recovery_bundle.ps1",
+            "install_me_anna_from_bundle.ps1",
+            "install_me_anna_from_bundle.cmd",
             "restore_exact_recovery_bundle.ps1",
             "bootstrap_fastlane_host_from_manifest.ps1",
         ]:
@@ -168,8 +170,16 @@ def main() -> int:
         expect(code == 0 and parsed.get("status") == "PASS", "exact recovery export should succeed", failures)
         latest_bundle = offsite / "latest" / "me-anna-exact-recovery.age"
         latest_manifest = offsite / "latest" / "me-anna-exact-recovery.manifest.json"
+        root_launcher_ps1 = offsite / "install_me_anna_from_bundle.ps1"
+        root_launcher_cmd = offsite / "install_me_anna_from_bundle.cmd"
+        latest_launcher_ps1 = offsite / "latest" / "install_me_anna_from_bundle.ps1"
+        latest_launcher_cmd = offsite / "latest" / "install_me_anna_from_bundle.cmd"
         expect(latest_bundle.exists(), "encrypted exact recovery bundle should exist under the latest offsite path", failures)
         expect(latest_manifest.exists(), "public bundle manifest should exist under the latest offsite path", failures)
+        expect(root_launcher_ps1.exists(), "portable PowerShell launcher should exist at the bundle root", failures)
+        expect(root_launcher_cmd.exists(), "portable CMD launcher should exist at the bundle root", failures)
+        expect(latest_launcher_ps1.exists(), "portable PowerShell launcher should exist in the latest bundle directory", failures)
+        expect(latest_launcher_cmd.exists(), "portable CMD launcher should exist in the latest bundle directory", failures)
         plaintext_zips = list(offsite.rglob("*.zip"))
         expect(not plaintext_zips, "no plaintext zip should remain in the offsite root", failures)
 

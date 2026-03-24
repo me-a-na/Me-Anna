@@ -24,6 +24,8 @@ $cryptoScript = Join-Path $resolvedWorkspace "brain\tools\me_anna_exact_recovery
 $secretScript = Join-Path $resolvedWorkspace "brain\tools\me_anna_exact_recovery_secret.ps1"
 $bootstrapManifestPath = Join-Path $resolvedWorkspace "brain\config\me_anna_host_bootstrap_manifest.json"
 $taskTemplatesDir = Join-Path $resolvedWorkspace "brain\config\windows_task_templates"
+$bundleInstallerPsTemplate = Join-Path $resolvedWorkspace "brain\tools\install_me_anna_from_bundle.ps1"
+$bundleInstallerCmdTemplate = Join-Path $resolvedWorkspace "brain\tools\install_me_anna_from_bundle.cmd"
 $exactStatePath = Join-Path $resolvedWorkspace "brain\_state\lifecycle\exact-recovery-state.json"
 $exactEventsPath = Join-Path $resolvedWorkspace "brain\_state\lifecycle\exact-recovery-events.jsonl"
 $fullSaveRoot = Join-Path $resolvedWorkspace "private-state\full-save"
@@ -211,6 +213,25 @@ function Copy-Tree {
   Copy-Item -LiteralPath $Source -Destination $Destination -Recurse -Force
 }
 
+function Publish-PortableLauncherFiles {
+  param(
+    [string]$OffsiteRootPath,
+    [string]$LatestDirPath,
+    [string]$HistoryDirPath
+  )
+
+  foreach ($targetDir in @($OffsiteRootPath, $LatestDirPath, $HistoryDirPath)) {
+    if ([string]::IsNullOrWhiteSpace($targetDir)) { continue }
+    Ensure-ParentDirectory -Path (Join-Path $targetDir "install_me_anna_from_bundle.ps1")
+    if (Test-Path -LiteralPath $bundleInstallerPsTemplate) {
+      Copy-Item -LiteralPath $bundleInstallerPsTemplate -Destination (Join-Path $targetDir "install_me_anna_from_bundle.ps1") -Force
+    }
+    if (Test-Path -LiteralPath $bundleInstallerCmdTemplate) {
+      Copy-Item -LiteralPath $bundleInstallerCmdTemplate -Destination (Join-Path $targetDir "install_me_anna_from_bundle.cmd") -Force
+    }
+  }
+}
+
 function Write-ReportIfRequested {
   param([string]$Path, [string]$JsonText)
   if ([string]::IsNullOrWhiteSpace($Path)) { return }
@@ -255,6 +276,7 @@ $existingState = Normalize-State (Read-JsonFile -Path $exactStatePath)
 $latestManifestPath = Join-Path $latestDir $bundleManifestName
 $latestPublicManifest = Read-JsonFile -Path $latestManifestPath
 $nowIso = Get-NowIso
+$sourceRemoteUrl = Get-GitText -Args @("remote", "get-url", "origin")
 $sourceBranch = Get-GitText -Args @("rev-parse", "--abbrev-ref", "HEAD")
 $sourceCommit = Get-GitText -Args @("rev-parse", "HEAD")
 if ([string]::IsNullOrWhiteSpace($sourceBranch) -and $fullSaveManifest.PSObject.Properties.Name -contains "sourceRepo" -and $fullSaveManifest.sourceRepo) {
@@ -413,6 +435,7 @@ try {
     encryptionMode = "age_passphrase"
     cryptoProvider = "pyrage"
     usedTestStub = [bool]$cryptoResult.usedTestStub
+    sourceRemoteUrl = $sourceRemoteUrl
     sourceBranch = $sourceBranch
     sourceCommit = $sourceCommit
     fullSaveManifestCreatedAt = [string]$fullSaveManifest.createdAt
@@ -431,6 +454,7 @@ try {
   }
   Write-JsonFile -Path $historyManifestPath -Object $publicManifest
   Write-JsonFile -Path (Join-Path $latestDir $bundleManifestName) -Object $publicManifest
+  Publish-PortableLauncherFiles -OffsiteRootPath $offsiteRoot -LatestDirPath $latestDir -HistoryDirPath $historyEntryDir
 
   $historyDirectories = @(Get-ChildItem -LiteralPath $historyDir -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
   if ($historyRetention -gt 0 -and @($historyDirectories).Count -gt $historyRetention) {

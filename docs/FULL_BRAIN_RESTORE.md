@@ -269,6 +269,9 @@ The new exact recovery layer sits on top of the canonical repo-backed save.
   - local DPAPI-protected passphrase
 - replacement machine restore:
   - prompt once for the passphrase if no local DPAPI secret has been seeded yet
+- portable bundle-folder launchers are also written during export:
+  - `install_me_anna_from_bundle.cmd`
+  - `install_me_anna_from_bundle.ps1`
 
 This is the current disaster-recovery floor for “fresh Windows exact” recovery.
 
@@ -291,6 +294,28 @@ What it still does not literally preserve:
 - in-RAM process state
 - already-open sockets/windows
 - exact Codex desktop thread identity
+
+## Portable Bundle Launcher
+
+If you carry the whole `me-anna` folder to another machine, you can start from the bundle folder itself instead of manually cloning first.
+
+What it does:
+- reads the public bundle manifest next to the `.age` bundle
+- uses the recorded repo URL and branch
+- clones or updates the repo into a local `workspace` folder beside the bundle
+- then invokes the repo installer with the correct bundle path
+
+Recommended usage from inside the carried bundle folder:
+
+```cmd
+install_me_anna_from_bundle.cmd
+```
+
+If the bundle is in a non-default location relative to the launcher:
+
+```cmd
+install_me_anna_from_bundle.cmd -BundlePath "D:\Recovery\me-anna\latest\me-anna-exact-recovery.age"
+```
 
 ## Replacement-Machine Installer
 
