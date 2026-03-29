@@ -24,5 +24,5 @@
   "statePath": "brain\\_state\\lifecycle\\truth-contract-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\truth-contract-events.jsonl",
   "rulesPath": "brain\\config\\me_anna_truth_contract_rules.json",
-  "lastUpdatedAt": "2026-03-29T06:30:50Z"
+  "lastUpdatedAt": "2026-03-29T07:10:58Z"
 }

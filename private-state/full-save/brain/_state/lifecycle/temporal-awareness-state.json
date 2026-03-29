@@ -1,25 +1,25 @@
 {
   "kind": "me_anna_temporal_awareness_state_v1",
   "available": true,
-  "nowUtcIso": "2026-03-29T06:33:00Z",
-  "nowLocalIso": "2026-03-29T09:33:00+03:00",
+  "nowUtcIso": "2026-03-29T07:13:25Z",
+  "nowLocalIso": "2026-03-29T10:13:25+03:00",
   "timezone": "Europe/Bucharest",
-  "unixTimeMs": 1774765980000,
-  "monotonicMs": 1476017159,
+  "unixTimeMs": 1774768405000,
+  "monotonicMs": 1478441808,
   "nextDueAt": "2026-03-29T04:08:00Z",
   "nextDueRef": "outbound_action:oa-b5d57d94dc28:oa-1b8cc1c65a87-1",
-  "dueNowCount": 16,
+  "dueNowCount": 17,
   "dueSoonCount": 0,
   "overdueCount": 0,
-  "activeIntentCount": 19,
+  "activeIntentCount": 20,
   "activeWorkflowCount": 3,
   "queuedOperatorMessageCount": 2,
   "pendingDeferredTaskCount": 3,
   "lastOperatorContactAt": "2026-03-29T04:21:25Z",
-  "operatorSilenceSeconds": 7895,
+  "operatorSilenceSeconds": 10320,
   "currentTemporalPosture": "due_now",
   "cadenceClass": "immediate",
-  "nextSuggestedRefreshAt": "2026-03-29T06:33:05Z",
+  "nextSuggestedRefreshAt": "2026-03-29T07:13:30Z",
   "sourceTriggers": [
     "temporal_reconcile"
   ],
@@ -29,5 +29,5 @@
   "summary": "posture due_now / next outbound_action:oa-b5d57d94dc28:oa-1b8cc1c65a87-1 / overdue=0 / queued_messages=2",
   "statePath": "brain\\_state\\lifecycle\\temporal-awareness-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\temporal-awareness-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:33:00Z"
+  "lastUpdatedAt": "2026-03-29T07:13:25Z"
 }

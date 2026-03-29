@@ -46,7 +46,7 @@
       "proposalFingerprint": "7a795b7365e91143b4c875e92f663ba4ace8ec27",
       "supersedesProposalInstanceId": "proposal-approved-external-source-expansion-edf4a2e194b0",
       "instanceOpenedAt": "2026-03-27T20:32:52Z",
-      "instanceLastRefreshedAt": "2026-03-29T06:30:50Z"
+      "instanceLastRefreshedAt": "2026-03-29T07:10:58Z"
     },
     {
       "gapId": "control-coordination-upgrade",
@@ -76,7 +76,7 @@
       "provingTargetConfidence": 0.0,
       "evidenceStatus": "direct_evidence",
       "evidenceHighlights": [
-        "operator dormancy is grounded by 14894 idle minutes",
+        "operator dormancy is grounded by 14935 idle minutes",
         "nonurgent delivery is already being deferred under the current repair-first floor",
         "research status is proposal_ready",
         "winning option is daily periodic digest",
@@ -93,7 +93,7 @@
       "proposalFingerprint": "cb901ea18ced90d84520f8f6a844b0803a03ea05",
       "supersedesProposalInstanceId": "",
       "instanceOpenedAt": "2026-03-22T13:02:16Z",
-      "instanceLastRefreshedAt": "2026-03-29T06:30:50Z"
+      "instanceLastRefreshedAt": "2026-03-29T07:10:58Z"
     }
   ],
   "instanceHistoryByGapId": {
@@ -102,14 +102,14 @@
       "latestProposalInstanceId": "proposal-approved-external-source-expansion-ff7d101a1781",
       "latestProposalFingerprint": "7a795b7365e91143b4c875e92f663ba4ace8ec27",
       "latestBoundaryInstanceId": "",
-      "lastSeenAt": "2026-03-29T06:30:50Z"
+      "lastSeenAt": "2026-03-29T07:10:58Z"
     },
     "control-coordination-upgrade": {
       "gapId": "control-coordination-upgrade",
       "latestProposalInstanceId": "proposal-control-coordination-upgrade-d1bebb4a089d",
       "latestProposalFingerprint": "cb901ea18ced90d84520f8f6a844b0803a03ea05",
       "latestBoundaryInstanceId": "",
-      "lastSeenAt": "2026-03-29T06:30:50Z"
+      "lastSeenAt": "2026-03-29T07:10:58Z"
     },
     "grounded-sensor-upgrade": {
       "gapId": "grounded-sensor-upgrade",
@@ -128,5 +128,5 @@
   },
   "summary": "Capability-gap queue is pending with 2 tracked proposal(s). Primary proving target: approved external source expansion. Top entries: approved external source expansion, control coordination upgrade.",
   "statePath": "brain\\_state\\lifecycle\\capability-gap-queue-state.json",
-  "lastUpdatedAt": "2026-03-29T06:30:50Z"
+  "lastUpdatedAt": "2026-03-29T07:10:58Z"
 }

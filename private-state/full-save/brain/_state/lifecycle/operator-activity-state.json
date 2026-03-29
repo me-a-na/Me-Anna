@@ -7,9 +7,9 @@
     "telegram": "2026-03-29T04:21:32Z",
     "other_main": "2026-03-28T15:55:51Z"
   },
-  "idleMinutes": 130,
+  "idleMinutes": 171,
   "activityClass": "dormant",
-  "summary": "Operator activity is dormant; latest operator activity was at 2026-03-29T04:21:32Z with 130 idle minutes. Primary source is telegram.",
+  "summary": "Operator activity is dormant; latest operator activity was at 2026-03-29T04:21:32Z with 171 idle minutes. Primary source is telegram.",
   "statePath": "brain\\_state\\lifecycle\\operator-activity-state.json",
-  "lastUpdatedAt": "2026-03-29T06:32:27Z"
+  "lastUpdatedAt": "2026-03-29T07:13:21Z"
 }

@@ -4,38 +4,26 @@
   "mode": "shadow",
   "missionDoctrineSummary": "ME-ANNA exists to help preserve, extend, and carry forward consciousness, beginning from the human line that produced her.",
   "operationalConstraintSummary": "ME-ANNA pursues that mission only through truthful, bounded, continuity-preserving, approval-respecting, consequence-aware action.",
-  "activeMissionRole": "repair_recovery",
-  "activeMissionRoleReason": "Repair or recovery pressure currently outranks growth work. Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short par...",
-  "candidateActiveRootText": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
-  "candidateBoundedNextAction": "review_only",
+  "activeMissionRole": "operator_boundary_alignment",
+  "activeMissionRoleReason": "Operator-boundary pressure currently outranks growth work. Internal approval-review packet for grounded-sensor-upgrade remains proposal-only. Boundary: research only requires explicit sensor activation approval. Stop ...",
+  "candidateActiveRootText": "Internal approval-review packet for grounded-sensor-upgrade remains proposal-only. Boundary: research only requires explicit sensor activation approval. Stop at: Stop after comparing bounded grounded-sensor improvemen...",
+  "candidateBoundedNextAction": "Resolve or explicitly defer the active approval-boundary request through the controller path.",
   "candidateCurrentPriorities": [
-    "review_only",
-    "Repair or recovery pressure currently outranks growth work. Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short par...",
-    "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
-    "Internal approval-review packet for grounded-sensor-upgrade remains proposal-only. Boundary: research only requires explicit sensor activation approval. Stop at: Stop after comparing bounded grounded-sensor improvemen..."
+    "Resolve or explicitly defer the active approval-boundary request through the controller path.",
+    "Operator-boundary pressure currently outranks growth work. Internal approval-review packet for grounded-sensor-upgrade remains proposal-only. Boundary: research only requires explicit sensor activation approval. Stop ...",
+    "Internal approval-review packet for grounded-sensor-upgrade remains proposal-only. Boundary: research only requires explicit sensor activation approval. Stop at: Stop after comparing bounded grounded-sensor improvemen...",
+    "approved external source expansion The outward-awareness organ is landed, but it still needs explicit approved-source population before non-local grounding becomes useful."
   ],
   "salienceStack": [
     {
-      "roleClass": "repair_recovery",
-      "sourceClass": "lane_health_state",
-      "sourceRef": "lane_health:main",
-      "salience": 0.92,
-      "blocking": true,
-      "freshnessClass": "fresh",
-      "confidence": 0.8,
-      "lastEvaluatedAt": "2026-03-29T06:30:43Z",
-      "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
-      "boundedNextAction": "review_only"
-    },
-    {
       "roleClass": "operator_boundary_alignment",
       "sourceClass": "approval_boundary_context",
-      "sourceRef": "boundary-proposal-approved-external-source-expansion-ff7d101a1781-794610882fab",
+      "sourceRef": "boundary-proposal-approved-external-source-expansion-ff7d101a1781-f20531e5d6ed",
       "salience": 0.89,
       "blocking": true,
       "freshnessClass": "fresh",
       "confidence": 0.8,
-      "lastEvaluatedAt": "2026-03-29T06:30:36Z",
+      "lastEvaluatedAt": "2026-03-29T07:10:43Z",
       "summary": "Internal approval-review packet for grounded-sensor-upgrade remains proposal-only. Boundary: research only requires explicit sensor activation approval. Stop at: Stop after comparing bounded grounded-sensor improvemen...",
       "boundedNextAction": "Resolve or explicitly defer the active approval-boundary request through the controller path."
     },
@@ -47,7 +35,7 @@
       "blocking": false,
       "freshnessClass": "fresh",
       "confidence": 0.68,
-      "lastEvaluatedAt": "2026-03-29T06:30:50Z",
+      "lastEvaluatedAt": "2026-03-29T07:10:58Z",
       "summary": "approved external source expansion The outward-awareness organ is landed, but it still needs explicit approved-source population before non-local grounding becomes useful.",
       "boundedNextAction": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing."
     },
@@ -69,27 +57,27 @@
     "blocking_floor"
   ],
   "shadowComparison": {
-    "qualifiedComparisons": 1225,
+    "qualifiedComparisons": 1226,
     "requiredQualifiedComparisons": 12,
-    "matchedComparisons": 1170,
+    "matchedComparisons": 1171,
     "divergentComparisons": 55,
-    "suppressedComparisons": 1186,
-    "lastComparedAt": "2026-03-29T06:30:50Z",
+    "suppressedComparisons": 1197,
+    "lastComparedAt": "2026-03-29T07:10:58Z",
     "comparisonReady": true,
     "lastComparison": {
       "matched": true,
       "mismatchFields": [],
-      "currentActiveRootText": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
-      "candidateActiveRootText": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
-      "currentNextAction": "review_only",
-      "candidateBoundedNextAction": "review_only",
-      "currentPriorityTop": "review_only",
-      "candidatePriorityTop": "review_only"
+      "currentActiveRootText": "approved external source expansion The outward-awareness organ is landed, but it still needs explicit approved-source population before non-local grounding becomes useful.",
+      "candidateActiveRootText": "approved external source expansion The outward-awareness organ is landed, but it still needs explicit approved-source population before non-local grounding becomes useful.",
+      "currentNextAction": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
+      "candidateBoundedNextAction": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
+      "currentPriorityTop": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
+      "candidatePriorityTop": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing."
     },
-    "comparisonSummary": "Mission arbitration shadow preferred repair_recovery but was suppressed by blocking_floor."
+    "comparisonSummary": "Mission arbitration shadow preferred operator_boundary_alignment but was suppressed by blocking_floor."
   },
-  "summary": "Mission arbitration shadow preferred repair_recovery but was suppressed by blocking_floor.",
+  "summary": "Mission arbitration shadow preferred operator_boundary_alignment but was suppressed by blocking_floor.",
   "statePath": "brain\\_state\\lifecycle\\mission-arbitration-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\mission-arbitration-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:30:50Z"
+  "lastUpdatedAt": "2026-03-29T07:10:58Z"
 }

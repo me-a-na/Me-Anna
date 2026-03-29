@@ -3,7 +3,7 @@
   "available": true,
   "activeWatcherCount": 7,
   "healthyWatcherCount": 5,
-  "activeWakeCount": 2,
+  "activeWakeCount": 1,
   "watcherStates": [
     {
       "observationId": "3429d89d-e7f9-41d7-ba44-fa47a1edaf74",
@@ -51,7 +51,7 @@
       "createdAt": "2026-03-29T01:58:03Z"
     },
     {
-      "observationId": "02821c02-7de3-4f19-b7b5-59f437087c9e",
+      "observationId": "332e4d44-6c50-4d98-a056-50d365aa4fcf",
       "watcherKind": "gateway_transport_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -70,7 +70,7 @@
         "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
       ],
-      "createdAt": "2026-03-29T05:50:22Z"
+      "createdAt": "2026-03-29T06:51:08Z"
     },
     {
       "observationId": "eb7e7130-495c-43aa-9924-2a087fdf3057",
@@ -141,7 +141,7 @@
       "createdAt": "2026-03-29T01:18:15Z"
     },
     {
-      "observationId": "7bc05a4a-53a5-4200-9759-c7c83c0b759e",
+      "observationId": "d4454054-7b87-45e1-b4f7-ec3f58e325dd",
       "watcherKind": "runtime_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -154,7 +154,7 @@
       "signalStrength": 0.22,
       "summary": "Runtime watch confirms a live worker and a recovered runtime surface.",
       "detail": {
-        "primaryFault": "benign_continuity_empty_overlap",
+        "primaryFault": "runtime_surface_recovered",
         "bodyLoopRunning": true,
         "workerDetectionSource": "lock_pid"
       },
@@ -163,7 +163,7 @@
         "brain\\_state\\body\\gate_snapshot_latest.json",
         "brain\\_state\\body\\body-loop-guardian-state.json"
       ],
-      "createdAt": "2026-03-29T05:49:28Z"
+      "createdAt": "2026-03-29T06:50:15Z"
     },
     {
       "observationId": "1ea244ca-cfee-4dc5-a3c7-160eeb00936f",
@@ -190,6 +190,53 @@
     }
   ],
   "latestObservations": [
+    {
+      "observationId": "332e4d44-6c50-4d98-a056-50d365aa4fcf",
+      "watcherKind": "gateway_transport_watch",
+      "watcherClass": "deterministic_sampler",
+      "reasoningFloor": "",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "status": "healthy",
+      "subjectKind": "gateway_transport",
+      "subjectKey": "gateway_transport",
+      "evidenceStatus": "runtime_inference",
+      "freshnessClass": "fresh",
+      "signalStrength": 0.2,
+      "summary": "Gateway restart requested by guardian.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
+      "detail": {
+        "activeIncident": {}
+      },
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
+        "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
+      ],
+      "createdAt": "2026-03-29T06:51:08Z"
+    },
+    {
+      "observationId": "d4454054-7b87-45e1-b4f7-ec3f58e325dd",
+      "watcherKind": "runtime_watch",
+      "watcherClass": "deterministic_sampler",
+      "reasoningFloor": "",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "status": "healthy",
+      "subjectKind": "runtime_surface",
+      "subjectKey": "runtime_surface",
+      "evidenceStatus": "runtime_inference",
+      "freshnessClass": "fresh",
+      "signalStrength": 0.22,
+      "summary": "Runtime watch confirms a live worker and a recovered runtime surface.",
+      "detail": {
+        "primaryFault": "runtime_surface_recovered",
+        "bodyLoopRunning": true,
+        "workerDetectionSource": "lock_pid"
+      },
+      "evidencePaths": [
+        "brain\\_state\\body\\runtime-freshness-sample.json",
+        "brain\\_state\\body\\gate_snapshot_latest.json",
+        "brain\\_state\\body\\body-loop-guardian-state.json"
+      ],
+      "createdAt": "2026-03-29T06:50:15Z"
+    },
     {
       "observationId": "02821c02-7de3-4f19-b7b5-59f437087c9e",
       "watcherKind": "gateway_transport_watch",
@@ -327,56 +374,9 @@
         "brain\\_state\\lifecycle\\blocked-message-resolution-state.json"
       ],
       "createdAt": "2026-03-29T01:58:03Z"
-    },
-    {
-      "observationId": "ab40f2f0-d69c-480e-9fbc-3b7d0dd11723",
-      "watcherKind": "runtime_watch",
-      "watcherClass": "deterministic_sampler",
-      "reasoningFloor": "",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "status": "healthy",
-      "subjectKind": "runtime_surface",
-      "subjectKey": "runtime_surface",
-      "evidenceStatus": "runtime_inference",
-      "freshnessClass": "fresh",
-      "signalStrength": 0.22,
-      "summary": "Runtime watch confirms a live worker and a recovered runtime surface.",
-      "detail": {
-        "primaryFault": "runtime_surface_recovered",
-        "bodyLoopRunning": true,
-        "workerDetectionSource": "lock_pid"
-      },
-      "evidencePaths": [
-        "brain\\_state\\body\\runtime-freshness-sample.json",
-        "brain\\_state\\body\\gate_snapshot_latest.json",
-        "brain\\_state\\body\\body-loop-guardian-state.json"
-      ],
-      "createdAt": "2026-03-29T01:55:42Z"
-    },
-    {
-      "observationId": "3f58a0e6-158e-4090-87ae-0ecc6ddbbddf",
-      "watcherKind": "gateway_transport_watch",
-      "watcherClass": "deterministic_sampler",
-      "reasoningFloor": "",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "status": "healthy",
-      "subjectKind": "gateway_transport",
-      "subjectKey": "gateway_transport",
-      "evidenceStatus": "runtime_inference",
-      "freshnessClass": "fresh",
-      "signalStrength": 0.2,
-      "summary": "Gateway restart requested by guardian.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
-      "detail": {
-        "activeIncident": {}
-      },
-      "evidencePaths": [
-        "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
-        "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
-      ],
-      "createdAt": "2026-03-29T01:28:15Z"
     }
   ],
-  "summary": "Sensor mesh has 5/7 watcher(s) healthy with 2 active wake(s).",
+  "summary": "Sensor mesh has 5/7 watcher(s) healthy with 1 active wake(s).",
   "statePath": "brain\\_state\\lifecycle\\sensor-mesh-state.json",
-  "lastUpdatedAt": "2026-03-29T06:30:42Z"
+  "lastUpdatedAt": "2026-03-29T07:10:51Z"
 }

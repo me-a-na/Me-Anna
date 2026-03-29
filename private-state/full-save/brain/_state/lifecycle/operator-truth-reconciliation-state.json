@@ -41,7 +41,7 @@
         "branchKey": "long_silence_autonomous_checkin",
         "label": "Long-silence autonomous check-in",
         "claimState": "contradicted",
-        "lastProofAt": "2026-03-29T06:32:45Z",
+        "lastProofAt": "2026-03-29T07:13:10Z",
         "proofKind": "queued_or_expired_only",
         "proofRefs": [
           "brain\\_state\\lifecycle\\outbound-action-state.json"
@@ -124,5 +124,5 @@
   "summary": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still counts as queued, not sent. Multi-sen...",
   "canonicalDocPath": "docs\\ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md",
   "statePath": "brain\\_state\\lifecycle\\operator-truth-reconciliation-state.json",
-  "lastUpdatedAt": "2026-03-29T06:32:46Z"
+  "lastUpdatedAt": "2026-03-29T07:13:11Z"
 }

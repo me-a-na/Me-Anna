@@ -16,10 +16,10 @@
       ],
       "metadata": {},
       "summary": "Long-silence signal is active from operator reciprocity timing.",
-      "lastEvaluatedAt": "2026-03-29T06:33:00Z"
+      "lastEvaluatedAt": "2026-03-29T07:13:25Z"
     }
   ],
   "summary": "Temporal law tracks 1 active signal(s).",
   "statePath": "brain\\_state\\lifecycle\\temporal-signals.json",
-  "lastUpdatedAt": "2026-03-29T06:33:00Z"
+  "lastUpdatedAt": "2026-03-29T07:13:25Z"
 }

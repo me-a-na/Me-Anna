@@ -6,7 +6,6 @@
   "fullReviewRequired": true,
   "triggerReasons": [
     "external_consequence_active",
-    "subjective_nonhealthy",
     "approval_bounded_frontier",
     "relationship_repair_pressure"
   ],
@@ -20,7 +19,7 @@
     },
     {
       "layerId": "subjective_state",
-      "summary": "Subjective state is critique_blackout because auth_expired; agency is bounded_execute.",
+      "summary": "Subjective state is full_consciousness because healthy; agency is full_execute.",
       "evidenceStatus": "runtime_inference",
       "freshness": "fresh",
       "provenanceSummary": "Derived from controller-owned subjective state."
@@ -34,8 +33,8 @@
     },
     {
       "layerId": "external_consequence_state",
-      "summary": "External consequence state is tracking 3 active outward effects or risks. Current pressure: operator-message-delivery, approval-boundary-pending, provider-contact-path.",
-      "evidenceStatus": "mixed",
+      "summary": "External consequence state is tracking 2 active outward effects or risks. Current pressure: operator-message-delivery, approval-boundary-pending.",
+      "evidenceStatus": "runtime_inference",
       "freshness": "fresh",
       "provenanceSummary": "Derived from controller-owned delivery, gateway, provider, and approved-source interaction state."
     },
@@ -48,7 +47,7 @@
     },
     {
       "layerId": "restore_proof",
-      "summary": "Latest canonical save proof was checked at 2026-03-29T05:45:33.9194851Z on branch codex/me-anna-clean.",
+      "summary": "Latest canonical save proof was checked at 2026-03-29T06:30:51.6966116Z on branch codex/me-anna-clean.",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from the canonical full-save manifest."
@@ -232,13 +231,12 @@
   ],
   "smallestClosureAction": "Continue bounded execution under the current proven floor.",
   "activeArchitectReview": {
-    "requestedAt": "2026-03-29T05:48:19Z",
+    "requestedAt": "2026-03-29T06:49:02Z",
     "requestedBy": "controller",
     "mode": "full_review",
     "forced": false,
     "triggerReasons": [
       "external_consequence_active",
-      "subjective_nonhealthy",
       "approval_bounded_frontier",
       "relationship_repair_pressure"
     ],
@@ -256,8 +254,8 @@
     "unresolvedClauses": [],
     "smallestClosureAction": "Continue bounded execution under the current proven floor."
   },
-  "summary": "Architect mind is running full review with high risk because external consequence active, subjective nonhealthy, approval bounded frontier. Smallest closure action: Continue bounded execution under the current proven ...",
+  "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, relationship repair pressure. Smallest closure action: Continue bounded execution under the current ...",
   "statePath": "brain\\_state\\lifecycle\\architect-mind-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T05:48:19Z"
+  "lastUpdatedAt": "2026-03-29T06:49:02Z"
 }

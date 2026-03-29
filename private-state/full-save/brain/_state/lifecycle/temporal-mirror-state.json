@@ -407,7 +407,7 @@
       "executorKey": "operator_message_delivery",
       "intentState": "expired",
       "mirrorStatus": "error",
-      "lastTemporalSyncAt": "2026-03-29T06:32:45Z",
+      "lastTemporalSyncAt": "2026-03-29T07:13:10Z",
       "temporalExecutionSummary": "Temporal mirror could not signal close for temporal-intent:ti-oa-32d7c8a73d1c.",
       "lastError": "RPCError: workflow execution already completed",
       "proposalOnly": false,
@@ -421,5 +421,5 @@
   "runtimeStatePath": "brain\\_state\\lifecycle\\temporal-runtime-state.json",
   "statePath": "brain\\_state\\lifecycle\\temporal-mirror-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\temporal-mirror-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:32:45Z"
+  "lastUpdatedAt": "2026-03-29T07:13:10Z"
 }
