@@ -4,15 +4,15 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
-import os
 import pathlib
 import re
-import shutil
-import subprocess
-import tempfile
 import time
 from typing import Any
+
+import backvoice_gateway
+import me_anna_reasoning_tiers
 
 
 TOP_LEVEL_CLASSES = (
@@ -58,20 +58,6 @@ def coerce_list(value: Any, *, max_items: int = 8) -> list[str]:
 def slugify(value: str, fallback: str = "family") -> str:
     text = re.sub(r"[^a-z0-9]+", "_", coerce_text(value).lower()).strip("_")
     return text or fallback
-
-
-def resolve_codex_command() -> list[str]:
-    for candidate in [shutil.which("codex.cmd"), shutil.which("codex.exe"), shutil.which("codex.ps1"), shutil.which("codex")]:
-        path = coerce_text(candidate)
-        if not path:
-            continue
-        suffix = pathlib.Path(path).suffix.lower()
-        if suffix == ".cmd":
-            return [os.environ.get("COMSPEC") or "cmd.exe", "/d", "/c", path]
-        if suffix == ".ps1":
-            return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path]
-        return [path]
-    return ["codex"]
 
 
 def load_input(path: str) -> dict[str, Any]:
@@ -137,6 +123,8 @@ def build_prompt(payload: dict[str, Any]) -> str:
             "Prefer an existing top-level consult class unless the cluster truly does not fit.",
             "New top-level classes are suggestion-only and should be rare.",
             "Return one family proposal grounded in the prompt preview and current parser/legacy outputs.",
+            "Return JSON only. No prose, no markdown, no code fences.",
+            "Required keys: proposed_parent_class, proposed_family_key, proposed_family_name, suggests_new_top_level_class, suggested_top_level_class, severity, confidence, should_open_candidate, why_current_taxonomy_missed, canonical_prompts, paraphrase_examples, counterexamples, match_phrases, rationale_short.",
             "Registry summary and current outputs are below.",
             "",
             "INPUT_JSON:",
@@ -291,64 +279,39 @@ def finalize_proposal(model_payload: dict[str, Any], payload: dict[str, Any]) ->
 def main() -> int:
     args = parse_args()
     workspace = pathlib.Path(args.workspace).resolve()
+    reasoning_effort = me_anna_reasoning_tiers.semantic_gating_reasoning(args.reasoning_effort)
     try:
         payload = load_input(args.input_json)
     except Exception as exc:
         print(json.dumps({"status": "FAIL", "reason": f"consult family proposer input invalid: {exc}"}, ensure_ascii=True))
         return 1
 
-    with tempfile.TemporaryDirectory() as tmp_dir_raw:
-        tmp_dir = pathlib.Path(tmp_dir_raw)
-        schema_path = tmp_dir / "consult_family.schema.json"
-        output_path = tmp_dir / "consult_family.output.json"
-        schema_path.write_text(json.dumps(build_model_schema(), ensure_ascii=True), encoding="utf-8")
-        command = [
-            *resolve_codex_command(),
-            "exec",
-            "--ephemeral",
-            "--skip-git-repo-check",
-            "--sandbox",
-            "read-only",
-            "--json",
-            "-C",
-            str(workspace),
-            "-m",
-            args.model,
-            "-c",
-            f'model_reasoning_effort="{coerce_text(args.reasoning_effort) or "high"}"',
-            "-c",
-            'model_context_window=1050000',
-            "-c",
-            'model_auto_compact_token_limit=900000',
-            "--output-schema",
-            str(schema_path),
-            "-o",
-            str(output_path),
-            build_prompt(payload),
-        ]
-        started = time.perf_counter()
-        proc = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-        latency_ms = int((time.perf_counter() - started) * 1000)
-        if proc.returncode != 0:
-            proposal = derive_fallback_proposal(payload)
-            print(json.dumps({"status": "PASS", "latencyMs": latency_ms, "proposal": proposal, "fallbackUsed": True}, ensure_ascii=True))
-            return 0
-        try:
-            raw_payload = json.loads(output_path.read_text(encoding="utf-8"))
-        except Exception:
-            proposal = derive_fallback_proposal(payload)
-            print(json.dumps({"status": "PASS", "latencyMs": latency_ms, "proposal": proposal, "fallbackUsed": True}, ensure_ascii=True))
-            return 0
-        proposal = finalize_proposal(raw_payload if isinstance(raw_payload, dict) else {}, payload)
-        print(json.dumps({"status": "PASS", "latencyMs": latency_ms, "proposal": proposal, "fallbackUsed": False}, ensure_ascii=True))
+    prompt = build_prompt(payload)
+    request_id = "cfp_" + hashlib.sha1((coerce_text(payload.get("prompt_preview")) + "|" + json.dumps(payload, ensure_ascii=True)).encode("utf-8")).hexdigest()[:12]
+    reply, error, latency_ms = backvoice_gateway.call_gateway(
+        workspace,
+        {
+            "requestId": request_id,
+            "requestKind": "consult_family_proposal",
+            "prompt": coerce_text(payload.get("prompt_preview")),
+            "advisoryPrompt": prompt,
+            "structuredPayload": {"consultFamilyInput": payload},
+            "thinkingLevel": reasoning_effort,
+        },
+        timeout_seconds=45,
+    )
+    if not isinstance(reply, dict) or not bool(reply.get("available")):
+        proposal = derive_fallback_proposal(payload)
+        print(json.dumps({"status": "PASS", "latencyMs": latency_ms, "proposal": proposal, "fallbackUsed": True, "reason": error or coerce_text((reply or {}).get("reason"))}, ensure_ascii=True))
         return 0
+    raw_payload = backvoice_gateway.parse_json_output(coerce_text(reply.get("advisoryText"))) or {}
+    if not isinstance(raw_payload, dict) or not raw_payload:
+        proposal = derive_fallback_proposal(payload)
+        print(json.dumps({"status": "PASS", "latencyMs": latency_ms, "proposal": proposal, "fallbackUsed": True, "reason": "consult family proposer reply parse failed"}, ensure_ascii=True))
+        return 0
+    proposal = finalize_proposal(raw_payload, payload)
+    print(json.dumps({"status": "PASS", "latencyMs": latency_ms, "proposal": proposal, "fallbackUsed": False}, ensure_ascii=True))
+    return 0
 
 
 if __name__ == "__main__":

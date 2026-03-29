@@ -17,6 +17,9 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+import me_anna_ctl_rpc
+import me_anna_temporal_law
+
 try:
     from zoneinfo import ZoneInfo
 except Exception:  # pragma: no cover - Python builds without zoneinfo support
@@ -45,6 +48,8 @@ PLAN_SELECT = (
 BODY_CONTEXT = "body_v1"
 BODY_SESSION_PREFIX = "bodyv1-"
 RUNTIME_FRESHNESS_SAMPLE_REL = pathlib.Path("brain") / "_state" / "body" / "runtime-freshness-sample.json"
+BODY_DB_TIMEOUT_SECONDS = 30
+BODY_DB_BUSY_TIMEOUT_MS = 30000
 
 # Immutable constitution floors/caps (v1 hard safety kernel)
 MIN_HEARTBEAT_MINUTES = 30
@@ -158,6 +163,37 @@ DEFAULT_PLAN_DEFS = (
             "d3MicroActionEnabled": True,
             "d3MicroActionMinConfidence": 0.92,
             "d3MicroActionIntegrityStaleMinutes": 360,
+        },
+        "status": "active",
+    },
+    {
+        "plan_id": "overnight_reflection_tick",
+        "kind": "overnight_reflection_tick",
+        "recurrence": "every_4h",
+        "priority": 126,
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "profile": "overnight",
+            "force": True,
+            "preferDream": True,
+            "headvoiceEnabled": True,
+            "headvoiceTimeoutSeconds": 120,
+            "providerTimeoutSeconds": 90,
+            "backgroundReflection": True,
+        },
+        "status": "active",
+    },
+    {
+        "plan_id": "temporal_intent_reconcile",
+        "kind": "temporal_intent_reconcile",
+        "recurrence": "once",
+        "priority": 128,
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "dispatchTimeoutSeconds": 180,
+            "deliverAfterQueue": True,
         },
         "status": "active",
     },
@@ -292,6 +328,7 @@ DEFAULT_LIMITS = {
     "maxBackgroundExecutionsPerHour": 14,
     "maxAdvisoryReadonlyPerHour": 2,
     "maxUrgentGuardianPerHour": 1,
+    "maxTemporalIntentReconcilesPerHour": 60,
     "maxWakeQueueConsumesPerHour": 1,
     "maxHealingCyclesPerHour": 4,
     "maxPlanWritesPerDay": 40,
@@ -338,6 +375,8 @@ BRAIN_BODY_PLAN_KINDS = {
     "integrity_check",
     "gate_snapshot",
     "internal_voice_tick",
+    "overnight_reflection_tick",
+    "temporal_intent_reconcile",
     "wake_queue_consume",
     "healing_cycle",
     "runtime_watch",
@@ -355,6 +394,7 @@ EXECUTION_POOL_LIMIT_KEYS = {
     "background": "maxBackgroundExecutionsPerHour",
     "advisoryReadonly": "maxAdvisoryReadonlyPerHour",
     "urgentGuardian": "maxUrgentGuardianPerHour",
+    "temporalIntentReconcile": "maxTemporalIntentReconcilesPerHour",
     "wakeQueueConsume": "maxWakeQueueConsumesPerHour",
     "healingCycle": "maxHealingCyclesPerHour",
 }
@@ -363,6 +403,7 @@ EXECUTION_POOL_REASON_SUFFIX = {
     "background": "background",
     "advisoryReadonly": "advisory_readonly",
     "urgentGuardian": "urgent_guardian",
+    "temporalIntentReconcile": "temporal_intent_reconcile",
     "wakeQueueConsume": "wake_queue_consume",
     "healingCycle": "healing_cycle",
 }
@@ -372,6 +413,8 @@ CHECKPOINT_OBJECTIVE_BY_KIND = {
     "integrity_check": "Verify SQLite integrity and journal mode before progression.",
     "gate_snapshot": "Measure fallback, mismatch, and latency gate posture.",
     "internal_voice_tick": "Recompute bounded cadence and schedule only verifier-safe follow-ups.",
+    "overnight_reflection_tick": "Attempt one bounded sleep-safe reflection and write its artifact or bounded failure surface.",
+    "temporal_intent_reconcile": "Wake on the earliest temporal intent, reconcile due future action, and deliver queued operator messages through the existing controller path.",
     "wake_queue_consume": "Consume at most one active wake request and dispatch at most one bounded backvoice consult.",
     "healing_cycle": "Classify lane health, queue or run one bounded heal-in-place action, and emit immediate healing notices through the existing operator path.",
     "runtime_watch": "Observe runtime/body health and write bounded sensor facts only.",
@@ -439,6 +482,8 @@ API_RATE_LIMIT_ALLOWLIST_PLAN_IDS = {
     "integrity_check",
     "gate_snapshot",
     "internal_voice_tick",
+    "overnight_reflection_tick",
+    "temporal_intent_reconcile",
     "runtime_watch",
     "gateway_transport_watch",
     "continuity_watch",
@@ -560,6 +605,12 @@ def finalize_output_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "display": DISPLAY_TIMEZONE_NAME,
     }
     return payload
+
+
+def connect_body_db(db_path: pathlib.Path, *, timeout_seconds: int = BODY_DB_TIMEOUT_SECONDS) -> sqlite3.Connection:
+    conn = sqlite3.connect(str(db_path), timeout=max(5, int(timeout_seconds or BODY_DB_TIMEOUT_SECONDS)))
+    conn.execute(f"PRAGMA busy_timeout={int(BODY_DB_BUSY_TIMEOUT_MS)};")
+    return conn
 
 
 def safe_int(value: Any, default: int = 0) -> int:
@@ -1075,6 +1126,67 @@ def process_alive_windows(pid: int) -> bool:
         kernel32.CloseHandle(handle)
 
 
+def process_started_at_windows(pid: int) -> datetime | None:
+    if pid <= 0:
+        return None
+
+    try:
+        import ctypes
+        from ctypes import wintypes
+    except Exception:
+        return None
+
+    class FILETIME(ctypes.Structure):
+        _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
+
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.GetProcessTimes.argtypes = [
+        wintypes.HANDLE,
+        ctypes.POINTER(FILETIME),
+        ctypes.POINTER(FILETIME),
+        ctypes.POINTER(FILETIME),
+        ctypes.POINTER(FILETIME),
+    ]
+    kernel32.GetProcessTimes.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, wintypes.DWORD(pid))
+    if not handle:
+        return None
+    try:
+        created = FILETIME()
+        exited = FILETIME()
+        kernel = FILETIME()
+        user = FILETIME()
+        ok = bool(kernel32.GetProcessTimes(handle, ctypes.byref(created), ctypes.byref(exited), ctypes.byref(kernel), ctypes.byref(user)))
+        if not ok:
+            return None
+        ticks = (int(created.dwHighDateTime) << 32) | int(created.dwLowDateTime)
+        if ticks <= 0:
+            return None
+        return datetime.fromtimestamp((ticks - 116444736000000000) / 10000000, tz=timezone.utc)
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def process_matches_lock(pid: int, started_at_iso: str) -> bool:
+    if pid <= 0 or not process_alive(pid):
+        return False
+    if os.name != "nt":
+        return True
+    lock_started = parse_iso(started_at_iso)
+    if lock_started is None:
+        return True
+    process_started = process_started_at_windows(pid)
+    if process_started is None:
+        return False
+    return abs((process_started - lock_started).total_seconds()) <= 30.0
+
+
 def process_alive(pid: int) -> bool:
     if pid <= 0:
         return False
@@ -1104,7 +1216,8 @@ def acquire_loop_lock(workspace: pathlib.Path) -> tuple[pathlib.Path, str, str]:
     if isinstance(existing, dict):
         existing_pid = safe_int(existing.get("pid"), 0)
         existing_token = str(existing.get("token") or "")
-        if existing_pid > 0 and process_alive(existing_pid):
+        existing_started_at = str(existing.get("startedAt") or "")
+        if existing_pid > 0 and process_matches_lock(existing_pid, existing_started_at):
             return lock_path, "", f"body loop lock active pid={existing_pid}"
         if existing_pid > 0 and existing_token:
             try:
@@ -1456,7 +1569,7 @@ def collect_runtime_snapshot(
 
 
 def collect_integrity_snapshot(db_path: pathlib.Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
-    with sqlite3.connect(str(db_path), timeout=5) as conn:
+    with connect_body_db(db_path, timeout_seconds=10) as conn:
         cur = conn.cursor()
         cur.execute("PRAGMA integrity_check;")
         integrity = str((cur.fetchone() or [""])[0])
@@ -1480,7 +1593,7 @@ def latest_plan_run_age_minutes(db_path: pathlib.Path, plan_id: str) -> float | 
         return None
 
     try:
-        with sqlite3.connect(str(db_path), timeout=5) as conn:
+        with connect_body_db(db_path, timeout_seconds=10) as conn:
             conn.row_factory = sqlite3.Row
             cur = conn.cursor()
             cur.execute(
@@ -2139,6 +2252,7 @@ def default_budget_state(now: datetime) -> dict[str, Any]:
             "background": {"used": 0, "limit": DEFAULT_LIMITS["maxBackgroundExecutionsPerHour"], "lastConsumedAt": ""},
             "advisoryReadonly": {"used": 0, "limit": DEFAULT_LIMITS["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
             "urgentGuardian": {"used": 0, "limit": DEFAULT_LIMITS["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
+            "temporalIntentReconcile": {"used": 0, "limit": DEFAULT_LIMITS["maxTemporalIntentReconcilesPerHour"], "lastConsumedAt": ""},
             "wakeQueueConsume": {"used": 0, "limit": DEFAULT_LIMITS["maxWakeQueueConsumesPerHour"], "lastConsumedAt": ""},
             "healingCycle": {"used": 0, "limit": DEFAULT_LIMITS["maxHealingCyclesPerHour"], "lastConsumedAt": ""},
         },
@@ -2164,6 +2278,9 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
     limits["maxBackgroundExecutionsPerHour"] = int(constitution.get("maxTicksPerHour", MAX_TICKS_PER_HOUR))
     limits["maxAdvisoryReadonlyPerHour"] = int(limits.get("maxAdvisoryReadonlyPerHour") or DEFAULT_LIMITS["maxAdvisoryReadonlyPerHour"])
     limits["maxUrgentGuardianPerHour"] = int(limits.get("maxUrgentGuardianPerHour") or DEFAULT_LIMITS["maxUrgentGuardianPerHour"])
+    limits["maxTemporalIntentReconcilesPerHour"] = int(
+        limits.get("maxTemporalIntentReconcilesPerHour") or DEFAULT_LIMITS["maxTemporalIntentReconcilesPerHour"]
+    )
     limits["maxWakeQueueConsumesPerHour"] = int(
         limits.get("maxWakeQueueConsumesPerHour") or DEFAULT_LIMITS["maxWakeQueueConsumesPerHour"]
     )
@@ -2174,6 +2291,7 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
         int(limits["maxBackgroundExecutionsPerHour"])
         + int(limits["maxAdvisoryReadonlyPerHour"])
         + int(limits["maxUrgentGuardianPerHour"])
+        + int(limits["maxTemporalIntentReconcilesPerHour"])
         + int(limits["maxWakeQueueConsumesPerHour"])
         + int(limits["maxHealingCyclesPerHour"])
     )
@@ -2191,6 +2309,7 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
             "background": {"used": 0, "limit": limits["maxBackgroundExecutionsPerHour"], "lastConsumedAt": ""},
             "advisoryReadonly": {"used": 0, "limit": limits["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
             "urgentGuardian": {"used": 0, "limit": limits["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
+            "temporalIntentReconcile": {"used": 0, "limit": limits["maxTemporalIntentReconcilesPerHour"], "lastConsumedAt": ""},
             "wakeQueueConsume": {"used": 0, "limit": limits["maxWakeQueueConsumesPerHour"], "lastConsumedAt": ""},
             "healingCycle": {"used": 0, "limit": limits["maxHealingCyclesPerHour"], "lastConsumedAt": ""},
         }
@@ -2205,6 +2324,7 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
             },
             "advisoryReadonly": {"used": 0, "limit": limits["maxAdvisoryReadonlyPerHour"], "lastConsumedAt": ""},
             "urgentGuardian": {"used": 0, "limit": limits["maxUrgentGuardianPerHour"], "lastConsumedAt": ""},
+            "temporalIntentReconcile": {"used": 0, "limit": limits["maxTemporalIntentReconcilesPerHour"], "lastConsumedAt": ""},
             "wakeQueueConsume": {"used": 0, "limit": limits["maxWakeQueueConsumesPerHour"], "lastConsumedAt": ""},
             "healingCycle": {"used": 0, "limit": limits["maxHealingCyclesPerHour"], "lastConsumedAt": ""},
         }
@@ -2232,6 +2352,20 @@ def normalize_budget_state(raw: dict[str, Any], now: datetime, constitution: dic
                 max(1, safe_int(((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("limit"), limits["maxUrgentGuardianPerHour"])),
             ),
             "lastConsumedAt": str((((pools.get("urgentGuardian") or {}) if isinstance(pools.get("urgentGuardian"), dict) else {}).get("lastConsumedAt") or "")),
+        },
+        "temporalIntentReconcile": {
+            "used": max(0, safe_int(((pools.get("temporalIntentReconcile") or {}) if isinstance(pools.get("temporalIntentReconcile"), dict) else {}).get("used"), 0)),
+            "limit": max(
+                int(limits["maxTemporalIntentReconcilesPerHour"]),
+                max(
+                    1,
+                    safe_int(
+                        ((pools.get("temporalIntentReconcile") or {}) if isinstance(pools.get("temporalIntentReconcile"), dict) else {}).get("limit"),
+                        limits["maxTemporalIntentReconcilesPerHour"],
+                    ),
+                ),
+            ),
+            "lastConsumedAt": str((((pools.get("temporalIntentReconcile") or {}) if isinstance(pools.get("temporalIntentReconcile"), dict) else {}).get("lastConsumedAt") or "")),
         },
         "wakeQueueConsume": {
             "used": max(0, safe_int(((pools.get("wakeQueueConsume") or {}) if isinstance(pools.get("wakeQueueConsume"), dict) else {}).get("used"), 0)),
@@ -3248,6 +3382,8 @@ def reconcile_sleep_plan_cadence(
 
 def execution_pool_name_for_plan(plan: dict[str, Any]) -> str:
     kind = LEGACY_KIND_ALIASES.get(str(plan.get("kind") or ""), str(plan.get("kind") or ""))
+    if kind == "temporal_intent_reconcile":
+        return "temporalIntentReconcile"
     if kind == "wake_queue_consume":
         return "wakeQueueConsume"
     if kind == "healing_cycle":
@@ -3420,7 +3556,7 @@ def apply_checkpoint_contract(kind: str, payload: dict[str, Any]) -> dict[str, A
         tags.append("brain-body access")
     if plan_updates:
         tags.append("future-plan creation/update")
-    if kind in {"internal_voice_tick", "adopt_mutation"}:
+    if kind in {"internal_voice_tick", "overnight_reflection_tick", "adopt_mutation"}:
         tags.append("scheduler mutation")
 
     if not tags:
@@ -3691,6 +3827,146 @@ def run_headvoice_mailbox_tick(
     mismatch_rate: float,
     latency_p95: float,
 ) -> dict[str, Any]:
+    def parse_json_output(raw: str) -> dict[str, Any]:
+        parsed: dict[str, Any] = {}
+        for line in (raw or "").splitlines():
+            candidate = line.strip()
+            if not (candidate.startswith("{") and candidate.endswith("}")):
+                continue
+            try:
+                obj = json.loads(candidate)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                parsed = obj
+        return parsed
+
+    def run_distinct_headvoice_router(context_path: pathlib.Path, distinct_flag_path: pathlib.Path) -> dict[str, Any]:
+        router_script = workspace / "brain" / "tools" / "headvoice_direct_router.py"
+        if not router_script.exists():
+            return {
+                "status": "FAIL",
+                "mode": "noop",
+                "reason": f"distinct-dreamer-router-missing:{router_script}",
+                "evidencePaths": [str(context_path), str(distinct_flag_path)],
+            }
+
+        idle_minutes = max(5, safe_int(payload.get("headvoiceIdleMinutes"), 60))
+        cooldown_minutes = max(1, safe_int(payload.get("headvoiceCooldownMinutes"), 60))
+        tick_timeout = max(30, safe_int(payload.get("headvoiceTimeoutSeconds"), 120))
+        provider_timeout = max(45, safe_int(payload.get("providerTimeoutSeconds"), tick_timeout))
+        router_timeout = max(tick_timeout + provider_timeout + 90, 180)
+        source_ref = str(payload.get("headvoiceSource") or context_payload.get("source") or "body_v1.internal_voice_tick").strip()
+        main_profile = str(payload.get("headvoiceMainProfile") or "fastlane").strip() or "fastlane"
+        backvoice_profile = str(payload.get("headvoiceBackvoiceProfile") or "fastlane-backvoice").strip() or "fastlane-backvoice"
+        main_agent = str(payload.get("headvoiceMainAgent") or "main").strip() or "main"
+        backvoice_agent = str(payload.get("headvoiceBackvoiceAgent") or "backvoice").strip() or "backvoice"
+
+        cmd = [
+            "python",
+            "-X",
+            "utf8",
+            str(router_script),
+            "--workspace",
+            str(workspace),
+            "--main-profile",
+            main_profile,
+            "--backvoice-profile",
+            backvoice_profile,
+            "--main-agent",
+            main_agent,
+            "--backvoice-agent",
+            backvoice_agent,
+            "--idle-minutes",
+            str(idle_minutes),
+            "--cooldown-minutes",
+            str(cooldown_minutes),
+            "--tick-timeout",
+            str(tick_timeout),
+            "--agent-timeout",
+            str(provider_timeout),
+            "--finalize-timeout",
+            str(provider_timeout),
+            "--source",
+            source_ref,
+        ]
+
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=str(workspace),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=router_timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return {
+                "status": "FAIL",
+                "mode": "noop",
+                "reason": f"distinct-dreamer-router-timeout:{router_timeout}s",
+                "evidencePaths": [str(context_path), str(distinct_flag_path)],
+            }
+        except Exception as exc:
+            return {
+                "status": "FAIL",
+                "mode": "noop",
+                "reason": f"distinct-dreamer-router-exception:{exc}",
+                "evidencePaths": [str(context_path), str(distinct_flag_path)],
+            }
+
+        parsed = parse_json_output(proc.stdout or "")
+        stderr_tail = (proc.stderr or "").strip()[-800:]
+        stdout_tail = (proc.stdout or "").strip()[-800:]
+        if proc.returncode != 0:
+            reason = "distinct-dreamer-router-nonzero-exit"
+            if stderr_tail:
+                reason = f"{reason}:{stderr_tail}"
+            elif stdout_tail:
+                reason = f"{reason}:{stdout_tail}"
+            return {
+                "status": "FAIL",
+                "mode": str(parsed.get("mode") or "noop"),
+                "reason": reason,
+                "evidencePaths": [str(context_path), str(distinct_flag_path)],
+            }
+        if not parsed:
+            return {
+                "status": "FAIL",
+                "mode": "noop",
+                "reason": "distinct-dreamer-router-invalid-output",
+                "evidencePaths": [str(context_path), str(distinct_flag_path)],
+            }
+
+        evidence_paths = dedupe_strings(
+            [
+                str(context_path),
+                str(distinct_flag_path),
+                str(workspace / "brain" / "_state" / "body" / "headvoice" / "dreamer_dispatch_latest.json"),
+                str(workspace / "brain" / "_state" / "body" / "headvoice" / "dreamer_dispatch_log.jsonl"),
+                str(workspace / "brain" / "_state" / "body" / "headvoice" / "dreamer_runlog.jsonl"),
+                str(parsed.get("routerLogPath") or ""),
+                str(parsed.get("toolContractAuditPath") or ""),
+            ]
+        )
+
+        status = str(parsed.get("status") or "PASS").upper()
+        reason = str(parsed.get("reason") or "")
+        mode = str(parsed.get("mode") or "noop")
+        if status == "RETRY":
+            status = "FAIL"
+            reason = f"distinct-dreamer-router-retry:{reason or 'queued_for_retry'}"
+
+        parsed["status"] = status
+        parsed["mode"] = mode
+        parsed["reason"] = reason
+        parsed["evidencePaths"] = evidence_paths
+        parsed["source"] = "distinct_dreamer_router"
+        parsed["controllerCommand"] = "headvoice-direct-router"
+        return parsed
+
     script = workspace / "brain" / "tools" / "me_anna_ctl.py"
     if not script.exists():
         return {
@@ -3703,6 +3979,19 @@ def run_headvoice_mailbox_tick(
     headvoice_state_dir = workspace / "brain" / "_state" / "body" / "headvoice"
     distinct_mode_flag_path = headvoice_state_dir / "distinct_mode.json"
     distinct_mode_flag = load_json(distinct_mode_flag_path) or {}
+    context_path = headvoice_state_dir / "context-latest.json"
+    context_payload = {
+        "profile": profile,
+        "signals": dedupe_strings(list(signals or [])),
+        "metrics": {
+            "fallbackRate": round(safe_float(fallback_rate, 0.0), 6),
+            "mismatchRate": round(safe_float(mismatch_rate, 0.0), 6),
+            "latencyP95Ms": round(safe_float(latency_p95, 0.0), 3),
+        },
+        "source": str(payload.get("headvoiceSource") or "body_v1.internal_voice_tick").strip() or "body_v1.internal_voice_tick",
+        "generatedAt": to_iso(now_utc()),
+    }
+    write_json(context_path, context_payload)
 
     flag_enabled = bool(distinct_mode_flag.get("enabled"))
     distinct_raw = payload.get("headvoiceDistinctDreamerEnabled", False)
@@ -3714,12 +4003,7 @@ def run_headvoice_mailbox_tick(
     distinct_enabled = bool(flag_enabled or payload_distinct_enabled)
 
     if distinct_enabled:
-        return {
-            "status": "SKIP",
-            "mode": "noop",
-            "reason": "idle-cognition-distinct-dreamer-enabled",
-            "evidencePaths": [str(distinct_mode_flag_path)],
-        }
+        return run_distinct_headvoice_router(context_path, distinct_mode_flag_path)
 
     enabled_raw = payload.get("headvoiceEnabled", True)
     enabled = True
@@ -3737,20 +4021,6 @@ def run_headvoice_mailbox_tick(
         }
 
     timeout_seconds = max(5, safe_int(payload.get("headvoiceTimeoutSeconds"), 25))
-    context_path = headvoice_state_dir / "context-latest.json"
-    context_payload = {
-        "profile": profile,
-        "signals": dedupe_strings(list(signals or [])),
-        "metrics": {
-            "fallbackRate": round(safe_float(fallback_rate, 0.0), 6),
-            "mismatchRate": round(safe_float(mismatch_rate, 0.0), 6),
-            "latencyP95Ms": round(safe_float(latency_p95, 0.0), 3),
-        },
-        "source": "body_v1.internal_voice_tick",
-        "generatedAt": to_iso(now_utc()),
-    }
-    write_json(context_path, context_payload)
-
     cmd = [
         "python",
         "-X",
@@ -3859,85 +4129,16 @@ def run_controller_sensor_watch(
     *,
     timeout_seconds: int,
 ) -> dict[str, Any]:
-    script = workspace / "brain" / "tools" / "me_anna_ctl.py"
-    if not script.exists():
-        return {
-            "status": "FAIL",
-            "reason": f"sensor-watch-script-missing:{script}",
-            "evidencePaths": [],
-        }
-
-    cmd = [
-        "python",
-        "-X",
-        "utf8",
-        str(script),
-        "--workspace",
-        str(workspace),
-        "sensor-watch",
-    ]
-    input_payload = {
-        "watcherKind": watcher_kind,
-        "sessionKey": "agent:main:heartbeat-monitor",
-        "source": f"body_v1.{watcher_kind}",
-    }
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=str(workspace),
-            input=json.dumps(input_payload, ensure_ascii=True),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=max(10, int(timeout_seconds)),
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return {
-            "status": "FAIL",
-            "reason": f"sensor-watch-timeout:{watcher_kind}",
-            "evidencePaths": [],
-        }
-    except Exception as exc:
-        return {
-            "status": "FAIL",
-            "reason": f"sensor-watch-exception:{watcher_kind}:{exc}",
-            "evidencePaths": [],
-        }
-
-    parsed: dict[str, Any] = {}
-    for raw in (proc.stdout or "").splitlines():
-        line = raw.strip()
-        if not (line.startswith("{") and line.endswith("}")):
-            continue
-        try:
-            candidate = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(candidate, dict):
-            parsed = candidate
-
-    stderr_tail = (proc.stderr or "").strip()[-800:]
-    stdout_tail = (proc.stdout or "").strip()[-800:]
-    if proc.returncode != 0:
-        reason = "sensor-watch-nonzero-exit"
-        if stderr_tail:
-            reason = f"{reason}:{stderr_tail}"
-        elif stdout_tail:
-            reason = f"{reason}:{stdout_tail}"
-        return {
-            "status": "FAIL",
-            "reason": reason,
-            "evidencePaths": coerce_string_list(parsed.get("evidencePaths"), max_items=12) if isinstance(parsed, dict) else [],
-        }
-    if not parsed:
-        return {
-            "status": "FAIL",
-            "reason": "sensor-watch-invalid-output",
-            "evidencePaths": [],
-        }
-    return parsed
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "sensor.watch",
+        {
+            "watcherKind": watcher_kind,
+            "sessionKey": "agent:main:heartbeat-monitor",
+            "source": f"body_v1.{watcher_kind}",
+        },
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
 
 
 def run_controller_wake_consume(
@@ -3946,79 +4147,12 @@ def run_controller_wake_consume(
     *,
     timeout_seconds: int,
 ) -> dict[str, Any]:
-    script = workspace / "brain" / "tools" / "me_anna_ctl.py"
-    if not script.exists():
-        return {
-            "status": "FAIL",
-            "reason": f"wake-consume-script-missing:{script}",
-            "evidencePaths": [],
-        }
-    cmd = [
-        "python",
-        "-X",
-        "utf8",
-        str(script),
-        "--workspace",
-        str(workspace),
-        "consume-wake-queue",
-    ]
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=str(workspace),
-            input=json.dumps(payload, ensure_ascii=True),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=max(10, int(timeout_seconds)),
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return {
-            "status": "FAIL",
-            "reason": "wake-consume-timeout",
-            "evidencePaths": [],
-        }
-    except Exception as exc:
-        return {
-            "status": "FAIL",
-            "reason": f"wake-consume-exception:{exc}",
-            "evidencePaths": [],
-        }
-
-    parsed: dict[str, Any] = {}
-    for raw in (proc.stdout or "").splitlines():
-        line = raw.strip()
-        if not (line.startswith("{") and line.endswith("}")):
-            continue
-        try:
-            candidate = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(candidate, dict):
-            parsed = candidate
-
-    stderr_tail = (proc.stderr or "").strip()[-800:]
-    stdout_tail = (proc.stdout or "").strip()[-800:]
-    if proc.returncode != 0:
-        reason = "wake-consume-nonzero-exit"
-        if stderr_tail:
-            reason = f"{reason}:{stderr_tail}"
-        elif stdout_tail:
-            reason = f"{reason}:{stdout_tail}"
-        return {
-            "status": "FAIL",
-            "reason": reason,
-            "evidencePaths": coerce_string_list(parsed.get("evidencePaths"), max_items=12) if isinstance(parsed, dict) else [],
-        }
-    if not parsed:
-        return {
-            "status": "FAIL",
-            "reason": "wake-consume-invalid-output",
-            "evidencePaths": [],
-        }
-    return parsed
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "wake.consume",
+        payload,
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
 
 
 def run_controller_healing_cycle(
@@ -4027,78 +4161,68 @@ def run_controller_healing_cycle(
     *,
     timeout_seconds: int,
 ) -> dict[str, Any]:
-    script = workspace / "brain" / "tools" / "me_anna_ctl.py"
-    if not script.exists():
-        return {
-            "status": "FAIL",
-            "reason": f"healing-cycle-script-missing:{script}",
-            "evidencePaths": [],
-        }
-    cmd = [
-        "python",
-        "-X",
-        "utf8",
-        str(script),
-        "--workspace",
-        str(workspace),
-        "healing-cycle",
-    ]
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=str(workspace),
-            input=json.dumps(payload, ensure_ascii=True),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=max(10, int(timeout_seconds)),
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return {
-            "status": "FAIL",
-            "reason": "healing-cycle-timeout",
-            "evidencePaths": [],
-        }
-    except Exception as exc:
-        return {
-            "status": "FAIL",
-            "reason": f"healing-cycle-exception:{exc}",
-            "evidencePaths": [],
-        }
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "healing.run",
+        payload,
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
 
-    parsed: dict[str, Any] = {}
-    for raw in (proc.stdout or "").splitlines():
-        line = raw.strip()
-        if not (line.startswith("{") and line.endswith("}")):
-            continue
-        try:
-            candidate = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(candidate, dict):
-            parsed = candidate
-    stderr_tail = (proc.stderr or "").strip()[-800:]
-    stdout_tail = (proc.stdout or "").strip()[-800:]
-    if proc.returncode != 0:
-        reason = "healing-cycle-nonzero-exit"
-        if stderr_tail:
-            reason = f"{reason}:{stderr_tail}"
-        elif stdout_tail:
-            reason = f"{reason}:{stdout_tail}"
-        return {
-            "status": "FAIL",
-            "reason": reason,
-            "evidencePaths": coerce_string_list(parsed.get("evidencePaths"), max_items=12) if isinstance(parsed, dict) else [],
-        }
-    if not parsed:
-        return {
-            "status": "FAIL",
-            "reason": "healing-cycle-invalid-output",
-            "evidencePaths": [],
-        }
-    return parsed
+
+def run_controller_11d_reconcile(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "11d.reconcile",
+        payload,
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
+
+
+def run_controller_outbound_action_reconcile(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "outbound.reconcile",
+        payload,
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
+
+
+def run_controller_temporal_law_reconcile(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "temporal.reconcile",
+        payload,
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
+
+
+def run_controller_deliver_operator_messages(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "delivery.run",
+        payload,
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
 
 
 def plan_internal_voice_tick(
@@ -4201,15 +4325,49 @@ def plan_internal_voice_tick(
     idle_mode = str(idle_cognition_tick.get("mode") or "noop")
     idle_reason = str(idle_cognition_tick.get("reason") or "")
     idle_status = str(idle_cognition_tick.get("status") or "SKIP").upper()
+    outbound_action_reconcile = run_controller_outbound_action_reconcile(
+        workspace,
+        {
+            "sessionKey": "agent:main:heartbeat-monitor",
+            "sourceRef": "body_v1.internal_voice_tick",
+            "profile": profile,
+            "signals": dedupe_strings(list(signals or [])),
+        },
+        timeout_seconds=max(10, safe_int(payload.get("headvoiceTimeoutSeconds"), 25)),
+    )
+    outbound_status = str(outbound_action_reconcile.get("status") or "SKIP").upper()
+    outbound_reason = str(outbound_action_reconcile.get("reason") or "")
+    learning_reconcile = run_controller_11d_reconcile(
+        workspace,
+        {
+            "sessionKey": "agent:main:heartbeat-monitor",
+            "sourceRef": "body_v1.internal_voice_tick",
+            "profile": profile,
+            "signals": dedupe_strings(list(signals or [])),
+        },
+        timeout_seconds=max(10, safe_int(payload.get("headvoiceTimeoutSeconds"), 25)),
+    )
+    learning_status = str(learning_reconcile.get("status") or "SKIP").upper()
+    learning_reason = str(learning_reconcile.get("reason") or "")
 
     if idle_status == "FAIL" and run_status == "PASS":
+        run_status = "WARN"
+    if outbound_status == "FAIL" and run_status == "PASS":
+        run_status = "WARN"
+    if learning_status == "FAIL" and run_status == "PASS":
         run_status = "WARN"
 
     state_updates["idle_cognition_mode"] = idle_mode
     state_updates["headvoice_mode"] = idle_mode
+    state_updates["outbound_action_reconcile_status"] = outbound_status.lower()
+    state_updates["11d_reconcile_status"] = learning_status.lower()
     if idle_reason:
         state_updates["idle_cognition_reason"] = idle_reason
         state_updates["headvoice_reason"] = idle_reason
+    if outbound_reason:
+        state_updates["outbound_action_reconcile_reason"] = outbound_reason
+    if learning_reason:
+        state_updates["11d_reconcile_reason"] = learning_reason
 
     confidence = 1.0
     confidence -= min(0.45, max(0.0, fallback_rate) * 8.0)
@@ -4286,6 +4444,7 @@ def plan_internal_voice_tick(
         "integrity": integrity_snapshot,
         "strongSignals": signals,
         "idleCognition": idle_cognition_tick,
+        "outboundActionReconcile": outbound_action_reconcile,
         "headvoice": {
             "status": idle_status,
             "mode": idle_mode,
@@ -4298,6 +4457,7 @@ def plan_internal_voice_tick(
                 else {}
             ),
         },
+        "learningReconcile": learning_reconcile,
         "d3MicroAction": d3_micro_action,
         "note": "online adaptation is bounded to cadence profiles only; no autonomous risky mutation",
     }
@@ -4309,6 +4469,10 @@ def plan_internal_voice_tick(
     )
     if idle_reason:
         summary += f"({idle_reason})"
+    if outbound_reason:
+        summary += f"; outbound={outbound_status.lower()}({outbound_reason})"
+    if learning_reason:
+        summary += f"; 11d={learning_status.lower()}({learning_reason})"
     if d3_executed:
         summary += "; d3=request_integrity_refresh_once"
 
@@ -4318,10 +4482,22 @@ def plan_internal_voice_tick(
         if not path:
             continue
         evidence.append({"type": "file", "path": path})
+    for ref_path in list(outbound_action_reconcile.get("evidencePaths") or []):
+        path = str(ref_path or "").strip()
+        if not path:
+            continue
+        evidence.append({"type": "file", "path": path})
+    for ref_path in list(learning_reconcile.get("evidencePaths") or []):
+        path = str(ref_path or "").strip()
+        if not path:
+            continue
+        evidence.append({"type": "file", "path": path})
 
     merged_signals = list(signals)
     if idle_status == "FAIL":
         merged_signals.extend(["idle_cognition_tick_failed", "headvoice_tick_failed"])
+    if learning_status == "FAIL":
+        merged_signals.append("11d_reconcile_failed")
 
     return plan_result(
         status=run_status,
@@ -4331,6 +4507,133 @@ def plan_internal_voice_tick(
         strong_signals=merged_signals,
         state_updates=state_updates,
         plan_updates=plan_updates,
+    )
+
+
+def plan_overnight_reflection_tick(
+    workspace: pathlib.Path,
+    db_path: pathlib.Path,
+    plan: dict[str, Any],
+    transition_signals: list[str],
+    constitution: dict[str, Any],
+) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    payload["profile"] = "overnight"
+    payload["force"] = True
+    payload["preferDream"] = True
+    payload["headvoiceEnabled"] = True
+    payload["headvoiceSource"] = "body_v1.overnight_reflection_tick"
+    payload["headvoiceTimeoutSeconds"] = max(60, safe_int(payload.get("headvoiceTimeoutSeconds"), 120))
+    payload["providerTimeoutSeconds"] = max(45, safe_int(payload.get("providerTimeoutSeconds"), 90))
+    payload["backgroundReflection"] = True
+    adapted_plan = dict(plan)
+    adapted_plan["payload"] = payload
+    result = plan_internal_voice_tick(
+        workspace,
+        db_path,
+        adapted_plan,
+        transition_signals,
+        constitution,
+    )
+    result_payload = result.get("result") if isinstance(result.get("result"), dict) else {}
+    if isinstance(result_payload, dict):
+        result_payload["overnightReflection"] = True
+        result_payload["reflectionProfile"] = "overnight"
+    summary = str(result.get("summary") or "")
+    if "overnight" not in summary.lower():
+        result["summary"] = f"overnight reflection: {summary}".strip(": ")
+    strong_signals = dedupe_strings([*coerce_string_list(result.get("strong_signals"), max_items=12), "overnight_reflection_tick"])
+    result["strong_signals"] = strong_signals
+    return result
+
+
+def plan_temporal_intent_reconcile(
+    workspace: pathlib.Path,
+    plan: dict[str, Any],
+) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    timeout_seconds = max(10, safe_int(payload.get("dispatchTimeoutSeconds"), 180))
+    temporal_result = run_controller_temporal_law_reconcile(
+        workspace,
+        {
+            "sessionKey": "agent:main:heartbeat-monitor",
+            "sourceRef": "body_v1.temporal_intent_reconcile",
+        },
+        timeout_seconds=timeout_seconds,
+    )
+    temporal_status = str(temporal_result.get("status") or "").upper()
+    if temporal_status == "FAIL":
+        retry_due = to_iso(now_utc() + timedelta(seconds=30))
+        return plan_result(
+            status="FAIL",
+            summary=f"temporal_intent_reconcile failed: {str(temporal_result.get('reason') or 'temporal reconcile failure')}",
+            result={"temporalReconcile": temporal_result, "nextTemporalDueAt": retry_due},
+            evidence=[{"type": "file", "path": path} for path in coerce_string_list(temporal_result.get("evidencePaths"), max_items=16)],
+            strong_signals=["temporal_intent_reconcile_failed"],
+            plan_updates=[
+                {
+                    "plan_id": me_anna_temporal_law.TEMPORAL_RECONCILE_PLAN_ID,
+                    "due_at": retry_due,
+                    "status": "active",
+                    "recurrence": "once",
+                    "priority": me_anna_temporal_law.TEMPORAL_RECONCILE_PRIORITY,
+                }
+            ],
+        )
+
+    deliver_result: dict[str, Any] = {}
+    deliver_status = "SKIP"
+    queued_message_ids = coerce_string_list(temporal_result.get("queuedMessageIds"), max_items=16)
+    if bool(payload.get("deliverAfterQueue", True)) and queued_message_ids:
+        deliver_result = run_controller_deliver_operator_messages(
+            workspace,
+            {"dryRun": False, "messageIds": queued_message_ids},
+            timeout_seconds=timeout_seconds,
+        )
+        deliver_status = str(deliver_result.get("status") or "SKIP").upper()
+
+    next_due = me_anna_temporal_law.next_temporal_due_at(workspace)
+    if not next_due:
+        next_due = to_iso(now_utc() + timedelta(hours=6))
+
+    strong_signals: list[str] = []
+    if isinstance(temporal_result.get("queuedOperatorContacts"), list) and temporal_result.get("queuedOperatorContacts"):
+        strong_signals.append("temporal_operator_contact_queued")
+    if isinstance(temporal_result.get("queuedApprovalIntents"), list) and temporal_result.get("queuedApprovalIntents"):
+        strong_signals.append("temporal_approval_packet_queued")
+    if deliver_status == "PASS":
+        strong_signals.append("temporal_operator_delivery_pass")
+    elif deliver_status == "FAIL":
+        strong_signals.append("temporal_operator_delivery_failed")
+
+    summary = str(temporal_result.get("reason") or "temporal intent reconcile completed")
+    if deliver_status == "PASS":
+        summary += f"; delivery={str(deliver_result.get('reason') or 'processed')}"
+    elif deliver_status == "FAIL":
+        summary += f"; delivery_fail={str(deliver_result.get('reason') or 'deliver operator messages failed')}"
+
+    return plan_result(
+        status="WARN" if deliver_status == "FAIL" else "PASS",
+        summary=summary,
+        result={
+            "temporalReconcile": temporal_result,
+            "delivery": deliver_result,
+            "nextTemporalDueAt": next_due,
+        },
+        evidence=[
+            *[{"type": "file", "path": path} for path in coerce_string_list(temporal_result.get("evidencePaths"), max_items=16)],
+            *[{"type": "file", "path": path} for path in coerce_string_list(deliver_result.get("evidencePaths"), max_items=16)],
+        ],
+        strong_signals=strong_signals,
+        plan_updates=[
+            {
+                "plan_id": me_anna_temporal_law.TEMPORAL_RECONCILE_PLAN_ID,
+                "due_at": next_due,
+                "status": "active",
+                "recurrence": "once",
+                "priority": me_anna_temporal_law.TEMPORAL_RECONCILE_PRIORITY,
+            }
+        ],
     )
 
 
@@ -4702,6 +5005,10 @@ def execute_plan(
         result = plan_gate_snapshot(workspace, db_path, transition_signals, constitution)
     elif kind == "internal_voice_tick":
         result = plan_internal_voice_tick(workspace, db_path, plan, transition_signals, constitution)
+    elif kind == "overnight_reflection_tick":
+        result = plan_overnight_reflection_tick(workspace, db_path, plan, transition_signals, constitution)
+    elif kind == "temporal_intent_reconcile":
+        result = plan_temporal_intent_reconcile(workspace, plan)
     elif kind == "wake_queue_consume":
         result = plan_wake_queue_consume(workspace, plan)
     elif kind == "healing_cycle":
@@ -4953,7 +5260,7 @@ def run_tick_once(
         f"{BODY_SESSION_PREFIX}{started.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
     )
 
-    with sqlite3.connect(str(db_path), timeout=10) as conn:
+    with connect_body_db(db_path, timeout_seconds=BODY_DB_TIMEOUT_SECONDS) as conn:
         conn.row_factory = sqlite3.Row
         cur = conn.cursor()
         for sql in SQL_STATEMENTS:
@@ -5577,9 +5884,23 @@ def run_tick_once(
 
         remaining_for_updates = max(0, remaining_plan_writes - extra_plan_writes)
         remaining_watcher_for_updates = max(0, remaining_watcher_adds - extra_watcher_adds)
+        selected_plan_update = next(
+            (
+                item
+                for item in reversed(plan_updates)
+                if str(item.get("plan_id") or item.get("planId") or "").strip() == str(selected["plan_id"])
+            ),
+            None,
+        )
+        non_selected_plan_updates = [
+            item
+            for item in plan_updates
+            if str(item.get("plan_id") or item.get("planId") or "").strip() != str(selected["plan_id"])
+        ]
+
         update_writes, update_watcher_adds, update_skips = apply_plan_updates(
             cur,
-            plan_updates,
+            non_selected_plan_updates,
             finished_iso,
             max_writes=remaining_for_updates,
             max_watcher_adds=remaining_watcher_for_updates,
@@ -5604,7 +5925,7 @@ def run_tick_once(
                 d3_state["executed"] = False
                 d3_state["applied"] = False
                 d3_state["reason"] = "plan_write_budget_exceeded" if skipped_budget else verify_skip
-            elif update_writes >= len(plan_updates):
+            elif update_writes >= len(non_selected_plan_updates):
                 d3_state["applied"] = True
             else:
                 d3_state["applied"] = False
@@ -5670,6 +5991,16 @@ def run_tick_once(
                     ),
                 )
 
+            effective_next_due = next_due if next_due else selected["due_at"]
+            effective_next_status = next_status
+            if isinstance(selected_plan_update, dict):
+                override_due = str(selected_plan_update.get("due_at") or selected_plan_update.get("dueAt") or "").strip()
+                override_status = str(selected_plan_update.get("status") or "").strip()
+                if override_due:
+                    effective_next_due = override_due
+                if override_status:
+                    effective_next_status = override_status
+
             cur.execute(
                 """
                 UPDATE future_plans
@@ -5683,8 +6014,8 @@ def run_tick_once(
                 WHERE plan_id = ?;
                 """,
                 (
-                    next_due if next_due else selected["due_at"],
-                    next_status,
+                    effective_next_due,
+                    effective_next_status,
                     finished_iso,
                     run_status,
                     finished_iso,
@@ -5895,13 +6226,29 @@ def main() -> int:
     atexit.register(release_loop_lock, lock_path, token)
 
     while True:
-        payload, code = run_tick_once(
-            workspace=workspace,
-            db_path=db_path,
-            forced_plan_id=args.plan_id,
-            probe_scope=args.probe_scope,
-            dry_run=bool(args.dry_run),
-        )
+        try:
+            payload, code = run_tick_once(
+                workspace=workspace,
+                db_path=db_path,
+                forced_plan_id=args.plan_id,
+                probe_scope=args.probe_scope,
+                dry_run=bool(args.dry_run),
+            )
+        except sqlite3.OperationalError as exc:
+            if "locked" not in str(exc).lower():
+                raise
+            payload = finalize_output_payload(
+                {
+                    "status": "WARN",
+                    "error": f"database locked: {exc}",
+                    "workspace": str(workspace),
+                    "dbPath": str(db_path),
+                    "executionContext": BODY_CONTEXT,
+                    "summary": "body loop hit a transient sqlite lock and will retry",
+                    "retryable": True,
+                }
+            )
+            code = 0
         sleep_seconds = decide_sleep_seconds(payload, args)
         next_wake_local = now_utc() + timedelta(seconds=sleep_seconds)
         latency = dict(payload.get("latency") or {})

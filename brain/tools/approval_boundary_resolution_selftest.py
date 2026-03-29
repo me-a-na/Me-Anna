@@ -15,8 +15,9 @@ def expect(condition: bool, message: str, failures: list[str]) -> None:
         failures.append(message)
 
 
-def seed_runtime(conn, workspace: pathlib.Path, session_key: str, now_iso: str, *, gap_id: str = "gap-001", proposal_key: str = "approval-request-gap-001") -> None:
+def seed_runtime(conn, workspace: pathlib.Path, session_key: str, now_iso: str, *, gap_id: str = "gap-001", proposal_instance_id: str = "proposal-gap-001", boundary_instance_id: str = "boundary-gap-001") -> None:
     runtime = base_runtime(now_iso, session_key)
+    proposal_key = me_anna_ctl.approval_request_proposal_key(proposal_instance_id)
     runtime["messageReadiness"] = {"state": "inactive", "reason": "", "resolutionState": {}}
     runtime["externalConsequenceState"] = {
         "kind": "me_anna_external_consequence_state_v1",
@@ -30,6 +31,9 @@ def seed_runtime(conn, workspace: pathlib.Path, session_key: str, now_iso: str, 
                 "summary": f"Approval boundary remains active for {gap_id}.",
                 "effectClass": "approval_boundary",
                 "approvalBoundary": "runtime_or_hardware_change_requires_explicit_approval",
+                "sourceGapId": gap_id,
+                "proposalInstanceId": proposal_instance_id,
+                "boundaryInstanceId": boundary_instance_id,
                 "evidenceStatus": "direct_evidence",
                 "observedAt": now_iso,
             }
@@ -45,6 +49,8 @@ def seed_runtime(conn, workspace: pathlib.Path, session_key: str, now_iso: str, 
         "entries": [
             {
                 "gapId": gap_id,
+                "proposalInstanceId": proposal_instance_id,
+                "proposalFingerprint": f"fingerprint-{proposal_instance_id}",
                 "title": f"Capability change {gap_id}",
                 "approvalBoundary": "runtime_or_hardware_change_requires_explicit_approval",
                 "approvalStopAt": "Do not change runtime or hardware without explicit approval.",
@@ -67,6 +73,8 @@ def seed_runtime(conn, workspace: pathlib.Path, session_key: str, now_iso: str, 
             "initiativeClass": "approval_request",
             "reasonClass": "approval_boundary_pending",
             "proposalKey": proposal_key,
+            "proposalInstanceId": proposal_instance_id,
+            "boundaryInstanceId": boundary_instance_id,
             "sourceGapId": gap_id,
             "title": f"Approval request {gap_id}",
             "summary": f"Approval request for {gap_id} is pending.",
@@ -77,6 +85,8 @@ def seed_runtime(conn, workspace: pathlib.Path, session_key: str, now_iso: str, 
         "summary": f"Approval request for {gap_id} is pending.",
     }
     store_runtime(conn, runtime)
+    me_anna_ctl.write_capability_gap_queue_state(workspace, runtime["capabilityGapQueue"])
+    me_anna_ctl.write_operator_reciprocity_state(workspace, runtime["operatorReciprocity"])
     seed_turn_plan(conn, turn_id=f"turn-{gap_id}", session_key=session_key, prompt_preview="Reconcile the approval boundary.")
 
 
@@ -133,7 +143,7 @@ def main() -> int:
         expect(not bool(deferred_entry.get("blocking")), "critical blocker matrix should show deferred approval boundary as non-blocking", failures)
         expect(me_anna_ctl.coerce_text(deferred_entry.get("state")) == "deferred", "critical blocker matrix should preserve deferred approval-boundary state", failures)
 
-        seed_runtime(conn, workspace, session_key, now_iso, gap_id="gap-002", proposal_key="approval-request-gap-002")
+        seed_runtime(conn, workspace, session_key, now_iso, gap_id="gap-002", proposal_instance_id="proposal-gap-002", boundary_instance_id="boundary-gap-002")
         runtime = me_anna_ctl.load_runtime_state(conn, me_anna_ctl.load_policy(workspace))
         runtime = me_anna_ctl.apply_approval_boundary_resolution_runtime_state(
             runtime,

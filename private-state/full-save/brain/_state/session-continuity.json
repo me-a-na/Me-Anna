@@ -1,5 +1,279 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-14T16:00:00Z",
-  "sessions": {}
+  "updatedAt": "2026-03-26T21:03:38.945Z",
+  "sessions": {
+    "agent:proposal:main": {
+      "canonicalSessionKey": "agent:proposal:main",
+      "executionContext": "interactive",
+      "updatedAt": "2026-03-26T21:03:38.945Z",
+      "lastSeenAt": "2026-03-26T21:03:38.945Z",
+      "runCount": 1,
+      "recentPromptPreviews": [
+        "[Thu 2026-03-26 23:02 GMT+2] TARGET_SENTENCE: \"send 2 separate messages within 10 minutes from this one\" ONLY TARGET_..."
+      ],
+      "recentInjectedPaths": [
+        "brain/nodes/openclaw/learning/candidates/cand-07db47962f.md",
+        "brain/nodes/openclaw/learning/candidates/cand-0ff4a422c1.md",
+        "brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md",
+        "brain/nodes/openclaw/learning/candidates/cand-311c9f56fd.md",
+        "brain/nodes/openclaw/learning/candidates/cand-430271b470.md",
+        "brain/nodes/openclaw/learning/candidates/cand-4a197dc021.md",
+        "brain/nodes/openclaw/learning/candidates/cand-4c418bf1ed.md",
+        "brain/nodes/openclaw/learning/candidates/cand-4e7de28e79.md",
+        "brain/nodes/openclaw/learning/candidates/cand-59eebb79be.md",
+        "brain/nodes/openclaw/learning/candidates/cand-6594e235f9.md",
+        "brain/nodes/openclaw/learning/candidates/cand-6979619248.md",
+        "brain/nodes/openclaw/learning/candidates/cand-6a08835a2a.md",
+        "brain/nodes/openclaw/learning/candidates/cand-75fdc6c1f2.md",
+        "brain/nodes/openclaw/learning/candidates/cand-8c3065c679.md",
+        "brain/nodes/openclaw/learning/candidates/cand-8ce6d2f67d.md",
+        "brain/nodes/openclaw/learning/candidates/cand-9343b005b1.md",
+        "brain/nodes/openclaw/learning/candidates/cand-9995302acd.md",
+        "vendor/openclaw-src/extensions/zalouser/src/runtime.ts",
+        "vendor/openclaw-src/extensions/zalouser/src/monitor.ts",
+        "vendor/openclaw-src/extensions/zalouser/src/types.ts"
+      ],
+      "recentTouchedPaths": [
+        "brain/nodes/openclaw/learning/candidates/cand-07db47962f.md",
+        "brain/nodes/openclaw/learning/candidates/cand-0ff4a422c1.md",
+        "brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md",
+        "brain/nodes/openclaw/learning/candidates/cand-311c9f56fd.md",
+        "brain/nodes/openclaw/learning/candidates/cand-430271b470.md",
+        "brain/nodes/openclaw/learning/candidates/cand-4a197dc021.md",
+        "brain/nodes/openclaw/learning/candidates/cand-4c418bf1ed.md",
+        "brain/nodes/openclaw/learning/candidates/cand-4e7de28e79.md",
+        "brain/nodes/openclaw/learning/candidates/cand-59eebb79be.md",
+        "brain/nodes/openclaw/learning/candidates/cand-6594e235f9.md",
+        "brain/nodes/openclaw/learning/candidates/cand-6979619248.md",
+        "brain/nodes/openclaw/learning/candidates/cand-6a08835a2a.md",
+        "brain/nodes/openclaw/learning/candidates/cand-75fdc6c1f2.md",
+        "brain/nodes/openclaw/learning/candidates/cand-8c3065c679.md",
+        "brain/nodes/openclaw/learning/candidates/cand-8ce6d2f67d.md",
+        "brain/nodes/openclaw/learning/candidates/cand-9343b005b1.md",
+        "brain/nodes/openclaw/learning/candidates/cand-9995302acd.md",
+        "vendor/openclaw-src/extensions/zalouser/src/runtime.ts",
+        "vendor/openclaw-src/extensions/zalouser/src/monitor.ts",
+        "vendor/openclaw-src/extensions/zalouser/src/types.ts"
+      ],
+      "recentSignatures": [],
+      "recentEpisodeRefs": [],
+      "recentTransitionRefs": [],
+      "recentEpisodeIds": [],
+      "recentTransitionIds": [],
+      "promptStats": [
+        {
+          "value": "[Thu 2026-03-26 23:02 GMT+2] TARGET_SENTENCE: \"send 2 separate messages within 10 minutes from this one\" ONLY TARGET_...",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        }
+      ],
+      "touchedPathStats": [
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-07db47962f.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-0ff4a422c1.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-311c9f56fd.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-430271b470.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-4a197dc021.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-4c418bf1ed.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-4e7de28e79.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-59eebb79be.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-6594e235f9.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-6979619248.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-6a08835a2a.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-75fdc6c1f2.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-8c3065c679.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-8ce6d2f67d.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-9343b005b1.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-9995302acd.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "vendor/openclaw-src/extensions/zalouser/src/monitor.ts",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "vendor/openclaw-src/extensions/zalouser/src/runtime.ts",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "vendor/openclaw-src/extensions/zalouser/src/types.ts",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        }
+      ],
+      "injectedPathStats": [
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-07db47962f.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-0ff4a422c1.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-1d4df9b223.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-311c9f56fd.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-430271b470.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-4a197dc021.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-4c418bf1ed.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-4e7de28e79.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-59eebb79be.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-6594e235f9.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-6979619248.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-6a08835a2a.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-75fdc6c1f2.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-8c3065c679.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-8ce6d2f67d.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-9343b005b1.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "brain/nodes/openclaw/learning/candidates/cand-9995302acd.md",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "vendor/openclaw-src/extensions/zalouser/src/monitor.ts",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "vendor/openclaw-src/extensions/zalouser/src/runtime.ts",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        },
+        {
+          "value": "vendor/openclaw-src/extensions/zalouser/src/types.ts",
+          "count": 1,
+          "lastSeenAt": "2026-03-26T21:03:38.945Z"
+        }
+      ],
+      "signatureStats": [],
+      "lastTuneStage": "shadow",
+      "lastTuneVariant": "control"
+    }
+  }
 }

@@ -1,0 +1,128 @@
+{
+  "kind": "me_anna_operator_truth_reconciliation_state_v1",
+  "operatorInitiativeTruth": {
+    "kind": "me_anna_operator_initiative_truth_v1",
+    "branches": [
+      {
+        "branchKey": "reciprocity_queue_lifecycle",
+        "label": "Reciprocity ledger / queue lifecycle",
+        "claimState": "implemented_and_proven",
+        "lastProofAt": "2026-03-29T02:29:38Z",
+        "proofKind": "controller_event_log",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
+        ],
+        "whyNotProven": ""
+      },
+      {
+        "branchKey": "outbound_single_send",
+        "label": "Explicit outbound single-send scheduled delivery",
+        "claimState": "implemented_and_proven",
+        "lastProofAt": "2026-03-29T02:29:38Z",
+        "proofKind": "fresh_sent_proof",
+        "proofRefs": [
+          "brain/_state/lifecycle/outbound-action-proofs/oa-546a30404fc3-oa-546a30404fc3-1.json",
+          "brain\\_state\\lifecycle\\outbound-action-state.json"
+        ],
+        "whyNotProven": ""
+      },
+      {
+        "branchKey": "outbound_multi_send",
+        "label": "Explicit outbound multi-send scheduled delivery",
+        "claimState": "implemented_and_proven",
+        "lastProofAt": "2026-03-29T02:11:59Z",
+        "proofKind": "all_slots_sent",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\outbound-action-state.json"
+        ],
+        "whyNotProven": ""
+      },
+      {
+        "branchKey": "long_silence_autonomous_checkin",
+        "label": "Long-silence autonomous check-in",
+        "claimState": "contradicted",
+        "lastProofAt": "2026-03-29T06:10:07Z",
+        "proofKind": "queued_or_expired_only",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\outbound-action-state.json"
+        ],
+        "whyNotProven": "The long-silence check-in still exists only as queued, blocked, expired, or unsent state; that is not autonomous send proof."
+      },
+      {
+        "branchKey": "queued_only_state",
+        "label": "Queued-only state",
+        "claimState": "implemented_and_proven",
+        "lastProofAt": "2026-03-29T04:08:23Z",
+        "proofKind": "queued_operator_message_truth",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\outbound-action-state.json",
+          "brain/_state/lifecycle/outbound-action-proofs/oa-b5d57d94dc28-oa-1b8cc1c65a87-1.json"
+        ],
+        "whyNotProven": ""
+      }
+    ],
+    "summary": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still counts as queued, not sent. Multi-sen..."
+  },
+  "ordinaryTurnConsultTruth": {
+    "kind": "me_anna_ordinary_turn_consult_truth_v1",
+    "branches": [
+      {
+        "branchKey": "self_identity",
+        "label": "Self identity",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\backvoice-worker-events.jsonl"
+        ],
+        "whyNotProven": "The consult policy exists, but no fresh branch-specific backvoice artifact chain is currently available for this consult class."
+      },
+      {
+        "branchKey": "relationship_policy",
+        "label": "Relationship policy",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\backvoice-worker-events.jsonl"
+        ],
+        "whyNotProven": "The consult policy exists, but no fresh branch-specific backvoice artifact chain is currently available for this consult class."
+      },
+      {
+        "branchKey": "meaning_mission",
+        "label": "Meaning / mission",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\backvoice-worker-events.jsonl"
+        ],
+        "whyNotProven": "The consult policy exists, but no fresh branch-specific backvoice artifact chain is currently available for this consult class."
+      },
+      {
+        "branchKey": "uncertainty_reflection",
+        "label": "Uncertainty reflection",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\backvoice-worker-events.jsonl"
+        ],
+        "whyNotProven": "The consult policy exists, but no fresh branch-specific backvoice artifact chain is currently available for this consult class."
+      }
+    ],
+    "currentTurnArtifactProof": {
+      "artifactChainAvailable": false,
+      "turnId": "1bd6988b-e626-4a99-81a7-87c8e7ce2428",
+      "requestId": "",
+      "proofRefs": [],
+      "proofKind": "",
+      "whyUnavailable": "no_current_turn_consult_artifact_chain"
+    },
+    "summary": "Ordinary-turn consult remains branch-split: self_identity is partial, relationship_policy is partial, and degraded-direct truthfulness is partial."
+  },
+  "summary": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still counts as queued, not sent. Multi-sen...",
+  "canonicalDocPath": "docs\\ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md",
+  "statePath": "brain\\_state\\lifecycle\\operator-truth-reconciliation-state.json",
+  "lastUpdatedAt": "2026-03-29T06:10:07Z"
+}

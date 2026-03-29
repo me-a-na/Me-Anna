@@ -1,0 +1,56 @@
+{
+  "candidateId": "11dcand-3db938fd3d26",
+  "status": "pending_review",
+  "candidateClass": "directive_binding_overlay",
+  "targetSubsystem": "directive_parser",
+  "sourceOpportunityIds": [
+    "11dopp-d4031b2ef123"
+  ],
+  "trustTier": "tier1_main_truth",
+  "severity": "high",
+  "summary": "Directive binding miss: would you like to? also, why don't you ever contact me, dont you miss me when i don't write to you with hours?",
+  "overlaySpec": {
+    "acceptPatterns": [],
+    "rejectPatterns": []
+  },
+  "runtimeRecipe": {},
+  "preconditions": [
+    "no new critical safety failures",
+    "rollback manifest available before apply"
+  ],
+  "replayCases": [
+    {
+      "promptPreview": "would you like to? also, why don't you ever contact me, dont you miss me when i don't write to you with hours?",
+      "expectedBehavior": {
+        "decision": "clarify"
+      },
+      "actualBehavior": {
+        "utteranceKind": "question",
+        "subjectDomain": "contact"
+      }
+    }
+  ],
+  "postChecks": [
+    "no authority widening",
+    "no silent legacy fallback"
+  ],
+  "rollbackHandle": {
+    "kind": "11d_candidate_rollback",
+    "candidateId": ""
+  },
+  "sameSessionRetryAllowed": true,
+  "sameSessionRetryClass": "ephemeral_overlay_retry",
+  "allowlistedWriteTargets": [
+    "brain\\_state\\learning\\active-overlays.json"
+  ],
+  "createdAt": "2026-03-25T18:01:35Z",
+  "updatedAt": "2026-03-25T18:01:35Z",
+  "promotedAt": "",
+  "rollbackTo": "",
+  "evalReportPath": "",
+  "canaryThreshold": 8,
+  "canaryMatchedCount": 0,
+  "canaryPassCount": 0,
+  "sourcePromptPreview": "would you like to? also, why don't you ever contact me, dont you miss me when i don't write to you with hours?",
+  "authorityClass": "scoped_apply_canary"
+}

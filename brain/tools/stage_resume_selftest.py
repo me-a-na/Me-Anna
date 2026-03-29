@@ -10,7 +10,7 @@ import shutil
 import tempfile
 
 import me_anna_ctl
-from compaction_truth_selftest import base_runtime, call_with_payload, seed_turn_plan, store_runtime, write_json
+from compaction_truth_selftest import base_runtime, call_turn_start_thin, call_with_payload, install_fake_codex_temporal_directive_harness, seed_turn_plan, store_runtime, write_json
 
 
 def expect(condition: bool, message: str, failures: list[str]) -> None:
@@ -162,6 +162,7 @@ def main() -> int:
     try:
         conn = me_anna_ctl.connect_db(workspace)
         original_notice = me_anna_ctl.send_stage_resume_operator_notice
+        restore_structured_harness = install_fake_codex_temporal_directive_harness()
 
         def fake_notice(_conn, _workspace, state, **kwargs):
             payload = {
@@ -361,18 +362,17 @@ def main() -> int:
             originals = with_stage_resume_patches()
             try:
                 write_canonical_checkpoint(workspace, session_key=session_key)
-                turn_start = call_with_payload(
-                    me_anna_ctl.cmd_turn_start,
+                turn_start = call_turn_start_thin(
                     {"sessionKey": session_key, "agentId": "main", "prompt": "Continue cleanly."},
                     workspace=workspace,
                 )
-                stage_resume = turn_start.get("stageResume") if isinstance(turn_start.get("stageResume"), dict) else {}
+                stage_resume = (((turn_start.get("turnState") or {}) if isinstance(turn_start.get("turnState"), dict) else {}).get("stageResume") or {}) if isinstance((((turn_start.get("turnState") or {}) if isinstance(turn_start.get("turnState"), dict) else {}).get("stageResume") or {}), dict) else {}
                 expect(me_anna_ctl.coerce_text(stage_resume.get("status")) == "continuing", "turn-start should mark stage resume continuing when safe", failures)
                 expect(max(0, me_anna_ctl.coerce_int(stage_resume.get("attemptCount"))) == 1, "turn-start should increment stage resume attempt count", failures)
                 expect("Stage Resume (auto):" in me_anna_ctl.coerce_text(turn_start.get("context")), "turn-start context should include Stage Resume block", failures)
                 expect(not notices, "ordinary successful continuation should not send a stage-resume notice", failures)
-                expect(me_anna_ctl.coerce_text(((turn_start.get("selfModel") or {}) if isinstance(turn_start.get("selfModel"), dict) else {}).get("acceptedSelfUpdateSummary")) == "Accepted implementation truth summary.", "accepted implementation truth must remain accepted during resume", failures)
-                expect(max(0, me_anna_ctl.coerce_int(turn_start.get("pendingImplementationTruthCount"))) == 1, "pending implementation truth must remain pending during resume", failures)
+                expect(me_anna_ctl.coerce_text((((turn_start.get("turnState") or {}) if isinstance(turn_start.get("turnState"), dict) else {}).get("selfModel") or {}).get("acceptedSelfUpdateSummary")) == "Accepted implementation truth summary.", "accepted implementation truth must remain accepted during resume", failures)
+                expect(max(0, me_anna_ctl.coerce_int(((turn_start.get("turnState") or {}) if isinstance(turn_start.get("turnState"), dict) else {}).get("pendingImplementationTruthCount"))) == 1, "pending implementation truth must remain pending during resume", failures)
 
                 turn_end_unchanged = call_with_payload(
                     me_anna_ctl.cmd_turn_end,
@@ -395,8 +395,7 @@ def main() -> int:
             originals = with_stage_resume_patches()
             try:
                 write_canonical_checkpoint(workspace, session_key=session_key, next_stage_number=3)
-                turn_start_adv = call_with_payload(
-                    me_anna_ctl.cmd_turn_start,
+                turn_start_adv = call_turn_start_thin(
                     {"sessionKey": session_key, "agentId": "main", "prompt": "Advance the stage."},
                     workspace=workspace,
                 )
@@ -425,8 +424,7 @@ def main() -> int:
             try:
                 write_canonical_checkpoint(workspace, session_key=session_key, next_stage_number=7, next_command="idle-deliberation-drain")
                 for _ in range(3):
-                    turn_start_loop = call_with_payload(
-                        me_anna_ctl.cmd_turn_start,
+                    turn_start_loop = call_turn_start_thin(
                         {"sessionKey": session_key, "agentId": "main", "prompt": "Retry the same stage."},
                         workspace=workspace,
                     )
@@ -458,6 +456,7 @@ def main() -> int:
                 expect("lastStageResumeEvent" in result, "status/recover should expose lastStageResumeEvent", failures)
         finally:
             me_anna_ctl.send_stage_resume_operator_notice = original_notice
+            restore_structured_harness()
             conn.close()
 
         if failures:

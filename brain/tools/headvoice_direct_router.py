@@ -20,6 +20,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import backvoice_gateway
+import me_anna_reasoning_tiers
+
 BACKVOICE_POLICY_KIND = "headvoice_backvoice_policy_v1"
 TOOL_CONTRACT_ENFORCE = "enforce"
 TOOL_CONTRACT_AUDIT = "audit"
@@ -542,7 +545,7 @@ def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) 
                 f"gateway_fastlane_dir={gateway_fastlane_dir}",
                 "If main reports context drift or session amnesia, read recovery_envelope_path first, then verify with session/history/error logs before advising.",
                 "Return ONLY plain advisory text (no markdown), <= 700 chars.",
-                "Read-only tools are allowed for context (read/grep/list/memory/web/session-history/browser). Browser is research-only (open/navigate/snapshot/screenshot); avoid click/type/act side-effect actions. Never use write/exec/automation/messaging tools. Never write files.",
+                "Read-only tools are allowed for context (read, sessions_list, sessions_history, session_status, web_search, web_fetch, memory_search, memory_get). Never use write/exec/automation/messaging tools. Never write files.",
             ]
         )
 
@@ -557,7 +560,7 @@ def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) 
             f"user_preview={user_preview}",
             f"recovery_envelope_path={recovery_envelope_path}",
             "Return ONLY plain advisory text (no markdown), <= 1000 chars.",
-            "Read-only tools are allowed for context (read/grep/list/memory/web/session-history/browser). Browser is research-only (open/navigate/snapshot/screenshot); avoid click/type/act side-effect actions. Never use write/exec/automation/messaging tools. Never write files.",
+            "Read-only tools are allowed for context (read, sessions_list, sessions_history, session_status, web_search, web_fetch, memory_search, memory_get). Never use write/exec/automation/messaging tools. Never write files.",
         ]
     )
 
@@ -773,34 +776,44 @@ def main() -> int:
         return 2
 
     prompt = build_backvoice_prompt(mode=mode, dispatch=dispatch, source=str(args.source))
-    agent_cmd = [
-        *openclaw_argv,
-        "--profile",
-        str(backvoice_profile),
-        "agent",
-        "--agent",
-        str(backvoice_agent),
-        "--session-id",
-        str(args.session_id),
-        "--message",
-        prompt,
-        "--timeout",
-        str(max(30, int(args.agent_timeout))),
-        "--json",
-    ]
+    dispatch_id = str(dispatch.get("dispatch_id") or "")
+    user_preview = str(dispatch.get("userIntent") or dispatch.get("userPreview") or "").strip()
+    gateway_payload = {
+        "requestId": dispatch_id or f"hdr_{now_iso().replace(':', '').replace('-', '')}",
+        "sessionId": str(args.session_id),
+        "requestKind": "headvoice_query" if mode == "query" else "headvoice_unsolicited",
+        "sessionKey": str(args.session_id),
+        "turnId": dispatch_id or str(dispatch.get("id") or ""),
+        "turnMode": "interactive_execute",
+        "authorityClass": "safe_prepare",
+        "consultClass": "headvoice_query" if mode == "query" else "headvoice_unsolicited",
+        "consultTarget": "backvoice",
+        "prompt": user_preview or prompt,
+        "advisoryPrompt": prompt,
+        "structuredPayload": {
+            "dispatch": dispatch,
+            "mode": mode,
+            "source": str(args.source),
+        },
+        "thinkingLevel": me_anna_reasoning_tiers.deep_cognition_reasoning(""),
+        "timeoutSeconds": max(30, int(args.agent_timeout)),
+        "source": str(args.source),
+    }
+    gateway_reply, gateway_error, gateway_latency_ms = backvoice_gateway.call_gateway(
+        workspace,
+        gateway_payload,
+        timeout_seconds=max(45, int(args.agent_timeout) + 20),
+    )
 
-    agent_run = run_cmd(agent_cmd, cwd=workspace, timeout=max(45, int(args.agent_timeout) + 20))
-    agent_json = parse_json_output(agent_run.get("stdout", "")) if agent_run.get("ok") else None
-
-    if not agent_json:
+    if not isinstance(gateway_reply, dict):
         out = {
             "status": "RETRY",
-            "stage": "direct_send",
+            "stage": "gateway_send",
             "mode": mode,
             "reason": reason,
             "dispatchId": str(dispatch.get("dispatch_id") or ""),
             "queuedForRetry": True,
-            "error": (agent_run.get("stderr") or agent_run.get("stdout") or "direct send failed")[:700],
+            "error": gateway_error[:700] or "gateway send failed",
             "policyPath": str(policy_path),
             "policySha256": policy_sha256,
             "mainProfile": main_profile,
@@ -812,13 +825,17 @@ def main() -> int:
         print(json.dumps(out, ensure_ascii=True))
         return 0
 
-    tool_contract = evaluate_tool_contract(
-        visible_tools=extract_visible_tools_from_agent_payload(agent_json),
-        allow_read_tools=list(policy_details.get("allowReadTools") or []),
-        deny_write_tools=list(policy_details.get("denyWriteTools") or []),
-        strict_allowlist=bool(policy_details.get("strictAllowlist", True)),
-        require_tool_visibility=bool(policy_details.get("requireToolVisibility", True)),
-    )
+    gateway_tool_contract = gateway_reply.get("toolContract") if isinstance(gateway_reply.get("toolContract"), dict) else {}
+    if gateway_tool_contract:
+        tool_contract = gateway_tool_contract
+    else:
+        tool_contract = evaluate_tool_contract(
+            visible_tools=list(gateway_reply.get("visibleTools") or []),
+            allow_read_tools=list(policy_details.get("allowReadTools") or []),
+            deny_write_tools=list(policy_details.get("denyWriteTools") or []),
+            strict_allowlist=bool(policy_details.get("strictAllowlist", True)),
+            require_tool_visibility=bool(policy_details.get("requireToolVisibility", True)),
+        )
     tools_enforcement = normalize_enforcement(
         policy_details.get("toolsEnforcement"),
         default=TOOL_CONTRACT_ENFORCE,
@@ -863,11 +880,11 @@ def main() -> int:
         print(json.dumps(out, ensure_ascii=True))
         return 2
 
-    advisory_text = extract_agent_text(agent_json)
+    advisory_text = str(gateway_reply.get("advisoryText") or "").strip()
     if not advisory_text:
         out = {
             "status": "RETRY",
-            "stage": "direct_send",
+            "stage": "gateway_send",
             "mode": mode,
             "reason": reason,
             "dispatchId": str(dispatch.get("dispatch_id") or ""),
@@ -945,6 +962,8 @@ def main() -> int:
         "backvoiceProfile": backvoice_profile,
         "mainAgent": main_agent,
         "backvoiceAgent": backvoice_agent,
+        "transportRef": str(gateway_reply.get("transportRef") or "backvoice_gateway"),
+        "gatewayLatencyMs": int(gateway_latency_ms or 0),
     }
     append_jsonl(router_log, {"at": now_iso(), **out})
     print(json.dumps(out, ensure_ascii=True))

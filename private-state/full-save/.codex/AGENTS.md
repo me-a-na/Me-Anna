@@ -1,0 +1,1 @@
+do not ever get CLEVER, use only the best state of the art solutions and use the internet whenever necessary! never forget to restart daemons, guardians, body loops, gateways after each implementation that would need you to do so in order for new code to be executed. 

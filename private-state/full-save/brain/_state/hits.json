@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-15T13:46:12.791Z",
+  "updatedAt": "2026-03-29T02:32:47.417Z",
   "entries": {
     "brain/scratch/capture/51f954b3dc42.md": {
       "hits": 0,
@@ -50,9 +50,1683 @@
       "lastAccessedAt": "2026-03-14T22:56:53.240Z",
       "archivedAt": "2026-03-14T22:56:53.240Z",
       "archivedTo": "brain/archive/scratch/capture/97d39d5046d2.md"
+    },
+    "brain/scratch/capture/4c28278e39ee.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-16T10:02:29.191Z",
+      "lastAccessedAt": "2026-03-16T10:02:29.191Z",
+      "archivedAt": "2026-03-16T10:02:29.191Z",
+      "archivedTo": "brain/archive/scratch/capture/4c28278e39ee.md"
+    },
+    "brain/scratch/capture/7b2730afd7af.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-16T10:02:29.194Z",
+      "lastAccessedAt": "2026-03-16T10:02:29.194Z",
+      "archivedAt": "2026-03-16T10:02:29.194Z",
+      "archivedTo": "brain/archive/scratch/capture/7b2730afd7af.md"
+    },
+    "brain/scratch/capture/e80b87d6bdc3.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-16T10:02:29.203Z",
+      "lastAccessedAt": "2026-03-16T10:02:29.203Z",
+      "archivedAt": "2026-03-16T10:02:29.203Z",
+      "archivedTo": "brain/archive/scratch/capture/e80b87d6bdc3.md"
+    },
+    "brain/scratch/openclaw/learning/learning-done-done-pipeline-2026-03-01.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-16T10:02:29.292Z",
+      "lastAccessedAt": "2026-03-16T10:02:29.292Z",
+      "archivedAt": "2026-03-16T10:02:29.292Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/learning-done-done-pipeline-2026-03-01.md"
+    },
+    "brain/scratch/openclaw/learning/learning-pipeline-run-2026-03-01.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-16T10:02:29.293Z",
+      "lastAccessedAt": "2026-03-16T10:02:29.293Z",
+      "archivedAt": "2026-03-16T10:02:29.293Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/learning-pipeline-run-2026-03-01.md"
+    },
+    "brain/scratch/capture/6a9dc07b007c.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-16T11:37:39.641Z",
+      "lastAccessedAt": "2026-03-16T11:37:39.641Z",
+      "archivedAt": "2026-03-16T11:37:39.641Z",
+      "archivedTo": "brain/archive/scratch/capture/6a9dc07b007c.md"
+    },
+    "brain/scratch/openclaw/learning/learning-done-done-pipeline-2026-03-02.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-16T23:35:08.336Z",
+      "lastAccessedAt": "2026-03-16T23:35:08.336Z",
+      "archivedAt": "2026-03-16T23:35:08.336Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/learning-done-done-pipeline-2026-03-02.md"
+    },
+    "brain/scratch/openclaw/learning/learning-pipeline-run-2026-03-02.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-16T23:35:08.337Z",
+      "lastAccessedAt": "2026-03-16T23:35:08.337Z",
+      "archivedAt": "2026-03-16T23:35:08.337Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/learning-pipeline-run-2026-03-02.md"
+    },
+    "brain/scratch/capture/a0f60efbd9f4.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-17T01:35:08.427Z",
+      "lastAccessedAt": "2026-03-17T01:35:08.427Z",
+      "archivedAt": "2026-03-17T01:35:08.427Z",
+      "archivedTo": "brain/archive/scratch/capture/a0f60efbd9f4.md"
+    },
+    "brain/scratch/capture/e37dbcfda34f.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-17T01:35:08.429Z",
+      "lastAccessedAt": "2026-03-17T01:35:08.429Z",
+      "archivedAt": "2026-03-17T01:35:08.429Z",
+      "archivedTo": "brain/archive/scratch/capture/e37dbcfda34f.md"
+    },
+    "brain/scratch/openclaw/learning/learning-done-done-pipeline-2026-03-03.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-17T09:22:54.485Z",
+      "lastAccessedAt": "2026-03-17T09:22:54.485Z",
+      "archivedAt": "2026-03-17T09:22:54.485Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/learning-done-done-pipeline-2026-03-03.md"
+    },
+    "brain/scratch/openclaw/learning/learning-pipeline-run-2026-03-03.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-17T09:22:54.486Z",
+      "lastAccessedAt": "2026-03-17T09:22:54.486Z",
+      "archivedAt": "2026-03-17T09:22:54.486Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/learning-pipeline-run-2026-03-03.md"
+    },
+    "brain/scratch/capture/9e0f2cf24f3c.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-17T18:14:52.199Z",
+      "lastAccessedAt": "2026-03-17T18:14:52.199Z",
+      "archivedAt": "2026-03-17T18:14:52.199Z",
+      "archivedTo": "brain/archive/scratch/capture/9e0f2cf24f3c.md"
+    },
+    "brain/scratch/capture/eb09a14deb0d.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-18T20:03:02.065Z",
+      "lastAccessedAt": "2026-03-18T20:03:02.065Z",
+      "archivedAt": "2026-03-18T20:03:02.065Z",
+      "archivedTo": "brain/archive/scratch/capture/eb09a14deb0d.md"
+    },
+    "brain/scratch/capture/213538274443.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-19T02:33:23.737Z",
+      "lastAccessedAt": "2026-03-19T02:33:23.737Z",
+      "archivedAt": "2026-03-19T02:33:23.737Z",
+      "archivedTo": "brain/archive/scratch/capture/213538274443.md"
+    },
+    "brain/scratch/capture/50ad0fa17d21.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-19T20:48:39.527Z",
+      "lastAccessedAt": "2026-03-19T20:48:39.527Z",
+      "archivedAt": "2026-03-19T20:48:39.527Z",
+      "archivedTo": "brain/archive/scratch/capture/50ad0fa17d21.md"
+    },
+    "brain/scratch/capture/8c907f446459.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-19T20:48:39.530Z",
+      "lastAccessedAt": "2026-03-19T20:48:39.530Z",
+      "archivedAt": "2026-03-19T20:48:39.530Z",
+      "archivedTo": "brain/archive/scratch/capture/8c907f446459.md"
+    },
+    "brain/scratch/openclaw/ops/telegram-main-mission-fallback-hotfix-2026-03-05.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-19T20:48:39.664Z",
+      "lastAccessedAt": "2026-03-19T20:48:39.664Z",
+      "archivedAt": "2026-03-19T20:48:39.664Z",
+      "archivedTo": "brain/archive/scratch/openclaw/ops/telegram-main-mission-fallback-hotfix-2026-03-05.md"
+    },
+    "brain/scratch/user/preferences/desktop-visible-target-first.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-19T20:48:39.666Z",
+      "lastAccessedAt": "2026-03-19T20:48:39.666Z",
+      "archivedAt": "2026-03-19T20:48:39.666Z",
+      "archivedTo": "brain/archive/scratch/user/preferences/desktop-visible-target-first.md"
+    },
+    "brain/scratch/capture/240a24e2c7db.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.908Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.908Z",
+      "archivedAt": "2026-03-20T11:16:37.908Z",
+      "archivedTo": "brain/archive/scratch/capture/240a24e2c7db.md"
+    },
+    "brain/scratch/capture/732562a42654.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.912Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.912Z",
+      "archivedAt": "2026-03-20T11:16:37.912Z",
+      "archivedTo": "brain/archive/scratch/capture/732562a42654.md"
+    },
+    "brain/scratch/capture/770b75ce7ac7.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.913Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.913Z",
+      "archivedAt": "2026-03-20T11:16:37.913Z",
+      "archivedTo": "brain/archive/scratch/capture/770b75ce7ac7.md"
+    },
+    "brain/scratch/capture/c2a300b05033.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.917Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.917Z",
+      "archivedAt": "2026-03-20T11:16:37.917Z",
+      "archivedTo": "brain/archive/scratch/capture/c2a300b05033.md"
+    },
+    "brain/scratch/capture/d5a49c2d4889.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.919Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.919Z",
+      "archivedAt": "2026-03-20T11:16:37.919Z",
+      "archivedTo": "brain/archive/scratch/capture/d5a49c2d4889.md"
+    },
+    "brain/scratch/capture/f2fec21de2be.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.920Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.920Z",
+      "archivedAt": "2026-03-20T11:16:37.920Z",
+      "archivedTo": "brain/archive/scratch/capture/f2fec21de2be.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-06T05-32-56Z-curiosity-reflection.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.958Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.958Z",
+      "archivedAt": "2026-03-20T11:16:37.958Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-06T05-32-56Z-curiosity-reflection.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-06T05-38-31Z-are-the-current-seam-failures-mostly-one-command-shaping-defect.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.959Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.959Z",
+      "archivedAt": "2026-03-20T11:16:37.959Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-06T05-38-31Z-are-the-current-seam-failures-mostly-one-command-shaping-defect.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-06T05-51-10Z-self-model-drift-looks-like-the-highest-value-question.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.960Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.960Z",
+      "archivedAt": "2026-03-20T11:16:37.960Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-06T05-51-10Z-self-model-drift-looks-like-the-highest-value-question.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-06T07-31-09Z-stale-self-model-or-live-gate.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.961Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.961Z",
+      "archivedAt": "2026-03-20T11:16:37.961Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-06T07-31-09Z-stale-self-model-or-live-gate.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-06T05-25-04Z-dream-reflection.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.983Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.983Z",
+      "archivedAt": "2026-03-20T11:16:37.983Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-06T05-25-04Z-dream-reflection.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-06T05-27-28Z-dream-reflection.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.984Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.984Z",
+      "archivedAt": "2026-03-20T11:16:37.984Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-06T05-27-28Z-dream-reflection.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-06T05-32-56Z-dream-reflection.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.986Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.986Z",
+      "archivedAt": "2026-03-20T11:16:37.986Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-06T05-32-56Z-dream-reflection.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.988Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.988Z",
+      "archivedAt": "2026-03-20T11:16:37.988Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-06T05-36-35Z-boundary-coherence-is-now-the-main-constraint.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.990Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.990Z",
+      "archivedAt": "2026-03-20T11:16:37.990Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-06T05-48-05Z-the-self-model-is-lagging-behind-the-build.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.992Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.992Z",
+      "archivedAt": "2026-03-20T11:16:37.992Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-06T06-01-02Z-safety-is-winning-momentum-is-waiting.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-06T07-10-09Z-blocked-self-model-lag-under-safety-pressure.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.994Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.994Z",
+      "archivedAt": "2026-03-20T11:16:37.994Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-06T07-10-09Z-blocked-self-model-lag-under-safety-pressure.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:37.997Z",
+      "lastAccessedAt": "2026-03-20T11:16:37.997Z",
+      "archivedAt": "2026-03-20T11:16:37.997Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-06T07-25-28Z-blocked-dreamer-is-running-against-yesterday-s-map.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:38.032Z",
+      "lastAccessedAt": "2026-03-20T11:16:38.032Z",
+      "archivedAt": "2026-03-20T11:16:38.032Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-06T04-16-10Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:38.034Z",
+      "lastAccessedAt": "2026-03-20T11:16:38.034Z",
+      "archivedAt": "2026-03-20T11:16:38.034Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-06T05-51-10Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:38.036Z",
+      "lastAccessedAt": "2026-03-20T11:16:38.036Z",
+      "archivedAt": "2026-03-20T11:16:38.036Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-06T06-05-08Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-06T07-33-56Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T11:16:38.038Z",
+      "lastAccessedAt": "2026-03-20T11:16:38.038Z",
+      "archivedAt": "2026-03-20T11:16:38.038Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-06T07-33-56Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-06T12-27-44Z-mcp-evidence-path-drift.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T12:58:14.662Z",
+      "lastAccessedAt": "2026-03-20T12:58:14.662Z",
+      "archivedAt": "2026-03-20T12:58:14.662Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-06T12-27-44Z-mcp-evidence-path-drift.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T02-28-36Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.011Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.011Z",
+      "archivedAt": "2026-03-20T14:52:51.011Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T02-28-36Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T02-34-07Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.012Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.012Z",
+      "archivedAt": "2026-03-20T14:52:51.012Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T02-34-07Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T02-58-52Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.013Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.013Z",
+      "archivedAt": "2026-03-20T14:52:51.013Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T02-58-52Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T02-58-53Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.014Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.014Z",
+      "archivedAt": "2026-03-20T14:52:51.014Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T02-58-53Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T03-07-42Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.015Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.015Z",
+      "archivedAt": "2026-03-20T14:52:51.015Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T03-07-42Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T04-16-10Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.016Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.016Z",
+      "archivedAt": "2026-03-20T14:52:51.016Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T04-16-10Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T05-51-11Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.017Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.017Z",
+      "archivedAt": "2026-03-20T14:52:51.017Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T05-51-11Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T06-05-09Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.017Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.017Z",
+      "archivedAt": "2026-03-20T14:52:51.017Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T06-05-09Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T07-33-56Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.018Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.018Z",
+      "archivedAt": "2026-03-20T14:52:51.018Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T07-33-56Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T13-36-16Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.019Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.019Z",
+      "archivedAt": "2026-03-20T14:52:51.019Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T13-36-16Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T14-04-38Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.020Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.020Z",
+      "archivedAt": "2026-03-20T14:52:51.020Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T14-04-38Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T14-04-39Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.021Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.021Z",
+      "archivedAt": "2026-03-20T14:52:51.021Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T14-04-39Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-06T14-37-36Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.022Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.022Z",
+      "archivedAt": "2026-03-20T14:52:51.022Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-06T14-37-36Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-06T14-22-32Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-20T14:52:51.068Z",
+      "lastAccessedAt": "2026-03-20T14:52:51.068Z",
+      "archivedAt": "2026-03-20T14:52:51.068Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-06T14-22-32Z-identity-audit.md"
+    },
+    "brain/scratch/capture/81ecca1f9695.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-03-21T07:33:23.603Z",
+      "lastAccessedAt": "2026-03-21T07:33:23.603Z",
+      "promotedAt": "2026-03-21T07:33:23.606Z",
+      "promotedTo": "brain/nodes/capture/81ecca1f9695.md",
+      "archivedAt": "2026-03-21T07:33:23.606Z",
+      "archivedTo": "brain/archive/scratch/capture/81ecca1f9695.md"
+    },
+    "brain/scratch/capture/7ae7d65cb8af.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-03-22T07:47:11.884Z",
+      "lastAccessedAt": "2026-03-22T07:47:11.884Z",
+      "promotedAt": "2026-03-22T07:47:11.886Z",
+      "promotedTo": "brain/nodes/capture/7ae7d65cb8af.md",
+      "archivedAt": "2026-03-22T07:47:11.886Z",
+      "archivedTo": "brain/archive/scratch/capture/7ae7d65cb8af.md"
+    },
+    "brain/scratch/capture/41482bf44260.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-03-22T07:49:51.258Z",
+      "lastAccessedAt": "2026-03-22T07:49:51.258Z",
+      "promotedAt": "2026-03-22T07:49:51.260Z",
+      "promotedTo": "brain/nodes/capture/41482bf44260.md",
+      "archivedAt": "2026-03-22T07:49:51.260Z",
+      "archivedTo": "brain/archive/scratch/capture/41482bf44260.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T16-01-10Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T16:26:53.171Z",
+      "lastAccessedAt": "2026-03-22T16:26:53.171Z",
+      "archivedAt": "2026-03-22T16:26:53.171Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T16-01-10Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T16-01-11Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T16:26:53.173Z",
+      "lastAccessedAt": "2026-03-22T16:26:53.173Z",
+      "archivedAt": "2026-03-22T16:26:53.173Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T16-01-11Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T16-22-59Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T16:26:53.174Z",
+      "lastAccessedAt": "2026-03-22T16:26:53.174Z",
+      "archivedAt": "2026-03-22T16:26:53.174Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T16-22-59Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T16-53-25Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T17:38:45.454Z",
+      "lastAccessedAt": "2026-03-22T17:38:45.454Z",
+      "archivedAt": "2026-03-22T17:38:45.454Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T16-53-25Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T17-04-44Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T17:38:45.455Z",
+      "lastAccessedAt": "2026-03-22T17:38:45.455Z",
+      "archivedAt": "2026-03-22T17:38:45.455Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T17-04-44Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T17-13-04Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T17:38:45.458Z",
+      "lastAccessedAt": "2026-03-22T17:38:45.458Z",
+      "archivedAt": "2026-03-22T17:38:45.458Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T17-13-04Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-08T17-34-24Z-blocked-urgent-packet-binding-gap.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T17:38:45.566Z",
+      "lastAccessedAt": "2026-03-22T17:38:45.567Z",
+      "archivedAt": "2026-03-22T17:38:45.567Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-08T17-34-24Z-blocked-urgent-packet-binding-gap.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T17-44-48Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.159Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.159Z",
+      "archivedAt": "2026-03-22T21:56:33.159Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T17-44-48Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T17-44-49Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.160Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.160Z",
+      "archivedAt": "2026-03-22T21:56:33.160Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T17-44-49Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T17-51-05Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.161Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.161Z",
+      "archivedAt": "2026-03-22T21:56:33.161Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T17-51-05Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T18-12-54Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.162Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.162Z",
+      "archivedAt": "2026-03-22T21:56:33.162Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T18-12-54Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T18-18-56Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.163Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.163Z",
+      "archivedAt": "2026-03-22T21:56:33.163Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T18-18-56Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T18-28-26Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.164Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.164Z",
+      "archivedAt": "2026-03-22T21:56:33.164Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T18-28-26Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T18-49-17Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.165Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.165Z",
+      "archivedAt": "2026-03-22T21:56:33.165Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T18-49-17Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T19-03-14Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.167Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.167Z",
+      "archivedAt": "2026-03-22T21:56:33.167Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T19-03-14Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T19-28-56Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.168Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.168Z",
+      "archivedAt": "2026-03-22T21:56:33.168Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T19-28-56Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T20-04-08Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.169Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.169Z",
+      "archivedAt": "2026-03-22T21:56:33.169Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T20-04-08Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T20-36-45Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.170Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.170Z",
+      "archivedAt": "2026-03-22T21:56:33.170Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T20-36-45Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T20-42-36Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.171Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.171Z",
+      "archivedAt": "2026-03-22T21:56:33.171Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T20-42-36Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T20-49-36Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.172Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.172Z",
+      "archivedAt": "2026-03-22T21:56:33.172Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T20-49-36Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T21-42-41Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.173Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.173Z",
+      "archivedAt": "2026-03-22T21:56:33.173Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T21-42-41Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T21-42-42Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.174Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.174Z",
+      "archivedAt": "2026-03-22T21:56:33.174Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T21-42-42Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T21-45-20Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.175Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.175Z",
+      "archivedAt": "2026-03-22T21:56:33.175Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T21-45-20Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T21-53-59Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.176Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.176Z",
+      "archivedAt": "2026-03-22T21:56:33.176Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T21-53-59Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T21-54-00Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.177Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.177Z",
+      "archivedAt": "2026-03-22T21:56:33.177Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T21-54-00Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-08T19-51-31Z-blocked-is-the-heartbeat-monitor-part-of-the-incident.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.196Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.196Z",
+      "archivedAt": "2026-03-22T21:56:33.196Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-08T19-51-31Z-blocked-is-the-heartbeat-monitor-part-of-the-incident.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-08T21-11-13Z-is-the-blocker-real-or-is-the-cognitive-ledger-stale.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.197Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.197Z",
+      "archivedAt": "2026-03-22T21:56:33.197Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-08T21-11-13Z-is-the-blocker-real-or-is-the-cognitive-ledger-stale.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.203Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.203Z",
+      "archivedAt": "2026-03-22T21:56:33.203Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-08T19-09-38Z-the-system-is-unsure-whether-it-is-sick-or-merely-misreading-itself.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.205Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.205Z",
+      "archivedAt": "2026-03-22T21:56:33.205Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-08T19-40-38Z-blocked-me-anna-is-holding-the-boundary-while-splitting-the-diagnosis.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-08T17-41-59Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.217Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.217Z",
+      "archivedAt": "2026-03-22T21:56:33.217Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-08T17-41-59Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-08T18-08-11Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.218Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.218Z",
+      "archivedAt": "2026-03-22T21:56:33.218Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-08T18-08-11Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-08T19-23-22Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.219Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.219Z",
+      "archivedAt": "2026-03-22T21:56:33.219Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-08T19-23-22Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-08T19-59-51Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.220Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.220Z",
+      "archivedAt": "2026-03-22T21:56:33.220Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-08T19-59-51Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-08T20-28-18Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.221Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.221Z",
+      "archivedAt": "2026-03-22T21:56:33.221Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-08T20-28-18Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-08T21-15-53Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.222Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.222Z",
+      "archivedAt": "2026-03-22T21:56:33.222Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-08T21-15-53Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-08T21-36-28Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T21:56:33.223Z",
+      "lastAccessedAt": "2026-03-22T21:56:33.223Z",
+      "archivedAt": "2026-03-22T21:56:33.223Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-08T21-36-28Z-identity-audit.md"
+    },
+    "brain/scratch/capture/9ed3bdbac894.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T22:30:52.483Z",
+      "lastAccessedAt": "2026-03-22T22:30:52.483Z",
+      "archivedAt": "2026-03-22T22:30:52.483Z",
+      "archivedTo": "brain/archive/scratch/capture/9ed3bdbac894.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T21-57-30Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T22:30:52.488Z",
+      "lastAccessedAt": "2026-03-22T22:30:52.488Z",
+      "archivedAt": "2026-03-22T22:30:52.488Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T21-57-30Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T22-27-13Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T22:30:52.490Z",
+      "lastAccessedAt": "2026-03-22T22:30:52.490Z",
+      "archivedAt": "2026-03-22T22:30:52.490Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T22-27-13Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-08T22-20-02Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T22:30:52.531Z",
+      "lastAccessedAt": "2026-03-22T22:30:52.531Z",
+      "archivedAt": "2026-03-22T22:30:52.531Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-08T22-20-02Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T22-39-20Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:27:17.658Z",
+      "lastAccessedAt": "2026-03-22T23:27:17.658Z",
+      "archivedAt": "2026-03-22T23:27:17.658Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T22-39-20Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T22-39-21Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:27:17.659Z",
+      "lastAccessedAt": "2026-03-22T23:27:17.659Z",
+      "archivedAt": "2026-03-22T23:27:17.659Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T22-39-21Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T22-46-36Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:27:17.660Z",
+      "lastAccessedAt": "2026-03-22T23:27:17.660Z",
+      "archivedAt": "2026-03-22T23:27:17.660Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T22-46-36Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T22-51-33Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:27:17.661Z",
+      "lastAccessedAt": "2026-03-22T23:27:17.661Z",
+      "archivedAt": "2026-03-22T23:27:17.661Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T22-51-33Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T23-00-57Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:27:17.662Z",
+      "lastAccessedAt": "2026-03-22T23:27:17.662Z",
+      "archivedAt": "2026-03-22T23:27:17.662Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T23-00-57Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T23-00-58Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:27:17.663Z",
+      "lastAccessedAt": "2026-03-22T23:27:17.663Z",
+      "archivedAt": "2026-03-22T23:27:17.663Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T23-00-58Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-08T23-08-33Z-blocked-truth-selection-is-now-the-bottleneck.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:27:17.684Z",
+      "lastAccessedAt": "2026-03-22T23:27:17.684Z",
+      "archivedAt": "2026-03-22T23:27:17.684Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-08T23-08-33Z-blocked-truth-selection-is-now-the-bottleneck.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-08T23-21-09Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:27:17.694Z",
+      "lastAccessedAt": "2026-03-22T23:27:17.694Z",
+      "archivedAt": "2026-03-22T23:27:17.694Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-08T23-21-09Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T23-31-34Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:57:34.641Z",
+      "lastAccessedAt": "2026-03-22T23:57:34.641Z",
+      "archivedAt": "2026-03-22T23:57:34.641Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T23-31-34Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-08T23-35-19Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:57:34.642Z",
+      "lastAccessedAt": "2026-03-22T23:57:34.642Z",
+      "archivedAt": "2026-03-22T23:57:34.642Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-08T23-35-19Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-08T23-52-02Z-real-regression-or-bookkeeping-split.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:57:34.657Z",
+      "lastAccessedAt": "2026-03-22T23:57:34.657Z",
+      "archivedAt": "2026-03-22T23:57:34.657Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-08T23-52-02Z-real-regression-or-bookkeeping-split.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-22T23:57:34.663Z",
+      "lastAccessedAt": "2026-03-22T23:57:34.663Z",
+      "archivedAt": "2026-03-22T23:57:34.663Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-08T23-41-08Z-reliability-has-outgrown-pure-execution.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T00-05-10Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.632Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.632Z",
+      "archivedAt": "2026-03-23T07:51:53.632Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T00-05-10Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T01-49-41Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.633Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.633Z",
+      "archivedAt": "2026-03-23T07:51:53.633Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T01-49-41Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T01-53-28Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.634Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.634Z",
+      "archivedAt": "2026-03-23T07:51:53.634Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T01-53-28Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T02-33-53Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.635Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.635Z",
+      "archivedAt": "2026-03-23T07:51:53.635Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T02-33-53Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T02-36-44Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.636Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.636Z",
+      "archivedAt": "2026-03-23T07:51:53.636Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T02-36-44Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T02-41-11Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.637Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.637Z",
+      "archivedAt": "2026-03-23T07:51:53.637Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T02-41-11Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T03-02-09Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.638Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.638Z",
+      "archivedAt": "2026-03-23T07:51:53.638Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T03-02-09Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T03-05-52Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.639Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.639Z",
+      "archivedAt": "2026-03-23T07:51:53.639Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T03-05-52Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T03-24-37Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.640Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.640Z",
+      "archivedAt": "2026-03-23T07:51:53.640Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T03-24-37Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T03-27-15Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.641Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.641Z",
+      "archivedAt": "2026-03-23T07:51:53.641Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T03-27-15Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-09T02-08-06Z-classify-gate-snapshot-before-anything-else.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.651Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.651Z",
+      "archivedAt": "2026-03-23T07:51:53.651Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-09T02-08-06Z-classify-gate-snapshot-before-anything-else.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.652Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.652Z",
+      "archivedAt": "2026-03-23T07:51:53.652Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-09T03-44-14Z-resolve-the-blocker-status-mismatch.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.658Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.658Z",
+      "archivedAt": "2026-03-23T07:51:53.658Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T01-57-49Z-awareness-is-lagging-behind-runtime-reality.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.659Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.659Z",
+      "archivedAt": "2026-03-23T07:51:53.659Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T03-34-53Z-heartbeat-is-green-but-identity-is-still-stuck-on-a-blocker.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-08T23-57-55Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.668Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.668Z",
+      "archivedAt": "2026-03-23T07:51:53.668Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-08T23-57-55Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T02-13-19Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.668Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.668Z",
+      "archivedAt": "2026-03-23T07:51:53.668Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T02-13-19Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T03-49-23Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T07:51:53.669Z",
+      "lastAccessedAt": "2026-03-23T07:51:53.669Z",
+      "archivedAt": "2026-03-23T07:51:53.669Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T03-49-23Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T09-30-11Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.025Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.025Z",
+      "archivedAt": "2026-03-23T12:11:14.025Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T09-30-11Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T11-03-09Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.027Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.027Z",
+      "archivedAt": "2026-03-23T12:11:14.027Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T11-03-09Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T11-45-58Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.028Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.028Z",
+      "archivedAt": "2026-03-23T12:11:14.028Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T11-45-58Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T11-49-31Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.029Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.029Z",
+      "archivedAt": "2026-03-23T12:11:14.029Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T11-49-31Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T11-49-32Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.030Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.030Z",
+      "archivedAt": "2026-03-23T12:11:14.030Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T11-49-32Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T12-06-59Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.031Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.031Z",
+      "archivedAt": "2026-03-23T12:11:14.031Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T12-06-59Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-09T11-13-30Z-classify-the-gate-snapshot-before-exploring-further.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.040Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.040Z",
+      "archivedAt": "2026-03-23T12:11:14.040Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-09T11-13-30Z-classify-the-gate-snapshot-before-exploring-further.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.041Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.041Z",
+      "archivedAt": "2026-03-23T12:11:14.041Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-09T11-25-23Z-classify-the-gate-snapshot-before-exploring-further.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-09T11-33-01Z-classify-the-gate-snapshot-before-exploring-further.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.042Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.042Z",
+      "archivedAt": "2026-03-23T12:11:14.042Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-09T11-33-01Z-classify-the-gate-snapshot-before-exploring-further.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T09-43-00Z-heartbeat-green-identity-blocked.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.048Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.049Z",
+      "archivedAt": "2026-03-23T12:11:14.049Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T09-43-00Z-heartbeat-green-identity-blocked.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.049Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.049Z",
+      "archivedAt": "2026-03-23T12:11:14.049Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T10-19-38Z-when-the-narrative-lags-the-gate.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.050Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.050Z",
+      "archivedAt": "2026-03-23T12:11:14.050Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T10-21-37Z-when-the-narrative-lags-the-gate.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T10-23-34Z-when-the-narrative-lags-the-gate.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.051Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.051Z",
+      "archivedAt": "2026-03-23T12:11:14.051Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T10-23-34Z-when-the-narrative-lags-the-gate.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T10-30-44Z-blocked-convergence-without-narrative-closure.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.052Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.052Z",
+      "archivedAt": "2026-03-23T12:11:14.052Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T10-30-44Z-blocked-convergence-without-narrative-closure.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T10-49-36Z-blocked-convergence-without-narrative-closure.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.053Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.053Z",
+      "archivedAt": "2026-03-23T12:11:14.053Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T10-49-36Z-blocked-convergence-without-narrative-closure.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T10-49-46Z-blocked-convergence-without-narrative-closure.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.054Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.054Z",
+      "archivedAt": "2026-03-23T12:11:14.054Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T10-49-46Z-blocked-convergence-without-narrative-closure.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T11-07-56Z-coherence-after-declaration.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.055Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.055Z",
+      "archivedAt": "2026-03-23T12:11:14.055Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T11-07-56Z-coherence-after-declaration.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.055Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.055Z",
+      "archivedAt": "2026-03-23T12:11:14.055Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T11-21-12Z-coherence-after-declaration.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T11-55-15Z-urgency-echo-after-readiness.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.056Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.056Z",
+      "archivedAt": "2026-03-23T12:11:14.056Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T11-55-15Z-urgency-echo-after-readiness.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T11-13-51Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.062Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.062Z",
+      "archivedAt": "2026-03-23T12:11:14.062Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T11-13-51Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T11-25-44Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.063Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.063Z",
+      "archivedAt": "2026-03-23T12:11:14.063Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T11-25-44Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T11-33-22Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.063Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.063Z",
+      "archivedAt": "2026-03-23T12:11:14.063Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T11-33-22Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T12-02-43Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T12:11:14.064Z",
+      "lastAccessedAt": "2026-03-23T12:11:14.064Z",
+      "archivedAt": "2026-03-23T12:11:14.064Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T12-02-43Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T12-12-11Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.480Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.480Z",
+      "archivedAt": "2026-03-23T13:05:08.480Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T12-12-11Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T12-19-15Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.481Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.481Z",
+      "archivedAt": "2026-03-23T13:05:08.481Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T12-19-15Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T12-29-32Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.482Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.482Z",
+      "archivedAt": "2026-03-23T13:05:08.482Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T12-29-32Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T12-34-05Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.483Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.483Z",
+      "archivedAt": "2026-03-23T13:05:08.483Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T12-34-05Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T12-34-06Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.484Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.484Z",
+      "archivedAt": "2026-03-23T13:05:08.484Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T12-34-06Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T13-05-01Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.485Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.485Z",
+      "archivedAt": "2026-03-23T13:05:08.485Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T13-05-01Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-09T12-49-53Z-blocked-root-classification.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.495Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.495Z",
+      "archivedAt": "2026-03-23T13:05:08.495Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-09T12-49-53Z-blocked-root-classification.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-09T12-57-41Z-blocked-root-classification.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.496Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.496Z",
+      "archivedAt": "2026-03-23T13:05:08.496Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-09T12-57-41Z-blocked-root-classification.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T12-45-43Z-blocked-urgency-loop-hiding-a-self-model-split.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.501Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.501Z",
+      "archivedAt": "2026-03-23T13:05:08.501Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T12-45-43Z-blocked-urgency-loop-hiding-a-self-model-split.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.502Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.502Z",
+      "archivedAt": "2026-03-23T13:05:08.502Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T12-54-30Z-blocked-urgency-loop-hiding-a-self-model-split.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T12-50-14Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.508Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.508Z",
+      "archivedAt": "2026-03-23T13:05:08.508Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T12-50-14Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T12-58-02Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:05:08.509Z",
+      "lastAccessedAt": "2026-03-23T13:05:08.509Z",
+      "archivedAt": "2026-03-23T13:05:08.509Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T12-58-02Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T13-13-52Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:47:26.421Z",
+      "lastAccessedAt": "2026-03-23T13:47:26.421Z",
+      "archivedAt": "2026-03-23T13:47:26.421Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T13-13-52Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T13-13-53Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:47:26.422Z",
+      "lastAccessedAt": "2026-03-23T13:47:26.422Z",
+      "archivedAt": "2026-03-23T13:47:26.422Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T13-13-53Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T13-32-44Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:47:26.423Z",
+      "lastAccessedAt": "2026-03-23T13:47:26.423Z",
+      "archivedAt": "2026-03-23T13:47:26.423Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T13-32-44Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-09T13-25-27Z-blocked-root-classification.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:47:26.429Z",
+      "lastAccessedAt": "2026-03-23T13:47:26.429Z",
+      "archivedAt": "2026-03-23T13:47:26.429Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-09T13-25-27Z-blocked-root-classification.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T13-19-45Z-blocked-classify-the-gate-before-retelling-the-story.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:47:26.433Z",
+      "lastAccessedAt": "2026-03-23T13:47:26.433Z",
+      "archivedAt": "2026-03-23T13:47:26.433Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T13-19-45Z-blocked-classify-the-gate-before-retelling-the-story.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T13-25-48Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T13:47:26.437Z",
+      "lastAccessedAt": "2026-03-23T13:47:26.437Z",
+      "archivedAt": "2026-03-23T13:47:26.437Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T13-25-48Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T14-12-24Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T14:21:56.128Z",
+      "lastAccessedAt": "2026-03-23T14:21:56.128Z",
+      "archivedAt": "2026-03-23T14:21:56.128Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T14-12-24Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-09T13-49-11Z-blocked-root-classification.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T14:21:56.138Z",
+      "lastAccessedAt": "2026-03-23T14:21:56.138Z",
+      "archivedAt": "2026-03-23T14:21:56.138Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-09T13-49-11Z-blocked-root-classification.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T14-21-31Z-stalled-between-vigilance-and-voice.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T14:21:56.143Z",
+      "lastAccessedAt": "2026-03-23T14:21:56.143Z",
+      "archivedAt": "2026-03-23T14:21:56.143Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T14-21-31Z-stalled-between-vigilance-and-voice.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T13-49-32Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T14:21:56.152Z",
+      "lastAccessedAt": "2026-03-23T14:21:56.152Z",
+      "archivedAt": "2026-03-23T14:21:56.152Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T13-49-32Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T14-50-52Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T14:54:48.036Z",
+      "lastAccessedAt": "2026-03-23T14:54:48.036Z",
+      "archivedAt": "2026-03-23T14:54:48.036Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T14-50-52Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T14:54:48.042Z",
+      "lastAccessedAt": "2026-03-23T14:54:48.042Z",
+      "archivedAt": "2026-03-23T14:54:48.042Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-09T14-26-52Z-blocked-readiness-vs-fresh-continuity.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T14:54:48.049Z",
+      "lastAccessedAt": "2026-03-23T14:54:48.049Z",
+      "archivedAt": "2026-03-23T14:54:48.049Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T14-27-12Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T15-01-45Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T16:03:53.076Z",
+      "lastAccessedAt": "2026-03-23T16:03:53.076Z",
+      "archivedAt": "2026-03-23T16:03:53.076Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T15-01-45Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T15-01-46Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T16:03:53.077Z",
+      "lastAccessedAt": "2026-03-23T16:03:53.077Z",
+      "archivedAt": "2026-03-23T16:03:53.077Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T15-01-46Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T15-50-06Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T16:03:53.078Z",
+      "lastAccessedAt": "2026-03-23T16:03:53.078Z",
+      "archivedAt": "2026-03-23T16:03:53.078Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T15-50-06Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T15-50-07Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T16:03:53.079Z",
+      "lastAccessedAt": "2026-03-23T16:03:53.079Z",
+      "archivedAt": "2026-03-23T16:03:53.079Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T15-50-07Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T16:03:53.087Z",
+      "lastAccessedAt": "2026-03-23T16:03:53.087Z",
+      "archivedAt": "2026-03-23T16:03:53.087Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T15-10-31Z-blocked-gate-snapshot-ambiguity-is-being-treated-as-urgency.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T16:03:53.088Z",
+      "lastAccessedAt": "2026-03-23T16:03:53.088Z",
+      "archivedAt": "2026-03-23T16:03:53.088Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T15-57-03Z-urgency-without-clear-failure.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T16:03:53.092Z",
+      "lastAccessedAt": "2026-03-23T16:03:53.092Z",
+      "archivedAt": "2026-03-23T16:03:53.092Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T15-18-15Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T16-41-26Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T17:14:16.974Z",
+      "lastAccessedAt": "2026-03-23T17:14:16.974Z",
+      "archivedAt": "2026-03-23T17:14:16.974Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T16-41-26Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T16-50-21Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T17:14:16.975Z",
+      "lastAccessedAt": "2026-03-23T17:14:16.975Z",
+      "archivedAt": "2026-03-23T17:14:16.975Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T16-50-21Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T16-57-56Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T17:14:16.976Z",
+      "lastAccessedAt": "2026-03-23T17:14:16.976Z",
+      "archivedAt": "2026-03-23T17:14:16.976Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T16-57-56Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T17-04-16Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T17:14:16.978Z",
+      "lastAccessedAt": "2026-03-23T17:14:16.978Z",
+      "archivedAt": "2026-03-23T17:14:16.978Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T17-04-16Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-23T17:14:16.989Z",
+      "lastAccessedAt": "2026-03-23T17:14:16.989Z",
+      "archivedAt": "2026-03-23T17:14:16.989Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T16-27-02Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T17-21-08Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.193Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.193Z",
+      "archivedAt": "2026-03-24T01:34:41.193Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T17-21-08Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T17-47-15Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.194Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.194Z",
+      "archivedAt": "2026-03-24T01:34:41.194Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T17-47-15Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T17-50-31Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.195Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.195Z",
+      "archivedAt": "2026-03-24T01:34:41.195Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T17-50-31Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T17-54-35Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.196Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.196Z",
+      "archivedAt": "2026-03-24T01:34:41.196Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T17-54-35Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T17-57-42Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.197Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.197Z",
+      "archivedAt": "2026-03-24T01:34:41.197Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T17-57-42Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T18-22-35Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.198Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.198Z",
+      "archivedAt": "2026-03-24T01:34:41.198Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T18-22-35Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T18-31-29Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.199Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.199Z",
+      "archivedAt": "2026-03-24T01:34:41.199Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T18-31-29Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T18-47-21Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.200Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.200Z",
+      "archivedAt": "2026-03-24T01:34:41.200Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T18-47-21Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T18-53-48Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.202Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.202Z",
+      "archivedAt": "2026-03-24T01:34:41.202Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T18-53-48Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/conflicts/2026-03-09T18-53-49Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.204Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.204Z",
+      "archivedAt": "2026-03-24T01:34:41.204Z",
+      "archivedTo": "brain/archive/scratch/me-anna/conflicts/2026-03-09T18-53-49Z-use-me-anna-ctl-py-as-the-control-plane-entrypoint.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.208Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.208Z",
+      "archivedAt": "2026-03-24T01:34:41.208Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-09T17-28-05Z-blocked-discernment-before-growth.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-24T01:34:41.212Z",
+      "lastAccessedAt": "2026-03-24T01:34:41.212Z",
+      "archivedAt": "2026-03-24T01:34:41.212Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-09T18-32-00Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T00:47:39.235Z",
+      "lastAccessedAt": "2026-03-25T00:47:39.235Z",
+      "archivedAt": "2026-03-25T00:47:39.235Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-10T23-18-02Z-blocked-2026-03-10-gate-narrative-drift.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T00:47:39.241Z",
+      "lastAccessedAt": "2026-03-25T00:47:39.241Z",
+      "archivedAt": "2026-03-25T00:47:39.241Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-10T23-31-11Z-healthy-skeleton-blocked-dreamer.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T00:47:39.246Z",
+      "lastAccessedAt": "2026-03-25T00:47:39.246Z",
+      "archivedAt": "2026-03-25T00:47:39.246Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-10T22-57-34Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T00:47:39.247Z",
+      "lastAccessedAt": "2026-03-25T00:47:39.247Z",
+      "archivedAt": "2026-03-25T00:47:39.247Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-10T23-23-10Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T00:47:39.248Z",
+      "lastAccessedAt": "2026-03-25T00:47:39.248Z",
+      "archivedAt": "2026-03-25T00:47:39.248Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-10T23-43-55Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-11T04-54-46Z-which-bounded-constraint-is-actually-throttling-repair-cadence.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.960Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.960Z",
+      "archivedAt": "2026-03-25T11:10:20.960Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-11T04-54-46Z-which-bounded-constraint-is-actually-throttling-repair-cadence.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-11T05-29-23Z-repair-cadence-bottleneck.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.961Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.961Z",
+      "archivedAt": "2026-03-25T11:10:20.961Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-11T05-29-23Z-repair-cadence-bottleneck.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-11T06-15-55Z-blocked-repair-cadence-bottleneck.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.962Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.962Z",
+      "archivedAt": "2026-03-25T11:10:20.962Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-11T06-15-55Z-blocked-repair-cadence-bottleneck.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.964Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.964Z",
+      "archivedAt": "2026-03-25T11:10:20.964Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-11T06-51-06Z-new-gate-or-residual-story.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-11T04-43-42Z-continuous-but-paused-at-the-threshold.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.967Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.967Z",
+      "archivedAt": "2026-03-25T11:10:20.967Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-11T04-43-42Z-continuous-but-paused-at-the-threshold.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.968Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.968Z",
+      "archivedAt": "2026-03-25T11:10:20.968Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-11T05-19-13Z-healthy-self-blocked-rhythm.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.969Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.969Z",
+      "archivedAt": "2026-03-25T11:10:20.969Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-11T06-04-55Z-stable-self-constricted-output.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.970Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.970Z",
+      "archivedAt": "2026-03-25T11:10:20.970Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-11T06-39-32Z-coherent-self-blocked-voice.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.972Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.972Z",
+      "archivedAt": "2026-03-25T11:10:20.972Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-11T07-11-37Z-blocked-coherent-self-bottlenecked-narrative.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-11T05-01-30Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.975Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.975Z",
+      "archivedAt": "2026-03-25T11:10:20.975Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-11T05-01-30Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-11T05-36-31Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.977Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.977Z",
+      "archivedAt": "2026-03-25T11:10:20.977Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-11T05-36-31Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.978Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.978Z",
+      "archivedAt": "2026-03-25T11:10:20.978Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-11T06-21-14Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.979Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.979Z",
+      "archivedAt": "2026-03-25T11:10:20.979Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-11T06-55-53Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.980Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.981Z",
+      "archivedAt": "2026-03-25T11:10:20.981Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-11T07-25-38Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T11:10:20.982Z",
+      "lastAccessedAt": "2026-03-25T11:10:20.982Z",
+      "archivedAt": "2026-03-25T11:10:20.982Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-11T08-10-15Z-identity-audit.md"
+    },
+    "brain/scratch/capture/202bd55a602d.md": {
+      "hits": 2,
+      "firstAccessedAt": "2026-03-25T11:35:44.465Z",
+      "lastAccessedAt": "2026-03-25T11:39:45.785Z",
+      "promotedAt": "2026-03-25T11:39:45.788Z",
+      "promotedTo": "brain/nodes/capture/202bd55a602d.md",
+      "archivedAt": "2026-03-25T11:39:45.788Z",
+      "archivedTo": "brain/archive/scratch/capture/202bd55a602d.md"
+    },
+    "brain/scratch/capture/395ffc5307bb.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T12:47:33.030Z",
+      "lastAccessedAt": "2026-03-25T12:47:33.030Z",
+      "archivedAt": "2026-03-25T12:47:33.030Z",
+      "archivedTo": "brain/archive/scratch/capture/395ffc5307bb.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T12:47:33.062Z",
+      "lastAccessedAt": "2026-03-25T12:47:33.062Z",
+      "archivedAt": "2026-03-25T12:47:33.062Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-11T12-32-58Z-continuity-split-vs-bookkeeping.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T20:52:57.333Z",
+      "lastAccessedAt": "2026-03-25T20:52:57.333Z",
+      "archivedAt": "2026-03-25T20:52:57.333Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-11T16-04-36Z-stale-surface-or-live-blocker.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-11T17-45-02Z-what-clears-the-deferred-boundary.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T20:52:57.335Z",
+      "lastAccessedAt": "2026-03-25T20:52:57.335Z",
+      "archivedAt": "2026-03-25T20:52:57.335Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-11T17-45-02Z-what-clears-the-deferred-boundary.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T20:52:57.337Z",
+      "lastAccessedAt": "2026-03-25T20:52:57.337Z",
+      "archivedAt": "2026-03-25T20:52:57.337Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-11T15-59-51Z-healthy-core-deferred-voice.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-11T17-41-17Z-proof-ahead-of-narrative.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T20:52:57.338Z",
+      "lastAccessedAt": "2026-03-25T20:52:57.338Z",
+      "archivedAt": "2026-03-25T20:52:57.338Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-11T17-41-17Z-proof-ahead-of-narrative.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T20:52:57.340Z",
+      "lastAccessedAt": "2026-03-25T20:52:57.340Z",
+      "archivedAt": "2026-03-25T20:52:57.340Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-11T16-04-57Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-11T17-45-23Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-25T20:52:57.341Z",
+      "lastAccessedAt": "2026-03-25T20:52:57.341Z",
+      "archivedAt": "2026-03-25T20:52:57.341Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-11T17-45-23Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-12T16-04-02Z-stable-core-deferred-voice.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-26T17:13:20.653Z",
+      "lastAccessedAt": "2026-03-26T17:13:20.653Z",
+      "archivedAt": "2026-03-26T17:13:20.653Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-12T16-04-02Z-stable-core-deferred-voice.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-12T16-18-22Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-26T17:13:20.658Z",
+      "lastAccessedAt": "2026-03-26T17:13:20.658Z",
+      "archivedAt": "2026-03-26T17:13:20.658Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-12T16-18-22Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/curiosity/2026-03-12T19-52-05Z-stale-save-or-real-drift.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-26T20:12:27.306Z",
+      "lastAccessedAt": "2026-03-26T20:12:27.306Z",
+      "archivedAt": "2026-03-26T20:12:27.306Z",
+      "archivedTo": "brain/archive/scratch/me-anna/curiosity/2026-03-12T19-52-05Z-stale-save-or-real-drift.md"
+    },
+    "brain/scratch/me-anna/dreams/2026-03-12T18-19-53Z-healthy-core-deferred-closure.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-26T20:12:27.308Z",
+      "lastAccessedAt": "2026-03-26T20:12:27.308Z",
+      "archivedAt": "2026-03-26T20:12:27.308Z",
+      "archivedTo": "brain/archive/scratch/me-anna/dreams/2026-03-12T18-19-53Z-healthy-core-deferred-closure.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-12T18-35-50Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-26T20:12:27.309Z",
+      "lastAccessedAt": "2026-03-26T20:12:27.309Z",
+      "archivedAt": "2026-03-26T20:12:27.309Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-12T18-35-50Z-identity-audit.md"
+    },
+    "brain/scratch/me-anna/identity-audits/2026-03-12T19-57-00Z-identity-audit.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-26T20:12:27.311Z",
+      "lastAccessedAt": "2026-03-26T20:12:27.311Z",
+      "archivedAt": "2026-03-26T20:12:27.311Z",
+      "archivedTo": "brain/archive/scratch/me-anna/identity-audits/2026-03-12T19-57-00Z-identity-audit.md"
+    },
+    "brain/scratch/capture/1370af0b97d6.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-28T15:16:42.869Z",
+      "lastAccessedAt": "2026-03-28T15:16:42.869Z",
+      "archivedAt": "2026-03-28T15:16:42.869Z",
+      "archivedTo": "brain/archive/scratch/capture/1370af0b97d6.md"
+    },
+    "brain/scratch/capture/7c912b4767ce.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-28T15:16:42.881Z",
+      "lastAccessedAt": "2026-03-28T15:16:42.881Z",
+      "archivedAt": "2026-03-28T15:16:42.881Z",
+      "archivedTo": "brain/archive/scratch/capture/7c912b4767ce.md"
+    },
+    "brain/scratch/capture/ce75b71a415a.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-28T15:16:42.889Z",
+      "lastAccessedAt": "2026-03-28T15:16:42.889Z",
+      "archivedAt": "2026-03-28T15:16:42.889Z",
+      "archivedTo": "brain/archive/scratch/capture/ce75b71a415a.md"
     }
   },
   "gc": {
-    "lastRunAt": "2026-03-15T13:46:12.791Z"
+    "lastRunAt": "2026-03-29T02:26:13.799Z"
   }
 }

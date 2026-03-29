@@ -1,0 +1,165 @@
+﻿{
+    "status":  "PASS",
+    "applied":  false,
+    "installMissing":  false,
+    "repairTasks":  false,
+    "includeOptional":  true,
+    "startRequiredTasks":  false,
+    "workspace":  "C:\\OpenClaw Brain FastLane\\workspace",
+    "userHome":  "C:\\Users\\Ceausexu",
+    "manifestPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\config\\me_anna_host_bootstrap_manifest.json",
+    "currentGatewayRuntime":  {
+                                  "mode":  "global_npm_install",
+                                  "status":  "live",
+                                  "launcherPath":  "C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd",
+                                  "nodePath":  "C:\\Program Files\\nodejs\\node.exe",
+                                  "openclawEntry":  "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\dist\\index.js",
+                                  "openclawVersion":  "2026.2.6-3",
+                                  "stateDir":  "C:\\Users\\Ceausexu\\.openclaw-fastlane",
+                                  "port":  18790,
+                                  "note":  "This is the current live runtime. Canonical restore brings back the state dir and gateway.cmd, but does not reinstall Node or the global OpenClaw package."
+                              },
+    "recommendedTargetRuntime":  {
+                                     "mode":  "workspace_pinned_or_explicitly_bootstrapped",
+                                     "status":  "recommended_not_enforced",
+                                     "reason":  "A workspace-pinned or explicitly version-pinned runtime is more reproducible and lowers host drift compared with a silent global npm dependency."
+                                 },
+    "principal":  {
+                      "name":  "DESKTOP-OEIMPDI\\Ceausexu",
+                      "sid":  "S-1-5-21-4250701247-2169010816-1052225717-1000"
+                  },
+    "dependencies":  [
+                         {
+                             "id":  "node_runtime",
+                             "kind":  "binary",
+                             "path":  "C:\\Program Files\\nodejs\\node.exe",
+                             "required":  true,
+                             "present":  true,
+                             "observedVersion":  "v24.13.1",
+                             "expectedVersion":  "v24.13.1",
+                             "minimumVersion":  "22.12.0",
+                             "versionOk":  true,
+                             "details":  ""
+                         },
+                         {
+                             "id":  "openclaw_global_package",
+                             "kind":  "global_package",
+                             "path":  "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw",
+                             "required":  true,
+                             "present":  true,
+                             "observedVersion":  "2026.2.6-3",
+                             "expectedVersion":  "2026.2.6-3",
+                             "minimumVersion":  "",
+                             "versionOk":  true,
+                             "details":  ""
+                         },
+                         {
+                             "id":  "fastlane_state_dir",
+                             "kind":  "state_directory",
+                             "path":  "C:\\Users\\Ceausexu\\.openclaw-fastlane",
+                             "required":  true,
+                             "present":  true,
+                             "observedVersion":  "",
+                             "expectedVersion":  "",
+                             "minimumVersion":  "",
+                             "versionOk":  true,
+                             "details":  ""
+                         },
+                         {
+                             "id":  "workspace_repo",
+                             "kind":  "workspace",
+                             "path":  "C:\\OpenClaw Brain FastLane\\workspace",
+                             "required":  true,
+                             "present":  true,
+                             "observedVersion":  "",
+                             "expectedVersion":  "",
+                             "minimumVersion":  "",
+                             "versionOk":  true,
+                             "details":  ""
+                         },
+                         {
+                             "id":  "cloudflared",
+                             "kind":  "binary",
+                             "path":  "C:\\Program Files (x86)\\cloudflared\\cloudflared.exe",
+                             "required":  false,
+                             "present":  true,
+                             "observedVersion":  "cloudflared version 2025.8.1 (built 2025-08-21-1534 UTC)",
+                             "expectedVersion":  "2025.8.1",
+                             "minimumVersion":  "",
+                             "versionOk":  true,
+                             "details":  ""
+                         },
+                         {
+                             "id":  "git",
+                             "kind":  "binary",
+                             "path":  "C:\\Program Files\\Git\\cmd\\git.exe",
+                             "required":  false,
+                             "present":  true,
+                             "observedVersion":  "",
+                             "expectedVersion":  "",
+                             "minimumVersion":  "",
+                             "versionOk":  true,
+                             "details":  ""
+                         },
+                         {
+                             "id":  "python313",
+                             "kind":  "binary",
+                             "path":  "C:\\Python313\\python.exe",
+                             "required":  false,
+                             "present":  true,
+                             "observedVersion":  "",
+                             "expectedVersion":  "",
+                             "minimumVersion":  "",
+                             "versionOk":  true,
+                             "details":  ""
+                         }
+                     ],
+    "tasks":  [
+                  {
+                      "taskName":  "OpenClaw Gateway (fastlane)",
+                      "exists":  true,
+                      "state":  "Ready",
+                      "execute":  "C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd",
+                      "arguments":  "",
+                      "enabled":  true,
+                      "matches":  true
+                  },
+                  {
+                      "taskName":  "OpenClaw Hard Save Rotation (fastlane)",
+                      "exists":  true,
+                      "state":  "Running",
+                      "execute":  "powershell.exe",
+                      "arguments":  "-NoProfile -ExecutionPolicy Bypass -File \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\backup-archive-guardian.ps1\" -WorkspaceRoot \"C:\\OpenClaw Brain FastLane\\workspace\"",
+                      "enabled":  true,
+                      "matches":  true
+                  },
+                  {
+                      "taskName":  "OpenClaw Headvoice Script Waker (fastlane)",
+                      "exists":  true,
+                      "state":  "Disabled",
+                      "execute":  "powershell.exe",
+                      "arguments":  "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\\tmp\\openclaw\\headvoice-script-waker-run-fastlane.ps1",
+                      "enabled":  false,
+                      "matches":  true
+                  },
+                  {
+                      "taskName":  "OpenClaw Gateway",
+                      "exists":  true,
+                      "state":  "Ready",
+                      "execute":  "C:\\Users\\Ceausexu\\.openclaw\\gateway.cmd",
+                      "arguments":  "",
+                      "enabled":  true,
+                      "matches":  false
+                  }
+              ],
+    "actionsTaken":  [
+
+                     ],
+    "remainingMissingRequiredDependencies":  [
+
+                                             ],
+    "remainingBrokenTasks":  [
+
+                             ],
+    "note":  "dry-run only"
+}

@@ -1,5 +1,10 @@
 # ME-ANNA Approval-Boundary Queue-Only Promotion Checkpoint (2026-03-13)
 
+> 2026-03-26 reconciliation note:
+> this checkpoint remains historical queue-stage evidence only.
+> `queued_for_review` / `pending_backvoice` here does not count as autonomous send proof.
+> current canonical truth lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+
 ## Result
 - `status = PASS`
 - `recover = PASS`

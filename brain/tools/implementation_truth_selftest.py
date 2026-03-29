@@ -9,6 +9,7 @@ import shutil
 import tempfile
 
 import me_anna_ctl
+from compaction_truth_selftest import install_fake_codex_temporal_directive_harness
 
 
 def expect(condition: bool, message: str, failures: list[str]) -> None:
@@ -18,7 +19,8 @@ def expect(condition: bool, message: str, failures: list[str]) -> None:
 
 def call_with_payload(func, payload: dict, *, workspace: pathlib.Path):
     original = me_anna_ctl.parse_json_stdin
-    me_anna_ctl.parse_json_stdin = lambda: payload
+    effective_payload = dict(payload if isinstance(payload, dict) else {})
+    me_anna_ctl.parse_json_stdin = lambda: effective_payload
     try:
         return func(argparse.Namespace(workspace=str(workspace)))
     finally:
@@ -54,6 +56,7 @@ def main() -> int:
     session_key = "agent:main:telegram:direct:selftest"
     try:
         conn = me_anna_ctl.connect_db(workspace)
+        restore_structured_harness = install_fake_codex_temporal_directive_harness()
         try:
             seed_turn_plan(conn, turn_id="turn-auto-pass", session_key=session_key)
             auto_result = call_with_payload(
@@ -257,6 +260,7 @@ def main() -> int:
             finally:
                 reject_conn.close()
         finally:
+            restore_structured_harness()
             conn.close()
     finally:
         shutil.rmtree(workspace, ignore_errors=True)

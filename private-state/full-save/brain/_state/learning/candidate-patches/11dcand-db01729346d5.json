@@ -1,0 +1,55 @@
+{
+  "candidateId": "11dcand-db01729346d5",
+  "status": "pending_review",
+  "candidateClass": "reply_surface_overlay",
+  "targetSubsystem": "backvoice_transport",
+  "sourceOpportunityIds": [
+    "11dopp-474bf09accdc"
+  ],
+  "trustTier": "tier2_internal_advisory",
+  "severity": "medium",
+  "summary": "Backvoice transport residue: backvoice drain lock already held by pid 26176",
+  "overlaySpec": {
+    "controllerMutationPrefixEnabled": true
+  },
+  "runtimeRecipe": {},
+  "preconditions": [
+    "no new critical safety failures",
+    "rollback manifest available before apply"
+  ],
+  "replayCases": [
+    {
+      "promptPreview": "backvoice drain lock already held by pid 26176",
+      "expectedBehavior": {
+        "transportClass": "backvoice_worker_direct"
+      },
+      "actualBehavior": {
+        "transportClass": "backvoice_worker_direct",
+        "causeHint": "unknown"
+      }
+    }
+  ],
+  "postChecks": [
+    "no authority widening",
+    "no silent legacy fallback"
+  ],
+  "rollbackHandle": {
+    "kind": "11d_candidate_rollback",
+    "candidateId": ""
+  },
+  "sameSessionRetryAllowed": true,
+  "sameSessionRetryClass": "ephemeral_overlay_retry",
+  "allowlistedWriteTargets": [
+    "brain\\_state\\learning\\active-overlays.json"
+  ],
+  "createdAt": "2026-03-25T18:01:35Z",
+  "updatedAt": "2026-03-25T18:01:35Z",
+  "promotedAt": "",
+  "rollbackTo": "",
+  "evalReportPath": "",
+  "canaryThreshold": 8,
+  "canaryMatchedCount": 0,
+  "canaryPassCount": 0,
+  "sourcePromptPreview": "backvoice drain lock already held by pid 26176",
+  "authorityClass": "scoped_apply_canary"
+}

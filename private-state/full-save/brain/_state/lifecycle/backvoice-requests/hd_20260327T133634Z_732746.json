@@ -1,0 +1,112 @@
+{
+  "kind": "me_anna_backvoice_request_v1",
+  "requestId": "hd_20260327T133634Z_732746",
+  "status": "completed",
+  "createdAt": "2026-03-27T13:36:34Z",
+  "prompt": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=headvoice-direct-query || dispatch_id=hd_20260327T133634Z_732746 || query_id=hq_8c29881962 || question=Read-only bounded advisory only. One short paragraph. Question: are you here? || user_preview= || recovery_envelope_path=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\recovery_envelope_latest.json || main_session_file= || error_events_path=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\error-events.jsonl || runs_log_path=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-03-27.jsonl || tool_results_root=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\tool-results || gateway_lifecycle_dir=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle || gateway_fastlane_dir=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\gateway-fastlane || If main reports context drift or session amnesia, read recovery_envelope_path first, then verify with session/history/error logs before advising. || Return ONLY plain advisory text (no markdown), <= 700 chars. || Read-only tools are allowed for context (read/grep/list/memory/web/session-history/browser). Browser is research-only (open/navigate/snapshot/screenshot); avoid click/type/act side-effect actions. Never use write/exec/automation/messaging tools. Never write files.",
+  "promptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=headvoice-direct-query || dispatch_id=hd_20260327T133634Z_732746 || query_i...",
+  "advisoryPrompt": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=headvoice-direct-query || dispatch_id=hd_20260327T133634Z_732746 || query_id=hq_8c29881962 || question=Read-only bounded advisory only. One short paragraph. Question: are you here? || user_preview= || recovery_envelope_path=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\recovery_envelope_latest.json || main_session_file= || error_events_path=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\error-events.jsonl || runs_log_path=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-03-27.jsonl || tool_results_root=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\tool-results || gateway_lifecycle_dir=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle || gateway_fastlane_dir=C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\gateway-fastlane || If main reports context drift or session amnesia, read recovery_envelope_path first, then verify with session/history/error logs before advising. || Return ONLY plain advisory text (no markdown), <= 700 chars. || Read-only tools are allowed for context (read/grep/list/memory/web/session-history/browser). Browser is research-only (open/navigate/snapshot/screenshot); avoid click/type/act side-effect actions. Never use write/exec/automation/messaging tools. Never write files.",
+  "source": "headvoice-direct-query",
+  "sessionKey": "dreamer-headvoice",
+  "sessionId": "dreamer-headvoice",
+  "turnId": "hd_20260327T133634Z_732746",
+  "turnMode": "interactive_execute",
+  "authorityClass": "safe_prepare",
+  "consultClass": "headvoice_query",
+  "consultTarget": "backvoice",
+  "timeoutSeconds": 240,
+  "attemptIndex": 0,
+  "requestKind": "headvoice_query",
+  "structuredPayload": {
+    "dispatch": {
+      "kind": "headvoice_dreamer_dispatch_v1",
+      "dispatch_id": "hd_20260327T133634Z_732746",
+      "created_at": "2026-03-27T13:36:34Z",
+      "mode": "query",
+      "reason": "pending_query",
+      "query": {
+        "id": "hq_8c29881962",
+        "created_at": "2026-03-27T13:36:26Z",
+        "question": "Read-only bounded advisory only. One short paragraph. Question: are you here?",
+        "max_roundtrip_remaining": 2,
+        "surface": "main",
+        "thread_id": "internal_voice",
+        "requested_mode": "PLAN",
+        "priority": "now",
+        "interrupt_current": true,
+        "effective_mode": "PLAN"
+      },
+      "surface": "internal_voice",
+      "thread_id": "internal_voice",
+      "interaction_mode": "PLAN",
+      "idleMinutes": 12440,
+      "userPreview": "",
+      "userIntent": "",
+      "conversationTail": [],
+      "latestErrorSignatures": [
+        {
+          "at": "2026-03-26T20:58:05.880Z",
+          "signature": "tool.exec.error.5a80fce574",
+          "tool": "exec",
+          "outcome": "failure",
+          "sample": "C:\\Python313\\python.exe: can't open file 'C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\brain\\\\tools\\\\headvoice_direct_query.py': [Errno 2] No..."
+        },
+        {
+          "at": "2026-03-25T12:57:22.097Z",
+          "signature": "tool.memory_search.error.abf590dc33",
+          "tool": "memory_search",
+          "outcome": "failure",
+          "sample": "Local embeddings unavailable."
+        },
+        {
+          "at": "2026-03-25T01:16:21.128Z",
+          "signature": "tool.edit.error.3cc3d8780c",
+          "tool": "edit",
+          "outcome": "failure",
+          "sample": "Could not find the exact text in C:/Users/Ceausexu/AppData/Roaming/npm/node_modules/openclaw/dist/pi-embedded-CbCYZxIb.js. The old text m..."
+        },
+        {
+          "at": "2026-03-24T22:23:22.275Z",
+          "signature": "tool.edit.error.73f56a3d9d",
+          "tool": "edit",
+          "outcome": "failure",
+          "sample": "ME-ANNA control plane classified this turn as safe_prepare. Gather evidence and bound the plan before mutating files or runtime state. Ne..."
+        },
+        {
+          "at": "2026-03-24T22:22:49.616Z",
+          "signature": "tool.read.error.d6b178cff9",
+          "tool": "read",
+          "outcome": "failure",
+          "sample": "if (code === 0) resolve();"
+        }
+      ],
+      "latestExecEvent": {
+        "at": "2026-03-26T20:58:05.880Z",
+        "signature": "tool.exec.error.5a80fce574",
+        "outcome": "failure",
+        "sample": "C:\\Python313\\python.exe: can't open file 'C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\brain\\\\tools\\\\headvoice_direct_query.py': [Errno 2] No such file or directory",
+        "captureSource": "after_tool_call"
+      },
+      "latestExecStatusLine": "",
+      "defaultRoundtripBudget": 2,
+      "paths": {
+        "headvoiceDir": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice",
+        "bridgeMetaPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\dreamer_bridge_meta.json",
+        "dispatchLogPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\dreamer_dispatch_log.jsonl",
+        "recoveryEnvelopePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\recovery_envelope_latest.json",
+        "mainSessionFile": "",
+        "errorEventsPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\error-events.jsonl",
+        "runsLogPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-03-27.jsonl",
+        "toolResultsRoot": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\tool-results",
+        "gatewayLifecycleDir": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle",
+        "gatewayFastlaneDir": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\gateway-fastlane"
+      }
+    },
+    "mode": "query",
+    "source": "headvoice-direct-query"
+  },
+  "replyPath": "brain/_state/lifecycle/backvoice-replies/hd_20260327T133634Z_732746.json",
+  "requestedReasoningEffort": "xhigh",
+  "thinkingLevel": "xhigh",
+  "completedAt": "2026-03-27T13:36:53Z"
+}

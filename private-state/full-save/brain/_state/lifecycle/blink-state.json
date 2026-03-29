@@ -1,0 +1,321 @@
+{
+  "kind": "me_anna_blink_state_v1",
+  "available": true,
+  "lastBlink": {
+    "blinkId": "8a6207e3-60a9-46cc-bede-4c098f540b91",
+    "blinkKind": "consequence_blink",
+    "sourceLane": "controller",
+    "sourceRef": "2026-03-29T05:48:16Z",
+    "detectedAt": "2026-03-29T05:48:28Z",
+    "dedupeKey": "consequence:3|delivery_state",
+    "invocationClass": "deterministic_bypass",
+    "modelWake": false,
+    "summary": "External consequence pressure changed."
+  },
+  "lastByKind": {
+    "consequence_blink": {
+      "blinkId": "8a6207e3-60a9-46cc-bede-4c098f540b91",
+      "blinkKind": "consequence_blink",
+      "sourceLane": "controller",
+      "sourceRef": "2026-03-29T05:48:16Z",
+      "detectedAt": "2026-03-29T05:48:28Z",
+      "dedupeKey": "consequence:3|delivery_state",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "External consequence pressure changed."
+    },
+    "continuity_blink": {
+      "blinkId": "0255f6e7-b68a-4e67-9007-a03b07d3abea",
+      "blinkKind": "continuity_blink",
+      "sourceLane": "recovery",
+      "sourceRef": "6bcaf83a-3880-4ee6-8874-02eb59223e74",
+      "detectedAt": "2026-03-29T05:48:28Z",
+      "dedupeKey": "continuity:{\"awaitingHandoff\": false, \"handoffAcknowledged\": true, \"packet\": \"6bcaf83a-3880-4ee6-8874-02eb59223e74\", \"requiredFirst\": true}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Continuity packet or handoff state changed."
+    },
+    "curiosity_blink": {
+      "blinkId": "",
+      "blinkKind": "",
+      "sourceLane": "",
+      "sourceRef": "",
+      "detectedAt": "",
+      "dedupeKey": "",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": ""
+    },
+    "dream_blink": {
+      "blinkId": "",
+      "blinkKind": "",
+      "sourceLane": "",
+      "sourceRef": "",
+      "detectedAt": "",
+      "dedupeKey": "",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": ""
+    },
+    "guardian_blink": {
+      "blinkId": "44df2f51-a217-4272-b4ba-a190e22cf951",
+      "blinkKind": "guardian_blink",
+      "sourceLane": "guardian",
+      "sourceRef": "gateway_recovered",
+      "detectedAt": "2026-03-27T16:33:09Z",
+      "dedupeKey": "guardian:gateway_recovered:2026-03-27T18:31:37.9189731+02:00",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Guardian lifecycle state changed."
+    },
+    "identity_audit_blink": {
+      "blinkId": "",
+      "blinkKind": "",
+      "sourceLane": "",
+      "sourceRef": "",
+      "detectedAt": "",
+      "dedupeKey": "",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": ""
+    },
+    "idle_review_blink": {
+      "blinkId": "d72e3862-0e35-42f6-a6dd-a9951a5c5534",
+      "blinkKind": "idle_review_blink",
+      "sourceLane": "controller",
+      "sourceRef": "2026-03-29T05:47:29Z",
+      "detectedAt": "2026-03-29T05:47:29Z",
+      "dedupeKey": "idle_review:idle_wait->reentry_recovering:2026-03-29T05:47:29Z",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Posture transitioned idle_wait \u2192 reentry_recovering."
+    },
+    "operator_blink": {
+      "blinkId": "c2ceb2d4-8403-4b28-8afe-23b37fb5d835",
+      "blinkKind": "operator_blink",
+      "sourceLane": "main",
+      "sourceRef": "20301d1c-0f75-4a05-b8aa-9671ae2b716f",
+      "detectedAt": "2026-03-29T04:21:41Z",
+      "dedupeKey": "operator:20301d1c-0f75-4a05-b8aa-9671ae2b716f",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "A new operator-facing main turn became the active controller focus."
+    },
+    "runtime_blink": {
+      "blinkId": "04739ba7-b698-4608-b8c3-c523e7796106",
+      "blinkKind": "runtime_blink",
+      "sourceLane": "controller",
+      "sourceRef": "2026-03-29T05:48:19Z",
+      "detectedAt": "2026-03-29T05:48:28Z",
+      "dedupeKey": "runtime:{\"backvoiceAvailable\": true, \"backvoicePhase\": \"unreachable\", \"causeClass\": \"auth_expired\", \"livedState\": \"critique_blackout\", \"mainAvailable\": true, \"mainPhase\": \"turn_active\"}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Main, backvoice, or subjective runtime state changed."
+    },
+    "timed_wait_blink": {
+      "blinkId": "",
+      "blinkKind": "",
+      "sourceLane": "",
+      "sourceRef": "",
+      "detectedAt": "",
+      "dedupeKey": "",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": ""
+    }
+  },
+  "recent": [
+    {
+      "blinkId": "6f5bce37-11d4-4233-8d20-ac2700940eb7",
+      "blinkKind": "continuity_blink",
+      "sourceLane": "recovery",
+      "sourceRef": "f372a402-3eaf-4db3-bdba-aec69cfb8958",
+      "detectedAt": "2026-03-29T03:51:35Z",
+      "dedupeKey": "continuity:{\"awaitingHandoff\": false, \"handoffAcknowledged\": true, \"packet\": \"f372a402-3eaf-4db3-bdba-aec69cfb8958\", \"requiredFirst\": true}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Continuity packet or handoff state changed."
+    },
+    {
+      "blinkId": "3bc547db-a22a-435a-ba9d-9fa93d6899d9",
+      "blinkKind": "continuity_blink",
+      "sourceLane": "recovery",
+      "sourceRef": "c839a88f-2f8a-4bcf-83d5-cd1e741ed274",
+      "detectedAt": "2026-03-29T03:51:45Z",
+      "dedupeKey": "continuity:{\"awaitingHandoff\": false, \"handoffAcknowledged\": true, \"packet\": \"c839a88f-2f8a-4bcf-83d5-cd1e741ed274\", \"requiredFirst\": true}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Continuity packet or handoff state changed."
+    },
+    {
+      "blinkId": "af43807a-36bb-4dbc-838f-4c29a55289b0",
+      "blinkKind": "operator_blink",
+      "sourceLane": "main",
+      "sourceRef": "34638e6b-8e4c-4116-8c7a-75a6868ff482",
+      "detectedAt": "2026-03-29T04:08:06Z",
+      "dedupeKey": "operator:34638e6b-8e4c-4116-8c7a-75a6868ff482",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "A new operator-facing main turn became the active controller focus."
+    },
+    {
+      "blinkId": "16d22a9b-adb9-4874-bf0f-b70c106cc18e",
+      "blinkKind": "continuity_blink",
+      "sourceLane": "recovery",
+      "sourceRef": "6744f6ca-563a-437d-869e-61964d33a79f",
+      "detectedAt": "2026-03-29T04:08:06Z",
+      "dedupeKey": "continuity:{\"awaitingHandoff\": false, \"handoffAcknowledged\": true, \"packet\": \"6744f6ca-563a-437d-869e-61964d33a79f\", \"requiredFirst\": true}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Continuity packet or handoff state changed."
+    },
+    {
+      "blinkId": "adc38d60-6347-4738-b445-adb221963afc",
+      "blinkKind": "continuity_blink",
+      "sourceLane": "recovery",
+      "sourceRef": "0f3aab87-1688-42e9-a158-c1dee9ccaf75",
+      "detectedAt": "2026-03-29T04:08:17Z",
+      "dedupeKey": "continuity:{\"awaitingHandoff\": false, \"handoffAcknowledged\": true, \"packet\": \"0f3aab87-1688-42e9-a158-c1dee9ccaf75\", \"requiredFirst\": true}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Continuity packet or handoff state changed."
+    },
+    {
+      "blinkId": "55e9c30c-4224-4d0f-a766-cfef41af39f2",
+      "blinkKind": "consequence_blink",
+      "sourceLane": "controller",
+      "sourceRef": "2026-03-29T04:21:40Z",
+      "detectedAt": "2026-03-29T04:21:40Z",
+      "dedupeKey": "consequence:2|delivery_state",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "External consequence pressure changed."
+    },
+    {
+      "blinkId": "c2ceb2d4-8403-4b28-8afe-23b37fb5d835",
+      "blinkKind": "operator_blink",
+      "sourceLane": "main",
+      "sourceRef": "20301d1c-0f75-4a05-b8aa-9671ae2b716f",
+      "detectedAt": "2026-03-29T04:21:41Z",
+      "dedupeKey": "operator:20301d1c-0f75-4a05-b8aa-9671ae2b716f",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "A new operator-facing main turn became the active controller focus."
+    },
+    {
+      "blinkId": "6af9b4b0-0d4f-4341-931a-8bda196dcf09",
+      "blinkKind": "continuity_blink",
+      "sourceLane": "recovery",
+      "sourceRef": "6bcaf83a-3880-4ee6-8874-02eb59223e74",
+      "detectedAt": "2026-03-29T04:21:41Z",
+      "dedupeKey": "continuity:{\"awaitingHandoff\": false, \"handoffAcknowledged\": true, \"packet\": \"6bcaf83a-3880-4ee6-8874-02eb59223e74\", \"requiredFirst\": true}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Continuity packet or handoff state changed."
+    },
+    {
+      "blinkId": "f4b3c630-ec1c-4478-ab29-d3e3ae3b9826",
+      "blinkKind": "idle_review_blink",
+      "sourceLane": "controller",
+      "sourceRef": "2026-03-29T04:36:34Z",
+      "detectedAt": "2026-03-29T04:36:34Z",
+      "dedupeKey": "idle_review:awake_engaged->idle_wait:2026-03-29T04:36:34Z",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Posture transitioned awake_engaged \u2192 idle_wait."
+    },
+    {
+      "blinkId": "c6c64278-1d36-49a5-80f2-d310ff86b008",
+      "blinkKind": "runtime_blink",
+      "sourceLane": "controller",
+      "sourceRef": "2026-03-29T05:45:22Z",
+      "detectedAt": "2026-03-29T05:47:29Z",
+      "dedupeKey": "runtime:{\"backvoiceAvailable\": true, \"backvoicePhase\": \"unreachable\", \"causeClass\": \"healthy\", \"livedState\": \"full_consciousness\", \"mainAvailable\": true, \"mainPhase\": \"turn_active\"}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Main, backvoice, or subjective runtime state changed."
+    },
+    {
+      "blinkId": "d72e3862-0e35-42f6-a6dd-a9951a5c5534",
+      "blinkKind": "idle_review_blink",
+      "sourceLane": "controller",
+      "sourceRef": "2026-03-29T05:47:29Z",
+      "detectedAt": "2026-03-29T05:47:29Z",
+      "dedupeKey": "idle_review:idle_wait->reentry_recovering:2026-03-29T05:47:29Z",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Posture transitioned idle_wait \u2192 reentry_recovering."
+    },
+    {
+      "blinkId": "b32b0cf5-daea-4f27-af98-5f8aba028975",
+      "blinkKind": "runtime_blink",
+      "sourceLane": "controller",
+      "sourceRef": "2026-03-29T05:47:29Z",
+      "detectedAt": "2026-03-29T05:47:36Z",
+      "dedupeKey": "runtime:{\"backvoiceAvailable\": true, \"backvoicePhase\": \"unreachable\", \"causeClass\": \"auth_expired\", \"livedState\": \"critique_blackout\", \"mainAvailable\": true, \"mainPhase\": \"turn_partial\"}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Main, backvoice, or subjective runtime state changed."
+    },
+    {
+      "blinkId": "6cd84db0-00cb-4e11-a9f1-fd6ceee3be1a",
+      "blinkKind": "continuity_blink",
+      "sourceLane": "recovery",
+      "sourceRef": "fc873fd3-65c9-4eda-bc75-458c81e16720",
+      "detectedAt": "2026-03-29T05:47:36Z",
+      "dedupeKey": "continuity:{\"awaitingHandoff\": false, \"handoffAcknowledged\": true, \"packet\": \"fc873fd3-65c9-4eda-bc75-458c81e16720\", \"requiredFirst\": true}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Continuity packet or handoff state changed."
+    },
+    {
+      "blinkId": "04739ba7-b698-4608-b8c3-c523e7796106",
+      "blinkKind": "runtime_blink",
+      "sourceLane": "controller",
+      "sourceRef": "2026-03-29T05:48:19Z",
+      "detectedAt": "2026-03-29T05:48:28Z",
+      "dedupeKey": "runtime:{\"backvoiceAvailable\": true, \"backvoicePhase\": \"unreachable\", \"causeClass\": \"auth_expired\", \"livedState\": \"critique_blackout\", \"mainAvailable\": true, \"mainPhase\": \"turn_active\"}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Main, backvoice, or subjective runtime state changed."
+    },
+    {
+      "blinkId": "0255f6e7-b68a-4e67-9007-a03b07d3abea",
+      "blinkKind": "continuity_blink",
+      "sourceLane": "recovery",
+      "sourceRef": "6bcaf83a-3880-4ee6-8874-02eb59223e74",
+      "detectedAt": "2026-03-29T05:48:28Z",
+      "dedupeKey": "continuity:{\"awaitingHandoff\": false, \"handoffAcknowledged\": true, \"packet\": \"6bcaf83a-3880-4ee6-8874-02eb59223e74\", \"requiredFirst\": true}",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "Continuity packet or handoff state changed."
+    },
+    {
+      "blinkId": "8a6207e3-60a9-46cc-bede-4c098f540b91",
+      "blinkKind": "consequence_blink",
+      "sourceLane": "controller",
+      "sourceRef": "2026-03-29T05:48:16Z",
+      "detectedAt": "2026-03-29T05:48:28Z",
+      "dedupeKey": "consequence:3|delivery_state",
+      "invocationClass": "deterministic_bypass",
+      "modelWake": false,
+      "summary": "External consequence pressure changed."
+    }
+  ],
+  "counts24h": {
+    "consequence_blink": 6,
+    "continuity_blink": 155,
+    "curiosity_blink": 0,
+    "dream_blink": 0,
+    "guardian_blink": 0,
+    "identity_audit_blink": 0,
+    "idle_review_blink": 41,
+    "operator_blink": 85,
+    "runtime_blink": 34,
+    "timed_wait_blink": 0
+  },
+  "summary": "Most recent blink was consequence_blink: External consequence pressure changed.",
+  "statePath": "brain\\_state\\lifecycle\\blink-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\blink-events.jsonl",
+  "lastUpdatedAt": "2026-03-29T06:10:04Z"
+}

@@ -821,12 +821,13 @@ export async function runEmbeddedAttempt(
           return Number.isFinite(parsed) && parsed > 0 ? parsed : 12_000;
         })();
 
-        // Run before_agent_start hooks to allow plugins to inject context
-        let effectivePrompt = params.prompt;
-        let hadHookPrepend = false;
-        if (hookRunner?.hasHooks("before_agent_start")) {
-          try {
-            const hookResult = await hookRunner.runBeforeAgentStart(
+      // Run before_agent_start hooks to allow plugins to inject context
+      let effectivePrompt = params.prompt;
+      let hadHookPrepend = false;
+      let hookForcedFirstReplyLine = "";
+      if (hookRunner?.hasHooks("before_agent_start")) {
+        try {
+          const hookResult = await hookRunner.runBeforeAgentStart(
               {
                 prompt: params.prompt,
                 messages: activeSession.messages,
@@ -858,6 +859,13 @@ export async function runEmbeddedAttempt(
                 prependCharsRaw: raw.length,
                 prependCharsUsed: Math.min(raw.length, hookPrependMaxChars),
               });
+            }
+            const forcedFirstReplyLine =
+              typeof (hookResult as { forcedFirstReplyLine?: unknown })?.forcedFirstReplyLine === "string"
+                ? String((hookResult as { forcedFirstReplyLine?: string }).forcedFirstReplyLine).trim()
+                : "";
+            if (forcedFirstReplyLine) {
+              hookForcedFirstReplyLine = forcedFirstReplyLine;
             }
           } catch (hookErr) {
             log.warn(`before_agent_start hook failed: ${String(hookErr)}`);
@@ -1038,6 +1046,7 @@ export async function runEmbeddedAttempt(
         timedOut,
         promptError,
         sessionIdUsed,
+        forcedFirstReplyLine: hookForcedFirstReplyLine || undefined,
         systemPromptReport,
         messagesSnapshot,
         assistantTexts,

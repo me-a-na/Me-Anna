@@ -1,0 +1,11 @@
+{
+  "candidateId": "11dcand-db01729346d5",
+  "createdAt": "2026-03-25T18:01:35Z",
+  "sourceRef": "post-artifact-fix-11d-reconcile",
+  "sessionKey": "agent:main:telegram:direct:685428367",
+  "targets": [
+    "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\active-overlays.json"
+  ],
+  "previousHashes": {},
+  "previousLiveValues": {}
+}

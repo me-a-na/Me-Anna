@@ -23,8 +23,8 @@
   </Triggers>
   <Actions Context="Author">
     <Exec>
-      <Command>powershell.exe</Command>
-      <Arguments>-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{{WORKSPACE_ROOT}}\brain\tools\body-loop-guardian.ps1" -WorkspaceRoot "{{WORKSPACE_ROOT}}" -TaskName "OpenClaw Body Loop (fastlane)"</Arguments>
+      <Command>wscript.exe</Command>
+      <Arguments>"{{WORKSPACE_ROOT}}\brain\tools\launch_hidden_powershell.vbs" "{{WORKSPACE_ROOT}}\brain\tools\body-loop-guardian.ps1" -WorkspaceRoot "{{WORKSPACE_ROOT}}" -TaskName "OpenClaw Body Loop (fastlane)"</Arguments>
     </Exec>
   </Actions>
 </Task>

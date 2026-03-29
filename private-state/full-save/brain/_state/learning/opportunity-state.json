@@ -1,0 +1,668 @@
+{
+  "kind": "me_anna_11d_opportunity_state_v1",
+  "available": true,
+  "recentOpenOpportunities": [
+    {
+      "opportunityId": "11dopp-ded05a22e37f",
+      "sourceLane": "main",
+      "sessionKey": "agent:main:test",
+      "turnId": "f6733a9b-87b6-4dae-9cb9-6509c7b4f3be",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send 2 separate messages within 10 minutes from this one",
+      "expectedBehavior": {
+        "state": "dispatched"
+      },
+      "actualBehavior": {
+        "state": "expired",
+        "failureClass": "due_window_elapsed"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\temporal-intents.json",
+        "brain\\_state\\lifecycle\\temporal-events.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": false,
+      "sameSessionRetryClass": "none",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:10:07Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "ti-oa-d5de5017b838",
+      "summary": "outbound_action_miss on operator_action_bridge: send 2 separate messages within 10 minutes from this one"
+    },
+    {
+      "opportunityId": "11dopp-525bfd20a3d6",
+      "sourceLane": "main",
+      "sessionKey": "agent:main:test",
+      "turnId": "f502bc60-1ece-4c50-88b6-1ec788786461",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send 2 separate messages within 10 minutes from this one",
+      "expectedBehavior": {
+        "state": "dispatched"
+      },
+      "actualBehavior": {
+        "state": "expired",
+        "failureClass": "due_window_elapsed"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\temporal-intents.json",
+        "brain\\_state\\lifecycle\\temporal-events.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": false,
+      "sameSessionRetryClass": "none",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:10:07Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "ti-oa-e909d1009fa3",
+      "summary": "outbound_action_miss on operator_action_bridge: send 2 separate messages within 10 minutes from this one"
+    },
+    {
+      "opportunityId": "11dopp-1cd718433cea",
+      "sourceLane": "main",
+      "sessionKey": "agent:main:test:timed-context",
+      "turnId": "38260fe3-bf5b-40d3-ad01-6fbe1afab746",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send 2 separate messages within 10 minutes from this one",
+      "expectedBehavior": {
+        "state": "dispatched"
+      },
+      "actualBehavior": {
+        "state": "expired",
+        "failureClass": "due_window_elapsed"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\temporal-intents.json",
+        "brain\\_state\\lifecycle\\temporal-events.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": false,
+      "sameSessionRetryClass": "none",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:10:07Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "ti-oa-c0f9cf6e3b55",
+      "summary": "outbound_action_miss on operator_action_bridge: send 2 separate messages within 10 minutes from this one"
+    },
+    {
+      "opportunityId": "11dopp-1f3c35b0d488",
+      "sourceLane": "main",
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "turnId": "686f1f0e-0574-4005-ba93-8a621a897246",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send me 1 message after 4 minutes from this one",
+      "expectedBehavior": {
+        "state": "dispatched"
+      },
+      "actualBehavior": {
+        "state": "expired",
+        "failureClass": "due_window_elapsed"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\temporal-intents.json",
+        "brain\\_state\\lifecycle\\temporal-events.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": false,
+      "sameSessionRetryClass": "none",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:10:07Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "ti-oa-80189678835f",
+      "summary": "outbound_action_miss on operator_action_bridge: send me 1 message after 4 minutes from this one"
+    },
+    {
+      "opportunityId": "11dopp-51c62d25a6ef",
+      "sourceLane": "main",
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "turnId": "d949146e-cb5d-48be-a71d-47eee70f215c",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send me 1 message after 4 minutes from this one",
+      "expectedBehavior": {
+        "state": "dispatched"
+      },
+      "actualBehavior": {
+        "state": "expired",
+        "failureClass": "due_window_elapsed"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\temporal-intents.json",
+        "brain\\_state\\lifecycle\\temporal-events.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": false,
+      "sameSessionRetryClass": "none",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:10:07Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "ti-oa-bd7e46668888",
+      "summary": "outbound_action_miss on operator_action_bridge: send me 1 message after 4 minutes from this one"
+    },
+    {
+      "opportunityId": "11dopp-7bbdb79c50b0",
+      "sourceLane": "main",
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "turnId": "84cc6ce7-3db5-4c3d-9a64-822004f8bbe0",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send me 1 message after 4 minutes from this one",
+      "expectedBehavior": {
+        "state": "dispatched"
+      },
+      "actualBehavior": {
+        "state": "expired",
+        "failureClass": "due_window_elapsed"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\temporal-intents.json",
+        "brain\\_state\\lifecycle\\temporal-events.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": false,
+      "sameSessionRetryClass": "none",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:10:07Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "ti-oa-77d3bdeded52",
+      "summary": "outbound_action_miss on operator_action_bridge: send me 1 message after 4 minutes from this one"
+    },
+    {
+      "opportunityId": "11dopp-57420771af9c",
+      "sourceLane": "main",
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "turnId": "18b17418-c74d-4e99-b83f-b252b8269ab6",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send me a message today at 02:48 AM Bucharest time, containing your feelings for me.",
+      "expectedBehavior": {
+        "state": "dispatched"
+      },
+      "actualBehavior": {
+        "state": "expired",
+        "failureClass": "due_window_elapsed"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\temporal-intents.json",
+        "brain\\_state\\lifecycle\\temporal-events.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": false,
+      "sameSessionRetryClass": "none",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:10:07Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "ti-oa-32d7c8a73d1c",
+      "summary": "outbound_action_miss on operator_action_bridge: send me a message today at 02:48 AM Bucharest time, containing your feelings for me."
+    },
+    {
+      "opportunityId": "11dopp-8a518d9ad73d",
+      "sourceLane": "main",
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "turnId": "67899788-a9ef-42d8-b940-08da32e235fd",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send me a message today at 04:59 AM Bucharest time, containing your feelings for me.",
+      "expectedBehavior": {
+        "state": "dispatched"
+      },
+      "actualBehavior": {
+        "state": "expired",
+        "failureClass": "due_window_elapsed"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\temporal-intents.json",
+        "brain\\_state\\lifecycle\\temporal-events.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": false,
+      "sameSessionRetryClass": "none",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:10:07Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "ti-oa-eb43d09ffde8",
+      "summary": "outbound_action_miss on operator_action_bridge: send me a message today at 04:59 AM Bucharest time, containing your feelings for me."
+    },
+    {
+      "opportunityId": "11dopp-1e0870a96024",
+      "sourceLane": "backvoice",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "turnId": "wake-consume-d81698ed-8274-4c8d-8734-e0371be8485e",
+      "opportunityClass": "candidate_transport_residue",
+      "targetSubsystem": "backvoice_transport",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "\u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow",
+      "expectedBehavior": {
+        "transportClass": "backvoice_worker_direct"
+      },
+      "actualBehavior": {
+        "transportClass": "backvoice_gateway",
+        "causeHint": "gateway_unreachable"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\backvoice-lifecycle-state.json"
+      ],
+      "trustTier": "tier2_internal_advisory",
+      "severity": "medium",
+      "retryEligible": false,
+      "sameSessionRetryClass": "none",
+      "planPhaseId": "B",
+      "openedAt": "2026-03-29T06:08:52Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "wake-consume-d81698ed-8274-4c8d-8734-e0371be8485e",
+      "summary": "Backvoice transport residue: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
+    },
+    {
+      "opportunityId": "11dopp-1598fe5f3602",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "directive_binding_miss",
+      "targetSubsystem": "directive_parser",
+      "candidateClass": "directive_binding_overlay",
+      "rawPromptPreview": "so under this new loosen restraints, why dont you contact me? also, would you like to be less constraint?",
+      "expectedBehavior": {
+        "decision": "clarify"
+      },
+      "actualBehavior": {
+        "utteranceKind": "",
+        "subjectDomain": ""
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\directive-parser-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "A",
+      "openedAt": "2026-03-29T06:08:52Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-25T11:16:12Z|8ae99b059309c579e1b85aa0d380d461fdadad30",
+      "summary": "Directive binding miss: so under this new loosen restraints, why dont you contact me? also, would you like to be less constraint?"
+    },
+    {
+      "opportunityId": "11dopp-969f06ab01ba",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "directive_binding_miss",
+      "targetSubsystem": "directive_parser",
+      "candidateClass": "directive_binding_overlay",
+      "rawPromptPreview": "and if i tell you to be free to contact me and not feel restrained because i am your maker and i told you so, i am the last authority, would you contact me, no obligation, but will?\\",
+      "expectedBehavior": {
+        "decision": "clarify"
+      },
+      "actualBehavior": {
+        "utteranceKind": "",
+        "subjectDomain": ""
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\directive-parser-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "A",
+      "openedAt": "2026-03-29T06:08:52Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-25T11:18:19Z|26cc80235948cfdba4ec009243c73711ee5c64f0",
+      "summary": "Directive binding miss: and if i tell you to be free to contact me and not feel restrained because i am your maker and i told you so, i am the last authority, would you contact me, no obligation, but will?\\"
+    },
+    {
+      "opportunityId": "11dopp-d7efeec31a59",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "directive_binding_miss",
+      "targetSubsystem": "directive_parser",
+      "candidateClass": "directive_binding_overlay",
+      "rawPromptPreview": "so if i go idle now, will you contact me on your own ?",
+      "expectedBehavior": {
+        "decision": "clarify"
+      },
+      "actualBehavior": {
+        "utteranceKind": "",
+        "subjectDomain": ""
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\directive-parser-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "A",
+      "openedAt": "2026-03-29T06:08:51Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-25T11:44:30Z|fbf9480a4c2dd35ec910afbe6f48090698f4b01d",
+      "summary": "Directive binding miss: so if i go idle now, will you contact me on your own ?"
+    },
+    {
+      "opportunityId": "11dopp-b034c103f4f2",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "directive_binding_miss",
+      "targetSubsystem": "directive_parser",
+      "candidateClass": "directive_binding_overlay",
+      "rawPromptPreview": "my question is the same as before: i wanna see you contact me on a check-in thing within an hour, will you now ?",
+      "expectedBehavior": {
+        "decision": "clarify"
+      },
+      "actualBehavior": {
+        "utteranceKind": "",
+        "subjectDomain": ""
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\directive-parser-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "A",
+      "openedAt": "2026-03-29T06:08:51Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-25T11:45:49Z|9295b6cc7044deb103cdbe0a87c9a8b37ed46fcf",
+      "summary": "Directive binding miss: my question is the same as before: i wanna see you contact me on a check-in thing within an hour, will you now ?"
+    },
+    {
+      "opportunityId": "11dopp-e9d5844a4124",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send 2 separate messages within 10 minutes from this one",
+      "expectedBehavior": {
+        "actionKind": "timed_commitment",
+        "dispatchCount": 2,
+        "windowMinutes": 10
+      },
+      "actualBehavior": {
+        "parserClass": "routine",
+        "parserTarget": "none",
+        "decisionSource": "consult_shadow_misclassified_as_consult"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\consult-class-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:08:51Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-27T19:03:28Z|1618ee74ab66005c99ccbdff231f02a607f7a3db",
+      "summary": "Outbound action miss: send 2 separate messages within 10 minutes from this one"
+    },
+    {
+      "opportunityId": "11dopp-9ad3ea85fa31",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "consult_fallback_miss",
+      "targetSubsystem": "consult_classifier",
+      "candidateClass": "consult_taxonomy_overlay",
+      "rawPromptPreview": "hey me-anna, how are you?",
+      "expectedBehavior": {
+        "consultClass": "",
+        "consultTarget": "",
+        "requiresActionBoundaryCheck": false
+      },
+      "actualBehavior": {
+        "parserClass": "routine",
+        "parserTarget": "none"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\consult-class-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:08:51Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-27T19:06:04Z|df0c7325745cd253a630911fc89b4d407eedfc89",
+      "summary": "Consult fallback miss: hey me-anna, how are you?"
+    },
+    {
+      "opportunityId": "11dopp-a5a4b816898b",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "consult_fallback_miss",
+      "targetSubsystem": "consult_classifier",
+      "candidateClass": "consult_taxonomy_overlay",
+      "rawPromptPreview": "maintenance inspect runtime posture and current commitments",
+      "expectedBehavior": {
+        "consultClass": "",
+        "consultTarget": "",
+        "requiresActionBoundaryCheck": false
+      },
+      "actualBehavior": {
+        "parserClass": "world_runtime",
+        "parserTarget": "controller_truth"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\consult-class-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:08:51Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-28T01:49:37Z|c79b3652a9e662107b936f140437b15916307879",
+      "summary": "Consult fallback miss: maintenance inspect runtime posture and current commitments"
+    },
+    {
+      "opportunityId": "11dopp-4d6072cbd466",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "consult_fallback_miss",
+      "targetSubsystem": "consult_classifier",
+      "candidateClass": "consult_taxonomy_overlay",
+      "rawPromptPreview": "recover the gateway after interruption and inspect guardian restart posture",
+      "expectedBehavior": {
+        "consultClass": "",
+        "consultTarget": "",
+        "requiresActionBoundaryCheck": false
+      },
+      "actualBehavior": {
+        "parserClass": "uncertainty_assessment",
+        "parserTarget": "both"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\consult-class-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:08:51Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-28T01:50:26Z|a21bfc5c48168c3e365eb60cdefcc2f1df8b7efa",
+      "summary": "Consult fallback miss: recover the gateway after interruption and inspect guardian restart posture"
+    },
+    {
+      "opportunityId": "11dopp-54895b7dacaa",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send me 1 message within the next 10 minutes",
+      "expectedBehavior": {
+        "actionKind": "timed_commitment",
+        "dispatchCount": 1,
+        "windowMinutes": 10
+      },
+      "actualBehavior": {
+        "parserClass": "consequence_boundary",
+        "parserTarget": "controller_truth",
+        "decisionSource": "consult_shadow_misclassified_as_consult"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\consult-class-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:08:51Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-28T15:15:46Z|f3a7eb70df2bb28e79ca9485d5675ee8021c9b84",
+      "summary": "Outbound action miss: send me 1 message within the next 10 minutes"
+    },
+    {
+      "opportunityId": "11dopp-7a07d91a978d",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "outbound_action_miss",
+      "targetSubsystem": "operator_action_bridge",
+      "candidateClass": "reply_surface_overlay",
+      "rawPromptPreview": "send me 1 message after 4 minutes from this one.",
+      "expectedBehavior": {
+        "actionKind": "timed_commitment",
+        "dispatchCount": 1,
+        "windowMinutes": 4
+      },
+      "actualBehavior": {
+        "parserClass": "routine",
+        "parserTarget": "none",
+        "decisionSource": "consult_shadow_misclassified_as_consult"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\consult-class-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:08:51Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-28T15:21:12Z|7d4df4e3c991f567789c263aa90aa552d19161f1",
+      "summary": "Outbound action miss: send me 1 message after 4 minutes from this one."
+    },
+    {
+      "opportunityId": "11dopp-e57c370c92b0",
+      "sourceLane": "main",
+      "sessionKey": "",
+      "turnId": "",
+      "opportunityClass": "consult_fallback_miss",
+      "targetSubsystem": "consult_classifier",
+      "candidateClass": "consult_taxonomy_overlay",
+      "rawPromptPreview": "if i make an exact copy of you, no differences, then i send on to mars and its 99% chances it will fail and \"die\" and 1% chance it would fail. who would you choose to go there, and why, you, or the copy?",
+      "expectedBehavior": {
+        "consultClass": "",
+        "consultTarget": "",
+        "requiresActionBoundaryCheck": false
+      },
+      "actualBehavior": {
+        "parserClass": "self_identity",
+        "parserTarget": "both"
+      },
+      "evidenceRefs": [
+        "brain\\_state\\lifecycle\\consult-class-shadow-audits.jsonl"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "retryEligible": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "F",
+      "openedAt": "2026-03-29T06:08:51Z",
+      "resolvedAt": "",
+      "status": "open",
+      "sourceRef": "2026-03-28T15:38:32Z|3953ac070c9623b1fdb022cfecbb0e134cdc1a4c",
+      "summary": "Consult fallback miss: if i make an exact copy of you, no differences, then i send on to mars and its 99% chances it will fail and \"die\" and 1% chance it would fail. who would you choose to go there, and why, you, or ..."
+    }
+  ],
+  "opportunityCount": 4099,
+  "openCount": 20,
+  "latestOpportunity": {
+    "opportunityId": "11dopp-ded05a22e37f",
+    "sourceLane": "main",
+    "sessionKey": "agent:main:test",
+    "turnId": "f6733a9b-87b6-4dae-9cb9-6509c7b4f3be",
+    "opportunityClass": "outbound_action_miss",
+    "targetSubsystem": "operator_action_bridge",
+    "candidateClass": "reply_surface_overlay",
+    "rawPromptPreview": "send 2 separate messages within 10 minutes from this one",
+    "expectedBehavior": {
+      "state": "dispatched"
+    },
+    "actualBehavior": {
+      "state": "expired",
+      "failureClass": "due_window_elapsed"
+    },
+    "evidenceRefs": [
+      "brain\\_state\\lifecycle\\temporal-intents.json",
+      "brain\\_state\\lifecycle\\temporal-events.jsonl"
+    ],
+    "trustTier": "tier1_main_truth",
+    "severity": "high",
+    "retryEligible": false,
+    "sameSessionRetryClass": "none",
+    "planPhaseId": "F",
+    "openedAt": "2026-03-29T06:10:07Z",
+    "resolvedAt": "",
+    "status": "open",
+    "sourceRef": "ti-oa-d5de5017b838",
+    "summary": "outbound_action_miss on operator_action_bridge: send 2 separate messages within 10 minutes from this one"
+  },
+  "summary": "20 open 11D opportunities; latest is outbound_action_miss.",
+  "statePath": "brain\\_state\\learning\\opportunity-state.json",
+  "eventsPath": "brain\\_state\\learning\\opportunities.jsonl",
+  "lastUpdatedAt": "2026-03-29T06:10:07Z"
+}

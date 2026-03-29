@@ -1,0 +1,18 @@
+﻿{
+    "statePath":  "brain\\_state\\lifecycle\\temporal-worker-state.json",
+    "pid":  10012,
+    "workflowTypes":  [
+                          "OutboundCheckInWorkflow"
+                      ],
+    "namespace":  "default",
+    "startedAt":  "2026-03-28T21:31:33.7796393Z",
+    "workerIdentity":  "me-anna-temporal-worker",
+    "lastError":  "",
+    "taskQueue":  "me-anna-outbound",
+    "running":  true,
+    "stoppedAt":  "",
+    "kind":  "me_anna_temporal_worker_state_v1",
+    "summary":  "Temporal worker is running for ME-ANNA mirror execution.",
+    "eventsPath":  "brain\\_state\\lifecycle\\temporal-worker-events.jsonl",
+    "endpoint":  "127.0.0.1:9233"
+}

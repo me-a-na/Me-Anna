@@ -1,5 +1,10 @@
 # ME-ANNA External Consequence Follow-Through Selection
 
+> 2026-03-26 reconciliation note:
+> this document remains historical selection truth.
+> queue-stage delivery pressure here did not equal autonomous send proof.
+> current canonical truth lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+
 Date: 2026-03-13
 Decision: `accept`
 Status: completed

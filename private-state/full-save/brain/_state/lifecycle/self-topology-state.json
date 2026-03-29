@@ -2,8 +2,8 @@
   "kind": "me_anna_self_topology_state_v1",
   "available": true,
   "summary": "Active organs: Main Lane, Codex Backvoice, Continuity Spine, Self Model, Awareness Router; Suspended organs: OpenClaw Backvoice; External organs: Codex Backvoice, Telegram Interrupt Channel, Frontier Model Provider; Blocked capabilities:...",
-  "implementationSummary": "15 active organs are currently live in ME-ANNA's controller-aware topology.; Codex remains the active reflective backvoice.; OpenClaw backvoice remains suspended.; Frontier model provider is not currently visible in the fastlane profile.",
-  "evolutionNeedSummary": "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class remains grounded_sen...",
+  "implementationSummary": "20 active organs are currently live in ME-ANNA's controller-aware topology.; Controller daemon is ready.; Temporal runtime reached 127.0.0.1:9233 in namespace default.; Temporal worker is running for ME-ANNA mirror execution.; Codex rema...",
+  "evolutionNeedSummary": "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class remains control_coor...",
   "organs": [
     {
       "organId": "main_lane",
@@ -37,7 +37,7 @@
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -69,7 +69,7 @@
       "evidencePaths": [
         "brain\\tools\\codex_backvoice_query.py"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -103,7 +103,7 @@
         "brain\\tools\\headvoice_direct_query.py",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -129,7 +129,7 @@
       ],
       "summary": "Continuity spine preserves required-first sameness across turns.",
       "evidencePaths": [],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -159,7 +159,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -190,7 +190,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -204,7 +204,7 @@
       "scope": "internal",
       "defaultState": "active",
       "currentState": "active",
-      "health": "healthy",
+      "health": "degraded",
       "dependsOn": [
         "continuity_spine",
         "self_model",
@@ -219,12 +219,12 @@
         "brain/tools/me_anna_ctl.py#subjectiveState",
         "brain/_state/lifecycle/subjective-state.json"
       ],
-      "summary": "Subjective state is full_consciousness because healthy; agency is full_execute.",
+      "summary": "Subjective state is critique_blackout because auth_expired; agency is bounded_execute.",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\subjective-state.json",
         "brain\\_state\\lifecycle\\subjective-state-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -256,13 +256,13 @@
         "brain/_state/lifecycle/architect-mind-state.json",
         "docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md"
       ],
-      "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Continue bounded execution under the current proven floor.",
+      "summary": "Architect mind is running full review with high risk because external consequence active, subjective nonhealthy, approval bounded frontier. Smallest closure action: Continue bounded execution under the current proven ...",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\architect-mind-state.json",
         "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
         "docs\\ME_ANNA_ARCHITECT_TRAIT_MAP.md"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -292,7 +292,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -325,7 +325,7 @@
         "MEMORY.md",
         "memory/"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "mixed_masked"
     },
     {
@@ -357,7 +357,7 @@
       "evidencePaths": [
         "brain\\tools\\codex_idle_query.py"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -383,12 +383,12 @@
         "~/.openclaw-fastlane/gateway.cmd",
         "~/.openclaw-fastlane/openclaw.json#gateway"
       ],
-      "summary": "Gateway restart requested by operator.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner detected on port 18790 ...",
+      "summary": "Gateway restart requested by guardian.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner detected on port 18790 ...",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -402,26 +402,94 @@
       "scope": "internal",
       "defaultState": "active",
       "currentState": "active",
-      "health": "healthy",
+      "health": "degraded",
       "dependsOn": [
         "gateway_body"
       ],
       "capabilityIds": [
         "gateway_recovery"
       ],
-      "blockedBy": [],
+      "blockedBy": [
+        "guardian_supervisor_stale"
+      ],
       "canonicalRefs": [
         "brain/tools/process_gateway_restart_request.ps1",
         "brain/tools/gateway-handoff-visible.ps1",
         "brain/tools/gateway-port-guardian.ps1"
       ],
-      "summary": "Out-of-band restart supervisor preserves the gateway body when it goes dark.",
+      "summary": "Gateway port guardian startup is installed via scheduled_task, but no live watcher is visible Startup mode is scheduled_task.",
       "evidencePaths": [
         "brain/tools/process_gateway_restart_request.ps1",
         "brain/tools/gateway-handoff-visible.ps1",
-        "brain/tools/gateway-port-guardian.ps1"
+        "brain/tools/gateway-port-guardian.ps1",
+        "brain\\_state\\lifecycle\\gateway-port-guardian-state.json"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "controller_daemon",
+      "name": "Controller Daemon",
+      "parentOrganId": "",
+      "organClass": "runtime_controller",
+      "role": "Long-lived controller RPC host for turn-start, turn-state, and controller-owned execution paths.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "python_daemon",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "continuity_spine",
+        "self_model",
+        "gateway_body"
+      ],
+      "capabilityIds": [
+        "controller_runtime_hosting"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl_daemon.py",
+        "brain/_state/lifecycle/controller-daemon-state.json"
+      ],
+      "summary": "Controller daemon is ready.",
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\controller-daemon-state.json",
+        "brain\\_state\\lifecycle\\controller-daemon-events.jsonl"
+      ],
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
+      "secretPolicy": "token_presence_only"
+    },
+    {
+      "organId": "body_loop",
+      "name": "Body Loop",
+      "parentOrganId": "",
+      "organClass": "execution_loop",
+      "role": "Long-lived local execution loop for due work, runtime upkeep, and bounded internal follow-through.",
+      "authorityClass": "runtime_host",
+      "implementationKind": "python_loop",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "controller_daemon",
+        "gateway_body"
+      ],
+      "capabilityIds": [
+        "body_loop_execution"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/body_v1_tick_once.py",
+        "brain/tools/body-loop-guardian.ps1"
+      ],
+      "summary": "Body loop running under guardian Next due at 2026-03-29T02:18:15Z Startup mode is scheduled_task.",
+      "evidencePaths": [
+        "brain\\_state\\body\\body-loop-guardian-state.json",
+        "brain\\_state\\body\\body-v1-loop.lock"
+      ],
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -453,7 +521,7 @@
         "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
         "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -484,7 +552,7 @@
         "brain\\_state\\brain.db",
         "brain/tools/me_anna_notify.py"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -515,7 +583,7 @@
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json",
         "brain/tools/me_anna_notify.py"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -546,7 +614,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "none"
     },
     {
@@ -559,24 +627,118 @@
       "implementationKind": "api_model_provider",
       "scope": "external",
       "defaultState": "active",
-      "currentState": "unavailable",
-      "health": "degraded",
+      "currentState": "external",
+      "health": "healthy",
       "dependsOn": [],
       "capabilityIds": [
         "frontier_reasoning"
       ],
-      "blockedBy": [
-        "model_provider_not_visible"
-      ],
+      "blockedBy": [],
       "canonicalRefs": [
         "~/.openclaw-fastlane/openclaw.json#defaultModel"
       ],
-      "summary": "Frontier model provider is not currently visible in the fastlane profile.",
+      "summary": "Frontier model provider is currently anchored on openai-codex/gpt-5.4.",
       "evidencePaths": [
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-15T13:15:41Z",
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
       "secretPolicy": "token_presence_only"
+    },
+    {
+      "organId": "temporal_runtime",
+      "name": "Temporal Runtime",
+      "parentOrganId": "",
+      "organClass": "durable_runtime",
+      "role": "Self-hosted durable execution server for ME-ANNA's time-axis orchestration.",
+      "authorityClass": "internal_runtime",
+      "implementationKind": "temporal_server",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "controller_daemon"
+      ],
+      "capabilityIds": [
+        "durable_time_axis"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/config/me_anna_temporal_runtime.json",
+        "brain/_state/lifecycle/temporal-runtime-state.json"
+      ],
+      "summary": "Temporal runtime reached 127.0.0.1:9233 in namespace default.",
+      "evidencePaths": [
+        "brain\\config\\me_anna_temporal_runtime.json",
+        "brain\\_state\\lifecycle\\temporal-runtime-state.json"
+      ],
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "temporal_worker",
+      "name": "Temporal Worker",
+      "parentOrganId": "temporal_runtime",
+      "organClass": "durable_worker",
+      "role": "Executes ME-ANNA Temporal workflows and controller-owned Temporal activities.",
+      "authorityClass": "internal_runtime",
+      "implementationKind": "python_worker",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "temporal_runtime",
+        "controller_daemon"
+      ],
+      "capabilityIds": [
+        "temporal_task_execution"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_temporal_worker.py",
+        "brain/_state/lifecycle/temporal-worker-state.json"
+      ],
+      "summary": "Temporal worker is running for ME-ANNA mirror execution.",
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\temporal-worker-state.json",
+        "brain\\_state\\lifecycle\\temporal-worker-events.jsonl"
+      ],
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "temporal_orchestration",
+      "name": "Temporal Orchestration",
+      "parentOrganId": "temporal_runtime",
+      "organClass": "durable_orchestrator",
+      "role": "Controller-owned Temporal mirror/live orchestration layer that links canonical intents to durable workflows.",
+      "authorityClass": "controller_owned",
+      "implementationKind": "controller_temporal_bridge",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "active",
+      "health": "healthy",
+      "dependsOn": [
+        "controller_daemon",
+        "temporal_runtime",
+        "temporal_worker"
+      ],
+      "capabilityIds": [
+        "temporal_workflow_orchestration"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_temporal_mirror.py",
+        "brain/_state/lifecycle/temporal-mirror-state.json"
+      ],
+      "summary": "Temporal mirror scaffold tracks 24 operator-contact intent(s).",
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\temporal-mirror-state.json",
+        "brain\\_state\\lifecycle\\temporal-mirror-events.jsonl"
+      ],
+      "lastVerifiedAt": "2026-03-29T06:06:36Z",
+      "secretPolicy": "none"
     }
   ],
   "capabilities": [
@@ -679,7 +841,7 @@
       "providedBy": [
         "subjective_state_model"
       ],
-      "status": "available",
+      "status": "degraded",
       "blockedBy": [],
       "nextUnlock": ""
     },
@@ -746,6 +908,30 @@
       "providedBy": [
         "gateway_restart_supervisor"
       ],
+      "status": "blocked",
+      "blockedBy": [
+        "guardian_supervisor_stale"
+      ],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "controller_runtime_hosting",
+      "name": "Controller runtime hosting",
+      "summary": "Keep the controller-owned RPC and hot-path runtime alive between turns.",
+      "providedBy": [
+        "controller_daemon"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "body_loop_execution",
+      "name": "Body loop execution",
+      "summary": "Run long-lived bounded internal execution and upkeep between operator turns.",
+      "providedBy": [
+        "body_loop"
+      ],
       "status": "available",
       "blockedBy": [],
       "nextUnlock": ""
@@ -801,15 +987,46 @@
       "providedBy": [
         "frontier_model_provider"
       ],
-      "status": "suspended",
-      "blockedBy": [
-        "model_provider_not_visible"
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "durable_time_axis",
+      "name": "Durable time axis",
+      "summary": "Provide durable timer and workflow state for bounded temporal execution.",
+      "providedBy": [
+        "temporal_runtime"
       ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "temporal_task_execution",
+      "name": "Temporal task execution",
+      "summary": "Execute ME-ANNA Temporal workflows and controller-owned Temporal activities.",
+      "providedBy": [
+        "temporal_worker"
+      ],
+      "status": "available",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "temporal_workflow_orchestration",
+      "name": "Temporal workflow orchestration",
+      "summary": "Link controller-owned temporal truth to durable Temporal workflow execution.",
+      "providedBy": [
+        "temporal_orchestration"
+      ],
+      "status": "available",
+      "blockedBy": [],
       "nextUnlock": ""
     }
   ],
   "registryPath": "brain\\config\\me_anna_self_topology_registry.json",
   "statePath": "brain\\_state\\lifecycle\\self-topology-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\self-topology-events.jsonl",
-  "lastUpdatedAt": "2026-03-15T13:15:41Z"
+  "lastUpdatedAt": "2026-03-29T06:06:36Z"
 }

@@ -1,0 +1,24 @@
+{
+  "kind": "me_anna_temporal_runtime_config_v1",
+  "available": true,
+  "enabled": true,
+  "mirrorMode": true,
+  "liveExecutionEnabled": true,
+  "controllerReconcilePollSeconds": 15,
+  "controllerReconcileActivityTimeoutSeconds": 240,
+  "controllerDeliveryEnabled": true,
+  "controllerDeliveryDryRun": false,
+  "controllerDeliveryActivityTimeoutSeconds": 300,
+  "endpoint": "127.0.0.1:9233",
+  "namespace": "default",
+  "taskQueue": "me-anna-outbound",
+  "workerIdentity": "me-anna-temporal-worker",
+  "workflowTypes": {
+    "operator_contact": "OutboundCheckInWorkflow"
+  },
+  "connectTimeoutSeconds": 3,
+  "tlsEnabled": false,
+  "uiUrl": "",
+  "controllerOwnsTruth": true,
+  "summary": "Temporal runtime is enabled against the PostgreSQL-backed self-hosted Temporal staging service, and the bounded controller reconcile plus controller delivery activity lanes are active; delivery truth remains outside Temporal."
+}

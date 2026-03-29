@@ -917,6 +917,11 @@ type MeAnnaTurnStartResult = {
   sessionKey: string;
   reason?: string;
   context?: string;
+  inlineReplyPrefix?: string;
+  ordinaryTurnConsultDecisionSource?: string;
+  ordinaryTurnConsultModeLabel?: string;
+  ordinaryTurnConsultDegradedReason?: string;
+  ordinaryTurnConsultRetryCount?: number;
   controllerReplyOnly?: string;
   implementationTruthNotice?: string;
   plan?: TurnPlanRecord;
@@ -933,9 +938,48 @@ type MeAnnaTurnStartResult = {
   promotionState?: string;
   schemaValid?: boolean;
   latencyMs?: number;
+  turnStateRef?: string;
+  debugContextRef?: string;
   route?: MeAnnaRouteTurnResult;
   stageResume?: Record<string, unknown>;
   criticalBlockerMatrix?: Record<string, unknown>[];
+};
+
+type MeAnnaTurnStateBundle = {
+  kind?: string;
+  available?: boolean;
+  turnId?: string;
+  sessionKey?: string;
+  status?: string;
+  reason?: string;
+  turnMode?: ExecutiveTurnMode | string;
+  authorityClass?: string;
+  verificationState?: string;
+  nextAction?: string;
+  controllerReplyOnly?: string;
+  plan?: TurnPlanRecord;
+  dispatches?: ExecutiveDispatchSummary[];
+  commitments?: CommitmentRecord[];
+  recovery?: RecoverySnapshotRecord;
+  selfModel?: Record<string, unknown>;
+  contradictions?: Record<string, unknown>[];
+  memory?: Record<string, unknown>[];
+  coherence?: Record<string, unknown>;
+  provider?: string;
+  winner?: string;
+  shadow?: boolean;
+  promotionState?: string;
+  schemaValid?: boolean;
+  latencyMs?: number;
+  evidencePaths?: string[];
+};
+
+type MeAnnaTurnStateResult = {
+  status: string;
+  reason?: string;
+  turnId?: string;
+  turnStateRef?: string;
+  turnState?: MeAnnaTurnStateBundle;
 };
 
 type MeAnnaTurnEndResult = {
@@ -960,6 +1004,18 @@ type MeAnnaTurnEndResult = {
   blockedEvents?: BlockedToolEvent[];
   criticalBlockerMatrix?: Record<string, unknown>[];
 };
+
+function applyMeAnnaInlineReplyPrefix<T extends { text?: string }>(
+  payload: T,
+  inlineReplyPrefix: string | undefined,
+): T {
+  const prefix = typeof inlineReplyPrefix === "string" ? inlineReplyPrefix.trim() : "";
+  const text = typeof payload.text === "string" ? payload.text : "";
+  if (!prefix || !text.trim() || text.startsWith(prefix)) {
+    return payload;
+  }
+  return { ...payload, text: `${prefix}\n\n${text}` } as T;
+}
 
 type MeAnnaRouteFrame = {
   primary_family: string;
@@ -1124,6 +1180,7 @@ const DEFAULT_EXECUTIVE_BACKVOICE_TTL_HOURS = 6;
 const DEFAULT_EXECUTIVE_SESSION_MAX = 120;
 const DEFAULT_EXECUTIVE_CARRY_FORWARD_MAX = 3;
 const DEFAULT_ME_ANNA_CTL_TIMEOUT_MS = 180_000;
+const DEFAULT_ME_ANNA_CTL_TURN_START_TIMEOUT_MS = 900_000;
 
 const DEFAULT_ERROR_LEARNING_ENABLED = true;
 const DEFAULT_ERROR_SUGGEST_AFTER = 1;
@@ -4731,6 +4788,23 @@ async function runMeAnnaCtlCommand(
   });
 }
 
+async function loadMeAnnaTurnState(
+  workspaceDir: string,
+  turnId: string | undefined,
+  timeoutMs = DEFAULT_ME_ANNA_CTL_TIMEOUT_MS,
+): Promise<MeAnnaTurnStateBundle | null> {
+  const normalizedTurnId = typeof turnId === "string" ? turnId.trim() : "";
+  if (!normalizedTurnId) {
+    return null;
+  }
+  const raw = await runMeAnnaCtlCommand(workspaceDir, "turn-state", { turnId: normalizedTurnId }, timeoutMs);
+  const parsed = raw && typeof raw.status === "string" ? (raw as unknown as MeAnnaTurnStateResult) : null;
+  if (!parsed || parsed.status.toUpperCase() === "FAIL" || !parsed.turnState || typeof parsed.turnState !== "object") {
+    return null;
+  }
+  return parsed.turnState;
+}
+
 function parseJsonObjectFromText(text: string): Record<string, unknown> | null {
   const raw = String(text || "").trim();
   if (!raw) {
@@ -7413,6 +7487,62 @@ function formatExecutiveContext(plan: ExecutiveTurnPlan) {
   }
 
   return lines.join("\n");
+}
+
+function ordinaryTurnConsultClassFromReason(reason: string) {
+  const normalized = (reason || "").trim().toLowerCase();
+  if (!normalized.startsWith("ordinary_turn:")) {
+    return "";
+  }
+  const consultClass = normalized.slice("ordinary_turn:".length).trim();
+  return consultClass || "";
+}
+
+function isObviousTimedOutboundPrompt(query: string) {
+  const lowered = (query || "").trim().toLowerCase();
+  if (!lowered) {
+    return false;
+  }
+  const requestsContact =
+    (lowered.includes("send") && lowered.includes("message")) ||
+    lowered.includes("message me") ||
+    lowered.includes("contact me") ||
+    lowered.includes("send me") ||
+    lowered.includes("reach out to me");
+  const hasWindow =
+    /(?:within|in)\s+(?:the\s+next\s+)?\d+\s*(?:minute|min|hour|day)s?\b/.test(lowered) ||
+    /\bnext\s+\d+\s*(?:minute|min|hour|day)s?\b/.test(lowered) ||
+    lowered.includes("within an hour") ||
+    lowered.includes("in an hour");
+  const multiDispatch =
+    /\b(twice|two\s+times?|2x|two\s+different\s+messages?|2\s+different\s+messages?|two\s+separate\s+messages?|2\s+separate\s+messages?|two\s+messages?|2\s+messages?)\b/.test(
+      lowered,
+    );
+  return requestsContact && (hasWindow || multiDispatch);
+}
+
+function buildOrdinaryTurnUnavailableContextFromRoute(
+  query: string,
+  routeTurn: MeAnnaRouteTurnResult | null,
+  executivePlan: ExecutiveTurnPlan | null,
+) {
+  if (isObviousTimedOutboundPrompt(query)) {
+    return "";
+  }
+  const reason =
+    (typeof routeTurn?.backvoiceRequirement?.reason === "string" ? routeTurn.backvoiceRequirement.reason : "") ||
+    (typeof executivePlan?.backvoice?.reason === "string" ? executivePlan.backvoice.reason : "");
+  const consultClass = ordinaryTurnConsultClassFromReason(reason);
+  if (!consultClass) {
+    return "";
+  }
+  return [
+    "ME-ANNA Control Plane (auto):",
+    "- Ordinary-turn consult state: consult_required_unavailable",
+    `- Ordinary-turn consult class: ${consultClass}`,
+    "- Ordinary-turn reply mode: consult_required_unavailable",
+    '- First reply line: "Inner consultation required but unavailable on this turn; answering directly in degraded mode."',
+  ].join("\n");
 }
 
 function awarenessEvalPrimaryText(query: string) {
@@ -13001,6 +13131,7 @@ export default function register(api: any) {
       let routeTurn: MeAnnaRouteTurnResult | null = null;
       let meAnnaContext = "";
       let meAnnaControllerReplyOnly = "";
+      let meAnnaInlineReplyPrefix = "";
       let meAnnaTurn: MeAnnaTurnStartResult | null = null;
       let meAnnaSummary: RunLogDraft["meAnna"] | undefined = undefined;
       try {
@@ -13050,32 +13181,73 @@ export default function register(api: any) {
         api.logger?.debug?.(`[brain-autorecall] executive context load failed: ${String(err)}`);
       }
       try {
-        const meAnnaResultRaw = await runMeAnnaCtlCommand(workspaceDir, "turn-start", {
-          sessionKey,
-          agentId: ctx?.agentId ?? "main",
-          prompt: query,
-          routeDecision: routeTurn ?? undefined,
-        });
+        const meAnnaTurnStartTimeoutMs =
+          routeTurn?.backvoiceRequirement?.required === true || executivePlan?.backvoice?.required
+            ? DEFAULT_ME_ANNA_CTL_TURN_START_TIMEOUT_MS
+            : DEFAULT_ME_ANNA_CTL_TIMEOUT_MS;
+        const meAnnaResultRaw = await runMeAnnaCtlCommand(
+          workspaceDir,
+          "turn-start",
+          {
+            sessionKey,
+            agentId: ctx?.agentId ?? "main",
+            prompt: query,
+            routeDecision: routeTurn ?? undefined,
+          },
+          meAnnaTurnStartTimeoutMs,
+        );
         const meAnnaResult =
           meAnnaResultRaw && typeof meAnnaResultRaw.status === "string"
             ? (meAnnaResultRaw as unknown as MeAnnaTurnStartResult)
             : null;
-        if (meAnnaResult?.status && meAnnaResult.status.toUpperCase() !== "FAIL" && meAnnaResult.turnId) {
-          meAnnaTurn = meAnnaResult;
-          meAnnaTurnBySession.set(sessionKey, meAnnaResult);
+        if (meAnnaResult?.status && meAnnaResult.status.toUpperCase() !== "FAIL") {
+          const meAnnaTurnState = meAnnaResult.turnId
+            ? await loadMeAnnaTurnState(workspaceDir, meAnnaResult.turnId, meAnnaTurnStartTimeoutMs)
+            : null;
+          if (meAnnaResult.turnId) {
+            meAnnaTurn = meAnnaResult;
+            meAnnaTurnBySession.set(sessionKey, meAnnaResult);
+          } else {
+            meAnnaTurnBySession.delete(sessionKey);
+          }
           meAnnaControllerReplyOnly =
             typeof meAnnaResult.controllerReplyOnly === "string" ? meAnnaResult.controllerReplyOnly.trim() : "";
+          meAnnaInlineReplyPrefix =
+            typeof meAnnaResult.inlineReplyPrefix === "string" ? meAnnaResult.inlineReplyPrefix.trim() : "";
           meAnnaContext = meAnnaControllerReplyOnly
             ? `Controller Notice (auto):\n${meAnnaControllerReplyOnly}`
-            : typeof meAnnaResult.context === "string"
-              ? meAnnaResult.context.trim()
-              : "";
-          const meAnnaDispatches = Array.isArray(meAnnaResult.dispatches) ? meAnnaResult.dispatches : [];
-          const meAnnaCommitments = Array.isArray(meAnnaResult.commitments) ? meAnnaResult.commitments : [];
+            : [
+                meAnnaInlineReplyPrefix ? `- First reply line: "${meAnnaInlineReplyPrefix}"` : "",
+                typeof meAnnaResult.context === "string" ? meAnnaResult.context.trim() : "",
+              ]
+                .filter((item) => typeof item === "string" && item.trim().length > 0)
+                .join("\n\n");
+          const meAnnaDispatches = Array.isArray(meAnnaResult.dispatches)
+            ? meAnnaResult.dispatches
+            : Array.isArray(meAnnaTurnState?.dispatches)
+              ? meAnnaTurnState.dispatches
+              : [];
+          const meAnnaCommitments = Array.isArray(meAnnaResult.commitments)
+            ? meAnnaResult.commitments
+            : Array.isArray(meAnnaTurnState?.commitments)
+              ? meAnnaTurnState.commitments
+              : [];
+          const meAnnaRecovery =
+            meAnnaResult.recovery && typeof meAnnaResult.recovery === "object"
+              ? meAnnaResult.recovery
+              : meAnnaTurnState?.recovery && typeof meAnnaTurnState.recovery === "object"
+                ? meAnnaTurnState.recovery
+                : undefined;
+          const meAnnaPlan =
+            meAnnaResult.plan && typeof meAnnaResult.plan === "object"
+              ? meAnnaResult.plan
+              : meAnnaTurnState?.plan && typeof meAnnaTurnState.plan === "object"
+                ? meAnnaTurnState.plan
+                : undefined;
           meAnnaSummary = {
-            authorityClass: meAnnaResult.plan?.authorityClass || meAnnaResult.authorityClass || "",
-            verificationState: meAnnaResult.plan?.verificationState || meAnnaResult.verificationState || "",
-            nextAction: meAnnaResult.plan?.nextAction || meAnnaResult.nextAction || undefined,
+            authorityClass: meAnnaPlan?.authorityClass || meAnnaResult.authorityClass || "",
+            verificationState: meAnnaPlan?.verificationState || meAnnaResult.verificationState || "",
+            nextAction: meAnnaPlan?.nextAction || meAnnaResult.nextAction || undefined,
             dispatches: meAnnaDispatches,
             commitmentsPreview: meAnnaCommitments
               .map((item) => {
@@ -13085,11 +13257,11 @@ export default function register(api: any) {
               })
               .filter(Boolean)
               .slice(0, 4),
-            recoverySummary: typeof meAnnaResult.recovery?.summary === "string" ? meAnnaResult.recovery.summary : undefined,
-            provider: meAnnaResult.provider,
-            winner: meAnnaResult.winner,
-            promotionState: meAnnaResult.promotionState,
-            shadow: meAnnaResult.shadow,
+            recoverySummary: typeof meAnnaRecovery?.summary === "string" ? meAnnaRecovery.summary : undefined,
+            provider: meAnnaResult.provider || meAnnaTurnState?.provider,
+            winner: meAnnaResult.winner || meAnnaTurnState?.winner,
+            promotionState: meAnnaResult.promotionState || meAnnaTurnState?.promotionState,
+            shadow: typeof meAnnaResult.shadow === "boolean" ? meAnnaResult.shadow : meAnnaTurnState?.shadow,
           };
 
           const backvoiceDispatch = meAnnaDispatches.find((item) => item?.kind === "backvoice");
@@ -13120,6 +13292,10 @@ export default function register(api: any) {
         } else {
           meAnnaTurnBySession.delete(sessionKey);
           blockedToolEventsBySession.delete(sessionKey);
+          const ordinaryTurnUnavailableContext = buildOrdinaryTurnUnavailableContextFromRoute(query, routeTurn, executivePlan);
+          if (!meAnnaContext && ordinaryTurnUnavailableContext) {
+            meAnnaContext = ordinaryTurnUnavailableContext;
+          }
           if (meAnnaResultRaw?.reason) {
             api.logger?.debug?.(`[brain-autorecall] me_anna turn-start unavailable: ${String(meAnnaResultRaw.reason)}`);
           }
@@ -14034,9 +14210,15 @@ export default function register(api: any) {
 
       const systemPrompt = meAnnaControllerReplyOnly
         ? "Reply with exactly the controller notice already provided in the prepended context. Do not add anything before or after it."
+        : meAnnaInlineReplyPrefix
+          ? "A controller-owned first reply line was provided in the prepended context. Keep the rest of the reply consistent with it."
         : "Memory recall is already provided under 'Accessed Memory (auto)'. Use it directly when relevant. Avoid calling memory_search unless you need additional recall beyond what was injected. Do not write to brain/nodes (durable writes are plugin-managed); write to brain/scratch and let the plugin promote (use promote_hint:true). Keep replies focused.";
 
-      return { prependContext, systemPrompt };
+      return {
+        prependContext,
+        systemPrompt,
+        forcedFirstReplyLine: meAnnaControllerReplyOnly ? undefined : meAnnaInlineReplyPrefix || undefined,
+      };
     },
     { priority: 100 },
   );

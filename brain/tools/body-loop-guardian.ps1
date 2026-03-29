@@ -18,12 +18,14 @@ $ErrorActionPreference = "Stop"
 
 $stateDir = Join-Path $WorkspaceRoot "brain\_state\body"
 $statePath = Join-Path $stateDir "body-loop-guardian-state.json"
+$ownerLeasePath = Join-Path $WorkspaceRoot "brain\_state\lifecycle\owner-lease-state.json"
 $logPath = Join-Path $stateDir "body-loop-guardian.log"
 $workerLockPath = Join-Path $stateDir "body-v1-loop.lock"
 $guardianLockPath = Join-Path $stateDir "body-loop-guardian.lock"
 $startScriptPath = Join-Path $PSScriptRoot "start_body_v1_loop.ps1"
 $workerScriptPath = Join-Path $WorkspaceRoot "brain\tools\body_v1_tick_once.py"
 $guardianScriptPath = if ([string]::IsNullOrWhiteSpace($PSCommandPath)) { $MyInvocation.MyCommand.Path } else { $PSCommandPath }
+$launcherScriptPath = Join-Path $PSScriptRoot "launch_hidden_powershell.vbs"
 $guardianHeartbeatStaleSeconds = [Math]::Max(30, [int][Math]::Ceiling(($PollMilliseconds / 1000.0) * 3))
 
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
@@ -102,6 +104,26 @@ function Write-JsonFile {
   Set-Content -LiteralPath $Path -Value $json -Encoding UTF8
 }
 
+function Get-OwnerLeaseStatus {
+  $lease = Read-JsonFile -Path $ownerLeasePath
+  if (-not (Is-DictionaryLike $lease)) {
+    return [ordered]@{
+      available = $false
+      leaseStatus = "uninitialized"
+      localRoleState = "standby"
+      localActivationAllowed = $true
+      summary = "Owner lease is uninitialized; body-loop guardian remains permissive until bootstrap-live records an active owner."
+    }
+  }
+  return [ordered]@{
+    available = $true
+    leaseStatus = [string]($lease.leaseStatus)
+    localRoleState = [string]($lease.localRoleState)
+    localActivationAllowed = [bool]$lease.localActivationAllowed
+    summary = [string]($lease.summary)
+  }
+}
+
 function Read-State {
   $state = Read-JsonFile -Path $statePath
   if (Is-DictionaryLike $state) {
@@ -158,6 +180,39 @@ function Get-ProcessStartedAt {
   }
 }
 
+function Test-LockProcessMatch {
+  param(
+    [int]$ProcessId,
+    [string]$StartedAt
+  )
+
+  if ($ProcessId -le 0) {
+    return $false
+  }
+
+  if (-not (Get-ProcessAlive -ProcessId $ProcessId)) {
+    return $false
+  }
+
+  if ([string]::IsNullOrWhiteSpace($StartedAt)) {
+    return $true
+  }
+
+  $processStartedAt = Get-ProcessStartedAt -ProcessId $ProcessId
+  if ([string]::IsNullOrWhiteSpace($processStartedAt)) {
+    return $false
+  }
+
+  try {
+    $lockStarted = [DateTimeOffset]::Parse($StartedAt).UtcDateTime
+    $actualStarted = [DateTimeOffset]::Parse($processStartedAt).UtcDateTime
+    return [Math]::Abs((New-TimeSpan -Start $lockStarted -End $actualStarted).TotalSeconds) -le 30
+  }
+  catch {
+    return $false
+  }
+}
+
 function Get-BodyWorkerProcesses {
   $normalizedWorkspace = Normalize-MatchText -Value $WorkspaceRoot
   $normalizedWorkerScript = Normalize-MatchText -Value $workerScriptPath
@@ -211,10 +266,17 @@ function Get-WorkerLockInfo {
     $targetPid = 0
   }
 
-  $alive = Get-ProcessAlive -ProcessId $targetPid
+  $matchingWorker = $null
+  if ($targetPid -gt 0) {
+    $matchingWorker = @(Get-BodyWorkerProcesses | Where-Object { [int]$_.pid -eq $targetPid } | Select-Object -First 1)
+  }
+  $alive = $false
+  if ($matchingWorker -and $matchingWorker.Count -gt 0) {
+    $alive = $true
+  }
   $payload.exists = $true
   $payload.pid = $targetPid
-  $payload.startedAt = [string]($lock.startedAt)
+  $payload.startedAt = if ($alive -and $matchingWorker[0].startedAt) { [string]$matchingWorker[0].startedAt } else { [string]($lock.startedAt) }
   $payload.token = [string]($lock.token)
   $payload.executionContext = [string]($lock.executionContext)
   $payload.alive = $alive
@@ -274,6 +336,48 @@ function Clear-StaleWorkerLock {
   }
 }
 
+function Read-FileTailText {
+  param(
+    [Parameter(Mandatory = $true)][string]$Path,
+    [int]$MaxBytes = 16384
+  )
+
+  if (-not (Test-Path -LiteralPath $Path)) {
+    return ""
+  }
+
+  $stream = $null
+  $reader = $null
+  try {
+    $fileInfo = Get-Item -LiteralPath $Path -ErrorAction Stop
+    $length = [int64]$fileInfo.Length
+    $start = [Math]::Max(0, $length - [Math]::Max(1024, $MaxBytes))
+    $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    [void]$stream.Seek($start, [System.IO.SeekOrigin]::Begin)
+    $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8, $true, 1024, $true)
+    $text = $reader.ReadToEnd()
+    if ($start -gt 0 -and -not [string]::IsNullOrWhiteSpace($text)) {
+      $parts = @($text -split "`r?`n")
+      if ($parts.Count -gt 1) {
+        $text = [string]::Join([Environment]::NewLine, $parts[1..($parts.Count - 1)])
+      }
+    }
+    return $text
+  }
+  catch {
+    Write-Log -Level "WARN" -Message "Failed to read file tail for $Path : $($_.Exception.Message)"
+    return ""
+  }
+  finally {
+    if ($reader) {
+      try { $reader.Dispose() } catch {}
+    }
+    if ($stream) {
+      try { $stream.Dispose() } catch {}
+    }
+  }
+}
+
 function Get-LatestLoopSample {
   $latest = Get-ChildItem -LiteralPath $stateDir -Filter "body-loop-*.out" -File -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTimeUtc -Descending |
@@ -282,13 +386,25 @@ function Get-LatestLoopSample {
     return $null
   }
 
-  try {
-    $lines = Get-Content -LiteralPath $latest.FullName -Tail 80 -Encoding UTF8 -ErrorAction Stop
-  }
-  catch {
+  $tailText = Read-FileTailText -Path $latest.FullName -MaxBytes 32768
+  if ([string]::IsNullOrWhiteSpace($tailText)) {
     return [ordered]@{
       logPath = $latest.FullName
       lastWriteAt = $latest.LastWriteTimeUtc.ToString("o")
+    }
+  }
+  $lines = @($tailText -split "`r?`n")
+
+  $stderrPath = [System.IO.Path]::ChangeExtension($latest.FullName, ".err")
+  $stderrPreview = ""
+  if (Test-Path -LiteralPath $stderrPath) {
+    $stderrTail = Read-FileTailText -Path $stderrPath -MaxBytes 16384
+    if (-not [string]::IsNullOrWhiteSpace($stderrTail)) {
+      $stderrLines = @($stderrTail -split "`r?`n")
+      $nonEmpty = @($stderrLines | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+      if (@($nonEmpty).Count -gt 0) {
+        $stderrPreview = [string]((@($nonEmpty) | Select-Object -Last 12) -join " ")
+      }
     }
   }
 
@@ -314,12 +430,16 @@ function Get-LatestLoopSample {
     return [ordered]@{
       logPath = $latest.FullName
       lastWriteAt = $latest.LastWriteTimeUtc.ToString("o")
+      stderrPath = if (Test-Path -LiteralPath $stderrPath) { $stderrPath } else { "" }
+      stderrPreview = $stderrPreview
     }
   }
 
   $payload = Convert-ObjectToHashtable -InputObject $parsed
   $payload.logPath = $latest.FullName
   $payload.lastWriteAt = $latest.LastWriteTimeUtc.ToString("o")
+  $payload.stderrPath = if (Test-Path -LiteralPath $stderrPath) { $stderrPath } else { "" }
+  $payload.stderrPreview = $stderrPreview
   return $payload
 }
 
@@ -397,24 +517,43 @@ function Get-WorkerStatus {
     $LockInfo = Get-WorkerLockInfo
   }
 
+  if ([int]$LockInfo.pid -gt 0 -and [bool]$LockInfo.alive) {
+    $primaryWorker = [ordered]@{
+      pid = [int]$LockInfo.pid
+      name = "python"
+      commandLine = ""
+      startedAt = if ([string]::IsNullOrWhiteSpace([string]$LockInfo.startedAt)) { Get-ProcessStartedAt -ProcessId ([int]$LockInfo.pid) } else { [string]$LockInfo.startedAt }
+    }
+    return [ordered]@{
+      running = $true
+      processId = [int]$primaryWorker.pid
+      startedAt = [string]$primaryWorker.startedAt
+      workerCount = 1
+      duplicateWorkers = $false
+      workers = @($primaryWorker)
+      detectionSource = "lock_pid"
+      lockConsistent = $true
+    }
+  }
+
+  if ([bool]$LockInfo.stale) {
+    return [ordered]@{
+      running = $false
+      processId = 0
+      startedAt = ""
+      workerCount = 0
+      duplicateWorkers = $false
+      workers = @()
+      detectionSource = "stale_lock"
+      lockConsistent = $false
+    }
+  }
+
   $workers = @(Get-BodyWorkerProcesses)
   $primaryWorker = $null
   $detectionSource = "none"
 
-  if ([int]$LockInfo.pid -gt 0 -and [bool]$LockInfo.alive) {
-    $primaryWorker = $workers | Where-Object { [int]$_.pid -eq [int]$LockInfo.pid } | Select-Object -First 1
-    if ($null -eq $primaryWorker) {
-      $primaryWorker = [ordered]@{
-        pid = [int]$LockInfo.pid
-        name = "python"
-        commandLine = ""
-        startedAt = if ([string]::IsNullOrWhiteSpace([string]$LockInfo.startedAt)) { Get-ProcessStartedAt -ProcessId ([int]$LockInfo.pid) } else { [string]$LockInfo.startedAt }
-      }
-    }
-    $detectionSource = "lock_pid"
-  }
-
-  if ($null -eq $primaryWorker -and $workers.Count -gt 0) {
+  if ($workers.Count -gt 0) {
     $primaryWorker = $workers[-1]
     $detectionSource = if ($workers.Count -gt 1) { "process_scan_duplicate" } else { "process_scan" }
   }
@@ -442,6 +581,7 @@ function Build-GuardianSnapshot {
     [Parameter(Mandatory = $true)]$Worker,
     [Parameter(Mandatory = $true)]$Guardian,
     [Parameter(Mandatory = $true)]$Startup,
+    [Parameter(Mandatory = $true)]$OwnerLease,
     $LatestSample,
     $Launch,
     [string]$LaunchSkippedReason,
@@ -468,8 +608,23 @@ function Build-GuardianSnapshot {
   if (-not $guardianRunning -and $guardianHeartbeatDt) {
     $guardianStale = (((Get-Date).ToUniversalTime() - $guardianHeartbeatDt).TotalSeconds -gt $guardianHeartbeatStaleSeconds)
   }
+  $launchFailureReason = ""
+  if ($Launch -and -not [bool]$Worker.running) {
+    if (Is-DictionaryLike $LatestSample) {
+      $launchFailureReason = [string]$LatestSample.stderrPreview
+    }
+    if ([string]::IsNullOrWhiteSpace($launchFailureReason)) {
+      $launchFailureReason = [string]$State["lastLaunchRaw"]
+    }
+    if ([string]::IsNullOrWhiteSpace($launchFailureReason) -and (Is-DictionaryLike $Launch)) {
+      $launchFailureReason = [string]$Launch.raw
+    }
+    $launchFailureReason = ([string]$launchFailureReason).Trim()
+  }
 
-  $summary = if ([bool]$Worker.running -and $guardianRunning) {
+  $summary = if (-not [bool]$OwnerLease.localActivationAllowed) {
+    "body loop standby under owner lease"
+  } elseif ([bool]$Worker.running -and $guardianRunning) {
     "body loop healthy"
   } elseif ([bool]$Worker.running) {
     "body loop running but guardian is missing"
@@ -483,7 +638,7 @@ function Build-GuardianSnapshot {
     $summary = "$summary; $LaunchSkippedReason"
   }
   if ($Launch -and -not [bool]$Worker.running) {
-    $summary = "$summary; restart failed"
+    $summary = if ([string]::IsNullOrWhiteSpace($launchFailureReason)) { "$summary; restart failed" } else { "$summary; restart failed: $launchFailureReason" }
   }
   if ($WorkerAction) {
     $summary = "$summary; $WorkerAction"
@@ -494,6 +649,7 @@ function Build-GuardianSnapshot {
     updatedAt = $updatedAt
     workspace = $WorkspaceRoot
     startup = $Startup
+    ownerLease = $OwnerLease
     lock = $LockInfo
     worker = $Worker
     guardian = [ordered]@{
@@ -507,6 +663,7 @@ function Build-GuardianSnapshot {
     lastLoopSample = if ($LatestSample) { $LatestSample } else { [ordered]@{} }
     launch = if ($Launch) { $Launch } else { [ordered]@{} }
     launchSkippedReason = $LaunchSkippedReason
+    lastLaunchFailureReason = $launchFailureReason
     lockCleared = $LockCleared
     workerDetectionSource = [string]$Worker.detectionSource
     workerAction = $WorkerAction
@@ -525,11 +682,12 @@ function Build-GuardianSnapshot {
     $State["guardian"] = $result.guardian
     $State["guardianHeartbeatAt"] = $guardianHeartbeatAt
     $State["lastSuccessfulPassAt"] = $updatedAt
-    $State["lastLoopSample"] = $result.lastLoopSample
-    $State["launchSkippedReason"] = $LaunchSkippedReason
-    $State["lockCleared"] = $LockCleared
-    $State["workerDetectionSource"] = [string]$Worker.detectionSource
-    $State["workerAction"] = $WorkerAction
+     $State["lastLoopSample"] = $result.lastLoopSample
+     $State["launchSkippedReason"] = $LaunchSkippedReason
+     $State["lastLaunchFailureReason"] = $launchFailureReason
+     $State["lockCleared"] = $LockCleared
+     $State["workerDetectionSource"] = [string]$Worker.detectionSource
+     $State["workerAction"] = $WorkerAction
     Write-State -State $State
   }
 
@@ -548,6 +706,7 @@ function Get-GuardianSnapshot {
   $worker = Get-WorkerStatus -LockInfo $lockInfo -LatestSample $latestSample
   $guardian = Get-GuardianLockInfo
   $startup = Get-StartupStatus
+  $ownerLease = Get-OwnerLeaseStatus
 
   return Build-GuardianSnapshot `
     -State $State `
@@ -555,6 +714,7 @@ function Get-GuardianSnapshot {
     -Worker $worker `
     -Guardian $guardian `
     -Startup $startup `
+    -OwnerLease $ownerLease `
     -LatestSample $latestSample `
     -Launch $null `
     -LaunchSkippedReason "" `
@@ -637,8 +797,8 @@ function Install-StartupTask {
 
   try {
     Import-Module ScheduledTasks -ErrorAction Stop
-    $argLine = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guardianScriptPath`" -WorkspaceRoot `"$WorkspaceRoot`" -TaskName `"$TaskName`""
-    $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $argLine
+    $argLine = "`"$launcherScriptPath`" `"$guardianScriptPath`" -WorkspaceRoot `"$WorkspaceRoot`" -TaskName `"$TaskName`""
+    $action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument $argLine
     $trigger = New-ScheduledTaskTrigger -AtLogOn
     $settings = New-ScheduledTaskSettingsSet `
       -AllowStartIfOnBatteries `
@@ -674,20 +834,18 @@ function Install-StartupTask {
   if (-not $scheduledTaskInstalled) {
     $cmdContent = @(
       "@echo off",
-      "start `"`" /min powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guardianScriptPath`" -WorkspaceRoot `"$WorkspaceRoot`" -TaskName `"$TaskName`""
+      "start `"`" /min wscript.exe `"$launcherScriptPath`" `"$guardianScriptPath`" -WorkspaceRoot `"$WorkspaceRoot`" -TaskName `"$TaskName`""
     ) -join [Environment]::NewLine
     Set-Content -LiteralPath $startupCmdPath -Value $cmdContent -Encoding ASCII
     if ($StartTaskNow.IsPresent) {
       $launchRequestedAt = (Get-Date).ToUniversalTime()
       $launchArgs = @(
-        "-NoProfile",
-        "-ExecutionPolicy", "Bypass",
-        "-WindowStyle", "Hidden",
-        "-File", $guardianScriptPath,
+        $launcherScriptPath,
+        $guardianScriptPath,
         "-WorkspaceRoot", $WorkspaceRoot,
         "-TaskName", $TaskName
       )
-      Start-Process -FilePath "powershell.exe" -ArgumentList $launchArgs -WindowStyle Hidden | Out-Null
+      Start-Process -FilePath "wscript.exe" -ArgumentList $launchArgs -WindowStyle Hidden | Out-Null
       $launchVerification = Wait-ForGuardianHeartbeat -StartedAfterUtc $launchRequestedAt
       $launchVerified = [bool]$launchVerification.ok
     }
@@ -748,7 +906,8 @@ function Acquire-GuardianLock {
       catch {
         $existingPid = 0
       }
-      if ($existingPid -gt 0 -and (Get-ProcessAlive -ProcessId $existingPid)) {
+      $existingStartedAt = [string]($existing.startedAt)
+      if ($existingPid -gt 0 -and (Test-LockProcessMatch -ProcessId $existingPid -StartedAt $existingStartedAt)) {
         return [ordered]@{
           acquired = $false
           reason = "guardian lock active pid=$existingPid"
@@ -802,10 +961,31 @@ function Invoke-GuardianPass {
   $lockInfo = Get-WorkerLockInfo
   $latestSample = Get-LatestLoopSample
   $worker = Get-WorkerStatus -LockInfo $lockInfo -LatestSample $latestSample
+  $ownerLease = Get-OwnerLeaseStatus
   $launch = $null
   $launchSkippedReason = ""
   $lockCleared = $false
   $workerAction = ""
+
+  if (-not [bool]$ownerLease.localActivationAllowed) {
+    $guardian = Get-GuardianLockInfo
+    $latestSample = Get-LatestLoopSample
+    $startup = Get-StartupStatus
+    $launchSkippedReason = "owner_lease_standby"
+    return Build-GuardianSnapshot `
+      -State $State `
+      -LockInfo $lockInfo `
+      -Worker $worker `
+      -Guardian $guardian `
+      -Startup $startup `
+      -OwnerLease $ownerLease `
+      -LatestSample $latestSample `
+      -Launch $null `
+      -LaunchSkippedReason $launchSkippedReason `
+      -LockCleared $false `
+      -WorkerAction "standby_no_relaunch" `
+      -PersistState $true
+  }
 
   if (-not [bool]$worker.running) {
     if ([bool]$lockInfo.stale) {
@@ -839,6 +1019,7 @@ function Invoke-GuardianPass {
           $State["lastLaunchExitCode"] = [int]$launch.exitCode
           $State["lastLaunchRaw"] = [string]$launch.raw
           $State["lastLaunchSucceeded"] = ([int]$launch.exitCode -eq 0) -and [bool]($launch.parsed.isRunning)
+          $State["lastLaunchFailureReason"] = ""
         }
         catch {
           $launch = [ordered]@{
@@ -850,6 +1031,7 @@ function Invoke-GuardianPass {
           $State["lastLaunchExitCode"] = 1
           $State["lastLaunchRaw"] = [string]$_.Exception.Message
           $State["lastLaunchSucceeded"] = $false
+          $State["lastLaunchFailureReason"] = [string]$_.Exception.Message
         }
 
         Start-Sleep -Seconds 2
@@ -858,6 +1040,11 @@ function Invoke-GuardianPass {
         $worker = Get-WorkerStatus -LockInfo $lockInfo -LatestSample $latestSample
         if ([bool]$worker.running) {
           $workerAction = "relaunched_worker"
+          $State["lastLaunchSucceeded"] = $true
+          $State["lastLaunchFailureReason"] = ""
+        }
+        else {
+          $State["lastLaunchSucceeded"] = $false
         }
       }
     }
@@ -878,6 +1065,7 @@ function Invoke-GuardianPass {
     -Worker $worker `
     -Guardian $guardian `
     -Startup $startup `
+    -OwnerLease $ownerLease `
     -LatestSample $latestSample `
     -Launch $launch `
     -LaunchSkippedReason $launchSkippedReason `

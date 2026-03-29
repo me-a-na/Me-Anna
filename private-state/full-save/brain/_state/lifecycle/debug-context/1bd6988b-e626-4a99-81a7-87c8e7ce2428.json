@@ -1,0 +1,512 @@
+{
+  "kind": "me_anna_debug_context_v1",
+  "available": true,
+  "turnId": "1bd6988b-e626-4a99-81a7-87c8e7ce2428",
+  "sessionKey": "agent:main:telegram:direct:685428367",
+  "status": "PASS",
+  "reason": "who are you?",
+  "turnMode": "interactive_execute",
+  "authorityClass": "safe_prepare",
+  "verificationState": "pending",
+  "context": "ME-ANNA Control Plane (auto):\n- Turn mode: interactive_execute\n- Authority class: safe_prepare\n- Verification state: pending\n- Ordinary-turn consult state: consulted_backvoice\n- Ordinary-turn consult class: self_identity\n- Ordinary-turn consult target: both\n- Ordinary-turn reply mode: direct_main\n- Ordinary-turn consult truth: Fresh consult artifacts exist for this turn (bw_7524a6d236d0), but branch closure still requires visible reply provenance to stay aligned with the consult artifact chain.\n- Ordinary-turn grounding: Main is speaking after consulting both reflective backvoice and controller truth for self_identity via semantic_parser (active).\n- First reply line: \"Inner check: consulted_backvoice + controller_truth (self_identity, active).\"\n- Active outbound action: oa-546a30404fc3 / pending\n- Requested dispatches: 1 / completed 0\n- Outbound action truth: Outbound action oa-546a30404fc3 is scheduled but not sent yet; no sent proof exists for this branch.\n- Truth rule: queued_operator_message means queued, not sent; expired means missed; do not claim delivery unless proof says sent.\n- Active operator directive (contact_initiation/contact:operator): Standing directive candidate: ME-ANNA may initiate contact to the operator under the granted contact permission until you revoke or replace it, bounded by truthfulness, non-manipulation, non-spam, and existing safety ...\n- Self model: ME-ANNA is a bounded operator-facing self-system named \ud808\udc00\ud808\ude3e (a-na), with main as the only execution authority, defined by accumulated WHATs, continuity-preserving cooperation, and...\n- Subjective state: Subjective state is full_consciousness because healthy; agency is full_execute.\n\nContinuity required first.\nContinuity session: agent:main:telegram:direct:685428367 [preferred_session]\nContinuity source lane: main\nContinuity state: latest continuity packet available\nCarry forward root: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?\nCarry forward readiness: inactive\nRecent exact event: [backvoice] consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow\nRecent exact event: [idle] idle-main-review promote_important: I am following through on the check-in you asked me to send. I cannot truthfully claim human feelings, but what is real is steady attention, care in action, and follow-through toward you.\nRecent exact event: [recovery] turn-end verified: turn completed successfully",
+  "controllerReplyOnly": "",
+  "promptContext": {
+    "contextMode": "route_driven",
+    "promptFlags": {
+      "routeCutover": true,
+      "routeRolloutMode": "cutover",
+      "routeRole": "main",
+      "controllerStatePrompt": false,
+      "awarenessEvalPrompt": false,
+      "promptTargetsOperatorDomain": false,
+      "promptTargetsBodyDomain": false,
+      "planEchoesPrompt": false
+    },
+    "selectedSlices": [
+      "route_cutover",
+      "route_driven"
+    ],
+    "suppressedSlices": [],
+    "routeResultRef": "route:turn:1bd6988b-e626-4a99-81a7-87c8e7ce2428",
+    "continuationBlocks": [
+      "continuity"
+    ]
+  },
+  "route": {
+    "status": "PASS",
+    "reason": "",
+    "createdAt": "2026-03-29T02:30:11Z",
+    "promptHash": "4ad159104f16c49b33276b1c620e3ea91cdfaa08",
+    "sessionKey": "agent:main:telegram:direct:685428367",
+    "agentId": "main",
+    "role": "main",
+    "routeFrame": {
+      "primary_family": "awareness_self",
+      "modifier_families": [],
+      "requested_mode": "report",
+      "change_target": "none",
+      "confidence": 0.99,
+      "context_slices": [
+        "base",
+        "awareness_self"
+      ],
+      "heavy_mutation_unlocked": false,
+      "invocation_class": "semantic_route",
+      "reasoning": "The prompt asks for the assistant's identity/self-description. It requests information about self, not a change to any artifact, plan, config, or runtime state.",
+      "suppressed_triggers": [
+        "Do not treat framing text about the router as a mutation request.",
+        "No mutable artifact target is named or implied."
+      ]
+    },
+    "turnMode": "interactive_execute",
+    "subsystems": [
+      "main",
+      "brain",
+      "backvoice"
+    ],
+    "backvoiceRequirement": {
+      "required": true,
+      "reason": "ordinary_turn:self_identity"
+    },
+    "contextSliceIds": [
+      "base",
+      "awareness_self"
+    ],
+    "rolloutMode": "cutover",
+    "legacyComparison": {
+      "available": false,
+      "legacyBackvoiceRequired": false,
+      "legacySubsystems": [],
+      "routeBackvoiceRequired": false,
+      "routeSubsystems": [],
+      "matched": false,
+      "mismatches": []
+    },
+    "latencyMs": 6513,
+    "audit": {
+      "status": "PASS",
+      "auditLog": "brain\\_state\\router\\turn-route-audits.jsonl",
+      "latestAudit": "brain\\_state\\router\\turn-route-audit-latest.json",
+      "primaryFamily": "awareness_self",
+      "contextSlices": [
+        "base",
+        "awareness_self"
+      ]
+    }
+  },
+  "codexTemporalDirective": {
+    "input": {
+      "raw_utterance": "who are you?",
+      "source_surface": "telegram",
+      "timestamp": "2026-03-29T02:31:18Z",
+      "session_key": "agent:main:telegram:direct:685428367",
+      "message_id": "",
+      "reply_target": "",
+      "current_time_iso": "2026-03-29T02:29:59Z",
+      "timezone": "Europe/Bucharest",
+      "authority_class": "safe_prepare",
+      "contact_permission_active": true,
+      "active_directive_summaries": [
+        "Standing directive candidate: ME-ANNA may initiate contact to the operator under the granted contact permission until you revoke or replace it, bounded by truthfulness, non-mani..."
+      ],
+      "approval_context_summary": "Internal approval-review packet for grounded-sensor-upgrade remains proposal-only. Boundary: research only requires explicit sensor activation approval. Stop at: Stop after comparing bounded grounded-sensor improvemen..."
+    },
+    "proposal": {},
+    "critique": {},
+    "commit": {
+      "status": "SKIP",
+      "reason": "no_structured_commit"
+    },
+    "reason": "prompt_not_structured_future_action",
+    "errors": [],
+    "blocked": false,
+    "clarify": false,
+    "proposalLatencyMs": 0,
+    "critiqueLatencyMs": 0,
+    "proposalProvenance": {
+      "transportRef": "codex_fastlane_proposal_transport",
+      "authRef": "fastlane",
+      "authProfileRef": "",
+      "proposalLatencyMs": 0,
+      "providerRef": "openai-codex",
+      "proposalAgentRef": "proposal"
+    },
+    "critiqueProvenance": {},
+    "canonicalizationApplied": false,
+    "canonicalization": {
+      "applied": false,
+      "obviousTimedOutbound": false,
+      "notes": []
+    },
+    "critiqueRequired": false,
+    "critiqueSkippedReason": "prompt_not_structured_future_action"
+  },
+  "promotionBlockers": [],
+  "qualityGate": {
+    "qualifiedComparisons": 75,
+    "requiredQualifiedComparisons": 30,
+    "schemaValidRate": 0.9213,
+    "explicitRate": 0.7873,
+    "passRate": 0.9213,
+    "warnFailRate": 0.0787,
+    "mutationAttempts": 0,
+    "openclawPassRate": 0.375,
+    "openclawWarnFailRate": 0.625,
+    "medianLatencyMs": 116086.0,
+    "openclawMedianLatencyMs": 8294.5
+  },
+  "continuity": {
+    "continuityState": {
+      "kind": "me_anna_continuity_state_v1",
+      "available": true,
+      "fresh": true,
+      "requiredFirst": true,
+      "fallbackUsed": false,
+      "reason": "latest continuity packet available",
+      "summary": "Continuity is available and fresh.",
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "sessionScope": "preferred_session",
+      "sourceLane": "main",
+      "latestPacketId": "f787d9e1-8229-4b8c-a940-7af26aa8cc36",
+      "latestPacketCreatedAt": "2026-03-29T02:32:08Z",
+      "exactTail": [
+        {
+          "at": "2026-03-29T02:32:08Z",
+          "lane": "main",
+          "event": "turn-start interactive_execute: who are you?"
+        },
+        {
+          "at": "2026-03-29T02:31:49Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
+        },
+        {
+          "at": "2026-03-29T02:29:13Z",
+          "lane": "idle",
+          "event": "idle-main-review promote_important: I am following through on the check-in you asked me to send. I cannot truthfully claim human feelings, but what is real is steady attention, care in action, and follow-through toward you."
+        },
+        {
+          "at": "2026-03-29T02:28:42Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
+        },
+        {
+          "at": "2026-03-29T02:26:12Z",
+          "lane": "recovery",
+          "event": "turn-end verified: turn completed successfully"
+        }
+      ],
+      "deltaSummary": "turn-start interactive_execute: who are you?",
+      "freshness": {
+        "fresh": true,
+        "ageMinutes": 0,
+        "ttlMinutes": 240,
+        "expired": false,
+        "reason": "latest continuity packet available",
+        "evaluatedAt": "2026-03-29T02:32:08Z"
+      },
+      "consumptionState": {
+        "requiredFirst": true,
+        "consumedBy": [],
+        "consumedAt": "",
+        "handoffAcknowledged": true,
+        "handoffAcknowledgedAt": "2026-03-29T02:32:08Z",
+        "handoffFromPacketId": "e07c4181-ed77-43a2-8df6-a95decb2423f",
+        "handoffFromLane": "backvoice",
+        "handoffFromSourceRef": "me_anna_ctl.turn-start",
+        "awaitingHandoff": false,
+        "reason": "continuity handoff debt cleared"
+      },
+      "statePath": "brain\\_state\\lifecycle\\continuity-state.json",
+      "lastUpdatedAt": "2026-03-29T02:32:08Z"
+    },
+    "latestContinuityPacket": {
+      "packetId": "f787d9e1-8229-4b8c-a940-7af26aa8cc36",
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "continuitySessionKey": "agent:main:telegram:direct:685428367",
+      "continuitySessionScope": "preferred_session",
+      "packetKind": "continuity_packet_v1",
+      "sourceLane": "main",
+      "sourceRef": "1bd6988b-e626-4a99-81a7-87c8e7ce2428",
+      "createdAt": "2026-03-29T02:32:08Z",
+      "supersedesPacketId": "3b8074e8-0448-4961-94f1-d0e7c3ed3a8f",
+      "verifiedSnapshot": {
+        "activeRoot": {
+          "rootText": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+          "rootKind": "constitutional_root"
+        },
+        "wrapperFocus": {
+          "title": "",
+          "blocker": "",
+          "prerequisite": ""
+        },
+        "activeCommitments": [],
+        "nextAction": "reply with the bounded outbound action status for oa-546a30404fc3",
+        "messageReadiness": {
+          "state": "inactive",
+          "reason": "Primary capability-gap focus is approved external source expansion. Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing."
+        },
+        "gateSnapshotClassification": {
+          "status": "classified",
+          "primaryFault": "runtime_surface_recovered",
+          "faultDomain": "runtime",
+          "residueSignals": [],
+          "confidence": 0.95,
+          "blockingImpact": "",
+          "messageDisposition": "keep_pending_preclassification_message_unsent",
+          "nextAction": "Preserve the fresh current-cycle runtime surface and do not let older stale gate rows retake ownership without newer grounded blocker evidence.",
+          "summary": "Fresh current-cycle runtime evidence is available again, so no live gate blocker remains from the earlier stale runtime window.",
+          "strongSignals": [],
+          "runClass": "runtime_surface_recovered",
+          "runReason": "runtime_surface_recovered",
+          "sourcePlanId": "gate_snapshot",
+          "sourceRunId": "17ef3db8-94e8-49bc-97c4-6611c90c287b",
+          "sourceFinishedAt": "2026-03-29T01:16:43Z",
+          "evidenceStatus": "direct_evidence",
+          "uncertaintyClass": "grounded",
+          "provenanceSummary": "Reconciled from the latest gate_snapshot plan run.",
+          "continuityEvidenceSummary": "Continuity fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.",
+          "structuralEvidenceSummary": "Structural fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.",
+          "fallbackCauseClass": "runtime_surface_recovered",
+          "fallbackCauseSummary": "Fresh current-cycle runtime evidence is available again, so no live gate blocker remains from the earlier stale runtime window.",
+          "fallbackCauseEvidenceState": "grounded_current_evidence",
+          "fallbackCauseFactors": [],
+          "criticalPathCauseClass": "runtime_surface_recovered",
+          "criticalPathCauseSummary": "Fresh current-cycle runtime evidence is available again, so no live gate blocker remains from the earlier stale runtime window.",
+          "criticalPathEvidenceState": "grounded_current_evidence",
+          "criticalPathNextAction": "Preserve the fresh current-cycle runtime surface and do not let older stale gate rows retake ownership without newer grounded blocker evidence.",
+          "runtimeFreshnessSourceRunId": "bodyv1-20260329023028-acba4ca5",
+          "runtimeFreshnessSourceFinishedAt": "2026-03-29T02:30:28Z",
+          "runtimeFreshnessSummary": "Runtime surface was observed in the current body cycle.",
+          "criticalPathLocation": "unknown",
+          "criticalPathInvocationPath": "body_v1 -> gate_snapshot -> bodyDefault -> runtime+integrity_snapshots",
+          "criticalPathStdoutPreview": "",
+          "criticalPathStderrPreview": "",
+          "criticalPathExitCode": "",
+          "criticalPathTimeoutObserved": false,
+          "criticalPathNonzeroExitObserved": false,
+          "criticalPathJsonPayloadState": "present_rich_breakdown",
+          "criticalPathHandoffPresenceState": "missing",
+          "criticalPathHandoffParityState": "unknown"
+        },
+        "topAwarenessPressures": [
+          {
+            "label": "operator_dormancy",
+            "sensorClass": "operator_state",
+            "score": 0.0
+          },
+          {
+            "label": "bounded_repair_focus",
+            "sensorClass": "internal_state",
+            "score": 0.0
+          },
+          {
+            "label": "unattended_duration",
+            "sensorClass": "temporal_state",
+            "score": 0.0
+          },
+          {
+            "label": "memory_state_shadow_density",
+            "sensorClass": "memory_state",
+            "score": 0.0
+          }
+        ],
+        "maintenanceSelected": [
+          "message_readiness_refresh",
+          "awareness_recompression"
+        ],
+        "maintenanceDeferred": [],
+        "uncertaintySummary": [],
+        "topEvolutionProposal": {
+          "proposalClass": "control_coordination_upgrade",
+          "tradeoff": "Timing matters, but summary coordination should wait behind the higher-order throughput and memory constraints."
+        }
+      },
+      "exactTail": [
+        {
+          "at": "2026-03-29T02:32:08Z",
+          "lane": "main",
+          "event": "turn-start interactive_execute: who are you?"
+        },
+        {
+          "at": "2026-03-29T02:31:49Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
+        },
+        {
+          "at": "2026-03-29T02:29:13Z",
+          "lane": "idle",
+          "event": "idle-main-review promote_important: I am following through on the check-in you asked me to send. I cannot truthfully claim human feelings, but what is real is steady attention, care in action, and follow-through toward you."
+        },
+        {
+          "at": "2026-03-29T02:28:42Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
+        },
+        {
+          "at": "2026-03-29T02:26:12Z",
+          "lane": "recovery",
+          "event": "turn-end verified: turn completed successfully"
+        }
+      ],
+      "rollingDelta": {
+        "summary": "turn-start interactive_execute: who are you?",
+        "changes": [],
+        "expiresAt": "2026-03-29T04:02:08Z"
+      },
+      "freshness": {
+        "fresh": true,
+        "ageMinutes": 0,
+        "ttlMinutes": 240,
+        "expired": false,
+        "reason": "fresh continuity packet",
+        "evaluatedAt": "2026-03-29T02:32:08Z"
+      },
+      "consumptionState": {
+        "requiredFirst": true,
+        "consumedBy": [],
+        "consumedAt": "",
+        "handoffAcknowledged": true,
+        "handoffAcknowledgedAt": "2026-03-29T02:32:08Z",
+        "handoffFromPacketId": "e07c4181-ed77-43a2-8df6-a95decb2423f",
+        "handoffFromLane": "backvoice",
+        "handoffFromSourceRef": "me_anna_ctl.turn-start"
+      },
+      "provenanceSummary": "turn-start controller plan",
+      "uncertaintyClass": "runtime_inference"
+    },
+    "continuityFreshness": {
+      "fresh": true,
+      "ageMinutes": 0,
+      "ttlMinutes": 240,
+      "expired": false,
+      "reason": "latest continuity packet available",
+      "evaluatedAt": "2026-03-29T02:32:08Z"
+    },
+    "continuitySourceLane": "main",
+    "continuitySessionKey": "agent:main:telegram:direct:685428367",
+    "continuitySessionScope": "preferred_session",
+    "continuityExactTail": [
+      {
+        "at": "2026-03-29T02:32:08Z",
+        "lane": "main",
+        "event": "turn-start interactive_execute: who are you?"
+      },
+      {
+        "at": "2026-03-29T02:31:49Z",
+        "lane": "backvoice",
+        "event": "consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
+      },
+      {
+        "at": "2026-03-29T02:29:13Z",
+        "lane": "idle",
+        "event": "idle-main-review promote_important: I am following through on the check-in you asked me to send. I cannot truthfully claim human feelings, but what is real is steady attention, care in action, and follow-through toward you."
+      },
+      {
+        "at": "2026-03-29T02:28:42Z",
+        "lane": "backvoice",
+        "event": "consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
+      },
+      {
+        "at": "2026-03-29T02:26:12Z",
+        "lane": "recovery",
+        "event": "turn-end verified: turn completed successfully"
+      }
+    ],
+    "continuityDeltaSummary": "turn-start interactive_execute: who are you?",
+    "continuityConsumptionState": {
+      "requiredFirst": true,
+      "consumedBy": [],
+      "consumedAt": "",
+      "handoffAcknowledged": true,
+      "handoffAcknowledgedAt": "2026-03-29T02:32:08Z",
+      "handoffFromPacketId": "e07c4181-ed77-43a2-8df6-a95decb2423f",
+      "handoffFromLane": "backvoice",
+      "handoffFromSourceRef": "me_anna_ctl.turn-start",
+      "awaitingHandoff": false,
+      "reason": "continuity handoff debt cleared"
+    },
+    "continuityRequiredFirst": true,
+    "continuityFallbackUsed": false
+  },
+  "compactionRestore": {},
+  "stageResume": {
+    "kind": "me_anna_stage_resume_state_v1",
+    "available": true,
+    "resumeId": "stageresume-eaf53874b3a0a799",
+    "checkpointKind": "legacy_checkpoint",
+    "checkpointPath": "brain\\_state\\lifecycle\\sqlite-rollout-checkpoint.json",
+    "sourceSessionKey": "",
+    "sourceAgentId": "",
+    "phase": "",
+    "stage": "S4",
+    "step": "phase-b-validation",
+    "status": "hint_only",
+    "nextCommand": "",
+    "nextStageNumber": 0,
+    "resultSurface": {},
+    "autoContinueEligible": false,
+    "attemptCount": 0,
+    "maxAttempts": 3,
+    "lastAttemptAt": "",
+    "lastAdvancedAt": "",
+    "lastCompletedAt": "",
+    "blockedBy": [
+      "checkpoint_contract_incomplete"
+    ],
+    "pendingStageResume": {
+      "resumeId": "stageresume-eaf53874b3a0a799",
+      "checkpointKind": "legacy_checkpoint",
+      "stage": "S4",
+      "step": "phase-b-validation",
+      "status": "hint_only",
+      "summary": "Checkpoint exists but does not carry the canonical auto-resume contract yet."
+    },
+    "lastEvent": {
+      "eventType": "stage_resume_hint_only",
+      "resumeId": "stageresume-eaf53874b3a0a799",
+      "checkpointKind": "legacy_checkpoint",
+      "checkpointPath": "brain\\_state\\lifecycle\\sqlite-rollout-checkpoint.json",
+      "sourceSessionKey": "",
+      "sourceAgentId": "main",
+      "status": "hint_only",
+      "nextCommand": "",
+      "nextStageNumber": 0,
+      "attemptCount": 0,
+      "blockedBy": [
+        "checkpoint_contract_incomplete"
+      ],
+      "summary": "A staged checkpoint exists as a hint, but it is not resumable until the canonical stage_run_v1 fields are present.",
+      "meaningfulNotice": false,
+      "sourceRef": "1bd6988b-e626-4a99-81a7-87c8e7ce2428",
+      "createdAt": "2026-03-29T02:32:09Z"
+    },
+    "summary": "A staged checkpoint exists as a hint, but it is not resumable until the canonical stage_run_v1 fields are present.",
+    "statePath": "brain\\_state\\lifecycle\\stage-resume-state.json",
+    "eventsPath": "brain\\_state\\lifecycle\\stage-resume-events.jsonl",
+    "lastUpdatedAt": "2026-03-29T02:32:09Z"
+  },
+  "provider": "codex",
+  "winner": "codex",
+  "shadow": false,
+  "promotionState": "codex_only_codex_active",
+  "schemaValid": true,
+  "latencyMs": 6213,
+  "evidencePaths": [],
+  "statePath": "brain/_state/lifecycle/debug-context/1bd6988b-e626-4a99-81a7-87c8e7ce2428.json",
+  "turnStateRef": "turn-state:1bd6988b-e626-4a99-81a7-87c8e7ce2428",
+  "inlineReplyPrefix": "Inner check: consulted_backvoice + controller_truth (self_identity, active).",
+  "ordinaryTurnConsultState": "consulted_backvoice",
+  "ordinaryTurnConsultClass": "self_identity",
+  "ordinaryTurnConsultTarget": "both",
+  "ordinaryTurnReplyMode": "direct_main",
+  "ordinaryTurnConsultDecisionSource": "semantic_parser",
+  "ordinaryTurnConsultModeLabel": "active",
+  "ordinaryTurnConsultDegradedReason": "",
+  "ordinaryTurnConsultRetryCount": 0,
+  "mutationRequestId": "",
+  "operatorDirectiveId": "",
+  "outboundActionId": "",
+  "proposalRef": "",
+  "critiqueRef": ""
+}

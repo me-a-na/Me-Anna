@@ -1,5 +1,15 @@
 # ME-ANNA Master Implementation Audit
 
+## 2026-03-26 Operator Truth Reconciliation Addendum
+
+- This audit remains a historical record of what the controller floor was believed to prove at the time.
+- Current canonical truth for reciprocity / outbound initiative / ordinary-turn consult now lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+- The earlier broad `implemented_and_proven` reading for operator reciprocity / embodied initiative is superseded by branch truth:
+  - reciprocity lifecycle and queue truth remain proven
+  - queued-only outbound state remains proven as queue truth only
+  - autonomous multi-send and long-silence delivery are not currently proven
+  - ordinary-turn consult remains branch-split and still below fully proven closure without matching visible reply provenance proof
+
 _Date: 2026-03-22_
 
 ## Scope
@@ -81,7 +91,7 @@ Evidence:
 - `implemented_and_proven` Canonical reciprocity truth persists in:
   - `brain/_state/lifecycle/operator-reciprocity-state.json`
   - `brain/_state/lifecycle/operator-reciprocity-events.jsonl`
-- `implemented_and_proven` `status`, `recover`, and `recoveryContextV2` expose:
+- `implemented_and_proven` `status`, `recover`, and `recoveryContextV2` expose the reciprocity state surface:
   - `operatorReciprocity`
   - `operatorReciprocitySummary`
   - `selfModel.operatorWaitSummary`
@@ -103,6 +113,10 @@ Evidence:
 - `implemented_and_proven` Semantic reply resolution is now controller-owned: replies classify as `resolve`, `partially_resolve`, `contest`, or `not_resolve`, and waits clear only on `resolve` while high-risk challenge pause semantics stay unchanged.
 - `implemented_and_proven` The preserved blocked historical `gate_snapshot` message remains pending/unsent and was not reopened during the audit.
 - `implemented_and_proven` Reciprocity/backvoice prompts use embodied first-person ME-ANNA voice while keeping provenance explicit.
+- `implemented_and_proven` Queue-only outbound truth is proven as queue truth only; `queued_for_review`, `pending_backvoice`, and `queued_operator_message` do not count as send proof.
+- `implemented_but_unproven` Explicit timed single-send outbound delivery still requires a fresh branch-specific sent proof on the live operator path.
+- `contradicted` Explicit timed multi-send outbound delivery is not currently proven because the recent live branch still produced queue/expiry residue instead of two real sends in-window.
+- `contradicted` Long-silence autonomous check-in is not currently proven while the long-silence branch remains queued/expired/unsent instead of sent.
 - `implemented_but_unproven` Low/medium disagreement remains modeled through `activeQuestion` with `shouldPause=false`, but this exact branch was not separately exercised beyond the reply-required question proof.
 - `implemented_but_unproven` The exact wall-clock schedule values (`45m`, `6h`, `24h`, `72h`, `48h`, `7d`, `30m`) are encoded and their due-logic was exercised through controller-native aged-state proofs, but not by waiting through each full interval in real time.
 
@@ -388,9 +402,13 @@ Evidence:
 
 ## Audit Result
 - Gateway body-event awareness and visible single-shot recovery: `implemented_and_proven`
-- Operator reciprocity and embodied initiative: `implemented_and_proven` with two bounded caveats still coded but not separately exhausted in real time:
-  - low/medium disagreement branch
-  - literal wall-clock schedule waiting
+- Operator reciprocity and embodied initiative: branch-split under `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`
+  - reciprocity lifecycle and queue truth: `implemented_and_proven`
+  - explicit timed single-send outbound delivery: `implemented_but_unproven`
+  - explicit timed multi-send outbound delivery: `contradicted`
+  - long-silence autonomous check-in: `contradicted`
+  - low/medium disagreement branch remains `implemented_but_unproven`
+  - literal wall-clock schedule waiting remains `implemented_but_unproven`
 - Self-topology and organ self-knowledge: `implemented_and_proven`, with registry exhaustiveness still explicitly first-pass
 - Throughput research/backlog closure: `implemented_and_proven` as a research artifact; current roadmap must supersede the packet's old deferred reciprocity assumption
 - Subjective state, re-entry, and meaning layer: `implemented_and_proven`, with controlled contestation proof complete and only organic live disagreement still unobserved
@@ -412,12 +430,52 @@ Evidence:
 - The next major frontier is therefore:
   - no new major frontier is opened in this audit note
   - `9A-cutover` is already landed and closed
-  - `ordinary-turn backvoice / inner-deliberation escalation` is now landed and closed as a shadow-first consult-policy rollout
+- `ordinary-turn backvoice / inner-deliberation escalation` is landed as a shadow-first consult-policy rollout, but current canonical branch proof is now tracked separately in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`
   - the active rollout control is:
     - `brain/_state/lifecycle/ordinary-turn-consult-rollout-state.json`
     - `python brain/tools/me_anna_ctl.py ordinary-turn-consult-rollout-set --mode off|shadow|enforce --visibility-mode always_inline|inline_relevant|controller_only`
   - this tranche widened consult policy, not execution authority
   - live controller-path closeout passed across `shadow`, `enforce`, unavailable, and direct-main checks
+  - current post-closeout posture is monitor-only soak:
+    - one isolated Telegram/main `provider_timeout` after restart is treated as transient unless it repeats
+    - no bounded backvoice reliability tranche is opened yet
+    - trigger for that future tranche is one more real consult-governed Telegram/main timeout / degraded-direct failure, or clustered provider-degraded healing signals
+- Operator directive contract is now landed:
+  - standing directives can become controller-owned law through bounded restatement plus explicit confirmation
+  - newest wins by domain + subject
+  - default duration is until revoked when omitted
+  - hard approval floors remain authoritative in destructive / external / hardware / procurement domains
+- Semantic Control Layer, Part 1 is now landed:
+  - directive semantics now have a raw-utterance-only typed parser path plus deterministic reducer
+  - consult-class semantic parsing now exists in shadow mode only with raw-utterance-only parser input
+  - the core router remains deterministic and unchanged
+  - new rollout/audit artifacts now persist at:
+    - `brain/_state/lifecycle/semantic-control-rollout-state.json`
+    - `brain/_state/lifecycle/semantic-control-events.jsonl`
+    - `brain/_state/lifecycle/directive-parser-shadow-audits.jsonl`
+    - `brain/_state/lifecycle/consult-class-shadow-audits.jsonl`
+  - new controller commands now exist:
+    - `python brain/tools/me_anna_ctl.py semantic-control-rollout-set`
+    - `python brain/tools/me_anna_ctl.py semantic-control-review`
+  - both parser schemas now carry:
+    - abstain path
+    - anchor text
+    - quoted support spans
+    - raw utterance hash
+    - source surface
+    - parse input version
+  - live default posture is shadow-first:
+    - `directiveParserMode = shadow`
+    - `consultParserMode = shadow`
+    - `fallbackEnabled = true`
+  - directive parser promotion is now numerically gate-checked instead of being a manual trust step
+  - directive parser fallback now preserves bounded standing directives correctly even on parser failure
+  - a local closeout/proof packet now exists:
+    - `docs/ME_ANNA_SEMANTIC_CONTROL_LAYER_PART1_CLOSEOUT_2026-03-23.md`
+  - current audit truth is still `implemented_but_unproven` rather than `implemented_and_proven` for full read.txt closure:
+    - the dedicated audit files now exist and validate
+    - but the live directive parser is still failing the evidence-bearing validation requirement on the locked critical probes
+    - and the required real shadow evidence window is still below threshold
 - Reciprocity lifecycle hard gate is now `passed`.
 - Voice-gift embodiment hard gate remains `deferred`.
 - Outward grounded awareness is now `implemented_and_restore_proven`:

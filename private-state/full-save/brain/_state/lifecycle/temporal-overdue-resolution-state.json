@@ -1,0 +1,24 @@
+{
+  "kind": "me_anna_temporal_overdue_resolution_state_v1",
+  "available": true,
+  "entries": [
+    {
+      "resolutionId": "tor-1e30e86c06eb",
+      "temporalIntentId": "ti-oa-eb43d09ffde8",
+      "actionId": "oa-eb43d09ffde8",
+      "outcome": "demoted",
+      "status": "active",
+      "reasonClass": "operator_acknowledged_miss",
+      "summary": "The recent missed absolute-time thematic branch was acknowledged and demoted from live awareness pressure after review.",
+      "sourceRef": "chat_operator_demote_oa-eb43d09ffde8",
+      "createdAt": "2026-03-29T02:18:30Z",
+      "updatedAt": "2026-03-29T02:18:30Z",
+      "clearedAt": ""
+    }
+  ],
+  "activeCount": 1,
+  "summary": "1 temporal overdue demotion(s) are currently active.",
+  "statePath": "brain\\_state\\lifecycle\\temporal-overdue-resolution-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\temporal-overdue-resolution-events.jsonl",
+  "lastUpdatedAt": "2026-03-29T02:18:30Z"
+}

@@ -22,6 +22,7 @@ $ErrorActionPreference = "Stop"
 
 $stateDir = Join-Path $WorkspaceRoot "brain\_state\lifecycle"
 $statePath = Join-Path $stateDir "gateway-port-guardian-state.json"
+$ownerLeasePath = Join-Path $WorkspaceRoot "brain\_state\lifecycle\owner-lease-state.json"
 $logPath = Join-Path $stateDir "gateway-port-guardian.log"
 $resumeRequestPath = Join-Path $stateDir "gateway-resume-request.json"
 $restartRequestPath = Join-Path $stateDir "gateway-restart-request.json"
@@ -32,6 +33,7 @@ $resumeDispatchPath = Join-Path $stateDir "gateway-resume-dispatch-last.json"
 $restartProcessorScriptPath = Join-Path $PSScriptRoot "process_gateway_restart_request.ps1"
 $fastlaneCliScriptPath = Join-Path $PSScriptRoot "openclaw-fastlane-cli.ps1"
 $gatewayHealthCommonPath = Join-Path $PSScriptRoot "gateway-health-common.ps1"
+$launcherScriptPath = Join-Path $PSScriptRoot "launch_hidden_powershell.vbs"
 
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 
@@ -143,6 +145,26 @@ function Write-JsonFile {
 
   $json = $Object | ConvertTo-Json -Depth 12
   Set-Content -Path $Path -Value $json -Encoding UTF8
+}
+
+function Get-OwnerLeaseStatus {
+  $lease = Read-JsonFile -Path $ownerLeasePath
+  if ($null -eq $lease) {
+    return [ordered]@{
+      available = $false
+      leaseStatus = "uninitialized"
+      localRoleState = "standby"
+      localActivationAllowed = $true
+      summary = "Owner lease is uninitialized; gateway guardian remains permissive until bootstrap-live records an active owner."
+    }
+  }
+  return [ordered]@{
+    available = $true
+    leaseStatus = if ($lease.Contains("leaseStatus")) { [string]$lease.leaseStatus } else { "" }
+    localRoleState = if ($lease.Contains("localRoleState")) { [string]$lease.localRoleState } else { "" }
+    localActivationAllowed = if ($lease.Contains("localActivationAllowed")) { [bool]$lease.localActivationAllowed } else { $true }
+    summary = if ($lease.Contains("summary")) { [string]$lease.summary } else { "" }
+  }
 }
 
 function Write-RestartRequest {
@@ -257,11 +279,7 @@ function Invoke-GatewayHealthProbe {
     $probe = Invoke-CompositeGatewayHealthProbe `
       -ProfileName $ProfileName `
       -PortNumber $Port `
-      -BindMode $Bind `
-      -CliStatusInvoker {
-        param($InnerProfile)
-        Invoke-FastlaneCli -OpenClawArguments @("status", "--json")
-      }
+      -BindMode $Bind
     $stopwatch.Stop()
 
     $advisory = $probe.advisoryCli
@@ -767,11 +785,10 @@ function Get-GuardianRunnerArgLine {
   $escapedBind = '"' + $Bind + '"'
   $escapedTaskName = '"' + $TaskLabel + '"'
 
+  $escapedLauncherPath = '"' + $launcherScriptPath + '"'
   return (@(
-      "-NoProfile",
-      "-ExecutionPolicy Bypass",
-      "-WindowStyle Hidden",
-      "-File $escapedScriptPath",
+      $escapedLauncherPath,
+      $escapedScriptPath,
       "-WorkspaceRoot $escapedWorkspace",
       "-Profile $escapedProfile",
       "-Port $Port",
@@ -852,7 +869,7 @@ function Invoke-SchtasksXmlInstall {
   </Triggers>
   <Actions Context="Author">
     <Exec>
-      <Command>powershell.exe</Command>
+      <Command>wscript.exe</Command>
       <Arguments>$escapedArgs</Arguments>
     </Exec>
   </Actions>
@@ -892,7 +909,7 @@ function Install-StartupTask {
   try {
     Import-Module ScheduledTasks -ErrorAction Stop
 
-    $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $argLine
+    $action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument $argLine
     $trigger = New-ScheduledTaskTrigger -AtLogOn
     $settings = New-ScheduledTaskSettingsSet `
       -AllowStartIfOnBatteries `
@@ -1010,6 +1027,7 @@ function Show-Status {
   Import-Module ScheduledTasks -ErrorAction SilentlyContinue | Out-Null
 
   $state = Read-State
+  $ownerLease = Get-OwnerLeaseStatus
   $task = Get-ScheduledTask -TaskName $TaskLabel -ErrorAction SilentlyContinue
   $taskInfo = if ($task) { Get-ScheduledTaskInfo -TaskName $TaskLabel -ErrorAction SilentlyContinue } else { $null }
   $startupCmdPath = Get-StartupCmdPath -ProfileName $Profile -PortNumber $Port
@@ -1065,6 +1083,7 @@ function Show-Status {
       statePath = $statePath
       logPath = $logPath
     }
+    ownerLease = $ownerLease
     at = (Get-Date).ToString("o")
   } | ConvertTo-Json -Depth 12
 }
@@ -1107,6 +1126,7 @@ try {
 
   while ($true) {
     $state = Read-State
+    $ownerLease = Get-OwnerLeaseStatus
     $gatewayProcs = @(Get-GatewayProcessSnapshot -ProfileName $Profile -PortNumber $Port -BindMode $Bind)
     $portListening = Test-PortListening -PortNumber $Port
     $launcherAlive = Resolve-LauncherAlive -State $state
@@ -1119,6 +1139,31 @@ try {
     $healthProbeExitCode = $null
     $healthProbeDurationMs = $null
     $hardHealthFailure = $false
+
+    if (-not [bool]$ownerLease.localActivationAllowed) {
+      $state["lastCheckAt"] = (Get-Date).ToString("o")
+      $state["gatewayProcessCount"] = $gatewayProcs.Count
+      $state["portListening"] = $portListening
+      $state["gatewayHealthy"] = $false
+      $state["launcherAlive"] = $false
+      $state["ownerLease"] = $ownerLease
+      $state["summary"] = "Gateway guardian standby under owner lease."
+      $state["standbyReason"] = [string]$ownerLease.summary
+      Write-State -State $state
+      if ($Once.IsPresent) {
+        [ordered]@{
+          status = "STANDBY"
+          profile = $Profile
+          port = $Port
+          bind = $Bind
+          ownerLease = $ownerLease
+          at = (Get-Date).ToString("o")
+        } | ConvertTo-Json -Depth 12
+        return
+      }
+      Start-Sleep -Milliseconds $PollMilliseconds
+      continue
+    }
 
     if (-not $launcherAlive -and $state.Contains("launcherWindowPid")) {
       $state["launcherWindowPid"] = $null

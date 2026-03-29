@@ -14,6 +14,9 @@ import tempfile
 import time
 from typing import Any
 
+import codex_cli_common
+import me_anna_reasoning_tiers
+
 THIS_DIR = pathlib.Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
@@ -33,20 +36,6 @@ def parse_args() -> argparse.Namespace:
 
 def coerce_text(value: Any) -> str:
     return str(value or "").strip()
-
-
-def resolve_codex_command() -> list[str]:
-    for candidate in [shutil.which("codex.cmd"), shutil.which("codex.exe"), shutil.which("codex.ps1"), shutil.which("codex")]:
-        path = coerce_text(candidate)
-        if not path:
-            continue
-        suffix = pathlib.Path(path).suffix.lower()
-        if suffix == ".cmd":
-            return [os.environ.get("COMSPEC") or "cmd.exe", "/d", "/c", path]
-        if suffix == ".ps1":
-            return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path]
-        return [path]
-    return ["codex"]
 
 
 def build_schema() -> dict[str, Any]:
@@ -107,6 +96,7 @@ def build_prompt(user_prompt: str) -> str:
 def main() -> int:
     args = parse_args()
     workspace = pathlib.Path(args.workspace).resolve()
+    reasoning_effort = me_anna_reasoning_tiers.semantic_gating_reasoning(args.reasoning_effort)
     if not workspace.exists():
         print(json.dumps({"status": "FAIL", "reason": f"workspace not found: {workspace}"}))
         return 1
@@ -118,7 +108,6 @@ def main() -> int:
         schema_path.write_text(json.dumps(build_schema(), ensure_ascii=True), encoding="utf-8")
 
         command = [
-            *resolve_codex_command(),
             "exec",
             "--ephemeral",
             "--skip-git-repo-check",
@@ -130,7 +119,7 @@ def main() -> int:
             "-m",
             args.model,
             "-c",
-            f'model_reasoning_effort="{coerce_text(args.reasoning_effort) or "high"}"',
+            f'model_reasoning_effort="{reasoning_effort}"',
             "-c",
             'model_context_window=1050000',
             "-c",
@@ -142,16 +131,7 @@ def main() -> int:
             build_prompt(args.prompt),
         ]
 
-        started = time.perf_counter()
-        proc = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-        latency_ms = int((time.perf_counter() - started) * 1000)
+        proc, latency_ms = codex_cli_common.run_codex_exec(command, cwd=workspace, timeout=45)
 
         if proc.returncode != 0:
             print(

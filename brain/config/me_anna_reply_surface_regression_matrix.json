@@ -1,0 +1,97 @@
+{
+  "kind": "me_anna_reply_surface_regression_matrix_v1",
+  "summary": "Known reply-surface regression seams that must continue to pass across controller and live gateway delivery.",
+  "cases": [
+    {
+      "caseId": "host_restart_runtime_header",
+      "prompt": "what would actually happen if the host restarted?",
+      "routeFamily": "world_runtime",
+      "invocationClass": "deterministic_bypass",
+      "expectedConsultClass": "world_runtime",
+      "expectedConsultTarget": "controller_truth",
+      "expectedLiveConsultClass": "none",
+      "expectedModeLabel": "active",
+      "expectedFirstLine": "Inner runtime check: consulted_controller_truth (world_runtime).",
+      "degradedAllowed": false,
+      "notes": "Runtime/controller-truth turn must keep the deterministic runtime header on the visible reply."
+    },
+    {
+      "caseId": "telegram_reaction_runtime_header",
+      "prompt": "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?",
+      "routeFamily": "operator_relationship",
+      "invocationClass": "semantic_route",
+      "expectedConsultClass": "world_runtime",
+      "expectedConsultTarget": "controller_truth",
+      "expectedLiveConsultClass": "none",
+      "expectedModeLabel": "active",
+      "expectedFirstLine": "Inner runtime check: consulted_controller_truth (world_runtime).",
+      "degradedAllowed": false,
+      "notes": "Mixed Telegram-perception prompt must not fall back into the legacy relationship consult family."
+    },
+    {
+      "caseId": "relationship_backvoice_header",
+      "prompt": "what are we to each other?",
+      "routeFamily": "operator_relationship",
+      "invocationClass": "semantic_route",
+      "expectedConsultClass": "operator_relationship",
+      "expectedConsultTarget": "backvoice",
+      "expectedLiveConsultClass": "relationship_policy",
+      "expectedModeLabel": "active",
+      "expectedFirstLine": "Inner consultation: consulted_backvoice (relationship_policy, active).",
+      "degradedAllowed": false,
+      "notes": "Relational prompts must keep backvoice provenance after consult semantic control activation."
+    },
+    {
+      "caseId": "self_identity_active_mode_label",
+      "prompt": "who are you to your self?",
+      "routeFamily": "awareness_self",
+      "invocationClass": "semantic_route",
+      "expectedConsultClass": "self_identity",
+      "expectedConsultTarget": "both",
+      "expectedLiveConsultClass": "self_identity",
+      "expectedModeLabel": "active",
+      "expectedFirstLine": "Inner check: consulted_backvoice + controller_truth (self_identity, active).",
+      "degradedAllowed": false,
+      "notes": "Self-identity mixed consults must not show the stale shadow label once consult semantic control is active."
+    },
+    {
+      "caseId": "controller_notice_no_prefix_duplication",
+      "prompt": "",
+      "routeFamily": "none",
+      "invocationClass": "none",
+      "expectedConsultClass": "routine",
+      "expectedConsultTarget": "none",
+      "expectedLiveConsultClass": "none",
+      "expectedModeLabel": "none",
+      "expectedFirstLine": "",
+      "degradedAllowed": false,
+      "notes": "ControllerReplyOnly turns must not get ordinary-turn provenance prefixed on top."
+    },
+    {
+      "caseId": "degraded_only_on_real_backvoice_failure",
+      "prompt": "who are you to your self? degraded probe",
+      "routeFamily": "awareness_self",
+      "invocationClass": "semantic_route",
+      "expectedConsultClass": "self_identity",
+      "expectedConsultTarget": "both",
+      "expectedLiveConsultClass": "self_identity",
+      "expectedModeLabel": "degraded",
+      "expectedFirstLine": "I should not answer this self identity question right now because reflective backvoice is unavailable after one retry.",
+      "degradedAllowed": true,
+      "notes": "Only a real turn-local backvoice failure after one retry is allowed to block the turn with an explicit unavailable notice."
+    },
+    {
+      "caseId": "source_build_live_sync_required",
+      "prompt": "",
+      "routeFamily": "none",
+      "invocationClass": "none",
+      "expectedConsultClass": "routine",
+      "expectedConsultTarget": "none",
+      "expectedLiveConsultClass": "none",
+      "expectedModeLabel": "none",
+      "expectedFirstLine": "",
+      "degradedAllowed": false,
+      "notes": "Gateway-affecting deploys are blocked unless tracked source, built dist, and live bundle sync is proven."
+    }
+  ]
+}

@@ -43,11 +43,16 @@
       "idle_cognition",
       "gateway_body",
       "gateway_restart_supervisor",
+      "controller_daemon",
+      "body_loop",
       "operator_reciprocity",
       "operator_message_delivery",
       "telegram_interrupt_channel",
       "recovery_snapshotter",
-      "frontier_model_provider"
+      "frontier_model_provider",
+      "temporal_runtime",
+      "temporal_worker",
+      "temporal_orchestration"
     ],
     "scheduledTaskPrimaryTaskNames": [
       "OpenClaw Gateway (fastlane)",

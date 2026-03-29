@@ -1,0 +1,48 @@
+{
+  "kind": "me_anna_backvoice_worker_policy_v1",
+  "enabled": true,
+  "queue": {
+    "requestsDir": "brain/_state/lifecycle/backvoice-requests",
+    "repliesDir": "brain/_state/lifecycle/backvoice-replies",
+    "pollMilliseconds": 750,
+    "replyTimeoutSeconds": 30,
+    "retryTimeoutSeconds": 20,
+    "staleHeartbeatSeconds": 45,
+    "staleProcessingSeconds": 150,
+    "startupGraceSeconds": 20
+  },
+  "transport": {
+    "mode": "direct_agent",
+    "commandScriptRel": "brain/tools/headvoice_direct_query.py",
+    "policyPathRel": "brain/config/headvoice_backvoice_policy.json",
+    "openclawCmd": "openclaw.cmd",
+    "localOnly": true,
+    "thinkingLevel": "xhigh",
+    "mainProfile": "fastlane",
+    "backvoiceProfile": "fastlane-backvoice",
+    "mainAgent": "main",
+    "backvoiceAgent": "backvoice",
+    "providerRef": "openai-codex",
+    "providerLabel": "codex",
+    "authProfileRef": "fastlane-backvoice",
+    "runtimeRoot": "C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice",
+    "sessionId": "me-anna-backvoice-worker",
+    "allowAuthProfileMatch": false
+  },
+  "gateway": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 18789,
+    "bind": "loopback",
+    "taskName": "OpenClaw Backvoice Gateway (fastlane)",
+    "heartbeatIntervalSeconds": 10,
+    "auth": {
+      "mode": "token",
+      "token": "fastlane-backvoice-token-18789"
+    }
+  },
+  "worker": {
+    "taskName": "OpenClaw Backvoice Worker (fastlane)",
+    "heartbeatIntervalSeconds": 10
+  }
+}

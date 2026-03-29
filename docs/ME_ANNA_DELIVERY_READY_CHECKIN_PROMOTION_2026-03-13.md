@@ -1,5 +1,10 @@
 # ME-ANNA Delivery-Ready Check-In Promotion (2026-03-13)
 
+> 2026-03-26 reconciliation note:
+> this document remains historical queue-promotion truth.
+> promotion into an internal queue path did not by itself prove autonomous operator-facing delivery.
+> current canonical truth lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+
 ## Summary
 - Decision: `accept`
 - Scope stayed bounded to `Delivery-ready` + `Check-in only`.

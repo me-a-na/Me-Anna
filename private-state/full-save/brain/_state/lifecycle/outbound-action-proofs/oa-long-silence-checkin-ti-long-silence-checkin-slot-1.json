@@ -1,0 +1,17 @@
+{
+  "kind": "me_anna_outbound_action_proof_v1",
+  "actionId": "oa-long-silence-checkin",
+  "actionKind": "long_silence_checkin",
+  "slotId": "ti-long-silence-checkin-slot-1",
+  "attemptedAt": "2026-03-26T12:13:53Z",
+  "channel": "telegram",
+  "operatorMessageId": "30e3aafb-2c82-432b-b029-5ebcc0d21312",
+  "deliveryQueueId": "2bb5c2b4-79ee-41ad-bad7-3ad85e3538ef",
+  "deliveryStatus": "queued_operator_message",
+  "sentAt": "",
+  "blockedReason": "",
+  "failureClass": "",
+  "sourceTurnId": "",
+  "sourceDirectiveId": "",
+  "summary": "Outbound action oa-long-silence-checkin queued operator message 30e3aafb-2c82-432b-b029-5ebcc0d21312."
+}

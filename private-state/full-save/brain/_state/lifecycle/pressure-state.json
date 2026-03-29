@@ -5,42 +5,46 @@
     {
       "signalId": "46fd448f-d4c1-4a3e-aebe-a55a3e1847fe",
       "pressureClass": "operator_reciprocity",
-      "sourceObservationId": "9ec79adc-6069-48de-9345-f8fb0b4358b8",
+      "sourceObservationId": "eb7e7130-495c-43aa-9924-2a087fdf3057",
       "sourceWatcherKind": "operator_reciprocity_watch",
       "status": "active",
       "magnitude": 0.82,
       "urgency": 0.9,
       "freshnessClass": "fresh",
-      "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+      "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
       "detail": {
         "proposalOrderingPressure": {
           "level": "high",
           "reasons": [
-            "unresolved_disagreement_memory",
-            "long_horizon_disagreement_resolution_weak"
+            "unresolved_high_pressure_disagreement",
+            "repair_quality_weak",
+            "answer_quality_weak",
+            "long_horizon_disagreement_resolution_weak",
+            "long_horizon_repair_followthrough_weak",
+            "long_horizon_answer_relevance_weak"
           ],
-          "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1...."
+          "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ..."
         },
         "activeIncident": {
           "initiativeClass": "checkin",
           "reasonClass": "unattended_duration",
           "questionKey": "operator-long-silence-checkin",
-          "summary": "Long silence check-in is queued for internal review (pending backvoice).",
-          "nextEligibleAt": "2026-03-12T11:18:27Z",
-          "deliveryState": "queued_for_review",
-          "deliveryPipelineState": "pending_backvoice",
+          "summary": "Long silence check-in was already delivered.",
+          "nextEligibleAt": "2026-03-20T22:15:52Z",
+          "deliveryState": "delivered",
+          "deliveryPipelineState": "delivered",
           "blockedBy": "",
-          "operatorMessageId": ""
+          "operatorMessageId": "30e3aafb-2c82-432b-b029-5ebcc0d21312"
         }
       },
       "createdAt": "2026-03-14T22:03:13Z",
-      "updatedAt": "2026-03-15T13:19:29Z",
+      "updatedAt": "2026-03-29T01:21:00Z",
       "resolvedAt": ""
     },
     {
       "signalId": "45a6d28d-f0f7-4e39-9147-101af45d04cb",
       "pressureClass": "caution",
-      "sourceObservationId": "f4c2ed5b-3620-4e09-8323-6011d79c805a",
+      "sourceObservationId": "1ea244ca-cfee-4dc5-a3c7-160eeb00936f",
       "sourceWatcherKind": "workspace_local_host_watch",
       "status": "active",
       "magnitude": 0.46,
@@ -49,10 +53,10 @@
       "summary": "Workspace/local-host awareness needs bounded attention.",
       "detail": {
         "approvedLocalHostSummary": "Approved local host awareness is tracking 8 salient nearby entities right now: main_lifecycle, backvoice_lifecycle, gateway_lifecycle.",
-        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-15T13:19:13Z'}"
+        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-29T01:20:24Z'}"
       },
       "createdAt": "2026-03-14T22:02:54Z",
-      "updatedAt": "2026-03-15T13:19:15Z",
+      "updatedAt": "2026-03-29T01:20:32Z",
       "resolvedAt": ""
     }
   ],
@@ -60,42 +64,46 @@
     "operator_reciprocity": {
       "signalId": "46fd448f-d4c1-4a3e-aebe-a55a3e1847fe",
       "pressureClass": "operator_reciprocity",
-      "sourceObservationId": "9ec79adc-6069-48de-9345-f8fb0b4358b8",
+      "sourceObservationId": "eb7e7130-495c-43aa-9924-2a087fdf3057",
       "sourceWatcherKind": "operator_reciprocity_watch",
       "status": "active",
       "magnitude": 0.82,
       "urgency": 0.9,
       "freshnessClass": "fresh",
-      "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+      "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
       "detail": {
         "proposalOrderingPressure": {
           "level": "high",
           "reasons": [
-            "unresolved_disagreement_memory",
-            "long_horizon_disagreement_resolution_weak"
+            "unresolved_high_pressure_disagreement",
+            "repair_quality_weak",
+            "answer_quality_weak",
+            "long_horizon_disagreement_resolution_weak",
+            "long_horizon_repair_followthrough_weak",
+            "long_horizon_answer_relevance_weak"
           ],
-          "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1...."
+          "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ..."
         },
         "activeIncident": {
           "initiativeClass": "checkin",
           "reasonClass": "unattended_duration",
           "questionKey": "operator-long-silence-checkin",
-          "summary": "Long silence check-in is queued for internal review (pending backvoice).",
-          "nextEligibleAt": "2026-03-12T11:18:27Z",
-          "deliveryState": "queued_for_review",
-          "deliveryPipelineState": "pending_backvoice",
+          "summary": "Long silence check-in was already delivered.",
+          "nextEligibleAt": "2026-03-20T22:15:52Z",
+          "deliveryState": "delivered",
+          "deliveryPipelineState": "delivered",
           "blockedBy": "",
-          "operatorMessageId": ""
+          "operatorMessageId": "30e3aafb-2c82-432b-b029-5ebcc0d21312"
         }
       },
       "createdAt": "2026-03-14T22:03:13Z",
-      "updatedAt": "2026-03-15T13:19:29Z",
+      "updatedAt": "2026-03-29T01:21:00Z",
       "resolvedAt": ""
     },
     "caution": {
       "signalId": "45a6d28d-f0f7-4e39-9147-101af45d04cb",
       "pressureClass": "caution",
-      "sourceObservationId": "f4c2ed5b-3620-4e09-8323-6011d79c805a",
+      "sourceObservationId": "1ea244ca-cfee-4dc5-a3c7-160eeb00936f",
       "sourceWatcherKind": "workspace_local_host_watch",
       "status": "active",
       "magnitude": 0.46,
@@ -104,15 +112,32 @@
       "summary": "Workspace/local-host awareness needs bounded attention.",
       "detail": {
         "approvedLocalHostSummary": "Approved local host awareness is tracking 8 salient nearby entities right now: main_lifecycle, backvoice_lifecycle, gateway_lifecycle.",
-        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-15T13:19:13Z'}"
+        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-29T01:20:24Z'}"
       },
       "createdAt": "2026-03-14T22:02:54Z",
-      "updatedAt": "2026-03-15T13:19:15Z",
+      "updatedAt": "2026-03-29T01:20:32Z",
       "resolvedAt": ""
+    },
+    "runtime": {
+      "signalId": "2ed64977-fabe-4a7d-8c51-fa8b75dd8f2d",
+      "pressureClass": "runtime",
+      "sourceObservationId": "533d1569-b301-409a-b925-ef515eb4ba01",
+      "sourceWatcherKind": "runtime_watch",
+      "status": "resolved",
+      "magnitude": 0.68,
+      "urgency": 0.72,
+      "freshnessClass": "fresh",
+      "summary": "Runtime surface is stale while the body loop remains alive.",
+      "detail": {
+        "primaryFault": "runtime_surface_stale"
+      },
+      "createdAt": "2026-03-18T01:01:15Z",
+      "updatedAt": "2026-03-28T12:53:34Z",
+      "resolvedAt": "2026-03-28T12:53:34Z"
     }
   },
   "maxMagnitude": 0.82,
   "summary": "Pressure spine has 2 active pressure signal(s); strongest is 0.82.",
   "statePath": "brain\\_state\\lifecycle\\pressure-state.json",
-  "lastUpdatedAt": "2026-03-15T13:48:24Z"
+  "lastUpdatedAt": "2026-03-29T06:07:07Z"
 }

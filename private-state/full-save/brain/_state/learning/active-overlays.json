@@ -1,0 +1,39 @@
+{
+  "kind": "me_anna_11d_active_overlays_v1",
+  "routeOverlays": [],
+  "directiveBinding": {
+    "acceptPatterns": [],
+    "rejectPatterns": []
+  },
+  "mutationPhrasing": {
+    "imperativePatterns": [],
+    "subjectMarkers": []
+  },
+  "executionProof": {
+    "completionMarkers": [
+      "implemented.",
+      "applied the change",
+      "patched it",
+      "updated it"
+    ],
+    "denialMarkers": [
+      "i have not applied it yet",
+      "not yet applied",
+      "still the 2-minute ttl",
+      "presently at 6 hours",
+      "if you want, the next exact patch would be"
+    ],
+    "requireChangedPathsForTargets": [
+      "config",
+      "code"
+    ]
+  },
+  "idlePrompt": {
+    "dreamExtraLines": [],
+    "curiosityExtraLines": []
+  },
+  "replySurface": {
+    "controllerMutationPrefixEnabled": true
+  },
+  "lastUpdatedAt": "2026-03-25T18:01:35Z"
+}

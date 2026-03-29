@@ -1,5 +1,10 @@
 # ME-ANNA Temporal Unattended-Duration Queue-Only Follow-Through
 
+> 2026-03-26 reconciliation note:
+> this document remains historical queue-only truth.
+> recognizing and queueing a due check-in was not the same as autonomous operator-facing send proof.
+> current canonical truth lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+
 Date: 2026-03-13
 Decision: `accept`
 Status: `implemented`

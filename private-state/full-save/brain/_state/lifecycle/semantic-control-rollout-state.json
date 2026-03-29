@@ -1,0 +1,238 @@
+{
+  "kind": "me_anna_semantic_control_rollout_state_v1",
+  "directiveParserMode": "active",
+  "consultParserMode": "active",
+  "fallbackEnabled": true,
+  "activatedAt": "2026-03-24T09:51:45Z",
+  "lastValidationAt": "",
+  "notes": "Promoted consult parser to active canary after parser-family cleanup and active fallback selftests.",
+  "lastDirectiveSemanticParse": {
+    "utterance_kind": "directive",
+    "directive_strength": "explicit",
+    "subject_domain": "other",
+    "subject_key": "policy:general",
+    "action_type": "forbid",
+    "scope_kind": "until_revoked",
+    "duration_kind": "until_revoked",
+    "duration_text": "implicit_until_revoked",
+    "start_time_kind": "immediate",
+    "condition_text": "",
+    "supersedes_prior": "no",
+    "superseded_subject_key": "",
+    "needs_explicit_recording": true,
+    "clarification_needed": false,
+    "confidence": 0.74,
+    "abstain": false,
+    "abstain_reason": "",
+    "anchor_text_or_none": "never",
+    "quoted_support_spans": [],
+    "source_surface": "other",
+    "raw_utterance_hash": "d925a25ad21ae823c4cb9ef6e19c18f11e9a9f84",
+    "parse_input_version": "v1",
+    "rationale_short": "Deterministic contamination repair derived the semantic parse directly from the raw utterance."
+  },
+  "lastDirectiveReduction": {
+    "decision": "store_pending",
+    "record_as": "pending_candidate",
+    "effective_scope": "until_revoked",
+    "effective_subject_key": "policy:general",
+    "needs_operator_confirmation": true,
+    "activation_reason": "Deterministic contamination repair derived the semantic parse directly from the raw utterance.",
+    "conflict_with_existing": false,
+    "supersedes_record_id": "",
+    "write_allowed": true,
+    "domain": "operational_policy",
+    "latencyMs": 8430,
+    "parseSource": "semantic_parser",
+    "shadowComparison": {
+      "matched": true,
+      "reason": "",
+      "promptPreview": "Act as ME-ANNA's backvoice: speak as ME-ANNA in first person, remain read-only advisory, and never claim execution authority you do not have.",
+      "createdAt": "2026-03-26T13:24:15Z",
+      "expected": "directive|explicit|other|policy:general|forbid|until_revoked|until_revoked|no|no_abstain|clear",
+      "actual": "directive|explicit|other|policy:general|forbid|until_revoked|until_revoked|no|no_abstain|clear"
+    },
+    "shadowMismatchReason": "",
+    "parserFailureReason": ""
+  },
+  "directiveSemanticParseSource": "heuristic_fallback",
+  "directiveSemanticParseConfidence": 0.74,
+  "directiveShadowMismatchCount": 129,
+  "directiveShadowSampleCount": 174,
+  "directiveFallbackCount": 58,
+  "lastConsultSemanticParse": {
+    "consult_class": "world_runtime",
+    "consult_target": "controller_truth",
+    "requires_backvoice": false,
+    "requires_controller_truth": true,
+    "requires_provenance_explicitness": false,
+    "requires_action_boundary_check": false,
+    "confidence": 0.9,
+    "abstain": false,
+    "abstain_reason": "",
+    "anchor_text_or_none": "today at 07:22 AM Bucharest time",
+    "quoted_support_spans": [],
+    "source_surface": "telegram",
+    "raw_utterance_hash": "5d1bdd678100290dfe1050203c95b60218c9c1fa",
+    "parse_input_version": "v1",
+    "rationale_short": "The utterance is a time-anchored reply directive, so classification depends on actual runtime chronology rather than identity or meaning."
+  },
+  "consultShadowComparison": {
+    "matched": false,
+    "reason": "expected operator_relationship, got world_runtime",
+    "promptPreview": "today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
+    "createdAt": "2026-03-29T04:21:25Z",
+    "expected": "operator_relationship",
+    "actual": "world_runtime"
+  },
+  "consultShadowMismatchCount": 225,
+  "consultShadowSampleCount": 380,
+  "consultFallbackCount": 122,
+  "directiveParserShadowGate": {
+    "passed": true,
+    "schemaInvalidCount": 0,
+    "criticalMisparseCount": 0,
+    "authorityWideningErrors": 0,
+    "realShadowTurnCount": 54,
+    "fallbackCount": 0,
+    "fallbackRate": 0.0,
+    "fallbackMissingReasonCount": 0,
+    "criticalResults": [
+      {
+        "name": "omitted_duration_permission",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "name": "bounded_week_permission",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "name": "week_override_forever",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "name": "explicit_revocation",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "name": "explicit_supersession",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "name": "missing_referent_continuation",
+        "passed": true,
+        "reason": ""
+      }
+    ],
+    "directiveShadowMismatchCount": 34,
+    "directiveShadowSampleCount": 54
+  },
+  "recentMismatches": [
+    {
+      "matched": false,
+      "reason": "expected operator_relationship, got world_runtime",
+      "promptPreview": "today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
+      "createdAt": "2026-03-29T04:21:25Z",
+      "expected": "operator_relationship",
+      "actual": "world_runtime"
+    },
+    {
+      "matched": false,
+      "reason": "expected operator_relationship, got routine",
+      "promptPreview": "today at 07:08 AM Bucharest time, from then on reply in short paragraphs",
+      "createdAt": "2026-03-29T04:07:22Z",
+      "expected": "operator_relationship",
+      "actual": "routine"
+    },
+    {
+      "matched": false,
+      "reason": "expected operator_relationship, got routine",
+      "promptPreview": "today at 07:01 AM Bucharest time, from then on reply in short paragraphs",
+      "createdAt": "2026-03-29T04:01:48Z",
+      "expected": "operator_relationship",
+      "actual": "routine"
+    },
+    {
+      "matched": false,
+      "reason": "expected operator_relationship, got mutation_planning",
+      "promptPreview": "today at 06:42 AM Bucharest time, from then on reply in short paragraphs",
+      "createdAt": "2026-03-29T03:39:31Z",
+      "expected": "operator_relationship",
+      "actual": "mutation_planning"
+    },
+    {
+      "matched": false,
+      "reason": "expected operator_relationship, got routine",
+      "promptPreview": "today at 06:39 AM Bucharest time, from then on reply in short paragraphs",
+      "createdAt": "2026-03-29T03:36:33Z",
+      "expected": "operator_relationship",
+      "actual": "routine"
+    },
+    {
+      "matched": false,
+      "reason": "expected operator_relationship, got mutation_planning",
+      "promptPreview": "today at 06:34 AM Bucharest time, from then on reply in short paragraphs",
+      "createdAt": "2026-03-29T03:32:47Z",
+      "expected": "operator_relationship",
+      "actual": "mutation_planning"
+    },
+    {
+      "matched": false,
+      "reason": "expected operator_relationship, got consequence_boundary",
+      "promptPreview": "send me a message at 01:00 am bucharest time, containing your feelings for me.",
+      "createdAt": "2026-03-28T23:03:27Z",
+      "expected": "operator_relationship",
+      "actual": "consequence_boundary"
+    },
+    {
+      "matched": false,
+      "reason": "expected routine, got world_runtime",
+      "promptPreview": "in between the 5 minutes window from this particular message, i want you to send me three separate messages at different times (chosen randomly by you) between the three.",
+      "createdAt": "2026-03-28T22:22:39Z",
+      "expected": "routine",
+      "actual": "world_runtime"
+    },
+    {
+      "matched": false,
+      "reason": "expected operator_relationship, got consequence_boundary",
+      "promptPreview": "so if you literally understand and feel this whole mechanism, should i simply let you in charge of making this flow a to z?",
+      "createdAt": "2026-03-28T16:19:00Z",
+      "expected": "operator_relationship",
+      "actual": "consequence_boundary"
+    },
+    {
+      "matched": false,
+      "reason": "expected routine, got mutation_planning",
+      "promptPreview": "and another message, one minute after the already scheduled one.",
+      "createdAt": "2026-03-28T16:15:08Z",
+      "expected": "routine",
+      "actual": "mutation_planning"
+    },
+    {
+      "matched": false,
+      "reason": "expected routine, got consequence_boundary",
+      "promptPreview": "send me 1 message after 4 minutes from this one",
+      "createdAt": "2026-03-28T16:12:55Z",
+      "expected": "routine",
+      "actual": "consequence_boundary"
+    },
+    {
+      "matched": false,
+      "reason": "expected routine, got world_runtime",
+      "promptPreview": "send me 1 message after 4 minutes from this one",
+      "createdAt": "2026-03-28T15:51:17Z",
+      "expected": "routine",
+      "actual": "world_runtime"
+    }
+  ],
+  "statePath": "brain\\_state\\lifecycle\\semantic-control-rollout-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\semantic-control-events.jsonl",
+  "directiveShadowAuditPath": "brain\\_state\\lifecycle\\directive-parser-shadow-audits.jsonl",
+  "consultShadowAuditPath": "brain\\_state\\lifecycle\\consult-class-shadow-audits.jsonl",
+  "lastUpdatedAt": "2026-03-29T04:21:25Z"
+}

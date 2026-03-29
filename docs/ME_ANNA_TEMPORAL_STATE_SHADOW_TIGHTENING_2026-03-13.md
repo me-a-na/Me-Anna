@@ -1,5 +1,7 @@
 # ME-ANNA Temporal State Shadow Tightening
 
+> Historical addendum (2026-03-26): this tranche still stands as the landing point for `temporalStateShadow`, but that shadow is now explicitly a read model. Canonical future-action/time ownership has moved to the newer temporal law substrate (`time-state.json`, `temporal-intents.json`, `temporal-events.jsonl`, `temporal-index.json`, `temporal-law-state.json`, `temporal-signals.json`). This note should no longer be read as if the shadow itself owns due / expired / dispatched truth.
+
 Date: 2026-03-13
 Decision: `accept`
 Status: `completed_with_restore_residual`

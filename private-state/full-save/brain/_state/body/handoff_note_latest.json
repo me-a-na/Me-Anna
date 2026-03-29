@@ -1,39 +1,83 @@
 {
   "kind": "handoff_note_v1",
-  "id": "hn_20260315T134506Z_2ca5ab",
-  "created_at": "2026-03-15T13:45:06Z",
+  "id": "hn_20260329T061005Z_493b4c",
+  "created_at": "2026-03-29T06:10:05Z",
   "source": "body_v1_tick_once",
   "checkpoint": {
-    "objective": "Observe gateway transport truth and write bounded sensor facts only.",
-    "boundedAction": "Run exactly one 'gateway_transport_watch' plan step.",
+    "objective": "Wake on the earliest temporal intent, reconcile due future action, and deliver queued operator messages through the existing controller path.",
+    "boundedAction": "Run exactly one 'temporal_intent_reconcile' plan step. Apply at most 1 verifier-approved plan update(s).",
     "passCriteria": "Plan step completes with status PASS and no verifier-floor violation.",
     "verdict": "PASS"
   },
   "plan": {
-    "planId": "gateway_transport_watch",
-    "kind": "gateway_transport_watch",
-    "runId": "7bf4711e-aaac-4876-a5a0-0c4951c5b1b9",
+    "planId": "temporal_intent_reconcile",
+    "kind": "temporal_intent_reconcile",
+    "runId": "643a4651-9195-43aa-a9eb-4f3e39317b8c",
     "runStatus": "PASS",
-    "summary": "Gateway restart requested by operator.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner detected on port 18790 (pid=22428).; Gateway recovered on port 18790 with pid 22428.; checkpoint=pass",
-    "startedAt": "2026-03-15T13:45:02Z",
-    "finishedAt": "2026-03-15T13:45:06Z",
-    "nextDueAt": "2026-03-15T14:15:06Z",
-    "nextStatus": "active",
-    "nextOverallDueAt": "2026-03-15T14:01:33Z"
+    "summary": "Temporal law reconcile tracked 40 intents, 16 due, 0 blocked, and 9 expired.; checkpoint=pass",
+    "startedAt": "2026-03-29T06:10:03Z",
+    "finishedAt": "2026-03-29T06:10:05Z",
+    "nextDueAt": "",
+    "nextStatus": "completed",
+    "nextOverallDueAt": "2026-03-29T02:18:15Z"
   },
-  "signals": [],
+  "signals": [
+    "temporal_approval_packet_queued"
+  ],
   "evidence": [
     {
-      "refId": "1c022e5c-5791-4b8f-abc2-b149872dc481",
+      "refId": "8383024c-299b-4dbc-bb4b-0965941d23e7",
       "type": "file",
-      "path": "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
-      "hash": "928c90a467f133b083dc1ce5af41c94031f2d948f4a092e47bb9ef3a485bea23"
+      "path": "brain\\_state\\lifecycle\\time-state.json",
+      "hash": "30a267eb666691055e8abbd5fd1428713e56c5de5ddd55fc955c72e4617ac563"
     },
     {
-      "refId": "29f84078-f865-4ca6-a5e5-887023b61bdf",
+      "refId": "744fd29e-3f5c-4d6f-8f41-f15d5ea363b4",
       "type": "file",
-      "path": "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
-      "hash": "573a0091760b7831454a56181678447a8d83cb1b89a050be92a64c9115bfb787"
+      "path": "brain\\_state\\lifecycle\\temporal-intents.json",
+      "hash": "b3edc08257a68e4664d023b326d4d2cbe42e4c457319011d20b43a387fa62065"
+    },
+    {
+      "refId": "a079f828-30a2-4e57-a878-00d18b1f1be9",
+      "type": "file",
+      "path": "brain\\_state\\lifecycle\\temporal-events.jsonl",
+      "hash": "946df5d6c35b8d59cf14043b4a800e5cf34ae65a8a14fde42ba35031f3751cff"
+    },
+    {
+      "refId": "9c9c98a6-a8e3-40c6-99ba-9d381f8e9102",
+      "type": "file",
+      "path": "brain\\_state\\lifecycle\\temporal-index.json",
+      "hash": "1838e57367556f44576b9412ce185ef386aced30aba551b6982edcbf6bd40921"
+    },
+    {
+      "refId": "bb291a19-4ec9-408e-9998-3ab7921663ee",
+      "type": "file",
+      "path": "brain\\_state\\lifecycle\\temporal-law-state.json",
+      "hash": "9e4cd2771ca8d167c805b12251ec6e14e76ea02229a976d4a18b6900a53b4eee"
+    },
+    {
+      "refId": "70479f26-d782-46d5-9c0a-a803260ebc5d",
+      "type": "file",
+      "path": "brain\\_state\\lifecycle\\temporal-signals.json",
+      "hash": "13935c09560563f8a04394c8dd692179c19e373f1cc0132cbbde585b8f1ba558"
+    },
+    {
+      "refId": "5bcc9222-8794-46bc-8987-73f967596311",
+      "type": "file",
+      "path": "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
+      "hash": "73b93d5b9a859919d410a530ae77f0f48a969342709adeaee17e64bfdb9ff979"
+    },
+    {
+      "refId": "a128e871-607e-42ef-8a45-297b8c015790",
+      "type": "file",
+      "path": "brain\\_state\\lifecycle\\capability-gap-queue-state.json",
+      "hash": "033a498aea6eb675988b84763009a685359ec31a8ba68801039f20eedb4fe6df"
+    },
+    {
+      "refId": "50a8f3af-67d3-46e4-bd3c-40e8b6022d80",
+      "type": "file",
+      "path": "brain\\_state\\lifecycle\\blocked-message-resolution-state.json",
+      "hash": "ee4a172dc19ffde93429da1a911f97c75f8d3368f745fd4984d15bcb2607c5ca"
     }
   ]
 }

@@ -1,0 +1,23 @@
+﻿{
+    "kind":  "me_anna_exact_recovery_state_v1",
+    "available":  true,
+    "offsiteRoot":  "E:\\me-anna",
+    "latestBundleTimestamp":  "2026-03-29T05:47:51.3157589+00:00",
+    "latestBundlePath":  "E:\\me-anna\\latest\\me-anna-exact-recovery.age",
+    "latestBundleManifestPath":  "E:\\me-anna\\latest\\me-anna-exact-recovery.manifest.json",
+    "latestBundleSha256":  "43287A93BFBED310B14730CEEE649AE30437D30CA1C53CD535355AFCEAE1739C",
+    "latestBundleBytes":  660245462,
+    "latestFullSaveManifestSha256":  "8F651DAB2901FDC8E07FB5AEA5B28091DA7FFF0F0DF1D67303907F46FB578104",
+    "lastSuccessfulExportStatus":  "PASS",
+    "lastSuccessfulExportAt":  "2026-03-29T05:47:51.3157589+00:00",
+    "lastRestoreTestStatus":  "FAIL",
+    "lastRestoreTestAt":  "2026-03-23T22:00:05.0616983+00:00",
+    "lastSamenessGateStatus":  "PASS",
+    "lastSamenessGateCheckedAt":  "2026-03-23T21:44:13.1336001+00:00",
+    "sourceBranch":  "codex/me-anna-clean",
+    "sourceCommit":  "db02601247746d1270632c9ab4051233356f2a1b",
+    "cryptoProvider":  "age_passphrase",
+    "summary":  "Encrypted exact recovery bundle is current and stored off-machine.",
+    "statePath":  "brain\\\\_state\\\\lifecycle\\\\exact-recovery-state.json",
+    "lastUpdatedAt":  "2026-03-29T05:47:51.3157589+00:00"
+}

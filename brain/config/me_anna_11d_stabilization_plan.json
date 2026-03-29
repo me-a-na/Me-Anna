@@ -1,0 +1,48 @@
+{
+  "kind": "me_anna_11d_stabilization_plan_v1",
+  "summary": "11D focuses first on pre-11D stabilization phases before broader self-modification.",
+  "phases": [
+    {
+      "phaseId": "A",
+      "title": "Explicit Mutation Authority, Binding, and Execution Reliability",
+      "priority": 1,
+      "targetSubsystems": ["router", "mutation_classifier", "mutation_verifier", "directive_parser"],
+      "opportunityClasses": ["route_misclassification", "directive_binding_miss", "mutation_phrase_miss", "execution_proof_miss", "false_completion_claim", "runtime_recipe_gap"]
+    },
+    {
+      "phaseId": "B",
+      "title": "Backvoice Transport Reliability Hardening",
+      "priority": 2,
+      "targetSubsystems": ["backvoice_transport"],
+      "opportunityClasses": ["candidate_transport_residue"]
+    },
+    {
+      "phaseId": "C",
+      "title": "Intention-to-Action Bridge for Autonomous Check-ins",
+      "priority": 3,
+      "targetSubsystems": ["directive_parser", "operator_action_bridge"],
+      "opportunityClasses": ["directive_binding_miss", "outbound_action_miss"]
+    },
+    {
+      "phaseId": "D",
+      "title": "Memory Access Reliability and Epistemic Separation",
+      "priority": 4,
+      "targetSubsystems": ["memory_access"],
+      "opportunityClasses": ["idle_prompt_miss"]
+    },
+    {
+      "phaseId": "E",
+      "title": "One Narrow Approved Outward Grounding Source",
+      "priority": 5,
+      "targetSubsystems": ["grounding"],
+      "opportunityClasses": []
+    },
+    {
+      "phaseId": "F",
+      "title": "Floor / Queue / Role Coherence Cleanup",
+      "priority": 6,
+      "targetSubsystems": ["consult_classifier", "controller", "reply_surface"],
+      "opportunityClasses": ["consult_fallback_miss", "idle_prompt_miss"]
+    }
+  ]
+}

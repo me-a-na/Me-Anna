@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "updatedAt": "2026-03-29T01:14:36.785Z",
+  "runsByFile": {
+    "brain/_state/runs/2026-03-24.jsonl": 30,
+    "brain/_state/runs/2026-03-25.jsonl": 7,
+    "brain/_state/runs/2026-03-26.jsonl": 9,
+    "brain/_state/runs/2026-03-27.jsonl": 71,
+    "brain/_state/runs/2026-03-28.jsonl": 44,
+    "brain/_state/runs/2026-03-29.jsonl": 2
+  },
+  "errorEventsLine": 0,
+  "scratchLessonHashes": {},
+  "episodesMapLine": 0,
+  "episodesReduceLine": 0,
+  "lastReduceFingerprintBySignature": {}
+}

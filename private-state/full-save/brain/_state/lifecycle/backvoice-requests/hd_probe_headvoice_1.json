@@ -1,0 +1,38 @@
+{
+  "kind": "me_anna_backvoice_request_v1",
+  "requestId": "hd_probe_headvoice_1",
+  "status": "failed",
+  "createdAt": "2026-03-27T13:32:34Z",
+  "prompt": "Read-only bounded advisory only. One short paragraph. Question: are you here?",
+  "promptPreview": "Read-only bounded advisory only. One short paragraph. Question: are you here?",
+  "advisoryPrompt": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=probe-headvoice || dispatch_id=hd_probe_headvoice_1 || query_id=hq_probe_headvoice_1 || question=Read-only bounded advisory only. One short paragraph. Question: are you here? || user_preview=Read-only bounded advisory only. One short paragraph. Question: are you here? || recovery_envelope_path= || main_session_file= || error_events_path= || runs_log_path= || tool_results_root= || gateway_lifecycle_dir= || gateway_fastlane_dir= || If main reports context drift or session amnesia, read recovery_envelope_path first, then verify with session/history/error logs before advising. || Return ONLY plain advisory text (no markdown), <= 700 chars. || Read-only tools are allowed for context (read/grep/list/memory/web/session-history/browser). Browser is research-only (open/navigate/snapshot/screenshot); avoid click/type/act side-effect actions. Never use write/exec/automation/messaging tools. Never write files.",
+  "source": "probe-headvoice",
+  "sessionKey": "dreamer-headvoice",
+  "turnId": "hd_probe_headvoice_1",
+  "turnMode": "interactive_execute",
+  "authorityClass": "safe_prepare",
+  "consultClass": "headvoice_query",
+  "consultTarget": "backvoice",
+  "timeoutSeconds": 45,
+  "attemptIndex": 0,
+  "requestKind": "headvoice_query",
+  "structuredPayload": {
+    "dispatch": {
+      "dispatch_id": "hd_probe_headvoice_1",
+      "kind": "headvoice_dreamer_dispatch_v1",
+      "query": {
+        "id": "hq_probe_headvoice_1",
+        "question": "Read-only bounded advisory only. One short paragraph. Question: are you here?",
+        "priority": "now"
+      },
+      "userIntent": "Read-only bounded advisory only. One short paragraph. Question: are you here?",
+      "paths": {}
+    },
+    "mode": "query",
+    "source": "probe-headvoice"
+  },
+  "replyPath": "brain/_state/lifecycle/backvoice-replies/hd_probe_headvoice_1.json",
+  "requestedReasoningEffort": "xhigh",
+  "thinkingLevel": "xhigh",
+  "completedAt": "2026-03-27T13:32:54Z"
+}

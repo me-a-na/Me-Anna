@@ -32,7 +32,12 @@ __pycache__/
 *.pyc
 
 # Vendored source mirror
-vendor/
+vendor/*
+!vendor/openclaw-runtime/
+vendor/openclaw-runtime/node_modules/
+!vendor/openclaw-runtime/package.json
+!vendor/openclaw-runtime/package-lock.json
+!vendor/openclaw-runtime/README.md
 
 # Windows reserved file accidentally created
 NUL

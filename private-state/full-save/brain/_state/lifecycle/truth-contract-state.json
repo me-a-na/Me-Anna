@@ -1,0 +1,28 @@
+{
+  "kind": "me_anna_truth_contract_state_v1",
+  "available": true,
+  "ruleCount": 5,
+  "activeViolations": [],
+  "lastEvent": {
+    "violationId": "",
+    "ruleId": "",
+    "rankClass": "",
+    "policy": "",
+    "eventType": "detected",
+    "active": false,
+    "corrected": false,
+    "blockedPromotion": false,
+    "meaningfulNotice": false,
+    "sourceFields": [],
+    "derivedFields": [],
+    "summary": "",
+    "detectedAt": "",
+    "resolvedAt": "",
+    "sourceRef": ""
+  },
+  "summary": "Truth contract is satisfied with no active violations.",
+  "statePath": "brain\\_state\\lifecycle\\truth-contract-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\truth-contract-events.jsonl",
+  "rulesPath": "brain\\config\\me_anna_truth_contract_rules.json",
+  "lastUpdatedAt": "2026-03-29T06:07:15Z"
+}

@@ -1,13 +1,13 @@
 {
-  "packetId": "3e4a252c-3588-4aa2-814e-5b03ab20dfa2",
-  "sessionKey": "agent:main:heartbeat-monitor",
-  "continuitySessionKey": "agent:main:heartbeat-monitor",
+  "packetId": "6bcaf83a-3880-4ee6-8874-02eb59223e74",
+  "sessionKey": "agent:main:telegram:direct:685428367",
+  "continuitySessionKey": "agent:main:telegram:direct:685428367",
   "continuitySessionScope": "preferred_session",
   "packetKind": "continuity_packet_v1",
-  "sourceLane": "recovery",
-  "sourceRef": "a99b7998-3a29-420f-be3b-75bbbba44821",
-  "createdAt": "2026-03-15T13:15:41Z",
-  "supersedesPacketId": "513db626-b97c-4e9b-8941-ca2ef5c168f9",
+  "sourceLane": "main",
+  "sourceRef": "20301d1c-0f75-4a05-b8aa-9671ae2b716f",
+  "createdAt": "2026-03-29T04:21:40Z",
+  "supersedesPacketId": "0f3aab87-1688-42e9-a158-c1dee9ccaf75",
   "verifiedSnapshot": {
     "activeRoot": {
       "rootText": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
@@ -18,32 +18,11 @@
       "blocker": "",
       "prerequisite": ""
     },
-    "activeCommitments": [
-      {
-        "status": "open",
-        "title": "System: [2026-03-15 15:12:34 GMT+2] Exec completed (delta-cr, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 2242...",
-        "nextAction": "answer the user directly"
-      },
-      {
-        "status": "open",
-        "title": "Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior c...",
-        "nextAction": "answer the user directly"
-      },
-      {
-        "status": "open",
-        "title": "System: [2026-03-15 14:37:58 GMT+2] Exec completed (tide-oce, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 1920...",
-        "nextAction": "answer the user directly"
-      },
-      {
-        "status": "open",
-        "title": "System: [2026-03-15 14:35:21 GMT+2] Exec completed (lucky-da, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 1920...",
-        "nextAction": "answer the user directly"
-      }
-    ],
-    "nextAction": "answer the user directly",
+    "activeCommitments": [],
+    "nextAction": "restate the pending operator directive in bounded form and wait for the fixed accept/reject directive phrase",
     "messageReadiness": {
       "state": "inactive",
-      "reason": "Primary capability-gap focus is grounded sensor upgrade. Prove external_consequence_state next through approval boundary pending and keep the grounded-sensor queue stable until materially stronger evidence overturns it."
+      "reason": "Primary capability-gap focus is approved external source expansion. Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing."
     },
     "gateSnapshotClassification": {
       "status": "classified",
@@ -59,12 +38,12 @@
       "runClass": "benign_continuity_empty_overlap",
       "runReason": "benign_continuity_empty_overlap",
       "sourcePlanId": "gate_snapshot",
-      "sourceRunId": "69aee8f3-c197-4d0d-9ccd-04f8fcb5fee5",
-      "sourceFinishedAt": "2026-03-15T12:14:53Z",
+      "sourceRunId": "80c84ab4-b30b-4cfd-ba14-adabec531a88",
+      "sourceFinishedAt": "2026-03-29T02:33:15Z",
       "evidenceStatus": "direct_evidence",
       "uncertaintyClass": "grounded",
       "provenanceSummary": "Derived from the latest gate_snapshot plan run.",
-      "continuityEvidenceSummary": "Continuity fallback rows=5, zero-comparable rows=5, gate breaches=0, reasons=low_overlap=5.",
+      "continuityEvidenceSummary": "Continuity fallback rows=2, zero-comparable rows=2, gate breaches=0, reasons=low_overlap=2.",
       "structuralEvidenceSummary": "Structural fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.",
       "fallbackCauseClass": "benign_continuity_empty_overlap",
       "fallbackCauseSummary": "Current gate evidence shows only benign continuity empty overlap; no live structural blocker owns readiness.",
@@ -102,8 +81,8 @@
         "score": 0.0
       },
       {
-        "label": "external_consequence_shadow_density",
-        "sensorClass": "external_consequence_state",
+        "label": "memory_state_shadow_density",
+        "sensorClass": "memory_state",
         "score": 0.0
       }
     ],
@@ -112,67 +91,64 @@
       "awareness_recompression"
     ],
     "maintenanceDeferred": [],
-    "uncertaintySummary": [
-      "Blind spots mean current awareness may still be missing one relevant pressure class."
-    ],
+    "uncertaintySummary": [],
     "topEvolutionProposal": {
-      "proposalClass": "grounded_sensor_upgrade",
-      "tradeoff": "Blind-spot work stays bounded and secondary while the current throughput bottleneck is still constraining repair cadence."
+      "proposalClass": "control_coordination_upgrade",
+      "tradeoff": "Timing matters, but summary coordination should wait behind the higher-order throughput and memory constraints."
     }
   },
   "exactTail": [
     {
-      "at": "2026-03-15T13:15:41Z",
-      "lane": "recovery",
-      "event": "turn-end verified: turn completed successfully"
-    },
-    {
-      "at": "2026-03-15T13:15:14Z",
+      "at": "2026-03-29T04:21:40Z",
       "lane": "main",
-      "event": "turn-start interactive_execute: System: [2026-03-15 15:12:34 GMT+2] Exec completed (delta-cr, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [::1]:18790 [::]:0 LISTENING 22428 Read HEARTBEAT.md if it exists (workspace context). Follow ..."
+      "event": "turn-start interactive_execute: today at 07:22 AM Bucharest time, from then on reply in short paragraphs"
     },
     {
-      "at": "2026-03-15T13:15:12Z",
+      "at": "2026-03-29T04:08:16Z",
+      "lane": "main",
+      "event": "turn-start interactive_execute: today at 07:08 AM Bucharest time, from then on reply in short paragraphs"
+    },
+    {
+      "at": "2026-03-29T04:08:00Z",
       "lane": "backvoice",
-      "event": "consult-backvoice codex: Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority."
+      "event": "consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
     },
     {
-      "at": "2026-03-15T13:12:47Z",
-      "lane": "recovery",
-      "event": "turn-end verified: turn completed successfully"
-    },
-    {
-      "at": "2026-03-15T13:12:15Z",
+      "at": "2026-03-29T03:51:44Z",
       "lane": "main",
-      "event": "turn-start interactive_execute: Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+      "event": "turn-start interactive_execute: who are you?"
+    },
+    {
+      "at": "2026-03-29T03:51:28Z",
+      "lane": "backvoice",
+      "event": "consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
     }
   ],
   "rollingDelta": {
-    "summary": "turn-end verified: turn completed successfully",
-    "changes": [],
-    "expiresAt": "2026-03-15T14:45:41Z"
+    "summary": "next action -> restate the pending operator directive in bounded form and wait for the fixed accept/reject directive phrase",
+    "changes": [
+      "next action -> restate the pending operator directive in bounded form and wait for the fixed accept/reject directive phrase"
+    ],
+    "expiresAt": "2026-03-29T05:51:40Z"
   },
   "freshness": {
     "fresh": true,
-    "ageMinutes": 32,
+    "ageMinutes": 105,
     "ttlMinutes": 240,
     "expired": false,
     "reason": "fresh continuity packet",
-    "evaluatedAt": "2026-03-15T13:48:20Z"
+    "evaluatedAt": "2026-03-29T06:06:58Z"
   },
   "consumptionState": {
     "requiredFirst": true,
-    "consumedBy": [
-      "backvoice",
-      "main"
-    ],
-    "consumedAt": "2026-03-15T13:46:13Z",
+    "consumedBy": [],
+    "consumedAt": "",
     "handoffAcknowledged": true,
-    "handoffAcknowledgedAt": "2026-03-15T13:15:41Z",
-    "handoffFromPacketId": "4ae59791-d308-4c04-a7f1-472151e930aa",
+    "handoffAcknowledgedAt": "2026-03-29T04:21:40Z",
+    "handoffFromPacketId": "0f3aab87-1688-42e9-a158-c1dee9ccaf75",
     "handoffFromLane": "main",
-    "handoffFromSourceRef": "a99b7998-3a29-420f-be3b-75bbbba44821"
+    "handoffFromSourceRef": "34638e6b-8e4c-4116-8c7a-75a6868ff482"
   },
-  "provenanceSummary": "recovery snapshot recorded at turn-end",
+  "provenanceSummary": "turn-start controller plan",
   "uncertaintyClass": "runtime_inference"
 }

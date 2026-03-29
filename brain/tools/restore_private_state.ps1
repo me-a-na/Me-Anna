@@ -79,16 +79,22 @@ function Copy-Tree {
 
   $sourceItem = Get-Item -LiteralPath $SourceRoot
   if ($sourceItem.PSIsContainer) {
-    $files = Get-ChildItem -LiteralPath $SourceRoot -Recurse -Force -File
+    $files = Get-ChildItem -LiteralPath $SourceRoot -Recurse -Force -File | Sort-Object FullName
     foreach ($file in $files) {
       $relative = $file.FullName.Substring($SourceRoot.Length).TrimStart('\')
       $targetRelative = $relative
       $decompress = $false
+      $chunked = $false
+      $partIndex = 0
+      $partCount = 1
       $planKey = Get-NormalizedRelativePath -RelativePath $relative
       if ($StoredFilePlan.ContainsKey($planKey)) {
         $planEntry = $StoredFilePlan[$planKey]
         $targetRelative = [string]$planEntry.targetRelative
         $decompress = [bool]$planEntry.decompress
+        $chunked = [bool]$planEntry.chunked
+        $partIndex = [int]$planEntry.partIndex
+        $partCount = [int]$planEntry.partCount
       }
       elseif ($LegacyCompressionFallback -and $file.Name.ToLowerInvariant().EndsWith(".jsonl.gz")) {
         $targetRelative = $relative.Substring(0, $relative.Length - 3)
@@ -97,7 +103,50 @@ function Copy-Tree {
       $target = Join-Path $DestinationRoot $targetRelative
       if ($ApplyCopy) {
         Ensure-ParentDirectory -Path $target
-        if ($decompress) {
+        if ($chunked) {
+          $assemblyPath = if ($decompress) { "$target.__assembled.gz" } else { $target }
+          Ensure-ParentDirectory -Path $assemblyPath
+          if ($partIndex -eq 0 -and (Test-Path -LiteralPath $assemblyPath)) {
+            Remove-Item -LiteralPath $assemblyPath -Force -ErrorAction SilentlyContinue
+          }
+          $sourceStream = [System.IO.File]::OpenRead($file.FullName)
+          try {
+            $mode = if ($partIndex -eq 0) { [System.IO.FileMode]::Create } else { [System.IO.FileMode]::Append }
+            $targetStream = New-Object System.IO.FileStream($assemblyPath, $mode, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+            try {
+              $sourceStream.CopyTo($targetStream)
+            }
+            finally {
+              $targetStream.Dispose()
+            }
+          }
+          finally {
+            $sourceStream.Dispose()
+          }
+          if ($decompress -and $partIndex -eq ($partCount - 1)) {
+            $sourceStream = [System.IO.File]::OpenRead($assemblyPath)
+            try {
+              $gzipStream = New-Object System.IO.Compression.GzipStream($sourceStream, [System.IO.Compression.CompressionMode]::Decompress)
+              try {
+                $targetStream = [System.IO.File]::Create($target)
+                try {
+                  $gzipStream.CopyTo($targetStream)
+                }
+                finally {
+                  $targetStream.Dispose()
+                }
+              }
+              finally {
+                $gzipStream.Dispose()
+              }
+            }
+            finally {
+              $sourceStream.Dispose()
+            }
+            Remove-Item -LiteralPath $assemblyPath -Force -ErrorAction SilentlyContinue
+          }
+        }
+        elseif ($decompress) {
           $sourceStream = [System.IO.File]::OpenRead($file.FullName)
           try {
             $gzipStream = New-Object System.IO.Compression.GzipStream($sourceStream, [System.IO.Compression.CompressionMode]::Decompress)
@@ -317,16 +366,33 @@ function Get-TreeStoragePlan {
       if ([string]$entry.tree -ne $TreeName) {
         continue
       }
-      $storedRelative = if ($entry.PSObject.Properties.Name -contains "storedRelative") {
-        [string]$entry.storedRelative
+      $sourceRelative = [string]$entry.sourceRelative
+      if ($entry.PSObject.Properties.Name -contains "storedParts" -and $null -ne $entry.storedParts) {
+        foreach ($part in @($entry.storedParts)) {
+          $storedRelative = [string]$part.storedRelative
+          $plan[(Get-NormalizedRelativePath -RelativePath $storedRelative)] = [ordered]@{
+            targetRelative = $sourceRelative
+            decompress = $true
+            chunked = [bool]($part.chunked)
+            partIndex = [int]$part.partIndex
+            partCount = [int]$part.partCount
+          }
+        }
       }
       else {
-        [string]$entry.sourceRelative
-      }
-      $sourceRelative = [string]$entry.sourceRelative
-      $plan[(Get-NormalizedRelativePath -RelativePath $storedRelative)] = [ordered]@{
-        targetRelative = $sourceRelative
-        decompress = $true
+        $storedRelative = if ($entry.PSObject.Properties.Name -contains "storedRelative") {
+          [string]$entry.storedRelative
+        }
+        else {
+          [string]$entry.sourceRelative
+        }
+        $plan[(Get-NormalizedRelativePath -RelativePath $storedRelative)] = [ordered]@{
+          targetRelative = $sourceRelative
+          decompress = $true
+          chunked = [bool]($entry.PSObject.Properties.Name -contains "chunked" -and [bool]$entry.chunked)
+          partIndex = if ($entry.PSObject.Properties.Name -contains "partIndex") { [int]$entry.partIndex } else { 0 }
+          partCount = if ($entry.PSObject.Properties.Name -contains "partCount") { [int]$entry.partCount } else { 1 }
+        }
       }
     }
   }
@@ -353,6 +419,9 @@ function Get-TreeStoragePlan {
         $plan[(Get-NormalizedRelativePath -RelativePath $storedRelative)] = [ordered]@{
           targetRelative = $sourceRelative
           decompress = [bool]$compressed
+          chunked = [bool]($stored.PSObject.Properties.Name -contains "chunked" -and [bool]$stored.chunked)
+          partIndex = if ($stored.PSObject.Properties.Name -contains "partIndex") { [int]$stored.partIndex } else { 0 }
+          partCount = if ($stored.PSObject.Properties.Name -contains "partCount") { [int]$stored.partCount } else { 1 }
         }
       }
     }

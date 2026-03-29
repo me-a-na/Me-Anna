@@ -109,11 +109,31 @@ def main() -> int:
     try:
         conn = me_anna_ctl.connect_db(workspace)
         original_notice = me_anna_ctl.send_healing_operator_notice
+        original_failover_notice = me_anna_ctl.send_failover_operator_notice
         original_guardian = me_anna_ctl.run_guardian_healing_action
+        original_backvoice_worker_runtime = me_anna_ctl.build_backvoice_worker_runtime
+        original_backvoice_worker_autostart = me_anna_ctl.backvoice_worker_autostart_state
+        original_backvoice_worker_healing = me_anna_ctl.run_backvoice_worker_healing_action
         original_guardian_supervision = me_anna_ctl.run_gateway_port_guardian_supervision_action
         original_guardian_view = me_anna_ctl.build_gateway_port_guardian_runtime
         original_healing_runner = body.run_controller_healing_cycle
         try:
+            main_runtime = base_runtime(now_iso)
+            healthy_runtime = me_anna_ctl.refresh_lane_health_healing_runtime(
+                conn,
+                workspace,
+                base_runtime(now_iso),
+                persist=True,
+                allow_action_mutation=True,
+                execute_actions=False,
+                immediate_notices=False,
+                session_key="agent:main:telegram:direct:test",
+            )
+            healthy_failover = healthy_runtime.get("failoverState") if isinstance(healthy_runtime.get("failoverState"), dict) else {}
+            expect(me_anna_ctl.coerce_text(healthy_failover.get("activeScenario")) == "healthy", "healthy runtime should derive healthy failover scenario", failures)
+            expect(me_anna_ctl.coerce_text(healthy_failover.get("actingMode")) == "main_execute", "healthy runtime should keep main_execute acting mode", failures)
+            expect(me_anna_ctl.coerce_text(healthy_failover.get("consequencePosture")) == "normal", "healthy runtime should keep normal consequence posture", failures)
+
             main_runtime = base_runtime(now_iso)
             main_runtime["mainLifecycle"]["phase"] = "awaiting_handoff"
             main_runtime["continuityState"]["consumptionState"]["awaitingHandoff"] = True
@@ -138,6 +158,10 @@ def main() -> int:
             main_lane = ((main_runtime.get("laneHealthState") or {}).get("byLane") or {}).get("main", {})
             expect(me_anna_ctl.coerce_text(main_lane.get("healthClass")) == "degraded", "main awaiting_handoff should be degraded", failures)
             expect(me_anna_ctl.coerce_text(main_lane.get("healthClass")) != "unavailable", "main awaiting_handoff must not be unavailable", failures)
+            main_failover = main_runtime.get("failoverState") if isinstance(main_runtime.get("failoverState"), dict) else {}
+            expect(me_anna_ctl.coerce_text(main_failover.get("activeScenario")) == "main_degraded", "main awaiting_handoff should derive main_degraded failover scenario", failures)
+            expect(me_anna_ctl.coerce_text(main_failover.get("actingMode")) == "main_guarded_execute", "main degraded should keep guarded main acting mode", failures)
+            expect(bool(main_failover.get("healingConsultRequired")), "main degraded should require healing consult", failures)
 
             acknowledged_runtime = base_runtime(now_iso)
             acknowledged_runtime["continuitySourceLane"] = "recovery"
@@ -209,6 +233,84 @@ def main() -> int:
             active_actions = backvoice_runtime.get("activeHealActions") if isinstance(backvoice_runtime.get("activeHealActions"), list) else []
             backvoice_action = next((item for item in active_actions if me_anna_ctl.coerce_text(item.get("laneId")) == "backvoice"), {})
             expect(me_anna_ctl.coerce_text(backvoice_action.get("actionClass")) == "review_only", "backvoice unreachable should create review_only healing action", failures)
+            backvoice_failover = backvoice_runtime.get("failoverState") if isinstance(backvoice_runtime.get("failoverState"), dict) else {}
+            expect(me_anna_ctl.coerce_text(backvoice_failover.get("activeScenario")) == "backvoice_degraded", "backvoice outage should derive backvoice_degraded failover scenario", failures)
+            expect(me_anna_ctl.coerce_text(backvoice_failover.get("actingMode")) == "main_without_backvoice", "backvoice outage should keep main_without_backvoice acting mode", failures)
+
+            backvoice_worker_recovery = {"ready": False}
+
+            def fake_backvoice_worker_runtime_down(_workspace):
+                return {
+                    "available": True,
+                    "workerPid": 31337 if backvoice_worker_recovery["ready"] else 0,
+                    "workerRunning": bool(backvoice_worker_recovery["ready"]),
+                    "workerHealthClass": "ready" if backvoice_worker_recovery["ready"] else "worker_down",
+                    "workerReady": bool(backvoice_worker_recovery["ready"]),
+                    "lastStartedAt": now_iso if backvoice_worker_recovery["ready"] else "",
+                    "lastHeartbeatAt": now_iso if backvoice_worker_recovery["ready"] else "",
+                    "summary": "Backvoice worker is ready." if backvoice_worker_recovery["ready"] else "Backvoice worker state is worker_down.",
+                    "authProfileRef": "fastlane-backvoice",
+                }
+
+            def fake_backvoice_autostart_enabled(_workspace):
+                return {
+                    "taskName": "OpenClaw Backvoice Worker (fastlane)",
+                    "taskExists": True,
+                    "taskState": "Ready",
+                    "autoStartEnabled": True,
+                    "workspaceMatches": True,
+                    "taskDetail": {"arguments": str(_workspace)},
+                }
+
+            def fake_backvoice_worker_healing(_workspace, _action, **kwargs):
+                backvoice_worker_recovery["ready"] = True
+                return {
+                    "status": "PASS",
+                    "reason": "backvoice worker restarted in selftest",
+                    "workerState": {
+                        "available": True,
+                        "workerPid": 31337,
+                        "workerRunning": True,
+                        "workerHealthClass": "ready",
+                        "workerReady": True,
+                        "lastStartedAt": now_iso,
+                        "lastHeartbeatAt": now_iso,
+                        "summary": "Backvoice worker is ready.",
+                        "authProfileRef": "fastlane-backvoice",
+                    },
+                    "evidencePaths": [str(me_anna_ctl.BACKVOICE_WORKER_STATE_REL), str(me_anna_ctl.BACKVOICE_WORKER_EVENTS_REL)],
+                }
+
+            me_anna_ctl.build_backvoice_worker_runtime = fake_backvoice_worker_runtime_down
+            me_anna_ctl.backvoice_worker_autostart_state = fake_backvoice_autostart_enabled
+            me_anna_ctl.run_backvoice_worker_healing_action = fake_backvoice_worker_healing
+            backvoice_restart_runtime = base_runtime(now_iso)
+            backvoice_restart_runtime = me_anna_ctl.refresh_lane_health_healing_runtime(
+                conn,
+                workspace,
+                backvoice_restart_runtime,
+                persist=True,
+                allow_action_mutation=True,
+                execute_actions=True,
+                immediate_notices=False,
+                session_key="agent:main:telegram:direct:test",
+            )
+            restart_healing_state = backvoice_restart_runtime.get("healingState") if isinstance(backvoice_restart_runtime.get("healingState"), dict) else {}
+            restarted_action = next(
+                (
+                    item
+                    for item in (restart_healing_state.get("recentActions") if isinstance(restart_healing_state.get("recentActions"), list) else [])
+                    if me_anna_ctl.coerce_text(item.get("laneId")) == "backvoice"
+                ),
+                {},
+            )
+            restarted_lane = ((backvoice_restart_runtime.get("laneHealthState") or {}).get("byLane") or {}).get("backvoice", {})
+            expect(me_anna_ctl.coerce_text(restarted_action.get("actionClass")) == "worker_restart", "autostart-enabled worker-down backvoice should use worker_restart healing action", failures)
+            expect(me_anna_ctl.coerce_text(restarted_action.get("status")) == "completed", "worker_restart healing action should complete after successful restart", failures)
+            expect(me_anna_ctl.coerce_text(restarted_lane.get("healthClass")) == "healthy", "successful worker restart should restore healthy backvoice lane state", failures)
+            me_anna_ctl.build_backvoice_worker_runtime = original_backvoice_worker_runtime
+            me_anna_ctl.backvoice_worker_autostart_state = original_backvoice_worker_autostart
+            me_anna_ctl.run_backvoice_worker_healing_action = original_backvoice_worker_healing
 
             gateway_runtime = base_runtime(now_iso)
             gateway_runtime["gatewayLifecycle"]["activeIncident"] = {"summary": "Gateway incident active."}
@@ -232,6 +334,9 @@ def main() -> int:
                 {},
             )
             expect(me_anna_ctl.coerce_text(gateway_action.get("actionClass")) == "guardian_restart", "gateway active incident should create guardian_restart action", failures)
+            gateway_failover = gateway_runtime.get("failoverState") if isinstance(gateway_runtime.get("failoverState"), dict) else {}
+            expect(me_anna_ctl.coerce_text(gateway_failover.get("activeScenario")) == "gateway_degraded", "gateway incident should derive gateway_degraded failover scenario", failures)
+            expect(me_anna_ctl.coerce_text(gateway_failover.get("consequencePosture")) == "guarded_transport", "gateway incident should guard transport consequence posture", failures)
 
             dedupe_runtime = base_runtime(now_iso)
             dedupe_runtime["backvoiceLifecycle"]["available"] = False
@@ -360,6 +465,31 @@ def main() -> int:
             expect(me_anna_ctl.coerce_text(queued_notice.get("deliveryStatus")) == "queued", "unavailable delivery should leave healing notice queued", failures)
             expect(not me_anna_ctl.coerce_text(queued_action.get("noticeSentAt")), "queued notice must not claim sentAt", failures)
 
+            def fake_failover_notice(_conn, _workspace, failover_state, **kwargs):
+                return {
+                    "messageId": f"failover-{me_anna_ctl.coerce_text(failover_state.get('activeScenario'))}",
+                    "deliveryStatus": "sent",
+                    "sentAt": me_anna_ctl.now_iso(),
+                    "summary": me_anna_ctl.coerce_text(failover_state.get("summary")),
+                }
+
+            me_anna_ctl.send_failover_operator_notice = fake_failover_notice
+            failover_notice_runtime = base_runtime(now_iso)
+            failover_notice_runtime["gatewayLifecycle"]["activeIncident"] = {"summary": "Gateway incident active."}
+            failover_notice_runtime["gatewayLifecycle"]["summary"] = "Gateway incident active."
+            failover_notice_runtime = me_anna_ctl.refresh_lane_health_healing_runtime(
+                conn,
+                workspace,
+                failover_notice_runtime,
+                persist=True,
+                allow_action_mutation=True,
+                execute_actions=False,
+                immediate_notices=True,
+                session_key="agent:main:telegram:direct:test",
+            )
+            failover_notice = failover_notice_runtime.get("lastFailoverNotice") if isinstance(failover_notice_runtime.get("lastFailoverNotice"), dict) else {}
+            expect(me_anna_ctl.coerce_text(failover_notice.get("deliveryStatus")) == "sent", "failover posture change should send an operator notice when immediate notices are enabled", failures)
+
             guardian_supervision_state = {"count": 0}
 
             def fake_guardian_view(_workspace):
@@ -425,11 +555,13 @@ def main() -> int:
             lifecycle_payload = me_anna_ctl.lifecycle_surface_payload(queued_notice_runtime)
             expect("laneHealthState" in lifecycle_payload and isinstance(lifecycle_payload.get("laneHealthState"), dict), "lifecycle surface should include laneHealthState", failures)
             expect("healingState" in lifecycle_payload and isinstance(lifecycle_payload.get("healingState"), dict), "lifecycle surface should include healingState", failures)
+            expect("failoverState" in lifecycle_payload and isinstance(lifecycle_payload.get("failoverState"), dict), "lifecycle surface should include failoverState", failures)
             expect("laneHealthSummary" in lifecycle_payload, "lifecycle surface should include laneHealthSummary", failures)
             expect("healingSummary" in lifecycle_payload, "lifecycle surface should include healingSummary", failures)
+            expect("failoverSummary" in lifecycle_payload, "lifecycle surface should include failoverSummary", failures)
 
             expect(body.DEFAULT_PLAN_DEF_BY_ID.get("healing_cycle", {}).get("recurrence") == "every_15m", "healing_cycle plan recurrence should be every_15m", failures)
-            expect("healing_cycle" not in body.SLEEP_STRETCHED_PLAN_IDS, "healing_cycle should not be stretched during sleep", failures)
+            expect("healing_cycle" not in body.SLEEP_DEEP_STRETCHED_PLAN_IDS, "healing_cycle should not be stretched during sleep", failures)
             expect("healing_cycle" not in body.SLEEP_SUPPRESSED_PLAN_IDS, "healing_cycle should not be suppressed during sleep", failures)
             expect(body.execution_pool_name_for_plan({"kind": "healing_cycle"}) == "healingCycle", "healing_cycle should use the dedicated healing pool", failures)
 
@@ -470,7 +602,11 @@ def main() -> int:
             expect(str(plan_result.get("status")) == "PASS", "healing_cycle body plan should run through the body plan handler", failures)
         finally:
             me_anna_ctl.send_healing_operator_notice = original_notice
+            me_anna_ctl.send_failover_operator_notice = original_failover_notice
             me_anna_ctl.run_guardian_healing_action = original_guardian
+            me_anna_ctl.build_backvoice_worker_runtime = original_backvoice_worker_runtime
+            me_anna_ctl.backvoice_worker_autostart_state = original_backvoice_worker_autostart
+            me_anna_ctl.run_backvoice_worker_healing_action = original_backvoice_worker_healing
             me_anna_ctl.run_gateway_port_guardian_supervision_action = original_guardian_supervision
             me_anna_ctl.build_gateway_port_guardian_runtime = original_guardian_view
             body.run_controller_healing_cycle = original_healing_runner

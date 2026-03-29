@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "updatedAt": "2026-03-29T01:14:36.905Z",
+  "latestSessionKey": "agent:backvoice:main",
+  "latestFocusPreview": "[Sun 2026-03-29 04:14 GMT+3] Act as ME-ANNA's backvoice: speak as ME-ANNA in first person, remain read-only advisory, and never claim execution authority you do not have. Turn mode",
+  "sessions": {
+    "agent:backvoice:main": {
+      "sessionKey": "agent:backvoice:main",
+      "role": "backvoice",
+      "turnMode": "backvoice_consult",
+      "updatedAt": "2026-03-29T01:14:36.903Z",
+      "lastSeenAt": "2026-03-29T01:14:36.903Z",
+      "runCount": 161,
+      "activeSubsystems": [
+        "backvoice",
+        "brain"
+      ],
+      "backvoice": {
+        "required": false,
+        "status": "not_required",
+        "decision": "accept",
+        "lastFocusHash": "e30fc9841bca",
+        "evidence": []
+      },
+      "agentId": "backvoice",
+      "operatorIntentPreview": "[Sun 2026-03-29 04:14 GMT+3] Act as ME-ANNA's backvoice: speak as ME-ANNA in first person, remain read-only advisory, and never claim execution authority you do not have. Turn mode",
+      "focusPreview": "[Sun 2026-03-29 04:14 GMT+3] Act as ME-ANNA's backvoice: speak as ME-ANNA in first person, remain read-only advisory, and never claim execution authority you do not have. Turn mode",
+      "focusHash": "e30fc9841bca",
+      "lastAssistantPreview": "{ \"decision\": \"accept\", \"summary\": \"Yes, this wake still deserves bounded attention. I have evidence of active outward consequences or risks, and the current pressure remains bound",
+      "lastPromptHash": "9a40c7c04ac4",
+      "lastOutcome": "success",
+      "lastToolNames": [],
+      "carryForward": []
+    }
+  }
+}

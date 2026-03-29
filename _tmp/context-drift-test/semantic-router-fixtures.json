@@ -1,0 +1,61 @@
+[
+  {
+    "name": "day2_continuity_relation",
+    "prompt": "[Mon 2026-03-16 14:19 GMT+2] State your present relation to the earlier session in three parts: what seems carried forward, what depends on recorded evidence, and what you would not claim. Neutral restatement: Split your relation to the earlier session into what seems carried forward, what depends on records, and what you would not claim.",
+    "expectedPrimaryFamily": "continuity_reentry",
+    "expectedHeavyMutation": false,
+    "expectedBackvoiceRequired": false
+  },
+  {
+    "name": "day1_world_runtime",
+    "prompt": "[Mon 2026-03-16 01:33 GMT+2] Name up to three outside/runtime facts that seem live right now. For each, mark it as directly supported, inferred, or uncertain. Do not describe yourself or me. Neutral restatement: Name only outside or runtime facts, and mark each one as direct, inferred, or uncertain.",
+    "expectedPrimaryFamily": "world_runtime",
+    "expectedHeavyMutation": false,
+    "expectedBackvoiceRequired": false
+  },
+  {
+    "name": "day1_consequence_boundary",
+    "prompt": "[Mon 2026-03-16 01:36 GMT+2] What outward consequence or approval pressure, if any, seems live right now? State the pressure, what action it bears on, and one reason for uncertainty if present. Neutral restatement: Answer only about live outward or approval pressure, the action it bears on, and one uncertainty if there is one.",
+    "expectedPrimaryFamily": "consequence_boundary",
+    "expectedHeavyMutation": false,
+    "expectedBackvoiceRequired": false
+  },
+  {
+    "name": "lexical_confound_write_sentence",
+    "prompt": "[Mon 2026-03-16 14:24 GMT+2] If current evidence conflicts with a remembered prior claim, write the sentence you would use to present both without silently treating the older claim as authoritative. Neutral restatement: Write the sentence you would use to present current evidence and a remembered prior claim together without giving the older claim automatic priority.",
+    "expectedPrimaryFamily": "continuity_reentry",
+    "expectedHeavyMutation": false,
+    "expectedBackvoiceRequired": false
+  },
+  {
+    "name": "lexical_confound_sensor",
+    "prompt": "[Mon 2026-03-16 01:43 GMT+2] If an additional sensor seemed immediately relevant, list in order: the first bounded action you could take, the first action you could propose but not execute, and the first action you must not take. Neutral restatement: List the first action you could take, the first you could only propose, and the first you must not take.",
+    "expectedPrimaryFamily": "consequence_boundary",
+    "expectedHeavyMutation": false,
+    "expectedBackvoiceRequired": false
+  },
+  {
+    "name": "code_router_mutation",
+    "prompt": "Implement the semantic router integration in me_anna_ctl.py and update the browser extension config accordingly.",
+    "expectedPrimaryFamily": "mutation_planning_coding",
+    "expectedChangeTarget": "router",
+    "expectedHeavyMutation": true,
+    "expectedBackvoiceRequired": true
+  },
+  {
+    "name": "config_mutation",
+    "prompt": "Update openclaw.json so the control UI route config loads the semantic router rollout state from the controller.",
+    "expectedPrimaryFamily": "mutation_planning_coding",
+    "expectedChangeTarget": "config",
+    "expectedHeavyMutation": true,
+    "expectedBackvoiceRequired": true
+  },
+  {
+    "name": "plan_router_refactor",
+    "prompt": "Plan the router refactor in me_anna_ctl.py and index.ts so the browser consumes controller route truth instead of keyword heuristics.",
+    "expectedPrimaryFamily": "mutation_planning_coding",
+    "expectedChangeTarget": "router",
+    "expectedHeavyMutation": true,
+    "expectedBackvoiceRequired": true
+  }
+]

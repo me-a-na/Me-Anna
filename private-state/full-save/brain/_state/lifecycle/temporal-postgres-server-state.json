@@ -1,0 +1,12 @@
+﻿{
+    "httpEndpoint":  "127.0.0.1:9243",
+    "summary":  "PostgreSQL-backed Temporal server is running for ME-ANNA staging.",
+    "stdoutPath":  "brain\\_state\\lifecycle\\temporal-postgres-server.stdout.log",
+    "kind":  "me_anna_temporal_postgres_server_state_v1",
+    "startedAt":  "2026-03-28T14:34:58.7186219Z",
+    "running":  true,
+    "pid":  9772,
+    "stderrPath":  "brain\\_state\\lifecycle\\temporal-postgres-server.stderr.log",
+    "endpoint":  "127.0.0.1:9233",
+    "configFile":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\temporal-postgres-production.yaml"
+}

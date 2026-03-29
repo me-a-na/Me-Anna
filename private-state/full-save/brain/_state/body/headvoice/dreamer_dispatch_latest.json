@@ -1,13 +1,13 @@
 {
   "kind": "headvoice_dreamer_dispatch_v1",
-  "dispatch_id": "hd_20260309T183026Z_e9010f",
-  "created_at": "2026-03-09T18:30:25Z",
+  "dispatch_id": "hd_20260329T060844Z_50b5d7",
+  "created_at": "2026-03-29T06:08:44Z",
   "mode": "query",
   "reason": "pending_query",
   "query": {
-    "id": "hq_6a55100a9f",
-    "created_at": "2026-03-09T18:30:23Z",
-    "question": "Objective: classify whether gate_snapshot is a live runtime regression or bookkeeping split. Constraints: main is in bounded PLAN-only idle review mode, read-only only, no file/runtime mutations. Request: concise advice on the smallest evidence pass, key disambiguator, and safe next action.",
+    "id": "hq_1a03cff0d8",
+    "created_at": "2026-03-27T15:10:34Z",
+    "question": "Read-only bounded advisory only. One short paragraph. Question: are you here?",
     "max_roundtrip_remaining": 2,
     "surface": "main",
     "thread_id": "internal_voice",
@@ -19,64 +19,53 @@
   "surface": "internal_voice",
   "thread_id": "internal_voice",
   "interaction_mode": "PLAN",
-  "idleMinutes": 0,
-  "userPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subordinate subsystems. - Turn mode: interactive_plan - Operator intent: You are ME-AN...",
-  "userIntent": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subordinate subsystems. - Turn mode: interactive_plan - Operator intent: You are ME-AN...",
-  "conversationTail": [
-    {
-      "timestamp": "2026-03-09T18:29:53.689Z",
-      "role": "user",
-      "text": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subord..."
-    },
-    {
-      "timestamp": "2026-03-09T18:30:22.258Z",
-      "role": "assistant",
-      "text": "One bounded read-only pass first: I\u2019m checking backvoice advice on how to classify `gate_snapshot` without mutating anything."
-    }
-  ],
+  "idleMinutes": 14873,
+  "userPreview": "",
+  "userIntent": "",
+  "conversationTail": [],
   "latestErrorSignatures": [
     {
-      "at": "2026-03-09T17:37:11.969Z",
-      "signature": "tool.read.error.e71745f673",
-      "tool": "read",
+      "at": "2026-03-26T20:58:05.880Z",
+      "signature": "tool.exec.error.5a80fce574",
+      "tool": "exec",
       "outcome": "failure",
-      "sample": "ENOENT: no such file or directory, access 'C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\last_user_activity.json'"
+      "sample": "C:\\Python313\\python.exe: can't open file 'C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\brain\\\\tools\\\\headvoice_direct_query.py': [Errno 2] No..."
     },
     {
-      "at": "2026-03-09T17:36:49.292Z",
-      "signature": "tool.read.error.a17ec78799",
-      "tool": "read",
+      "at": "2026-03-25T12:57:22.097Z",
+      "signature": "tool.memory_search.error.abf590dc33",
+      "tool": "memory_search",
       "outcome": "failure",
-      "sample": "{\"signature\":\"tool.read.error.b8dbfe5782\",\"toolName\":\"read\",\"category\":\"tool_error\",\"title\":\"read error pattern\",\"fixHint\":\"Inspect stder..."
+      "sample": "Local embeddings unavailable."
     },
     {
-      "at": "2026-03-09T17:36:41.239Z",
-      "signature": "tool.read.error.eb67abaf64",
-      "tool": "read",
+      "at": "2026-03-25T01:16:21.128Z",
+      "signature": "tool.edit.error.3cc3d8780c",
+      "tool": "edit",
       "outcome": "failure",
-      "sample": "{\"signature\":\"tool.sessions_history.error.fe00e12457\",\"toolName\":\"sessions_history\",\"category\":\"tool_error\",\"title\":\"sessions_history err..."
+      "sample": "Could not find the exact text in C:/Users/Ceausexu/AppData/Roaming/npm/node_modules/openclaw/dist/pi-embedded-CbCYZxIb.js. The old text m..."
     },
     {
-      "at": "2026-03-09T17:36:17.553Z",
-      "signature": "tool.memory_get.error.dbdd898a13",
-      "tool": "memory_get",
+      "at": "2026-03-24T22:23:22.275Z",
+      "signature": "tool.edit.error.73f56a3d9d",
+      "tool": "edit",
       "outcome": "failure",
-      "sample": "{"
+      "sample": "ME-ANNA control plane classified this turn as safe_prepare. Gather evidence and bound the plan before mutating files or runtime state. Ne..."
     },
     {
-      "at": "2026-03-09T17:36:06.391Z",
-      "signature": "tool.read.error.a1eb96b2fa",
+      "at": "2026-03-24T22:22:49.616Z",
+      "signature": "tool.read.error.d6b178cff9",
       "tool": "read",
       "outcome": "failure",
-      "sample": "---"
+      "sample": "if (code === 0) resolve();"
     }
   ],
   "latestExecEvent": {
-    "at": "2026-03-09T16:06:10.590Z",
-    "signature": "tool.exec.error.da4254525e",
+    "at": "2026-03-26T20:58:05.880Z",
+    "signature": "tool.exec.error.5a80fce574",
     "outcome": "failure",
-    "sample": "{\"signature\":\"tool.process.error.a8d6c9960d\",\"toolName\":\"process\",\"category\":\"tool_error\",\"title\":\"process error pattern\",\"fixHint\":\"Inspect stderr/details and adjust arguments,...",
-    "captureSource": "tool_result_persist"
+    "sample": "C:\\Python313\\python.exe: can't open file 'C:\\\\Users\\\\Ceausexu\\\\.openclaw-fastlane\\\\brain\\\\tools\\\\headvoice_direct_query.py': [Errno 2] No such file or directory",
+    "captureSource": "after_tool_call"
   },
   "latestExecStatusLine": "",
   "defaultRoundtripBudget": 2,
@@ -85,9 +74,9 @@
     "bridgeMetaPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\dreamer_bridge_meta.json",
     "dispatchLogPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\dreamer_dispatch_log.jsonl",
     "recoveryEnvelopePath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\headvoice\\recovery_envelope_latest.json",
-    "mainSessionFile": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\me-anna-idle-main-review-524e5d78-d07.jsonl",
+    "mainSessionFile": "",
     "errorEventsPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\error-events.jsonl",
-    "runsLogPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-03-09.jsonl",
+    "runsLogPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-03-29.jsonl",
     "toolResultsRoot": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\tool-results",
     "gatewayLifecycleDir": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle",
     "gatewayFastlaneDir": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\gateway-fastlane"

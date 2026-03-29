@@ -1,0 +1,51 @@
+{
+  "kind": "me_anna_backvoice_reply_v1",
+  "requestId": "hd_probe_headvoice_1",
+  "createdAt": "2026-03-27T13:32:54Z",
+  "completedAt": "2026-03-27T13:32:54Z",
+  "status": "FAIL",
+  "available": false,
+  "workerHealthClass": "worker_down",
+  "causeClass": "unknown",
+  "summary": "backvoice tool contract violation",
+  "reason": "backvoice tool contract violation",
+  "nextAction": "",
+  "confidence": 0.0,
+  "latencyMs": 14267,
+  "retryAfterSeconds": 0,
+  "providerRef": "openai-codex",
+  "providerLabel": "codex",
+  "authProfileRef": "fastlane-backvoice",
+  "mainProfileRef": "fastlane",
+  "backvoiceProfileRef": "fastlane-backvoice",
+  "runtimeRoot": "C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice",
+  "artifactPaths": [
+    "brain/_state/lifecycle/backvoice-requests/hd_probe_headvoice_1.json",
+    "brain/_state/lifecycle/backvoice-replies/hd_probe_headvoice_1.json"
+  ],
+  "evidencePaths": [
+    "brain/_state/lifecycle/backvoice-requests/hd_probe_headvoice_1.json",
+    "brain/_state/lifecycle/backvoice-replies/hd_probe_headvoice_1.json"
+  ],
+  "requestKind": "headvoice_query",
+  "structuredPayload": {
+    "dispatch": {
+      "dispatch_id": "hd_probe_headvoice_1",
+      "kind": "headvoice_dreamer_dispatch_v1",
+      "query": {
+        "id": "hq_probe_headvoice_1",
+        "question": "Read-only bounded advisory only. One short paragraph. Question: are you here?",
+        "priority": "now"
+      },
+      "userIntent": "Read-only bounded advisory only. One short paragraph. Question: are you here?",
+      "paths": {}
+    },
+    "mode": "query",
+    "source": "probe-headvoice"
+  },
+  "advisoryText": "backvoice tool contract violation",
+  "router": {},
+  "headvoiceLatest": {},
+  "thinkingLevel": "xhigh",
+  "transportRef": "backvoice_gateway"
+}

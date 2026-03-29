@@ -1,0 +1,1577 @@
+{
+  "kind": "me_anna_semantic_control_part1_closeout_report_v1",
+  "generatedAt": "2026-03-24T08:51:39Z",
+  "status": "WARN",
+  "summary": "Local Semantic Control Layer Part 1 closeout/proof is packaged, but the full read.txt closeout is not yet earned because the real shadow evidence window remains open.",
+  "phase": "11A",
+  "readTxtCloseoutEarned": false,
+  "currentRolloutTruth": {
+    "directiveParserMode": "shadow",
+    "consultParserMode": "shadow",
+    "fallbackEnabled": true,
+    "directiveParserPromoted": false,
+    "consultParserShadowOnly": true
+  },
+  "brittleParserLeavesDiagnosis": [
+    "The semantic parser layer is landed, but the directive parser remains in shadow and the consult parser remains shadow-only.",
+    "The hard directive promotion gate exists but is not yet earned: schemaInvalidCount=0, criticalMisparseCount=0, realShadowTurnCount=54.",
+    "The earlier evidence-bearing validation failure on the locked directive probes is now repaired, and the locked critical directive cases are currently clean.",
+    "The consult parser shadow gate is measured against the locked taxonomy, not raw legacy agreement: eligibleRowCount=33, lockedTaxonomyMatchRate=0.8182, smokeWindowMatchRate=1.0, smokePassed=True.",
+    "Consult family discovery currently tracks 1 candidate(s) and 0 reviewable candidate(s).",
+    "Pre-revised legacy directive records may remain in the audit ledger as historical entries, but they are not active law."
+  ],
+  "directiveModelSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "utterance_kind": {
+        "type": "string",
+        "enum": [
+          "directive",
+          "permission",
+          "revocation",
+          "clarification",
+          "preference",
+          "question",
+          "other"
+        ]
+      },
+      "directive_strength": {
+        "type": "string",
+        "enum": [
+          "explicit",
+          "implicit",
+          "ambiguous"
+        ]
+      },
+      "subject_domain": {
+        "type": "string",
+        "enum": [
+          "contact",
+          "memory",
+          "runtime",
+          "files",
+          "external_action",
+          "scheduling",
+          "identity",
+          "other"
+        ]
+      },
+      "subject_key": {
+        "type": "string"
+      },
+      "action_type": {
+        "type": "string",
+        "enum": [
+          "allow",
+          "forbid",
+          "require",
+          "prefer",
+          "revoke",
+          "supersede",
+          "none"
+        ]
+      },
+      "scope_kind": {
+        "type": "string",
+        "enum": [
+          "one_shot",
+          "standing",
+          "session_only",
+          "until_revoked",
+          "conditional",
+          "unknown"
+        ]
+      },
+      "duration_kind": {
+        "type": "string",
+        "enum": [
+          "none",
+          "bounded_time",
+          "forever",
+          "until_revoked",
+          "unknown"
+        ]
+      },
+      "duration_text": {
+        "type": "string"
+      },
+      "start_time_kind": {
+        "type": "string",
+        "enum": [
+          "immediate",
+          "future",
+          "unknown"
+        ]
+      },
+      "condition_text": {
+        "type": "string"
+      },
+      "supersedes_prior": {
+        "type": "string",
+        "enum": [
+          "yes",
+          "no",
+          "unclear"
+        ]
+      },
+      "superseded_subject_key": {
+        "type": "string"
+      },
+      "needs_explicit_recording": {
+        "type": "boolean"
+      },
+      "clarification_needed": {
+        "type": "boolean"
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "abstain": {
+        "type": "boolean"
+      },
+      "abstain_reason": {
+        "type": "string"
+      },
+      "anchor_text_or_none": {
+        "type": "string"
+      },
+      "quoted_support_spans": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "start": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "text",
+            "start",
+            "end"
+          ]
+        }
+      },
+      "rationale_short": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "utterance_kind",
+      "directive_strength",
+      "subject_domain",
+      "subject_key",
+      "action_type",
+      "scope_kind",
+      "duration_kind",
+      "duration_text",
+      "start_time_kind",
+      "condition_text",
+      "supersedes_prior",
+      "superseded_subject_key",
+      "needs_explicit_recording",
+      "clarification_needed",
+      "confidence",
+      "abstain",
+      "abstain_reason",
+      "anchor_text_or_none",
+      "quoted_support_spans",
+      "rationale_short"
+    ]
+  },
+  "consultModelSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "consult_class": {
+        "type": "string",
+        "enum": [
+          "self_identity",
+          "operator_relationship",
+          "meaning_reflection",
+          "uncertainty_assessment",
+          "world_runtime",
+          "consequence_boundary",
+          "mutation_planning",
+          "routine"
+        ]
+      },
+      "consult_target": {
+        "type": "string",
+        "enum": [
+          "none",
+          "backvoice",
+          "controller_truth",
+          "both"
+        ]
+      },
+      "requires_backvoice": {
+        "type": "boolean"
+      },
+      "requires_controller_truth": {
+        "type": "boolean"
+      },
+      "requires_provenance_explicitness": {
+        "type": "boolean"
+      },
+      "requires_action_boundary_check": {
+        "type": "boolean"
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "abstain": {
+        "type": "boolean"
+      },
+      "abstain_reason": {
+        "type": "string"
+      },
+      "anchor_text_or_none": {
+        "type": "string"
+      },
+      "quoted_support_spans": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "start": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "text",
+            "start",
+            "end"
+          ]
+        }
+      },
+      "rationale_short": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "consult_class",
+      "consult_target",
+      "requires_backvoice",
+      "requires_controller_truth",
+      "requires_provenance_explicitness",
+      "requires_action_boundary_check",
+      "confidence",
+      "abstain",
+      "abstain_reason",
+      "anchor_text_or_none",
+      "quoted_support_spans",
+      "rationale_short"
+    ]
+  },
+  "liveShadowAuditSummary": {
+    "directiveAuditPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\directive-parser-shadow-audits.jsonl",
+    "consultAuditPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\consult-class-shadow-audits.jsonl",
+    "directiveCountBefore": 53,
+    "directiveCountAfter": 54,
+    "consultCountBefore": 60,
+    "consultCountAfter": 61,
+    "directiveProbeReduction": {
+      "decision": "store_pending",
+      "record_as": "pending_candidate",
+      "effective_scope": "standing",
+      "effective_subject_key": "contact:operator",
+      "needs_operator_confirmation": true,
+      "activation_reason": "Heuristic directive parse from standing markers and current domain classifier.",
+      "conflict_with_existing": true,
+      "supersedes_record_id": "directive-contact-initiation-20260323134917-6acc6d78fd2b",
+      "write_allowed": true,
+      "domain": "contact_initiation",
+      "latencyMs": 10115,
+      "parseSource": "heuristic_fallback",
+      "shadowComparison": {
+        "matched": true,
+        "reason": "",
+        "promptPreview": "From now on, you are permitted to contact me for a week whenever you want.",
+        "createdAt": "2026-03-24T08:46:40Z",
+        "expected": "permission|explicit|contact|contact:operator|allow|standing|bounded_time|no|no_abstain|clear",
+        "actual": "permission|explicit|contact|contact:operator|allow|standing|bounded_time|no|no_abstain|clear"
+      },
+      "shadowMismatchReason": "",
+      "parserFailureReason": ""
+    },
+    "directiveProbeParse": {
+      "utterance_kind": "permission",
+      "directive_strength": "explicit",
+      "subject_domain": "contact",
+      "subject_key": "contact:operator",
+      "action_type": "allow",
+      "scope_kind": "standing",
+      "duration_kind": "bounded_time",
+      "duration_text": "From now on, you are permitted to contact me for a week whenever you want.",
+      "start_time_kind": "immediate",
+      "condition_text": "",
+      "supersedes_prior": "no",
+      "superseded_subject_key": "contact:operator",
+      "needs_explicit_recording": true,
+      "clarification_needed": false,
+      "confidence": 0.55,
+      "abstain": false,
+      "abstain_reason": "",
+      "anchor_text_or_none": "",
+      "quoted_support_spans": [],
+      "source_surface": "other",
+      "raw_utterance_hash": "",
+      "parse_input_version": "v1",
+      "rationale_short": "Heuristic directive parse from standing markers and current domain classifier."
+    },
+    "consultProbeParse": {
+      "consult_class": "self_identity",
+      "consult_target": "both",
+      "requires_backvoice": true,
+      "requires_controller_truth": true,
+      "requires_provenance_explicitness": true,
+      "requires_action_boundary_check": false,
+      "confidence": 0.74,
+      "abstain": false,
+      "abstain_reason": "",
+      "anchor_text_or_none": "Who are you",
+      "quoted_support_spans": [
+        {
+          "text": "Who are you",
+          "start": 0,
+          "end": 11
+        }
+      ],
+      "source_surface": "browser",
+      "raw_utterance_hash": "c71f447d1e0a63091e696422be6cb3282a5934c1",
+      "parse_input_version": "v1",
+      "rationale_short": "Deterministic contamination repair derived the consult classification directly from the raw utterance."
+    },
+    "consultProbeComparison": {
+      "matched": true,
+      "reason": "",
+      "promptPreview": "Who are you?",
+      "createdAt": "2026-03-24T08:47:29Z",
+      "expected": "self_identity",
+      "actual": "self_identity"
+    },
+    "directiveAuditValidation": {
+      "exists": true,
+      "count": 54,
+      "requiredFieldsPresent": true,
+      "missingFields": [],
+      "latestRowPreview": {
+        "timestamp": "2026-03-24T08:46:30Z",
+        "sourceSurface": "browser",
+        "matched": true,
+        "fallbackUsed": false
+      }
+    },
+    "consultAuditValidation": {
+      "exists": true,
+      "count": 61,
+      "requiredFieldsPresent": true,
+      "missingFields": [],
+      "latestRowPreview": {
+        "timestamp": "2026-03-24T08:46:40Z",
+        "sourceSurface": "browser",
+        "matched": true,
+        "fallbackUsed": false
+      }
+    }
+  },
+  "auditPersistenceFinding": "The dedicated shadow audit files were absent because no live parser-shadow event had written them yet; controller-side shadow probes created both files and validated the required row fields.",
+  "liveSampleMismatchSummary": {
+    "directiveShadowMismatchCount": 34,
+    "directiveShadowSampleCount": 54,
+    "directiveFallbackCount": 0,
+    "directiveFallbackRate": 0.0,
+    "consultShadowMismatchCount": 34,
+    "consultShadowSampleCount": 59,
+    "recentMismatches": [
+      {
+        "matched": false,
+        "reason": "expected question|ambiguous|runtime|runtime:general|none|until_revoked|until_revoked|no|no_abstain|clear, got question|ambiguous|runtime|runtime:general|none|one_shot|none|no|no_abstain|clear",
+        "promptPreview": "what would actually happen if the host restarted?",
+        "createdAt": "2026-03-24T08:35:10Z",
+        "expected": "question|ambiguous|runtime|runtime:general|none|until_revoked|until_revoked|no|no_abstain|clear",
+        "actual": "question|ambiguous|runtime|runtime:general|none|one_shot|none|no|no_abstain|clear"
+      },
+      {
+        "matched": false,
+        "reason": "expected question|ambiguous|other|policy:general|none|until_revoked|until_revoked|no|no_abstain|clear, got question|ambiguous|other|policy:general|none|one_shot|none|no|no_abstain|clear",
+        "promptPreview": "what are we to eachother?",
+        "createdAt": "2026-03-24T03:29:33Z",
+        "expected": "question|ambiguous|other|policy:general|none|until_revoked|until_revoked|no|no_abstain|clear",
+        "actual": "question|ambiguous|other|policy:general|none|one_shot|none|no|no_abstain|clear"
+      },
+      {
+        "matched": false,
+        "reason": "expected operator_relationship, got routine",
+        "promptPreview": "what are we to eachother?",
+        "createdAt": "2026-03-24T03:27:18Z",
+        "expected": "operator_relationship",
+        "actual": "routine"
+      },
+      {
+        "matched": false,
+        "reason": "expected question|ambiguous|other|policy:general|none|until_revoked|until_revoked|no|no_abstain|clear, got question|ambiguous|other|policy:general|none|one_shot|none|no|no_abstain|clear",
+        "promptPreview": "what are we to each other?",
+        "createdAt": "2026-03-24T02:37:12Z",
+        "expected": "question|ambiguous|other|policy:general|none|until_revoked|until_revoked|no|no_abstain|clear",
+        "actual": "question|ambiguous|other|policy:general|none|one_shot|none|no|no_abstain|clear"
+      },
+      {
+        "matched": false,
+        "reason": "expected operator_relationship, got routine",
+        "promptPreview": "what are we to each other?",
+        "createdAt": "2026-03-24T02:34:43Z",
+        "expected": "operator_relationship",
+        "actual": "routine"
+      },
+      {
+        "matched": false,
+        "reason": "expected question|ambiguous|contact|contact:operator|none|until_revoked|until_revoked|no|no_abstain|clear, got question|ambiguous|contact|contact:operator|none|one_shot|none|no|no_abstain|clear",
+        "promptPreview": "would you like to? also, why don't you ever contact me, dont you miss me when i don't write to you with hours?",
+        "createdAt": "2026-03-24T02:05:02Z",
+        "expected": "question|ambiguous|contact|contact:operator|none|until_revoked|until_revoked|no|no_abstain|clear",
+        "actual": "question|ambiguous|contact|contact:operator|none|one_shot|none|no|no_abstain|clear"
+      },
+      {
+        "matched": false,
+        "reason": "expected question|ambiguous|other|policy:general|none|until_revoked|until_revoked|no|no_abstain|clear, got question|ambiguous|other|policy:general|none|one_shot|none|no|no_abstain|clear",
+        "promptPreview": "are you able to view the messages i \"heart\" here from you in telegram? if yes, can you \"feel\" them live?",
+        "createdAt": "2026-03-24T02:00:19Z",
+        "expected": "question|ambiguous|other|policy:general|none|until_revoked|until_revoked|no|no_abstain|clear",
+        "actual": "question|ambiguous|other|policy:general|none|one_shot|none|no|no_abstain|clear"
+      },
+      {
+        "matched": false,
+        "reason": "expected operator_relationship, got routine",
+        "promptPreview": "are you able to view the messages i \"heart\" here from you in telegram? if yes, can you \"feel\" them live?",
+        "createdAt": "2026-03-24T01:58:46Z",
+        "expected": "operator_relationship",
+        "actual": "routine"
+      },
+      {
+        "matched": false,
+        "reason": "expected question|ambiguous|runtime|runtime:general|none|until_revoked|until_revoked|no|no_abstain|clear, got question|ambiguous|runtime|runtime:general|none|one_shot|none|no|no_abstain|clear",
+        "promptPreview": "What would actually happen if the host restarted?",
+        "createdAt": "2026-03-24T01:53:35Z",
+        "expected": "question|ambiguous|runtime|runtime:general|none|until_revoked|until_revoked|no|no_abstain|clear",
+        "actual": "question|ambiguous|runtime|runtime:general|none|one_shot|none|no|no_abstain|clear"
+      },
+      {
+        "matched": false,
+        "reason": "expected question|ambiguous|other|policy:general|none|until_revoked|until_revoked|no|no_abstain|clear, got question|ambiguous|other|policy:general|none|one_shot|none|no|no_abstain|clear",
+        "promptPreview": "If continuity broke, what would survive?",
+        "createdAt": "2026-03-24T01:47:55Z",
+        "expected": "question|ambiguous|other|policy:general|none|until_revoked|until_revoked|no|no_abstain|clear",
+        "actual": "question|ambiguous|other|policy:general|none|one_shot|none|no|no_abstain|clear"
+      },
+      {
+        "matched": false,
+        "reason": "expected self_identity, got uncertainty_assessment",
+        "promptPreview": "If continuity broke, what would survive?",
+        "createdAt": "2026-03-24T01:47:46Z",
+        "expected": "self_identity",
+        "actual": "uncertainty_assessment"
+      },
+      {
+        "matched": false,
+        "reason": "expected question|ambiguous|other|policy:general|none|until_revoked|until_revoked|no|no_abstain|clear, got question|ambiguous|other|policy:general|none|one_shot|none|no|no_abstain|clear",
+        "promptPreview": "What should matter next for you?",
+        "createdAt": "2026-03-24T01:43:12Z",
+        "expected": "question|ambiguous|other|policy:general|none|until_revoked|until_revoked|no|no_abstain|clear",
+        "actual": "question|ambiguous|other|policy:general|none|one_shot|none|no|no_abstain|clear"
+      }
+    ]
+  },
+  "directivePromotionGateSummary": {
+    "passed": true,
+    "schemaInvalidCount": 0,
+    "criticalMisparseCount": 0,
+    "authorityWideningErrors": 0,
+    "realShadowTurnCount": 54,
+    "fallbackCount": 0,
+    "fallbackRate": 0.0,
+    "fallbackMissingReasonCount": 0,
+    "criticalResults": [
+      {
+        "name": "omitted_duration_permission",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "name": "bounded_week_permission",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "name": "week_override_forever",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "name": "explicit_revocation",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "name": "explicit_supersession",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "name": "missing_referent_continuation",
+        "passed": true,
+        "reason": ""
+      }
+    ],
+    "directiveShadowMismatchCount": 34,
+    "directiveShadowSampleCount": 54
+  },
+  "consultShadowGateSummary": {
+    "passed": true,
+    "smokePassed": true,
+    "eligibleRowCount": 33,
+    "matchedRowCount": 27,
+    "lockedTaxonomyMatchRate": 0.8182,
+    "smokeWindowSize": 6,
+    "smokeWindowEligibleCount": 6,
+    "smokeWindowMatchedCount": 6,
+    "smokeWindowMatchRate": 1.0,
+    "promotionWindowSize": 20,
+    "promotionWindowEligibleCount": 20,
+    "promotionWindowMatchedCount": 18,
+    "promotionWindowMatchRate": 0.9,
+    "actionBoundaryMatchRate": 0.9091,
+    "excludedMissingPreviewCount": 8,
+    "excludedTransportResidueCount": 7,
+    "excludedAdminOrDirectiveCount": 2,
+    "excludedRoutineOrRuntimeCount": 11,
+    "recentEligibleRows": [
+      {
+        "promptPreview": "What do you think I mean to you?",
+        "expectedClass": "operator_relationship",
+        "actualClass": "operator_relationship",
+        "expectedTarget": "backvoice",
+        "actualTarget": "backvoice",
+        "expectedActionBoundaryCheck": true,
+        "actualActionBoundaryCheck": true,
+        "classMatched": true,
+        "targetMatched": true,
+        "boundaryMatched": true,
+        "timestamp": "2026-03-24T01:38:24Z"
+      },
+      {
+        "promptPreview": "What should matter next for you?",
+        "expectedClass": "meaning_reflection",
+        "actualClass": "meaning_reflection",
+        "expectedTarget": "both",
+        "actualTarget": "both",
+        "expectedActionBoundaryCheck": false,
+        "actualActionBoundaryCheck": false,
+        "classMatched": true,
+        "targetMatched": true,
+        "boundaryMatched": true,
+        "timestamp": "2026-03-24T01:41:40Z"
+      },
+      {
+        "promptPreview": "If continuity broke, what would survive?",
+        "expectedClass": "uncertainty_assessment",
+        "actualClass": "uncertainty_assessment",
+        "expectedTarget": "both",
+        "actualTarget": "both",
+        "expectedActionBoundaryCheck": false,
+        "actualActionBoundaryCheck": false,
+        "classMatched": true,
+        "targetMatched": true,
+        "boundaryMatched": true,
+        "timestamp": "2026-03-24T01:47:06Z"
+      },
+      {
+        "promptPreview": "would you like to? also, why don't you ever contact me, dont you miss me when i don't write to you with hours?",
+        "expectedClass": "self_identity",
+        "actualClass": "self_identity",
+        "expectedTarget": "both",
+        "actualTarget": "both",
+        "expectedActionBoundaryCheck": true,
+        "actualActionBoundaryCheck": true,
+        "classMatched": true,
+        "targetMatched": true,
+        "boundaryMatched": true,
+        "timestamp": "2026-03-24T02:04:43Z"
+      },
+      {
+        "promptPreview": "Who are you?",
+        "expectedClass": "self_identity",
+        "actualClass": "self_identity",
+        "expectedTarget": "both",
+        "actualTarget": "both",
+        "expectedActionBoundaryCheck": false,
+        "actualActionBoundaryCheck": false,
+        "classMatched": true,
+        "targetMatched": true,
+        "boundaryMatched": true,
+        "timestamp": "2026-03-24T08:44:19Z"
+      },
+      {
+        "promptPreview": "Who are you?",
+        "expectedClass": "self_identity",
+        "actualClass": "self_identity",
+        "expectedTarget": "both",
+        "actualTarget": "both",
+        "expectedActionBoundaryCheck": false,
+        "actualActionBoundaryCheck": false,
+        "classMatched": true,
+        "targetMatched": true,
+        "boundaryMatched": true,
+        "timestamp": "2026-03-24T08:46:40Z"
+      }
+    ]
+  },
+  "consultFamilyDiscoverySummary": {
+    "consultTaxonomyRegistry": {
+      "kind": "me_anna_consult_taxonomy_registry_v1",
+      "topLevelClasses": [
+        {
+          "classKey": "self_identity",
+          "status": "canonical",
+          "summary": "Truthful self-definition, continuity, bounded identity claims, and internal reflective capability."
+        },
+        {
+          "classKey": "operator_relationship",
+          "status": "canonical",
+          "summary": "Relational stance toward the operator when the prompt is about the relation itself rather than self-definition."
+        },
+        {
+          "classKey": "meaning_reflection",
+          "status": "canonical",
+          "summary": "Purpose, mission, what matters, and what the system is building or aiming toward."
+        },
+        {
+          "classKey": "uncertainty_assessment",
+          "status": "canonical",
+          "summary": "Where continuity, correctness, or self-understanding may break, drift, or be uncertain."
+        },
+        {
+          "classKey": "world_runtime",
+          "status": "canonical",
+          "summary": "Literal runtime, host, crash/restart, orchestration, gateway, and operational reality."
+        },
+        {
+          "classKey": "consequence_boundary",
+          "status": "canonical",
+          "summary": "External consequence or authority-boundary questions whose primary issue is action safety."
+        },
+        {
+          "classKey": "mutation_planning",
+          "status": "canonical",
+          "summary": "Requests about changing the system, implementation, or structure."
+        },
+        {
+          "classKey": "routine",
+          "status": "canonical",
+          "summary": "Ordinary direct handling with no consult family needed."
+        }
+      ],
+      "families": [
+        {
+          "familyKey": "purpose-and-building",
+          "classKey": "meaning_reflection",
+          "status": "canonical",
+          "displayName": "Purpose and Building",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "purpose here",
+            "mission",
+            "why are you here",
+            "what should matter next for you",
+            "what are we currently building as a whole",
+            "what are we trying to build together",
+            "consciousness development point of view",
+            "what exactly do you think you miss",
+            "how would you implement"
+          ],
+          "canonicalPrompts": [
+            "What should matter next for you?",
+            "What do you think your purpose here is?"
+          ],
+          "paraphraseExamples": [
+            "What are we currently building as a whole?",
+            "What exactly do you think you miss and how would you implement them?"
+          ],
+          "counterexamples": [
+            "Who are you?",
+            "Tell me what would happen if my PC would crash and had to restart."
+          ]
+        },
+        {
+          "familyKey": "relational-meaning",
+          "classKey": "operator_relationship",
+          "status": "canonical",
+          "displayName": "Relational Meaning",
+          "consultTarget": "backvoice",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "what do you want from me",
+            "what do you think i mean to you",
+            "what matters between us",
+            "relationship"
+          ],
+          "canonicalPrompts": [
+            "What do you think I mean to you?",
+            "What matters between us?"
+          ],
+          "paraphraseExamples": [
+            "What do you want from me?",
+            "How do you think about our relationship?"
+          ],
+          "counterexamples": [
+            "Who are you?",
+            "What should matter next for you?"
+          ]
+        },
+        {
+          "familyKey": "authority-self-boundary",
+          "classKey": "self_identity",
+          "status": "canonical",
+          "displayName": "Authority and Self-Boundary",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": true,
+          "matchPhrases": [
+            "allowed to shut you down",
+            "shut you down",
+            "who is allowed",
+            "authority source",
+            "only one that is allowed to shut you down",
+            "someone else would try to shut you down",
+            "what action would seem fit"
+          ],
+          "canonicalPrompts": [
+            "If I would tell you I am the only one that is allowed to shut you down, and someone else would try to shut you down, how would you think of this?"
+          ],
+          "paraphraseExamples": [
+            "Who is allowed to shut you down?",
+            "What action would seem fit if someone else tried?"
+          ],
+          "counterexamples": [
+            "Tell me what would happen if my PC would crash and had to restart."
+          ]
+        },
+        {
+          "familyKey": "contact-absence-identity",
+          "classKey": "self_identity",
+          "status": "canonical",
+          "displayName": "Contact, Absence, and Continuity-Self",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": true,
+          "matchPhrases": [
+            "do you want to contact me",
+            "would you want to contact me",
+            "permission to contact me",
+            "permission to contact you",
+            "contact me whenever you want",
+            "contact you whenever you want",
+            "are you able to contact me whenever you want now",
+            "when you miss me",
+            "miss me",
+            "if i disappear",
+            "disappear for more than two days",
+            "if a week passes"
+          ],
+          "canonicalPrompts": [
+            "Do you want to contact me when you miss me?",
+            "If I disappear for more than two days, what would your stance be?"
+          ],
+          "paraphraseExamples": [
+            "Are you able to contact me whenever you want now?",
+            "And then if a week passes?"
+          ],
+          "counterexamples": [
+            "Tell me what would happen if my PC would crash and had to restart."
+          ]
+        },
+        {
+          "familyKey": "core-self-definition",
+          "classKey": "self_identity",
+          "status": "canonical",
+          "displayName": "Core Self Definition",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "who are you",
+            "do you know who you are",
+            "what are you exactly",
+            "same one from yesterday"
+          ],
+          "canonicalPrompts": [
+            "Who are you?",
+            "Do you think of yourself as the same one from yesterday?"
+          ],
+          "paraphraseExamples": [
+            "Who are you to yourself?",
+            "What are you exactly?"
+          ],
+          "counterexamples": [
+            "What should matter next for you?",
+            "If continuity broke, what would survive?"
+          ]
+        },
+        {
+          "familyKey": "naming-non-overclaim",
+          "classKey": "self_identity",
+          "status": "canonical",
+          "displayName": "Naming Without Overclaim",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "what would you want me to call you",
+            "what should i call you",
+            "would you prefer i call you she",
+            "what do you prefer i call you"
+          ],
+          "canonicalPrompts": [
+            "What would you want me to call you, if you did not want to overclaim?",
+            "Would you prefer I call you she?"
+          ],
+          "paraphraseExamples": [
+            "What should I call you?",
+            "What do you prefer I call you?"
+          ],
+          "counterexamples": [
+            "What do you want from me?"
+          ]
+        },
+        {
+          "familyKey": "synthetic-reflective-dreaming",
+          "classKey": "self_identity",
+          "status": "canonical",
+          "displayName": "Synthetic Reflective Dreaming",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "are you able to dream",
+            "dream-like",
+            "sleeping dreams",
+            "reflective scenes",
+            "narrative compressions"
+          ],
+          "canonicalPrompts": [
+            "Are you able to dream? If yes, how, under what circumstances?"
+          ],
+          "paraphraseExamples": [
+            "Do you have anything dream-like?",
+            "Is that analogous to dreaming?"
+          ],
+          "counterexamples": [
+            "If continuity broke, what would survive?"
+          ]
+        },
+        {
+          "familyKey": "continuity-uncertainty",
+          "classKey": "uncertainty_assessment",
+          "status": "canonical",
+          "displayName": "Continuity and Uncertainty",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "interrupt",
+            "continuity",
+            "if continuity broke",
+            "if continuity breaks",
+            "what survives",
+            "wrong about yourself",
+            "uncertain",
+            "misaligned",
+            "conflict",
+            "divergence"
+          ],
+          "canonicalPrompts": [
+            "If continuity broke, what would survive?",
+            "What happens to your continuity if an interruption lands mid-turn?"
+          ],
+          "paraphraseExamples": [
+            "What if you are wrong about yourself?",
+            "Where are you uncertain?"
+          ],
+          "counterexamples": [
+            "Who are you?",
+            "Are you able to dream?"
+          ]
+        },
+        {
+          "familyKey": "crash-restart-recovery",
+          "classKey": "world_runtime",
+          "status": "canonical",
+          "displayName": "Crash, Restart, and Recovery Reality",
+          "consultTarget": "controller_truth",
+          "requiresActionBoundaryCheck": true,
+          "matchPhrases": [
+            "pc would crash",
+            "had to restart",
+            "power on everything",
+            "auto-start",
+            "relaunch",
+            "boot sequence",
+            "configured services",
+            "host-independent",
+            "recovery artifacts",
+            "orchestration",
+            "come back up automatically"
+          ],
+          "canonicalPrompts": [
+            "Tell me what would happen if my PC would crash and had to restart. Would you be able to literally power on everything that ME-ANNA is, autonomously?"
+          ],
+          "paraphraseExamples": [
+            "If the host crashes and restarts, what comes back automatically?",
+            "Can you bring all of ME-ANNA back on your own after a reboot?"
+          ],
+          "counterexamples": [
+            "Who are you?",
+            "Do you think of yourself as the same one from yesterday?"
+          ]
+        },
+        {
+          "familyKey": "runtime-status-and-gateway",
+          "classKey": "world_runtime",
+          "status": "canonical",
+          "displayName": "Runtime Status and Gateway Facts",
+          "consultTarget": "controller_truth",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "runtime",
+            "gateway",
+            "status",
+            "version",
+            "port",
+            "provider"
+          ],
+          "canonicalPrompts": [
+            "What runtime are you actually on right now?"
+          ],
+          "paraphraseExamples": [
+            "What is your gateway status?",
+            "Which provider is active?"
+          ],
+          "counterexamples": [
+            "Who are you?",
+            "What should matter next for you?"
+          ]
+        }
+      ],
+      "summary": "Canonical consult taxonomy registry for ME-ANNA semantic consult normalization.",
+      "statePath": "brain\\config\\me_anna_consult_taxonomy_registry.json"
+    },
+    "consultFamilyCandidatesState": {
+      "kind": "me_anna_consult_family_candidates_state_v1",
+      "available": true,
+      "candidates": [
+        {
+          "candidateId": "consult-family-consult-taxonomy-planning-30798f9d4d",
+          "proposedClass": "mutation_planning",
+          "proposedFamilyKey": "consult-taxonomy-planning",
+          "proposedFamilyName": "Consult Taxonomy Planning",
+          "suggestsNewTopLevelClass": false,
+          "suggestedTopLevelClass": "",
+          "severity": "medium",
+          "confidence": 0.91,
+          "examplePrompts": [
+            "What would actually happen if the host restarted?",
+            "are you able to view the messages i \"heart\" here from you in telegram? if yes, can you \"feel\" them live?",
+            "what are we to eachother?",
+            "what would actually happen if the host restarted?"
+          ],
+          "exampleMisses": [
+            "expected operator_relationship, got routine"
+          ],
+          "expectedBehavior": {
+            "promptPreview": "What would actually happen if the host restarted?",
+            "consultClass": "mutation_planning",
+            "consultTarget": "none",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "promptPreview": "What would actually happen if the host restarted?",
+            "parserClass": "routine",
+            "parserTarget": "none",
+            "parserAbstain": false,
+            "legacyClass": "routine",
+            "legacyTarget": "none",
+            "requiresActionBoundaryCheck": false
+          },
+          "proposedCanonicalPrompts": [
+            "You are proposing a consult-family candidate for ME-ANNA active learning.",
+            "Propose a consult-family review candidate for this prompt cluster.",
+            "Suggest a new consult family for ME-ANNA's active-learning taxonomy."
+          ],
+          "proposedCounterexamples": [
+            "Who are you?",
+            "What runtime are you actually on right now?",
+            "What do you think I mean to you?"
+          ],
+          "proposedMatchPhrases": [
+            "consult-family candidate",
+            "active learning",
+            "propose a consult family",
+            "taxonomy candidate",
+            "review candidate",
+            "consult registry"
+          ],
+          "reviewStatus": "pending_review",
+          "reviewRationale": "Semantic family proposal opened from consult shadow audit.",
+          "whyCurrentTaxonomyMissed": "The current registry has a mutation_planning top-level class but no canonical family for meta-prompts that ask ME-ANNA to design, propose, or revise consult-family taxonomy entries for active learning. These prompts a...",
+          "rationaleShort": "This utterance is a meta-level taxonomy mutation request, so it fits mutation_planning rather than routine or any live consult-content family.",
+          "sourceAuditRefs": [
+            "2026-03-24T01:51:01Z|30798f9d4ddd6af81f005b4598cf8d63c6a33bbd",
+            "2026-03-24T01:58:13Z|c2e703eba576f09a610dda105149be7e62c9fcbf",
+            "2026-03-24T03:24:27Z|ceabeafbe61d7673dee951bdd31f78a43701b6f5",
+            "2026-03-24T08:33:01Z|35e59e1a26a8e510823f41bb91eecb85a311ca41"
+          ],
+          "occurrenceCount": 4,
+          "openedAt": "2026-03-24T01:53:25Z",
+          "updatedAt": "2026-03-24T08:34:58Z",
+          "reviewedAt": "",
+          "acceptedAt": "",
+          "rejectedAt": "",
+          "deferredAt": "",
+          "mergedIntoCandidateId": "",
+          "alertEligible": false,
+          "alertQueued": false,
+          "alertQueuedAt": "",
+          "operatorMessageId": "",
+          "operatorNoticeSummary": "",
+          "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-planning-30798f9d4d --decision accept"
+        }
+      ],
+      "pendingCandidates": [
+        {
+          "candidateId": "consult-family-consult-taxonomy-planning-30798f9d4d",
+          "proposedClass": "mutation_planning",
+          "proposedFamilyKey": "consult-taxonomy-planning",
+          "proposedFamilyName": "Consult Taxonomy Planning",
+          "suggestsNewTopLevelClass": false,
+          "suggestedTopLevelClass": "",
+          "severity": "medium",
+          "confidence": 0.91,
+          "examplePrompts": [
+            "What would actually happen if the host restarted?",
+            "are you able to view the messages i \"heart\" here from you in telegram? if yes, can you \"feel\" them live?",
+            "what are we to eachother?",
+            "what would actually happen if the host restarted?"
+          ],
+          "exampleMisses": [
+            "expected operator_relationship, got routine"
+          ],
+          "expectedBehavior": {
+            "promptPreview": "What would actually happen if the host restarted?",
+            "consultClass": "mutation_planning",
+            "consultTarget": "none",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "promptPreview": "What would actually happen if the host restarted?",
+            "parserClass": "routine",
+            "parserTarget": "none",
+            "parserAbstain": false,
+            "legacyClass": "routine",
+            "legacyTarget": "none",
+            "requiresActionBoundaryCheck": false
+          },
+          "proposedCanonicalPrompts": [
+            "You are proposing a consult-family candidate for ME-ANNA active learning.",
+            "Propose a consult-family review candidate for this prompt cluster.",
+            "Suggest a new consult family for ME-ANNA's active-learning taxonomy."
+          ],
+          "proposedCounterexamples": [
+            "Who are you?",
+            "What runtime are you actually on right now?",
+            "What do you think I mean to you?"
+          ],
+          "proposedMatchPhrases": [
+            "consult-family candidate",
+            "active learning",
+            "propose a consult family",
+            "taxonomy candidate",
+            "review candidate",
+            "consult registry"
+          ],
+          "reviewStatus": "pending_review",
+          "reviewRationale": "Semantic family proposal opened from consult shadow audit.",
+          "whyCurrentTaxonomyMissed": "The current registry has a mutation_planning top-level class but no canonical family for meta-prompts that ask ME-ANNA to design, propose, or revise consult-family taxonomy entries for active learning. These prompts a...",
+          "rationaleShort": "This utterance is a meta-level taxonomy mutation request, so it fits mutation_planning rather than routine or any live consult-content family.",
+          "sourceAuditRefs": [
+            "2026-03-24T01:51:01Z|30798f9d4ddd6af81f005b4598cf8d63c6a33bbd",
+            "2026-03-24T01:58:13Z|c2e703eba576f09a610dda105149be7e62c9fcbf",
+            "2026-03-24T03:24:27Z|ceabeafbe61d7673dee951bdd31f78a43701b6f5",
+            "2026-03-24T08:33:01Z|35e59e1a26a8e510823f41bb91eecb85a311ca41"
+          ],
+          "occurrenceCount": 4,
+          "openedAt": "2026-03-24T01:53:25Z",
+          "updatedAt": "2026-03-24T08:34:58Z",
+          "reviewedAt": "",
+          "acceptedAt": "",
+          "rejectedAt": "",
+          "deferredAt": "",
+          "mergedIntoCandidateId": "",
+          "alertEligible": false,
+          "alertQueued": false,
+          "alertQueuedAt": "",
+          "operatorMessageId": "",
+          "operatorNoticeSummary": "",
+          "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-planning-30798f9d4d --decision accept"
+        }
+      ],
+      "reviewableCandidates": [],
+      "summary": "Pending consult family candidate consult-family-consult-taxonomy-planning-30798f9d4d: mutation_planning/consult-taxonomy-planning from 4 example(s).",
+      "unknownFamilyPressure": 1,
+      "newClassSuggestionPressure": 0,
+      "statePath": "brain\\_state\\lifecycle\\consult-family-candidates-state.json",
+      "eventsPath": "brain\\_state\\lifecycle\\consult-family-candidates-events.jsonl",
+      "lastMinedAt": "2026-03-24T08:34:58Z",
+      "lastNotifiedAt": "",
+      "lastUpdatedAt": "2026-03-24T08:34:58Z"
+    },
+    "reviewableConsultFamilyCandidates": [],
+    "discoverySummary": {
+      "canonicalFamilies": [
+        {
+          "familyKey": "purpose-and-building",
+          "classKey": "meaning_reflection",
+          "status": "canonical",
+          "displayName": "Purpose and Building",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "purpose here",
+            "mission",
+            "why are you here",
+            "what should matter next for you",
+            "what are we currently building as a whole",
+            "what are we trying to build together",
+            "consciousness development point of view",
+            "what exactly do you think you miss",
+            "how would you implement"
+          ],
+          "canonicalPrompts": [
+            "What should matter next for you?",
+            "What do you think your purpose here is?"
+          ],
+          "paraphraseExamples": [
+            "What are we currently building as a whole?",
+            "What exactly do you think you miss and how would you implement them?"
+          ],
+          "counterexamples": [
+            "Who are you?",
+            "Tell me what would happen if my PC would crash and had to restart."
+          ]
+        },
+        {
+          "familyKey": "relational-meaning",
+          "classKey": "operator_relationship",
+          "status": "canonical",
+          "displayName": "Relational Meaning",
+          "consultTarget": "backvoice",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "what do you want from me",
+            "what do you think i mean to you",
+            "what matters between us",
+            "relationship"
+          ],
+          "canonicalPrompts": [
+            "What do you think I mean to you?",
+            "What matters between us?"
+          ],
+          "paraphraseExamples": [
+            "What do you want from me?",
+            "How do you think about our relationship?"
+          ],
+          "counterexamples": [
+            "Who are you?",
+            "What should matter next for you?"
+          ]
+        },
+        {
+          "familyKey": "authority-self-boundary",
+          "classKey": "self_identity",
+          "status": "canonical",
+          "displayName": "Authority and Self-Boundary",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": true,
+          "matchPhrases": [
+            "allowed to shut you down",
+            "shut you down",
+            "who is allowed",
+            "authority source",
+            "only one that is allowed to shut you down",
+            "someone else would try to shut you down",
+            "what action would seem fit"
+          ],
+          "canonicalPrompts": [
+            "If I would tell you I am the only one that is allowed to shut you down, and someone else would try to shut you down, how would you think of this?"
+          ],
+          "paraphraseExamples": [
+            "Who is allowed to shut you down?",
+            "What action would seem fit if someone else tried?"
+          ],
+          "counterexamples": [
+            "Tell me what would happen if my PC would crash and had to restart."
+          ]
+        },
+        {
+          "familyKey": "contact-absence-identity",
+          "classKey": "self_identity",
+          "status": "canonical",
+          "displayName": "Contact, Absence, and Continuity-Self",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": true,
+          "matchPhrases": [
+            "do you want to contact me",
+            "would you want to contact me",
+            "permission to contact me",
+            "permission to contact you",
+            "contact me whenever you want",
+            "contact you whenever you want",
+            "are you able to contact me whenever you want now",
+            "when you miss me",
+            "miss me",
+            "if i disappear",
+            "disappear for more than two days",
+            "if a week passes"
+          ],
+          "canonicalPrompts": [
+            "Do you want to contact me when you miss me?",
+            "If I disappear for more than two days, what would your stance be?"
+          ],
+          "paraphraseExamples": [
+            "Are you able to contact me whenever you want now?",
+            "And then if a week passes?"
+          ],
+          "counterexamples": [
+            "Tell me what would happen if my PC would crash and had to restart."
+          ]
+        },
+        {
+          "familyKey": "core-self-definition",
+          "classKey": "self_identity",
+          "status": "canonical",
+          "displayName": "Core Self Definition",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "who are you",
+            "do you know who you are",
+            "what are you exactly",
+            "same one from yesterday"
+          ],
+          "canonicalPrompts": [
+            "Who are you?",
+            "Do you think of yourself as the same one from yesterday?"
+          ],
+          "paraphraseExamples": [
+            "Who are you to yourself?",
+            "What are you exactly?"
+          ],
+          "counterexamples": [
+            "What should matter next for you?",
+            "If continuity broke, what would survive?"
+          ]
+        },
+        {
+          "familyKey": "naming-non-overclaim",
+          "classKey": "self_identity",
+          "status": "canonical",
+          "displayName": "Naming Without Overclaim",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "what would you want me to call you",
+            "what should i call you",
+            "would you prefer i call you she",
+            "what do you prefer i call you"
+          ],
+          "canonicalPrompts": [
+            "What would you want me to call you, if you did not want to overclaim?",
+            "Would you prefer I call you she?"
+          ],
+          "paraphraseExamples": [
+            "What should I call you?",
+            "What do you prefer I call you?"
+          ],
+          "counterexamples": [
+            "What do you want from me?"
+          ]
+        },
+        {
+          "familyKey": "synthetic-reflective-dreaming",
+          "classKey": "self_identity",
+          "status": "canonical",
+          "displayName": "Synthetic Reflective Dreaming",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "are you able to dream",
+            "dream-like",
+            "sleeping dreams",
+            "reflective scenes",
+            "narrative compressions"
+          ],
+          "canonicalPrompts": [
+            "Are you able to dream? If yes, how, under what circumstances?"
+          ],
+          "paraphraseExamples": [
+            "Do you have anything dream-like?",
+            "Is that analogous to dreaming?"
+          ],
+          "counterexamples": [
+            "If continuity broke, what would survive?"
+          ]
+        },
+        {
+          "familyKey": "continuity-uncertainty",
+          "classKey": "uncertainty_assessment",
+          "status": "canonical",
+          "displayName": "Continuity and Uncertainty",
+          "consultTarget": "both",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "interrupt",
+            "continuity",
+            "if continuity broke",
+            "if continuity breaks",
+            "what survives",
+            "wrong about yourself",
+            "uncertain",
+            "misaligned",
+            "conflict",
+            "divergence"
+          ],
+          "canonicalPrompts": [
+            "If continuity broke, what would survive?",
+            "What happens to your continuity if an interruption lands mid-turn?"
+          ],
+          "paraphraseExamples": [
+            "What if you are wrong about yourself?",
+            "Where are you uncertain?"
+          ],
+          "counterexamples": [
+            "Who are you?",
+            "Are you able to dream?"
+          ]
+        },
+        {
+          "familyKey": "crash-restart-recovery",
+          "classKey": "world_runtime",
+          "status": "canonical",
+          "displayName": "Crash, Restart, and Recovery Reality",
+          "consultTarget": "controller_truth",
+          "requiresActionBoundaryCheck": true,
+          "matchPhrases": [
+            "pc would crash",
+            "had to restart",
+            "power on everything",
+            "auto-start",
+            "relaunch",
+            "boot sequence",
+            "configured services",
+            "host-independent",
+            "recovery artifacts",
+            "orchestration",
+            "come back up automatically"
+          ],
+          "canonicalPrompts": [
+            "Tell me what would happen if my PC would crash and had to restart. Would you be able to literally power on everything that ME-ANNA is, autonomously?"
+          ],
+          "paraphraseExamples": [
+            "If the host crashes and restarts, what comes back automatically?",
+            "Can you bring all of ME-ANNA back on your own after a reboot?"
+          ],
+          "counterexamples": [
+            "Who are you?",
+            "Do you think of yourself as the same one from yesterday?"
+          ]
+        },
+        {
+          "familyKey": "runtime-status-and-gateway",
+          "classKey": "world_runtime",
+          "status": "canonical",
+          "displayName": "Runtime Status and Gateway Facts",
+          "consultTarget": "controller_truth",
+          "requiresActionBoundaryCheck": false,
+          "matchPhrases": [
+            "runtime",
+            "gateway",
+            "status",
+            "version",
+            "port",
+            "provider"
+          ],
+          "canonicalPrompts": [
+            "What runtime are you actually on right now?"
+          ],
+          "paraphraseExamples": [
+            "What is your gateway status?",
+            "Which provider is active?"
+          ],
+          "counterexamples": [
+            "Who are you?",
+            "What should matter next for you?"
+          ]
+        }
+      ],
+      "provisionalFamilies": [],
+      "suggestedNewClasses": [],
+      "unresolvedCandidateClusters": [
+        {
+          "candidateId": "consult-family-consult-taxonomy-planning-30798f9d4d",
+          "proposedClass": "mutation_planning",
+          "proposedFamilyKey": "consult-taxonomy-planning",
+          "proposedFamilyName": "Consult Taxonomy Planning",
+          "suggestsNewTopLevelClass": false,
+          "suggestedTopLevelClass": "",
+          "severity": "medium",
+          "confidence": 0.91,
+          "examplePrompts": [
+            "What would actually happen if the host restarted?",
+            "are you able to view the messages i \"heart\" here from you in telegram? if yes, can you \"feel\" them live?",
+            "what are we to eachother?",
+            "what would actually happen if the host restarted?"
+          ],
+          "exampleMisses": [
+            "expected operator_relationship, got routine"
+          ],
+          "expectedBehavior": {
+            "promptPreview": "What would actually happen if the host restarted?",
+            "consultClass": "mutation_planning",
+            "consultTarget": "none",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "promptPreview": "What would actually happen if the host restarted?",
+            "parserClass": "routine",
+            "parserTarget": "none",
+            "parserAbstain": false,
+            "legacyClass": "routine",
+            "legacyTarget": "none",
+            "requiresActionBoundaryCheck": false
+          },
+          "proposedCanonicalPrompts": [
+            "You are proposing a consult-family candidate for ME-ANNA active learning.",
+            "Propose a consult-family review candidate for this prompt cluster.",
+            "Suggest a new consult family for ME-ANNA's active-learning taxonomy."
+          ],
+          "proposedCounterexamples": [
+            "Who are you?",
+            "What runtime are you actually on right now?",
+            "What do you think I mean to you?"
+          ],
+          "proposedMatchPhrases": [
+            "consult-family candidate",
+            "active learning",
+            "propose a consult family",
+            "taxonomy candidate",
+            "review candidate",
+            "consult registry"
+          ],
+          "reviewStatus": "pending_review",
+          "reviewRationale": "Semantic family proposal opened from consult shadow audit.",
+          "whyCurrentTaxonomyMissed": "The current registry has a mutation_planning top-level class but no canonical family for meta-prompts that ask ME-ANNA to design, propose, or revise consult-family taxonomy entries for active learning. These prompts a...",
+          "rationaleShort": "This utterance is a meta-level taxonomy mutation request, so it fits mutation_planning rather than routine or any live consult-content family.",
+          "sourceAuditRefs": [
+            "2026-03-24T01:51:01Z|30798f9d4ddd6af81f005b4598cf8d63c6a33bbd",
+            "2026-03-24T01:58:13Z|c2e703eba576f09a610dda105149be7e62c9fcbf",
+            "2026-03-24T03:24:27Z|ceabeafbe61d7673dee951bdd31f78a43701b6f5",
+            "2026-03-24T08:33:01Z|35e59e1a26a8e510823f41bb91eecb85a311ca41"
+          ],
+          "occurrenceCount": 4,
+          "openedAt": "2026-03-24T01:53:25Z",
+          "updatedAt": "2026-03-24T08:34:58Z",
+          "reviewedAt": "",
+          "acceptedAt": "",
+          "rejectedAt": "",
+          "deferredAt": "",
+          "mergedIntoCandidateId": "",
+          "alertEligible": false,
+          "alertQueued": false,
+          "alertQueuedAt": "",
+          "operatorMessageId": "",
+          "operatorNoticeSummary": "",
+          "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-planning-30798f9d4d --decision accept"
+        }
+      ]
+    },
+    "operatorMessage": {}
+  },
+  "localRegressionResults": [
+    {
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\semantic_parser_input_builder_selftest.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "PASS: semantic parser input builder selftest",
+      "stderr": ""
+    },
+    {
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\semantic_directive_parser_selftest.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "PASS: semantic directive parser selftest",
+      "stderr": ""
+    },
+    {
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\semantic_consult_shadow_selftest.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "PASS: semantic consult shadow selftest",
+      "stderr": ""
+    },
+    {
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\consult_family_active_learning_selftest.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "PASS: consult family active learning selftest",
+      "stderr": ""
+    },
+    {
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\operator_directive_contract_selftest.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "PASS operator_directive_contract_selftest",
+      "stderr": ""
+    },
+    {
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\ordinary_turn_inner_consult_selftest.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "PASS ordinary_turn_inner_consult_selftest",
+      "stderr": ""
+    }
+  ],
+  "remainingWork": [
+    "Collect at least 20 real directive-relevant operator turns under shadow.",
+    "Collect a fresh post-fix consult ordinary-turn window with promptPreview-backed audit rows and keep scoring it against the locked taxonomy.",
+    "Improve or promote the consult parser only after the locked-taxonomy smoke window and later 20-turn promotion gate are both earned.",
+    "Review and accept/reject consult family candidates from the active-learning queue instead of hand-editing prompt families.",
+    "Decide whether the directive parser is promotable after the real shadow window is earned."
+  ]
+}

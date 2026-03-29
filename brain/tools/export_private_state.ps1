@@ -12,6 +12,7 @@ $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $script:GitBlobSoftLimitBytes = [int64](95MB)
 $script:GitBlobHardLimitBytes = [int64](99MB)
+$script:GitBlobChunkBytes = [int64](95MB)
 
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
   $OutputRoot = Join-Path $Workspace "private-state\full-save"
@@ -102,6 +103,25 @@ function Invoke-PythonJson {
   finally {
     $env:USERPROFILE = $originalUserProfile
     $env:HOME = $originalHome
+  }
+}
+
+function Test-ControllerProcessBusy {
+  param(
+    [string]$WorkspaceRoot
+  )
+
+  try {
+    $workspacePattern = [regex]::Escape($WorkspaceRoot)
+    $matches = Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
+      $_.Name -eq "python.exe" -and
+      $_.CommandLine -match "me_anna_ctl\.py" -and
+      $_.CommandLine -match $workspacePattern
+    }
+    return @($matches).Count -gt 0
+  }
+  catch {
+    return $false
   }
 }
 
@@ -346,8 +366,14 @@ function Get-LiveRuntimeSnapshot {
   )
 
   $controller = Join-Path $WorkspaceRoot "brain\tools\me_anna_ctl.py"
+  $controllerBusy = Test-ControllerProcessBusy -WorkspaceRoot $WorkspaceRoot
   $status = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $WorkspaceRoot, "status") -UserHomeRoot $UserHomeRoot
-  $recover = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $WorkspaceRoot, "recover") -UserHomeRoot $UserHomeRoot
+  $recover = if ($controllerBusy) {
+    $null
+  }
+  else {
+    Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $WorkspaceRoot, "recover") -UserHomeRoot $UserHomeRoot
+  }
   $codexConfigPath = Join-Path $UserHomeRoot ".codex\config.toml"
   $fastlaneConfigPath = Join-Path $UserHomeRoot ".openclaw-fastlane\openclaw.json"
   $backvoiceConfigPath = Join-Path $UserHomeRoot ".openclaw-fastlane-backvoice\openclaw.json"
@@ -562,6 +588,8 @@ function Get-LiveRuntimeSnapshot {
 
   return [ordered]@{
     checkedAt = (Get-Date).ToUniversalTime().ToString("o")
+    controllerBusyDetected = $controllerBusy
+    recoverSkippedBecauseControllerBusy = ($controllerBusy -and -not $recover)
     status = if ($status) { [string]$status.status } else { "" }
     statusReason = if ($status) { [string]$status.reason } else { "" }
     recoveryStatus = if ($recover) { [string]$recover.status } else { "" }
@@ -901,6 +929,86 @@ function Assert-GitSafeStoredFile {
   }
 }
 
+function Split-StoredFileToGitSafeParts {
+  param(
+    [string]$StoredPath,
+    [string]$StoredRelative
+  )
+
+  $item = Get-Item -LiteralPath $StoredPath
+  $length = [int64]$item.Length
+  if ($length -le $script:GitBlobHardLimitBytes) {
+    Assert-GitSafeStoredFile -StoredPath $StoredPath -StoredRelative $StoredRelative
+    return [ordered]@{
+      chunked = $false
+      partCount = 1
+      parts = @(
+        [ordered]@{
+          storedPath = $StoredPath
+          storedRelative = $StoredRelative
+          storedBytes = $length
+          partIndex = 0
+          partCount = 1
+          chunked = $false
+        }
+      )
+    }
+  }
+
+  $parts = @()
+  $chunkBytes = [int64]$script:GitBlobChunkBytes
+  $buffer = New-Object byte[] (4MB)
+  $sourceStream = [System.IO.File]::OpenRead($StoredPath)
+  try {
+    $index = 0
+    while ($sourceStream.Position -lt $sourceStream.Length) {
+      $partName = "{0}.part{1:D4}" -f $StoredPath, ($index + 1)
+      $partRelative = "{0}.part{1:D4}" -f $StoredRelative, ($index + 1)
+      $remaining = [int64]([Math]::Min($chunkBytes, ($sourceStream.Length - $sourceStream.Position)))
+      $targetStream = [System.IO.File]::Create($partName)
+      try {
+        while ($remaining -gt 0) {
+          $readSize = [int][Math]::Min($buffer.Length, $remaining)
+          $read = $sourceStream.Read($buffer, 0, $readSize)
+          if ($read -le 0) {
+            break
+          }
+          $targetStream.Write($buffer, 0, $read)
+          $remaining -= $read
+        }
+      }
+      finally {
+        $targetStream.Dispose()
+      }
+      Assert-GitSafeStoredFile -StoredPath $partName -StoredRelative $partRelative
+      $partItem = Get-Item -LiteralPath $partName
+      $parts += [ordered]@{
+        storedPath = $partName
+        storedRelative = $partRelative
+        storedBytes = [int64]$partItem.Length
+        partIndex = $index
+        partCount = 0
+        chunked = $true
+      }
+      $index += 1
+    }
+  }
+  finally {
+    $sourceStream.Dispose()
+  }
+
+  $partCount = @($parts).Count
+  for ($i = 0; $i -lt $partCount; $i++) {
+    $parts[$i].partCount = $partCount
+  }
+  Remove-Item -LiteralPath $StoredPath -Force
+  return [ordered]@{
+    chunked = $true
+    partCount = $partCount
+    parts = @($parts)
+  }
+}
+
 function Convert-StoredFileToGitSafe {
   param(
     [string]$StoredPath,
@@ -921,13 +1029,26 @@ function Convert-StoredFileToGitSafe {
     $finalRelative = "$StoredRelative.gz"
   }
 
-  Assert-GitSafeStoredFile -StoredPath $finalPath -StoredRelative $finalRelative
-  $finalItem = Get-Item -LiteralPath $finalPath
+  $split = Split-StoredFileToGitSafeParts -StoredPath $finalPath -StoredRelative $finalRelative
+  $finalItem = if (-not [bool]$split.chunked) { Get-Item -LiteralPath $finalPath } else { $null }
+  $storedBytes = if ($finalItem) {
+    [int64]$finalItem.Length
+  }
+  else {
+    $sum = [int64]0
+    foreach ($part in @($split.parts)) {
+      $sum += [int64]$part.storedBytes
+    }
+    $sum
+  }
   return [ordered]@{
-    storedPath = $finalPath
+    storedPath = if (-not [bool]$split.chunked) { $finalPath } else { [string]$split.parts[0].storedPath }
     storedRelative = $finalRelative
     compressed = [bool]$compressed
-    storedBytes = [int64]$finalItem.Length
+    storedBytes = $storedBytes
+    chunked = [bool]$split.chunked
+    partCount = [int]$split.partCount
+    storedParts = @($split.parts)
   }
 }
 
@@ -1028,6 +1149,17 @@ function Copy-FileWithOptionalCompression {
     compressed = [bool]$compressed
     sourceBytes = [int64]$File.Length
     storedBytes = [int64]$storedLength
+    chunked = $false
+    partCount = 1
+    storedParts = @(
+      [ordered]@{
+        storedRelative = $storedRelative
+        storedBytes = [int64]$storedLength
+        partIndex = 0
+        partCount = 1
+        chunked = $false
+      }
+    )
   }
 }
 
@@ -1089,14 +1221,20 @@ function Copy-SqliteArtifact {
     }
   }
 
-  $storedFiles = @(
-    [ordered]@{
+  $mainStoredParts = @()
+  foreach ($part in @($mainStoredFile.storedParts)) {
+    $mainStoredParts += [ordered]@{
       relative = $relative
-      storedRelative = [string]$mainStoredFile.storedRelative
+      storedRelative = [string]$part.storedRelative
       compressed = [bool]$mainStoredFile.compressed
-      storedBytes = [int64]$mainStoredFile.storedBytes
+      storedBytes = [int64]$part.storedBytes
+      chunked = [bool]$part.chunked
+      partIndex = [int]$part.partIndex
+      partCount = [int]$part.partCount
     }
-  ) + $storedFiles
+  }
+
+  $storedFiles = @($mainStoredParts) + $storedFiles
 
   return [ordered]@{
     relative = $relative
@@ -1156,12 +1294,18 @@ function Copy-FilteredTree {
     $copiedFiles += 1
     $copiedBytes += [int64]$copyInfo.sourceBytes
     if ($copyInfo.compressed) {
-      $compressedFiles += [ordered]@{
+      $entry = [ordered]@{
         sourceRelative = $copyInfo.relative
         storedRelative = $copyInfo.storedRelative
         sourceBytes = [int64]$copyInfo.sourceBytes
         storedBytes = [int64]$copyInfo.storedBytes
       }
+      if ([bool]$copyInfo.chunked) {
+        $entry.chunked = $true
+        $entry.partCount = [int]$copyInfo.partCount
+        $entry.storedParts = @($copyInfo.storedParts)
+      }
+      $compressedFiles += $entry
     }
   }
 

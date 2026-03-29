@@ -1,0 +1,37 @@
+{
+  "kind": "me_anna_backvoice_reply_v1",
+  "requestId": "gwprobe-critique-1",
+  "createdAt": "2026-03-27T13:16:51Z",
+  "completedAt": "2026-03-27T13:16:51Z",
+  "status": "PASS",
+  "available": true,
+  "workerHealthClass": "ready",
+  "causeClass": "",
+  "summary": "Inner runtime check: consulted_controller_truth (world_runtime). That is a formatting instruction requesting future responses in short paragraphs. I can recognize it and follow it within the current reply context, but...",
+  "reason": "Inner runtime check: consulted_controller_truth (world_runtime). That is a formatting instruction requesting future responses in short paragraphs. I can recognize it and follow it within the current reply context, but...",
+  "nextAction": "",
+  "confidence": 0.0,
+  "latencyMs": 20603,
+  "retryAfterSeconds": 0,
+  "providerRef": "openai-codex",
+  "providerLabel": "codex",
+  "authProfileRef": "fastlane-backvoice",
+  "mainProfileRef": "fastlane",
+  "backvoiceProfileRef": "fastlane-backvoice",
+  "runtimeRoot": "C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice",
+  "artifactPaths": [
+    "brain/_state/lifecycle/backvoice-requests/gwprobe-critique-1.json",
+    "brain/_state/lifecycle/backvoice-replies/gwprobe-critique-1.json"
+  ],
+  "evidencePaths": [
+    "brain/_state/lifecycle/backvoice-requests/gwprobe-critique-1.json",
+    "brain/_state/lifecycle/backvoice-replies/gwprobe-critique-1.json"
+  ],
+  "requestKind": "future_action_critique",
+  "structuredPayload": {},
+  "advisoryText": "Inner runtime check: consulted_controller_truth (world_runtime). That is a formatting instruction requesting future responses in short paragraphs. I can recognize it and follow it within the current reply context, but...",
+  "router": {},
+  "headvoiceLatest": {},
+  "thinkingLevel": "xhigh",
+  "transportRef": "backvoice_gateway"
+}

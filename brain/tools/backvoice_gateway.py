@@ -1,0 +1,618 @@
+#!/usr/bin/env python3
+"""Native OpenClaw backvoice gateway helpers."""
+
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import time
+from datetime import datetime, timezone
+from typing import Any
+
+import me_anna_reasoning_tiers
+
+
+WORKSPACE_DEFAULT = pathlib.Path(r"C:\OpenClaw Brain FastLane\workspace")
+POLICY_REL = pathlib.Path("brain") / "config" / "me_anna_backvoice_worker_policy.json"
+STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-gateway-state.json"
+EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-gateway-events.jsonl"
+TOKEN_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-gateway-token.txt"
+STATE_KIND = "me_anna_backvoice_gateway_state_v1"
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def coerce_text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def coerce_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except Exception:
+        return int(default)
+
+
+def normalize_preview(value: Any, max_chars: int = 220) -> str:
+    text = " ".join(coerce_text(value).split())
+    if not text:
+        return ""
+    if len(text) <= max_chars:
+        return text
+    return text[: max_chars - 3] + "..."
+
+
+def advisory_failure_cause(text: Any) -> str:
+    normalized = " ".join(coerce_text(text).split())
+    lowered = normalized.lower()
+    if not lowered:
+        return ""
+    if lowered.startswith("⚠️ agent failed before reply:") or lowered.startswith("agent failed before reply:"):
+        if "oauth token refresh failed" in lowered or "re-authenticate" in lowered:
+            return "auth_expired"
+        if "rate limit" in lowered or "too many requests" in lowered:
+            return "rate_limited"
+        if "timeout" in lowered:
+            return "provider_timeout"
+        return "agent_failed_before_reply"
+    if "oauth token refresh failed" in lowered or "re-authenticate" in lowered:
+        return "auth_expired"
+    if "rate limit" in lowered or "too many requests" in lowered:
+        return "rate_limited"
+    if "failed before reply" in lowered:
+        return "agent_failed_before_reply"
+    return ""
+
+
+def read_json(path: pathlib.Path, default: Any) -> Any:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return default
+
+
+def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+
+
+def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+
+
+def parse_json_output(raw: str) -> dict[str, Any] | None:
+    text = coerce_text(raw)
+    if not text:
+        return None
+    candidates = [text, *reversed([line.strip() for line in text.splitlines() if line.strip()])]
+    for candidate in candidates:
+        if not candidate.startswith("{"):
+            continue
+        try:
+            parsed = json.loads(candidate)
+        except Exception:
+            continue
+        if isinstance(parsed, dict):
+            return parsed
+    decoder = json.JSONDecoder()
+    for idx, ch in enumerate(text):
+        if ch != "{":
+            continue
+        try:
+            parsed, _end = decoder.raw_decode(text[idx:])
+        except Exception:
+            continue
+        if isinstance(parsed, dict):
+            return parsed
+    return None
+
+
+def default_gateway_policy() -> dict[str, Any]:
+    return {
+        "enabled": True,
+        "host": "127.0.0.1",
+        "port": 18789,
+        "bind": "loopback",
+        "taskName": "OpenClaw Backvoice Gateway (fastlane)",
+        "heartbeatIntervalSeconds": 10,
+        "clientProfile": "fastlane",
+        "sessionKey": "agent:backvoice:main",
+        "auth": {
+            "mode": "token",
+            "token": "fastlane-backvoice-token-18789",
+        },
+    }
+
+
+def load_worker_policy(workspace: pathlib.Path) -> dict[str, Any]:
+    raw = read_json(workspace / POLICY_REL, {})
+    return raw if isinstance(raw, dict) else {}
+
+
+def load_gateway_policy(workspace: pathlib.Path) -> dict[str, Any]:
+    worker_policy = load_worker_policy(workspace)
+    gateway_raw = worker_policy.get("gateway") if isinstance(worker_policy.get("gateway"), dict) else {}
+    merged = dict(default_gateway_policy())
+    merged.update(gateway_raw)
+    auth = dict(default_gateway_policy()["auth"])
+    auth.update(gateway_raw.get("auth") if isinstance(gateway_raw.get("auth"), dict) else {})
+    merged["auth"] = auth
+    return merged
+
+
+def token_path(workspace: pathlib.Path) -> pathlib.Path:
+    return workspace / TOKEN_REL
+
+
+def gateway_token(workspace: pathlib.Path) -> str:
+    policy = load_gateway_policy(workspace)
+    token = coerce_text(((policy.get("auth") or {}) if isinstance(policy.get("auth"), dict) else {}).get("token"))
+    target = token_path(workspace)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if token:
+        current = target.read_text(encoding="utf-8").strip() if target.exists() else ""
+        if current != token:
+            target.write_text(token + "\n", encoding="utf-8")
+    elif target.exists():
+        token = target.read_text(encoding="utf-8").strip()
+    return token
+
+
+def token_hash(token: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(token.encode("utf-8", errors="replace")).hexdigest() if token else ""
+
+
+def gateway_task_name(workspace: pathlib.Path) -> str:
+    return coerce_text(load_gateway_policy(workspace).get("taskName")) or "OpenClaw Backvoice Gateway (fastlane)"
+
+
+def resolve_openclaw_invocation() -> list[str]:
+    appdata = coerce_text(os.environ.get("APPDATA"))
+    node_exec = shutil.which("node.exe") or shutil.which("node")
+    preferred: list[pathlib.Path] = []
+    if appdata:
+        preferred.append(pathlib.Path(appdata) / "npm" / "node_modules" / "openclaw" / "openclaw.mjs")
+    preferred.append(pathlib.Path.home() / "AppData" / "Roaming" / "npm" / "node_modules" / "openclaw" / "openclaw.mjs")
+    if node_exec:
+        for candidate in preferred:
+            if candidate.exists():
+                return [node_exec, str(candidate)]
+    fallback_candidates = []
+    if appdata:
+        fallback_candidates.append(str(pathlib.Path(appdata) / "npm" / "openclaw.cmd"))
+    fallback_candidates.extend(
+        [
+            str(pathlib.Path.home() / "AppData" / "Roaming" / "npm" / "openclaw.cmd"),
+            shutil.which("openclaw.cmd"),
+            shutil.which("openclaw"),
+        ]
+    )
+    for candidate in fallback_candidates:
+        path = coerce_text(candidate)
+        if path and pathlib.Path(path).exists():
+            return [path]
+    return ["openclaw.cmd"]
+
+
+def windows_no_window_kwargs() -> dict[str, Any]:
+    if os.name != "nt":
+        return {}
+    out: dict[str, Any] = {}
+    create_no_window = int(getattr(subprocess, "CREATE_NO_WINDOW", 0) or 0)
+    if create_no_window:
+        out["creationflags"] = create_no_window
+    startupinfo_cls = getattr(subprocess, "STARTUPINFO", None)
+    startf_use_showwindow = int(getattr(subprocess, "STARTF_USESHOWWINDOW", 0) or 0)
+    if startupinfo_cls and startf_use_showwindow:
+        startupinfo = startupinfo_cls()
+        startupinfo.dwFlags |= startf_use_showwindow
+        startupinfo.wShowWindow = 0
+        out["startupinfo"] = startupinfo
+    return out
+
+
+def gateway_ws_url(workspace: pathlib.Path) -> str:
+    policy = load_gateway_policy(workspace)
+    host = coerce_text(policy.get("host")) or "127.0.0.1"
+    port = max(1, coerce_int(policy.get("port"), 18789))
+    return f"ws://{host}:{port}"
+
+
+def run_openclaw_gateway_command(
+    workspace: pathlib.Path,
+    *,
+    client_profile: str,
+    args: list[str],
+    timeout_seconds: int,
+) -> tuple[bool, int, str, str, int]:
+    command = [*resolve_openclaw_invocation(), "--profile", client_profile, *args]
+    started = time.perf_counter()
+    try:
+        proc = subprocess.run(
+            command,
+            cwd=str(workspace),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=max(5, int(timeout_seconds or 30)),
+            check=False,
+            **windows_no_window_kwargs(),
+        )
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        return proc.returncode == 0, proc.returncode, proc.stdout, proc.stderr, latency_ms
+    except subprocess.TimeoutExpired as exc:
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        return False, -1, str(exc.stdout or ""), f"timeout: {exc}", latency_ms
+    except Exception as exc:
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        return False, -2, "", str(exc), latency_ms
+
+
+def list_gateway_processes(workspace: pathlib.Path) -> list[dict[str, Any]]:
+    script = f"""
+    $rows = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {{
+      ($_.Name -eq 'node.exe' -and [string]$_.CommandLine -like '*index.js gateway --port 18789*') -or
+      ($_.Name -eq 'cmd.exe' -and [string]$_.CommandLine -like '*fastlane-backvoice\\\\gateway.cmd*')
+    }} | Select-Object ProcessId,ParentProcessId,Name,CommandLine
+    $rows | ConvertTo-Json -Depth 4 -Compress
+    """
+    ok, _code, stdout, _stderr, _lat = run_openclaw_gateway_command(
+        workspace,
+        client_profile=coerce_text(load_gateway_policy(workspace).get("clientProfile")) or "fastlane",
+        args=["gateway", "status", "--url", gateway_ws_url(workspace), "--token", gateway_token(workspace), "--json", "--no-probe"],
+        timeout_seconds=10,
+    )
+    # We cannot get process list through gateway status; fall back to PowerShell directly.
+    try:
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+            check=False,
+            **windows_no_window_kwargs(),
+        )
+        parsed = json.loads(proc.stdout.strip()) if proc.stdout.strip() else []
+    except Exception:
+        parsed = []
+    items = [parsed] if isinstance(parsed, dict) else parsed if isinstance(parsed, list) else []
+    out: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        pid = coerce_int(item.get("ProcessId"), 0)
+        if pid <= 0 or pid in seen:
+            continue
+        seen.add(pid)
+        out.append(
+            {
+                "pid": pid,
+                "parentPid": coerce_int(item.get("ParentProcessId"), 0),
+                "name": coerce_text(item.get("Name")),
+                "commandLine": normalize_preview(item.get("CommandLine"), 400),
+            }
+        )
+    out.sort(key=lambda item: (item.get("name") or "", int(item.get("pid") or 0)))
+    return out
+
+
+def default_state(workspace: pathlib.Path) -> dict[str, Any]:
+    policy = load_gateway_policy(workspace)
+    worker_policy = load_worker_policy(workspace)
+    transport = worker_policy.get("transport") if isinstance(worker_policy.get("transport"), dict) else {}
+    token = gateway_token(workspace)
+    return {
+        "kind": STATE_KIND,
+        "available": True,
+        "ready": False,
+        "running": False,
+        "host": coerce_text(policy.get("host")) or "127.0.0.1",
+        "port": max(1, coerce_int(policy.get("port"), 18789)),
+        "pid": 0,
+        "workerPid": 0,
+        "workerRunning": False,
+        "workerReady": False,
+        "workerHealthClass": "worker_down",
+        "startedAt": "",
+        "heartbeatAt": "",
+        "tokenHash": token_hash(token),
+        "tokenPath": str(TOKEN_REL).replace("\\", "/"),
+        "lastError": "",
+        "summary": "Backvoice gateway is not ready.",
+        "providerRef": coerce_text(transport.get("providerRef")) or "openai-codex",
+        "providerLabel": coerce_text(transport.get("providerLabel")) or "codex",
+        "authProfileRef": coerce_text(transport.get("authProfileRef")) or "fastlane-backvoice",
+        "mainProfileRef": coerce_text(transport.get("mainProfile")) or "fastlane",
+        "backvoiceProfileRef": coerce_text(transport.get("backvoiceProfile")) or "fastlane-backvoice",
+        "runtimeRoot": coerce_text(transport.get("runtimeRoot")),
+        "agentId": coerce_text(transport.get("backvoiceAgent")) or "backvoice",
+        "model": "openai-codex/gpt-5.4",
+        "lastRequestId": "",
+        "lastRequestKind": "",
+        "lastSuccessAt": "",
+        "lastFailureAt": "",
+        "lastSuccessfulConsultSummary": "",
+        "statePath": str(STATE_REL).replace("\\", "/"),
+        "eventsPath": str(EVENTS_REL).replace("\\", "/"),
+        "lastUpdatedAt": now_iso(),
+    }
+
+
+def write_state(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    merged = default_state(workspace)
+    merged.update(payload if isinstance(payload, dict) else {})
+    merged["lastUpdatedAt"] = now_iso()
+    write_json(workspace / STATE_REL, merged)
+    return merged
+
+
+def append_event(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    event = {
+        "eventType": coerce_text((payload or {}).get("eventType")) or "backvoice_gateway_event",
+        "createdAt": coerce_text((payload or {}).get("createdAt")) or now_iso(),
+        **((payload or {}) if isinstance(payload, dict) else {}),
+    }
+    append_jsonl(workspace / EVENTS_REL, event)
+    return event
+
+
+def build_runtime_state(workspace: pathlib.Path) -> dict[str, Any]:
+    base = default_state(workspace)
+    policy = load_gateway_policy(workspace)
+    client_profile = coerce_text(policy.get("clientProfile")) or "fastlane"
+    ok, _code, stdout, stderr, latency_ms = run_openclaw_gateway_command(
+        workspace,
+        client_profile=client_profile,
+        args=[
+            "gateway",
+            "health",
+            "--url",
+            gateway_ws_url(workspace),
+            "--token",
+            gateway_token(workspace),
+            "--json",
+        ],
+        timeout_seconds=15,
+    )
+    health = parse_json_output(stdout)
+    processes = list_gateway_processes(workspace)
+    node_row = next((item for item in processes if coerce_text(item.get("name")).lower() == "node.exe"), {})
+    running = bool(node_row)
+    ready = bool(ok and isinstance(health, dict) and health.get("ok") is True)
+    pid = coerce_int(node_row.get("pid"), 0)
+    summary = "Backvoice gateway is ready." if ready else normalize_preview(stderr or stdout or "Backvoice gateway is not ready.", 220)
+    state = write_state(
+        workspace,
+        {
+            "available": True,
+            "ready": ready,
+            "running": running,
+            "pid": pid,
+            "workerPid": pid,
+            "workerRunning": running,
+            "workerReady": ready,
+            "workerHealthClass": "ready" if ready else "worker_down",
+            "heartbeatAt": now_iso(),
+            "lastError": "" if ready else normalize_preview(stderr or stdout, 220),
+            "summary": summary,
+        },
+    )
+    state["healthLatencyMs"] = latency_ms
+    state["processes"] = processes
+    return state
+
+
+def first_meaningful_line(text: str) -> str:
+    for line in str(text or "").splitlines():
+        item = line.strip()
+        if item:
+            return item
+    return ""
+
+
+def extract_message_text(message: dict[str, Any]) -> str:
+    content = message.get("content") if isinstance(message.get("content"), list) else []
+    for item in content:
+        if not isinstance(item, dict):
+            continue
+        if coerce_text(item.get("type")) != "text":
+            continue
+        text = coerce_text(item.get("text"))
+        if text:
+            return text
+    return ""
+
+
+def extract_visible_tools_from_session_payload(payload: dict[str, Any]) -> list[str]:
+    report = payload.get("systemPromptReport") if isinstance(payload.get("systemPromptReport"), dict) else {}
+    tools = report.get("tools") if isinstance(report.get("tools"), dict) else {}
+    entries = tools.get("entries") if isinstance(tools.get("entries"), list) else []
+    out: list[str] = []
+    seen: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        name = coerce_text(entry.get("name")).lower()
+        if name.startswith("functions."):
+            name = name.split(".", 1)[1]
+        if name and name not in seen:
+            seen.add(name)
+            out.append(name)
+    return out
+
+
+def session_snapshot(
+    workspace: pathlib.Path,
+    *,
+    client_profile: str,
+    session_key: str,
+    timeout_seconds: int,
+) -> tuple[dict[str, Any] | None, str, int]:
+    ok, code, stdout, stderr, latency_ms = run_openclaw_gateway_command(
+        workspace,
+        client_profile=client_profile,
+        args=[
+            "gateway",
+            "call",
+            "sessions.get",
+            "--url",
+            gateway_ws_url(workspace),
+            "--token",
+            gateway_token(workspace),
+            "--json",
+            "--params",
+            json.dumps({"key": session_key}, ensure_ascii=True),
+        ],
+        timeout_seconds=max(10, int(timeout_seconds or 20)),
+    )
+    parsed = parse_json_output(stdout)
+    if not ok or not isinstance(parsed, dict):
+        return None, normalize_preview(stderr or stdout or f"sessions.get failed (code={code})", 320), latency_ms
+    return parsed, "", latency_ms
+
+
+def call_gateway(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> tuple[dict[str, Any] | None, str, int]:
+    policy = load_gateway_policy(workspace)
+    client_profile = coerce_text(payload.get("clientProfile")) or coerce_text(policy.get("clientProfile")) or "fastlane"
+    request_id = coerce_text(payload.get("requestId"))
+    request_kind = coerce_text(payload.get("requestKind")) or "backvoice_consult"
+    advisory_prompt = coerce_text(payload.get("advisoryPrompt")) or coerce_text(payload.get("prompt"))
+    session_key = coerce_text(payload.get("gatewaySessionKey")) or coerce_text(policy.get("sessionKey")) or "agent:backvoice:main"
+    thinking = me_anna_reasoning_tiers.transport_passthrough_reasoning(payload.get("thinkingLevel"))
+    timeout_ms = max(5000, int(timeout_seconds or 30) * 1000)
+    params = {
+        "sessionKey": session_key,
+        "message": advisory_prompt,
+        "timeoutMs": timeout_ms,
+        "idempotencyKey": request_id or f"bgw_{int(time.time() * 1000)}",
+    }
+    if thinking:
+        params["thinking"] = thinking
+    ok, code, stdout, stderr, latency_ms = run_openclaw_gateway_command(
+        workspace,
+        client_profile=client_profile,
+        args=[
+            "gateway",
+            "call",
+            "chat.send",
+            "--url",
+            gateway_ws_url(workspace),
+            "--token",
+            gateway_token(workspace),
+            "--json",
+            "--expect-final",
+            "--params",
+            json.dumps(params, ensure_ascii=True),
+        ],
+        timeout_seconds=max(20, int(timeout_seconds or 30) + 15),
+    )
+    parsed = parse_json_output(stdout)
+    if not ok or not isinstance(parsed, dict):
+        return None, normalize_preview(stderr or stdout or f"gateway chat.send failed (code={code})", 320), latency_ms
+    run_id = coerce_text(parsed.get("runId"))
+    started = time.time()
+    snapshot: dict[str, Any] | None = None
+    snapshot_latency_ms = 0
+    advisory_text = ""
+    structured_payload: dict[str, Any] = {}
+    visible_tools: list[str] = []
+    snapshot_error = ""
+    while time.time() - started < max(10, int(timeout_seconds or 30)):
+        current, current_error, current_latency_ms = session_snapshot(
+            workspace,
+            client_profile=client_profile,
+            session_key=session_key,
+            timeout_seconds=10,
+        )
+        snapshot_latency_ms += current_latency_ms
+        if isinstance(current, dict):
+            snapshot = current
+            messages = current.get("messages") if isinstance(current.get("messages"), list) else []
+            for message in reversed(messages):
+                if not isinstance(message, dict):
+                    continue
+                if coerce_text(message.get("role")) != "assistant":
+                    continue
+                text = extract_message_text(message)
+                if text:
+                    advisory_text = text
+                    break
+            if advisory_text:
+                visible_tools = extract_visible_tools_from_session_payload(current)
+                if request_kind == "future_action_critique":
+                    parsed_payload = parse_json_output(advisory_text)
+                    if isinstance(parsed_payload, dict):
+                        structured_payload = parsed_payload
+                break
+        snapshot_error = current_error
+        time.sleep(1.0)
+    if not advisory_text:
+        return None, normalize_preview(snapshot_error or stderr or stdout or "gateway chat.send returned no advisory text", 320), latency_ms + snapshot_latency_ms
+    failure_cause = advisory_failure_cause(advisory_text)
+    if failure_cause:
+        return None, normalize_preview(advisory_text, 320), latency_ms + snapshot_latency_ms
+    response = {
+        "status": "PASS" if advisory_text else "FAIL",
+        "available": bool(advisory_text),
+        "summary": normalize_preview(advisory_text or first_meaningful_line(stderr or stdout), 220),
+        "reason": normalize_preview(advisory_text or first_meaningful_line(stderr or stdout), 220),
+        "advisoryText": advisory_text,
+        "structuredPayload": payload.get("structuredPayload") if request_kind.startswith("headvoice_") else structured_payload,
+        "latencyMs": latency_ms + snapshot_latency_ms,
+        "providerRef": "openai-codex",
+        "providerLabel": "codex",
+        "authProfileRef": coerce_text(load_worker_policy(workspace).get("transport", {}).get("authProfileRef")) if isinstance(load_worker_policy(workspace).get("transport"), dict) else "fastlane-backvoice",
+        "mainProfileRef": coerce_text(load_worker_policy(workspace).get("transport", {}).get("mainProfile")) if isinstance(load_worker_policy(workspace).get("transport"), dict) else "fastlane",
+        "backvoiceProfileRef": coerce_text(load_worker_policy(workspace).get("transport", {}).get("backvoiceProfile")) if isinstance(load_worker_policy(workspace).get("transport"), dict) else "fastlane-backvoice",
+        "runtimeRoot": coerce_text(load_worker_policy(workspace).get("transport", {}).get("runtimeRoot")) if isinstance(load_worker_policy(workspace).get("transport"), dict) else "",
+        "causeClass": "" if advisory_text else "gateway_chat_send_failed",
+        "artifactPaths": [],
+        "requestId": request_id,
+        "requestKind": request_kind,
+        "thinkingLevel": thinking,
+        "transportRef": "backvoice_gateway",
+        "visibleTools": visible_tools,
+        "toolContract": {
+            "ok": bool(advisory_text),
+            "visibleTools": visible_tools,
+            "forbiddenVisible": [],
+            "unexpectedVisible": [],
+            "missingVisibility": not bool(visible_tools),
+        },
+        "router": parsed,
+        "headvoiceLatest": snapshot if isinstance(snapshot, dict) else {},
+    }
+    return response, "", latency_ms + snapshot_latency_ms
+
+
+def main() -> int:
+    payload = {
+        "status": "FAIL",
+        "reason": "backvoice_gateway.py is now a helper module only. Launch the real gateway with gateway.cmd / openclaw gateway run.",
+    }
+    print(json.dumps(payload, ensure_ascii=True))
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

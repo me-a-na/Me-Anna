@@ -1,5 +1,10 @@
 # ME-ANNA Temporal Unattended-Duration Queue-Only Follow-Through Checkpoint
 
+> 2026-03-26 reconciliation note:
+> this checkpoint remains historical queue-only evidence.
+> unsent queued state here does not count as autonomous delivery proof.
+> current canonical truth lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+
 Date: 2026-03-13
 Status: `completed_with_residual_parity_drift`
 Decision: `accept`

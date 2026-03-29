@@ -1,5 +1,10 @@
 # ME-ANNA Queued Check-In Lifecycle Truth Repair Checkpoint (2026-03-13)
 
+> 2026-03-26 reconciliation note:
+> this checkpoint remains historical queue-stage evidence only.
+> `pending_backvoice` / `queued_for_review` here does not count as autonomous send proof.
+> current canonical truth lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+
 ## Baseline
 - `status = PASS`
 - `recover = PASS`

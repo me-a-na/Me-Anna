@@ -1,191 +1,62 @@
 ﻿{
     "lock":  {
-                 "exists":  false,
+                 "exists":  true,
                  "path":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\body-v1-loop.lock",
-                 "pid":  0,
-                 "startedAt":  "",
-                 "token":  "",
-                 "executionContext":  "",
-                 "alive":  false,
+                 "pid":  22976,
+                 "startedAt":  "2026-03-29T05:08:06.4542604Z",
+                 "token":  "3aa0fd6f-9f00-4cb8-93e2-19e8597e1987",
+                 "executionContext":  "body_v1",
+                 "alive":  true,
                  "stale":  false
              },
     "worker":  {
-                   "running":  false,
-                   "processId":  0,
-                   "startedAt":  "",
-                   "workerCount":  0,
+                   "running":  true,
+                   "processId":  22976,
+                   "startedAt":  "2026-03-29T05:08:06.4542604Z",
+                   "workerCount":  1,
                    "duplicateWorkers":  false,
                    "workers":  [
-
+                                   {
+                                       "pid":  22976,
+                                       "name":  "python",
+                                       "commandLine":  "",
+                                       "startedAt":  "2026-03-29T05:08:06.4542604Z"
+                                   }
                                ],
-                   "detectionSource":  "sample_only",
+                   "detectionSource":  "lock_pid",
                    "lockConsistent":  true
                },
-    "launchSkippedReason":  "launch_cooldown_active",
-    "lockCleared":  true,
+    "launchSkippedReason":  "",
+    "lockCleared":  false,
     "startup":  {
-                    "mode":  "startup_folder",
-                    "scheduledTaskExists":  false,
+                    "mode":  "scheduled_task",
+                    "scheduledTaskExists":  true,
                     "scheduledTaskState":  "",
                     "startupCmdPath":  "C:\\Users\\Ceausexu\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\openclaw-body-loop-fastlane.cmd",
                     "startupCmdExists":  true
                 },
     "lastLoopSample":  {
-                           "status":  "IDLE",
-                           "workspace":  "C:\\OpenClaw Brain FastLane\\workspace",
-                           "dbPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\brain.db",
-                           "at":  "2026-03-15T06:21:24Z",
-                           "nextDueAt":  "2026-03-15T06:36:13Z",
-                           "message":  "no due active plan",
-                           "executionContext":  "body_v1",
-                           "sessionKey":  "bodyv1-20260315062124-7c648291",
-                           "body":  {
-                                        "rateLimitStreak":  0,
-                                        "rateLimitBackoffMultiplier":  1,
-                                        "rateLimitNextRetryAt":  "",
-                                        "apiBudgetPauseActive":  false,
-                                        "apiBudgetPauseUntil":  "",
-                                        "sensingCoverageWindow":  {
-                                                                      "runtime":  3,
-                                                                      "integrity":  3
-                                                                  },
-                                        "sensingCoverageDay":  {
-                                                                   "runtime":  25,
-                                                                   "integrity":  26
-                                                               },
-                                        "surfaceFreshness":  {
-                                                                 "runtime":  {
-                                                                                 "lastSeenAt":  "2026-03-15T06:13:10Z",
-                                                                                 "ageMinutes":  8.233,
-                                                                                 "staleThresholdMinutes":  20,
-                                                                                 "stale":  false,
-                                                                                 "anomalous":  false
-                                                                             },
-                                                                 "integrity":  {
-                                                                                   "lastSeenAt":  "2026-03-15T06:13:10Z",
-                                                                                   "ageMinutes":  8.233,
-                                                                                   "staleThresholdMinutes":  45,
-                                                                                   "stale":  false,
-                                                                                   "anomalous":  false
-                                                                               },
-                                                                 "wakeBiasRequired":  false
-                                                             },
-                                        "sensingFusion":  {
-                                                              "healthScore":  100,
-                                                              "healthDelta":  0,
-                                                              "healthImproving":  false,
-                                                              "urgencyEscalated":  false,
-                                                              "coverageWindowTotal":  6,
-                                                              "coverageWindowBySurface":  {
-                                                                                              "runtime":  3,
-                                                                                              "integrity":  3
-                                                                                          },
-                                                              "coverageShareBySurface":  {
-                                                                                             "runtime":  0.5,
-                                                                                             "integrity":  0.5
-                                                                                         },
-                                                              "coverageImbalance":  0,
-                                                              "coverageSkewed":  false,
-                                                              "starvationSurfaces":  [
-
-                                                                                     ],
-                                                              "ageStarvationSurfaces":  [
-
-                                                                                        ],
-                                                              "starvationAgeMinutesBySurface":  {
-                                                                                                    "runtime":  8.233,
-                                                                                                    "integrity":  8.233
-                                                                                                },
-                                                              "starvationThresholdMinutesBySurface":  {
-                                                                                                          "runtime":  90,
-                                                                                                          "integrity":  150
-                                                                                                      },
-                                                              "starvationStreakBySurface":  {
-                                                                                                "runtime":  0,
-                                                                                                "integrity":  0
-                                                                                            },
-                                                              "starvationForcedAttention":  false,
-                                                              "starvationForcedAttentionSurfaces":  [
-
-                                                                                                    ],
-                                                              "dominantSurface":  "runtime",
-                                                              "staleSurfaces":  [
-
-                                                                                ],
-                                                              "anomalousSurfaces":  [
-
-                                                                                    ],
-                                                              "signalCount":  0,
-                                                              "mixedSignalAxes":  0,
-                                                              "mixedSignalPenalty":  0,
-                                                              "starvationForcedPenalty":  0,
-                                                              "urgency":  "low",
-                                                              "wakeBiasRequired":  false
-                                                          },
-                                        "wakePriorityHint":  "normal",
-                                        "latencyBudget":  {
-                                                              "targetMs":  45000,
-                                                              "windowSize":  12,
-                                                              "recentSampleCount":  12,
-                                                              "latestWakeToPersistMs":  0,
-                                                              "rollingP95Ms":  5000.0,
-                                                              "breach":  false,
-                                                              "currentBreach":  false,
-                                                              "rollingBreach":  false,
-                                                              "breachStreak":  0,
-                                                              "lastBreachAt":  "2026-03-14T05:06:26Z",
-                                                              "earlyAttentionCyclesRemaining":  0,
-                                                              "earlyAttentionActive":  false,
-                                                              "earlyAttentionSleepCapSeconds":  10,
-                                                              "breachStreakThreshold":  3
-                                                          }
-                                    },
-                           "constitution":  {
-                                                "constitutionClampCountThisRun":  0,
-                                                "clampReasons":  [
-
-                                                                 ]
-                                            },
-                           "latency":  {
-                                           "wakeAt":  "2026-03-15T06:21:24Z",
-                                           "planSelectAt":  "",
-                                           "toolFinishAt":  "",
-                                           "persistFinishAt":  "2026-03-15T06:21:24Z",
-                                           "nextWakeScheduledAt":  "2026-03-15T06:36:13Z",
-                                           "wakeToPlanSelectMs":  0,
-                                           "planSelectToToolFinishMs":  0,
-                                           "toolFinishToPersistFinishMs":  0,
-                                           "wakeToPersistFinishMs":  0,
-                                           "sleepSeconds":  60,
-                                           "sleepCapSeconds":  60,
-                                           "wakePolicy":  "bounded_adaptive"
-                                       },
-                           "atLocal":  "2026-03-15T08:21:24+02:00",
-                           "nextDueAtLocal":  "2026-03-15T08:36:13+02:00",
-                           "timezones":  {
-                                             "storage":  "UTC",
-                                             "display":  "Europe/Bucharest"
-                                         },
-                           "logPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\body-loop-2026-03-14_231526.out",
-                           "lastWriteAt":  "2026-03-15T06:21:24.9032987Z"
+                           "logPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\body\\body-loop-2026-03-29_080806.out",
+                           "lastWriteAt":  "2026-03-29T06:10:05.1806162Z"
                        },
-    "status":  "WARN",
-    "updatedAt":  "2026-03-15T06:21:46.5179865Z",
-    "summary":  "body loop not running; launch_cooldown_active; cleared_stale_lock",
+    "status":  "OK",
+    "updatedAt":  "2026-03-29T06:10:07.3319629Z",
+    "summary":  "body loop healthy; adopted_lock_pid",
     "guardian":  {
                      "running":  true,
-                     "pid":  19992,
+                     "pid":  19924,
                      "lockExists":  true,
                      "lockStale":  false,
-                     "heartbeatAt":  "2026-03-15T06:21:46.5179865Z",
+                     "heartbeatAt":  "2026-03-29T06:10:07.3319629Z",
                      "stale":  false
                  },
-    "guardianHeartbeatAt":  "2026-03-15T06:21:46.5179865Z",
-    "lastSuccessfulPassAt":  "2026-03-15T06:21:46.5179865Z",
-    "workerDetectionSource":  "sample_only",
-    "workerAction":  "cleared_stale_lock",
-    "lastLaunchAt":  "2026-03-15T06:21:32.6441283Z",
+    "guardianHeartbeatAt":  "2026-03-29T06:10:07.3319629Z",
+    "lastSuccessfulPassAt":  "2026-03-29T06:10:07.3319629Z",
+    "workerDetectionSource":  "lock_pid",
+    "workerAction":  "adopted_lock_pid",
+    "lastLaunchAt":  "2026-03-29T05:07:40.0499803Z",
     "lastLaunchExitCode":  0,
-    "lastLaunchRaw":  "{\r\n    \"startedAt\":  \"2026-03-14T23:15:28.7167709+02:00\",\r\n    \"processId\":  19044,\r\n    \"isRunning\":  true,\r\n    \"workspace\":  \"C:/OpenClaw Brain FastLane/workspace\",\r\n    \"workerScript\":  \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\body_v1_tick_once.py\",\r\n    \"stdoutPath\":  \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\body-loop-2026-03-14_231526.out\",\r\n    \"stderrPath\":  \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\body-loop-2026-03-14_231526.err\"\r\n}",
-    "lastLaunchSucceeded":  true
+    "lastLaunchRaw":  "{\r\n    \"startedAt\":  \"2026-03-29T07:55:04.0263384+03:00\",\r\n    \"processId\":  6016,\r\n    \"isRunning\":  true,\r\n    \"workspace\":  \"C:\\\\OpenClaw Brain FastLane\\\\workspace\",\r\n    \"pythonCmd\":  \"C:\\\\Python313\\\\python.exe\",\r\n    \"workerScript\":  \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\body_v1_tick_once.py\",\r\n    \"stdoutPath\":  \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\body-loop-2026-03-29_075501.out\",\r\n    \"stderrPath\":  \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\body\\\\body-loop-2026-03-29_075501.err\"\r\n}",
+    "lastLaunchSucceeded":  false,
+    "lastLaunchFailureReason":  ""
 }

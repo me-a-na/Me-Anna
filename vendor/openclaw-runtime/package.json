@@ -1,0 +1,10 @@
+{
+  "name": "me-anna-openclaw-runtime",
+  "private": true,
+  "description": "Workspace-pinned fastlane OpenClaw runtime for ME-ANNA.",
+  "version": "1.0.0",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "openclaw": "2026.2.6-3"
+  }
+}

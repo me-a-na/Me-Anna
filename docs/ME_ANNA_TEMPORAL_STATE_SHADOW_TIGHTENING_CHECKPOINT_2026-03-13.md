@@ -1,5 +1,7 @@
 # ME-ANNA Temporal State Shadow Tightening Checkpoint
 
+> Historical addendum (2026-03-26): this checkpoint remains accurate about the shadow tranche it closed, but `temporalStateShadow` is no longer the owner of future-action timing law. After temporal-law cutover, the shadow remains an awareness/read-model surface only; due / expired / dispatched / superseded truth now belongs to the temporal law state and temporal intents.
+
 Date: 2026-03-13
 Status: completed_with_restore_residual
 Decision: accept

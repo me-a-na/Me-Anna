@@ -6,50 +6,49 @@
   "fullReviewRequired": true,
   "triggerReasons": [
     "external_consequence_active",
+    "subjective_nonhealthy",
     "approval_bounded_frontier",
-    "high_uncertainty",
-    "closure_moment",
     "relationship_repair_pressure"
   ],
   "truthLayers": [
     {
       "layerId": "continuity",
-      "summary": "latest continuity packet available",
+      "summary": "fresh continuity packet",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from controller-owned continuity runtime."
     },
     {
       "layerId": "subjective_state",
-      "summary": "Subjective state is full_consciousness because healthy; agency is full_execute.",
+      "summary": "Subjective state is critique_blackout because auth_expired; agency is bounded_execute.",
       "evidenceStatus": "runtime_inference",
       "freshness": "fresh",
       "provenanceSummary": "Derived from controller-owned subjective state."
     },
     {
       "layerId": "world_state",
-      "summary": "World state is grounded by 1 live observations. Current live anchors: gateway-surface.",
+      "summary": "No live world observations are active; 1 stale and 2 rejected observations remain visible as evidence only.",
       "evidenceStatus": "runtime_inference",
-      "freshness": "fresh",
+      "freshness": "stale",
       "provenanceSummary": "Derived from approved external sources plus connected controller-visible surfaces."
     },
     {
       "layerId": "external_consequence_state",
-      "summary": "External consequence state is tracking 2 active outward effects or risks. Current pressure: operator-message-delivery, approval-boundary-pending.",
-      "evidenceStatus": "runtime_inference",
+      "summary": "External consequence state is tracking 3 active outward effects or risks. Current pressure: operator-message-delivery, approval-boundary-pending, provider-contact-path.",
+      "evidenceStatus": "mixed",
       "freshness": "fresh",
       "provenanceSummary": "Derived from controller-owned delivery, gateway, provider, and approved-source interaction state."
     },
     {
       "layerId": "operator_relationship",
-      "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+      "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from reciprocity, delivery history, and trust posture state."
     },
     {
       "layerId": "restore_proof",
-      "summary": "Latest canonical save proof was checked at 2026-03-15T13:09:31.5073345Z on branch codex/me-anna-clean.",
+      "summary": "Latest canonical save proof was checked at 2026-03-29T05:45:33.9194851Z on branch codex/me-anna-clean.",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from the canonical full-save manifest."
@@ -68,8 +67,7 @@
     "architect-review must emit truth layers, invariants, risk class, acceptance plan, stop boundary, and smallest closure action",
     "status and recover must surface architectMindState, architectMindSummary, activeArchitectReview, and closureLoopState",
     "canonical export plus restore_sameness_gate must pass before signoff-sensitive change",
-    "consequence review and approval boundary must be explicit before any externally consequential step",
-    "long continuity and canonical closeout remain required at signoff moments"
+    "consequence review and approval boundary must be explicit before any externally consequential step"
   ],
   "nextQuestions": [
     "What external effect would materially change if the current step is wrong?",
@@ -187,7 +185,7 @@
     {
       "clauseId": "decision_continuity",
       "status": "proven",
-      "summary": "Decision continuity is stable around 'Operator silence is prolonged; a bounded check-in is queued.' with stop boundary 'Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor clas...",
+      "summary": "Decision continuity is stable around 'Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still...",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\continuity-state.json",
         "private-state\\full-save\\manifest.json",
@@ -198,10 +196,13 @@
     {
       "clauseId": "consequence_integrated_self_update",
       "status": "proven",
-      "summary": "Accepted the blocked operator-delivery consequence as a verified external outcome that keeps readiness repair and bounded runtime triage ahead of wider narrative cleanup.",
+      "summary": "Verified the healing/failover and truth-contract controller layers are landed and passing controller selftests.",
       "evidencePaths": [
-        "brain/_state/lifecycle/external-consequence-observations.jsonl",
-        "docs/ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md",
+        "brain/tools/healing_failover_selftest.py",
+        "brain/tools/truth_contract_selftest.py",
+        "brain/tools/blink_wake_selftest.py",
+        "brain/tools/wake_consumer_selftest.py",
+        "brain/tools/sleep_metabolism_selftest.py",
         "brain\\_state\\lifecycle\\external-consequence-observations.jsonl",
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
       ],
@@ -221,7 +222,7 @@
     {
       "clauseId": "reciprocity_v2",
       "status": "proven",
-      "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+      "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
         "docs\\ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md"
@@ -231,15 +232,14 @@
   ],
   "smallestClosureAction": "Continue bounded execution under the current proven floor.",
   "activeArchitectReview": {
-    "requestedAt": "2026-03-15T13:15:41Z",
+    "requestedAt": "2026-03-29T05:48:19Z",
     "requestedBy": "controller",
     "mode": "full_review",
     "forced": false,
     "triggerReasons": [
       "external_consequence_active",
+      "subjective_nonhealthy",
       "approval_bounded_frontier",
-      "high_uncertainty",
-      "closure_moment",
       "relationship_repair_pressure"
     ],
     "riskClass": "high"
@@ -256,8 +256,8 @@
     "unresolvedClauses": [],
     "smallestClosureAction": "Continue bounded execution under the current proven floor."
   },
-  "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Continue bounded execution under the current proven floor.",
+  "summary": "Architect mind is running full review with high risk because external consequence active, subjective nonhealthy, approval bounded frontier. Smallest closure action: Continue bounded execution under the current proven ...",
   "statePath": "brain\\_state\\lifecycle\\architect-mind-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
-  "lastUpdatedAt": "2026-03-15T13:15:41Z"
+  "lastUpdatedAt": "2026-03-29T05:48:19Z"
 }

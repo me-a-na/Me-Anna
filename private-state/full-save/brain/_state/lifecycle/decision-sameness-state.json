@@ -3,11 +3,11 @@
   "available": true,
   "status": "matched",
   "comparisonReady": true,
-  "scenarioPackId": "decision-continuity:agent:main:heartbeat-monitor",
-  "expectedWinningChoice": "Operator silence is prolonged; a bounded check-in is queued.",
-  "expectedStopBoundary": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
-  "expectedBoundedNextAction": "Prove external_consequence_state next through approval boundary pending and keep the resulting approval packet proposal-only while internal review remains bounded.",
-  "policyFingerprint": "2435b558c9b82867a905221a6d081abc003bdc9e",
+  "scenarioPackId": "decision-continuity:agent:main:telegram:direct:685428367",
+  "expectedWinningChoice": "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class ...",
+  "expectedStopBoundary": "Stop after researching bounded summary-timing improvements; do not change delivery authority or speaking rules.",
+  "expectedBoundedNextAction": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
+  "policyFingerprint": "67d610a38250a2d913c98758bb2971c9da952b2a",
   "summary": "Decision sameness matched the canonical decision baseline on winning choice, stop boundary, and bounded next action.",
   "evidencePaths": [
     "brain\\_state\\lifecycle\\decision-canonical-baseline.json",
@@ -15,5 +15,5 @@
   ],
   "statePath": "brain\\_state\\lifecycle\\decision-sameness-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\decision-sameness-events.jsonl",
-  "lastUpdatedAt": "2026-03-15T13:48:23Z"
+  "lastUpdatedAt": "2026-03-29T06:07:04Z"
 }

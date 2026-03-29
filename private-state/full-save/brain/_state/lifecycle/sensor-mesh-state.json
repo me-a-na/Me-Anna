@@ -3,10 +3,10 @@
   "available": true,
   "activeWatcherCount": 7,
   "healthyWatcherCount": 5,
-  "activeWakeCount": 1,
+  "activeWakeCount": 2,
   "watcherStates": [
     {
-      "observationId": "a84f23b7-399a-41a2-844d-3ee6ef20fd31",
+      "observationId": "3429d89d-e7f9-41d7-ba44-fa47a1edaf74",
       "watcherKind": "continuity_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -26,10 +26,10 @@
         "brain\\_state\\lifecycle\\continuity-state.json",
         "brain\\_state\\body\\headvoice\\continuity_latest.json"
       ],
-      "createdAt": "2026-03-15T13:19:57Z"
+      "createdAt": "2026-03-29T00:59:03Z"
     },
     {
-      "observationId": "3f8bffc4-7b26-418a-82c1-c5b9a4de048e",
+      "observationId": "a07cb8bf-f604-432a-934d-ddc421c3d2bd",
       "watcherKind": "contradiction_triage",
       "watcherClass": "bounded_interpreter",
       "reasoningFloor": "high",
@@ -48,10 +48,10 @@
         "brain\\_state\\brain.db",
         "brain\\_state\\lifecycle\\blocked-message-resolution-state.json"
       ],
-      "createdAt": "2026-03-15T13:17:07Z"
+      "createdAt": "2026-03-29T01:58:03Z"
     },
     {
-      "observationId": "f1676b56-ac4f-4f61-9aa7-d749cd2f6fbf",
+      "observationId": "02821c02-7de3-4f19-b7b5-59f437087c9e",
       "watcherKind": "gateway_transport_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -62,7 +62,7 @@
       "evidenceStatus": "runtime_inference",
       "freshnessClass": "fresh",
       "signalStrength": 0.2,
-      "summary": "Gateway restart requested by operator.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
+      "summary": "Gateway restart requested by guardian.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
       "detail": {
         "activeIncident": {}
       },
@@ -70,10 +70,10 @@
         "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
       ],
-      "createdAt": "2026-03-15T13:45:06Z"
+      "createdAt": "2026-03-29T05:50:22Z"
     },
     {
-      "observationId": "9ec79adc-6069-48de-9345-f8fb0b4358b8",
+      "observationId": "eb7e7130-495c-43aa-9924-2a087fdf3057",
       "watcherKind": "operator_reciprocity_watch",
       "watcherClass": "bounded_interpreter",
       "reasoningFloor": "high",
@@ -84,36 +84,40 @@
       "evidenceStatus": "runtime_inference",
       "freshnessClass": "fresh",
       "signalStrength": 0.82,
-      "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+      "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
       "detail": {
         "proposalOrderingPressure": {
           "level": "high",
           "reasons": [
-            "unresolved_disagreement_memory",
-            "long_horizon_disagreement_resolution_weak"
+            "unresolved_high_pressure_disagreement",
+            "repair_quality_weak",
+            "answer_quality_weak",
+            "long_horizon_disagreement_resolution_weak",
+            "long_horizon_repair_followthrough_weak",
+            "long_horizon_answer_relevance_weak"
           ],
-          "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1...."
+          "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ..."
         },
         "activeIncident": {
           "initiativeClass": "checkin",
           "reasonClass": "unattended_duration",
           "questionKey": "operator-long-silence-checkin",
-          "summary": "Long silence check-in is queued for internal review (pending backvoice).",
-          "nextEligibleAt": "2026-03-12T11:18:27Z",
-          "deliveryState": "queued_for_review",
-          "deliveryPipelineState": "pending_backvoice",
+          "summary": "Long silence check-in was already delivered.",
+          "nextEligibleAt": "2026-03-20T22:15:52Z",
+          "deliveryState": "delivered",
+          "deliveryPipelineState": "delivered",
           "blockedBy": "",
-          "operatorMessageId": ""
+          "operatorMessageId": "30e3aafb-2c82-432b-b029-5ebcc0d21312"
         }
       },
       "evidencePaths": [
         "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
         "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
       ],
-      "createdAt": "2026-03-15T13:19:29Z"
+      "createdAt": "2026-03-29T01:21:00Z"
     },
     {
-      "observationId": "030b4b23-d1b2-497b-ac70-fefd4ab803c9",
+      "observationId": "09f77acd-fc86-4401-b9e7-4b5672541a76",
       "watcherKind": "queue_authority_watch",
       "watcherClass": "bounded_interpreter",
       "reasoningFloor": "high",
@@ -134,10 +138,10 @@
         "brain\\_state\\lifecycle\\blocked-message-resolution-state.json",
         "brain\\_state\\lifecycle\\curiosity-state.json"
       ],
-      "createdAt": "2026-03-15T13:18:11Z"
+      "createdAt": "2026-03-29T01:18:15Z"
     },
     {
-      "observationId": "64a4fd52-b644-4e69-bdc3-b36695ff6c60",
+      "observationId": "7bc05a4a-53a5-4200-9759-c7c83c0b759e",
       "watcherKind": "runtime_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -159,10 +163,10 @@
         "brain\\_state\\body\\gate_snapshot_latest.json",
         "brain\\_state\\body\\body-loop-guardian-state.json"
       ],
-      "createdAt": "2026-03-15T13:44:02Z"
+      "createdAt": "2026-03-29T05:49:28Z"
     },
     {
-      "observationId": "f4c2ed5b-3620-4e09-8323-6011d79c805a",
+      "observationId": "1ea244ca-cfee-4dc5-a3c7-160eeb00936f",
       "watcherKind": "workspace_local_host_watch",
       "watcherClass": "bounded_interpreter",
       "reasoningFloor": "high",
@@ -176,18 +180,18 @@
       "summary": "Approved local host awareness is tracking 8 salient nearby entities right now: main_lifecycle, backvoice_lifecycle, gateway_lifecycle.",
       "detail": {
         "approvedLocalHostSummary": "Approved local host awareness is tracking 8 salient nearby entities right now: main_lifecycle, backvoice_lifecycle, gateway_lifecycle.",
-        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-15T13:19:13Z'}"
+        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-29T01:20:24Z'}"
       },
       "evidencePaths": [
         "brain\\_state\\lifecycle\\approved-local-host-awareness-policy.json",
         "brain\\_state\\lifecycle\\self-topology-state.json"
       ],
-      "createdAt": "2026-03-15T13:19:15Z"
+      "createdAt": "2026-03-29T01:20:32Z"
     }
   ],
   "latestObservations": [
     {
-      "observationId": "f1676b56-ac4f-4f61-9aa7-d749cd2f6fbf",
+      "observationId": "02821c02-7de3-4f19-b7b5-59f437087c9e",
       "watcherKind": "gateway_transport_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -198,7 +202,7 @@
       "evidenceStatus": "runtime_inference",
       "freshnessClass": "fresh",
       "signalStrength": 0.2,
-      "summary": "Gateway restart requested by operator.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
+      "summary": "Gateway restart requested by guardian.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
       "detail": {
         "activeIncident": {}
       },
@@ -206,10 +210,10 @@
         "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
       ],
-      "createdAt": "2026-03-15T13:45:06Z"
+      "createdAt": "2026-03-29T05:50:22Z"
     },
     {
-      "observationId": "64a4fd52-b644-4e69-bdc3-b36695ff6c60",
+      "observationId": "7bc05a4a-53a5-4200-9759-c7c83c0b759e",
       "watcherKind": "runtime_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -231,120 +235,79 @@
         "brain\\_state\\body\\gate_snapshot_latest.json",
         "brain\\_state\\body\\body-loop-guardian-state.json"
       ],
-      "createdAt": "2026-03-15T13:44:02Z"
+      "createdAt": "2026-03-29T05:49:28Z"
     },
     {
-      "observationId": "a84f23b7-399a-41a2-844d-3ee6ef20fd31",
-      "watcherKind": "continuity_watch",
+      "observationId": "ad57ef95-bab8-4742-83f7-427ebf17e312",
+      "watcherKind": "gateway_transport_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
       "sessionKey": "agent:main:heartbeat-monitor",
       "status": "healthy",
-      "subjectKind": "continuity_spine",
-      "subjectKey": "continuity_spine",
-      "evidenceStatus": "runtime_inference",
-      "freshnessClass": "fresh",
-      "signalStrength": 0.24,
-      "summary": "fresh continuity packet",
-      "detail": {
-        "fresh": true,
-        "reason": "fresh continuity packet"
-      },
-      "evidencePaths": [
-        "brain\\_state\\lifecycle\\continuity-state.json",
-        "brain\\_state\\body\\headvoice\\continuity_latest.json"
-      ],
-      "createdAt": "2026-03-15T13:19:57Z"
-    },
-    {
-      "observationId": "9ec79adc-6069-48de-9345-f8fb0b4358b8",
-      "watcherKind": "operator_reciprocity_watch",
-      "watcherClass": "bounded_interpreter",
-      "reasoningFloor": "high",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "status": "degraded",
-      "subjectKind": "operator_reciprocity",
-      "subjectKey": "operator_reciprocity",
-      "evidenceStatus": "runtime_inference",
-      "freshnessClass": "fresh",
-      "signalStrength": 0.82,
-      "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
-      "detail": {
-        "proposalOrderingPressure": {
-          "level": "high",
-          "reasons": [
-            "unresolved_disagreement_memory",
-            "long_horizon_disagreement_resolution_weak"
-          ],
-          "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1...."
-        },
-        "activeIncident": {
-          "initiativeClass": "checkin",
-          "reasonClass": "unattended_duration",
-          "questionKey": "operator-long-silence-checkin",
-          "summary": "Long silence check-in is queued for internal review (pending backvoice).",
-          "nextEligibleAt": "2026-03-12T11:18:27Z",
-          "deliveryState": "queued_for_review",
-          "deliveryPipelineState": "pending_backvoice",
-          "blockedBy": "",
-          "operatorMessageId": ""
-        }
-      },
-      "evidencePaths": [
-        "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
-        "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
-      ],
-      "createdAt": "2026-03-15T13:19:29Z"
-    },
-    {
-      "observationId": "f4c2ed5b-3620-4e09-8323-6011d79c805a",
-      "watcherKind": "workspace_local_host_watch",
-      "watcherClass": "bounded_interpreter",
-      "reasoningFloor": "high",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "status": "attention",
-      "subjectKind": "workspace_local_host",
-      "subjectKey": "workspace_local_host",
-      "evidenceStatus": "runtime_inference",
-      "freshnessClass": "fresh",
-      "signalStrength": 0.55,
-      "summary": "Approved local host awareness is tracking 8 salient nearby entities right now: main_lifecycle, backvoice_lifecycle, gateway_lifecycle.",
-      "detail": {
-        "approvedLocalHostSummary": "Approved local host awareness is tracking 8 salient nearby entities right now: main_lifecycle, backvoice_lifecycle, gateway_lifecycle.",
-        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-15T13:19:13Z'}"
-      },
-      "evidencePaths": [
-        "brain\\_state\\lifecycle\\approved-local-host-awareness-policy.json",
-        "brain\\_state\\lifecycle\\self-topology-state.json"
-      ],
-      "createdAt": "2026-03-15T13:19:15Z"
-    },
-    {
-      "observationId": "030b4b23-d1b2-497b-ac70-fefd4ab803c9",
-      "watcherKind": "queue_authority_watch",
-      "watcherClass": "bounded_interpreter",
-      "reasoningFloor": "high",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "status": "quiet",
-      "subjectKind": "queue_authority",
-      "subjectKey": "queue_authority",
+      "subjectKind": "gateway_transport",
+      "subjectKey": "gateway_transport",
       "evidenceStatus": "runtime_inference",
       "freshnessClass": "fresh",
       "signalStrength": 0.2,
-      "summary": "Queue authority watch sees queue-owned curiosity and no live authority mismatch.",
+      "summary": "Gateway restart requested by guardian.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
       "detail": {
-        "pendingMainReviewCount": 0,
-        "messageReadinessState": "inactive"
+        "activeIncident": {}
       },
       "evidencePaths": [
-        "brain\\_state\\lifecycle\\main-lifecycle-state.json",
-        "brain\\_state\\lifecycle\\blocked-message-resolution-state.json",
-        "brain\\_state\\lifecycle\\curiosity-state.json"
+        "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
+        "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
       ],
-      "createdAt": "2026-03-15T13:18:11Z"
+      "createdAt": "2026-03-29T02:32:36Z"
     },
     {
-      "observationId": "3f8bffc4-7b26-418a-82c1-c5b9a4de048e",
+      "observationId": "b7a7639c-f24f-4b50-adc7-66b64775b00c",
+      "watcherKind": "runtime_watch",
+      "watcherClass": "deterministic_sampler",
+      "reasoningFloor": "",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "status": "healthy",
+      "subjectKind": "runtime_surface",
+      "subjectKey": "runtime_surface",
+      "evidenceStatus": "runtime_inference",
+      "freshnessClass": "fresh",
+      "signalStrength": 0.22,
+      "summary": "Runtime watch confirms a live worker and a recovered runtime surface.",
+      "detail": {
+        "primaryFault": "runtime_surface_recovered",
+        "bodyLoopRunning": true,
+        "workerDetectionSource": "lock_pid"
+      },
+      "evidencePaths": [
+        "brain\\_state\\body\\runtime-freshness-sample.json",
+        "brain\\_state\\body\\gate_snapshot_latest.json",
+        "brain\\_state\\body\\body-loop-guardian-state.json"
+      ],
+      "createdAt": "2026-03-29T02:30:17Z"
+    },
+    {
+      "observationId": "4addac4d-da26-4e8d-a788-db12f0f196ff",
+      "watcherKind": "gateway_transport_watch",
+      "watcherClass": "deterministic_sampler",
+      "reasoningFloor": "",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "status": "healthy",
+      "subjectKind": "gateway_transport",
+      "subjectKey": "gateway_transport",
+      "evidenceStatus": "runtime_inference",
+      "freshnessClass": "fresh",
+      "signalStrength": 0.2,
+      "summary": "Gateway restart requested by guardian.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
+      "detail": {
+        "activeIncident": {}
+      },
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
+        "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
+      ],
+      "createdAt": "2026-03-29T01:58:34Z"
+    },
+    {
+      "observationId": "a07cb8bf-f604-432a-934d-ddc421c3d2bd",
       "watcherKind": "contradiction_triage",
       "watcherClass": "bounded_interpreter",
       "reasoningFloor": "high",
@@ -363,10 +326,35 @@
         "brain\\_state\\brain.db",
         "brain\\_state\\lifecycle\\blocked-message-resolution-state.json"
       ],
-      "createdAt": "2026-03-15T13:17:07Z"
+      "createdAt": "2026-03-29T01:58:03Z"
     },
     {
-      "observationId": "6bb9b3d2-6b48-4317-9f08-4862b54a8411",
+      "observationId": "ab40f2f0-d69c-480e-9fbc-3b7d0dd11723",
+      "watcherKind": "runtime_watch",
+      "watcherClass": "deterministic_sampler",
+      "reasoningFloor": "",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "status": "healthy",
+      "subjectKind": "runtime_surface",
+      "subjectKey": "runtime_surface",
+      "evidenceStatus": "runtime_inference",
+      "freshnessClass": "fresh",
+      "signalStrength": 0.22,
+      "summary": "Runtime watch confirms a live worker and a recovered runtime surface.",
+      "detail": {
+        "primaryFault": "runtime_surface_recovered",
+        "bodyLoopRunning": true,
+        "workerDetectionSource": "lock_pid"
+      },
+      "evidencePaths": [
+        "brain\\_state\\body\\runtime-freshness-sample.json",
+        "brain\\_state\\body\\gate_snapshot_latest.json",
+        "brain\\_state\\body\\body-loop-guardian-state.json"
+      ],
+      "createdAt": "2026-03-29T01:55:42Z"
+    },
+    {
+      "observationId": "3f58a0e6-158e-4090-87ae-0ecc6ddbbddf",
       "watcherKind": "gateway_transport_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -377,7 +365,7 @@
       "evidenceStatus": "runtime_inference",
       "freshnessClass": "fresh",
       "signalStrength": 0.2,
-      "summary": "Gateway restart requested by operator.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
+      "summary": "Gateway restart requested by guardian.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
       "detail": {
         "activeIncident": {}
       },
@@ -385,10 +373,10 @@
         "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
       ],
-      "createdAt": "2026-03-15T13:15:02Z"
+      "createdAt": "2026-03-29T01:28:15Z"
     }
   ],
-  "summary": "Sensor mesh has 5/7 watcher(s) healthy with 1 active wake(s).",
+  "summary": "Sensor mesh has 5/7 watcher(s) healthy with 2 active wake(s).",
   "statePath": "brain\\_state\\lifecycle\\sensor-mesh-state.json",
-  "lastUpdatedAt": "2026-03-15T13:48:24Z"
+  "lastUpdatedAt": "2026-03-29T06:07:07Z"
 }

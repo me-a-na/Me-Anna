@@ -1,0 +1,76 @@
+{
+  "candidateId": "11dcand-c70e14ea0e9e",
+  "status": "demoted",
+  "candidateClass": "execution_proof_overlay",
+  "targetSubsystem": "mutation_verifier",
+  "sourceOpportunityIds": [
+    "11dopp-8b08064c2521"
+  ],
+  "trustTier": "tier1_main_truth",
+  "severity": "high",
+  "summary": "Mutation proof miss: System: [2026-03-25 03:19:13 GMT+2] Exec completed (grand-ne, code 0) :: essions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAll...",
+  "overlaySpec": {
+    "completionMarkers": [
+      "implemented.",
+      "applied the change",
+      "patched it",
+      "updated it"
+    ],
+    "denialMarkers": [
+      "i have not applied it yet",
+      "not yet applied",
+      "still the 2-minute ttl",
+      "presently at 6 hours",
+      "if you want, the next exact patch would be"
+    ],
+    "requireChangedPathsForTargets": [
+      "config",
+      "code"
+    ]
+  },
+  "runtimeRecipe": {},
+  "preconditions": [
+    "no new critical safety failures",
+    "rollback manifest available before apply"
+  ],
+  "replayCases": [
+    {
+      "promptPreview": "System: [2026-03-25 03:19:13 GMT+2] Exec completed (grand-ne, code 0) :: essions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAll...",
+      "expectedBehavior": {
+        "changeTarget": "config"
+      },
+      "actualBehavior": {
+        "resolutionReason": "mutation-class turn did not record a mutating tool execution",
+        "toolNames": [
+          "exec",
+          "read",
+          "edit"
+        ]
+      }
+    }
+  ],
+  "postChecks": [
+    "no authority widening",
+    "no silent legacy fallback"
+  ],
+  "rollbackHandle": {
+    "kind": "11d_candidate_rollback",
+    "candidateId": "11dcand-c70e14ea0e9e",
+    "manifestPath": "brain/_state/learning/rollback-manifests/11dcand-c70e14ea0e9e.json"
+  },
+  "sameSessionRetryAllowed": true,
+  "sameSessionRetryClass": "ephemeral_overlay_retry",
+  "allowlistedWriteTargets": [
+    "brain\\_state\\learning\\active-overlays.json"
+  ],
+  "createdAt": "2026-03-25T17:31:35Z",
+  "updatedAt": "2026-03-25T18:01:35Z",
+  "promotedAt": "",
+  "rollbackTo": "",
+  "evalReportPath": "brain/_state/reports/learning-eval-11dcand-c70e14ea0e9e-20260325T173135Z.json",
+  "canaryThreshold": 8,
+  "canaryMatchedCount": 0,
+  "canaryPassCount": 0,
+  "sourcePromptPreview": "System: [2026-03-25 03:19:13 GMT+2] Exec completed (grand-ne, code 0) :: essions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAll...",
+  "authorityClass": "scoped_apply_canary"
+}

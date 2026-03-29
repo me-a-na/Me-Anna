@@ -1,5 +1,49 @@
 ﻿[
     {
+        "taskName":  "OpenClaw Backvoice Gateway (fastlane)",
+        "taskPath":  "\\",
+        "fullTaskName":  "OpenClaw Backvoice Gateway (fastlane)",
+        "state":  "Ready",
+        "enabled":  true,
+        "restoreStrategy":  "task_xml_snapshot",
+        "xmlRelative":  "scheduled-tasks\\OpenClaw_Backvoice_Gateway_fastlane_.xml",
+        "xmlExported":  true,
+        "xmlError":  ""
+    },
+    {
+        "taskName":  "OpenClaw Backvoice Worker (fastlane)",
+        "taskPath":  "\\",
+        "fullTaskName":  "OpenClaw Backvoice Worker (fastlane)",
+        "state":  "Ready",
+        "enabled":  true,
+        "restoreStrategy":  "task_xml_snapshot",
+        "xmlRelative":  "scheduled-tasks\\OpenClaw_Backvoice_Worker_fastlane_.xml",
+        "xmlExported":  true,
+        "xmlError":  ""
+    },
+    {
+        "taskName":  "OpenClaw Body Loop (fastlane)",
+        "taskPath":  "\\",
+        "fullTaskName":  "OpenClaw Body Loop (fastlane)",
+        "state":  "Ready",
+        "enabled":  true,
+        "restoreStrategy":  "body_loop_guardian",
+        "xmlRelative":  "scheduled-tasks\\OpenClaw_Body_Loop_fastlane_.xml",
+        "xmlExported":  true,
+        "xmlError":  ""
+    },
+    {
+        "taskName":  "OpenClaw Controller Daemon (fastlane)",
+        "taskPath":  "\\",
+        "fullTaskName":  "OpenClaw Controller Daemon (fastlane)",
+        "state":  "Ready",
+        "enabled":  true,
+        "restoreStrategy":  "task_xml_snapshot",
+        "xmlRelative":  "scheduled-tasks\\OpenClaw_Controller_Daemon_fastlane_.xml",
+        "xmlExported":  true,
+        "xmlError":  ""
+    },
+    {
         "taskName":  "OpenClaw Gateway",
         "taskPath":  "\\",
         "fullTaskName":  "OpenClaw Gateway",
@@ -22,10 +66,21 @@
         "xmlError":  ""
     },
     {
+        "taskName":  "OpenClaw Gateway Port Guardian (fastlane)",
+        "taskPath":  "\\",
+        "fullTaskName":  "OpenClaw Gateway Port Guardian (fastlane)",
+        "state":  "Ready",
+        "enabled":  true,
+        "restoreStrategy":  "gateway_port_guardian",
+        "xmlRelative":  "scheduled-tasks\\OpenClaw_Gateway_Port_Guardian_fastlane_.xml",
+        "xmlExported":  true,
+        "xmlError":  ""
+    },
+    {
         "taskName":  "OpenClaw Hard Save Rotation (fastlane)",
         "taskPath":  "\\",
         "fullTaskName":  "OpenClaw Hard Save Rotation (fastlane)",
-        "state":  "Running",
+        "state":  "Ready",
         "enabled":  true,
         "restoreStrategy":  "task_xml_snapshot",
         "xmlRelative":  "scheduled-tasks\\OpenClaw_Hard_Save_Rotation_fastlane_.xml",

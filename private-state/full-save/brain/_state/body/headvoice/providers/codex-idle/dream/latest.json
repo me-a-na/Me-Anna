@@ -1,0 +1,10 @@
+{
+  "kind": "codex_idle_dream_v1",
+  "id": "ci_d79690ab7fa4",
+  "created_at": "2026-03-29T04:41:15Z",
+  "mode": "dream",
+  "title": "Dream",
+  "summary": "2026-03-29T04:41:13.970921Z WARN codex_core::shell_snapshot: Failed to create shell snapshot for powershell: Shell snapshot not supported yet for PowerShell 2026-03-29T04:41:15.007497Z WARN codex_core::analytics_clien...",
+  "significance": 0.0,
+  "source": "me_anna_ctl.dream-cycle"
+}

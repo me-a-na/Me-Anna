@@ -1,0 +1,16 @@
+{
+  "kind": "me_anna_controller_daemon_state_v1",
+  "available": true,
+  "ready": true,
+  "host": "127.0.0.1",
+  "port": 18795,
+  "pid": 20912,
+  "startedAt": "2026-03-29T04:54:27Z",
+  "heartbeatAt": "2026-03-29T06:10:08Z",
+  "tokenHash": "a0079931cb9926d7c6c3137e0f46fc0b144f64fd72180a10cfa3e8a998c0c077",
+  "tokenPath": "brain/_state/lifecycle/controller-daemon-token.txt",
+  "lastError": "",
+  "summary": "Controller daemon is ready.",
+  "statePath": "brain/_state/lifecycle/controller-daemon-state.json",
+  "eventsPath": "brain/_state/lifecycle/controller-daemon-events.jsonl"
+}

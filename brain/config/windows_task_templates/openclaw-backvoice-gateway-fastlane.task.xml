@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Author>{{AUTHOR_NAME}}</Author>
+    <URI>\OpenClaw Backvoice Gateway (fastlane)</URI>
+    <Description>Keeps the ME-ANNA backvoice gateway alive on localhost:18789 with separate-profile advisory routing.</Description>
+  </RegistrationInfo>
+  <Principals>
+    <Principal id="Author">
+      <UserId>{{USER_SID}}</UserId>
+      <LogonType>InteractiveToken</LogonType>
+    </Principal>
+  </Principals>
+  <Settings>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+  </Settings>
+  <Triggers>
+    <LogonTrigger>
+      <Enabled>true</Enabled>
+    </LogonTrigger>
+  </Triggers>
+  <Actions Context="Author">
+    <Exec>
+      <Command>wscript.exe</Command>
+      <Arguments>"{{WORKSPACE_ROOT}}\brain\tools\launch_hidden_powershell.vbs" "{{WORKSPACE_ROOT}}\brain\tools\backvoice-gateway-guardian.ps1" -WorkspaceRoot "{{WORKSPACE_ROOT}}" -TaskName "OpenClaw Backvoice Gateway (fastlane)"</Arguments>
+    </Exec>
+  </Actions>
+</Task>

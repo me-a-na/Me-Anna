@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Codex Temporal Directive Proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "proposalClass",
+    "domainKey",
+    "intentKind",
+    "triggerKind",
+    "requestedDispatchCount",
+    "windowStartAt",
+    "windowEndAt",
+    "recurrenceRule",
+    "signalRule",
+    "timezoneBasis",
+    "authorityClass",
+    "executorKey",
+    "approvalBoundary",
+    "stopBoundary",
+    "replyCountsAsDispatch",
+    "ambiguityFlags",
+    "operatorSummary",
+    "whyNow",
+    "needsClarification",
+    "clarificationQuestion",
+    "canonicalRestatement",
+    "directiveDomain",
+    "directiveSubjectKey",
+    "directiveDurationKind",
+    "directiveExpiresAt",
+    "approvalTitle",
+    "sourceGapId",
+    "confidence"
+  ],
+  "properties": {
+    "proposalClass": {
+      "type": "string",
+      "enum": ["temporal_outbound", "approval_request", "directive_candidate", "none"]
+    },
+    "domainKey": {
+      "type": "string",
+      "enum": [
+        "operator_contact",
+        "approval_request",
+        "contact_initiation",
+        "interaction_style",
+        "bounded_runtime_authority",
+        "operational_policy",
+        "none"
+      ]
+    },
+    "intentKind": {
+      "type": "string",
+      "enum": [
+        "timed_commitment",
+        "bounded_followup",
+        "approval_request",
+        "standing_directive",
+        "none"
+      ]
+    },
+    "triggerKind": {
+      "type": "string",
+      "enum": [
+        "relative_window",
+        "absolute_time",
+        "recurrence",
+        "long_silence",
+        "affect_signal",
+        "state_condition",
+        "none"
+      ]
+    },
+    "requestedDispatchCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "windowStartAt": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "windowEndAt": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "recurrenceRule": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "signalRule": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "timezoneBasis": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "authorityClass": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "executorKey": {
+      "type": "string",
+      "enum": [
+        "operator_message_delivery",
+        "approval_review_queue",
+        "directive_state_write",
+        "none"
+      ]
+    },
+    "approvalBoundary": {
+      "type": "string",
+      "maxLength": 240
+    },
+    "stopBoundary": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "replyCountsAsDispatch": {
+      "type": "boolean"
+    },
+    "ambiguityFlags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 120
+      },
+      "maxItems": 12
+    },
+    "operatorSummary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 800
+    },
+    "whyNow": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 800
+    },
+    "needsClarification": {
+      "type": "boolean"
+    },
+    "clarificationQuestion": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "canonicalRestatement": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "directiveDomain": {
+      "type": "string",
+      "enum": [
+        "contact_initiation",
+        "interaction_style",
+        "bounded_runtime_authority",
+        "operational_policy",
+        "none"
+      ]
+    },
+    "directiveSubjectKey": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "directiveDurationKind": {
+      "type": "string",
+      "enum": ["none", "fixed_window", "until_revoked", "unknown"]
+    },
+    "directiveExpiresAt": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "approvalTitle": {
+      "type": "string",
+      "maxLength": 240
+    },
+    "sourceGapId": {
+      "type": "string",
+      "maxLength": 240
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}

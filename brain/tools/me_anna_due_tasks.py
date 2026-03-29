@@ -1,0 +1,750 @@
+#!/usr/bin/env python3
+"""Controller-owned deferred due-task registry helpers."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import uuid
+from datetime import datetime, timezone
+from typing import Any
+
+import me_anna_outbound_actions
+import me_anna_spacetime_journal
+
+
+DUE_TASK_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "deferred-due-task-state.json"
+DUE_TASK_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "deferred-due-task-events.jsonl"
+
+DEFERRED_DUE_TASK_KIND_V2 = "me_anna_deferred_due_task_v2"
+TASK_CLASSES = {"operator_message_due_task", "directive_state_write_due_task"}
+EXECUTION_MODES = {"present_main_realization", "deterministic_controller_executor"}
+EXECUTOR_KEYS = {"operator_message_delivery", "directive_state_write"}
+DUE_TASK_STATES = {"pending", "scheduled", "executing", "completed", "clarification_sent", "failed", "cancelled", "superseded"}
+MESSAGE_CONTENT_DIRECTIVE_CLASSES = {
+    "generic_followthrough_checkin",
+    "prompted_thematic_message",
+    "prompted_declaration",
+    "prompted_self_report",
+}
+DIRECTIVE_DOMAINS = {"contact_initiation", "interaction_style", "bounded_runtime_authority", "operational_policy"}
+DIRECTIVE_DURATION_KINDS = {"none", "fixed_window", "until_revoked", "unknown"}
+RECENT_COMPLETED_KEEP = 32
+RECENT_TERMINAL_KEEP = 32
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def coerce_text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def normalize_preview(value: Any, max_chars: int = 220) -> str:
+    text = " ".join(coerce_text(value).split())
+    if not text:
+        return ""
+    if len(text) <= max_chars:
+        return text
+    return text[: max_chars - 3] + "..."
+
+
+def text_hash(value: str) -> str:
+    import hashlib
+
+    return hashlib.sha1(str(value or "").encode("utf-8", errors="replace")).hexdigest()
+
+
+def coerce_string_list(value: Any, *, max_items: int = 16) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    out: list[str] = []
+    for item in value:
+        text = coerce_text(item)
+        if text and text not in out:
+            out.append(text)
+        if len(out) >= max_items:
+            break
+    return out
+
+
+def dedupe_strings(values: list[str], *, max_items: int = 16) -> list[str]:
+    out: list[str] = []
+    for item in values:
+        text = coerce_text(item)
+        if text and text not in out:
+            out.append(text)
+        if len(out) >= max_items:
+            break
+    return out
+
+
+def parse_iso(value: Any) -> datetime | None:
+    text = coerce_text(value)
+    if not text:
+        return None
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except Exception:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def ensure_parent(path: pathlib.Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+
+def read_json(path: pathlib.Path, default: Any) -> Any:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return default
+
+
+def write_json_file(path: pathlib.Path, payload: Any) -> None:
+    ensure_parent(path)
+    path.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+
+
+def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
+    ensure_parent(path)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+
+
+def default_due_task_packet() -> dict[str, Any]:
+    return {
+        "kind": DEFERRED_DUE_TASK_KIND_V2,
+        "packetId": "",
+        "taskClass": "operator_message_due_task",
+        "executionMode": "present_main_realization",
+        "executorKey": "operator_message_delivery",
+        "originalPromptText": "",
+        "canonicalIntentSummary": "",
+        "timezoneBasis": me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
+        "sourceTurnId": "",
+        "sourceDirectiveId": "",
+        "clarificationPolicy": "one_due_time_operator_notice",
+        "createdAt": "",
+        "lastExecutionAt": "",
+        "lastExecutionStatus": "",
+        "payload": {},
+    }
+
+
+def _normalize_message_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    content_class = coerce_text(payload.get("contentDirectiveClass"))
+    if content_class not in MESSAGE_CONTENT_DIRECTIVE_CLASSES:
+        content_class = "generic_followthrough_checkin"
+    return {
+        "contentMode": "semantic_intent",
+        "contentDirectiveClass": content_class,
+        "contentDirectiveText": normalize_preview(payload.get("contentDirectiveText"), 280),
+        "replyCountsAsDispatch": bool(payload.get("replyCountsAsDispatch")),
+        "executorLane": "main_with_backvoice_draft",
+    }
+
+
+def _normalize_directive_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    directive_domain = coerce_text(payload.get("directiveDomain"))
+    if directive_domain not in DIRECTIVE_DOMAINS:
+        directive_domain = ""
+    duration_kind = coerce_text(payload.get("directiveDurationKind"))
+    if duration_kind not in DIRECTIVE_DURATION_KINDS:
+        duration_kind = "unknown"
+    return {
+        "directiveDomain": directive_domain,
+        "directiveSubjectKey": coerce_text(payload.get("directiveSubjectKey")),
+        "directiveInstructionText": normalize_preview(payload.get("directiveInstructionText"), 400),
+        "directiveDurationKind": duration_kind,
+        "directiveExpiresAt": coerce_text(payload.get("directiveExpiresAt")),
+        "normalizedDirectiveCandidate": payload.get("normalizedDirectiveCandidate") if isinstance(payload.get("normalizedDirectiveCandidate"), dict) else {},
+        "executorLane": "deterministic_controller_executor",
+        "proposal": payload.get("proposal") if isinstance(payload.get("proposal"), dict) else {},
+    }
+
+
+def normalize_due_task_packet(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    out = {**default_due_task_packet(), **payload}
+    if coerce_text(out.get("kind")) != DEFERRED_DUE_TASK_KIND_V2:
+        out["kind"] = DEFERRED_DUE_TASK_KIND_V2
+    task_class = coerce_text(out.get("taskClass"))
+    if task_class not in TASK_CLASSES:
+        task_class = "operator_message_due_task"
+    out["taskClass"] = task_class
+    execution_mode = coerce_text(out.get("executionMode"))
+    if execution_mode not in EXECUTION_MODES:
+        execution_mode = "present_main_realization" if task_class == "operator_message_due_task" else "deterministic_controller_executor"
+    out["executionMode"] = execution_mode
+    executor_key = coerce_text(out.get("executorKey"))
+    if executor_key not in EXECUTOR_KEYS:
+        executor_key = "operator_message_delivery" if task_class == "operator_message_due_task" else "directive_state_write"
+    out["executorKey"] = executor_key
+    out["originalPromptText"] = normalize_preview(out.get("originalPromptText"), 800)
+    out["canonicalIntentSummary"] = normalize_preview(out.get("canonicalIntentSummary"), 280)
+    out["timezoneBasis"] = coerce_text(out.get("timezoneBasis")) or me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE
+    out["sourceTurnId"] = coerce_text(out.get("sourceTurnId"))
+    out["sourceDirectiveId"] = coerce_text(out.get("sourceDirectiveId"))
+    out["clarificationPolicy"] = "one_due_time_operator_notice"
+    out["createdAt"] = coerce_text(out.get("createdAt")) or now_iso()
+    out["lastExecutionAt"] = coerce_text(out.get("lastExecutionAt"))
+    out["lastExecutionStatus"] = coerce_text(out.get("lastExecutionStatus"))
+    packet_id = coerce_text(out.get("packetId"))
+    if not packet_id:
+        seed = "|".join([task_class, out["originalPromptText"], out["canonicalIntentSummary"], out["sourceTurnId"], out["sourceDirectiveId"]])
+        packet_id = f"ddt-{text_hash(seed)[:12]}" if seed else f"ddt-{uuid.uuid4().hex[:12]}"
+    out["packetId"] = packet_id
+    payload_obj = out.get("payload") if isinstance(out.get("payload"), dict) else {}
+    out["payload"] = _normalize_message_payload(payload_obj) if task_class == "operator_message_due_task" else _normalize_directive_payload(payload_obj)
+    return out
+
+
+def default_due_task_entry() -> dict[str, Any]:
+    return {
+        "packetId": "",
+        "taskClass": "operator_message_due_task",
+        "executionMode": "present_main_realization",
+        "executorKey": "operator_message_delivery",
+        "state": "pending",
+        "sessionKey": "",
+        "actionId": "",
+        "temporalIntentId": "",
+        "workflowId": "",
+        "workflowRunId": "",
+        "clarificationMessageId": "",
+        "lastFailureClass": "",
+        "lastFailureReason": "",
+        "proofRefs": [],
+        "summary": "",
+        "payload": {},
+        "originalPromptText": "",
+        "canonicalIntentSummary": "",
+        "timezoneBasis": me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
+        "sourceTurnId": "",
+        "sourceDirectiveId": "",
+        "clarificationPolicy": "one_due_time_operator_notice",
+        "lastExecutionAt": "",
+        "lastExecutionStatus": "",
+        "createdAt": "",
+        "updatedAt": "",
+    }
+
+
+def normalize_due_task_entry(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    packet = normalize_due_task_packet(
+        {
+            "packetId": payload.get("packetId"),
+            "taskClass": payload.get("taskClass"),
+            "executionMode": payload.get("executionMode"),
+            "executorKey": payload.get("executorKey"),
+            "originalPromptText": payload.get("originalPromptText"),
+            "canonicalIntentSummary": payload.get("canonicalIntentSummary"),
+            "timezoneBasis": payload.get("timezoneBasis"),
+            "sourceTurnId": payload.get("sourceTurnId"),
+            "sourceDirectiveId": payload.get("sourceDirectiveId"),
+            "clarificationPolicy": payload.get("clarificationPolicy"),
+            "createdAt": payload.get("createdAt"),
+            "lastExecutionAt": payload.get("lastExecutionAt"),
+            "lastExecutionStatus": payload.get("lastExecutionStatus"),
+            "payload": payload.get("payload"),
+        }
+    )
+    out = {**default_due_task_entry(), **payload}
+    state = coerce_text(out.get("state"))
+    if state not in DUE_TASK_STATES:
+        state = "pending"
+    out["state"] = state
+    out["packetId"] = packet["packetId"]
+    out["taskClass"] = packet["taskClass"]
+    out["executionMode"] = packet["executionMode"]
+    out["executorKey"] = packet["executorKey"]
+    out["payload"] = packet["payload"]
+    out["originalPromptText"] = packet["originalPromptText"]
+    out["canonicalIntentSummary"] = packet["canonicalIntentSummary"]
+    out["timezoneBasis"] = packet["timezoneBasis"]
+    out["sourceTurnId"] = packet["sourceTurnId"]
+    out["sourceDirectiveId"] = packet["sourceDirectiveId"]
+    out["clarificationPolicy"] = packet["clarificationPolicy"]
+    out["lastExecutionAt"] = coerce_text(payload.get("lastExecutionAt")) or packet["lastExecutionAt"]
+    out["lastExecutionStatus"] = coerce_text(payload.get("lastExecutionStatus")) or packet["lastExecutionStatus"]
+    out["sessionKey"] = coerce_text(out.get("sessionKey"))
+    out["actionId"] = coerce_text(out.get("actionId"))
+    out["temporalIntentId"] = coerce_text(out.get("temporalIntentId"))
+    out["workflowId"] = coerce_text(out.get("workflowId"))
+    out["workflowRunId"] = coerce_text(out.get("workflowRunId"))
+    out["clarificationMessageId"] = coerce_text(out.get("clarificationMessageId"))
+    out["lastFailureClass"] = coerce_text(out.get("lastFailureClass"))
+    out["lastFailureReason"] = normalize_preview(out.get("lastFailureReason"), 220)
+    out["proofRefs"] = dedupe_strings(coerce_string_list(out.get("proofRefs"), max_items=16), max_items=16)
+    out["summary"] = normalize_preview(out.get("summary"), 220) or packet["canonicalIntentSummary"] or packet["originalPromptText"]
+    out["createdAt"] = coerce_text(out.get("createdAt")) or packet["createdAt"] or now_iso()
+    out["updatedAt"] = coerce_text(out.get("updatedAt")) or now_iso()
+    return out
+
+
+def due_task_entry_sort_key(entry: dict[str, Any]) -> tuple[datetime, int, str]:
+    item = entry if isinstance(entry, dict) else {}
+    return (
+        parse_iso(item.get("updatedAt")) or parse_iso(item.get("createdAt")) or datetime.fromtimestamp(0, tz=timezone.utc),
+        1 if coerce_text(item.get("state")) in {"pending", "scheduled", "executing"} else 0,
+        coerce_text(item.get("packetId")),
+    )
+
+
+def dedupe_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in sorted(entries, key=due_task_entry_sort_key, reverse=True):
+        normalized = normalize_due_task_entry(item)
+        packet_id = coerce_text(normalized.get("packetId"))
+        if not packet_id or packet_id in seen:
+            continue
+        seen.add(packet_id)
+        out.append(normalized)
+    return out
+
+
+def prune_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    active = [item for item in entries if coerce_text(item.get("state")) in {"pending", "scheduled", "executing"}]
+    recent_completed = [item for item in entries if coerce_text(item.get("state")) == "completed"][:RECENT_COMPLETED_KEEP]
+    recent_terminal = [item for item in entries if coerce_text(item.get("state")) in {"clarification_sent", "failed", "cancelled", "superseded"}][:RECENT_TERMINAL_KEEP]
+    pruned = dedupe_entries([*active, *recent_completed, *recent_terminal])
+    pruned.sort(key=due_task_entry_sort_key, reverse=True)
+    return pruned
+
+
+def default_due_task_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_deferred_due_task_state_v1",
+        "available": True,
+        "entries": [],
+        "summary": "No deferred due tasks are tracked.",
+        "statePath": str(DUE_TASK_STATE_REL),
+        "eventsPath": str(DUE_TASK_EVENTS_REL),
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_due_task_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    entries = [
+        normalize_due_task_entry(item)
+        for item in (payload.get("entries") if isinstance(payload.get("entries"), list) else [])
+        if isinstance(item, dict)
+    ]
+    entries = prune_entries(entries)
+    active_count = len([item for item in entries if coerce_text(item.get("state")) in {"pending", "scheduled", "executing"}])
+    return {
+        "kind": "me_anna_deferred_due_task_state_v1",
+        "available": True,
+        "entries": entries,
+        "summary": normalize_preview(payload.get("summary"), 220)
+        or (f"Deferred due-task registry tracks {active_count} active packet(s)." if active_count else "No deferred due tasks are tracked."),
+        "statePath": str(DUE_TASK_STATE_REL),
+        "eventsPath": str(DUE_TASK_EVENTS_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")) or now_iso(),
+    }
+
+
+def load_due_task_state(workspace: pathlib.Path) -> dict[str, Any]:
+    return normalize_due_task_state(read_json(workspace / DUE_TASK_STATE_REL, {}))
+
+
+def write_due_task_state(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    normalized = normalize_due_task_state(payload)
+    write_json_file(workspace / DUE_TASK_STATE_REL, normalized)
+    return normalized
+
+
+def append_due_task_event(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    event = {
+        "eventType": coerce_text((payload or {}).get("eventType")) or "deferred_due_task_event",
+        "createdAt": coerce_text((payload or {}).get("createdAt")) or now_iso(),
+        "packetId": coerce_text((payload or {}).get("packetId")),
+        "taskClass": coerce_text((payload or {}).get("taskClass")),
+        "state": coerce_text((payload or {}).get("state")),
+        "actionId": coerce_text((payload or {}).get("actionId")),
+        "temporalIntentId": coerce_text((payload or {}).get("temporalIntentId")),
+        "workflowId": coerce_text((payload or {}).get("workflowId")),
+        "workflowRunId": coerce_text((payload or {}).get("workflowRunId")),
+        "clarificationMessageId": coerce_text((payload or {}).get("clarificationMessageId")),
+        "summary": normalize_preview((payload or {}).get("summary"), 220),
+        "sourceRef": coerce_text((payload or {}).get("sourceRef")),
+    }
+    append_jsonl(workspace / DUE_TASK_EVENTS_REL, event)
+    try:
+        me_anna_spacetime_journal.append_spacetime_event(
+            workspace,
+            {
+                "stream": "deferred_task",
+                "event_type": event["eventType"],
+                "occurred_at": event["createdAt"],
+                "recorded_at": now_iso(),
+                "lane": "main_lane",
+                "organ_key": "main_lane",
+                "action_id": event["actionId"],
+                "temporal_intent_id": event["temporalIntentId"],
+                "workflow_id": event["workflowId"],
+                "workflow_run_id": event["workflowRunId"],
+                "operator_message_id": event["clarificationMessageId"],
+                "source_ref": event["sourceRef"],
+                "summary": event["summary"],
+                "payload_json": event,
+            },
+        )
+    except Exception:
+        pass
+    return event
+
+
+def _upsert_entry(workspace: pathlib.Path, entry: dict[str, Any], *, event_type: str, source_ref: str) -> dict[str, Any]:
+    state = load_due_task_state(workspace)
+    entries = state.get("entries") if isinstance(state.get("entries"), list) else []
+    normalized = normalize_due_task_entry(entry)
+    updated_entries = [normalized, *[item for item in entries if coerce_text(item.get("packetId")) != coerce_text(normalized.get("packetId"))]]
+    written = write_due_task_state(workspace, {**state, "entries": updated_entries, "lastUpdatedAt": now_iso()})
+    append_due_task_event(
+        workspace,
+        {
+            "eventType": event_type,
+            "packetId": coerce_text(normalized.get("packetId")),
+            "taskClass": coerce_text(normalized.get("taskClass")),
+            "state": coerce_text(normalized.get("state")),
+            "actionId": coerce_text(normalized.get("actionId")),
+            "temporalIntentId": coerce_text(normalized.get("temporalIntentId")),
+            "workflowId": coerce_text(normalized.get("workflowId")),
+            "workflowRunId": coerce_text(normalized.get("workflowRunId")),
+            "clarificationMessageId": coerce_text(normalized.get("clarificationMessageId")),
+            "summary": normalize_preview(normalized.get("summary"), 220),
+            "sourceRef": source_ref,
+        },
+    )
+    return next(
+        (
+            item
+            for item in (written.get("entries") if isinstance(written.get("entries"), list) else [])
+            if isinstance(item, dict) and coerce_text(item.get("packetId")) == coerce_text(normalized.get("packetId"))
+        ),
+        normalized,
+    )
+
+
+def build_message_due_task_packet_from_action(action: dict[str, Any]) -> dict[str, Any]:
+    current = me_anna_outbound_actions.normalize_action_record(action if isinstance(action, dict) else {})
+    v1 = me_anna_outbound_actions.deferred_task_packet_for_action(current)
+    return normalize_due_task_packet(
+        {
+            "packetId": coerce_text(v1.get("packetId")),
+            "taskClass": "operator_message_due_task",
+            "executionMode": "present_main_realization",
+            "executorKey": "operator_message_delivery",
+            "originalPromptText": coerce_text(v1.get("originalPromptText")) or coerce_text(current.get("summary")),
+            "canonicalIntentSummary": coerce_text(v1.get("canonicalIntentSummary")) or coerce_text(current.get("summary")),
+            "timezoneBasis": coerce_text(v1.get("timezoneBasis")) or me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
+            "sourceTurnId": coerce_text(v1.get("sourceTurnId")) or coerce_text(current.get("sourceTurnId")),
+            "sourceDirectiveId": coerce_text(v1.get("sourceDirectiveId")) or coerce_text(current.get("sourceDirectiveId")),
+            "clarificationPolicy": "one_due_time_operator_notice",
+            "createdAt": coerce_text(v1.get("createdAt")) or coerce_text(current.get("createdAt")),
+            "lastExecutionAt": coerce_text(v1.get("lastRealizationAt")),
+            "lastExecutionStatus": coerce_text(v1.get("lastRealizationStatus")),
+            "payload": {
+                "contentMode": "semantic_intent",
+                "contentDirectiveClass": coerce_text(v1.get("contentDirectiveClass")) or "generic_followthrough_checkin",
+                "contentDirectiveText": coerce_text(v1.get("contentDirectiveText")),
+                "replyCountsAsDispatch": bool(v1.get("replyCountsAsDispatch")),
+                "executorLane": "main_with_backvoice_draft",
+            },
+        }
+    )
+
+
+def entry_state_from_message_action(action: dict[str, Any], temporal_intent: dict[str, Any] | None = None) -> str:
+    current = me_anna_outbound_actions.normalize_action_record(action if isinstance(action, dict) else {})
+    intent = temporal_intent if isinstance(temporal_intent, dict) else {}
+    action_state = coerce_text(current.get("state"))
+    intent_state = coerce_text(intent.get("state"))
+    if action_state == "sent" or intent_state == "dispatched":
+        return "completed"
+    if action_state in {"failed", "expired"} or intent_state in {"failed", "expired"}:
+        return "failed"
+    if action_state == "cancelled" or intent_state in {"cancelled", "superseded"}:
+        return "cancelled"
+    if action_state == "queued" or any(
+        isinstance(slot, dict) and (coerce_text(slot.get("operatorMessageId")) or coerce_text(slot.get("deliveryQueueId")))
+        for slot in (current.get("dispatchSchedule") if isinstance(current.get("dispatchSchedule"), list) else [])
+    ):
+        return "executing"
+    return "scheduled"
+
+
+def sync_message_due_task_from_action(
+    workspace: pathlib.Path,
+    action: dict[str, Any],
+    temporal_intent: dict[str, Any] | None = None,
+    *,
+    source_ref: str,
+) -> dict[str, Any]:
+    current = me_anna_outbound_actions.normalize_action_record(action if isinstance(action, dict) else {})
+    packet = build_message_due_task_packet_from_action(current)
+    intent = temporal_intent if isinstance(temporal_intent, dict) else {}
+    proof_refs = dedupe_strings(
+        [
+            coerce_text(current.get("proofPath")),
+            *[
+                coerce_text(slot.get("proofPath"))
+                for slot in (current.get("dispatchSchedule") if isinstance(current.get("dispatchSchedule"), list) else [])
+                if isinstance(slot, dict)
+            ],
+        ],
+        max_items=16,
+    )
+    entry = {
+        "packetId": coerce_text(packet.get("packetId")),
+        "taskClass": "operator_message_due_task",
+        "executionMode": "present_main_realization",
+        "executorKey": "operator_message_delivery",
+        "state": entry_state_from_message_action(current, intent),
+        "sessionKey": coerce_text(current.get("sessionKey")),
+        "actionId": coerce_text(current.get("actionId")),
+        "temporalIntentId": coerce_text(intent.get("temporalIntentId")) or f"ti-{coerce_text(current.get('actionId'))}",
+        "workflowId": coerce_text(intent.get("temporalWorkflowId")),
+        "workflowRunId": coerce_text(intent.get("temporalRunId")),
+        "clarificationMessageId": "",
+        "lastFailureClass": coerce_text(current.get("blockedReason")) if coerce_text(current.get("state")) in {"failed", "expired"} else "",
+        "lastFailureReason": coerce_text(current.get("blockedReason")) if coerce_text(current.get("state")) in {"failed", "expired"} else "",
+        "proofRefs": proof_refs,
+        "summary": coerce_text(packet.get("canonicalIntentSummary")) or coerce_text(current.get("summary")),
+        "payload": packet.get("payload"),
+        "originalPromptText": packet.get("originalPromptText"),
+        "canonicalIntentSummary": packet.get("canonicalIntentSummary"),
+        "timezoneBasis": packet.get("timezoneBasis"),
+        "sourceTurnId": packet.get("sourceTurnId"),
+        "sourceDirectiveId": packet.get("sourceDirectiveId"),
+        "clarificationPolicy": packet.get("clarificationPolicy"),
+        "lastExecutionAt": packet.get("lastExecutionAt"),
+        "lastExecutionStatus": packet.get("lastExecutionStatus"),
+        "createdAt": packet.get("createdAt"),
+        "updatedAt": now_iso(),
+    }
+    return _upsert_entry(workspace, entry, event_type="due_task_synced_from_outbound_action", source_ref=source_ref or coerce_text(current.get("actionId")))
+
+
+def build_directive_due_task_packet(
+    *,
+    prompt: str,
+    proposal: dict[str, Any],
+    normalizedDirectiveCandidate: dict[str, Any],
+) -> dict[str, Any]:
+    candidate = normalizedDirectiveCandidate if isinstance(normalizedDirectiveCandidate, dict) else {}
+    seed = "|".join(
+        [
+            coerce_text(candidate.get("directiveId")),
+            coerce_text(candidate.get("domain")),
+            coerce_text(candidate.get("subjectKey")),
+            coerce_text(candidate.get("canonicalRestatement")),
+            coerce_text(candidate.get("sourceTurnId")),
+        ]
+    )
+    return normalize_due_task_packet(
+        {
+            "packetId": f"ddt-{text_hash(seed)[:12]}",
+            "taskClass": "directive_state_write_due_task",
+            "executionMode": "deterministic_controller_executor",
+            "executorKey": "directive_state_write",
+            "originalPromptText": prompt,
+            "canonicalIntentSummary": coerce_text(candidate.get("canonicalRestatement")) or coerce_text(candidate.get("summary")) or normalize_preview(prompt, 220),
+            "timezoneBasis": me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
+            "sourceTurnId": coerce_text(candidate.get("sourceTurnId")),
+            "sourceDirectiveId": coerce_text(candidate.get("sourceDirectiveId")) or coerce_text(candidate.get("directiveId")),
+            "clarificationPolicy": "one_due_time_operator_notice",
+            "createdAt": coerce_text(candidate.get("createdAt")) or now_iso(),
+            "payload": {
+                "directiveDomain": coerce_text(candidate.get("domain")),
+                "directiveSubjectKey": coerce_text(candidate.get("subjectKey")),
+                "directiveInstructionText": coerce_text(candidate.get("rawInstruction")) or normalize_preview(prompt, 400),
+                "directiveDurationKind": coerce_text(candidate.get("durationKind")) or "unknown",
+                "directiveExpiresAt": coerce_text(candidate.get("expiresAt")),
+                "normalizedDirectiveCandidate": candidate,
+                "executorLane": "deterministic_controller_executor",
+                "proposal": proposal if isinstance(proposal, dict) else {},
+            },
+        }
+    )
+
+
+def sync_due_task_packet(
+    workspace: pathlib.Path,
+    packet: dict[str, Any],
+    *,
+    state: str,
+    session_key: str,
+    summary: str,
+    action_id: str = "",
+    temporal_intent_id: str = "",
+    workflow_id: str = "",
+    workflow_run_id: str = "",
+    proof_refs: list[str] | None = None,
+    clarification_message_id: str = "",
+    last_failure_class: str = "",
+    last_failure_reason: str = "",
+    source_ref: str = "",
+) -> dict[str, Any]:
+    normalized_packet = normalize_due_task_packet(packet)
+    entry = {
+        "packetId": coerce_text(normalized_packet.get("packetId")),
+        "taskClass": coerce_text(normalized_packet.get("taskClass")),
+        "executionMode": coerce_text(normalized_packet.get("executionMode")),
+        "executorKey": coerce_text(normalized_packet.get("executorKey")),
+        "state": state,
+        "sessionKey": session_key,
+        "actionId": action_id,
+        "temporalIntentId": temporal_intent_id,
+        "workflowId": workflow_id,
+        "workflowRunId": workflow_run_id,
+        "clarificationMessageId": clarification_message_id,
+        "lastFailureClass": last_failure_class,
+        "lastFailureReason": last_failure_reason,
+        "proofRefs": proof_refs or [],
+        "summary": summary,
+        "payload": normalized_packet.get("payload"),
+        "originalPromptText": normalized_packet.get("originalPromptText"),
+        "canonicalIntentSummary": normalized_packet.get("canonicalIntentSummary"),
+        "timezoneBasis": normalized_packet.get("timezoneBasis"),
+        "sourceTurnId": normalized_packet.get("sourceTurnId"),
+        "sourceDirectiveId": normalized_packet.get("sourceDirectiveId"),
+        "clarificationPolicy": normalized_packet.get("clarificationPolicy"),
+        "lastExecutionAt": normalized_packet.get("lastExecutionAt"),
+        "lastExecutionStatus": normalized_packet.get("lastExecutionStatus"),
+        "createdAt": normalized_packet.get("createdAt"),
+        "updatedAt": now_iso(),
+    }
+    return _upsert_entry(workspace, entry, event_type="due_task_packet_synced", source_ref=source_ref or coerce_text(normalized_packet.get("packetId")))
+
+
+def update_due_task_entry(
+    workspace: pathlib.Path,
+    packet_id: str,
+    *,
+    state: str | None = None,
+    workflow_id: str | None = None,
+    workflow_run_id: str | None = None,
+    clarification_message_id: str | None = None,
+    last_failure_class: str | None = None,
+    last_failure_reason: str | None = None,
+    proof_refs: list[str] | None = None,
+    last_execution_at: str | None = None,
+    last_execution_status: str | None = None,
+    source_ref: str = "",
+    event_type: str = "due_task_updated",
+) -> dict[str, Any]:
+    current_state = load_due_task_state(workspace)
+    entries = current_state.get("entries") if isinstance(current_state.get("entries"), list) else []
+    updated_entry: dict[str, Any] = {}
+    new_entries: list[dict[str, Any]] = []
+    for item in entries:
+        normalized = normalize_due_task_entry(item)
+        if coerce_text(normalized.get("packetId")) != coerce_text(packet_id):
+            new_entries.append(normalized)
+            continue
+        if state is not None:
+            normalized["state"] = coerce_text(state)
+        if workflow_id is not None:
+            normalized["workflowId"] = coerce_text(workflow_id)
+        if workflow_run_id is not None:
+            normalized["workflowRunId"] = coerce_text(workflow_run_id)
+        if clarification_message_id is not None:
+            normalized["clarificationMessageId"] = coerce_text(clarification_message_id)
+        if last_failure_class is not None:
+            normalized["lastFailureClass"] = coerce_text(last_failure_class)
+        if last_failure_reason is not None:
+            normalized["lastFailureReason"] = normalize_preview(last_failure_reason, 220)
+        if proof_refs is not None:
+            normalized["proofRefs"] = dedupe_strings(proof_refs, max_items=16)
+        if last_execution_at is not None:
+            normalized["lastExecutionAt"] = coerce_text(last_execution_at)
+        if last_execution_status is not None:
+            normalized["lastExecutionStatus"] = coerce_text(last_execution_status)
+        normalized["updatedAt"] = now_iso()
+        updated_entry = normalized
+        new_entries.append(normalized)
+    if not updated_entry:
+        return {}
+    written = write_due_task_state(workspace, {**current_state, "entries": new_entries, "lastUpdatedAt": now_iso()})
+    append_due_task_event(
+        workspace,
+        {
+            "eventType": event_type,
+            "packetId": coerce_text(updated_entry.get("packetId")),
+            "taskClass": coerce_text(updated_entry.get("taskClass")),
+            "state": coerce_text(updated_entry.get("state")),
+            "actionId": coerce_text(updated_entry.get("actionId")),
+            "temporalIntentId": coerce_text(updated_entry.get("temporalIntentId")),
+            "workflowId": coerce_text(updated_entry.get("workflowId")),
+            "workflowRunId": coerce_text(updated_entry.get("workflowRunId")),
+            "clarificationMessageId": coerce_text(updated_entry.get("clarificationMessageId")),
+            "summary": normalize_preview(updated_entry.get("summary"), 220),
+            "sourceRef": source_ref or coerce_text(updated_entry.get("packetId")),
+        },
+    )
+    return next(
+        (
+            item
+            for item in (written.get("entries") if isinstance(written.get("entries"), list) else [])
+            if isinstance(item, dict) and coerce_text(item.get("packetId")) == coerce_text(packet_id)
+        ),
+        updated_entry,
+    )
+
+
+def review_due_task_state(state: dict[str, Any], payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    current_state = normalize_due_task_state(state)
+    item = payload if isinstance(payload, dict) else {}
+    entries = current_state.get("entries") if isinstance(current_state.get("entries"), list) else []
+    filtered = []
+    limit = max(1, min(200, int(item.get("limit") or 50)))
+    for entry in entries:
+        normalized = normalize_due_task_entry(entry)
+        if coerce_text(item.get("packetId")) and coerce_text(normalized.get("packetId")) != coerce_text(item.get("packetId")):
+            continue
+        if coerce_text(item.get("sessionKey")) and coerce_text(normalized.get("sessionKey")) != coerce_text(item.get("sessionKey")):
+            continue
+        if coerce_text(item.get("actionId")) and coerce_text(normalized.get("actionId")) != coerce_text(item.get("actionId")):
+            continue
+        if coerce_text(item.get("temporalIntentId")) and coerce_text(normalized.get("temporalIntentId")) != coerce_text(item.get("temporalIntentId")):
+            continue
+        if coerce_text(item.get("workflowId")) and coerce_text(normalized.get("workflowId")) != coerce_text(item.get("workflowId")):
+            continue
+        if coerce_text(item.get("taskClass")) and coerce_text(normalized.get("taskClass")) != coerce_text(item.get("taskClass")):
+            continue
+        if coerce_text(item.get("executorKey")) and coerce_text(normalized.get("executorKey")) != coerce_text(item.get("executorKey")):
+            continue
+        if coerce_text(item.get("state")) and coerce_text(normalized.get("state")) != coerce_text(item.get("state")):
+            continue
+        filtered.append(normalized)
+        if len(filtered) >= limit:
+            break
+    return {
+        "available": True,
+        "entries": filtered,
+        "summary": current_state.get("summary"),
+    }
+
+
+def build_runtime_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = load_due_task_state(workspace)
+    entries = state.get("entries") if isinstance(state.get("entries"), list) else []
+    active = [item for item in entries if isinstance(item, dict) and coerce_text(item.get("state")) in {"pending", "scheduled", "executing"}]
+    return {
+        "deferredDueTaskState": state,
+        "deferredDueTaskSummary": normalize_preview(
+            f"Deferred due-task registry tracks {len(active)} active packet(s)." if active else "No deferred due tasks are tracked.",
+            220,
+        ),
+    }

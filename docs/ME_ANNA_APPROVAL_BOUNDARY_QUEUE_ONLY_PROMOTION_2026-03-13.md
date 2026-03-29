@@ -1,5 +1,10 @@
 # ME-ANNA Approval-Boundary Queue-Only Promotion (2026-03-13)
 
+> 2026-03-26 reconciliation note:
+> this document is preserved as a historical queue-stage truth record.
+> `queued_for_review` / `pending_backvoice` here meant internal review-state only, not autonomous operator-facing send proof.
+> current canonical truth lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+
 ## Summary
 - Decision: `accept`
 - The long-silence check-in is now treated as good-enough temporal follow-through because it is already `queued_for_review`.

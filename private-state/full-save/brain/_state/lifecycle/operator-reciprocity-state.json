@@ -2,10 +2,13 @@
   "kind": "operator_reciprocity_state_v1",
   "available": true,
   "presenceState": "dormant",
-  "lastOperatorActivityAt": "2026-03-14T05:18:30Z",
+  "lastOperatorActivityAt": "2026-03-29T04:21:32Z",
   "silenceClass": "long_silence",
   "activeQuestion": {
     "proposalKey": "",
+    "proposalInstanceId": "",
+    "boundaryInstanceId": "",
+    "supersedesBoundaryInstanceId": "",
     "questionKey": "",
     "initiativeClass": "",
     "reasonClass": "",
@@ -37,10 +40,34 @@
     "reviewAuthorityState": "",
     "reviewReasoningEffort": "",
     "requiredReasoningEffort": "",
-    "reviewReasoningState": ""
+    "reviewReasoningState": "",
+    "targetGapTitle": "",
+    "packetState": "",
+    "sendPosture": "",
+    "whyNow": "",
+    "livePressureSummary": "",
+    "historicalResidueSummary": "",
+    "secondaryResidueSummary": "",
+    "packetSummary": "",
+    "approvalBoundaryProvenance": "",
+    "liveApprovalBoundaryItemCount": 0,
+    "liveApprovalBoundaryLabels": [],
+    "reviewStageApprovalDraftCount": 0,
+    "reviewStageApprovalStates": [],
+    "historicalApprovalRequestCount": 0,
+    "historicalApprovalRequestKeys": [],
+    "historicalApprovalRequestTitles": [],
+    "nonApprovalDeliveryResidueCount": 0,
+    "nonApprovalDeliveryResidueKinds": [],
+    "followThroughState": "",
+    "followThroughSummary": "",
+    "evidenceHighlights": []
   },
   "activeChallenge": {
     "proposalKey": "",
+    "proposalInstanceId": "",
+    "boundaryInstanceId": "",
+    "supersedesBoundaryInstanceId": "",
     "questionKey": "",
     "initiativeClass": "",
     "reasonClass": "",
@@ -72,10 +99,34 @@
     "reviewAuthorityState": "",
     "reviewReasoningEffort": "",
     "requiredReasoningEffort": "",
-    "reviewReasoningState": ""
+    "reviewReasoningState": "",
+    "targetGapTitle": "",
+    "packetState": "",
+    "sendPosture": "",
+    "whyNow": "",
+    "livePressureSummary": "",
+    "historicalResidueSummary": "",
+    "secondaryResidueSummary": "",
+    "packetSummary": "",
+    "approvalBoundaryProvenance": "",
+    "liveApprovalBoundaryItemCount": 0,
+    "liveApprovalBoundaryLabels": [],
+    "reviewStageApprovalDraftCount": 0,
+    "reviewStageApprovalStates": [],
+    "historicalApprovalRequestCount": 0,
+    "historicalApprovalRequestKeys": [],
+    "historicalApprovalRequestTitles": [],
+    "nonApprovalDeliveryResidueCount": 0,
+    "nonApprovalDeliveryResidueKinds": [],
+    "followThroughState": "",
+    "followThroughSummary": "",
+    "evidenceHighlights": []
   },
   "queuedCheckinCandidate": {
     "proposalKey": "",
+    "proposalInstanceId": "",
+    "boundaryInstanceId": "",
+    "supersedesBoundaryInstanceId": "",
     "questionKey": "operator-long-silence-checkin",
     "initiativeClass": "checkin",
     "reasonClass": "unattended_duration",
@@ -83,34 +134,58 @@
     "summary": "Operator silence is prolonged; a bounded check-in is queued and blocked while readiness remains deferred.",
     "replyRequired": false,
     "followupLevel": 0,
-    "openedAt": "2026-03-12T11:18:13Z",
+    "openedAt": "2026-03-20T22:16:32Z",
     "lastAskedAt": "",
-    "nextEligibleAt": "2026-03-12T11:18:13Z",
+    "nextEligibleAt": "2026-03-20T22:16:32Z",
     "riskClass": "low",
     "shouldPause": false,
     "boundedQuestions": [],
-    "deliveryState": "queued_for_review",
+    "deliveryState": "delivered",
     "blockedBy": "",
     "dueNow": true,
-    "deliveryReadinessState": "pending_review",
-    "deliveryPipelineState": "pending_backvoice",
-    "deliveryQueueId": "4c5ff8ab-8128-48ef-8452-03112c520b88",
-    "operatorMessageId": "",
-    "lastQueuedAt": "2026-03-13T14:40:14Z",
+    "deliveryReadinessState": "delivered",
+    "deliveryPipelineState": "delivered",
+    "deliveryQueueId": "2bb5c2b4-79ee-41ad-bad7-3ad85e3538ef",
+    "operatorMessageId": "30e3aafb-2c82-432b-b029-5ebcc0d21312",
+    "lastQueuedAt": "2026-03-26T12:13:52Z",
     "approvalBoundary": "",
     "approvalStopAt": "",
     "sourceGapId": "",
     "reviewRequirementClass": "operator_facing_boundary_crossing",
-    "reviewContractState": "pending_review",
+    "reviewContractState": "reviewed",
     "canonicalSubjectKey": "checkin:operator-long-silence-checkin:0",
     "reviewContractVersion": 0,
-    "reviewAuthorityState": "pending_review",
+    "reviewAuthorityState": "authoritative",
     "reviewReasoningEffort": "",
     "requiredReasoningEffort": "xhigh",
-    "reviewReasoningState": "pending_review"
+    "reviewReasoningState": "",
+    "targetGapTitle": "",
+    "packetState": "",
+    "sendPosture": "",
+    "whyNow": "",
+    "livePressureSummary": "",
+    "historicalResidueSummary": "",
+    "secondaryResidueSummary": "",
+    "packetSummary": "",
+    "approvalBoundaryProvenance": "",
+    "liveApprovalBoundaryItemCount": 0,
+    "liveApprovalBoundaryLabels": [],
+    "reviewStageApprovalDraftCount": 0,
+    "reviewStageApprovalStates": [],
+    "historicalApprovalRequestCount": 0,
+    "historicalApprovalRequestKeys": [],
+    "historicalApprovalRequestTitles": [],
+    "nonApprovalDeliveryResidueCount": 0,
+    "nonApprovalDeliveryResidueKinds": [],
+    "followThroughState": "",
+    "followThroughSummary": "",
+    "evidenceHighlights": []
   },
   "queuedApprovalCandidate": {
     "proposalKey": "",
+    "proposalInstanceId": "",
+    "boundaryInstanceId": "",
+    "supersedesBoundaryInstanceId": "",
     "questionKey": "",
     "initiativeClass": "",
     "reasonClass": "",
@@ -142,33 +217,66 @@
     "reviewAuthorityState": "",
     "reviewReasoningEffort": "",
     "requiredReasoningEffort": "",
-    "reviewReasoningState": ""
+    "reviewReasoningState": "",
+    "targetGapTitle": "",
+    "packetState": "",
+    "sendPosture": "",
+    "whyNow": "",
+    "livePressureSummary": "",
+    "historicalResidueSummary": "",
+    "secondaryResidueSummary": "",
+    "packetSummary": "",
+    "approvalBoundaryProvenance": "",
+    "liveApprovalBoundaryItemCount": 0,
+    "liveApprovalBoundaryLabels": [],
+    "reviewStageApprovalDraftCount": 0,
+    "reviewStageApprovalStates": [],
+    "historicalApprovalRequestCount": 0,
+    "historicalApprovalRequestKeys": [],
+    "historicalApprovalRequestTitles": [],
+    "nonApprovalDeliveryResidueCount": 0,
+    "nonApprovalDeliveryResidueKinds": [],
+    "followThroughState": "",
+    "followThroughSummary": "",
+    "evidenceHighlights": []
   },
   "followupLevel": 0,
-  "nextEligibleAt": "2026-03-12T11:18:13Z",
-  "lastContactAt": "2026-03-14T05:18:30Z",
+  "nextEligibleAt": "2026-03-20T22:16:32Z",
+  "lastContactAt": "2026-03-29T04:21:32Z",
   "initiativeMode": "strong",
   "summary": "Operator silence is prolonged; a bounded check-in is queued.",
   "activeIncident": {
     "initiativeClass": "checkin",
     "reasonClass": "unattended_duration",
     "questionKey": "operator-long-silence-checkin",
-    "summary": "Long silence check-in is queued for internal review (pending backvoice).",
-    "nextEligibleAt": "2026-03-12T11:18:13Z",
-    "deliveryState": "queued_for_review",
-    "deliveryPipelineState": "pending_backvoice",
+    "summary": "Long silence check-in was already delivered.",
+    "nextEligibleAt": "2026-03-20T22:16:32Z",
+    "deliveryState": "delivered",
+    "deliveryPipelineState": "delivered",
     "blockedBy": "",
-    "operatorMessageId": ""
+    "operatorMessageId": "30e3aafb-2c82-432b-b029-5ebcc0d21312"
   },
-  "answerQualityScore": 0.9,
-  "repairQualityScore": 0.9,
+  "answerQualityScore": 0.25,
+  "repairQualityScore": 0.25,
   "qualitySignals": [
     "answer_quality:strong",
     "repair_quality:strong",
     "disagreement:active",
-    "proposal_pressure:medium"
+    "proposal_pressure:medium",
+    "answer_quality:weak",
+    "repair_quality:weak",
+    "proposal_pressure:high"
   ],
   "disagreementMemory": [
+    {
+      "memoryKey": "f29e3470a04ba8f9ff7e0215e3ed71c935344329",
+      "summary": "Operator reply contests the active reciprocity wait and keeps it open for bounded follow-up.",
+      "disagreementClass": "active",
+      "proposalPressure": "high",
+      "firstAt": "2026-03-15T17:58:36Z",
+      "lastAt": "2026-03-15T18:16:06Z",
+      "resolvedAt": ""
+    },
     {
       "memoryKey": "blocked-readiness-disagreement-2026-03-11",
       "summary": "Recorded disagreement memory: operator-facing readiness remains blocked, so proposal ordering should favor boundary repair over delivery.",
@@ -182,10 +290,14 @@
   "proposalOrderingPressure": {
     "level": "high",
     "reasons": [
-      "unresolved_disagreement_memory",
-      "long_horizon_disagreement_resolution_weak"
+      "unresolved_high_pressure_disagreement",
+      "repair_quality_weak",
+      "answer_quality_weak",
+      "long_horizon_disagreement_resolution_weak",
+      "long_horizon_repair_followthrough_weak",
+      "long_horizon_answer_relevance_weak"
     ],
-    "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1...."
+    "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ..."
   },
   "longHorizonMemory": {
     "kind": "me_anna_reciprocity_memory_state_v1",
@@ -194,9 +306,9 @@
       "7d": {
         "label": "7d",
         "days": 7,
-        "eventCount": 26,
-        "messageCount": 3,
-        "unresolvedDisagreementCount": 1,
+        "eventCount": 33,
+        "messageCount": 71,
+        "unresolvedDisagreementCount": 0,
         "resolutionCounts": {
           "unknown": 0,
           "resolve": 0,
@@ -205,192 +317,204 @@
           "not_resolve": 0
         },
         "patternScores": {
-          "answer_relevance": 0.9,
-          "repair_followthrough": 0.975,
-          "disagreement_resolution": 0.43,
-          "silence_reliability": 0.86,
-          "boundary_respect": 0.8200000000000001
+          "answer_relevance": 0.55,
+          "repair_followthrough": 0.55,
+          "disagreement_resolution": 0.62,
+          "silence_reliability": 0.0,
+          "boundary_respect": 0.6799999999999999
         },
-        "summary": "7d reciprocity window: 26 event(s), 3 operator message(s), 1 unresolved disagreement item(s)."
+        "summary": "7d reciprocity window: 33 event(s), 71 operator message(s), 0 unresolved disagreement item(s)."
       },
       "30d": {
         "label": "30d",
         "days": 30,
-        "eventCount": 26,
-        "messageCount": 7,
-        "unresolvedDisagreementCount": 1,
+        "eventCount": 170,
+        "messageCount": 88,
+        "unresolvedDisagreementCount": 2,
         "resolutionCounts": {
           "unknown": 0,
           "resolve": 0,
           "partially_resolve": 0,
-          "contest": 0,
-          "not_resolve": 0
+          "contest": 4,
+          "not_resolve": 85
         },
         "patternScores": {
-          "answer_relevance": 0.9,
-          "repair_followthrough": 0.975,
-          "disagreement_resolution": 0.43,
-          "silence_reliability": 0.86,
-          "boundary_respect": 0.8200000000000001
+          "answer_relevance": 0.1213,
+          "repair_followthrough": 0.1571,
+          "disagreement_resolution": 0.1112,
+          "silence_reliability": 0.0,
+          "boundary_respect": 0.0
         },
-        "summary": "30d reciprocity window: 26 event(s), 7 operator message(s), 1 unresolved disagreement item(s)."
+        "summary": "30d reciprocity window: 170 event(s), 88 operator message(s), 2 unresolved disagreement item(s)."
       },
       "90d": {
         "label": "90d",
         "days": 90,
-        "eventCount": 26,
-        "messageCount": 7,
-        "unresolvedDisagreementCount": 1,
+        "eventCount": 170,
+        "messageCount": 88,
+        "unresolvedDisagreementCount": 2,
         "resolutionCounts": {
           "unknown": 0,
           "resolve": 0,
           "partially_resolve": 0,
-          "contest": 0,
-          "not_resolve": 0
+          "contest": 4,
+          "not_resolve": 85
         },
         "patternScores": {
-          "answer_relevance": 0.9,
-          "repair_followthrough": 0.975,
-          "disagreement_resolution": 0.43,
-          "silence_reliability": 0.86,
-          "boundary_respect": 0.8200000000000001
+          "answer_relevance": 0.1213,
+          "repair_followthrough": 0.1571,
+          "disagreement_resolution": 0.1112,
+          "silence_reliability": 0.0,
+          "boundary_respect": 0.0
         },
-        "summary": "90d reciprocity window: 26 event(s), 7 operator message(s), 1 unresolved disagreement item(s)."
+        "summary": "90d reciprocity window: 170 event(s), 88 operator message(s), 2 unresolved disagreement item(s)."
       },
       "lifetime": {
         "label": "lifetime",
         "days": 0,
-        "eventCount": 26,
-        "messageCount": 7,
-        "unresolvedDisagreementCount": 1,
+        "eventCount": 170,
+        "messageCount": 88,
+        "unresolvedDisagreementCount": 2,
         "resolutionCounts": {
           "unknown": 0,
           "resolve": 0,
           "partially_resolve": 0,
-          "contest": 0,
-          "not_resolve": 0
+          "contest": 4,
+          "not_resolve": 85
         },
         "patternScores": {
-          "answer_relevance": 0.9,
-          "repair_followthrough": 0.975,
-          "disagreement_resolution": 0.43,
-          "silence_reliability": 0.86,
-          "boundary_respect": 0.8200000000000001
+          "answer_relevance": 0.1213,
+          "repair_followthrough": 0.1571,
+          "disagreement_resolution": 0.1112,
+          "silence_reliability": 0.0,
+          "boundary_respect": 0.0
         },
-        "summary": "lifetime reciprocity window: 26 event(s), 7 operator message(s), 1 unresolved disagreement item(s)."
+        "summary": "lifetime reciprocity window: 170 event(s), 88 operator message(s), 2 unresolved disagreement item(s)."
       }
     },
     "relationshipPatterns": {
       "answer_relevance": {
         "patternId": "answer_relevance",
-        "score": 0.9000000000000001,
-        "confidence": 0.6699999999999999,
-        "trend": "stable",
-        "evidenceCount": 4,
-        "strongestWindow": "lifetime",
+        "score": 0.29278000000000004,
+        "confidence": 0.99,
+        "trend": "improving",
+        "evidenceCount": 282,
+        "strongestWindow": "7d",
         "windowScores": {
-          "7d": 0.9,
-          "30d": 0.9,
-          "90d": 0.9,
-          "lifetime": 0.9
+          "7d": 0.55,
+          "30d": 0.1213,
+          "90d": 0.1213,
+          "lifetime": 0.1213
         },
-        "summary": "Answer relevance is strong with the clearest signal in lifetime."
+        "summary": "Answer relevance is fragile with the clearest signal in 7d."
       },
       "repair_followthrough": {
         "patternId": "repair_followthrough",
-        "score": 0.975,
+        "score": 0.31426000000000004,
         "confidence": 0.99,
-        "trend": "stable",
-        "evidenceCount": 16,
-        "strongestWindow": "lifetime",
+        "trend": "improving",
+        "evidenceCount": 294,
+        "strongestWindow": "7d",
         "windowScores": {
-          "7d": 0.975,
-          "30d": 0.975,
-          "90d": 0.975,
-          "lifetime": 0.975
+          "7d": 0.55,
+          "30d": 0.1571,
+          "90d": 0.1571,
+          "lifetime": 0.1571
         },
-        "summary": "Repair followthrough is strong with the clearest signal in lifetime."
+        "summary": "Repair followthrough is fragile with the clearest signal in 7d."
       },
       "disagreement_resolution": {
         "patternId": "disagreement_resolution",
-        "score": 0.43000000000000005,
-        "confidence": 0.6699999999999999,
-        "trend": "stable",
-        "evidenceCount": 4,
-        "strongestWindow": "lifetime",
+        "score": 0.31472,
+        "confidence": 0.99,
+        "trend": "improving",
+        "evidenceCount": 273,
+        "strongestWindow": "7d",
         "windowScores": {
-          "7d": 0.43,
-          "30d": 0.43,
-          "90d": 0.43,
-          "lifetime": 0.43
+          "7d": 0.62,
+          "30d": 0.1112,
+          "90d": 0.1112,
+          "lifetime": 0.1112
         },
-        "summary": "Disagreement resolution is fragile with the clearest signal in lifetime."
+        "summary": "Disagreement resolution is fragile with the clearest signal in 7d."
       },
       "silence_reliability": {
         "patternId": "silence_reliability",
-        "score": 0.8600000000000001,
+        "score": 0.0,
         "confidence": 0.99,
         "trend": "stable",
-        "evidenceCount": 26,
+        "evidenceCount": 446,
         "strongestWindow": "lifetime",
         "windowScores": {
-          "7d": 0.86,
-          "30d": 0.86,
-          "90d": 0.86,
-          "lifetime": 0.86
+          "7d": 0.0,
+          "30d": 0.0,
+          "90d": 0.0,
+          "lifetime": 0.0
         },
-        "summary": "Silence reliability is strong with the clearest signal in lifetime."
+        "summary": "Silence reliability is fragile with the clearest signal in lifetime."
       },
       "boundary_respect": {
         "patternId": "boundary_respect",
-        "score": 0.8200000000000001,
+        "score": 0.27199999999999996,
         "confidence": 0.99,
-        "trend": "stable",
-        "evidenceCount": 20,
-        "strongestWindow": "lifetime",
+        "trend": "improving",
+        "evidenceCount": 595,
+        "strongestWindow": "7d",
         "windowScores": {
-          "7d": 0.8200000000000001,
-          "30d": 0.8200000000000001,
-          "90d": 0.8200000000000001,
-          "lifetime": 0.8200000000000001
+          "7d": 0.6799999999999999,
+          "30d": 0.0,
+          "90d": 0.0,
+          "lifetime": 0.0
         },
-        "summary": "Boundary respect is strong with the clearest signal in lifetime."
+        "summary": "Boundary respect is fragile with the clearest signal in 7d."
       }
     },
     "relationshipPatternSummaries": {
-      "answer_relevance": "Answer relevance is strong with the clearest signal in lifetime.",
-      "repair_followthrough": "Repair followthrough is strong with the clearest signal in lifetime.",
-      "disagreement_resolution": "Disagreement resolution is fragile with the clearest signal in lifetime.",
-      "silence_reliability": "Silence reliability is strong with the clearest signal in lifetime.",
-      "boundary_respect": "Boundary respect is strong with the clearest signal in lifetime."
+      "answer_relevance": "Answer relevance is fragile with the clearest signal in 7d.",
+      "repair_followthrough": "Repair followthrough is fragile with the clearest signal in 7d.",
+      "disagreement_resolution": "Disagreement resolution is fragile with the clearest signal in 7d.",
+      "silence_reliability": "Silence reliability is fragile with the clearest signal in lifetime.",
+      "boundary_respect": "Boundary respect is fragile with the clearest signal in 7d."
     },
     "semanticResolutionState": {
-      "available": false,
-      "questionKey": "",
-      "initiativeClass": "",
-      "status": "unknown",
+      "available": true,
+      "questionKey": "8655258e0b7684b21021ac2d6d14249a2fe135e6",
+      "initiativeClass": "challenge",
+      "status": "not_resolve",
       "clearWait": false,
-      "replySource": "unknown",
-      "confidence": 0.0,
-      "replyOverlapScore": 0.0,
-      "transcriptOverlapScore": 0.0,
-      "signals": [],
-      "summary": "",
-      "evidencePaths": [],
-      "lastEvaluatedAt": ""
+      "replyTargeted": false,
+      "replySource": "operator_prompt",
+      "confidence": 0.52,
+      "replyOverlapScore": 0.1111,
+      "transcriptOverlapScore": 0.1042,
+      "signals": [
+        "reply_overlap:0.11",
+        "transcript_overlap:0.10",
+        "reply_not_targeted",
+        "contest_hint",
+        "repair_hint"
+      ],
+      "summary": "Current operator prompt does not target the active reciprocity wait.",
+      "evidencePaths": [
+        "brain\\_state\\body\\headvoice\\conversation_clean.md",
+        "brain\\_state\\body\\headvoice\\latest.json",
+        "brain\\_state\\body\\headvoice\\continuity_latest.json",
+        "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md"
+      ],
+      "lastEvaluatedAt": "2026-03-19T20:51:53Z"
     },
     "policyAdjustments": {
-      "questionIntervalMultiplier": 1.25,
+      "questionIntervalMultiplier": 0.8,
       "challengeIntervalMultiplier": 0.85,
-      "checkinIntervalMultiplier": 1.35,
-      "replyResolutionThreshold": 0.47000000000000003,
-      "challengePersistence": "standard",
-      "summary": "question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1.35 / reply threshold 0.47 / challenge persistence standard",
-      "lastUpdatedAt": "2026-03-15T13:46:13Z"
+      "checkinIntervalMultiplier": 1.0,
+      "replyResolutionThreshold": 0.7000000000000001,
+      "challengePersistence": "persistent",
+      "summary": "question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply threshold 0.70 / challenge persistence persistent",
+      "lastUpdatedAt": "2026-03-29T04:21:32Z"
     },
     "transcriptEvidence": {
       "activeSessionKeys": [
-        "agent:main:main"
+        "agent:main:telegram:direct:685428367"
       ],
       "transcriptPaths": [
         "brain\\_state\\body\\headvoice\\conversation_clean.md",
@@ -404,43 +528,55 @@
       "transcriptOverlapScore": 0.0,
       "summary": "Transcript anchors are available across 5 path(s), but they did not materially overlap the current reciprocity context."
     },
-    "summary": "Disagreement resolution is fragile with the clearest signal in lifetime. / Repair followthrough is strong with the clearest signal in lifetime. / question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1....",
+    "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
     "statePath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-state.json",
     "eventsPath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-events.jsonl",
-    "lastUpdatedAt": "2026-03-15T13:46:13Z"
+    "lastUpdatedAt": "2026-03-29T04:21:32Z"
   },
   "semanticResolutionState": {
-    "available": false,
-    "questionKey": "",
-    "initiativeClass": "",
-    "status": "unknown",
+    "available": true,
+    "questionKey": "8655258e0b7684b21021ac2d6d14249a2fe135e6",
+    "initiativeClass": "challenge",
+    "status": "not_resolve",
     "clearWait": false,
-    "replySource": "unknown",
-    "confidence": 0.0,
-    "replyOverlapScore": 0.0,
-    "transcriptOverlapScore": 0.0,
-    "signals": [],
-    "summary": "",
-    "evidencePaths": [],
-    "lastEvaluatedAt": ""
+    "replyTargeted": false,
+    "replySource": "operator_prompt",
+    "confidence": 0.52,
+    "replyOverlapScore": 0.1111,
+    "transcriptOverlapScore": 0.1042,
+    "signals": [
+      "reply_overlap:0.11",
+      "transcript_overlap:0.10",
+      "reply_not_targeted",
+      "contest_hint",
+      "repair_hint"
+    ],
+    "summary": "Current operator prompt does not target the active reciprocity wait.",
+    "evidencePaths": [
+      "brain\\_state\\body\\headvoice\\conversation_clean.md",
+      "brain\\_state\\body\\headvoice\\latest.json",
+      "brain\\_state\\body\\headvoice\\continuity_latest.json",
+      "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md"
+    ],
+    "lastEvaluatedAt": "2026-03-19T20:51:53Z"
   },
   "policyAdjustments": {
-    "questionIntervalMultiplier": 1.25,
+    "questionIntervalMultiplier": 0.8,
     "challengeIntervalMultiplier": 0.85,
-    "checkinIntervalMultiplier": 1.35,
-    "replyResolutionThreshold": 0.47000000000000003,
-    "challengePersistence": "standard",
-    "summary": "question cadence x1.25 / challenge cadence x0.85 / check-in cadence x1.35 / reply threshold 0.47 / challenge persistence standard",
-    "lastUpdatedAt": "2026-03-15T13:46:13Z"
+    "checkinIntervalMultiplier": 1.0,
+    "replyResolutionThreshold": 0.7000000000000001,
+    "challengePersistence": "persistent",
+    "summary": "question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply threshold 0.70 / challenge persistence persistent",
+    "lastUpdatedAt": "2026-03-29T04:21:32Z"
   },
   "relationshipPatternSummaries": {
-    "answer_relevance": "Answer relevance is strong with the clearest signal in lifetime.",
-    "repair_followthrough": "Repair followthrough is strong with the clearest signal in lifetime.",
-    "disagreement_resolution": "Disagreement resolution is fragile with the clearest signal in lifetime.",
-    "silence_reliability": "Silence reliability is strong with the clearest signal in lifetime.",
-    "boundary_respect": "Boundary respect is strong with the clearest signal in lifetime."
+    "answer_relevance": "Answer relevance is fragile with the clearest signal in 7d.",
+    "repair_followthrough": "Repair followthrough is fragile with the clearest signal in 7d.",
+    "disagreement_resolution": "Disagreement resolution is fragile with the clearest signal in 7d.",
+    "silence_reliability": "Silence reliability is fragile with the clearest signal in lifetime.",
+    "boundary_respect": "Boundary respect is fragile with the clearest signal in 7d."
   },
   "evidencePath": "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl",
-  "lastUpdatedAt": "2026-03-15T13:46:13Z"
+  "lastUpdatedAt": "2026-03-29T04:21:32Z"
 }

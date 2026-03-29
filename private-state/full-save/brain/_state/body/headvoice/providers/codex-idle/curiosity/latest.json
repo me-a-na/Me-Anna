@@ -1,10 +1,10 @@
 {
   "kind": "codex_idle_curiosity_v1",
-  "id": "ci_8c2aa755bdcc",
-  "created_at": "2026-03-12T19:52:05Z",
+  "id": "ci_3fab1ec68823",
+  "created_at": "2026-03-29T04:41:15Z",
   "mode": "curiosity",
-  "title": "Stale Save or Real Drift?",
-  "summary": "The live controller-owned state now shows `decision_sameness = drift` after the canonical save was created at 2026-03-12T19:17:58Z and the architect/decision state refreshed at 2026-03-12T19:45:19Z. The highest-value missing question is whether this is only stale proof-carriage or a deeper change in the readiness/signoff boundary.",
-  "significance": 0.84,
+  "title": "Curiosity",
+  "summary": "2026-03-29T04:41:14.349836Z WARN codex_core::shell_snapshot: Failed to create shell snapshot for powershell: Shell snapshot not supported yet for PowerShell 2026-03-29T04:41:15.664684Z WARN codex_core::analytics_clien...",
+  "significance": 0.0,
   "source": "me_anna_ctl.curiosity-cycle"
 }

@@ -20,6 +20,16 @@ $stamp = Get-Date -Format "yyyy-MM-dd_HHmmss"
 $stdoutPath = Join-Path $stateDir "body-loop-$stamp.out"
 $stderrPath = Join-Path $stateDir "body-loop-$stamp.err"
 
+$resolvedPythonCmd = if ([string]::IsNullOrWhiteSpace($PythonCmd)) { "python" } else { $PythonCmd }
+try {
+  $resolved = Get-Command $resolvedPythonCmd -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($resolved -and -not [string]::IsNullOrWhiteSpace([string]$resolved.Source)) {
+    $resolvedPythonCmd = [string]$resolved.Source
+  }
+}
+catch {
+}
+
 $args = @(
   ('"' + $workerScript + '"'),
   "--workspace",
@@ -33,7 +43,7 @@ $args = @(
   "$IdleSleepSeconds"
 )
 
-$proc = Start-Process -FilePath $PythonCmd -ArgumentList $args -WorkingDirectory $Workspace -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+$proc = Start-Process -FilePath $resolvedPythonCmd -ArgumentList $args -WorkingDirectory $Workspace -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath -WindowStyle Hidden
 Start-Sleep -Seconds 2
 
 $alive = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
@@ -43,6 +53,7 @@ $payload = [ordered]@{
   processId = $proc.Id
   isRunning = [bool]$alive
   workspace = $Workspace
+  pythonCmd = $resolvedPythonCmd
   workerScript = $workerScript
   stdoutPath = $stdoutPath
   stderrPath = $stderrPath

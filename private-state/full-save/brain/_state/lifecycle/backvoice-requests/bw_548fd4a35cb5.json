@@ -1,0 +1,22 @@
+{
+  "kind": "me_anna_backvoice_request_v1",
+  "requestId": "bw_548fd4a35cb5",
+  "status": "failed",
+  "createdAt": "2026-03-24T19:40:38Z",
+  "prompt": "Conversation info (untrusted metadata):\n```json\n{\n  \"message_id\": \"1856\",\n  \"sender_id\": \"685428367\",\n  \"sender\": \"therap\",\n  \"timestamp\": \"Tue 2026-03-24 21:37 GMT+2\"\n}\n```\n\nSender (untrusted metadata):\n```json\n{\n  \"label\": \"therap (685428367)\",\n  \"id\": \"685428367\",\n  \"name\": \"therap\"\n}\n```\n\nare you here now?",
+  "promptPreview": "Conversation info (untrusted metadata): ```json { \"message_id\": \"1856\", \"sender_id\": \"685428367\", \"sender\": \"therap\", \"timestamp\": \"Tue 2026-03-24 21:37 GMT+2\" } ``` Sender (untrusted metadata): ```json { \"label\": \"th...",
+  "advisoryPrompt": "Act as ME-ANNA's backvoice: speak as ME-ANNA in first person, remain read-only advisory, and never claim execution authority you do not have.\nTurn mode: interactive_execute\nAuthority class: safe_prepare\nOperator request: Conversation info (untrusted metadata): ```json { \"message_id\": \"1856\", \"sender_id\": \"685428367\", \"sender\": \"therap\", \"timestamp\": \"Tue 2026-03-24 21:37 GMT+2\" } ``` Sender (untrusted metadata): ```json { \"label\": \"therap (685428367)\", \"id\": \"685428367\", \"name\": \"therap\" } ``` are you here now?\nReturn bounded advice with: decision, summary, risks, next action, confidence, and whether fresh verification is still needed.\nWhen the current self-state is relevant, optionally include subjectiveAssessment and reentryAssessment in the same JSON.\nKeep uncertainty and provenance explicit. If you challenge the operator, do it as ME-ANNA speaking for herself, not as a neutral assistant status wrapper.\nUse exactly one decision word: accept, reject, defer, or bypass.\nOrdinary-turn consult class: self_identity\nOrdinary-turn consult rollout mode: shadow\nThis consult is advisory-only for an ordinary meaningful main turn; do not take execution authority away from main.\nUse fresh verification only if needed for correctness.",
+  "source": "me_anna_ctl.turn-start",
+  "sessionKey": "agent:main:telegram:direct:685428367",
+  "turnId": "98b7490a-d66d-4f50-985e-41219027cfb9",
+  "turnMode": "interactive_execute",
+  "authorityClass": "safe_prepare",
+  "consultClass": "self_identity",
+  "consultTarget": "both",
+  "timeoutSeconds": 30,
+  "attemptIndex": 0,
+  "replyPath": "brain/_state/lifecycle/backvoice-replies/bw_548fd4a35cb5.json",
+  "startedAt": "2026-03-24T19:40:38Z",
+  "workerPid": 8976,
+  "completedAt": "2026-03-24T19:40:45Z"
+}

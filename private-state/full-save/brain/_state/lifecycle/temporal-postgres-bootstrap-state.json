@@ -1,0 +1,12 @@
+﻿{
+    "configFile":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\temporal-postgres-production.yaml",
+    "postgresHost":  "127.0.0.1",
+    "temporalDatabase":  "temporal",
+    "kind":  "me_anna_temporal_postgres_bootstrap_state_v1",
+    "postgresPort":  5432,
+    "summary":  "Temporal PostgreSQL databases, schema, and production-style config are bootstrapped.",
+    "schemaDir":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\vendor\\temporal-server\\schema",
+    "bootstrapped":  true,
+    "bootstrappedAt":  "2026-03-28T14:33:04.1887402Z",
+    "visibilityDatabase":  "temporal_visibility"
+}

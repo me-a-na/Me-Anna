@@ -171,6 +171,18 @@
       "templatePath": "brain\\config\\windows_task_templates\\openclaw-body-loop-fastlane.task.xml"
     },
     {
+      "taskName": "OpenClaw Backvoice Worker (fastlane)",
+      "requiredForFastlane": false,
+      "desiredState": "disabled_until_transport_stable",
+      "execute": "powershell.exe",
+      "arguments": "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\backvoice-worker-guardian.ps1\" -WorkspaceRoot \"C:\\OpenClaw Brain FastLane\\workspace\" -TaskName \"OpenClaw Backvoice Worker (fastlane)\"",
+      "enabled": false,
+      "trigger": {
+        "type": "logon_current_user"
+      },
+      "templatePath": "brain\\config\\windows_task_templates\\openclaw-backvoice-worker-fastlane.task.xml"
+    },
+    {
       "taskName": "OpenClaw Hard Save Rotation (fastlane)",
       "requiredForFastlane": true,
       "desiredState": "running_or_triggerable",

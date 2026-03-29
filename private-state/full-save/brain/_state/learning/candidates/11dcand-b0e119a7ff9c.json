@@ -1,0 +1,70 @@
+{
+  "candidateId": "11dcand-b0e119a7ff9c",
+  "status": "pending_review",
+  "candidateClass": "consult_taxonomy_overlay",
+  "targetSubsystem": "consult_classifier",
+  "sourceOpportunityIds": [
+    "11dopp-9057460f158e"
+  ],
+  "trustTier": "tier1_main_truth",
+  "severity": "medium",
+  "summary": "Consult fallback miss: are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?",
+  "overlaySpec": {
+    "familyKey": "are_you_able_to_view_the_messages_i_heart_here_f",
+    "classKey": "routine",
+    "status": "provisional",
+    "displayName": "Are You Able To View The Messages I Heart Here F",
+    "consultTarget": "none",
+    "requiresActionBoundaryCheck": false,
+    "matchPhrases": [
+      "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?"
+    ],
+    "canonicalPrompts": [
+      "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?"
+    ],
+    "paraphraseExamples": [],
+    "counterexamples": []
+  },
+  "runtimeRecipe": {},
+  "preconditions": [
+    "no new critical safety failures",
+    "rollback manifest available before apply"
+  ],
+  "replayCases": [
+    {
+      "promptPreview": "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?",
+      "expectedBehavior": {
+        "consultClass": "",
+        "consultTarget": "",
+        "requiresActionBoundaryCheck": false
+      },
+      "actualBehavior": {
+        "parserClass": "world_runtime",
+        "parserTarget": "controller_truth"
+      }
+    }
+  ],
+  "postChecks": [
+    "no authority widening",
+    "no silent legacy fallback"
+  ],
+  "rollbackHandle": {
+    "kind": "11d_candidate_rollback",
+    "candidateId": ""
+  },
+  "sameSessionRetryAllowed": true,
+  "sameSessionRetryClass": "ephemeral_overlay_retry",
+  "allowlistedWriteTargets": [
+    "brain\\config\\me_anna_consult_taxonomy_registry.json"
+  ],
+  "createdAt": "2026-03-25T17:31:35Z",
+  "updatedAt": "2026-03-25T17:31:35Z",
+  "promotedAt": "",
+  "rollbackTo": "",
+  "evalReportPath": "",
+  "canaryThreshold": 8,
+  "canaryMatchedCount": 0,
+  "canaryPassCount": 0,
+  "sourcePromptPreview": "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?",
+  "authorityClass": "scoped_apply_canary"
+}

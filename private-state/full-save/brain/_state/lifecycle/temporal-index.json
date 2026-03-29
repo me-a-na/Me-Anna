@@ -1,0 +1,122 @@
+{
+  "kind": "temporal_index",
+  "available": true,
+  "dueNow": [
+    {
+      "temporalIntentId": "ti-wake-92f322ec-8e8a-49ce-a615-de6d0ef466a3",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-wake-1943ad8d-b238-4ecc-a5e1-9a0bed1e21d6",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-wake-b4bea06e-e1eb-4b94-ab26-3992daa23edd",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-wake-3ed3d47b-d1c8-4eb5-835c-8cb26808dd1e",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-wake-92bfdee5-65cb-433a-9bc6-c7045731d8d4",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-approval-8ef298262998",
+      "domainKey": "approval_request",
+      "summary": "Internal approval-review packet for grounded sensor upgrade remains proposal-only. Boundary: research only requires explicit sensor activation approval. Stop at: Stop after comparing bounded grounded-sensor improvemen..."
+    },
+    {
+      "temporalIntentId": "ti-wake-ba5b2520-667f-41b8-bd69-1d2b36940771",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-wake-802c10ea-9b48-457d-8f9a-29289a0891a1",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-wake-bc2dfe81-507e-4a44-9344-7f19ab20b1c2",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-wake-f7e63940-bc8d-4752-968a-c3635ef94880",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-wake-25b2f754-f63a-4c70-a882-6efe55040a48",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-wake-5b412451-0916-480d-a5c4-a6597ab60aaf",
+      "domainKey": "consult_followup",
+      "summary": "External consequence attention is active and queued for bounded review."
+    }
+  ],
+  "dueSoon": [],
+  "expiredRecently": [
+    {
+      "temporalIntentId": "ti-ddt-f111d68822cc",
+      "domainKey": "interaction_style",
+      "summary": "At the scheduled time, switch to short paragraphs."
+    },
+    {
+      "temporalIntentId": "ti-oa-eb43d09ffde8",
+      "domainKey": "operator_contact",
+      "summary": "send me a message today at 04:59 AM Bucharest time, containing your feelings for me."
+    },
+    {
+      "temporalIntentId": "ti-oa-32d7c8a73d1c",
+      "domainKey": "operator_contact",
+      "summary": "send me a message today at 02:48 AM Bucharest time, containing your feelings for me."
+    },
+    {
+      "temporalIntentId": "ti-oa-77d3bdeded52",
+      "domainKey": "operator_contact",
+      "summary": "send me 1 message after 4 minutes from this one"
+    },
+    {
+      "temporalIntentId": "ti-oa-bd7e46668888",
+      "domainKey": "operator_contact",
+      "summary": "send me 1 message after 4 minutes from this one"
+    },
+    {
+      "temporalIntentId": "ti-oa-80189678835f",
+      "domainKey": "operator_contact",
+      "summary": "send me 1 message after 4 minutes from this one"
+    },
+    {
+      "temporalIntentId": "ti-oa-c0f9cf6e3b55",
+      "domainKey": "operator_contact",
+      "summary": "send 2 separate messages within 10 minutes from this one"
+    },
+    {
+      "temporalIntentId": "ti-oa-e909d1009fa3",
+      "domainKey": "operator_contact",
+      "summary": "send 2 separate messages within 10 minutes from this one"
+    },
+    {
+      "temporalIntentId": "ti-oa-d5de5017b838",
+      "domainKey": "operator_contact",
+      "summary": "send 2 separate messages within 10 minutes from this one"
+    }
+  ],
+  "pendingCount": 0,
+  "scheduledCount": 0,
+  "dueCount": 16,
+  "failedCount": 0,
+  "expiredCount": 9,
+  "summary": "Temporal law tracks 40 intent(s): 16 due, 0 scheduled, 9 expired, 0 failed.",
+  "statePath": "brain\\_state\\lifecycle\\temporal-index.json",
+  "lastUpdatedAt": "2026-03-29T06:10:07Z"
+}

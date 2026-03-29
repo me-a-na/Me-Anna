@@ -1,0 +1,37 @@
+{
+  "kind": "me_anna_failover_policy_v1",
+  "version": 1,
+  "singleLiveOwnerRequired": true,
+  "identitySwapAllowed": false,
+  "automaticModelOrAuthSwapAllowed": false,
+  "operatorNoticeOnActingModeChange": true,
+  "operatorNoticeOnConsequencePostureChange": true,
+  "actingModes": {
+    "healthy": "main_execute",
+    "backvoice_degraded": "main_without_backvoice",
+    "gateway_degraded": "main_guarded_execute",
+    "main_degraded": "main_guarded_execute",
+    "main_unavailable": "backvoice_advisory_only"
+  },
+  "consequencePostures": {
+    "healthy": "normal",
+    "backvoice_degraded": "normal",
+    "gateway_degraded": "guarded_transport",
+    "main_degraded": "guarded_interactive",
+    "main_unavailable": "hold_external_consequence"
+  },
+  "ownerLease": {
+    "leaseAnchor": "bundle_root",
+    "authoritativeFileName": "owner-lease.json",
+    "authoritativeEventsFileName": "owner-lease-events.jsonl",
+    "standbyMode": "read_only",
+    "manualCutoverRequired": true,
+    "allowManualForcedClaim": true,
+    "enforcedActionClasses": [
+      "main_execution",
+      "operator_delivery",
+      "gateway_activation",
+      "healing_mutation"
+    ]
+  }
+}

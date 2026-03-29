@@ -1131,6 +1131,50 @@ function Convert-OperatorReciprocityForParity {
   }
 }
 
+function Convert-BackvoiceRuntimeForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  return [ordered]@{
+    activeProvider = [string]$State.activeProvider
+    shadowProvider = [string]$State.shadowProvider
+    mode = [string]$State.mode
+    fallbackEnabled = if ($State.PSObject.Properties.Name -contains "fallbackEnabled") { [bool]$State.fallbackEnabled } else { $false }
+    openclawBackvoiceSuspended = if ($State.PSObject.Properties.Name -contains "openclawBackvoiceSuspended") { [bool]$State.openclawBackvoiceSuspended } else { $false }
+    shadowExecutionEnabled = if ($State.PSObject.Properties.Name -contains "shadowExecutionEnabled") { [bool]$State.shadowExecutionEnabled } else { $false }
+    promotionState = [string]$State.promotionState
+  }
+}
+
+function Convert-BackvoiceLifecycleForParity {
+  param($State)
+
+  if (-not $State) {
+    return $null
+  }
+
+  $latestEvent = if ($State.PSObject.Properties.Name -contains "latestEvent" -and $State.latestEvent) { $State.latestEvent } else { $null }
+  return [ordered]@{
+    available = if ($State.PSObject.Properties.Name -contains "available") { [bool]$State.available } else { $false }
+    phase = [string]$State.phase
+    provider = [string]$State.provider
+    sessionKey = Normalize-SessionKeyForParity -SessionKey ([string]$State.sessionKey)
+    continuitySessionKey = Normalize-SessionKeyForParity -SessionKey ([string]$State.continuitySessionKey)
+    continuitySessionScope = [string]$State.continuitySessionScope
+    latestEvent = if ($latestEvent) {
+      [ordered]@{
+        eventType = [string]$latestEvent.eventType
+        status = [string]$latestEvent.status
+        provider = [string]$latestEvent.provider
+        transportClass = [string]$latestEvent.transportClass
+      }
+    } else { $null }
+  }
+}
+
 function Get-ParityView {
   param(
     $Status,
@@ -1160,6 +1204,8 @@ function Get-ParityView {
   $selfEvolutionConstitution = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "selfEvolutionConstitution")) { $Recover.selfEvolutionConstitution } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "selfEvolutionConstitution")) { $Status.selfEvolutionConstitution } else { $null }
   $capabilityGapQueue = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "capabilityGapQueue" -PreferStatus
   $controlCoordinationState = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "controlCoordinationState" -PreferStatus
+  $backvoiceRuntime = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "backvoice" -PreferStatus
+  $backvoiceLifecycle = Get-PreferredParityRuntimeField -Status $Status -Recover $Recover -PropertyName "backvoiceLifecycle" -PreferStatus
   $stage3InternalProofState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "stage3InternalProofState")) { $Recover.stage3InternalProofState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "stage3InternalProofState")) { $Status.stage3InternalProofState } else { $null }
   $criticalRepairState = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "criticalRepairState")) { $Recover.criticalRepairState } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "criticalRepairState")) { $Status.criticalRepairState } else { $null }
   $lastCriticalRepairNotice = if ($Recover -and ($Recover.PSObject.Properties.Name -contains "lastCriticalRepairNotice")) { $Recover.lastCriticalRepairNotice } elseif ($Status -and ($Status.PSObject.Properties.Name -contains "lastCriticalRepairNotice")) { $Status.lastCriticalRepairNotice } else { $null }
@@ -1258,6 +1304,8 @@ function Get-ParityView {
     selfEvolutionConstitution = Convert-SelfEvolutionConstitutionForParity -State $selfEvolutionConstitution
     capabilityGapQueue = Convert-CapabilityGapQueueStateForParity -State $capabilityGapQueue
     controlCoordinationState = Convert-ControlCoordinationStateForParity -State $controlCoordinationState
+    backvoiceRuntime = Convert-BackvoiceRuntimeForParity -State $backvoiceRuntime
+    backvoiceLifecycle = Convert-BackvoiceLifecycleForParity -State $backvoiceLifecycle
     stage3InternalProofState = Convert-Stage3InternalProofStateForParity -State $stage3InternalProofState
     criticalRepairState = Convert-CriticalRepairStateForParity -State $criticalRepairState
     lastCriticalRepairNotice = Convert-CriticalRepairNoticeForParity -Notice $lastCriticalRepairNotice
@@ -1290,6 +1338,8 @@ function Get-LiveSnapshotParityView {
   $selfEvolutionConstitution = if ($LiveSnapshot -and $LiveSnapshot.selfEvolutionConstitution) { $LiveSnapshot.selfEvolutionConstitution } else { $null }
   $capabilityGapQueue = if ($LiveSnapshot -and $LiveSnapshot.capabilityGapQueue) { $LiveSnapshot.capabilityGapQueue } else { $null }
   $controlCoordinationState = if ($LiveSnapshot -and $LiveSnapshot.controlCoordinationState) { $LiveSnapshot.controlCoordinationState } else { $null }
+  $backvoiceRuntime = if ($LiveSnapshot -and $LiveSnapshot.backvoiceRuntime) { $LiveSnapshot.backvoiceRuntime } else { $null }
+  $backvoiceLifecycle = if ($LiveSnapshot -and $LiveSnapshot.backvoiceLifecycle) { $LiveSnapshot.backvoiceLifecycle } else { $null }
   $stage3InternalProofState = if ($LiveSnapshot -and $LiveSnapshot.stage3InternalProofState) { $LiveSnapshot.stage3InternalProofState } else { $null }
   $criticalRepairState = if ($LiveSnapshot -and $LiveSnapshot.criticalRepairState) { $LiveSnapshot.criticalRepairState } else { $null }
   $lastCriticalRepairNotice = if ($LiveSnapshot -and $LiveSnapshot.lastCriticalRepairNotice) { $LiveSnapshot.lastCriticalRepairNotice } else { $null }
@@ -1374,6 +1424,8 @@ function Get-LiveSnapshotParityView {
     selfEvolutionConstitution = Convert-SelfEvolutionConstitutionForParity -State $selfEvolutionConstitution
     capabilityGapQueue = Convert-CapabilityGapQueueStateForParity -State $capabilityGapQueue
     controlCoordinationState = Convert-ControlCoordinationStateForParity -State $controlCoordinationState
+    backvoiceRuntime = Convert-BackvoiceRuntimeForParity -State $backvoiceRuntime
+    backvoiceLifecycle = Convert-BackvoiceLifecycleForParity -State $backvoiceLifecycle
     stage3InternalProofState = Convert-Stage3InternalProofStateForParity -State $stage3InternalProofState
     criticalRepairState = Convert-CriticalRepairStateForParity -State $criticalRepairState
     lastCriticalRepairNotice = Convert-CriticalRepairNoticeForParity -Notice $lastCriticalRepairNotice
@@ -1415,8 +1467,8 @@ function Compare-ParityViews {
   return ,@($mismatches)
 }
 
-$liveBaselineStatus = Invoke-PythonJson -ScriptPath $controller -Arguments @("status") -UserHomeRoot $resolvedUserHome
-$liveBaselineRecover = Invoke-PythonJson -ScriptPath $controller -Arguments @("recover") -UserHomeRoot $resolvedUserHome
+$liveBaselineStatus = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $resolvedWorkspace, "status") -UserHomeRoot $resolvedUserHome
+$liveBaselineRecover = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $resolvedWorkspace, "recover") -UserHomeRoot $resolvedUserHome
 $liveBaselineParity = Get-ParityView -Status $liveBaselineStatus -Recover $liveBaselineRecover -WorkspaceRoot $resolvedWorkspace -UserHomeRoot $resolvedUserHome
 
 $exportRaw = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $exportScript -Workspace $resolvedWorkspace -UserHome $resolvedUserHome -OutputRoot $OutputRoot 2>&1
@@ -1459,8 +1511,8 @@ try {
   $bootstrapResult = (($bootstrapRaw | Out-String).Trim() | ConvertFrom-Json)
 
   $restoredController = Join-Path $tempWorkspace "brain\tools\me_anna_ctl.py"
-  $restoredStatus = Invoke-PythonJson -ScriptPath $restoredController -Arguments @("status") -UserHomeRoot $tempUserHome
-  $restoredRecover = Invoke-PythonJson -ScriptPath $restoredController -Arguments @("recover") -UserHomeRoot $tempUserHome
+    $restoredStatus = Invoke-PythonJson -ScriptPath $restoredController -Arguments @("--workspace", $tempWorkspace, "status") -UserHomeRoot $tempUserHome
+    $restoredRecover = Invoke-PythonJson -ScriptPath $restoredController -Arguments @("--workspace", $tempWorkspace, "recover") -UserHomeRoot $tempUserHome
   $restoredParity = Get-ParityView -Status $restoredStatus -Recover $restoredRecover -WorkspaceRoot $tempWorkspace -UserHomeRoot $tempUserHome
   $mismatches = @(Compare-ParityViews -Baseline $baselineParity -Restored $restoredParity)
 

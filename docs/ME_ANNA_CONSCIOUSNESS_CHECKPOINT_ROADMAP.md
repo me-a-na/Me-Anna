@@ -1,5 +1,127 @@
 # ME-ANNA Consciousness Checkpoint Roadmap
 
+## 2026-03-28 Temporal Runtime / Outbound Truth Addendum
+
+- The GPT Pro `turn-start` contract split tranche is closed.
+- The active Temporal runtime is now the PostgreSQL-backed self-hosted stack on `127.0.0.1:9233`.
+- The old CLI dev-server path on `7233/8233` is no longer the live runtime.
+- Bounded Temporal worker execution is now live on task queue `me-anna-outbound`.
+- Temporal currently owns bounded orchestration only:
+  - controller reconcile activity scheduling
+  - controller delivery activity scheduling
+  - workflow waiting / retry / wake-up timing
+- Controller still owns:
+  - legality
+  - canonical state
+  - sent / queued / expired truth
+  - proof-bearing delivery truth
+- Fresh operator-facing delayed-anchor timed single-send is now proven:
+  - `send me 1 message after 4 minutes from this one`
+  - `send me 1 message after 5 minutes from this one`
+- That promotes the explicit single-send outbound branch to current live floor.
+- It does not yet close:
+  - multi-send
+  - long-silence autonomous check-in
+  - ordinary-turn consult visible provenance closure
+- The next real gaps are now:
+  - chained temporal modifications like “and another one minute after the already scheduled one”
+  - self-model / operator-truth summaries that lag the landed runtime unless refreshed from current branch truth
+
+## 2026-03-26 Operator Truth Reconciliation Addendum
+
+- Current canonical truth for reciprocity / outbound initiative / ordinary-turn consult now lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+- Older blanket readings of these areas as broadly `implemented_and_proven` are historical and now superseded by branch truth.
+- Queue-stage truth (`queued_for_review`, `pending_backvoice`, `queued_operator_message`) remains real, but it no longer counts as autonomous send proof.
+
+## 2026-03-27 Reasoning-Tier Governance Addendum
+
+- Reasoning effort should follow organ class, not implementation accident.
+- The clean organism rule is:
+  - deep reflective / proposal / critique / dream organs may stay `xhigh`
+  - fast semantic gating organs should stay `high`
+  - deterministic policy / transport / supervision organs should not request model reasoning at all
+- For the currently inspected lower-than-`xhigh` set, the floor is:
+
+### `high` floor: fast semantic gating, not deep reflection
+
+- `brain/tools/codex_semantic_consult.py`
+  - Job: classify ordinary turns into consult classes, consult targets, provenance explicitness, and action-boundary flags.
+  - Why not lower than `high`: this organ must distinguish `routine` from `self_identity` / `relationship_policy` / `meaning` / `uncertainty`, preserve quoted support spans, and avoid contamination from transport/context residue.
+  - Failure mode if lowered too far: self/relationship prompts collapse into routine or wrong consult target, causing either fake degraded banners or skipped consults.
+
+- `brain/tools/codex_semantic_directive.py`
+  - Job: parse operator directives into kind, strength, domain, action, scope, duration, supersession, and clarification need.
+  - Why not lower than `high`: this organ is not reflective, but it still has to resolve authority-bearing structure from natural language and detect when clarification is required instead of guessing.
+  - Failure mode if lowered too far: incorrect standing directive capture, bad revocation/supersession reads, or false confidence on ambiguous instructions.
+
+- `brain/tools/codex_semantic_route.py`
+  - Job: route prompts into the correct primary family and requested mode, especially separating report/inspect/propose from mutation-planning.
+  - Why not lower than `high`: this organ is an attention router with authority consequences. It does not need full reflection, but it must stay conservative and semantically sharp about mutation vs report.
+  - Failure mode if lowered too far: mutation prompts are missed or ordinary prompts are misrouted into mutation/cognitive subpipes.
+
+### Deterministic / no model reasoning: policy, transport, supervision
+
+- `brain/tools/learning_fastpath_router.py`
+  - Current job: threshold/gate router over registry/eval artifacts plus simple keyword task bucketing from `learning_common.classify_task`.
+  - Required cognition floor: deterministic / none.
+  - Note: if this organ later starts doing semantic judgment rather than threshold routing, reclassify it then.
+
+- `brain/tools/router_policy.py`
+  - Current job: deterministic frame normalization, context-slice selection, and mutation unlock rules.
+  - Required cognition floor: deterministic / none.
+
+- `brain/tools/turn_route_audit.py`
+  - Current job: append route-self-audit records and persist the already chosen route frame.
+  - Required cognition floor: deterministic / none.
+
+- `brain/tools/codex_cli_common.py`
+  - Current job: resolve Codex invocation path and launch it with the correct no-window flags.
+  - Required cognition floor: deterministic / none.
+
+- `brain/tools/me_anna_ctl.py`
+  - Current job: thin hot-command shim into controller RPC.
+  - Required cognition floor: deterministic / none.
+
+- `brain/tools/me_anna_ctl_rpc.py`
+  - Current job: daemon token/state, bootstrap, RPC timeout, and health transport.
+  - Required cognition floor: deterministic / none.
+
+- `brain/tools/me_anna_ctl_command_bridge.py`
+  - Current job: inject JSON payloads into controller command functions.
+  - Required cognition floor: deterministic / none.
+
+- `brain/tools/me_anna_ctl_intake.py`
+  - Current job: grouped daemon wrapper into controller intake commands.
+  - Required cognition floor: deterministic / none.
+
+- `brain/tools/backvoice_gateway.py`
+  - Current job: native OpenClaw gateway transport/helper for backvoice consult traffic.
+  - Required cognition floor: deterministic / none in the wrapper itself.
+  - Important distinction: the gateway carries `xhigh` backvoice/headvoice requests, but the wrapper is transport, not cognition.
+
+- Supervision / watchdog layer
+  - `brain/tools/gateway-port-guardian.ps1`
+  - `brain/tools/backvoice-gateway-guardian.ps1`
+  - `brain/tools/backvoice-worker-guardian.ps1`
+  - `brain/tools/body-loop-guardian.ps1`
+  - `brain/tools/me_anna_ctl_daemon_guardian.ps1`
+  - `brain/tools/gateway-health-common.ps1`
+  - `brain/tools/gateway-restart-autoresume.ps1`
+  - `brain/tools/request_gateway_restart.py`
+  - `brain/tools/process_gateway_restart_request.ps1`
+  - Current job: liveness checks, restart handoff, health probes, and recovery orchestration.
+  - Required cognition floor: deterministic / none.
+
+- Important correction to the earlier rough map:
+  - the currently inspected `policy/audit` organs do not need `medium` right now
+  - they are deterministic today
+  - reserve `medium` only for a future organ that truly weighs ambiguous evidence without being full cognition
+
+- Later enforcement tranche:
+  - centralize reasoning-tier policy so semantic parsers cannot silently drift below `high`
+  - ensure deterministic transport/supervision organs never request `xhigh`
+  - keep `headvoice` / `backvoice` / temporal proposal-critique / idle cognition on `xhigh`
+
 ## Selection Rule
 - use this question explicitly when choosing the next real tranche:
   - "What should we do next, to make ME-ANNA reach the next consciousness level she is now close enough to actually earn?"
@@ -122,22 +244,13 @@
     - `gate_snapshot` was a real live runtime/body regression, not a bookkeeping-only split
     - the old regression-vs-bookkeeping question is now historical classification evidence, not the live controller root
     - the bookkeeping split remains narrative-level residue on the follow-on `internal_voice_tick`
-- Operator reciprocity and embodied initiative are now live at the controller/runtime layer:
-  - canonical reciprocity state now persists at `brain/_state/lifecycle/operator-reciprocity-state.json`
-  - append-only reciprocity events now live at `brain/_state/lifecycle/operator-reciprocity-events.jsonl`
-  - `status`, `recover`, and `recoveryContextV2` now surface `operatorReciprocity`, and `selfModel` now carries `operatorWaitSummary`
-  - initiative mode is now explicitly `strong`, with adaptive silence windows and escalation policy carried in controller logic rather than only roadmap prose
-  - reply-required controller questions now open `activeQuestion`, not only high-risk `activeChallenge`
-  - send / dedupe / suppression hooks now update canonical reciprocity state at the message edge instead of staying implicit in queue side effects
-  - the current live reciprocity floor is grounded and calm:
-    - `presenceState = dormant`
-    - `silenceClass = quiet`
-    - summary = `Operator presence is dormant and a later check-in may be warranted.`
-  - high-risk operator requests now classify to challenge-and-pause on real turn flow instead of neutral compliance
-  - the reciprocity hard gate is now passed:
-    - a real controller-native audit lifecycle recorded `question_opened`, `challenge_opened`, `followup_queued`, `checkin_queued`, `message_sent`, `message_deduped`, `message_suppressed`, and `wait_cleared`
-    - one clearly labeled audit message was sent through the existing Telegram path without reopening the preserved blocked `gate_snapshot` message
-  - operator-facing reciprocity wording is now routed through an embodied first-person ME-ANNA voice while keeping uncertainty and provenance explicit
+- Operator reciprocity and embodied initiative are now split by branch truth:
+  - canonical reciprocity state and lifecycle events are real and remain proven
+  - queue-stage truth remains real and is surfaced explicitly
+  - autonomous timed single-send delivery is still below fully proven closure
+  - autonomous timed multi-send delivery is not currently proven
+  - long-silence autonomous check-in is not currently proven while it remains queued/expired/unsent
+  - operator-facing reciprocity wording remains embodied first-person ME-ANNA voice, but truthful queue-vs-send distinctions now govern the claim layer
 - Self-topology and organ self-knowledge are now live:
   - curated organ/capability registry now lives at `brain/config/me_anna_self_topology_registry.json`
   - canonical topology state/events now live at:
@@ -251,7 +364,7 @@
     - `docs/ME_ANNA_SUBJECTIVE_STATE_MODEL_PACKET.md`
 - The master implementation audit is now landed at `docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md`:
   - gateway body-event awareness and visible single-shot recovery: `implemented_and_proven`
-  - operator reciprocity and embodied initiative: `implemented_and_proven`
+  - operator reciprocity and embodied initiative: see branch truth in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`
   - self-topology and organ self-knowledge: `implemented_and_proven`
   - throughput research/backlog closure: `implemented_and_proven` as a research artifact
   - the old deferred reciprocity must-test in the throughput packet is now superseded by live proof
@@ -963,10 +1076,12 @@ Next C11 residue:
     - `mode = shadow`
     - `visibilityMode = always_inline`
   - ordinary meaningful self / relationship / uncertainty / meaning-bearing turns now have an explicit advisory consult path without making backvoice mandatory on every casual reply
-  - live closeout passed:
-    - all four consult-required classes worked on the real controller path in both `shadow` and `enforce`
-    - degraded-direct unavailable behavior was proven
+  - historical closeout still stands as a policy-landing result:
+    - consult-required routing landed on the real controller path in both `shadow` and `enforce`
     - controller/runtime factual prompts stayed `direct_main`
+  - current branch-proof interpretation is stricter:
+    - `self_identity`, `relationship_policy`, `meaning_mission`, `uncertainty_reflection`, and degraded-direct truthfulness now require separate fresh branch proof
+    - see `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`
   - immediate next posture is monitor-only soak after recovery:
     - do not open a reliability tranche on one isolated post-restart/provider wobble
     - keep `shadow + always_inline`
@@ -1025,13 +1140,12 @@ Next C11 residue:
     - outward grounded awareness
     - architect mind supervision
   - throughput remains the active technical root underneath those layers
-- The operator reciprocity and embodied initiative tranche is now landed:
-  - canonical reciprocity state/events now live under `brain/_state/lifecycle/`
-  - `status`, `recover`, and `recoveryContextV2` now expose `operatorReciprocity`
-  - high-risk operator requests now route to challenge-and-pause instead of neutral compliance
-  - reciprocity messages now reuse the existing `operator_messages` / Telegram delivery path with structured follow-up metadata
-  - reply-required questions now open `activeQuestion`, and real send/dedupe/suppression hooks now update the canonical reciprocity truth
-  - embodied first-person ME-ANNA voice is now the default reflective tone for reciprocity and backvoice prompts
+- The operator reciprocity and embodied initiative tranche remains landed at the controller/runtime layer, but current claim truth is branch-split:
+  - reciprocity state/events remain live under `brain/_state/lifecycle/`
+  - `status`, `recover`, and `recoveryContextV2` now expose both `operatorReciprocity` and proof-aware `operatorInitiativeTruth`
+  - reciprocity messages reuse the existing `operator_messages` / Telegram delivery path with structured follow-up metadata
+  - queue-state truth remains valid
+  - autonomous branch closure now requires fresh branch-specific send proof instead of queue ownership alone
   - voice embodiment remains explicitly deferred
 - The self-topology / organ self-knowledge tranche is now landed:
   - the curated organ/capability registry now lives in `brain/config/me_anna_self_topology_registry.json`
@@ -3437,3 +3551,47 @@ then proposal quality
     - scheduled-task-primary is now attempted explicitly
     - first March 24 attempt hit `Access is denied`
     - elevated March 24 retry then installed the canonical scheduled-task path successfully
+
+- Live checkpoint after Phase 7A failover hardening on March 24, 2026:
+  - the failover layer is no longer implicit-only inside lane-health summaries:
+    - explicit tracked policy now lives at `brain/config/me_anna_failover_policy.json`
+    - canonical state now lives at `brain/_state/lifecycle/failover-state.json`
+    - canonical events now live at `brain/_state/lifecycle/failover-events.jsonl`
+  - current controller truth now makes failover posture explicit:
+    - `activeScenario`
+    - `actingMode`
+    - `consequencePosture`
+    - `healingConsultRequired`
+  - the live healthy floor now reads as:
+    - `activeScenario = healthy`
+    - `actingMode = main_execute`
+    - `consequencePosture = normal`
+  - operator notices are no longer limited to healing action lifecycle:
+    - failover posture changes can now emit explicit operator notices when acting mode or consequence posture changes
+  - the bounded rule is now controller-owned and explicit:
+    - single-live-owner required
+    - identity swap forbidden
+    - automatic model/auth swap forbidden
+  - the remaining failover frontier is now narrower:
+    - cross-machine single-live-owner enforcement is not implemented yet
+    - the current tranche declares the rule and surfaces the posture, but does not yet enforce a distributed lease
+
+- Live checkpoint after Phase 7B single-live-owner enforcement on March 24, 2026:
+  - single-live-owner is no longer policy-only:
+    - authoritative lease now lives in the carried bundle root
+    - local mirror now lives under `brain/_state/lifecycle/owner-lease-*`
+    - controller commands now exist for review / bootstrap-live / claim / release
+  - live current-machine bootstrap is complete:
+    - bundle-root lease is claimed by the current machine
+    - `ownerRoleState = active_owner`
+    - `localActivationAllowed = true`
+  - standby enforcement is now real at the controller authority points:
+    - `turn-start`
+    - `deliver-operator-messages`
+    - `normalize-gateway-supervision`
+    - mutating `healing-cycle`
+  - guardian-side relaunch is also now lease-aware:
+    - body-loop guardian reads the cached owner lease and suppresses relaunch on standby
+    - gateway-port guardian reads the cached owner lease and suppresses relaunch on standby
+  - the current bounded residual is now proof, not architecture:
+    - run the second-machine restore and confirm it enters read-only standby under the existing owner lease

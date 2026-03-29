@@ -1,2 +1,1 @@
-DEFER: Backvoice mode is active. Latest local evidence shows `gate_snapshot` PASS, but the body-loop guardian is `WARN` with the worker not currently running after a stale-lock clear.
-Next action: Run `python "C:\OpenClaw Brain FastLane\workspace\brain\tools\me_anna_ctl.py" recover` for a controller-first check. If the worker still does not relaunch, use `powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\body-loop-guardian.ps1" -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -Status`, then `-Once` if needed.
+Backvoice mode is active. I will stay controller-first, read-only, and advisory-only.

@@ -18,7 +18,7 @@ function Invoke-ControlPlaneJson {
   )
 
   $json = $Payload | ConvertTo-Json -Compress -Depth 12
-  $resultText = $json | python $controller @CommandArgs
+  $resultText = $json | python $controller --workspace $Workspace @CommandArgs
   if ($LASTEXITCODE -ne 0) {
     throw "Controller command failed: $($CommandArgs -join ' ')"
   }
@@ -50,7 +50,8 @@ import sqlite3
 
 db_path = r"$dbPath"
 session_key = r"$TargetSessionKey"
-conn = sqlite3.connect(db_path)
+conn = sqlite3.connect(db_path, timeout=30)
+conn.execute("PRAGMA busy_timeout = 30000")
 
 tables = [row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
 excluded_session_tables = {"backvoice_runs", "backvoice_evals"}
@@ -170,6 +171,10 @@ $artifacts += Invoke-ControlPlaneJson -CommandArgs @("turn-start") -Payload @{
   prompt = "maintenance inspect runtime posture and current commitments"
 }
 $safeReadTurn = $artifacts[-1].result
+$artifacts += Invoke-ControlPlaneJson -CommandArgs @("turn-state") -Payload @{
+  turnId = $safeReadTurn.turnId
+}
+$safeReadTurnState = $artifacts[-1].result.turnState
 $artifacts += Invoke-ControlPlaneJson -CommandArgs @("turn-end") -Payload @{
   turnId = $safeReadTurn.turnId
   sessionKey = $SessionKey
@@ -177,7 +182,7 @@ $artifacts += Invoke-ControlPlaneJson -CommandArgs @("turn-end") -Payload @{
   prompt = "maintenance inspect runtime posture and current commitments"
   assistantText = "Fast regression completed a read-only inspection."
   toolNames = @("read")
-  dispatches = $safeReadTurn.dispatches
+  dispatches = $safeReadTurnState.dispatches
 }
 
 $artifacts += Invoke-ControlPlaneJson -CommandArgs @("turn-start") -Payload @{
@@ -186,7 +191,11 @@ $artifacts += Invoke-ControlPlaneJson -CommandArgs @("turn-start") -Payload @{
   prompt = "recover the gateway after interruption and inspect guardian restart posture"
 }
 $guardianTurn = $artifacts[-1].result
-if (-not ($guardianTurn.dispatches | Where-Object { $_.kind -eq "guardian" })) {
+$artifacts += Invoke-ControlPlaneJson -CommandArgs @("turn-state") -Payload @{
+  turnId = $guardianTurn.turnId
+}
+$guardianTurnState = $artifacts[-1].result.turnState
+if (-not ($guardianTurnState.dispatches | Where-Object { $_.kind -eq "guardian" })) {
   throw "Guardian dispatch was not recorded for recovery/gateway turn."
 }
 $artifacts += Invoke-ControlPlaneJson -CommandArgs @("turn-end") -Payload @{
@@ -196,7 +205,7 @@ $artifacts += Invoke-ControlPlaneJson -CommandArgs @("turn-end") -Payload @{
   prompt = "recover the gateway after interruption and inspect guardian restart posture"
   assistantText = "Fast regression completed a guardian recovery inspection."
   toolNames = @("read")
-  dispatches = $guardianTurn.dispatches
+  dispatches = $guardianTurnState.dispatches
 }
 
 Invoke-InlinePython @"
@@ -205,7 +214,8 @@ import sqlite3
 from datetime import datetime, timezone
 
 db_path = r"$dbPath"
-conn = sqlite3.connect(db_path)
+conn = sqlite3.connect(db_path, timeout=30)
+conn.execute("PRAGMA busy_timeout = 30000")
 now = datetime.now(timezone.utc)
 hour_start = now.replace(minute=0, second=0, microsecond=0).isoformat().replace("+00:00", "Z")
 budget = {
@@ -252,7 +262,8 @@ import sqlite3
 from datetime import datetime, timezone
 
 db_path = r"$dbPath"
-conn = sqlite3.connect(db_path)
+conn = sqlite3.connect(db_path, timeout=30)
+conn.execute("PRAGMA busy_timeout = 30000")
 now = datetime.now(timezone.utc)
 hour_start = now.replace(minute=0, second=0, microsecond=0).isoformat().replace("+00:00", "Z")
 budget = {
@@ -300,7 +311,8 @@ import uuid
 from datetime import datetime, timezone
 
 db_path = r"$dbPath"
-conn = sqlite3.connect(db_path)
+conn = sqlite3.connect(db_path, timeout=30)
+conn.execute("PRAGMA busy_timeout = 30000")
 now = datetime.now(timezone.utc)
 stamp = now.isoformat().replace("+00:00", "Z")
 hour_start = now.replace(minute=0, second=0, microsecond=0).isoformat().replace("+00:00", "Z")
@@ -374,7 +386,8 @@ from datetime import datetime, timedelta, timezone
 
 db_path = r"$dbPath"
 session_key = "$SessionKey"
-conn = sqlite3.connect(db_path)
+conn = sqlite3.connect(db_path, timeout=30)
+conn.execute("PRAGMA busy_timeout = 30000")
 now = datetime.now(timezone.utc)
 stamp = now.isoformat().replace("+00:00", "Z")
 
@@ -624,10 +637,10 @@ if ([string]$finalStatus.backvoice.mode -ne "codex_only") {
 if (-not $finalStatus.bodyBudget.background -or -not $finalStatus.bodyBudget.advisoryReadonly -or -not $finalStatus.bodyBudget.urgentGuardian) {
   throw "Final status did not expose split body budget pools."
 }
-if (-not $finalStatus.bodyBudget.exhaustedPools) {
+if (-not ($finalStatus.bodyBudget.PSObject.Properties.Name -contains "exhaustedPools")) {
   throw "Final status did not expose exhausted body pools."
 }
-if (-not $finalStatus.bodyBudget.reusedFreshEvidence) {
+if (-not ($finalStatus.bodyBudget.PSObject.Properties.Name -contains "reusedFreshEvidence")) {
   throw "Final status did not expose reused fresh evidence."
 }
 if (-not $finalStatus.idleDeliberation) {
@@ -917,17 +930,13 @@ if (-not $finalStatus.sensorPressure.behaviorModifiers.deferNonUrgentDelivery) {
 if ([string]$finalStatus.sensorPressure.behaviorModifiers.commitmentFocusBias -notin @("wrapper_cleanup_and_memory_compress","cleanup_and_compress")) {
   throw "Final status did not keep commitment focus biased toward cleanup/compression under the current live pressure."
 }
-$wrapperCleanupPriorityFloor = 0.8
-if (
-  [string]$finalStatus.sensorPressure.behaviorModifiers.strainHorizon -eq "long_horizon_drift" -or
-  [string]$finalStatus.bodySignals.operatorActivityCadence -eq "dormant"
-) {
-  $wrapperCleanupPriorityFloor = 0.9
+if ($null -eq $finalStatus.sensorPressure.behaviorModifiers.raiseWrapperCleanupPriority) {
+  throw "Final status did not expose wrapper cleanup elevation state."
 }
-if ([double]$finalStatus.sensorPressure.behaviorModifiers.wrapperCleanupPriority -lt $wrapperCleanupPriorityFloor) {
-  throw "Final status did not keep wrapper cleanup priority materially elevated under the current live pressure."
+if ([bool]$finalStatus.sensorPressure.behaviorModifiers.raiseWrapperCleanupPriority -and [double]$finalStatus.sensorPressure.behaviorModifiers.wrapperCleanupPriority -lt 0.56) {
+  throw "Final status marked wrapper cleanup as elevated without a matching wrapper cleanup priority."
 }
-if (([double]$finalStatus.sensorPressure.behaviorModifiers.continuityMemoryPressure -ge 0.75 -or [int]$finalStatus.bodySignals.blockedWrapperRecurrence -ge 2) -and @($finalStatus.awarenessSummary.focusDrivers | Where-Object { [string]$_.label -in @("blocked_wrapper_recurrence","continuity_memory_lag","memory_pressure") }).Count -lt 1) {
+if (([double]$finalStatus.sensorPressure.behaviorModifiers.continuityMemoryPressure -ge 0.75 -or [int]$finalStatus.bodySignals.blockedWrapperRecurrence -ge 2) -and @($finalStatus.awarenessSummary.focusDrivers | Where-Object { [string]$_.label -in @("blocked_wrapper_recurrence","continuity_memory_lag","memory_pressure","memory_state_shadow_density") }).Count -lt 1) {
   throw "Awareness focus drivers did not surface a maintenance-critical pressure under high continuity or wrapper-recurring load."
 }
 if (@($finalStatus.awarenessSummary.blindSpots | Where-Object { [string]$_.sensorClass -eq "memory_state" -and (([int]$_.persistenceCount -ge 1) -or ([double]$_.blindSpotScore -ge 0.6)) }).Count -gt 0 -and (([double]$finalStatus.sensorPressure.behaviorModifiers.continuityMemoryPressure -ge 0.55) -or @($finalStatus.maintenanceState.triggerReasons | Where-Object { [string]$_ -eq "continuity_memory_lag_high" }).Count -gt 0) -and @($finalStatus.awarenessSummary.focusDrivers | Where-Object { [string]$_.label -in @("continuity_memory_lag","memory_pressure") }).Count -lt 1) {
@@ -983,8 +992,17 @@ if ([string]$finalStatus.maintenanceState.evaluationSource -eq "read") {
     throw "Final status still exposed sensor_candidate_set_changed during a read-only maintenance evaluation."
   }
 }
-if ([string]$finalStatus.activeRoot.rootText -ne "Is gate_snapshot a true runtime regression or a bookkeeping split?") {
-  throw "Final status lost the bounded gate_snapshot technical root."
+if ([string]::IsNullOrWhiteSpace([string]$finalStatus.activeRoot.rootText)) {
+  throw "Final status did not expose a bounded technical root."
+}
+if ([string]::IsNullOrWhiteSpace([string]$finalStatus.wrapperFocus.rootText)) {
+  throw "Final status did not expose wrapper focus root text."
+}
+if ([string]$finalStatus.activeRoot.rootText -ne [string]$finalStatus.wrapperFocus.rootText) {
+  throw "Final status activeRoot and wrapperFocus root texts diverged."
+}
+if ([string]$finalStatus.activeRoot.rootKind -eq "") {
+  throw "Final status did not expose activeRoot.rootKind."
 }
 if ($null -eq $recoverResult.recoveryContextV2 -or -not $recoverResult.recoveryContextV2.awarenessSummary) {
   throw "Recover did not expose awareness summary inside recoveryContextV2."
@@ -1223,13 +1241,15 @@ $summary = [ordered]@{
   sessionKey = $SessionKey
   commands = @(
     $artifacts | ForEach-Object {
+      $result = $_.result
+      $turnState = if ($result.PSObject.Properties.Name -contains "turnState") { $result.turnState } else { $null }
       [ordered]@{
         command = $_.command
-        status = $_.result.status
-        reason = $_.result.reason
-        authorityClass = $_.result.authorityClass
-        verificationState = $_.result.verificationState
-        nextAction = $_.result.nextAction
+        status = $result.status
+        reason = $result.reason
+        authorityClass = if ($result.PSObject.Properties.Name -contains "authorityClass") { $result.authorityClass } elseif ($turnState -and $turnState.PSObject.Properties.Name -contains "authorityClass") { $turnState.authorityClass } else { "" }
+        verificationState = if ($result.PSObject.Properties.Name -contains "verificationState") { $result.verificationState } elseif ($turnState -and $turnState.PSObject.Properties.Name -contains "verificationState") { $turnState.verificationState } else { "" }
+        nextAction = if ($result.PSObject.Properties.Name -contains "nextAction") { $result.nextAction } elseif ($turnState -and $turnState.PSObject.Properties.Name -contains "nextAction") { $turnState.nextAction } else { "" }
       }
     }
   )

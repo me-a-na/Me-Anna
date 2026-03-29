@@ -13,6 +13,8 @@ import tempfile
 import time
 from typing import Any
 
+import codex_cli_common
+
 ALLOWED_DECISIONS = [
     "archive_internal",
     "hold",
@@ -55,26 +57,6 @@ def normalize_preview(value: Any, max_chars: int = 220) -> str:
     if len(text) <= max_chars:
         return text
     return text[: max_chars - 3] + "..."
-
-
-def resolve_codex_command() -> list[str]:
-    for candidate in [
-        shutil.which("codex.cmd"),
-        shutil.which("codex.CMD"),
-        shutil.which("codex.exe"),
-        shutil.which("codex.ps1"),
-        shutil.which("codex"),
-    ]:
-        path = coerce_text(candidate)
-        if not path:
-            continue
-        suffix = pathlib.Path(path).suffix.lower()
-        if suffix == ".cmd":
-            return [os.environ.get("COMSPEC") or "cmd.exe", "/d", "/c", path]
-        if suffix == ".ps1":
-            return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path]
-        return [path]
-    return ["codex"]
 
 
 def build_prompt(base_prompt: str, subject_ref: str = "", proposal_key: str = "") -> str:
@@ -184,7 +166,6 @@ def main() -> int:
         output_path = temp_dir / "output.json"
         schema_path.write_text(json.dumps(schema), encoding="utf-8")
         command = [
-            *resolve_codex_command(),
             "exec",
             "--ephemeral",
             "--skip-git-repo-check",
@@ -207,27 +188,8 @@ def main() -> int:
             str(output_path),
             prompt,
         ]
-        started = time.perf_counter()
-        try:
-            proc = subprocess.run(
-                command,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                check=False,
-                timeout=max(30, int(args.timeout_seconds or 180)),
-            )
-            timed_out = False
-        except subprocess.TimeoutExpired as exc:
-            timed_out = True
-            proc = subprocess.CompletedProcess(
-                command,
-                returncode=124,
-                stdout=exc.stdout if isinstance(exc.stdout, str) else "",
-                stderr=exc.stderr if isinstance(exc.stderr, str) else "",
-            )
-        latency_ms = int((time.perf_counter() - started) * 1000)
+        proc, latency_ms = codex_cli_common.run_codex_exec(command, cwd=temp_dir, timeout=max(30, int(args.timeout_seconds or 180)))
+        timed_out = proc.returncode == -1 and "timeout:" in coerce_text(proc.stderr)
         payload = {}
         if output_path.exists():
             try:

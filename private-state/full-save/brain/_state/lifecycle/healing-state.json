@@ -1,0 +1,19 @@
+{
+  "kind": "me_anna_healing_state_v1",
+  "available": true,
+  "activeActions": [],
+  "recentActions": [],
+  "lastAction": {},
+  "lastHealingNotice": {
+    "messageId": "7875e129-a814-4d9f-9e37-9c15789cdda0",
+    "deliveryStatus": "sent",
+    "channel": "telegram",
+    "summary": "Healing completed for backvoice: backvoice returned healthy; the bounded healing action is now complete..",
+    "createdAt": "2026-03-26T23:44:56Z",
+    "sentAt": "2026-03-26T23:44:56Z"
+  },
+  "summary": "Healing state is idle.",
+  "statePath": "brain\\_state\\lifecycle\\healing-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\healing-events.jsonl",
+  "lastUpdatedAt": "2026-03-29T02:29:32Z"
+}

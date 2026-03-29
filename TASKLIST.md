@@ -187,6 +187,15 @@
   - elevated March 24 retry installed the canonical scheduled task successfully
 - [ ] Run one real applied exact restore to exercise the post-restore backvoice consult drill on the live floor.
 - [ ] Keep re-running exact bundle export/review after each recovery-hardening change so the encrypted bundle stays current against the live floor.
+- [x] Phase 7A failover policy is now explicit and controller-owned (`brain/config/me_anna_failover_policy.json`, `failoverState`, `failoverSummary`).
+- [x] Healing/failover notices now include acting-mode / consequence-posture changes, not just healing actions.
+- [x] Phase 7B single-live-owner enforcement is now landed:
+  - authoritative bundle-root lease
+  - controller owner-lease commands
+  - standby blocking on main execution, operator delivery, gateway activation, and healing mutation
+  - live owner bootstrap on the current machine
+- [ ] Cross-machine proving remains the next failover proof task:
+  - second restored machine should enter read-only standby under the claimed owner lease
 
 ## Gated Online Skill Learning A->Z (Active)
 

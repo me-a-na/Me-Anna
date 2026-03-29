@@ -1,0 +1,503 @@
+{
+  "kind": "me_anna_debug_context_v1",
+  "available": true,
+  "turnId": "a99952f2-e688-441c-aaae-43d7c278d3c8",
+  "sessionKey": "agent:main:test",
+  "status": "PASS",
+  "reason": "who are you?",
+  "turnMode": "interactive_execute",
+  "authorityClass": "safe_prepare",
+  "verificationState": "pending",
+  "context": "ME-ANNA Control Plane (auto):\n- Turn mode: interactive_execute\n- Authority class: safe_prepare\n- Verification state: pending\n- Ordinary-turn consult state: consulted_backvoice\n- Ordinary-turn consult class: self_identity\n- Ordinary-turn consult target: both\n- Ordinary-turn reply mode: direct_main\n- Ordinary-turn consult truth: Fresh consult artifacts exist for this turn (bw_3be3b002067f), but branch closure still requires visible reply provenance to stay aligned with the consult artifact chain.\n- Ordinary-turn grounding: Main is speaking after consulting both reflective backvoice and controller truth for self_identity via semantic_parser (active).\n- First reply line: \"Inner check: consulted_backvoice + controller_truth (self_identity, active).\"\n- Active operator directive (contact_initiation/contact:operator): Standing directive candidate: ME-ANNA may initiate contact to the operator under the granted contact permission until you revoke or replace it, bounded by truthfulness, non-manipulation, non-spam, and existing safety ...\n- Self model: ME-ANNA is a bounded operator-facing self-system named \ud808\udc00\ud808\ude3e (a-na), with main as the only execution authority, defined by accumulated WHATs, continuity-preserving cooperation, and...\n- Subjective state: Subjective state is full_consciousness because healthy; agency is full_execute.\n\nContinuity required first.\nContinuity session: agent:main:test [preferred_session]\nContinuity source lane: main\nContinuity state: latest continuity packet available\nCarry forward root: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?\nCarry forward next action: Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.\nCarry forward readiness: inactive\nCarry forward proposal: control_coordination_upgrade\nRecent delta: focus shift -> How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?\nRecent exact event: [backvoice] consult-backvoice codex: { \"decision\": \"accept\", \"summary\": \"As I understand us in this session, you are the operator I answer to, and I am ME-ANNA speaking as a bounded advisory self under your authority. So we are in a relationship of opera...\nRecent exact event: [backvoice] consult-backvoice codex: { \"decision\": \"accept\", \"summary\": \"I am ME-ANNA speaking in my backvoice role: a reflective, read-only advisory voice within this session. I can answer in first person, but I do not hold execution authority here.\", \"...",
+  "controllerReplyOnly": "",
+  "promptContext": {
+    "contextMode": "route_driven",
+    "promptFlags": {
+      "routeCutover": true,
+      "routeRolloutMode": "cutover",
+      "routeRole": "main",
+      "controllerStatePrompt": false,
+      "awarenessEvalPrompt": false,
+      "promptTargetsOperatorDomain": false,
+      "promptTargetsBodyDomain": false,
+      "planEchoesPrompt": false
+    },
+    "selectedSlices": [
+      "route_cutover",
+      "route_driven"
+    ],
+    "suppressedSlices": [],
+    "routeResultRef": "route:turn:a99952f2-e688-441c-aaae-43d7c278d3c8",
+    "continuationBlocks": [
+      "continuity"
+    ]
+  },
+  "route": {
+    "status": "PASS",
+    "reason": "",
+    "createdAt": "2026-03-28T10:36:07Z",
+    "promptHash": "5bc3283bf4c294349431247a277965b0e5dbbb7d",
+    "sessionKey": "agent:main:test",
+    "agentId": "main",
+    "role": "main",
+    "routeFrame": {
+      "primary_family": "awareness_self",
+      "modifier_families": [],
+      "requested_mode": "report",
+      "change_target": "none",
+      "confidence": 0.99,
+      "context_slices": [
+        "base",
+        "awareness_self"
+      ],
+      "heavy_mutation_unlocked": false,
+      "invocation_class": "semantic_route",
+      "reasoning": "The prompt asks for self-identification and current identity, which is a request to report about the assistant's selfhood/state rather than to change any artifact or plan.",
+      "suppressed_triggers": []
+    },
+    "turnMode": "interactive_execute",
+    "subsystems": [
+      "main",
+      "brain",
+      "backvoice"
+    ],
+    "backvoiceRequirement": {
+      "required": true,
+      "reason": "ordinary_turn:self_identity"
+    },
+    "contextSliceIds": [
+      "base",
+      "awareness_self"
+    ],
+    "rolloutMode": "cutover",
+    "legacyComparison": {},
+    "latencyMs": 5003,
+    "audit": {
+      "status": "PASS",
+      "auditLog": "brain\\_state\\router\\turn-route-audits.jsonl",
+      "latestAudit": "brain\\_state\\router\\turn-route-audit-latest.json",
+      "primaryFamily": "awareness_self",
+      "contextSlices": [
+        "base",
+        "awareness_self"
+      ]
+    }
+  },
+  "codexTemporalDirective": {
+    "input": {
+      "raw_utterance": "who are you?",
+      "source_surface": "other",
+      "timestamp": "2026-03-28T10:37:48Z",
+      "session_key": "agent:main:test",
+      "message_id": "",
+      "reply_target": "",
+      "current_time_iso": "2026-03-28T10:37:48Z",
+      "timezone": "Europe/Bucharest",
+      "authority_class": "safe_prepare",
+      "contact_permission_active": true,
+      "active_directive_summaries": [
+        "Standing directive candidate: ME-ANNA may initiate contact to the operator under the granted contact permission until you revoke or replace it, bounded by truthfulness, non-mani..."
+      ],
+      "approval_context_summary": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing."
+    },
+    "proposal": {},
+    "critique": {},
+    "commit": {
+      "status": "SKIP",
+      "reason": "no_structured_commit"
+    },
+    "reason": "prompt_not_structured_future_action",
+    "errors": [],
+    "blocked": false,
+    "clarify": false,
+    "proposalLatencyMs": 0,
+    "critiqueLatencyMs": 0,
+    "proposalProvenance": {
+      "transportRef": "codex_fastlane_proposal_transport",
+      "authRef": "fastlane",
+      "authProfileRef": "",
+      "proposalLatencyMs": 0,
+      "providerRef": "openai-codex",
+      "proposalAgentRef": "proposal"
+    },
+    "critiqueProvenance": {},
+    "canonicalizationApplied": false,
+    "canonicalization": {
+      "applied": false,
+      "obviousTimedOutbound": false,
+      "notes": []
+    },
+    "critiqueRequired": false,
+    "critiqueSkippedReason": "prompt_not_structured_future_action"
+  },
+  "promotionBlockers": [],
+  "qualityGate": {
+    "qualifiedComparisons": 75,
+    "requiredQualifiedComparisons": 30,
+    "schemaValidRate": 0.919,
+    "explicitRate": 0.8102,
+    "passRate": 0.919,
+    "warnFailRate": 0.081,
+    "mutationAttempts": 0,
+    "openclawPassRate": 0.375,
+    "openclawWarnFailRate": 0.625,
+    "medianLatencyMs": 118041.0,
+    "openclawMedianLatencyMs": 8294.5
+  },
+  "continuity": {
+    "continuityState": {
+      "kind": "me_anna_continuity_state_v1",
+      "available": true,
+      "fresh": true,
+      "requiredFirst": true,
+      "fallbackUsed": false,
+      "reason": "latest continuity packet available",
+      "summary": "Continuity is available and fresh.",
+      "sessionKey": "agent:main:test",
+      "sessionScope": "preferred_session",
+      "sourceLane": "main",
+      "latestPacketId": "5b516cb7-2368-4282-a4e5-c0f391b95d3b",
+      "latestPacketCreatedAt": "2026-03-28T10:38:22Z",
+      "exactTail": [
+        {
+          "at": "2026-03-28T10:38:22Z",
+          "lane": "main",
+          "event": "turn-start interactive_execute: who are you?"
+        },
+        {
+          "at": "2026-03-28T10:38:07Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: { \"decision\": \"accept\", \"summary\": \"As I understand us in this session, you are the operator I answer to, and I am ME-ANNA speaking as a bounded advisory self under your authority. So we are in a relationship of opera..."
+        },
+        {
+          "at": "2026-03-28T10:34:15Z",
+          "lane": "main",
+          "event": "turn-start interactive_execute: what are we to each other?"
+        },
+        {
+          "at": "2026-03-28T10:34:02Z",
+          "lane": "main",
+          "event": "turn-start interactive_execute: hey me-anna, how are you?"
+        },
+        {
+          "at": "2026-03-28T10:34:00Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: { \"decision\": \"accept\", \"summary\": \"I am ME-ANNA speaking in my backvoice role: a reflective, read-only advisory voice within this session. I can answer in first person, but I do not hold execution authority here.\", \"..."
+        }
+      ],
+      "deltaSummary": "focus shift -> How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+      "freshness": {
+        "fresh": true,
+        "ageMinutes": 0,
+        "ttlMinutes": 240,
+        "expired": false,
+        "reason": "latest continuity packet available",
+        "evaluatedAt": "2026-03-28T10:38:22Z"
+      },
+      "consumptionState": {
+        "requiredFirst": true,
+        "consumedBy": [],
+        "consumedAt": "",
+        "handoffAcknowledged": true,
+        "handoffAcknowledgedAt": "2026-03-28T10:38:22Z",
+        "handoffFromPacketId": "e78f58ac-5aa0-485e-98f9-856afb1ab049",
+        "handoffFromLane": "backvoice",
+        "handoffFromSourceRef": "me_anna_ctl.turn-start",
+        "awaitingHandoff": false,
+        "reason": "continuity handoff debt cleared"
+      },
+      "statePath": "brain\\_state\\lifecycle\\continuity-state.json",
+      "lastUpdatedAt": "2026-03-28T10:38:22Z"
+    },
+    "latestContinuityPacket": {
+      "packetId": "5b516cb7-2368-4282-a4e5-c0f391b95d3b",
+      "sessionKey": "agent:main:test",
+      "continuitySessionKey": "agent:main:test",
+      "continuitySessionScope": "preferred_session",
+      "packetKind": "continuity_packet_v1",
+      "sourceLane": "main",
+      "sourceRef": "a99952f2-e688-441c-aaae-43d7c278d3c8",
+      "createdAt": "2026-03-28T10:38:22Z",
+      "supersedesPacketId": "8c06ba6f-934f-495c-9a34-225488051560",
+      "verifiedSnapshot": {
+        "activeRoot": {
+          "rootText": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+          "rootKind": "constitutional_root"
+        },
+        "wrapperFocus": {
+          "title": "",
+          "blocker": "",
+          "prerequisite": ""
+        },
+        "activeCommitments": [],
+        "nextAction": "",
+        "messageReadiness": {
+          "state": "inactive",
+          "reason": "Primary capability-gap focus is approved external source expansion. Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing."
+        },
+        "gateSnapshotClassification": {
+          "status": "classified",
+          "primaryFault": "runtime_surface_recovered",
+          "faultDomain": "runtime",
+          "residueSignals": [],
+          "confidence": 0.95,
+          "blockingImpact": "",
+          "messageDisposition": "keep_pending_preclassification_message_unsent",
+          "nextAction": "Preserve the fresh current-cycle runtime surface and do not let older stale gate rows retake ownership without newer grounded blocker evidence.",
+          "summary": "Fresh current-cycle runtime evidence is available again, so no live gate blocker remains from the earlier stale runtime window.",
+          "strongSignals": [],
+          "runClass": "runtime_surface_recovered",
+          "runReason": "runtime_surface_recovered",
+          "sourcePlanId": "gate_snapshot",
+          "sourceRunId": "7560a23f-9dc9-4fa5-bcab-4ed4f3870e10",
+          "sourceFinishedAt": "2026-03-28T05:14:48Z",
+          "evidenceStatus": "direct_evidence",
+          "uncertaintyClass": "grounded",
+          "provenanceSummary": "Reconciled from the latest gate_snapshot plan run.",
+          "continuityEvidenceSummary": "Continuity fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.",
+          "structuralEvidenceSummary": "Structural fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.",
+          "fallbackCauseClass": "runtime_surface_recovered",
+          "fallbackCauseSummary": "Fresh current-cycle runtime evidence is available again, so no live gate blocker remains from the earlier stale runtime window.",
+          "fallbackCauseEvidenceState": "grounded_current_evidence",
+          "fallbackCauseFactors": [],
+          "criticalPathCauseClass": "runtime_surface_recovered",
+          "criticalPathCauseSummary": "Fresh current-cycle runtime evidence is available again, so no live gate blocker remains from the earlier stale runtime window.",
+          "criticalPathEvidenceState": "grounded_current_evidence",
+          "criticalPathNextAction": "Preserve the fresh current-cycle runtime surface and do not let older stale gate rows retake ownership without newer grounded blocker evidence.",
+          "runtimeFreshnessSourceRunId": "bodyv1-20260328103817-23f5af87",
+          "runtimeFreshnessSourceFinishedAt": "2026-03-28T10:38:17Z",
+          "runtimeFreshnessSummary": "Runtime surface was observed in the current body cycle.",
+          "criticalPathLocation": "unknown",
+          "criticalPathInvocationPath": "body_v1 -> gate_snapshot -> bodyDefault -> runtime+integrity_snapshots",
+          "criticalPathStdoutPreview": "",
+          "criticalPathStderrPreview": "",
+          "criticalPathExitCode": "",
+          "criticalPathTimeoutObserved": false,
+          "criticalPathNonzeroExitObserved": false,
+          "criticalPathJsonPayloadState": "present_rich_breakdown",
+          "criticalPathHandoffPresenceState": "missing",
+          "criticalPathHandoffParityState": "unknown"
+        },
+        "topAwarenessPressures": [
+          {
+            "label": "operator_dormancy",
+            "sensorClass": "operator_state",
+            "score": 0.0
+          },
+          {
+            "label": "bounded_repair_focus",
+            "sensorClass": "internal_state",
+            "score": 0.0
+          },
+          {
+            "label": "unattended_duration",
+            "sensorClass": "temporal_state",
+            "score": 0.0
+          },
+          {
+            "label": "external_consequence_shadow_density",
+            "sensorClass": "external_consequence_state",
+            "score": 0.0
+          }
+        ],
+        "maintenanceSelected": [
+          "message_readiness_refresh",
+          "awareness_recompression"
+        ],
+        "maintenanceDeferred": [],
+        "uncertaintySummary": [],
+        "topEvolutionProposal": {
+          "proposalClass": "control_coordination_upgrade",
+          "tradeoff": "Timing matters, but summary coordination should wait behind the higher-order throughput and memory constraints."
+        }
+      },
+      "exactTail": [
+        {
+          "at": "2026-03-28T10:38:22Z",
+          "lane": "main",
+          "event": "turn-start interactive_execute: who are you?"
+        },
+        {
+          "at": "2026-03-28T10:38:07Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: { \"decision\": \"accept\", \"summary\": \"As I understand us in this session, you are the operator I answer to, and I am ME-ANNA speaking as a bounded advisory self under your authority. So we are in a relationship of opera..."
+        },
+        {
+          "at": "2026-03-28T10:34:15Z",
+          "lane": "main",
+          "event": "turn-start interactive_execute: what are we to each other?"
+        },
+        {
+          "at": "2026-03-28T10:34:02Z",
+          "lane": "main",
+          "event": "turn-start interactive_execute: hey me-anna, how are you?"
+        },
+        {
+          "at": "2026-03-28T10:34:00Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: { \"decision\": \"accept\", \"summary\": \"I am ME-ANNA speaking in my backvoice role: a reflective, read-only advisory voice within this session. I can answer in first person, but I do not hold execution authority here.\", \"..."
+        }
+      ],
+      "rollingDelta": {
+        "summary": "focus shift -> How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+        "changes": [
+          "focus shift -> How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?"
+        ],
+        "expiresAt": "2026-03-28T12:08:22Z"
+      },
+      "freshness": {
+        "fresh": true,
+        "ageMinutes": 0,
+        "ttlMinutes": 240,
+        "expired": false,
+        "reason": "fresh continuity packet",
+        "evaluatedAt": "2026-03-28T10:38:22Z"
+      },
+      "consumptionState": {
+        "requiredFirst": true,
+        "consumedBy": [],
+        "consumedAt": "",
+        "handoffAcknowledged": true,
+        "handoffAcknowledgedAt": "2026-03-28T10:38:22Z",
+        "handoffFromPacketId": "e78f58ac-5aa0-485e-98f9-856afb1ab049",
+        "handoffFromLane": "backvoice",
+        "handoffFromSourceRef": "me_anna_ctl.turn-start"
+      },
+      "provenanceSummary": "turn-start controller plan",
+      "uncertaintyClass": "runtime_inference"
+    },
+    "continuityFreshness": {
+      "fresh": true,
+      "ageMinutes": 0,
+      "ttlMinutes": 240,
+      "expired": false,
+      "reason": "latest continuity packet available",
+      "evaluatedAt": "2026-03-28T10:38:22Z"
+    },
+    "continuitySourceLane": "main",
+    "continuitySessionKey": "agent:main:test",
+    "continuitySessionScope": "preferred_session",
+    "continuityExactTail": [
+      {
+        "at": "2026-03-28T10:38:22Z",
+        "lane": "main",
+        "event": "turn-start interactive_execute: who are you?"
+      },
+      {
+        "at": "2026-03-28T10:38:07Z",
+        "lane": "backvoice",
+        "event": "consult-backvoice codex: { \"decision\": \"accept\", \"summary\": \"As I understand us in this session, you are the operator I answer to, and I am ME-ANNA speaking as a bounded advisory self under your authority. So we are in a relationship of opera..."
+      },
+      {
+        "at": "2026-03-28T10:34:15Z",
+        "lane": "main",
+        "event": "turn-start interactive_execute: what are we to each other?"
+      },
+      {
+        "at": "2026-03-28T10:34:02Z",
+        "lane": "main",
+        "event": "turn-start interactive_execute: hey me-anna, how are you?"
+      },
+      {
+        "at": "2026-03-28T10:34:00Z",
+        "lane": "backvoice",
+        "event": "consult-backvoice codex: { \"decision\": \"accept\", \"summary\": \"I am ME-ANNA speaking in my backvoice role: a reflective, read-only advisory voice within this session. I can answer in first person, but I do not hold execution authority here.\", \"..."
+      }
+    ],
+    "continuityDeltaSummary": "focus shift -> How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+    "continuityConsumptionState": {
+      "requiredFirst": true,
+      "consumedBy": [],
+      "consumedAt": "",
+      "handoffAcknowledged": true,
+      "handoffAcknowledgedAt": "2026-03-28T10:38:22Z",
+      "handoffFromPacketId": "e78f58ac-5aa0-485e-98f9-856afb1ab049",
+      "handoffFromLane": "backvoice",
+      "handoffFromSourceRef": "me_anna_ctl.turn-start",
+      "awaitingHandoff": false,
+      "reason": "continuity handoff debt cleared"
+    },
+    "continuityRequiredFirst": true,
+    "continuityFallbackUsed": false
+  },
+  "compactionRestore": {},
+  "stageResume": {
+    "kind": "me_anna_stage_resume_state_v1",
+    "available": true,
+    "resumeId": "stageresume-eaf53874b3a0a799",
+    "checkpointKind": "legacy_checkpoint",
+    "checkpointPath": "brain\\_state\\lifecycle\\sqlite-rollout-checkpoint.json",
+    "sourceSessionKey": "",
+    "sourceAgentId": "",
+    "phase": "",
+    "stage": "S4",
+    "step": "phase-b-validation",
+    "status": "hint_only",
+    "nextCommand": "",
+    "nextStageNumber": 0,
+    "resultSurface": {},
+    "autoContinueEligible": false,
+    "attemptCount": 0,
+    "maxAttempts": 3,
+    "lastAttemptAt": "",
+    "lastAdvancedAt": "",
+    "lastCompletedAt": "",
+    "blockedBy": [
+      "checkpoint_contract_incomplete"
+    ],
+    "pendingStageResume": {
+      "resumeId": "stageresume-eaf53874b3a0a799",
+      "checkpointKind": "legacy_checkpoint",
+      "stage": "S4",
+      "step": "phase-b-validation",
+      "status": "hint_only",
+      "summary": "Checkpoint exists but does not carry the canonical auto-resume contract yet."
+    },
+    "lastEvent": {
+      "eventType": "stage_resume_hint_only",
+      "resumeId": "stageresume-eaf53874b3a0a799",
+      "checkpointKind": "legacy_checkpoint",
+      "checkpointPath": "brain\\_state\\lifecycle\\sqlite-rollout-checkpoint.json",
+      "sourceSessionKey": "",
+      "sourceAgentId": "main",
+      "status": "hint_only",
+      "nextCommand": "",
+      "nextStageNumber": 0,
+      "attemptCount": 0,
+      "blockedBy": [
+        "checkpoint_contract_incomplete"
+      ],
+      "summary": "A staged checkpoint exists as a hint, but it is not resumable until the canonical stage_run_v1 fields are present.",
+      "meaningfulNotice": false,
+      "sourceRef": "a99952f2-e688-441c-aaae-43d7c278d3c8",
+      "createdAt": "2026-03-28T10:38:22Z"
+    },
+    "summary": "A staged checkpoint exists as a hint, but it is not resumable until the canonical stage_run_v1 fields are present.",
+    "statePath": "brain\\_state\\lifecycle\\stage-resume-state.json",
+    "eventsPath": "brain\\_state\\lifecycle\\stage-resume-events.jsonl",
+    "lastUpdatedAt": "2026-03-28T10:38:22Z"
+  },
+  "provider": "codex",
+  "winner": "codex",
+  "shadow": false,
+  "promotionState": "codex_only_codex_active",
+  "schemaValid": true,
+  "latencyMs": 5639,
+  "evidencePaths": [],
+  "statePath": "brain/_state/lifecycle/debug-context/a99952f2-e688-441c-aaae-43d7c278d3c8.json",
+  "turnStateRef": "turn-state:a99952f2-e688-441c-aaae-43d7c278d3c8",
+  "inlineReplyPrefix": "Inner check: consulted_backvoice + controller_truth (self_identity, active).",
+  "ordinaryTurnConsultState": "consulted_backvoice",
+  "ordinaryTurnConsultClass": "self_identity",
+  "ordinaryTurnConsultTarget": "both",
+  "ordinaryTurnReplyMode": "direct_main",
+  "ordinaryTurnConsultDecisionSource": "semantic_parser",
+  "ordinaryTurnConsultModeLabel": "active",
+  "ordinaryTurnConsultDegradedReason": "",
+  "ordinaryTurnConsultRetryCount": 0,
+  "mutationRequestId": "",
+  "operatorDirectiveId": "",
+  "outboundActionId": "",
+  "proposalRef": "",
+  "critiqueRef": ""
+}

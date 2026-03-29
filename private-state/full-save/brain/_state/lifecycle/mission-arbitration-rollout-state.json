@@ -1,0 +1,9 @@
+{
+  "kind": "me_anna_mission_arbitration_rollout_state_v1",
+  "writebackMode": "on",
+  "activatedAt": "2026-03-22T18:47:52Z",
+  "lastValidationAt": "",
+  "notes": "Mission arbitration live writeback enabled.",
+  "statePath": "brain\\_state\\lifecycle\\mission-arbitration-rollout-state.json",
+  "lastUpdatedAt": "2026-03-22T18:47:52Z"
+}

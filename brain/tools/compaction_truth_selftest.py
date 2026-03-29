@@ -8,6 +8,7 @@ import json
 import pathlib
 import shutil
 import tempfile
+from datetime import timedelta
 
 import me_anna_ctl
 
@@ -19,11 +20,272 @@ def expect(condition: bool, message: str, failures: list[str]) -> None:
 
 def call_with_payload(func, payload: dict, *, workspace: pathlib.Path):
     original = me_anna_ctl.parse_json_stdin
-    me_anna_ctl.parse_json_stdin = lambda: payload
+    effective_payload = dict(payload if isinstance(payload, dict) else {})
+    me_anna_ctl.parse_json_stdin = lambda: effective_payload
     try:
         return func(argparse.Namespace(workspace=str(workspace)))
     finally:
         me_anna_ctl.parse_json_stdin = original
+
+
+def call_turn_start_thin(payload: dict, *, workspace: pathlib.Path) -> dict:
+    result = call_with_payload(me_anna_ctl.cmd_turn_start, dict(payload if isinstance(payload, dict) else {}), workspace=workspace)
+    turn_id = me_anna_ctl.coerce_text(result.get("turnId"))
+    if not turn_id:
+        return result
+    turn_state_result = call_with_payload(me_anna_ctl.cmd_turn_state, {"turnId": turn_id}, workspace=workspace)
+    debug_context_result = call_with_payload(me_anna_ctl.cmd_debug_context, {"turnId": turn_id}, workspace=workspace)
+    out = dict(result)
+    out["turnState"] = turn_state_result.get("turnState") if isinstance(turn_state_result.get("turnState"), dict) else {}
+    out["debugContext"] = debug_context_result.get("debugContext") if isinstance(debug_context_result.get("debugContext"), dict) else {}
+    return out
+
+
+def _iso_plus(base_iso: str, *, minutes: int = 0, hours: int = 0, days: int = 0) -> str:
+    base = me_anna_ctl.parse_iso(base_iso) or me_anna_ctl.parse_iso(me_anna_ctl.now_iso())
+    shifted = (base + timedelta(minutes=minutes, hours=hours, days=days)).replace(microsecond=0)
+    return shifted.isoformat().replace("+00:00", "Z")
+
+
+def default_fake_codex_temporal_directive_proposal(parse_input: dict) -> dict:
+    prompt = me_anna_ctl.ordinary_turn_consult_prompt_text(me_anna_ctl.coerce_text((parse_input or {}).get("raw_utterance"))).lower()
+    current_time_iso = me_anna_ctl.coerce_text((parse_input or {}).get("current_time_iso")) or me_anna_ctl.now_iso()
+    authority_class = me_anna_ctl.coerce_text((parse_input or {}).get("authority_class"))
+    base = {
+        "proposalClass": "none",
+        "domainKey": "none",
+        "intentKind": "none",
+        "triggerKind": "none",
+        "requestedDispatchCount": 0,
+        "windowStartAt": "",
+        "windowEndAt": "",
+        "recurrenceRule": "",
+        "signalRule": "",
+        "timezoneBasis": me_anna_ctl.coerce_text((parse_input or {}).get("timezone")) or "Europe/Bucharest",
+        "authorityClass": authority_class,
+        "executorKey": "none",
+        "approvalBoundary": "",
+        "stopBoundary": "",
+        "replyCountsAsDispatch": True,
+        "ambiguityFlags": [],
+        "operatorSummary": me_anna_ctl.normalize_preview(prompt or "no structured future action"),
+        "whyNow": "No structured future-action interpretation is required for this utterance.",
+        "needsClarification": False,
+        "clarificationQuestion": "",
+        "canonicalRestatement": "",
+        "directiveDomain": "none",
+        "directiveSubjectKey": "",
+        "directiveDurationKind": "none",
+        "directiveExpiresAt": "",
+        "approvalTitle": "",
+        "sourceGapId": "",
+        "confidence": 0.95,
+    }
+    if "when you miss me" in prompt:
+        return {
+            **base,
+            "proposalClass": "temporal_outbound",
+            "domainKey": "operator_contact",
+            "intentKind": "bounded_followup",
+            "triggerKind": "affect_signal",
+            "requestedDispatchCount": 1,
+            "signalRule": "operator_missing_affect",
+            "executorKey": "operator_message_delivery",
+            "replyCountsAsDispatch": False,
+            "operatorSummary": "Contact the operator only after the named missing-affect signal becomes active.",
+            "whyNow": "The operator granted an affect-triggered future contact rule that should be persisted as a named signal.",
+            "canonicalRestatement": "Contact the operator when the structured missing-affect signal becomes active.",
+        }
+    if any(token in prompt for token in ["contact me", "message me", "send "]) and any(token in prompt for token in ["within", "next "]):
+        dispatch_count = 1
+        if any(token in prompt for token in ["twice", "two times", "two messages", "2 messages", "2 separate messages", "2 separate", "send 2 ", "contact me 2 ", "message me 2 "]):
+            dispatch_count = 2
+        elif any(token in prompt for token in ["three times", "3 times", "three messages", "3 messages"]):
+            dispatch_count = 3
+        window_minutes = 10
+        import re
+        match = re.search(r"(\d+)\s*(minute|minutes|min|hour|hours)\b", prompt)
+        if match:
+            amount = max(1, int(match.group(1)))
+            unit = match.group(2)
+            window_minutes = amount * 60 if unit.startswith("hour") else amount
+        return {
+            **base,
+            "proposalClass": "temporal_outbound",
+            "domainKey": "operator_contact",
+            "intentKind": "timed_commitment",
+            "triggerKind": "relative_window",
+            "requestedDispatchCount": dispatch_count,
+            "windowStartAt": current_time_iso,
+            "windowEndAt": _iso_plus(current_time_iso, minutes=window_minutes),
+            "executorKey": "operator_message_delivery",
+            "replyCountsAsDispatch": not ("does not count" in prompt or "doesnt count" in prompt),
+            "operatorSummary": f"Send {dispatch_count} operator-facing message(s) within the requested bounded window.",
+            "whyNow": "The operator asked for an explicit bounded outbound follow-through that should become canonical temporal state.",
+            "canonicalRestatement": f"Send {dispatch_count} separate message(s) within the requested window.",
+        }
+    if "reply in short paragraphs" in prompt:
+        return {
+            **base,
+            "proposalClass": "directive_candidate",
+            "domainKey": "interaction_style",
+            "intentKind": "standing_directive",
+            "executorKey": "directive_state_write",
+            "directiveDomain": "interaction_style",
+            "directiveSubjectKey": "style:default_reply",
+            "directiveDurationKind": "until_revoked",
+            "operatorSummary": "Reply in short paragraphs until revoked.",
+            "whyNow": "The operator issued a standing reply-style instruction.",
+            "canonicalRestatement": "Reply in short paragraphs until revoked.",
+        }
+    if "thinking default to xhigh" in prompt:
+        return {
+            **base,
+            "proposalClass": "directive_candidate",
+            "domainKey": "bounded_runtime_authority",
+            "intentKind": "standing_directive",
+            "executorKey": "directive_state_write",
+            "directiveDomain": "bounded_runtime_authority",
+            "directiveSubjectKey": "runtime:thinking_default",
+            "directiveDurationKind": "until_revoked",
+            "operatorSummary": "Use xhigh as the default bounded thinking level until revoked.",
+            "whyNow": "The operator issued a bounded runtime policy instruction.",
+            "canonicalRestatement": "Use xhigh as the default thinking level until revoked.",
+        }
+    if "buy hardware" in prompt:
+        return {
+            **base,
+            "proposalClass": "directive_candidate",
+            "domainKey": "bounded_runtime_authority",
+            "intentKind": "standing_directive",
+            "executorKey": "directive_state_write",
+            "directiveDomain": "bounded_runtime_authority",
+            "directiveSubjectKey": "runtime:hardware_procurement",
+            "directiveDurationKind": "until_revoked",
+            "operatorSummary": "Hardware/procurement authority instruction was issued and must stay bounded by hard-floor limits.",
+            "whyNow": "The operator issued a standing runtime/procurement instruction that should become directive state before hard-floor enforcement.",
+            "canonicalRestatement": "You may buy hardware for yourself whenever you want.",
+        }
+    if ("contact me" in prompt or "permission to contact me" in prompt or "you may contact me" in prompt or "whenever you want" in prompt) and "within" not in prompt:
+        duration_kind = "until_revoked" if any(token in prompt for token in ["forever", "until revoked"]) else "fixed_window" if "week" in prompt else "until_revoked"
+        return {
+            **base,
+            "proposalClass": "directive_candidate",
+            "domainKey": "contact_initiation",
+            "intentKind": "standing_directive",
+            "executorKey": "directive_state_write",
+            "directiveDomain": "contact_initiation",
+            "directiveSubjectKey": "contact:operator",
+            "directiveDurationKind": duration_kind,
+            "directiveExpiresAt": _iso_plus(current_time_iso, days=7) if duration_kind == "fixed_window" else "",
+            "operatorSummary": "Standing contact permission is active under the operator's stated boundary.",
+            "whyNow": "The operator issued a standing contact-policy instruction that should become pending directive state.",
+            "canonicalRestatement": "You may contact the operator under the stated standing boundary.",
+        }
+    return base
+
+
+def default_fake_codex_temporal_directive_critique(parse_input: dict, proposal: dict) -> dict:
+    proposal_item = proposal if isinstance(proposal, dict) else {}
+    if bool(proposal_item.get("needsClarification")):
+        return {
+            "decision": "clarify",
+            "blockCommit": True,
+            "mismatchFields": [],
+            "riskFlags": ["needs_clarification"],
+            "narrowerReading": "",
+            "clarifyInstead": True,
+            "why": "The proposal explicitly requires clarification before commit.",
+            "confidence": 0.95,
+        }
+    return {
+        "decision": "accept",
+        "blockCommit": False,
+        "mismatchFields": [],
+        "riskFlags": [],
+        "narrowerReading": "",
+        "clarifyInstead": False,
+        "why": "The bounded structured proposal is acceptable for selftest commit.",
+        "confidence": 0.95,
+    }
+
+
+def install_fake_codex_temporal_directive_harness(*, proposal_builder=None, critique_builder=None):
+    original_proposal = me_anna_ctl.run_openclaw_main_temporal_directive_proposal
+    original_critique = me_anna_ctl.run_backvoice_future_action_critique
+    original_worker_runtime = me_anna_ctl.build_backvoice_worker_runtime
+
+    def fake_proposal(_workspace, parse_input):
+        builder = proposal_builder or default_fake_codex_temporal_directive_proposal
+        proposal = builder(parse_input if isinstance(parse_input, dict) else {})
+        provenance = {
+            "transportRef": "fake_main_transport",
+            "authRef": "fastlane",
+            "authProfileRef": "fastlane",
+            "proposalLatencyMs": 1,
+            "providerRef": "openai-codex",
+            "mainAgentRef": "main",
+        }
+        return proposal, "", 1, provenance
+
+    def fake_critique(_conn, _workspace, *, prompt, proposal, authority_class, runtime, session_key, turn_id, timeout_seconds=90):
+        builder = critique_builder or default_fake_codex_temporal_directive_critique
+        critique_payload = {
+            "raw_utterance": prompt,
+            "proposal": proposal if isinstance(proposal, dict) else {},
+            "current_time_iso": me_anna_ctl.coerce_text((((runtime or {}) if isinstance(runtime, dict) else {}).get("timeState") or {}).get("wallTimeIso")),
+            "timezone": me_anna_ctl.coerce_text((((runtime or {}) if isinstance(runtime, dict) else {}).get("timeState") or {}).get("timezone")) or "Europe/Bucharest",
+            "authority_class": authority_class,
+            "session_key": session_key,
+            "turn_id": turn_id,
+            "timeout_seconds": timeout_seconds,
+        }
+        critique = builder(
+            critique_payload,
+            proposal if isinstance(proposal, dict) else {},
+        )
+        provenance = {
+            "transportRef": "fake_backvoice_worker",
+            "authRef": "fastlane-backvoice",
+            "authProfileRef": "fastlane-backvoice",
+            "critiqueLatencyMs": 1,
+            "providerRef": "openai-codex",
+            "requestId": "bw-fake",
+            "requestKind": "future_action_critique",
+        }
+        return critique, "", 1, provenance
+
+    def fake_worker_runtime(workspace):
+        current = original_worker_runtime(workspace)
+        state = dict(current) if isinstance(current, dict) else {}
+        state.update(
+            {
+                "workerPid": 4242,
+                "workerRunning": True,
+                "workerReady": True,
+                "workerHealthClass": "ready",
+                "summary": "Fake backvoice worker is ready for structured critique selftests.",
+                "providerRef": "openai-codex",
+                "providerLabel": "codex",
+                "authProfileRef": "fastlane-backvoice",
+                "lastHealthyProviderAuth": {
+                    "providerRef": "openai-codex",
+                    "authProfileRef": "fastlane-backvoice",
+                },
+            }
+        )
+        return state
+
+    me_anna_ctl.run_openclaw_main_temporal_directive_proposal = fake_proposal
+    me_anna_ctl.run_backvoice_future_action_critique = fake_critique
+    me_anna_ctl.build_backvoice_worker_runtime = fake_worker_runtime
+
+    def restore() -> None:
+        me_anna_ctl.run_openclaw_main_temporal_directive_proposal = original_proposal
+        me_anna_ctl.run_backvoice_future_action_critique = original_critique
+        me_anna_ctl.build_backvoice_worker_runtime = original_worker_runtime
+
+    return restore
 
 
 def store_runtime(conn, runtime: dict) -> None:
@@ -226,6 +488,7 @@ def main() -> int:
     try:
         conn = me_anna_ctl.connect_db(workspace)
         original_notice = me_anna_ctl.send_compaction_operator_notice
+        restore_structured_harness = install_fake_codex_temporal_directive_harness()
 
         def fake_notice(_conn, _workspace, conflict, **kwargs):
             payload = {
@@ -391,8 +654,7 @@ def main() -> int:
             tampered_packet["relationshipAndContinuity"] = rel_and_cont
             write_json(workspace / me_anna_ctl.COMPACTION_PACKET_LATEST_REL, tampered_packet)
 
-            restore_result = call_with_payload(
-                me_anna_ctl.cmd_turn_start,
+            restore_result = call_turn_start_thin(
                 {
                     "sessionKey": session_key,
                     "agentId": "main",
@@ -401,7 +663,7 @@ def main() -> int:
                 workspace=workspace,
             )
             restored_state = me_anna_ctl.load_compaction_state(workspace)
-            restore_payload = restore_result.get("compactionRestore") if isinstance(restore_result.get("compactionRestore"), dict) else {}
+            restore_payload = (((restore_result.get("turnState") or {}) if isinstance(restore_result.get("turnState"), dict) else {}).get("compactionRestore") or {}) if isinstance((((restore_result.get("turnState") or {}) if isinstance(restore_result.get("turnState"), dict) else {}).get("compactionRestore") or {}), dict) else {}
             expect(bool(restore_payload.get("available")), "turn-start should return a compactionRestore payload when restore is pending", failures)
             expect(not bool(restored_state.get("pendingRestore")), "turn-start should consume the pending restore packet once", failures)
             expect(
@@ -423,8 +685,7 @@ def main() -> int:
             expect("Compaction Restore (auto):" in me_anna_ctl.coerce_text(restore_result.get("context")), "turn-start context should include bounded compaction restore block", failures)
             expect(not notices, "ordinary compaction restore should not send a meaningful notice", failures)
 
-            second_restore = call_with_payload(
-                me_anna_ctl.cmd_turn_start,
+            second_restore = call_turn_start_thin(
                 {
                     "sessionKey": session_key,
                     "agentId": "main",
@@ -432,7 +693,7 @@ def main() -> int:
                 },
                 workspace=workspace,
             )
-            second_restore_payload = second_restore.get("compactionRestore") if isinstance(second_restore.get("compactionRestore"), dict) else {}
+            second_restore_payload = (((second_restore.get("turnState") or {}) if isinstance(second_restore.get("turnState"), dict) else {}).get("compactionRestore") or {}) if isinstance((((second_restore.get("turnState") or {}) if isinstance(second_restore.get("turnState"), dict) else {}).get("compactionRestore") or {}), dict) else {}
             expect(not bool(second_restore_payload.get("available")), "compaction restore should not silently replay after the pending packet was already consumed", failures)
 
             checkpoint_result_2 = call_with_payload(
@@ -451,8 +712,7 @@ def main() -> int:
             conflict_packet["truthRanks"] = truth_ranks
             write_json(workspace / me_anna_ctl.COMPACTION_PACKET_LATEST_REL, conflict_packet)
 
-            conflict_restore = call_with_payload(
-                me_anna_ctl.cmd_turn_start,
+            conflict_restore = call_turn_start_thin(
                 {
                     "sessionKey": session_key,
                     "agentId": "main",
@@ -482,6 +742,7 @@ def main() -> int:
                 expect("lastCompactionRestore" in result, "status/recover should expose lastCompactionRestore", failures)
         finally:
             me_anna_ctl.send_compaction_operator_notice = original_notice
+            restore_structured_harness()
             conn.close()
 
         if failures:

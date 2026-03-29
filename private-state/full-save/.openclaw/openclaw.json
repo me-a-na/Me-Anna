@@ -1,16 +1,20 @@
 {
   "meta": {
     "lastTouchedVersion": "2026.2.6-3",
-    "lastTouchedAt": "2026-02-25T12:00:36.910Z"
+    "lastTouchedAt": "2026-03-06T00:39:57.154Z"
   },
   "wizard": {
-    "lastRunAt": "2026-02-25T12:00:36.892Z",
+    "lastRunAt": "2026-03-05T20:15:27.790Z",
     "lastRunVersion": "2026.2.6-3",
     "lastRunCommand": "onboard",
     "lastRunMode": "local"
   },
   "auth": {
     "profiles": {
+      "openai-codex:profile-romeogmail": {
+        "provider": "openai-codex",
+        "mode": "oauth"
+      },
       "openai-codex:default": {
         "provider": "openai-codex",
         "mode": "oauth"
@@ -20,18 +24,23 @@
   "agents": {
     "defaults": {
       "model": {
-        "primary": "openai-codex/gpt-5.3-codex"
+        "primary": "openai-codex/gpt-5.4"
       },
       "models": {
         "openai-codex/gpt-5.2": {},
         "openai-codex/gpt-5.2-codex": {},
-        "openai-codex/gpt-5.3-codex": {}
+        "openai-codex/gpt-5.3-codex": {},
+        "openai-codex/gpt-5.4": {}
       },
-      "workspace": "C:\\OpenClaw Brain\\workspace",
+      "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+      "userTimezone": "Europe/Bucharest",
+      "timeFormat": "24",
+      "envelopeTimezone": "Europe/Bucharest",
+      "envelopeTimestamp": "on",
+      "envelopeElapsed": "on",
       "memorySearch": {
         "extraPaths": [
-          "brain/nodes",
-          "brain/scratch"
+          "brain/nodes"
         ],
         "provider": "local",
         "fallback": "none"
@@ -45,19 +54,75 @@
           "systemPrompt": "Session nearing compaction. Consolidate durable memory now. Do not reply to the user."
         }
       },
+      "thinkingDefault": "xhigh",
       "timeoutSeconds": 21600,
+      "heartbeat": {
+        "every": "30m",
+        "session": "heartbeat-monitor",
+        "target": "none"
+      },
       "maxConcurrent": 4,
       "subagents": {
-        "maxConcurrent": 8
+        "maxConcurrent": 4
       }
-    }
+    },
+    "list": [
+      {
+        "id": "main"
+      },
+      {
+        "id": "backvoice",
+        "name": "backvoice",
+        "workspace": "C:\\OpenClaw Brain FastLane\\workspace",
+        "agentDir": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\backvoice\\agent",
+        "model": "openai-codex/gpt-5.3-codex",
+        "tools": {
+          "profile": "minimal",
+          "alsoAllow": [
+            "read",
+            "glob",
+            "grep",
+            "list",
+            "memory_search",
+            "memory_get",
+            "sessions_list",
+            "sessions_history",
+            "web_search",
+            "web_fetch"
+          ],
+          "deny": [
+            "edit",
+            "write",
+            "apply_patch",
+            "exec",
+            "bash",
+            "process",
+            "git",
+            "gateway",
+            "cron",
+            "message",
+            "browser",
+            "canvas",
+            "nodes",
+            "sessions_send",
+            "sessions_spawn"
+          ]
+        }
+      }
+    ]
   },
   "messages": {
+    "queue": {
+      "byChannel": {
+        "telegram": "interrupt"
+      }
+    },
     "ackReactionScope": "group-mentions"
   },
   "commands": {
     "native": "auto",
-    "nativeSkills": "auto"
+    "nativeSkills": "auto",
+    "restart": true
   },
   "hooks": {
     "internal": {
@@ -73,28 +138,35 @@
     "telegram": {
       "enabled": true,
       "dmPolicy": "pairing",
-      "botToken": "8565861314:AAHq9263XLRNMh9ZthZU0tI_OQsCM4GfM2k",
+      "botToken": "8414465796:AAEV-DAFvbNeHyXZ1Q4UHc95o5nV6z_GXnM",
       "groupPolicy": "allowlist",
-      "streamMode": "partial"
+      "streamMode": "off"
     }
   },
   "gateway": {
-    "port": 18789,
-    "mode": "local",
-    "bind": "loopback",
-    "auth": {
-      "mode": "token",
-      "token": "39a1edfeeee3b207539d3a23db59d6ad86cef19681414f8d9516a3b554bdcfb7"
-    },
-    "trustedProxies": [
-      "127.0.0.1",
-      "::1"
+  "port": 18790,
+  "mode": "local",
+  "bind": "loopback",
+  "controlUi": {
+    "allowedOrigins": [
+      "http://localhost:18790",
+      "http://127.0.0.1:18790"
     ],
-    "tailscale": {
-      "mode": "serve",
-      "resetOnExit": false
-    }
+    "allowInsecureAuth": true
   },
+  "auth": {
+    "mode": "token",
+    "token": "fastlane-token-18790"
+  },
+  "trustedProxies": [
+    "127.0.0.1",
+    "::1"
+  ],
+  "tailscale": {
+    "mode": "serve",
+    "resetOnExit": false
+  }
+},
   "plugins": {
     "entries": {
       "telegram": {
@@ -109,7 +181,22 @@
           "continuitySqliteReadFallbackMinOverlap": 1,
           "continuitySqliteReadFallbackMaxRunCountDrift": 0,
           "continuitySqliteReadFallbackMaxMissingCritical": 0,
-          "runLogEnabled": true
+          "runLogEnabled": true,
+          "autoTuneEnabled": true,
+          "autoTuneCanaryPercent": 100,
+          "autoTuneShadowToCanaryRuns": 300,
+          "autoTuneCanaryToActiveRuns": 300,
+          "graphEnabled": true,
+          "graphHops": 2,
+          "graphMaxNodes": 24,
+          "blockGatewayLifecycleUnlessExplicit": true,
+          "sqliteStateAuthority": "sqlite",
+          "sqliteStateMirrorJsonWrites": false,
+          "sqliteStateReadFallbackToJson": true,
+          "sqliteStateWriteFallbackToJsonOnError": true,
+          "telegramMirrorEnabled": true,
+          "telegramMirrorTo": "685428367",
+          "telegramMirrorDedupeSeconds": 30
         }
       }
     }

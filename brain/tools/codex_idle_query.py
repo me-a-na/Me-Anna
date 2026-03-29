@@ -13,6 +13,9 @@ import time
 import uuid
 from typing import Any
 
+import codex_cli_common
+import me_anna_reasoning_tiers
+
 
 HEADVOICE_PROVIDERS_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "providers"
 SCHEMA_REL = pathlib.Path("brain") / "config" / "codex_idle_output.schema.json"
@@ -152,22 +155,9 @@ def build_prompt(mode: str, brief: str) -> str:
     ).strip()
 
 
-def resolve_codex_command() -> list[str]:
-    for candidate in [shutil.which("codex.cmd"), shutil.which("codex.CMD"), shutil.which("codex.exe"), shutil.which("codex.ps1"), shutil.which("codex")]:
-        path = coerce_text(candidate)
-        if not path:
-            continue
-        suffix = pathlib.Path(path).suffix.lower()
-        if suffix == ".cmd":
-            return [os.environ.get("COMSPEC") or "cmd.exe", "/d", "/c", path]
-        if suffix == ".ps1":
-            return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path]
-        return [path]
-    return ["codex"]
-
-
 def run_codex(args: argparse.Namespace, workspace: pathlib.Path, schema_path: pathlib.Path, output_path: pathlib.Path) -> tuple[int, str, str, int]:
-    command = resolve_codex_command()
+    reasoning_effort = me_anna_reasoning_tiers.deep_cognition_reasoning(args.reasoning_effort)
+    command: list[str] = []
     if args.search:
         command.append("--search")
     command.extend(
@@ -182,7 +172,7 @@ def run_codex(args: argparse.Namespace, workspace: pathlib.Path, schema_path: pa
             "-m",
             args.model,
             "-c",
-            f'model_reasoning_effort="{coerce_text(args.reasoning_effort) or "xhigh"}"',
+            f'model_reasoning_effort="{reasoning_effort}"',
             "-c",
             'model_context_window=1050000',
             "-c",
@@ -194,9 +184,7 @@ def run_codex(args: argparse.Namespace, workspace: pathlib.Path, schema_path: pa
             build_prompt(args.mode, args.brief),
         ]
     )
-    started = time.perf_counter()
-    proc = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
-    latency_ms = int((time.perf_counter() - started) * 1000)
+    proc, latency_ms = codex_cli_common.run_codex_exec(command, cwd=workspace, timeout=180)
     return proc.returncode, proc.stdout, proc.stderr, latency_ms
 
 

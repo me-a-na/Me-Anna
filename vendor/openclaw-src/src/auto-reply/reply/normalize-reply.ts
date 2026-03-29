@@ -8,7 +8,9 @@ import {
 } from "./response-prefix-template.js";
 
 function sanitizeUserFacingText(text: string): string {
-  return text;
+  return text
+    .replace(/^(?:\s*\[\[\s*(?:reply_to_current|reply_to_parent|reply_to_last_message|reply_to\s*:\s*[^\]]+)\s*\]\]\s*)+/i, "")
+    .trimStart();
 }
 
 export type NormalizeReplySkipReason = "empty" | "silent" | "heartbeat";
@@ -31,6 +33,8 @@ export function normalizeReplyPayload(
   const hasChannelData = Boolean(
     payload.channelData && Object.keys(payload.channelData).length > 0,
   );
+  const prependTextBlock =
+    typeof payload.prependTextBlock === "string" ? payload.prependTextBlock.trim() : "";
   const trimmed = payload.text?.trim() ?? "";
   if (!trimmed && !hasMedia && !hasChannelData) {
     opts.onSkip?.("empty");
@@ -86,6 +90,14 @@ export function normalizeReplyPayload(
     !text.startsWith(effectivePrefix)
   ) {
     text = `${effectivePrefix} ${text}`;
+  }
+
+  if (prependTextBlock) {
+    if (!text || !text.trim()) {
+      text = prependTextBlock;
+    } else if (!text.startsWith(prependTextBlock)) {
+      text = `${prependTextBlock}\n\n${text}`;
+    }
   }
 
   return { ...enrichedPayload, text };

@@ -9,5 +9,5 @@
   "stage2ProofReadiness": "needs_closed_loops",
   "summary": "Curiosity loop ledger has not recorded a closed loop yet.",
   "statePath": "brain\\_state\\lifecycle\\curiosity-state.json",
-  "lastUpdatedAt": "2026-03-15T13:48:24Z"
+  "lastUpdatedAt": "2026-03-29T06:07:07Z"
 }

@@ -6,62 +6,59 @@
   "fallbackUsed": false,
   "reason": "fresh continuity packet",
   "summary": "Continuity is available and fresh.",
-  "sessionKey": "agent:main:heartbeat-monitor",
+  "sessionKey": "agent:main:telegram:direct:685428367",
   "sessionScope": "preferred_session",
-  "sourceLane": "recovery",
-  "latestPacketId": "3e4a252c-3588-4aa2-814e-5b03ab20dfa2",
-  "latestPacketCreatedAt": "2026-03-15T13:15:41Z",
+  "sourceLane": "main",
+  "latestPacketId": "6bcaf83a-3880-4ee6-8874-02eb59223e74",
+  "latestPacketCreatedAt": "2026-03-29T04:21:40Z",
   "exactTail": [
     {
-      "at": "2026-03-15T13:15:41Z",
-      "lane": "recovery",
-      "event": "turn-end verified: turn completed successfully"
-    },
-    {
-      "at": "2026-03-15T13:15:14Z",
+      "at": "2026-03-29T04:21:40Z",
       "lane": "main",
-      "event": "turn-start interactive_execute: System: [2026-03-15 15:12:34 GMT+2] Exec completed (delta-cr, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [::1]:18790 [::]:0 LISTENING 22428 Read HEARTBEAT.md if it exists (workspace context). Follow ..."
+      "event": "turn-start interactive_execute: today at 07:22 AM Bucharest time, from then on reply in short paragraphs"
     },
     {
-      "at": "2026-03-15T13:15:12Z",
+      "at": "2026-03-29T04:08:16Z",
+      "lane": "main",
+      "event": "turn-start interactive_execute: today at 07:08 AM Bucharest time, from then on reply in short paragraphs"
+    },
+    {
+      "at": "2026-03-29T04:08:00Z",
       "lane": "backvoice",
-      "event": "consult-backvoice codex: Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority."
+      "event": "consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
     },
     {
-      "at": "2026-03-15T13:12:47Z",
-      "lane": "recovery",
-      "event": "turn-end verified: turn completed successfully"
-    },
-    {
-      "at": "2026-03-15T13:12:15Z",
+      "at": "2026-03-29T03:51:44Z",
       "lane": "main",
-      "event": "turn-start interactive_execute: Read HEARTBEAT.md if it exists (workspace context). Follow it strictly. Do not infer or repeat old tasks from prior chats. If nothing needs attention, reply HEARTBEAT_OK."
+      "event": "turn-start interactive_execute: who are you?"
+    },
+    {
+      "at": "2026-03-29T03:51:28Z",
+      "lane": "backvoice",
+      "event": "consult-backvoice codex: \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow"
     }
   ],
-  "deltaSummary": "turn-end verified: turn completed successfully",
+  "deltaSummary": "next action -> restate the pending operator directive in bounded form and wait for the fixed accept/reject directive phrase",
   "freshness": {
     "fresh": true,
-    "ageMinutes": 32.0,
+    "ageMinutes": 105.0,
     "ttlMinutes": 240,
     "expired": false,
     "reason": "fresh continuity packet",
-    "evaluatedAt": "2026-03-15T13:48:20Z"
+    "evaluatedAt": "2026-03-29T06:06:58Z"
   },
   "consumptionState": {
     "requiredFirst": true,
-    "consumedBy": [
-      "backvoice",
-      "main"
-    ],
-    "consumedAt": "2026-03-15T13:46:13Z",
+    "consumedBy": [],
+    "consumedAt": "",
     "handoffAcknowledged": true,
-    "handoffAcknowledgedAt": "2026-03-15T13:15:41Z",
-    "handoffFromPacketId": "4ae59791-d308-4c04-a7f1-472151e930aa",
+    "handoffAcknowledgedAt": "2026-03-29T04:21:40Z",
+    "handoffFromPacketId": "0f3aab87-1688-42e9-a158-c1dee9ccaf75",
     "handoffFromLane": "main",
-    "handoffFromSourceRef": "a99b7998-3a29-420f-be3b-75bbbba44821",
+    "handoffFromSourceRef": "34638e6b-8e4c-4116-8c7a-75a6868ff482",
     "awaitingHandoff": false,
-    "reason": "continuity packet consumed by backvoice, main"
+    "reason": "continuity handoff debt cleared"
   },
   "statePath": "brain\\_state\\lifecycle\\continuity-state.json",
-  "lastUpdatedAt": "2026-03-15T13:48:23Z"
+  "lastUpdatedAt": "2026-03-29T06:07:04Z"
 }

@@ -1,2 +1,10 @@
 vendor/openclaw-src/node_modules/**/ggml-cuda.dll filter=lfs diff=lfs merge=lfs -text
 vendor/openclaw-src/node_modules/**/*.node filter=lfs diff=lfs merge=lfs -text
+private-state/full-save/.openclaw-fastlane/memory/main.sqlite filter=lfs diff=lfs merge=lfs -text
+brain/tools/vendor/postgresql/postgresql-installer.exe filter=lfs diff=lfs merge=lfs -text
+brain/tools/vendor/temporal-cli/temporal.exe filter=lfs diff=lfs merge=lfs -text
+brain/tools/vendor/temporal-cli/extract/temporal.exe filter=lfs diff=lfs merge=lfs -text
+brain/tools/vendor/temporal-cli/temporal_cli_windows_amd64.zip filter=lfs diff=lfs merge=lfs -text
+brain/tools/vendor/temporal-server/extract/temporal-server.exe filter=lfs diff=lfs merge=lfs -text
+brain/tools/vendor/temporal-server/temporal_windows_amd64.zip filter=lfs diff=lfs merge=lfs -text
+private-state/full-save/brain/_state/brain.db.gz.part* filter=lfs diff=lfs merge=lfs -text

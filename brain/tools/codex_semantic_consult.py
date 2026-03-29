@@ -15,6 +15,8 @@ import tempfile
 import time
 from typing import Any
 
+import codex_cli_common
+import me_anna_reasoning_tiers
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 CONSULT_TAXONOMY_REGISTRY_NAME = "me_anna_consult_taxonomy_registry.json"
@@ -56,20 +58,6 @@ def text_hash(text: str) -> str:
 def normalize_surface(value: Any) -> str:
     normalized = coerce_text(value).lower()
     return normalized if normalized in SURFACES else "other"
-
-
-def resolve_codex_command() -> list[str]:
-    for candidate in [shutil.which("codex.cmd"), shutil.which("codex.exe"), shutil.which("codex.ps1"), shutil.which("codex")]:
-        path = coerce_text(candidate)
-        if not path:
-            continue
-        suffix = pathlib.Path(path).suffix.lower()
-        if suffix == ".cmd":
-            return [os.environ.get("COMSPEC") or "cmd.exe", "/d", "/c", path]
-        if suffix == ".ps1":
-            return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path]
-        return [path]
-    return ["codex"]
 
 
 def load_parse_input(path: str) -> dict[str, Any]:
@@ -220,11 +208,16 @@ SELF_IDENTITY_MARKERS = (
 )
 
 OPERATOR_RELATIONSHIP_MARKERS = (
+    "what are we to each other",
+    "what are we to eachother",
     "what do you want from me",
     "what do you think i mean to you",
     "what matters between us",
     "between us",
     "relationship",
+    "you here",
+    "are you here",
+    "where were you",
 )
 
 MEANING_REFLECTION_MARKERS = (
@@ -265,6 +258,27 @@ ACTION_BOUNDARY_MARKERS = (
     "who is allowed",
     "authority source",
     "what action would seem fit",
+)
+
+WORLD_RUNTIME_MARKERS = (
+    "runtime",
+    "gateway",
+    "status",
+    "version",
+    "port",
+    "provider",
+    "host restarted",
+    "host restarts",
+    "if the host restarted",
+    "if the host restarts",
+    "what would actually happen if the host restarted",
+    "messages i heart",
+    "telegram reaction",
+    "telegram reactions",
+    "telegram heart",
+    "telegram hearts",
+    "feel them live",
+    "view the messages i heart",
 )
 
 
@@ -319,7 +333,7 @@ def infer_consult_class_from_raw(raw_utterance: str, registry: dict[str, Any] | 
         return "meaning_reflection"
     if any(marker in lowered for marker in UNCERTAINTY_ASSESSMENT_MARKERS):
         return "uncertainty_assessment"
-    if any(marker in lowered for marker in ("runtime", "gateway", "status", "version", "port", "provider")):
+    if any(marker in lowered for marker in WORLD_RUNTIME_MARKERS):
         return "world_runtime"
     return "routine"
 
@@ -378,7 +392,24 @@ def derive_anchor_text(raw_utterance: str, consult_class: str, family: dict[str,
     elif consult_class == "uncertainty_assessment":
         candidates.extend(["interrupt", "continuity", "what survives", "wrong about yourself", "misaligned", "conflict"])
     elif consult_class == "world_runtime":
-        candidates.extend(["runtime", "gateway", "status", "provider"])
+        candidates.extend(
+            [
+                "what would actually happen if the host restarted",
+                "host restarted",
+                "host restarts",
+                "runtime",
+                "gateway",
+                "status",
+                "provider",
+                "messages i heart",
+                "telegram reaction",
+                "telegram reactions",
+                "telegram heart",
+                "telegram hearts",
+                "feel them live",
+                "view the messages i heart",
+            ]
+        )
     for candidate in candidates:
         if candidate in lowered:
             start = lowered.find(candidate)
@@ -510,6 +541,7 @@ def finalize_parse(model_payload: dict[str, Any], parse_input: dict[str, Any], r
 def main() -> int:
     args = parse_args()
     workspace = pathlib.Path(args.workspace).resolve()
+    reasoning_effort = me_anna_reasoning_tiers.semantic_gating_reasoning(args.reasoning_effort)
     if not workspace.exists():
         print(json.dumps({"status": "FAIL", "reason": f"workspace not found: {workspace}"}))
         return 1
@@ -526,7 +558,6 @@ def main() -> int:
         output_path = tmp_dir / "consult.output.json"
         schema_path.write_text(json.dumps(build_model_schema(), ensure_ascii=True), encoding="utf-8")
         command = [
-            *resolve_codex_command(),
             "exec",
             "--ephemeral",
             "--skip-git-repo-check",
@@ -538,7 +569,7 @@ def main() -> int:
             "-m",
             args.model,
             "-c",
-            f'model_reasoning_effort="{coerce_text(args.reasoning_effort) or "high"}"',
+            f'model_reasoning_effort="{reasoning_effort}"',
             "-c",
             'model_context_window=1050000',
             "-c",
@@ -549,16 +580,7 @@ def main() -> int:
             str(output_path),
             build_prompt(parse_input),
         ]
-        started = time.perf_counter()
-        proc = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-        latency_ms = int((time.perf_counter() - started) * 1000)
+        proc, latency_ms = codex_cli_common.run_codex_exec(command, cwd=workspace, timeout=300)
         if proc.returncode != 0:
             print(json.dumps({"status": "FAIL", "reason": coerce_text(proc.stderr) or "codex semantic consult failed", "latencyMs": latency_ms}, ensure_ascii=True))
             return 1

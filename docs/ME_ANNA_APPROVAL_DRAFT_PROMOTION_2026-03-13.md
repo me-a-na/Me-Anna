@@ -1,5 +1,10 @@
 # ME-ANNA Approval Draft Promotion — 2026-03-13
 
+> 2026-03-26 reconciliation note:
+> this document is preserved as historical review-stage truth.
+> queue-stage delivery residue here was not autonomous operator-facing send proof.
+> current canonical truth lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+
 ## Summary
 - Decision: `accept`
 - The approval request for `grounded-sensor-upgrade` is no longer only an internal note.

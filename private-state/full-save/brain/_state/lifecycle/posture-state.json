@@ -1,0 +1,24 @@
+{
+  "kind": "me_anna_posture_state_v1",
+  "available": true,
+  "currentPosture": "reentry_recovering",
+  "previousPosture": "idle_wait",
+  "enteredAt": "2026-03-29T05:47:29Z",
+  "transitionReason": "a lifecycle incident is still active",
+  "recentActivityThresholdMinutes": 15,
+  "supportingSignals": [
+    "reentry_state:resolved",
+    "subjective:critique_blackout",
+    "main_phase:turn_active",
+    "incident:active",
+    "activity:stale",
+    "operator_activity:idle",
+    "body_quiescence:active",
+    "metabolism:conserving",
+    "wake_break:external_consequence"
+  ],
+  "summary": "Current posture is reentry_recovering because a lifecycle incident is still active.",
+  "statePath": "brain\\_state\\lifecycle\\posture-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\posture-events.jsonl",
+  "lastUpdatedAt": "2026-03-29T06:10:03Z"
+}

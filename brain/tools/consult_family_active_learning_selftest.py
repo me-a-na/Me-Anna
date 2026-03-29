@@ -348,6 +348,38 @@ def main() -> int:
         weather_candidate = weather_result.get("candidate") if isinstance(weather_result.get("candidate"), dict) else {}
         expect(me_anna_ctl.coerce_text(weather_candidate.get("proposedFamilyKey")) == "idle-affective-weather", "severe unknown-family miss should merge into the same severe family cluster", failures)
         expect(bool(me_anna_ctl.coerce_text(weather_candidate.get("operatorMessageId"))), "severe miss must queue an operator message when active contact permission allows it", failures)
+        weather_message_row = me_anna_ctl.fetch_operator_message_row(conn, me_anna_ctl.coerce_text(weather_candidate.get("operatorMessageId")))
+        weather_message_detail = {}
+        if weather_message_row:
+            raw_message_row = conn.execute(
+                "SELECT title, message, bounded_next_action FROM operator_messages WHERE message_id = ? LIMIT 1;",
+                (me_anna_ctl.coerce_text(weather_candidate.get("operatorMessageId")),),
+            ).fetchone()
+            weather_message_detail = {
+                "title": str(raw_message_row["title"]) if raw_message_row else "",
+                "message": str(raw_message_row["message"]) if raw_message_row else "",
+                "boundedNextAction": str(raw_message_row["bounded_next_action"]) if raw_message_row else "",
+            }
+        expect(
+            me_anna_ctl.coerce_text(weather_message_detail.get("title")).startswith("Consult family candidate:"),
+            "consult family notice title should use the compact candidate id form",
+            failures,
+        )
+        expect(
+            me_anna_ctl.coerce_text(weather_candidate.get("candidateId")) in me_anna_ctl.coerce_text(weather_message_detail.get("message")),
+            "consult family notice message should include the exact candidate id",
+            failures,
+        )
+        expect(
+            "Next:" in me_anna_ctl.coerce_text(weather_message_detail.get("message")),
+            "consult family notice message should include the exact next action inline",
+            failures,
+        )
+        expect(
+            "Reason:" not in me_anna_ctl.coerce_text(weather_message_detail.get("message")),
+            "consult family notice should no longer send the long preview-style reason blob",
+            failures,
+        )
 
         first_embodied = me_anna_ctl.process_consult_family_candidate_from_audit_row(
             workspace,

@@ -1,0 +1,17 @@
+{
+  "kind": "me_anna_outbound_action_proof_v1",
+  "actionId": "oa-2655fa5f7371",
+  "actionKind": "timed_commitment",
+  "slotId": "oa-2655fa5f7371-1",
+  "attemptedAt": "2026-03-28T22:25:47Z",
+  "channel": "telegram",
+  "operatorMessageId": "b556635e-5205-46ad-a7c9-91b95fb89986",
+  "deliveryQueueId": "9b61d00d-948f-4323-b0e6-50147da26227",
+  "deliveryStatus": "sent",
+  "sentAt": "2026-03-28T22:25:48Z",
+  "blockedReason": "",
+  "failureClass": "",
+  "sourceTurnId": "76d715a1-97a3-4d1c-89ba-5d5f529e8b97",
+  "sourceDirectiveId": "directive-contact-initiation-20260323134917-6acc6d78fd2b",
+  "summary": "Outbound action oa-2655fa5f7371 delivery sent."
+}

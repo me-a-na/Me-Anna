@@ -1,5 +1,10 @@
 # ME-ANNA Queued Check-In Lifecycle Truth Repair (2026-03-13)
 
+> 2026-03-26 reconciliation note:
+> this document remains the historical truth repair for queue-stage lifecycle wording.
+> it correctly repaired queue-state truth, but that queue-stage truth does not count as autonomous send proof.
+> current canonical truth lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+
 ## Decision
 - `accept`
 

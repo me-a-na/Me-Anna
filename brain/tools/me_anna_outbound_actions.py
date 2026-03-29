@@ -1,0 +1,2263 @@
+#!/usr/bin/env python3
+"""Controller-owned outbound action state and Telegram-first reconcile helpers."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import time
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Any
+try:
+    from zoneinfo import ZoneInfo
+except Exception:  # pragma: no cover
+    ZoneInfo = None  # type: ignore[assignment]
+
+
+OUTBOUND_ACTION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "outbound-action-state.json"
+OUTBOUND_ACTION_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "outbound-action-events.jsonl"
+OUTBOUND_ACTION_PROOFS_DIR_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "outbound-action-proofs"
+
+ACTION_KINDS = ("long_silence_checkin", "timed_commitment", "bounded_followup")
+ACTION_STATES = ("pending", "eligible", "queued", "sent", "blocked", "expired", "cancelled", "failed")
+TELEGRAM_CHANNEL = "telegram"
+DEFAULT_FOLLOWUP_WINDOW_MINUTES = 24 * 60
+DEFAULT_OUTBOUND_TIMEZONE = "Europe/Bucharest"
+DEFERRED_TASK_PACKET_KIND = "me_anna_deferred_operator_message_task_v1"
+DEFERRED_TASK_CONTENT_CLASSES = {
+    "generic_followthrough_checkin",
+    "prompted_thematic_message",
+}
+OUTBOUND_ACTION_RECENT_SENT_KEEP = 12
+OUTBOUND_ACTION_RECENT_TERMINAL_KEEP = 24
+OUTBOUND_ACTION_RECENT_EXPIRED_KEEP = 8
+ACTION_STATE_PRIORITY = {
+    "sent": 8,
+    "queued": 7,
+    "eligible": 6,
+    "blocked": 5,
+    "pending": 4,
+    "failed": 3,
+    "expired": 2,
+    "cancelled": 1,
+}
+NUMBER_WORDS = {
+    "a": 1,
+    "an": 1,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "thirteen": 13,
+    "fourteen": 14,
+    "fifteen": 15,
+    "sixteen": 16,
+    "seventeen": 17,
+    "eighteen": 18,
+    "nineteen": 19,
+    "twenty": 20,
+    "thirty": 30,
+    "forty": 40,
+    "fifty": 50,
+    "sixty": 60,
+}
+NUMBER_TOKEN_PATTERN = r"(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty)"
+ABSOLUTE_TIMEZONE_HINTS = {
+    "bucharest time": "Europe/Bucharest",
+    "bucharest": "Europe/Bucharest",
+    "romanian time": "Europe/Bucharest",
+    "romania time": "Europe/Bucharest",
+    "europe/bucharest": "Europe/Bucharest",
+    "utc time": "UTC",
+    "utc": "UTC",
+    "gmt": "UTC",
+    "local time": DEFAULT_OUTBOUND_TIMEZONE,
+    "your time": DEFAULT_OUTBOUND_TIMEZONE,
+}
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def coerce_text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def normalize_preview(value: Any, max_chars: int = 220) -> str:
+    text = " ".join(coerce_text(value).split())
+    if not text:
+        return ""
+    if len(text) <= max_chars:
+        return text
+    return text[: max_chars - 3] + "..."
+
+
+def text_hash(value: str) -> str:
+    import hashlib
+
+    return hashlib.sha1(str(value or "").encode("utf-8", errors="replace")).hexdigest()
+
+
+def coerce_string_list(value: Any, *, max_items: int = 12) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    out: list[str] = []
+    for item in value:
+        text = coerce_text(item)
+        if text and text not in out:
+            out.append(text)
+        if len(out) >= max_items:
+            break
+    return out
+
+
+def parse_iso(value: Any) -> datetime | None:
+    text = coerce_text(value)
+    if not text:
+        return None
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except Exception:
+        return None
+
+
+def default_deferred_task_packet() -> dict[str, Any]:
+    return {
+        "kind": DEFERRED_TASK_PACKET_KIND,
+        "packetId": "",
+        "taskClass": "operator_message_due_task",
+        "contentMode": "semantic_intent",
+        "contentDirectiveClass": "generic_followthrough_checkin",
+        "contentDirectiveText": "",
+        "originalPromptText": "",
+        "canonicalIntentSummary": "",
+        "executorLane": "main_with_backvoice_draft",
+        "executorKey": "operator_message_delivery",
+        "replyCountsAsDispatch": False,
+        "timezoneBasis": DEFAULT_OUTBOUND_TIMEZONE,
+        "sourceTurnId": "",
+        "sourceDirectiveId": "",
+        "createdAt": "",
+        "lastRealizationAt": "",
+        "lastRealizationStatus": "",
+    }
+
+
+def normalize_deferred_task_packet(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    out = {**default_deferred_task_packet(), **payload}
+    if coerce_text(out.get("kind")) != DEFERRED_TASK_PACKET_KIND:
+        out["kind"] = DEFERRED_TASK_PACKET_KIND
+    packet_id = coerce_text(out.get("packetId"))
+    if not packet_id:
+        seed = "|".join(
+            [
+                coerce_text(out.get("originalPromptText")),
+                coerce_text(out.get("canonicalIntentSummary")),
+                coerce_text(out.get("sourceTurnId")),
+                coerce_text(out.get("sourceDirectiveId")),
+            ]
+        )
+        packet_id = f"dpt-{text_hash(seed)[:12]}" if seed else ""
+    out["packetId"] = packet_id
+    if coerce_text(out.get("taskClass")) != "operator_message_due_task":
+        out["taskClass"] = "operator_message_due_task"
+    if coerce_text(out.get("contentMode")) != "semantic_intent":
+        out["contentMode"] = "semantic_intent"
+    content_class = coerce_text(out.get("contentDirectiveClass"))
+    if content_class not in DEFERRED_TASK_CONTENT_CLASSES:
+        content_class = "generic_followthrough_checkin"
+    out["contentDirectiveClass"] = content_class
+    out["contentDirectiveText"] = normalize_preview(out.get("contentDirectiveText"), 280)
+    out["originalPromptText"] = normalize_preview(out.get("originalPromptText"), 700)
+    out["canonicalIntentSummary"] = normalize_preview(out.get("canonicalIntentSummary"), 280)
+    if coerce_text(out.get("executorLane")) != "main_with_backvoice_draft":
+        out["executorLane"] = "main_with_backvoice_draft"
+    if coerce_text(out.get("executorKey")) != "operator_message_delivery":
+        out["executorKey"] = "operator_message_delivery"
+    out["replyCountsAsDispatch"] = bool(out.get("replyCountsAsDispatch"))
+    out["timezoneBasis"] = coerce_text(out.get("timezoneBasis")) or DEFAULT_OUTBOUND_TIMEZONE
+    out["sourceTurnId"] = coerce_text(out.get("sourceTurnId"))
+    out["sourceDirectiveId"] = coerce_text(out.get("sourceDirectiveId"))
+    out["createdAt"] = coerce_text(out.get("createdAt"))
+    out["lastRealizationAt"] = coerce_text(out.get("lastRealizationAt"))
+    out["lastRealizationStatus"] = coerce_text(out.get("lastRealizationStatus"))
+    return out
+
+
+def extract_content_directive(prompt: str) -> dict[str, str]:
+    lowered = normalize_outbound_prompt(prompt)
+    patterns = (
+        ("containing", r"\bcontaining\s+(.+?)(?:[.!?]|$)"),
+        ("saying", r"\bsaying\s+(.+?)(?:[.!?]|$)"),
+        ("telling me", r"\btelling me\s+(.+?)(?:[.!?]|$)"),
+        ("about", r"\babout\s+(.+?)(?:[.!?]|$)"),
+    )
+    for introducer, pattern in patterns:
+        match = re.search(pattern, lowered)
+        if not match:
+            continue
+        text = normalize_preview(match.group(1), 280)
+        if text:
+            return {
+                "contentDirectiveClass": "prompted_thematic_message",
+                "contentDirectiveText": text,
+                "introducer": introducer,
+            }
+    return {
+        "contentDirectiveClass": "generic_followthrough_checkin",
+        "contentDirectiveText": "",
+        "introducer": "",
+    }
+
+
+def build_deferred_task_packet(
+    *,
+    prompt: str,
+    timezone_basis: str,
+    source_turn_id: str,
+    source_directive_id: str,
+    canonical_intent_summary: str,
+    reply_counts_as_dispatch: bool,
+) -> dict[str, Any]:
+    directive = extract_content_directive(prompt)
+    seed = "|".join(
+        [
+            prompt,
+            canonical_intent_summary,
+            source_turn_id,
+            source_directive_id,
+            coerce_text(directive.get("contentDirectiveText")),
+        ]
+    )
+    return normalize_deferred_task_packet(
+        {
+            "packetId": f"dpt-{text_hash(seed)[:12]}",
+            "contentDirectiveClass": coerce_text(directive.get("contentDirectiveClass")) or "generic_followthrough_checkin",
+            "contentDirectiveText": coerce_text(directive.get("contentDirectiveText")),
+            "originalPromptText": prompt,
+            "canonicalIntentSummary": canonical_intent_summary or prompt,
+            "timezoneBasis": timezone_basis,
+            "sourceTurnId": source_turn_id,
+            "sourceDirectiveId": source_directive_id,
+            "replyCountsAsDispatch": bool(reply_counts_as_dispatch),
+            "createdAt": now_iso(),
+        }
+    )
+
+
+def synthesize_deferred_task_packet(action: dict[str, Any]) -> dict[str, Any]:
+    current = action if isinstance(action, dict) else {}
+    action_id = coerce_text(current.get("actionId"))
+    prompt_text = coerce_text(current.get("summary"))
+    seed = "|".join(
+        [
+            action_id,
+            prompt_text,
+            coerce_text(current.get("sourceTurnId")),
+            coerce_text(current.get("sourceDirectiveId")),
+        ]
+    )
+    packet = build_deferred_task_packet(
+        prompt=prompt_text,
+        timezone_basis=DEFAULT_OUTBOUND_TIMEZONE,
+        source_turn_id=coerce_text(current.get("sourceTurnId")),
+        source_directive_id=coerce_text(current.get("sourceDirectiveId")),
+        canonical_intent_summary=prompt_text,
+        reply_counts_as_dispatch=False,
+    )
+    if not coerce_text(packet.get("packetId")) and seed:
+        packet["packetId"] = f"dpt-{text_hash(seed)[:12]}"
+    if not coerce_text(packet.get("createdAt")):
+        packet["createdAt"] = coerce_text(current.get("createdAt")) or now_iso()
+    return normalize_deferred_task_packet(packet)
+
+
+def deferred_task_packet_for_action(action: dict[str, Any]) -> dict[str, Any]:
+    current = action if isinstance(action, dict) else {}
+    packet = current.get("deferredTaskPacket") if isinstance(current.get("deferredTaskPacket"), dict) else {}
+    if packet:
+        return normalize_deferred_task_packet(packet)
+    if coerce_text(current.get("actionKind")) != "timed_commitment":
+        return {}
+    return synthesize_deferred_task_packet(current)
+
+
+def ensure_parent(path: pathlib.Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+
+def read_json(path: pathlib.Path, default: Any) -> Any:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def write_json_file(path: pathlib.Path, payload: Any) -> None:
+    ensure_parent(path)
+    path.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+
+
+def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
+    ensure_parent(path)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+
+
+def text_hash(text: str) -> str:
+    import hashlib
+
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+
+def default_dispatch_slot() -> dict[str, Any]:
+    return {
+        "slotId": "",
+        "index": 0,
+        "notBefore": "",
+        "dueBy": "",
+        "state": "pending",
+        "operatorMessageId": "",
+        "deliveryQueueId": "",
+        "proofPath": "",
+        "messageText": "",
+        "attemptedAt": "",
+        "sentAt": "",
+        "blockedReason": "",
+        "failureClass": "",
+    }
+
+
+def normalize_dispatch_slot(value: Any, *, action_id: str, index: int) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    base = default_dispatch_slot()
+    out = {**base, **payload}
+    out["slotId"] = coerce_text(out.get("slotId")) or f"{action_id or 'slot'}-{index + 1}"
+    out["index"] = max(0, int(out.get("index") or index))
+    out["notBefore"] = coerce_text(out.get("notBefore"))
+    out["dueBy"] = coerce_text(out.get("dueBy"))
+    state = coerce_text(out.get("state")).lower()
+    out["state"] = state if state in ACTION_STATES else "pending"
+    out["operatorMessageId"] = coerce_text(out.get("operatorMessageId"))
+    out["deliveryQueueId"] = coerce_text(out.get("deliveryQueueId"))
+    out["proofPath"] = coerce_text(out.get("proofPath"))
+    out["messageText"] = normalize_preview(out.get("messageText"), 220)
+    out["attemptedAt"] = coerce_text(out.get("attemptedAt"))
+    out["sentAt"] = coerce_text(out.get("sentAt"))
+    out["blockedReason"] = coerce_text(out.get("blockedReason"))
+    out["failureClass"] = coerce_text(out.get("failureClass"))
+    return out
+
+
+def normalize_action_ref(value: Any) -> str:
+    text = coerce_text(value)
+    if not text:
+        return ""
+    text = re.sub(r"^(?:oa-)+", "oa-", text)
+    return "" if text == "oa-" else text
+
+
+def slot_counts_as_sent(slot: dict[str, Any] | None) -> bool:
+    item = slot if isinstance(slot, dict) else {}
+    return coerce_text(item.get("state")) == "sent" and bool(coerce_text(item.get("proofPath")))
+
+
+def first_nonempty_slot_field(slots: list[dict[str, Any]], field: str) -> str:
+    for item in slots:
+        if not isinstance(item, dict):
+            continue
+        text = coerce_text(item.get(field))
+        if text:
+            return text
+    return ""
+
+
+def derive_action_aggregate(action: dict[str, Any], slots: list[dict[str, Any]]) -> dict[str, Any]:
+    desired_dispatches = max(1, int(action.get("desiredDispatchCount") or 1))
+    completed_dispatches = len([item for item in slots if slot_counts_as_sent(item)])
+    unproven_sent_slots = [
+        item
+        for item in slots
+        if isinstance(item, dict) and coerce_text(item.get("state")) == "sent" and not slot_counts_as_sent(item)
+    ]
+    top_level_state = coerce_text(action.get("state")) or "pending"
+    permission_state = coerce_text(action.get("permissionState"))
+    if top_level_state == "blocked" and permission_state != "active":
+        top_level_state = "blocked"
+    elif top_level_state in {"cancelled", "expired", "failed"}:
+        top_level_state = top_level_state
+    elif completed_dispatches >= desired_dispatches and completed_dispatches > 0:
+        top_level_state = "sent"
+    elif any(coerce_text(item.get("state")) == "queued" for item in slots if isinstance(item, dict)):
+        top_level_state = "queued"
+    elif any(coerce_text(item.get("state")) == "eligible" for item in slots if isinstance(item, dict)):
+        top_level_state = "eligible"
+    elif any(coerce_text(item.get("state")) == "pending" for item in slots if isinstance(item, dict)):
+        top_level_state = "pending"
+    elif any(coerce_text(item.get("state")) == "blocked" for item in slots if isinstance(item, dict)):
+        top_level_state = "blocked"
+    elif any(coerce_text(item.get("state")) == "failed" for item in slots if isinstance(item, dict)):
+        top_level_state = "failed"
+    elif any(coerce_text(item.get("state")) == "expired" for item in slots if isinstance(item, dict)):
+        top_level_state = "expired"
+    elif any(coerce_text(item.get("state")) == "cancelled" for item in slots if isinstance(item, dict)):
+        top_level_state = "cancelled"
+    elif unproven_sent_slots:
+        top_level_state = "queued" if any(coerce_text(item.get("operatorMessageId")) or coerce_text(item.get("deliveryQueueId")) for item in unproven_sent_slots) else "pending"
+    return {
+        "completedDispatchCount": completed_dispatches,
+        "lastOperatorMessageId": first_nonempty_slot_field(slots, "operatorMessageId") or coerce_text(action.get("lastOperatorMessageId")),
+        "deliveryQueueId": first_nonempty_slot_field(slots, "deliveryQueueId") or coerce_text(action.get("deliveryQueueId")),
+        "proofPath": first_nonempty_slot_field(slots, "proofPath") or coerce_text(action.get("proofPath")),
+        "blockedReason": first_nonempty_slot_field(slots, "blockedReason") or coerce_text(action.get("blockedReason")),
+        "failureClass": first_nonempty_slot_field(slots, "failureClass"),
+        "state": top_level_state,
+    }
+
+
+def action_record_sort_key(action: dict[str, Any]) -> tuple[datetime, int, int, int, int]:
+    item = action if isinstance(action, dict) else {}
+    slots = item.get("dispatchSchedule") if isinstance(item.get("dispatchSchedule"), list) else []
+    state = coerce_text(item.get("state"))
+    anchor_dt = parse_iso(item.get("updatedAt")) or parse_iso(item.get("createdAt")) or datetime.fromtimestamp(0, tz=timezone.utc)
+    if state == "expired":
+        anchor_dt = parse_iso(item.get("dueBy")) or anchor_dt
+    return (
+        anchor_dt,
+        ACTION_STATE_PRIORITY.get(state, 0),
+        int(item.get("completedDispatchCount") or 0),
+        len([slot for slot in slots if isinstance(slot, dict) and coerce_text(slot.get("proofPath"))]),
+        len(slots),
+    )
+
+
+def dedupe_actions(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for item in sorted(actions, key=action_record_sort_key, reverse=True):
+        action = normalize_action_record(item)
+        action_id = normalize_action_ref(action.get("actionId"))
+        action["actionId"] = action_id
+        if action_id and action_id in seen_ids:
+            continue
+        if action_id:
+            seen_ids.add(action_id)
+        out.append(action)
+    return out
+
+
+def prune_actions_for_live_state(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    active = [
+        item
+        for item in actions
+        if coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}
+    ]
+    recent_sent = sorted(
+        [
+            item
+            for item in actions
+            if coerce_text(item.get("state")) == "sent" and bool(coerce_text(item.get("proofPath")))
+        ],
+        key=action_record_sort_key,
+        reverse=True,
+    )[:OUTBOUND_ACTION_RECENT_SENT_KEEP]
+    recent_expired = sorted(
+        [
+            item
+            for item in actions
+            if coerce_text(item.get("state")) == "expired"
+        ],
+        key=action_record_sort_key,
+        reverse=True,
+    )[:OUTBOUND_ACTION_RECENT_EXPIRED_KEEP]
+    recent_terminal_other = sorted(
+        [
+            item
+            for item in actions
+            if coerce_text(item.get("state")) in {"failed", "cancelled"}
+        ],
+        key=action_record_sort_key,
+        reverse=True,
+    )[:OUTBOUND_ACTION_RECENT_TERMINAL_KEEP]
+    pruned = dedupe_actions([*active, *recent_sent, *recent_expired, *recent_terminal_other])
+    pruned.sort(key=action_record_sort_key, reverse=True)
+    return pruned
+
+
+def default_action_record() -> dict[str, Any]:
+    return {
+        "actionId": "",
+        "actionKind": "",
+        "sessionKey": "",
+        "sourceDirectiveId": "",
+        "sourceTurnId": "",
+        "sourceCommitmentId": "",
+        "channel": TELEGRAM_CHANNEL,
+        "permissionState": "unknown",
+        "reviewRequirementClass": "none",
+        "priority": 0,
+        "notBefore": "",
+        "dueBy": "",
+        "desiredDispatchCount": 1,
+        "completedDispatchCount": 0,
+        "cooldownUntil": "",
+        "state": "pending",
+        "blockedReason": "",
+        "lastOperatorMessageId": "",
+        "deliveryQueueId": "",
+        "proofPath": "",
+        "summary": "",
+        "dispatchSchedule": [],
+        "deferredTaskPacket": {},
+        "createdAt": "",
+        "updatedAt": "",
+        "supersededByActionId": "",
+        "cancelledReason": "",
+        "sourceKind": "",
+    }
+
+
+def normalize_action_record(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    base = default_action_record()
+    out = {**base, **payload}
+    action_kind = coerce_text(out.get("actionKind"))
+    out["actionKind"] = action_kind if action_kind in ACTION_KINDS else ""
+    action_id = normalize_action_ref(out.get("actionId"))
+    if not action_id and (out["actionKind"] or coerce_text(out.get("summary"))):
+        action_id = f"oa-{text_hash('|'.join([out['actionKind'], coerce_text(out.get('sourceTurnId')), coerce_text(out.get('summary'))]))[:12]}"
+    out["actionId"] = action_id
+    out["sessionKey"] = coerce_text(out.get("sessionKey"))
+    out["sourceDirectiveId"] = coerce_text(out.get("sourceDirectiveId"))
+    out["sourceTurnId"] = coerce_text(out.get("sourceTurnId"))
+    out["sourceCommitmentId"] = coerce_text(out.get("sourceCommitmentId"))
+    out["channel"] = coerce_text(out.get("channel")) or TELEGRAM_CHANNEL
+    out["permissionState"] = coerce_text(out.get("permissionState")) or "unknown"
+    out["reviewRequirementClass"] = coerce_text(out.get("reviewRequirementClass")) or "none"
+    out["priority"] = max(0, int(out.get("priority") or 0))
+    out["notBefore"] = coerce_text(out.get("notBefore"))
+    out["dueBy"] = coerce_text(out.get("dueBy"))
+    out["desiredDispatchCount"] = max(1, int(out.get("desiredDispatchCount") or 1))
+    out["completedDispatchCount"] = max(0, int(out.get("completedDispatchCount") or 0))
+    out["cooldownUntil"] = coerce_text(out.get("cooldownUntil"))
+    state = coerce_text(out.get("state")).lower()
+    out["state"] = state if state in ACTION_STATES else "pending"
+    out["blockedReason"] = coerce_text(out.get("blockedReason"))
+    out["lastOperatorMessageId"] = coerce_text(out.get("lastOperatorMessageId"))
+    out["deliveryQueueId"] = coerce_text(out.get("deliveryQueueId"))
+    out["proofPath"] = coerce_text(out.get("proofPath"))
+    out["summary"] = normalize_preview(out.get("summary"), 220)
+    out["deferredTaskPacket"] = deferred_task_packet_for_action(out)
+    schedule = out.get("dispatchSchedule") if isinstance(out.get("dispatchSchedule"), list) else []
+    normalized_schedule = [
+        normalize_dispatch_slot(item, action_id=action_id, index=index)
+        for index, item in enumerate(schedule)
+        if isinstance(item, dict)
+    ]
+    if not normalized_schedule and action_id:
+        normalized_schedule = [
+            normalize_dispatch_slot(
+                {
+                    "index": 0,
+                    "notBefore": out["notBefore"],
+                    "dueBy": out["dueBy"],
+                    "state": out["state"] if out["state"] in {"queued", "sent"} else "pending",
+                    "operatorMessageId": out["lastOperatorMessageId"],
+                    "deliveryQueueId": out["deliveryQueueId"],
+                    "proofPath": out["proofPath"],
+                },
+                action_id=action_id,
+                index=0,
+            )
+        ]
+    out["dispatchSchedule"] = normalized_schedule
+    aggregate = derive_action_aggregate(out, normalized_schedule)
+    out["completedDispatchCount"] = min(
+        int(aggregate.get("completedDispatchCount") or 0),
+        max(1, len(normalized_schedule) or out["desiredDispatchCount"]),
+    )
+    out["lastOperatorMessageId"] = coerce_text(aggregate.get("lastOperatorMessageId")) or out["lastOperatorMessageId"]
+    out["deliveryQueueId"] = coerce_text(aggregate.get("deliveryQueueId")) or out["deliveryQueueId"]
+    out["proofPath"] = coerce_text(aggregate.get("proofPath")) or out["proofPath"]
+    out["blockedReason"] = coerce_text(aggregate.get("blockedReason")) or out["blockedReason"]
+    out["state"] = coerce_text(aggregate.get("state")) or out["state"]
+    out["createdAt"] = coerce_text(out.get("createdAt")) or now_iso()
+    out["updatedAt"] = coerce_text(out.get("updatedAt")) or out["createdAt"]
+    out["supersededByActionId"] = normalize_action_ref(out.get("supersededByActionId"))
+    out["cancelledReason"] = coerce_text(out.get("cancelledReason"))
+    out["sourceKind"] = coerce_text(out.get("sourceKind"))
+    return out
+
+
+def default_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_outbound_action_state_v1",
+        "actions": [],
+        "summary": "No outbound actions are currently active.",
+        "statePath": str(OUTBOUND_ACTION_STATE_REL),
+        "eventsPath": str(OUTBOUND_ACTION_EVENTS_REL),
+        "proofsDir": str(OUTBOUND_ACTION_PROOFS_DIR_REL),
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    actions = [
+        normalize_action_record(item)
+        for item in (payload.get("actions") if isinstance(payload.get("actions"), list) else [])
+        if isinstance(item, dict)
+    ]
+    actions = prune_actions_for_live_state(dedupe_actions(actions))
+    active = [item for item in actions if coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}]
+    summary = normalize_preview(payload.get("summary"), 220)
+    if not summary:
+        summary = f"{len(active)} outbound action(s) remain active." if active else "No outbound actions are currently active."
+    return {
+        "kind": coerce_text(payload.get("kind")) or "me_anna_outbound_action_state_v1",
+        "actions": actions[:160],
+        "summary": summary,
+        "statePath": str(OUTBOUND_ACTION_STATE_REL),
+        "eventsPath": str(OUTBOUND_ACTION_EVENTS_REL),
+        "proofsDir": str(OUTBOUND_ACTION_PROOFS_DIR_REL),
+        "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def load_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = read_json(workspace / OUTBOUND_ACTION_STATE_REL, {})
+    normalized = normalize_state(state)
+    if normalized != state:
+        write_json_file(workspace / OUTBOUND_ACTION_STATE_REL, normalized)
+    return normalized
+
+
+def write_state(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    current = load_state(workspace)
+    current.update(payload if isinstance(payload, dict) else {})
+    current["lastUpdatedAt"] = now_iso()
+    normalized = normalize_state(current)
+    write_json_file(workspace / OUTBOUND_ACTION_STATE_REL, normalized)
+    return normalized
+
+
+def append_event(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    event = {
+        "eventType": coerce_text((payload or {}).get("eventType")) or "outbound_action_event",
+        "createdAt": coerce_text((payload or {}).get("createdAt")) or now_iso(),
+        "actionId": coerce_text((payload or {}).get("actionId")),
+        "actionKind": coerce_text((payload or {}).get("actionKind")),
+        "state": coerce_text((payload or {}).get("state")),
+        "summary": normalize_preview((payload or {}).get("summary"), 220),
+        "sourceRef": coerce_text((payload or {}).get("sourceRef")),
+    }
+    append_jsonl(workspace / OUTBOUND_ACTION_EVENTS_REL, event)
+    try:
+        import me_anna_spacetime_journal as spacetime_journal
+
+        spacetime_journal.append_spacetime_event(
+            workspace,
+            {
+                "stream": "outbound_action",
+                "event_type": event["eventType"],
+                "occurred_at": event["createdAt"],
+                "recorded_at": now_iso(),
+                "lane": "main_lane",
+                "organ_key": "main_lane",
+                "action_id": event["actionId"],
+                "source_ref": event["sourceRef"],
+                "summary": event["summary"],
+                "payload_json": event,
+            },
+        )
+    except Exception:
+        pass
+    return event
+
+
+def proof_path(workspace: pathlib.Path, action_id: str, slot_id: str) -> pathlib.Path:
+    return workspace / OUTBOUND_ACTION_PROOFS_DIR_REL / f"{action_id}-{slot_id}.json"
+
+
+def write_proof(workspace: pathlib.Path, action: dict[str, Any], slot: dict[str, Any], payload: dict[str, Any]) -> str:
+    path = proof_path(workspace, coerce_text(action.get("actionId")), coerce_text(slot.get("slotId")))
+    proof = {
+        "kind": "me_anna_outbound_action_proof_v1",
+        "actionId": coerce_text(action.get("actionId")),
+        "actionKind": coerce_text(action.get("actionKind")),
+        "slotId": coerce_text(slot.get("slotId")),
+        "attemptedAt": coerce_text(payload.get("attemptedAt")) or now_iso(),
+        "channel": coerce_text(payload.get("channel")) or TELEGRAM_CHANNEL,
+        "operatorMessageId": coerce_text(payload.get("operatorMessageId")),
+        "deliveryQueueId": coerce_text(payload.get("deliveryQueueId")),
+        "deliveryStatus": coerce_text(payload.get("deliveryStatus")),
+        "sentAt": coerce_text(payload.get("sentAt")),
+        "blockedReason": coerce_text(payload.get("blockedReason")),
+        "failureClass": coerce_text(payload.get("failureClass")),
+        "sourceTurnId": coerce_text(action.get("sourceTurnId")),
+        "sourceDirectiveId": coerce_text(action.get("sourceDirectiveId")),
+        "summary": normalize_preview(payload.get("summary"), 220) or normalize_preview(action.get("summary"), 220),
+    }
+    write_json_file(path, proof)
+    return str(path.relative_to(workspace)).replace("\\", "/")
+
+
+def directives_contact_active(directives_state: dict[str, Any] | None) -> tuple[bool, str]:
+    state = directives_state if isinstance(directives_state, dict) else {}
+    active = state.get("activeDirectives") if isinstance(state.get("activeDirectives"), list) else []
+    for item in active:
+        if not isinstance(item, dict):
+            continue
+        if coerce_text(item.get("domain")) == "contact_initiation" and coerce_text(item.get("status")) == "active":
+            return True, coerce_text(item.get("directiveId"))
+    directives = state.get("directives") if isinstance(state.get("directives"), list) else []
+    for item in directives:
+        if not isinstance(item, dict):
+            continue
+        if coerce_text(item.get("domain")) == "contact_initiation" and coerce_text(item.get("status")) == "active":
+            return True, coerce_text(item.get("directiveId"))
+    return False, ""
+
+
+def prompt_grants_contact_permission(prompt: str) -> bool:
+    lowered = normalize_outbound_prompt(prompt)
+    return any(
+        phrase in lowered
+        for phrase in (
+            "you may contact me",
+            "you can contact me",
+            "you have permission to contact me",
+            "you are permitted to contact me",
+            "permitted to contact me",
+            "you are free to contact me",
+            "you may message me",
+        )
+    )
+
+
+def parse_small_count_token(token: str) -> int:
+    normalized = normalize_outbound_prompt(token).replace("-", " ")
+    parts = [part for part in normalized.split() if part]
+    if not parts:
+        return 0
+    if len(parts) == 1:
+        part = parts[0]
+        if part.isdigit():
+            return max(0, int(part))
+        return max(0, int(NUMBER_WORDS.get(part, 0)))
+    if len(parts) == 2:
+        left = int(NUMBER_WORDS.get(parts[0], 0))
+        right = int(NUMBER_WORDS.get(parts[1], 0))
+        if left >= 20 and 0 < right < 10:
+            return left + right
+    return 0
+
+
+def resolve_timezone_name(prompt: str, default_timezone: str = DEFAULT_OUTBOUND_TIMEZONE) -> str:
+    lowered = normalize_outbound_prompt(prompt)
+    for marker, tz_name in ABSOLUTE_TIMEZONE_HINTS.items():
+        if marker in lowered:
+            if tz_name == DEFAULT_OUTBOUND_TIMEZONE and marker in {"local time", "your time"}:
+                return coerce_text(default_timezone) or DEFAULT_OUTBOUND_TIMEZONE
+            return tz_name
+    return coerce_text(default_timezone) or DEFAULT_OUTBOUND_TIMEZONE
+
+
+def resolve_timezone_info(prompt: str, default_timezone: str = DEFAULT_OUTBOUND_TIMEZONE) -> tuple[str, Any]:
+    tz_name = resolve_timezone_name(prompt, default_timezone)
+    if ZoneInfo is not None:
+        try:
+            return tz_name, ZoneInfo(tz_name)
+        except Exception:
+            pass
+    return "UTC", timezone.utc
+
+
+def parse_absolute_clock_request(
+    prompt: str,
+    *,
+    reference_time_iso: str = "",
+    default_timezone: str = DEFAULT_OUTBOUND_TIMEZONE,
+) -> dict[str, Any]:
+    lowered = normalize_outbound_prompt(prompt)
+    tz_name, tzinfo = resolve_timezone_info(prompt, default_timezone)
+    reference_dt = parse_iso(reference_time_iso) or datetime.now(timezone.utc)
+    local_reference = reference_dt.astimezone(tzinfo)
+
+    patterns = (
+        r"\b(today|tomorrow)\s+at\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b",
+        r"\bat\s+(\d{1,2}):(\d{2})\s*(am|pm)?\b",
+        r"\bat\s+(\d{1,2})\s*(am|pm)\b",
+        r"\b(today|tomorrow)\s+at\s+(\d{1,2})\b",
+    )
+    match = None
+    matched_pattern = ""
+    for pattern in patterns:
+        match = re.search(pattern, lowered)
+        if match:
+            matched_pattern = pattern
+            break
+    if not match:
+        return {
+            "matched": False,
+            "resolved": False,
+            "timezoneBasis": tz_name,
+            "absoluteTimeIso": "",
+            "windowEndAt": "",
+            "reason": "",
+            "clarificationQuestion": "",
+            "localClockText": "",
+        }
+
+    day_hint = ""
+    hour_text = ""
+    minute_text = ""
+    ampm_text = ""
+    groups = match.groups()
+    if matched_pattern == patterns[0]:
+        day_hint, hour_text, minute_text, ampm_text = groups
+    elif matched_pattern == patterns[1]:
+        hour_text, minute_text, ampm_text = groups
+    elif matched_pattern == patterns[2]:
+        hour_text, ampm_text = groups
+        minute_text = "00"
+    elif matched_pattern == patterns[3]:
+        day_hint, hour_text = groups
+        minute_text = "00"
+
+    hour = int(hour_text or 0)
+    minute = int(minute_text or 0)
+    if minute < 0 or minute > 59:
+        return {
+            "matched": True,
+            "resolved": False,
+            "timezoneBasis": tz_name,
+            "absoluteTimeIso": "",
+            "windowEndAt": "",
+            "reason": "invalid_minute",
+            "clarificationQuestion": "Please restate the exact wall-clock minute in one sentence.",
+            "localClockText": "",
+        }
+    if ampm_text:
+        if hour < 1 or hour > 12:
+            return {
+                "matched": True,
+                "resolved": False,
+                "timezoneBasis": tz_name,
+                "absoluteTimeIso": "",
+                "windowEndAt": "",
+                "reason": "invalid_clock_hour",
+                "clarificationQuestion": "Please restate the exact wall-clock hour in one sentence.",
+                "localClockText": "",
+            }
+        if hour == 12:
+            hour = 0 if ampm_text == "am" else 12
+        elif ampm_text == "pm":
+            hour += 12
+    elif ":" in match.group(0):
+        if hour < 0 or hour > 23:
+            return {
+                "matched": True,
+                "resolved": False,
+                "timezoneBasis": tz_name,
+                "absoluteTimeIso": "",
+                "windowEndAt": "",
+                "reason": "invalid_clock_hour",
+                "clarificationQuestion": "Please restate the exact wall-clock hour in one sentence.",
+                "localClockText": "",
+            }
+    elif day_hint:
+        if hour < 0 or hour > 23:
+            return {
+                "matched": True,
+                "resolved": False,
+                "timezoneBasis": tz_name,
+                "absoluteTimeIso": "",
+                "windowEndAt": "",
+                "reason": "invalid_clock_hour",
+                "clarificationQuestion": "Please restate the exact wall-clock hour in one sentence.",
+                "localClockText": "",
+            }
+    else:
+        return {
+            "matched": True,
+            "resolved": False,
+            "timezoneBasis": tz_name,
+            "absoluteTimeIso": "",
+            "windowEndAt": "",
+            "reason": "ambiguous_clock_hour",
+            "clarificationQuestion": "Please restate the exact clock time with minutes or am/pm in one sentence.",
+            "localClockText": "",
+        }
+
+    target_date = local_reference.date()
+    if day_hint == "tomorrow":
+        target_date = target_date + timedelta(days=1)
+    target_local = datetime(target_date.year, target_date.month, target_date.day, hour, minute, tzinfo=tzinfo)
+    if day_hint == "today" and target_local <= local_reference:
+        return {
+            "matched": True,
+            "resolved": False,
+            "timezoneBasis": tz_name,
+            "absoluteTimeIso": "",
+            "windowEndAt": "",
+            "reason": "requested_time_already_passed_today",
+            "clarificationQuestion": "That wall-clock time is already past today. Please say tomorrow if you want the next day instead.",
+            "localClockText": target_local.strftime("%Y-%m-%d %H:%M"),
+        }
+    if not day_hint and target_local <= local_reference:
+        return {
+            "matched": True,
+            "resolved": False,
+            "timezoneBasis": tz_name,
+            "absoluteTimeIso": "",
+            "windowEndAt": "",
+            "reason": "past_local_time_requires_explicit_day",
+            "clarificationQuestion": "That wall-clock time is already past locally. Please say today or tomorrow explicitly in one sentence.",
+            "localClockText": target_local.strftime("%Y-%m-%d %H:%M"),
+        }
+
+    target_utc = target_local.astimezone(timezone.utc).replace(microsecond=0)
+    window_end = (target_utc + timedelta(minutes=1)).replace(microsecond=0)
+    return {
+        "matched": True,
+        "resolved": True,
+        "timezoneBasis": tz_name,
+        "absoluteTimeIso": target_utc.isoformat().replace("+00:00", "Z"),
+        "windowEndAt": window_end.isoformat().replace("+00:00", "Z"),
+        "reason": "",
+        "clarificationQuestion": "",
+        "localClockText": target_local.strftime("%Y-%m-%d %H:%M"),
+    }
+
+
+def _minutes_from_quantity_and_unit(quantity_token: str, unit_text: str) -> int:
+    quantity = parse_small_count_token(quantity_token)
+    unit_key = coerce_text(unit_text).lower()
+    if quantity <= 0:
+        return 0
+    if unit_key.startswith(("minute", "min")):
+        return quantity
+    if unit_key.startswith("hour"):
+        return quantity * 60
+    if unit_key.startswith("day"):
+        return quantity * 24 * 60
+    return 0
+
+
+def parse_explicit_due_window_minutes(prompt: str) -> int:
+    lowered = normalize_outbound_prompt(prompt)
+    if "within an hour" in lowered or "in an hour" in lowered:
+        return 60
+    if "within a day" in lowered or "today" in lowered:
+        return 24 * 60
+    shared_patterns = (
+        rf"\b(?:within|in|during)\s+(?:the\s+next\s+)?({NUMBER_TOKEN_PATTERN}(?:[\s-]+{NUMBER_TOKEN_PATTERN})?)\s*((?:minute|min|hour|day)s?)\b",
+        rf"\b(?:at\s+)?({NUMBER_TOKEN_PATTERN}(?:[\s-]+{NUMBER_TOKEN_PATTERN})?)\s*((?:minute|min|hour|day)s?)\s+distance\s+from\s+(?:now|this\s+(?:one|message))\b",
+    )
+    for pattern in shared_patterns:
+        match = re.search(pattern, lowered)
+        if not match:
+            continue
+        minutes = _minutes_from_quantity_and_unit(match.group(1), match.group(2))
+        if minutes > 0:
+            return minutes
+    next_match = re.search(r"\bnext\s+(\d+)\s*((?:minute|min|hour|day)s?)\b", lowered)
+    if next_match:
+        minutes = _minutes_from_quantity_and_unit(next_match.group(1), next_match.group(2))
+        if minutes > 0:
+            return minutes
+    return 0
+
+
+def prompt_references_existing_scheduled_outbound(prompt: str) -> bool:
+    lowered = normalize_outbound_prompt(prompt)
+    if not any(
+        marker in lowered
+        for marker in (
+            "another message",
+            "another check-in",
+            "another one",
+            "one more message",
+            "one more check-in",
+            "and another",
+            "and one more",
+        )
+    ):
+        return False
+    if not any(
+        marker in lowered
+        for marker in (
+            "already scheduled",
+            "scheduled one",
+            "scheduled message",
+            "scheduled check-in",
+            "already queued",
+            "queued one",
+            "already planned",
+            "existing scheduled",
+        )
+    ):
+        return False
+    return True
+
+
+def prompt_requests_outbound_contact(prompt: str) -> bool:
+    lowered = normalize_outbound_prompt(prompt)
+    if prompt_grants_contact_permission(prompt) and not any(
+        token in lowered
+        for token in (
+            "within",
+            "send",
+            "check on me",
+            "check in on me",
+            "write to me",
+            "message me within",
+        )
+    ):
+        return False
+    if prompt_references_existing_scheduled_outbound(prompt):
+        return True
+    if "send" in lowered and "message" in lowered:
+        return True
+    return any(
+        phrase in lowered
+        for phrase in (
+            "message me",
+            "contact me",
+            "check on me",
+            "check in on me",
+            "write to me",
+            "send me",
+            "reach out to me",
+        )
+    )
+
+
+def normalize_outbound_prompt(prompt: str) -> str:
+    lowered = " ".join(coerce_text(prompt).lower().split())
+    for old, new in (
+        ("winthin", "within"),
+        ("witin", "within"),
+        ("withing", "within"),
+        ("seperate", "separate"),
+    ):
+        lowered = lowered.replace(old, new)
+    return lowered
+
+
+def parse_dispatch_count(prompt: str) -> int:
+    lowered = normalize_outbound_prompt(prompt)
+    if re.search(r"\b(thrice|three\s+times?|3x|3\s+messages?)\b", lowered):
+        return 3
+    if re.search(r"\b(twice|two\s+times?|2x|two\s+different\s+messages?|2\s+different\s+messages?|two\s+separate\s+messages?|2\s+separate\s+messages?|two\s+messages?|2\s+messages?)\b", lowered):
+        return 2
+    return 1
+
+
+def prompt_has_explicit_due_window(
+    prompt: str,
+    *,
+    reference_time_iso: str = "",
+    default_timezone: str = DEFAULT_OUTBOUND_TIMEZONE,
+) -> bool:
+    lowered = normalize_outbound_prompt(prompt)
+    if any(token in lowered for token in ("within an hour", "in an hour", "within a day", "today")):
+        return True
+    if parse_relative_delay_minutes(prompt) > 0:
+        return True
+    if parse_explicit_due_window_minutes(prompt) > 0:
+        return True
+    absolute = parse_absolute_clock_request(
+        prompt,
+        reference_time_iso=reference_time_iso,
+        default_timezone=default_timezone,
+    )
+    if absolute.get("resolved"):
+        return True
+    return bool(
+        re.search(r"(?:within|in)\s+(?:the\s+next\s+)?\d+\s*(?:minute|min|hour|day)s?\b", lowered)
+        or re.search(r"\bnext\s+\d+\s*(?:minute|min|hour|day)s?\b", lowered)
+    )
+
+
+def parse_relative_delay_minutes(prompt: str) -> int:
+    lowered = normalize_outbound_prompt(prompt)
+    minute_match = re.search(rf"\bafter\s+({NUMBER_TOKEN_PATTERN}(?:[\s-]+{NUMBER_TOKEN_PATTERN})?)\s*(?:minute|min)s?\b", lowered)
+    if minute_match:
+        parsed = parse_small_count_token(minute_match.group(1))
+        if parsed > 0:
+            return parsed
+    minute_after_match = re.search(
+        rf"\b({NUMBER_TOKEN_PATTERN}(?:[\s-]+{NUMBER_TOKEN_PATTERN})?)\s*(?:minute|min)s?\s+after\s+(?:the\s+)?(?:already\s+scheduled|scheduled|queued|planned|first|previous|prior)\b",
+        lowered,
+    )
+    if minute_after_match:
+        parsed = parse_small_count_token(minute_after_match.group(1))
+        if parsed > 0:
+            return parsed
+    minute_from_match = re.search(rf"\b({NUMBER_TOKEN_PATTERN}(?:[\s-]+{NUMBER_TOKEN_PATTERN})?)\s*(?:minute|min)s?\s+from\s+(?:now|this\s+(?:one|message))\b", lowered)
+    if minute_from_match:
+        prefix = lowered[: minute_from_match.start()].rstrip()
+        if not re.search(r"(?:within|in|next)\s*$", prefix):
+            parsed = parse_small_count_token(minute_from_match.group(1))
+            if parsed > 0:
+                return parsed
+    hour_match = re.search(rf"\bafter\s+({NUMBER_TOKEN_PATTERN}(?:[\s-]+{NUMBER_TOKEN_PATTERN})?)\s*hours?\b", lowered)
+    if hour_match:
+        parsed = parse_small_count_token(hour_match.group(1))
+        if parsed > 0:
+            return parsed * 60
+    hour_after_match = re.search(
+        rf"\b({NUMBER_TOKEN_PATTERN}(?:[\s-]+{NUMBER_TOKEN_PATTERN})?)\s*hours?\s+after\s+(?:the\s+)?(?:already\s+scheduled|scheduled|queued|planned|first|previous|prior)\b",
+        lowered,
+    )
+    if hour_after_match:
+        parsed = parse_small_count_token(hour_after_match.group(1))
+        if parsed > 0:
+            return parsed * 60
+    hour_from_match = re.search(rf"\b({NUMBER_TOKEN_PATTERN}(?:[\s-]+{NUMBER_TOKEN_PATTERN})?)\s*hours?\s+from\s+(?:now|this\s+(?:one|message))\b", lowered)
+    if hour_from_match:
+        prefix = lowered[: hour_from_match.start()].rstrip()
+        if not re.search(r"(?:within|in|next)\s*$", prefix):
+            parsed = parse_small_count_token(hour_from_match.group(1))
+            if parsed > 0:
+                return parsed * 60
+    return 0
+
+
+def parse_due_window_minutes(
+    prompt: str,
+    *,
+    reference_time_iso: str = "",
+    default_timezone: str = DEFAULT_OUTBOUND_TIMEZONE,
+) -> int:
+    relative_delay_minutes = parse_relative_delay_minutes(prompt)
+    if relative_delay_minutes > 0:
+        return relative_delay_minutes
+    explicit_window_minutes = parse_explicit_due_window_minutes(prompt)
+    if explicit_window_minutes > 0:
+        return explicit_window_minutes
+    absolute = parse_absolute_clock_request(
+        prompt,
+        reference_time_iso=reference_time_iso,
+        default_timezone=default_timezone,
+    )
+    if absolute.get("resolved"):
+        return 1
+    return DEFAULT_FOLLOWUP_WINDOW_MINUTES
+
+
+def request_spec_from_prompt(
+    prompt: str,
+    *,
+    reference_time_iso: str = "",
+    default_timezone: str = DEFAULT_OUTBOUND_TIMEZONE,
+) -> dict[str, Any]:
+    normalized_prompt = normalize_outbound_prompt(prompt)
+    dispatch_count = parse_dispatch_count(prompt)
+    delay_minutes = parse_relative_delay_minutes(prompt)
+    exact_delay = delay_minutes > 0
+    absolute_time = parse_absolute_clock_request(
+        prompt,
+        reference_time_iso=reference_time_iso,
+        default_timezone=default_timezone,
+    )
+    explicit_window = prompt_has_explicit_due_window(
+        prompt,
+        reference_time_iso=reference_time_iso,
+        default_timezone=default_timezone,
+    )
+    window_minutes = parse_due_window_minutes(
+        prompt,
+        reference_time_iso=reference_time_iso,
+        default_timezone=default_timezone,
+    )
+    action_kind = "timed_commitment" if explicit_window or dispatch_count > 1 else "bounded_followup"
+    return {
+        "normalizedPrompt": normalized_prompt,
+        "requestsOutboundContact": prompt_requests_outbound_contact(prompt),
+        "dispatchCount": dispatch_count,
+        "windowMinutes": window_minutes,
+        "delayMinutes": delay_minutes,
+        "exactDelay": exact_delay,
+        "explicitWindow": explicit_window,
+        "actionKind": action_kind,
+        "absoluteTimeMatched": bool(absolute_time.get("matched")),
+        "absoluteTimeResolved": bool(absolute_time.get("resolved")),
+        "absoluteTimeIso": coerce_text(absolute_time.get("absoluteTimeIso")),
+        "absoluteWindowEndAt": coerce_text(absolute_time.get("windowEndAt")),
+        "absoluteTimeReason": coerce_text(absolute_time.get("reason")),
+        "absoluteTimeClarificationQuestion": coerce_text(absolute_time.get("clarificationQuestion")),
+        "timezoneBasis": coerce_text(absolute_time.get("timezoneBasis")) or coerce_text(default_timezone) or DEFAULT_OUTBOUND_TIMEZONE,
+        "localClockText": coerce_text(absolute_time.get("localClockText")),
+    }
+
+
+def find_session_active_action(
+    workspace: pathlib.Path,
+    session_key: str,
+    *,
+    allowed_states: tuple[str, ...] = ("pending", "eligible", "queued", "blocked"),
+) -> dict[str, Any]:
+    target_session = coerce_text(session_key)
+    if not target_session:
+        return {}
+    state = load_state(workspace)
+    actions = [normalize_action_record(item) for item in (state.get("actions") if isinstance(state.get("actions"), list) else []) if isinstance(item, dict)]
+    candidates = [
+        item
+        for item in actions
+        if coerce_text(item.get("sessionKey")) == target_session
+        and coerce_text(item.get("state")) in set(allowed_states)
+    ]
+    candidates.sort(key=action_record_sort_key, reverse=True)
+    return candidates[0] if candidates else {}
+
+
+def build_branch_relative_followup_plan(prompt: str, action: dict[str, Any] | None) -> dict[str, Any]:
+    current = normalize_action_record(action or {})
+    if not current or not coerce_text(current.get("actionId")):
+        return {}
+    if not prompt_references_existing_scheduled_outbound(prompt):
+        return {}
+    if coerce_text(current.get("state")) not in {"pending", "eligible", "queued", "blocked"}:
+        return {}
+    delay_minutes = parse_relative_delay_minutes(prompt)
+    if delay_minutes <= 0:
+        return {}
+    existing_schedule = [normalize_dispatch_slot(item, action_id=coerce_text(current.get("actionId")), index=index) for index, item in enumerate(current.get("dispatchSchedule") if isinstance(current.get("dispatchSchedule"), list) else []) if isinstance(item, dict)]
+    if not existing_schedule:
+        return {}
+    anchor_slot = existing_schedule[-1]
+    anchor_start_dt = parse_iso(anchor_slot.get("notBefore")) or parse_iso(current.get("notBefore")) or parse_iso(current.get("dueBy")) or datetime.now(timezone.utc)
+    additional_dispatch_count = max(1, int(parse_dispatch_count(prompt) or 1))
+    desired_dispatch_count = max(1, int(current.get("desiredDispatchCount") or len(existing_schedule) or 1)) + additional_dispatch_count
+    action_kind = "timed_commitment"
+    _first_message, followup_message = operator_summary_for_action(action_kind, desired_dispatch_count)
+    new_slots: list[dict[str, Any]] = []
+    previous_start_dt = anchor_start_dt
+    for offset_index in range(additional_dispatch_count):
+        slot_not_before_dt = previous_start_dt + timedelta(minutes=delay_minutes)
+        slot_due_dt = slot_not_before_dt + timedelta(minutes=1)
+        new_slots.append(
+            normalize_dispatch_slot(
+                {
+                    "index": len(existing_schedule) + offset_index,
+                    "notBefore": slot_not_before_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+                    "dueBy": slot_due_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+                    "state": "pending" if coerce_text(current.get("permissionState")) == "active" else "blocked",
+                    "messageText": followup_message,
+                    "blockedReason": "" if coerce_text(current.get("permissionState")) == "active" else "contact_permission_inactive",
+                },
+                action_id=coerce_text(current.get("actionId")),
+                index=len(existing_schedule) + offset_index,
+            )
+        )
+        previous_start_dt = slot_not_before_dt
+    last_slot = new_slots[-1] if new_slots else anchor_slot
+    return {
+        "targetActionId": coerce_text(current.get("actionId")),
+        "anchorSlotId": coerce_text(anchor_slot.get("slotId")),
+        "delayMinutes": delay_minutes,
+        "additionalDispatchCount": additional_dispatch_count,
+        "desiredDispatchCount": desired_dispatch_count,
+        "actionKind": action_kind,
+        "windowStartAt": coerce_text((new_slots[0] if new_slots else anchor_slot).get("notBefore")),
+        "windowEndAt": coerce_text(last_slot.get("dueBy")),
+        "newSlots": new_slots,
+    }
+
+
+def analyze_action_alignment(prompt: str, action: dict[str, Any] | None) -> dict[str, Any]:
+    normalized_action = normalize_action_record(action or {})
+    reference_time_iso = coerce_text(normalized_action.get("createdAt")) or coerce_text(normalized_action.get("notBefore")) or now_iso()
+    spec = request_spec_from_prompt(prompt, reference_time_iso=reference_time_iso)
+    chained_followup_plan = build_branch_relative_followup_plan(prompt, normalized_action)
+    expected_dispatch_count = int(spec["dispatchCount"])
+    expected_window_minutes = int(spec["windowMinutes"])
+    if chained_followup_plan:
+        expected_dispatch_count = max(1, int(normalized_action.get("desiredDispatchCount") or chained_followup_plan.get("desiredDispatchCount") or expected_dispatch_count))
+        followup_window_end = parse_iso(normalized_action.get("dueBy")) or parse_iso(chained_followup_plan.get("windowEndAt"))
+        action_start = parse_iso(normalized_action.get("notBefore")) or parse_iso(normalized_action.get("createdAt"))
+        if followup_window_end and action_start:
+            expected_window_minutes = max(1, int(round((followup_window_end - action_start).total_seconds() / 60.0)))
+    expected = {
+        "actionKind": spec["actionKind"],
+        "dispatchCount": expected_dispatch_count,
+        "windowMinutes": expected_window_minutes,
+    }
+    actual_window_minutes = 0
+    due_dt = parse_iso(normalized_action.get("dueBy"))
+    not_before_dt = parse_iso(normalized_action.get("notBefore")) or parse_iso(normalized_action.get("createdAt"))
+    if due_dt and not_before_dt:
+        actual_window_minutes = max(0, int(round((due_dt - not_before_dt).total_seconds() / 60.0)))
+    actual = {
+        "actionKind": coerce_text(normalized_action.get("actionKind")),
+        "dispatchCount": int(normalized_action.get("desiredDispatchCount") or 1),
+        "scheduleCount": len(normalized_action.get("dispatchSchedule") if isinstance(normalized_action.get("dispatchSchedule"), list) else []),
+        "windowMinutes": actual_window_minutes,
+    }
+    mismatch_reasons: list[str] = []
+    if not bool(spec["requestsOutboundContact"]):
+        return {"applicable": False, "matches": True, "expected": expected, "actual": actual, "mismatchReasons": mismatch_reasons}
+    if actual["actionKind"] != expected["actionKind"]:
+        mismatch_reasons.append(f"action_kind:{actual['actionKind']}!={expected['actionKind']}")
+    if actual["dispatchCount"] != expected["dispatchCount"]:
+        mismatch_reasons.append(f"dispatch_count:{actual['dispatchCount']}!={expected['dispatchCount']}")
+    if actual["scheduleCount"] and actual["scheduleCount"] != expected["dispatchCount"]:
+        mismatch_reasons.append(f"schedule_count:{actual['scheduleCount']}!={expected['dispatchCount']}")
+    if actual["windowMinutes"] and abs(actual["windowMinutes"] - expected["windowMinutes"]) > 2:
+        mismatch_reasons.append(f"window_minutes:{actual['windowMinutes']}!={expected['windowMinutes']}")
+    return {
+        "applicable": True,
+        "matches": not mismatch_reasons,
+        "expected": expected,
+        "actual": actual,
+        "mismatchReasons": mismatch_reasons,
+    }
+
+
+def rebuild_prompt_derived_action(action: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    current = normalize_action_record(action)
+    summary = coerce_text(current.get("summary"))
+    alignment = analyze_action_alignment(summary, current)
+    if not alignment.get("applicable") or bool(alignment.get("matches")):
+        return current, alignment
+    anchor = coerce_text(current.get("createdAt")) or coerce_text(current.get("notBefore")) or now_iso()
+    spec = request_spec_from_prompt(summary, reference_time_iso=anchor)
+    anchor_dt = parse_iso(anchor) or datetime.now(timezone.utc)
+    due_by = (anchor_dt + timedelta(minutes=int(spec["windowMinutes"]))).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    first_message, followup_message = operator_summary_for_action(coerce_text(spec["actionKind"]), int(spec["dispatchCount"]))
+    repaired = normalize_action_record(
+        {
+            **current,
+            "actionKind": coerce_text(spec["actionKind"]),
+            "priority": 900 if coerce_text(spec["actionKind"]) == "timed_commitment" else 700,
+            "notBefore": coerce_text(current.get("notBefore")) or anchor,
+            "dueBy": due_by,
+            "desiredDispatchCount": int(spec["dispatchCount"]),
+            "cooldownUntil": due_by if coerce_text(spec["actionKind"]) == "timed_commitment" else "",
+            "dispatchSchedule": build_dispatch_schedule(
+                action_id=coerce_text(current.get("actionId")),
+                count=int(spec["dispatchCount"]),
+                not_before=coerce_text(current.get("notBefore")) or anchor,
+                due_by=due_by,
+                first_message=first_message,
+                followup_message=followup_message,
+            ),
+            "updatedAt": now_iso(),
+        }
+    )
+    return repaired, alignment
+
+
+def dispatch_spacing_minutes(dispatch_count: int, window_minutes: int) -> int:
+    if dispatch_count <= 1:
+        return 0
+    return max(1, int(window_minutes / max(1, dispatch_count)))
+
+
+def build_dispatch_schedule(
+    *,
+    action_id: str,
+    count: int,
+    not_before: str,
+    due_by: str,
+    first_message: str,
+    followup_message: str,
+) -> list[dict[str, Any]]:
+    due_dt = parse_iso(due_by) or datetime.now(timezone.utc)
+    start_dt = parse_iso(not_before) or datetime.now(timezone.utc)
+    spacing = dispatch_spacing_minutes(count, max(1, int((due_dt - start_dt).total_seconds() / 60.0)))
+    out: list[dict[str, Any]] = []
+    for idx in range(max(1, count)):
+        slot_not_before_dt = start_dt + timedelta(minutes=spacing * idx)
+        if slot_not_before_dt > due_dt:
+            slot_not_before_dt = due_dt
+        out.append(
+            normalize_dispatch_slot(
+                {
+                    "index": idx,
+                    "notBefore": slot_not_before_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+                    "dueBy": due_by,
+                    "state": "pending",
+                    "messageText": first_message if idx == 0 else followup_message,
+                },
+                action_id=action_id,
+                index=idx,
+            )
+        )
+    return out
+
+
+def title_for_action(action_kind: str) -> str:
+    return {
+        "long_silence_checkin": "Check-in: I have not heard from you in a while",
+        "timed_commitment": "Check-in: following through on your request",
+        "bounded_followup": "Follow-up: reaching out as requested",
+    }.get(coerce_text(action_kind), "Outbound action")
+
+
+def operator_summary_for_action(action_kind: str, dispatch_count: int) -> tuple[str, str]:
+    if coerce_text(action_kind) == "timed_commitment":
+        if dispatch_count > 1:
+            return (
+                "I am following through on the timed check-in sequence you asked me to send.",
+                "This is another bounded check-in in the sequence you asked me to send.",
+            )
+        return (
+            "I am following through on the check-in you asked me to send.",
+            "I am following through on the check-in you asked me to send.",
+        )
+    if coerce_text(action_kind) == "bounded_followup":
+        return (
+            "I am checking in on my own, within the contact permission you gave me.",
+            "I am checking in on my own again, within the contact permission you gave me.",
+        )
+    return (
+        "I have not heard from you in a long while. I am checking in once, calmly, instead of guessing what your silence means.",
+        "I am checking in again, calmly and within the bounded contact permission you gave me.",
+    )
+
+
+def state_for_actions(actions: list[dict[str, Any]]) -> dict[str, Any]:
+    active = [item for item in actions if coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}]
+    latest = active[0] if active else {}
+    return {
+        "actions": actions[:160],
+        "summary": (
+            normalize_preview(f"Outbound action {coerce_text(latest.get('actionId'))} is {coerce_text(latest.get('state'))}: {coerce_text(latest.get('summary'))}", 220)
+            if latest
+            else "No outbound actions are currently active."
+        ),
+    }
+
+
+def upsert_action(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    supersede_same_kind: bool = True,
+) -> dict[str, Any]:
+    record = normalize_action_record(payload)
+    state = load_state(workspace)
+    actions = [normalize_action_record(item) for item in (state.get("actions") if isinstance(state.get("actions"), list) else []) if isinstance(item, dict)]
+    if supersede_same_kind:
+        for idx, item in enumerate(actions):
+            if (
+                coerce_text(item.get("sessionKey")) == coerce_text(record.get("sessionKey"))
+                and coerce_text(item.get("actionKind")) == coerce_text(record.get("actionKind"))
+                and coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}
+            ):
+                actions[idx] = normalize_action_record(
+                    {
+                        **item,
+                        "state": "cancelled",
+                        "cancelledReason": f"superseded_by:{coerce_text(record.get('actionId'))}",
+                        "supersededByActionId": coerce_text(record.get("actionId")),
+                        "updatedAt": now_iso(),
+                    }
+                )
+                append_event(
+                    workspace,
+                    {
+                        "eventType": "action_superseded",
+                        "actionId": coerce_text(item.get("actionId")),
+                        "actionKind": coerce_text(item.get("actionKind")),
+                        "state": "cancelled",
+                        "summary": f"Outbound action {coerce_text(item.get('actionId'))} was superseded by {coerce_text(record.get('actionId'))}.",
+                        "sourceRef": coerce_text(record.get("sourceTurnId")),
+                    },
+                )
+    actions = [item for item in actions if coerce_text(item.get("actionId")) != coerce_text(record.get("actionId"))]
+    actions.insert(0, record)
+    write_state(workspace, state_for_actions(actions))
+    append_event(
+        workspace,
+        {
+            "eventType": "action_opened",
+            "actionId": coerce_text(record.get("actionId")),
+            "actionKind": coerce_text(record.get("actionKind")),
+            "state": coerce_text(record.get("state")),
+            "summary": coerce_text(record.get("summary")),
+            "sourceRef": coerce_text(record.get("sourceTurnId")),
+        },
+    )
+    return record
+
+
+def ingest_explicit_request(
+    workspace: pathlib.Path,
+    *,
+    prompt: str,
+    session_key: str,
+    source_turn_id: str,
+    directives_state: dict[str, Any] | None,
+    permission_override: bool = False,
+) -> dict[str, Any]:
+    if not prompt_requests_outbound_contact(prompt):
+        return {"status": "SKIP", "reason": "no_outbound_request"}
+    chained_followup_result = amend_existing_action_with_followup(
+        workspace,
+        prompt=prompt,
+        session_key=session_key,
+        source_turn_id=source_turn_id,
+        directives_state=directives_state,
+        permission_override=permission_override,
+    )
+    if chained_followup_result.get("status") == "PASS":
+        return chained_followup_result
+    active_permission, directive_id = directives_contact_active(directives_state)
+    permission_state = "active" if active_permission or permission_override else "missing"
+    created_at = now_iso()
+    request_spec = request_spec_from_prompt(prompt, reference_time_iso=created_at)
+    if bool(request_spec.get("absoluteTimeMatched")) and not bool(request_spec.get("absoluteTimeResolved")):
+        return {
+            "status": "FAIL",
+            "reason": coerce_text(request_spec.get("absoluteTimeReason")) or "absolute_time_unresolved",
+            "clarificationQuestion": coerce_text(request_spec.get("absoluteTimeClarificationQuestion")),
+            "action": {},
+        }
+    dispatch_count = int(request_spec["dispatchCount"])
+    window_minutes = int(request_spec["windowMinutes"])
+    delay_minutes = int(request_spec.get("delayMinutes") or 0)
+    exact_delay = bool(request_spec.get("exactDelay"))
+    action_kind = coerce_text(request_spec["actionKind"])
+    anchor_dt = parse_iso(created_at) or datetime.now(timezone.utc)
+    absolute_time_iso = coerce_text(request_spec.get("absoluteTimeIso"))
+    absolute_window_end = coerce_text(request_spec.get("absoluteWindowEndAt"))
+    if absolute_time_iso:
+        not_before = absolute_time_iso
+        due_by = absolute_window_end or absolute_time_iso
+    elif exact_delay and delay_minutes > 0:
+        not_before_dt = anchor_dt + timedelta(minutes=delay_minutes)
+        due_dt = not_before_dt + timedelta(minutes=1)
+        not_before = not_before_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        due_by = due_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    else:
+        due_dt = anchor_dt + timedelta(minutes=window_minutes)
+        not_before = created_at
+        due_by = due_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    first_message, followup_message = operator_summary_for_action(action_kind, dispatch_count)
+    provisional = normalize_action_record(
+        {
+            "actionKind": action_kind,
+            "sessionKey": session_key,
+            "sourceDirectiveId": directive_id,
+        "sourceTurnId": source_turn_id,
+        "channel": TELEGRAM_CHANNEL,
+        "permissionState": permission_state,
+        "reviewRequirementClass": "none" if permission_state == "active" else "permission_required",
+            "priority": 900 if action_kind == "timed_commitment" else 700,
+            "notBefore": not_before,
+            "dueBy": due_by,
+            "desiredDispatchCount": dispatch_count,
+            "cooldownUntil": due_by if action_kind == "timed_commitment" else "",
+            "state": "pending" if permission_state == "active" else "blocked",
+            "blockedReason": "" if permission_state == "active" else "contact_permission_inactive",
+        "summary": normalize_preview(prompt, 220),
+        "sourceKind": "operator_prompt",
+        "deferredTaskPacket": build_deferred_task_packet(
+            prompt=prompt,
+            timezone_basis=coerce_text(request_spec.get("timezoneBasis")) or DEFAULT_OUTBOUND_TIMEZONE,
+            source_turn_id=source_turn_id,
+            source_directive_id=directive_id,
+            canonical_intent_summary=normalize_preview(prompt, 220),
+            reply_counts_as_dispatch=False,
+        ),
+    }
+    )
+    record = upsert_action(
+        workspace,
+        {
+            **provisional,
+            "dispatchSchedule": build_dispatch_schedule(
+                action_id=coerce_text(provisional.get("actionId")),
+                count=dispatch_count,
+                not_before=not_before,
+                due_by=due_by,
+                first_message=first_message,
+                followup_message=followup_message,
+            ),
+        },
+        supersede_same_kind=True,
+    )
+    packet = record.get("deferredTaskPacket") if isinstance(record.get("deferredTaskPacket"), dict) else {}
+    if coerce_text(packet.get("packetId")):
+        try:
+            import me_anna_spacetime_journal as spacetime_journal
+
+            spacetime_journal.append_spacetime_event(
+                workspace,
+                {
+                    "stream": "deferred_task",
+                    "event_type": "deferred_task_packet_created",
+                    "occurred_at": created_at,
+                    "recorded_at": now_iso(),
+                    "lane": "main_lane",
+                    "organ_key": "main_lane",
+                    "session_key": coerce_text(record.get("sessionKey")),
+                    "turn_id": coerce_text(record.get("sourceTurnId")),
+                    "action_id": coerce_text(record.get("actionId")),
+                    "source_ref": coerce_text(record.get("sourceTurnId")) or "ingest_explicit_request",
+                    "summary": normalize_preview(
+                        f"Deferred task packet {coerce_text(packet.get('packetId'))} was created for {coerce_text(record.get('actionId'))}.",
+                        220,
+                    ),
+                    "payload_json": {
+                        "packet": packet,
+                        "actionId": coerce_text(record.get("actionId")),
+                        "sessionKey": coerce_text(record.get("sessionKey")),
+                        "sourceTurnId": coerce_text(record.get("sourceTurnId")),
+                    },
+                },
+            )
+        except Exception:
+            pass
+    return {"status": "PASS", "reason": coerce_text(record.get("summary")), "action": record}
+
+
+def amend_existing_action_with_followup(
+    workspace: pathlib.Path,
+    *,
+    prompt: str,
+    session_key: str,
+    source_turn_id: str,
+    directives_state: dict[str, Any] | None,
+    permission_override: bool = False,
+    target_action_id: str = "",
+) -> dict[str, Any]:
+    requested_target = normalize_action_ref(target_action_id)
+    active_permission, directive_id = directives_contact_active(directives_state)
+    permission_state = "active" if active_permission or permission_override else "missing"
+    target_action = find_session_active_action(workspace, session_key)
+    if requested_target and normalize_action_ref(target_action.get("actionId")) != requested_target:
+        state = load_state(workspace)
+        actions = [normalize_action_record(item) for item in (state.get("actions") if isinstance(state.get("actions"), list) else []) if isinstance(item, dict)]
+        target_action = next(
+            (
+                item
+                for item in actions
+                if normalize_action_ref(item.get("actionId")) == requested_target
+                and coerce_text(item.get("sessionKey")) == coerce_text(session_key)
+                and coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}
+            ),
+            {},
+        )
+    followup_plan = build_branch_relative_followup_plan(prompt, target_action)
+    if not followup_plan:
+        return {"status": "SKIP", "reason": "no_existing_scheduled_followup_target", "action": {}}
+    target_id = coerce_text(followup_plan.get("targetActionId"))
+
+    def mutate(action: dict[str, Any]) -> dict[str, Any]:
+        current = normalize_action_record(action)
+        if normalize_action_ref(current.get("actionId")) != normalize_action_ref(target_id):
+            return current
+        schedule = [
+            normalize_dispatch_slot(item, action_id=target_id, index=index)
+            for index, item in enumerate(current.get("dispatchSchedule") if isinstance(current.get("dispatchSchedule"), list) else [])
+            if isinstance(item, dict)
+        ]
+        base_index = len(schedule)
+        schedule.extend(
+            normalize_dispatch_slot(item, action_id=target_id, index=base_index + index)
+            for index, item in enumerate(followup_plan.get("newSlots") if isinstance(followup_plan.get("newSlots"), list) else [])
+            if isinstance(item, dict)
+        )
+        return normalize_action_record(
+            {
+                **current,
+                "actionKind": coerce_text(followup_plan.get("actionKind")) or coerce_text(current.get("actionKind")),
+                "sourceDirectiveId": coerce_text(current.get("sourceDirectiveId")) or directive_id,
+                "permissionState": permission_state,
+                "reviewRequirementClass": "none" if permission_state == "active" else "permission_required",
+                "desiredDispatchCount": max(1, int(followup_plan.get("desiredDispatchCount") or current.get("desiredDispatchCount") or 1)),
+                "dueBy": coerce_text(followup_plan.get("windowEndAt")) or coerce_text(current.get("dueBy")),
+                "cooldownUntil": coerce_text(followup_plan.get("windowEndAt")) or coerce_text(current.get("cooldownUntil")),
+                "state": "blocked" if permission_state != "active" else coerce_text(current.get("state")) or "pending",
+                "blockedReason": "" if permission_state == "active" else "contact_permission_inactive",
+                "dispatchSchedule": schedule,
+                "updatedAt": now_iso(),
+            }
+        )
+
+    updated = _update_action_slot(workspace, target_id, mutate)
+    if not updated:
+        return {"status": "SKIP", "reason": "existing_action_update_failed", "action": {}}
+    append_event(
+        workspace,
+        {
+            "eventType": "action_amended",
+            "actionId": target_id,
+            "actionKind": coerce_text(updated.get("actionKind")),
+            "state": coerce_text(updated.get("state")),
+            "summary": normalize_preview(
+                f"Outbound action {target_id} appended {int(followup_plan.get('additionalDispatchCount') or 0)} chained follow-up dispatch(es) {int(followup_plan.get('delayMinutes') or 0)} minute(s) after {coerce_text(followup_plan.get('anchorSlotId'))}.",
+                220,
+            ),
+            "sourceRef": source_turn_id,
+        },
+    )
+    return {
+        "status": "PASS",
+        "reason": "existing_outbound_action_amended",
+        "action": updated,
+        "amendment": followup_plan,
+    }
+
+
+def migrate_long_silence_checkin(
+    workspace: pathlib.Path,
+    reciprocity_state: dict[str, Any] | None,
+    directives_state: dict[str, Any] | None,
+) -> dict[str, Any]:
+    reciprocity = reciprocity_state if isinstance(reciprocity_state, dict) else {}
+    queued = reciprocity.get("queuedCheckinCandidate") if isinstance(reciprocity.get("queuedCheckinCandidate"), dict) else {}
+    if coerce_text(queued.get("questionKey")) != "operator-long-silence-checkin":
+        return {"status": "SKIP", "reason": "no_long_silence_candidate"}
+    state = load_state(workspace)
+    actions = [normalize_action_record(item) for item in (state.get("actions") if isinstance(state.get("actions"), list) else []) if isinstance(item, dict)]
+    if any(coerce_text(item.get("actionKind")) == "long_silence_checkin" and coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"} for item in actions):
+        return {"status": "SKIP", "reason": "long_silence_already_migrated"}
+    active_permission, directive_id = directives_contact_active(directives_state)
+    permission_state = "active" if active_permission else "missing"
+    first_message, followup_message = operator_summary_for_action("long_silence_checkin", 1)
+    not_before = coerce_text(queued.get("nextEligibleAt")) or coerce_text(queued.get("openedAt")) or now_iso()
+    anchor_dt = parse_iso(not_before) or datetime.now(timezone.utc)
+    due_by = (anchor_dt + timedelta(minutes=DEFAULT_FOLLOWUP_WINDOW_MINUTES)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    provisional = normalize_action_record(
+        {
+            "actionKind": "long_silence_checkin",
+            "sessionKey": "agent:main:heartbeat-monitor",
+            "sourceDirectiveId": directive_id,
+            "channel": TELEGRAM_CHANNEL,
+            "permissionState": permission_state,
+            "reviewRequirementClass": "none" if permission_state == "active" else "permission_required",
+            "priority": 300,
+            "notBefore": not_before,
+            "dueBy": due_by,
+            "desiredDispatchCount": 1,
+            "state": "pending" if permission_state == "active" else "blocked",
+            "blockedReason": "" if permission_state == "active" else "contact_permission_inactive",
+            "summary": coerce_text(queued.get("summary")) or "Operator silence is prolonged; a bounded check-in is queued.",
+            "sourceKind": "reciprocity_migration",
+        }
+    )
+    record = upsert_action(
+        workspace,
+        {
+            **provisional,
+            "dispatchSchedule": build_dispatch_schedule(
+                action_id=coerce_text(provisional.get("actionId")),
+                count=1,
+                not_before=coerce_text(provisional.get("notBefore")),
+                due_by=coerce_text(provisional.get("dueBy")),
+                first_message=first_message,
+                followup_message=followup_message,
+            ),
+        },
+        supersede_same_kind=False,
+    )
+    append_event(
+        workspace,
+        {
+            "eventType": "action_migrated",
+            "actionId": coerce_text(record.get("actionId")),
+            "actionKind": "long_silence_checkin",
+            "state": coerce_text(record.get("state")),
+            "summary": "Migrated long-silence check-in from reciprocity queued-review state into controller outbound action state.",
+            "sourceRef": coerce_text(queued.get("deliveryQueueId")) or coerce_text(queued.get("questionKey")),
+        },
+    )
+    return {"status": "PASS", "action": record}
+
+
+def reconcile(
+    workspace: pathlib.Path,
+    *,
+    directives_state: dict[str, Any] | None,
+    reciprocity_state: dict[str, Any] | None,
+    source_ref: str = "",
+) -> dict[str, Any]:
+    migrated = migrate_long_silence_checkin(workspace, reciprocity_state, directives_state)
+    active_permission, directive_id = directives_contact_active(directives_state)
+    permission_state = "active" if active_permission else "missing"
+    state = load_state(workspace)
+    actions = [normalize_action_record(item) for item in (state.get("actions") if isinstance(state.get("actions"), list) else []) if isinstance(item, dict)]
+    now_dt = datetime.now(timezone.utc)
+    eligible: list[dict[str, Any]] = []
+    blocked: list[dict[str, Any]] = []
+    expired: list[dict[str, Any]] = []
+    updated_actions: list[dict[str, Any]] = []
+    for action in actions:
+        current = normalize_action_record({**action})
+        if coerce_text(current.get("state")) in {"sent", "cancelled", "failed", "expired"}:
+            updated_actions.append(current)
+            continue
+        if coerce_text(current.get("sourceKind")) == "operator_prompt" and coerce_text(current.get("state")) in {"pending", "eligible", "blocked"}:
+            current, repair_alignment = rebuild_prompt_derived_action(current)
+            if repair_alignment.get("applicable") and not repair_alignment.get("matches"):
+                append_event(
+                    workspace,
+                    {
+                        "eventType": "action_repaired_from_prompt",
+                        "actionId": coerce_text(current.get("actionId")),
+                        "actionKind": coerce_text(current.get("actionKind")),
+                        "state": coerce_text(current.get("state")),
+                        "summary": normalize_preview(
+                            f"Repaired outbound action {coerce_text(current.get('actionId'))} from prompt-derived intent: {'; '.join(repair_alignment.get('mismatchReasons') or [])}.",
+                            220,
+                        ),
+                        "sourceRef": coerce_text(current.get("sourceTurnId")) or source_ref,
+                    },
+                )
+        current["permissionState"] = permission_state
+        current["sourceDirectiveId"] = coerce_text(current.get("sourceDirectiveId")) or directive_id
+        if permission_state != "active":
+            current["state"] = "cancelled" if coerce_text(current.get("state")) == "queued" else "blocked"
+            current["blockedReason"] = "contact_permission_inactive"
+            current["updatedAt"] = now_iso()
+            blocked.append(current)
+            updated_actions.append(current)
+            continue
+        slots = []
+        for idx, slot in enumerate(current.get("dispatchSchedule") if isinstance(current.get("dispatchSchedule"), list) else []):
+            normalized_slot = normalize_dispatch_slot(slot, action_id=coerce_text(current.get("actionId")), index=idx)
+            slot_due = parse_iso(normalized_slot.get("dueBy"))
+            slot_not_before = parse_iso(normalized_slot.get("notBefore"))
+            if coerce_text(normalized_slot.get("state")) in {"pending", "eligible", "blocked"}:
+                if slot_due and now_dt > slot_due.astimezone(timezone.utc):
+                    normalized_slot["state"] = "expired"
+                    normalized_slot["failureClass"] = "due_window_elapsed"
+                    normalized_slot["blockedReason"] = "due_window_elapsed"
+                    expired.append({**current, "dispatchSchedule": [normalized_slot]})
+                elif slot_not_before and now_dt >= slot_not_before.astimezone(timezone.utc):
+                    normalized_slot["state"] = "eligible"
+                    eligible.append({**current, "dispatchSchedule": [normalized_slot]})
+            slots.append(normalized_slot)
+        current["dispatchSchedule"] = slots
+        aggregate = derive_action_aggregate(current, slots)
+        current["completedDispatchCount"] = int(aggregate.get("completedDispatchCount") or 0)
+        current["lastOperatorMessageId"] = coerce_text(aggregate.get("lastOperatorMessageId")) or current.get("lastOperatorMessageId")
+        current["deliveryQueueId"] = coerce_text(aggregate.get("deliveryQueueId")) or current.get("deliveryQueueId")
+        current["proofPath"] = coerce_text(aggregate.get("proofPath")) or current.get("proofPath")
+        current["blockedReason"] = coerce_text(aggregate.get("blockedReason")) or current.get("blockedReason")
+        current["state"] = coerce_text(aggregate.get("state")) or current.get("state")
+        current["updatedAt"] = now_iso()
+        updated_actions.append(current)
+    write_state(workspace, state_for_actions(updated_actions))
+    return {
+        "status": "PASS",
+        "reason": normalize_preview(f"Outbound action reconcile found {len(eligible)} eligible, {len(blocked)} blocked, and {len(expired)} expired action(s).", 220),
+        "migratedAction": migrated.get("action") if isinstance(migrated.get("action"), dict) else {},
+        "eligibleActions": eligible[:8],
+        "blockedActions": blocked[:8],
+        "expiredActions": expired[:8],
+        "outboundActionState": load_state(workspace),
+    }
+
+
+def _update_action_slot(workspace: pathlib.Path, action_id: str, mutator) -> dict[str, Any]:
+    state = load_state(workspace)
+    actions = [normalize_action_record(item) for item in (state.get("actions") if isinstance(state.get("actions"), list) else []) if isinstance(item, dict)]
+    updated_action: dict[str, Any] = {}
+    for idx, action in enumerate(actions):
+        if coerce_text(action.get("actionId")) != action_id:
+            continue
+        updated_action = normalize_action_record(mutator(action))
+        actions[idx] = updated_action
+        break
+    if updated_action:
+        write_state(workspace, state_for_actions(actions))
+    return updated_action
+
+
+def mark_action_queued(
+    workspace: pathlib.Path,
+    *,
+    action_id: str,
+    operator_message_id: str,
+    delivery_queue_id: str,
+    source_ref: str = "",
+) -> dict[str, Any]:
+    def mutate(action: dict[str, Any]) -> dict[str, Any]:
+        action = normalize_action_record(action)
+        for idx, slot in enumerate(action.get("dispatchSchedule") if isinstance(action.get("dispatchSchedule"), list) else []):
+            normalized_slot = normalize_dispatch_slot(slot, action_id=action_id, index=idx)
+            if coerce_text(normalized_slot.get("state")) not in {"eligible", "pending"}:
+                continue
+            normalized_slot["state"] = "queued"
+            normalized_slot["operatorMessageId"] = operator_message_id
+            normalized_slot["deliveryQueueId"] = delivery_queue_id
+            normalized_slot["attemptedAt"] = now_iso()
+            proof_rel = write_proof(
+                workspace,
+                action,
+                normalized_slot,
+                {
+                    "attemptedAt": normalized_slot["attemptedAt"],
+                    "operatorMessageId": operator_message_id,
+                    "deliveryQueueId": delivery_queue_id,
+                    "deliveryStatus": "queued_operator_message",
+                    "summary": f"Outbound action {action_id} queued operator message {operator_message_id}.",
+                },
+            )
+            normalized_slot["proofPath"] = proof_rel
+            action["dispatchSchedule"][idx] = normalized_slot
+            action["proofPath"] = proof_rel
+            action["lastOperatorMessageId"] = operator_message_id
+            action["deliveryQueueId"] = delivery_queue_id
+            action["state"] = "queued"
+            action["updatedAt"] = now_iso()
+            break
+        return action
+
+    updated = _update_action_slot(workspace, action_id, mutate)
+    if updated:
+        append_event(workspace, {"eventType": "action_queued", "actionId": action_id, "actionKind": coerce_text(updated.get("actionKind")), "state": "queued", "summary": f"Outbound action {action_id} was queued into operator_messages.", "sourceRef": source_ref})
+    return updated
+
+
+def mark_action_delivery_result(
+    workspace: pathlib.Path,
+    *,
+    action_id: str,
+    operator_message_id: str,
+    delivery_status: str,
+    sent_at: str = "",
+    blocked_reason: str = "",
+    failure_class: str = "",
+    source_ref: str = "",
+) -> dict[str, Any]:
+    delivery_key = coerce_text(delivery_status).lower()
+
+    def mutate(action: dict[str, Any]) -> dict[str, Any]:
+        action = normalize_action_record(action)
+        for idx, slot in enumerate(action.get("dispatchSchedule") if isinstance(action.get("dispatchSchedule"), list) else []):
+            normalized_slot = normalize_dispatch_slot(slot, action_id=action_id, index=idx)
+            if coerce_text(normalized_slot.get("operatorMessageId")) != operator_message_id:
+                continue
+            if delivery_key == "sent":
+                normalized_slot["state"] = "sent"
+                normalized_slot["sentAt"] = sent_at or now_iso()
+            elif delivery_key in {"suppressed_expired", "expired_unsent"}:
+                normalized_slot["state"] = "expired"
+                normalized_slot["blockedReason"] = blocked_reason or "due_window_elapsed"
+                normalized_slot["failureClass"] = failure_class or "due_window_elapsed"
+            elif delivery_key in {"suppressed", "already_sent"}:
+                normalized_slot["state"] = "cancelled"
+                normalized_slot["blockedReason"] = blocked_reason or delivery_key
+            elif delivery_key in {"blocked", "deferred"}:
+                normalized_slot["state"] = "blocked"
+                normalized_slot["blockedReason"] = blocked_reason or delivery_key
+                normalized_slot["failureClass"] = failure_class or delivery_key
+            else:
+                normalized_slot["state"] = "failed"
+                normalized_slot["blockedReason"] = blocked_reason or delivery_key or "delivery_failed"
+                normalized_slot["failureClass"] = failure_class or delivery_key or "delivery_failed"
+            proof_rel = write_proof(
+                workspace,
+                action,
+                normalized_slot,
+                {
+                    "attemptedAt": normalized_slot.get("attemptedAt") or now_iso(),
+                    "operatorMessageId": operator_message_id,
+                    "deliveryQueueId": normalized_slot.get("deliveryQueueId"),
+                    "deliveryStatus": delivery_key,
+                    "sentAt": normalized_slot.get("sentAt"),
+                    "blockedReason": normalized_slot.get("blockedReason"),
+                    "failureClass": normalized_slot.get("failureClass"),
+                    "summary": f"Outbound action {action_id} delivery {delivery_key}.",
+                },
+            )
+            normalized_slot["proofPath"] = proof_rel
+            action["dispatchSchedule"][idx] = normalized_slot
+            action["proofPath"] = proof_rel
+            action["lastOperatorMessageId"] = operator_message_id
+            break
+        aggregate = derive_action_aggregate(
+            action,
+            [item for item in action.get("dispatchSchedule") if isinstance(item, dict)],
+        )
+        action["completedDispatchCount"] = int(aggregate.get("completedDispatchCount") or 0)
+        action["lastOperatorMessageId"] = coerce_text(aggregate.get("lastOperatorMessageId")) or action.get("lastOperatorMessageId")
+        action["deliveryQueueId"] = coerce_text(aggregate.get("deliveryQueueId")) or action.get("deliveryQueueId")
+        action["proofPath"] = coerce_text(aggregate.get("proofPath")) or action.get("proofPath")
+        action["blockedReason"] = coerce_text(aggregate.get("blockedReason")) or action.get("blockedReason")
+        action["state"] = coerce_text(aggregate.get("state")) or action.get("state")
+        if coerce_text(action.get("state")) == "cancelled":
+            action["cancelledReason"] = blocked_reason or delivery_key
+        action["updatedAt"] = now_iso()
+        return action
+
+    updated = _update_action_slot(workspace, action_id, mutate)
+    if updated:
+        append_event(workspace, {"eventType": f"action_{delivery_key or 'updated'}", "actionId": action_id, "actionKind": coerce_text(updated.get("actionKind")), "state": coerce_text(updated.get("state")), "summary": f"Outbound action {action_id} delivery result: {delivery_key or 'updated'}.", "sourceRef": source_ref})
+    return updated
+
+
+def mark_action_deferred_task_realized(
+    workspace: pathlib.Path,
+    *,
+    action_id: str,
+    realization_status: str,
+    realized_at: str = "",
+) -> dict[str, Any]:
+    def mutate(action: dict[str, Any]) -> dict[str, Any]:
+        current = normalize_action_record(action)
+        packet = deferred_task_packet_for_action(current)
+        if not packet:
+            return current
+        packet["lastRealizationAt"] = coerce_text(realized_at) or now_iso()
+        packet["lastRealizationStatus"] = coerce_text(realization_status)
+        current["deferredTaskPacket"] = normalize_deferred_task_packet(packet)
+        current["updatedAt"] = now_iso()
+        return current
+
+    updated = _update_action_slot(workspace, action_id, mutate)
+    if updated:
+        packet = updated.get("deferredTaskPacket") if isinstance(updated.get("deferredTaskPacket"), dict) else {}
+        try:
+            import me_anna_spacetime_journal as spacetime_journal
+
+            spacetime_journal.append_spacetime_event(
+                workspace,
+                {
+                    "stream": "deferred_task",
+                    "event_type": "deferred_task_realized",
+                    "occurred_at": coerce_text(realized_at) or now_iso(),
+                    "recorded_at": now_iso(),
+                    "lane": "main_lane",
+                    "organ_key": "main_lane",
+                    "session_key": coerce_text(updated.get("sessionKey")),
+                    "turn_id": coerce_text(updated.get("sourceTurnId")),
+                    "action_id": action_id,
+                    "source_ref": action_id,
+                    "summary": normalize_preview(
+                        f"Deferred task packet {coerce_text(packet.get('packetId'))} realized for {action_id}.",
+                        220,
+                    ),
+                    "payload_json": {
+                        "packet": packet,
+                        "realizationStatus": coerce_text(realization_status),
+                    },
+                },
+            )
+        except Exception:
+            pass
+    return updated
+
+
+def mark_action_due_task_realization_failed(
+    workspace: pathlib.Path,
+    *,
+    action_id: str,
+    slot_id: str,
+    blocked_reason: str,
+    failure_class: str,
+    source_ref: str = "",
+) -> dict[str, Any]:
+    normalized_slot_id = coerce_text(slot_id)
+
+    def mutate(action: dict[str, Any]) -> dict[str, Any]:
+        current = normalize_action_record(action)
+        for idx, slot in enumerate(current.get("dispatchSchedule") if isinstance(current.get("dispatchSchedule"), list) else []):
+            normalized_slot = normalize_dispatch_slot(slot, action_id=action_id, index=idx)
+            if coerce_text(normalized_slot.get("slotId")) != normalized_slot_id:
+                continue
+            normalized_slot["state"] = "failed"
+            normalized_slot["blockedReason"] = coerce_text(blocked_reason)
+            normalized_slot["failureClass"] = coerce_text(failure_class)
+            normalized_slot["attemptedAt"] = normalized_slot.get("attemptedAt") or now_iso()
+            current["dispatchSchedule"][idx] = normalized_slot
+            break
+        packet = deferred_task_packet_for_action(current)
+        if packet:
+            packet["lastRealizationAt"] = now_iso()
+            packet["lastRealizationStatus"] = coerce_text(failure_class) or "due_task_realization_failed"
+            current["deferredTaskPacket"] = normalize_deferred_task_packet(packet)
+        aggregate = derive_action_aggregate(
+            current,
+            [item for item in current.get("dispatchSchedule") if isinstance(item, dict)],
+        )
+        current["completedDispatchCount"] = int(aggregate.get("completedDispatchCount") or 0)
+        current["blockedReason"] = coerce_text(aggregate.get("blockedReason")) or coerce_text(blocked_reason)
+        current["state"] = coerce_text(aggregate.get("state")) or "failed"
+        current["updatedAt"] = now_iso()
+        return current
+
+    updated = _update_action_slot(workspace, action_id, mutate)
+    if updated:
+        append_event(
+            workspace,
+            {
+                "eventType": "action_due_task_realization_failed",
+                "actionId": action_id,
+                "actionKind": coerce_text(updated.get("actionKind")),
+                "state": coerce_text(updated.get("state")),
+                "summary": normalize_preview(
+                    f"Outbound action {action_id} due-task realization failed for {normalized_slot_id}: {coerce_text(failure_class) or coerce_text(blocked_reason) or 'due_task_realization_failed'}.",
+                    220,
+                ),
+                "sourceRef": source_ref,
+            },
+        )
+        packet = updated.get("deferredTaskPacket") if isinstance(updated.get("deferredTaskPacket"), dict) else {}
+        try:
+            import me_anna_spacetime_journal as spacetime_journal
+
+            spacetime_journal.append_spacetime_event(
+                workspace,
+                {
+                    "stream": "deferred_task",
+                    "event_type": "deferred_task_failed",
+                    "occurred_at": now_iso(),
+                    "recorded_at": now_iso(),
+                    "lane": "main_lane",
+                    "organ_key": "main_lane",
+                    "session_key": coerce_text(updated.get("sessionKey")),
+                    "turn_id": coerce_text(updated.get("sourceTurnId")),
+                    "action_id": action_id,
+                    "source_ref": source_ref,
+                    "summary": normalize_preview(
+                        f"Deferred task packet {coerce_text(packet.get('packetId'))} failed for {action_id}:{normalized_slot_id}.",
+                        220,
+                    ),
+                    "payload_json": {
+                        "packet": packet,
+                        "slotId": normalized_slot_id,
+                        "blockedReason": coerce_text(blocked_reason),
+                        "failureClass": coerce_text(failure_class),
+                    },
+                },
+            )
+        except Exception:
+            pass
+    return updated
+
+
+def build_runtime_state(
+    workspace: pathlib.Path,
+    *,
+    directives_state: dict[str, Any] | None,
+    reciprocity_state: dict[str, Any] | None,
+) -> dict[str, Any]:
+    active_permission, directive_id = directives_contact_active(directives_state)
+    state = load_state(workspace)
+    actions = [normalize_action_record(item) for item in (state.get("actions") if isinstance(state.get("actions"), list) else []) if isinstance(item, dict)]
+    active = [item for item in actions if coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}]
+    recent_long_silence = next((item for item in actions if coerce_text(item.get("actionKind")) == "long_silence_checkin"), {})
+    active_action = active[0] if active else {}
+    latest_proof = {}
+    proof_paths = []
+    if active_action:
+        for slot in (active_action.get("dispatchSchedule") if isinstance(active_action.get("dispatchSchedule"), list) else []):
+            if not isinstance(slot, dict):
+                continue
+            slot_state = coerce_text(slot.get("state"))
+            if slot_state not in {"queued", "sent"}:
+                continue
+            proof_paths.append(coerce_text(slot.get("proofPath")))
+    for proof_rel in proof_paths:
+        if not proof_rel:
+            continue
+        latest_proof = read_json(workspace / pathlib.Path(proof_rel), {})
+        if isinstance(latest_proof, dict) and latest_proof:
+            break
+    blocked_reason = coerce_text(active_action.get("blockedReason"))
+    reciprocity = dict(reciprocity_state) if isinstance(reciprocity_state, dict) else {}
+    if coerce_text(active_action.get("actionKind")) == "long_silence_checkin":
+        reciprocity["queuedCheckinCandidate"] = {
+            "questionKey": "operator-long-silence-checkin",
+            "initiativeClass": "checkin",
+            "reasonClass": "long_silence",
+            "title": title_for_action("long_silence_checkin"),
+            "summary": coerce_text(active_action.get("summary")),
+            "replyRequired": False,
+            "followupLevel": 0,
+            "openedAt": coerce_text(active_action.get("createdAt")),
+            "nextEligibleAt": coerce_text(active_action.get("notBefore")),
+            "riskClass": "low_risk",
+            "shouldPause": False,
+            "deliveryState": coerce_text(active_action.get("state")),
+            "deliveryQueueId": coerce_text(active_action.get("deliveryQueueId")),
+            "operatorMessageId": coerce_text(active_action.get("lastOperatorMessageId")),
+            "reviewRequirementClass": "none",
+            "reviewAuthorityState": "authoritative" if coerce_text(active_action.get("state")) in {"queued", "sent"} else "",
+            "requiredReasoningEffort": "",
+        }
+        reciprocity["summary"] = (
+            "Operator silence is prolonged; a bounded check-in is queued."
+            if coerce_text(active_action.get("state")) in {"eligible", "queued"}
+            else "Operator silence is prolonged; a bounded check-in is blocked."
+            if blocked_reason
+            else coerce_text(reciprocity.get("summary"))
+        )
+    elif recent_long_silence:
+        reciprocity["queuedCheckinCandidate"] = {}
+        long_silence_state = coerce_text(recent_long_silence.get("state"))
+        if long_silence_state == "sent":
+            reciprocity["summary"] = "The most recent long-silence check-in was sent."
+        elif long_silence_state == "expired":
+            reciprocity["summary"] = "The most recent long-silence check-in expired before delivery."
+        elif long_silence_state == "failed":
+            reciprocity["summary"] = "The most recent long-silence check-in failed and now requires repair."
+    return {
+        "outboundActionState": state,
+        "outboundActionSummary": coerce_text(state.get("summary")),
+        "activeOutboundAction": active_action,
+        "queuedOutboundActionCount": len(active),
+        "latestOutboundProof": latest_proof if isinstance(latest_proof, dict) else {},
+        "outboundBlockedReason": blocked_reason,
+        "contactPermissionActive": active_permission,
+        "contactPermissionDirectiveId": directive_id,
+        "operatorReciprocityProjection": reciprocity,
+    }
+
+
+def build_action_truth_snapshot(workspace: pathlib.Path, action_id: str) -> dict[str, Any]:
+    target_id = normalize_action_ref(action_id)
+    if not target_id:
+        return {"action": {}, "latestProof": {}, "blockedReason": ""}
+    state = load_state(workspace)
+    actions = [normalize_action_record(item) for item in (state.get("actions") if isinstance(state.get("actions"), list) else []) if isinstance(item, dict)]
+    target = next((item for item in actions if normalize_action_ref(item.get("actionId")) == target_id), {})
+    if not isinstance(target, dict) or not target:
+        return {"action": {}, "latestProof": {}, "blockedReason": ""}
+    latest_proof = {}
+    proof_paths: list[str] = []
+    for slot in (target.get("dispatchSchedule") if isinstance(target.get("dispatchSchedule"), list) else []):
+        if not isinstance(slot, dict):
+            continue
+        slot_state = coerce_text(slot.get("state"))
+        if slot_state not in {"queued", "sent"}:
+            continue
+        proof_paths.append(coerce_text(slot.get("proofPath")))
+    if coerce_text(target.get("proofPath")):
+        proof_paths.append(coerce_text(target.get("proofPath")))
+    for proof_rel in proof_paths:
+        if not proof_rel:
+            continue
+        latest_proof = read_json(workspace / pathlib.Path(proof_rel), {})
+        if isinstance(latest_proof, dict) and latest_proof:
+            break
+    return {
+        "action": target,
+        "latestProof": latest_proof if isinstance(latest_proof, dict) else {},
+        "blockedReason": coerce_text(target.get("blockedReason")),
+    }

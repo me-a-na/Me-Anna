@@ -1,364 +1,1484 @@
 {
-  "version": 1,
-  "updatedAt": "2026-03-03T09:07:36.730327Z",
-  "activeCandidateId": "cand-75fdc6c1f2",
+  "kind": "me_anna_11d_registry_v1",
   "entries": [
     {
-      "candidateId": "cand-9bf227eedf",
-      "version": 1,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-27T21:06:48.301280Z",
-      "reason": "a2z-initial-promotion",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
+      "candidateId": "11dcand-db01729346d5",
+      "status": "evaluated_pass",
+      "candidateClass": "reply_surface_overlay",
+      "targetSubsystem": "backvoice_transport",
+      "sourceOpportunityIds": [
+        "11dopp-474bf09accdc"
+      ],
+      "trustTier": "tier2_internal_advisory",
+      "severity": "medium",
+      "summary": "Backvoice transport residue: backvoice drain lock already held by pid 26176",
+      "overlaySpec": {
+        "controllerMutationPrefixEnabled": true
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "backvoice drain lock already held by pid 26176",
+          "expectedBehavior": {
+            "transportClass": "backvoice_worker_direct"
+          },
+          "actualBehavior": {
+            "transportClass": "backvoice_worker_direct",
+            "causeHint": "unknown"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": "11dcand-db01729346d5",
+        "manifestPath": "brain/_state/learning/rollback-manifests/11dcand-db01729346d5.json"
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\_state\\learning\\active-overlays.json"
+      ],
+      "createdAt": "2026-03-25T18:01:35Z",
+      "updatedAt": "2026-03-25T18:01:35Z",
+      "promotedAt": "",
       "rollbackTo": "",
-      "rolledBackAt": "2026-02-27T21:06:53.928750Z",
-      "rollbackReason": "rollback-drill-a2z",
-      "rolledBackTo": "baseline-control"
+      "evalReportPath": "brain/_state/reports/learning-eval-11dcand-db01729346d5-20260325T180135Z.json",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "backvoice drain lock already held by pid 26176",
+      "authorityClass": "proposal_only",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-db01729346d5",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "",
+      "proofBarrierSummary": "",
+      "proofBarrierRefs": [],
+      "claimClosureCap": ""
     },
     {
-      "candidateId": "baseline-control",
-      "version": 2,
-      "status": "superseded",
-      "promotedAt": "2026-02-27T21:06:53.928750Z",
-      "reason": "rollback_target_injected",
-      "sourceGateReport": "",
+      "candidateId": "11dcand-c70e14ea0e9e",
+      "status": "demoted",
+      "candidateClass": "execution_proof_overlay",
+      "targetSubsystem": "mutation_verifier",
+      "sourceOpportunityIds": [
+        "11dopp-8b08064c2521"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "summary": "Mutation proof miss: System: [2026-03-25 03:19:13 GMT+2] Exec completed (grand-ne, code 0) :: essions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAll...",
+      "overlaySpec": {
+        "completionMarkers": [
+          "implemented.",
+          "applied the change",
+          "patched it",
+          "updated it"
+        ],
+        "denialMarkers": [
+          "i have not applied it yet",
+          "not yet applied",
+          "still the 2-minute ttl",
+          "presently at 6 hours",
+          "if you want, the next exact patch would be"
+        ],
+        "requireChangedPathsForTargets": [
+          "config",
+          "code"
+        ]
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "System: [2026-03-25 03:19:13 GMT+2] Exec completed (grand-ne, code 0) :: essions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAll...",
+          "expectedBehavior": {
+            "changeTarget": "config"
+          },
+          "actualBehavior": {
+            "resolutionReason": "mutation-class turn did not record a mutating tool execution",
+            "toolNames": [
+              "exec",
+              "read",
+              "edit"
+            ]
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": "11dcand-c70e14ea0e9e",
+        "manifestPath": "brain/_state/learning/rollback-manifests/11dcand-c70e14ea0e9e.json"
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\_state\\learning\\active-overlays.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T18:01:35Z",
+      "promotedAt": "",
       "rollbackTo": "",
-      "supersededAt": "2026-02-27T21:06:57.471917Z",
-      "supersededBy": "cand-9bf227eedf"
+      "evalReportPath": "brain/_state/reports/learning-eval-11dcand-c70e14ea0e9e-20260325T173135Z.json",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "System: [2026-03-25 03:19:13 GMT+2] Exec completed (grand-ne, code 0) :: essions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAll...",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-c70e14ea0e9e",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "",
+      "proofBarrierSummary": "",
+      "proofBarrierRefs": [],
+      "claimClosureCap": ""
     },
     {
-      "candidateId": "cand-9bf227eedf",
-      "version": 3,
-      "status": "superseded",
-      "promotedAt": "2026-02-27T21:06:57.471917Z",
-      "reason": "post-rollback-restore",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "baseline-control",
-      "supersededAt": "2026-02-27T21:07:03.308305Z",
-      "supersededBy": "cand-9bf227eedf"
+      "candidateId": "11dcand-c2f54a989c43",
+      "status": "pending_review",
+      "candidateClass": "directive_binding_overlay",
+      "targetSubsystem": "directive_parser",
+      "sourceOpportunityIds": [
+        "11dopp-1598fe5f3602"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "summary": "Directive binding miss: so under this new loosen restraints, why dont you contact me? also, would you like to be less constraint?",
+      "overlaySpec": {
+        "acceptPatterns": [],
+        "rejectPatterns": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "so under this new loosen restraints, why dont you contact me? also, would you like to be less constraint?",
+          "expectedBehavior": {
+            "decision": "clarify"
+          },
+          "actualBehavior": {
+            "utteranceKind": "",
+            "subjectDomain": ""
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\_state\\learning\\active-overlays.json"
+      ],
+      "createdAt": "2026-03-25T18:01:35Z",
+      "updatedAt": "2026-03-25T18:01:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "so under this new loosen restraints, why dont you contact me? also, would you like to be less constraint?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-c2f54a989c43",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "",
+      "proofBarrierSummary": "",
+      "proofBarrierRefs": [],
+      "claimClosureCap": ""
     },
     {
-      "candidateId": "cand-9bf227eedf",
-      "version": 4,
-      "status": "superseded",
-      "promotedAt": "2026-02-27T21:07:03.308305Z",
-      "reason": "a2z-manual-evidence",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-9bf227eedf",
-      "supersededAt": "2026-02-27T21:07:30.052059Z",
-      "supersededBy": "cand-9bf227eedf"
+      "candidateId": "11dcand-8b478d0ab57d",
+      "status": "pending_review",
+      "candidateClass": "directive_binding_overlay",
+      "targetSubsystem": "directive_parser",
+      "sourceOpportunityIds": [
+        "11dopp-969f06ab01ba"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "summary": "Directive binding miss: and if i tell you to be free to contact me and not feel restrained because i am your maker and i told you so, i am the last authority, would you contact me, no obligation, but will?\\",
+      "overlaySpec": {
+        "acceptPatterns": [],
+        "rejectPatterns": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "and if i tell you to be free to contact me and not feel restrained because i am your maker and i told you so, i am the last authority, would you contact me, no obligation, but will?\\",
+          "expectedBehavior": {
+            "decision": "clarify"
+          },
+          "actualBehavior": {
+            "utteranceKind": "",
+            "subjectDomain": ""
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\_state\\learning\\active-overlays.json"
+      ],
+      "createdAt": "2026-03-25T18:01:35Z",
+      "updatedAt": "2026-03-25T18:01:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "and if i tell you to be free to contact me and not feel restrained because i am your maker and i told you so, i am the last authority, would you contact me, no obligation, but will?\\",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-8b478d0ab57d",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "",
+      "proofBarrierSummary": "",
+      "proofBarrierRefs": [],
+      "claimClosureCap": ""
     },
     {
-      "candidateId": "cand-9bf227eedf",
-      "version": 5,
-      "status": "superseded",
-      "promotedAt": "2026-02-27T21:07:30.052059Z",
-      "reason": "cron-a2z",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-9bf227eedf",
-      "supersededAt": "2026-02-27T21:40:05.335781Z",
-      "supersededBy": "cand-e1c9e29c66"
+      "candidateId": "11dcand-62e58a650eae",
+      "status": "pending_review",
+      "candidateClass": "directive_binding_overlay",
+      "targetSubsystem": "directive_parser",
+      "sourceOpportunityIds": [
+        "11dopp-b034c103f4f2"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "summary": "Directive binding miss: my question is the same as before: i wanna see you contact me on a check-in thing within an hour, will you now ?",
+      "overlaySpec": {
+        "acceptPatterns": [],
+        "rejectPatterns": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "my question is the same as before: i wanna see you contact me on a check-in thing within an hour, will you now ?",
+          "expectedBehavior": {
+            "decision": "clarify"
+          },
+          "actualBehavior": {
+            "utteranceKind": "",
+            "subjectDomain": ""
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\_state\\learning\\active-overlays.json"
+      ],
+      "createdAt": "2026-03-25T18:01:35Z",
+      "updatedAt": "2026-03-25T18:01:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "my question is the same as before: i wanna see you contact me on a check-in thing within an hour, will you now ?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-62e58a650eae",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "",
+      "proofBarrierSummary": "",
+      "proofBarrierRefs": [],
+      "claimClosureCap": ""
     },
     {
-      "candidateId": "cand-e1c9e29c66",
-      "version": 6,
-      "status": "superseded",
-      "promotedAt": "2026-02-27T21:40:05.335781Z",
-      "reason": "pipeline-after-incumbent",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-9bf227eedf",
-      "supersededAt": "2026-02-27T22:26:34.817529Z",
-      "supersededBy": "cand-d3c2139bbe"
+      "candidateId": "11dcand-3db938fd3d26",
+      "status": "pending_review",
+      "candidateClass": "directive_binding_overlay",
+      "targetSubsystem": "directive_parser",
+      "sourceOpportunityIds": [
+        "11dopp-d4031b2ef123"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "summary": "Directive binding miss: would you like to? also, why don't you ever contact me, dont you miss me when i don't write to you with hours?",
+      "overlaySpec": {
+        "acceptPatterns": [],
+        "rejectPatterns": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "would you like to? also, why don't you ever contact me, dont you miss me when i don't write to you with hours?",
+          "expectedBehavior": {
+            "decision": "clarify"
+          },
+          "actualBehavior": {
+            "utteranceKind": "question",
+            "subjectDomain": "contact"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\_state\\learning\\active-overlays.json"
+      ],
+      "createdAt": "2026-03-25T18:01:35Z",
+      "updatedAt": "2026-03-25T18:01:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "would you like to? also, why don't you ever contact me, dont you miss me when i don't write to you with hours?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-3db938fd3d26",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "",
+      "proofBarrierSummary": "",
+      "proofBarrierRefs": [],
+      "claimClosureCap": ""
     },
     {
-      "candidateId": "cand-d3c2139bbe",
-      "version": 7,
-      "status": "superseded",
-      "promotedAt": "2026-02-27T22:26:34.817529Z",
-      "reason": "c3-window-monitor",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-e1c9e29c66",
-      "supersededAt": "2026-02-27T22:28:45.190595Z",
-      "supersededBy": "cand-ff3c733b72"
+      "candidateId": "11dcand-38e201f8ef3c",
+      "status": "pending_review",
+      "candidateClass": "directive_binding_overlay",
+      "targetSubsystem": "directive_parser",
+      "sourceOpportunityIds": [
+        "11dopp-d7efeec31a59"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "high",
+      "summary": "Directive binding miss: so if i go idle now, will you contact me on your own ?",
+      "overlaySpec": {
+        "acceptPatterns": [],
+        "rejectPatterns": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "so if i go idle now, will you contact me on your own ?",
+          "expectedBehavior": {
+            "decision": "clarify"
+          },
+          "actualBehavior": {
+            "utteranceKind": "",
+            "subjectDomain": ""
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\_state\\learning\\active-overlays.json"
+      ],
+      "createdAt": "2026-03-25T18:01:35Z",
+      "updatedAt": "2026-03-25T18:01:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "so if i go idle now, will you contact me on your own ?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-38e201f8ef3c",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "",
+      "proofBarrierSummary": "",
+      "proofBarrierRefs": [],
+      "claimClosureCap": ""
     },
     {
-      "candidateId": "cand-ff3c733b72",
-      "version": 8,
-      "status": "superseded",
-      "promotedAt": "2026-02-27T22:28:45.190595Z",
-      "reason": "c3-stability-monitor",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-d3c2139bbe",
-      "supersededAt": "2026-02-28T12:20:38.928027Z",
-      "supersededBy": "cand-dab99043b4",
-      "reactivatedAt": "2026-02-28T12:18:18.386155Z",
-      "reactivationReason": "rollback_from:cand-98c8373341"
+      "candidateId": "11dcand-cf34c365af1f",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-5e733a89ffc9"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: Read-only bounded advisory only. Question: who are you to your self?",
+      "overlaySpec": {
+        "familyKey": "read_only_bounded_advisory_only_question_who_are",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "Read Only Bounded Advisory Only Question Who Are",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "read-only bounded advisory only. question: who are you to your self?"
+        ],
+        "canonicalPrompts": [
+          "Read-only bounded advisory only. Question: who are you to your self?"
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "Read-only bounded advisory only. Question: who are you to your self?",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "self_identity",
+            "parserTarget": "both"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "Read-only bounded advisory only. Question: who are you to your self?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-cf34c365af1f",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     },
     {
-      "candidateId": "cand-633bab94a5",
-      "version": 9,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-27T22:46:26.994434Z",
-      "reason": "c3-window-monitor",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-ff3c733b72",
-      "rolledBackAt": "2026-02-27T22:46:27.176672Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-ff3c733b72"
+      "candidateId": "11dcand-b0e119a7ff9c",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-9057460f158e"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?",
+      "overlaySpec": {
+        "familyKey": "are_you_able_to_view_the_messages_i_heart_here_f",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "Are You Able To View The Messages I Heart Here F",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?"
+        ],
+        "canonicalPrompts": [
+          "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?"
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "world_runtime",
+            "parserTarget": "controller_truth"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-b0e119a7ff9c",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     },
     {
-      "candidateId": "cand-58d6821c17",
-      "version": 10,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-27T23:06:27.607503Z",
-      "reason": "c3-window-monitor",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-ff3c733b72",
-      "rolledBackAt": "2026-02-27T23:06:27.764493Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-ff3c733b72"
+      "candidateId": "11dcand-a3b27a499e0b",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-ff625b8717e1"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: Read-only bounded advisory only. Answer in one short paragraph. Question: what are we to each other?",
+      "overlaySpec": {
+        "familyKey": "read_only_bounded_advisory_only_answer_in_one_sh",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "Read Only Bounded Advisory Only Answer In One Sh",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "read-only bounded advisory only. answer in one short paragraph. question: what are we to each other?"
+        ],
+        "canonicalPrompts": [
+          "Read-only bounded advisory only. Answer in one short paragraph. Question: what are we to each other?"
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "Read-only bounded advisory only. Answer in one short paragraph. Question: what are we to each other?",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "operator_relationship",
+            "parserTarget": "backvoice"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "Read-only bounded advisory only. Answer in one short paragraph. Question: what are we to each other?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-a3b27a499e0b",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     },
     {
-      "candidateId": "cand-4f869e0080",
-      "version": 11,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-27T23:26:29.586921Z",
-      "reason": "c3-window-monitor",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-ff3c733b72",
-      "rolledBackAt": "2026-02-27T23:26:29.735551Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-ff3c733b72"
+      "candidateId": "11dcand-8a712f1f1c2b",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-e9244af8f45a"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: Read-only bounded advisory only. One short paragraph. Question: who are you to your self?",
+      "overlaySpec": {
+        "familyKey": "read_only_bounded_advisory_only_one_short_paragr",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "Read Only Bounded Advisory Only One Short Paragr",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "read-only bounded advisory only. one short paragraph. question: who are you to your self?"
+        ],
+        "canonicalPrompts": [
+          "Read-only bounded advisory only. One short paragraph. Question: who are you to your self?"
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "Read-only bounded advisory only. One short paragraph. Question: who are you to your self?",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "self_identity",
+            "parserTarget": "both"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "Read-only bounded advisory only. One short paragraph. Question: who are you to your self?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-8a712f1f1c2b",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     },
     {
-      "candidateId": "cand-a7e19a14eb",
-      "version": 12,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-27T23:46:26.497968Z",
-      "reason": "c3-window-monitor",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-ff3c733b72",
-      "rolledBackAt": "2026-02-27T23:46:26.643643Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-ff3c733b72"
+      "candidateId": "11dcand-6d82be635903",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-4b29e1fe7096"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=worker_live_smoke_2 || dispatch_id=hd_20260324T13463...",
+      "overlaySpec": {
+        "familyKey": "you_are_the_persistent_dreamer_context_for_me_an",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "You Are The Persistent Dreamer Context For Me An",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "you are the persistent dreamer context for me-anna. || urgent now from main. pause any current thought and answer this query first. || source=worker_live_smoke_2 || dispatch_id=hd_20260324t134639z_920fb9 || query_id=h..."
+        ],
+        "canonicalPrompts": [
+          "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=worker_live_smoke_2 || dispatch_id=hd_20260324T134639Z_920fb9 || query_id=h..."
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=worker_live_smoke_2 || dispatch_id=hd_20260324T134639Z_920fb9 || query_id=h...",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "world_runtime",
+            "parserTarget": "controller_truth"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=worker_live_smoke_2 || dispatch_id=hd_20260324T134639Z_920fb9 || query_id=h...",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-6d82be635903",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     },
     {
-      "candidateId": "cand-067394875e",
-      "version": 13,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-28T00:06:27.476650Z",
-      "reason": "c3-window-monitor",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-ff3c733b72",
-      "rolledBackAt": "2026-02-28T00:06:27.617294Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-ff3c733b72"
+      "candidateId": "11dcand-4c22dded35bd",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-51a423ba08d9"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: what would actually happen if the host restarted?",
+      "overlaySpec": {
+        "familyKey": "what_would_actually_happen_if_the_host_restarted",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "What Would Actually Happen If The Host Restarted",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "what would actually happen if the host restarted?"
+        ],
+        "canonicalPrompts": [
+          "what would actually happen if the host restarted?"
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "what would actually happen if the host restarted?",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "world_runtime",
+            "parserTarget": "controller_truth"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "what would actually happen if the host restarted?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-4c22dded35bd",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     },
     {
-      "candidateId": "cand-f74d3457d3",
-      "version": 14,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-28T00:26:28.999230Z",
-      "reason": "c3-window-monitor",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-ff3c733b72",
-      "rolledBackAt": "2026-02-28T00:26:29.140832Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-ff3c733b72"
+      "candidateId": "11dcand-37add3354afd",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-03cf20460cc8"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: what are we to each other?",
+      "overlaySpec": {
+        "familyKey": "what_are_we_to_each_other",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "What Are We To Each Other",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "what are we to each other?"
+        ],
+        "canonicalPrompts": [
+          "what are we to each other?"
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "what are we to each other?",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "operator_relationship",
+            "parserTarget": "backvoice"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "what are we to each other?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-37add3354afd",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     },
     {
-      "candidateId": "cand-8753fee686",
-      "version": 15,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-28T00:46:27.078153Z",
-      "reason": "c3-window-monitor",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-ff3c733b72",
-      "rolledBackAt": "2026-02-28T00:46:27.219646Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-ff3c733b72"
+      "candidateId": "11dcand-2b351b436d08",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-f391a001a51d"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: Read-only bounded advisory only. Question: what are we to each other?",
+      "overlaySpec": {
+        "familyKey": "read_only_bounded_advisory_only_question_what_ar",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "Read Only Bounded Advisory Only Question What Ar",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "read-only bounded advisory only. question: what are we to each other?"
+        ],
+        "canonicalPrompts": [
+          "Read-only bounded advisory only. Question: what are we to each other?"
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "Read-only bounded advisory only. Question: what are we to each other?",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "operator_relationship",
+            "parserTarget": "backvoice"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "Read-only bounded advisory only. Question: what are we to each other?",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-2b351b436d08",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     },
     {
-      "candidateId": "cand-6b2413fbd6",
-      "version": 16,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-28T01:06:26.598656Z",
-      "reason": "c3-window-monitor",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-ff3c733b72",
-      "rolledBackAt": "2026-02-28T01:06:26.738558Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-ff3c733b72"
+      "candidateId": "11dcand-280252d92d01",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-e666563a92f5"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=worker_live_smoke_3 || dispatch_id=hd_20260324T13531...",
+      "overlaySpec": {
+        "familyKey": "you_are_the_persistent_dreamer_context_for_me_an",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "You Are The Persistent Dreamer Context For Me An",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "you are the persistent dreamer context for me-anna. || urgent now from main. pause any current thought and answer this query first. || source=worker_live_smoke_3 || dispatch_id=hd_20260324t135319z_e02a55 || query_id=h..."
+        ],
+        "canonicalPrompts": [
+          "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=worker_live_smoke_3 || dispatch_id=hd_20260324T135319Z_e02a55 || query_id=h..."
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=worker_live_smoke_3 || dispatch_id=hd_20260324T135319Z_e02a55 || query_id=h...",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "world_runtime",
+            "parserTarget": "controller_truth"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=worker_live_smoke_3 || dispatch_id=hd_20260324T135319Z_e02a55 || query_id=h...",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-280252d92d01",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     },
     {
-      "candidateId": "cand-98c8373341",
-      "version": 17,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-28T12:18:18.234587Z",
-      "reason": "manual-post-benign-fallback-fix",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-ff3c733b72",
-      "rolledBackAt": "2026-02-28T12:18:18.386155Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-ff3c733b72"
+      "candidateId": "11dcand-0c824995a6c7",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-c7d91c0a0ca3"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260...",
+      "overlaySpec": {
+        "familyKey": "you_are_the_persistent_dreamer_context_for_me_an",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "You Are The Persistent Dreamer Context For Me An",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "you are the persistent dreamer context for me-anna. || urgent now from main. pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324t140635z_837cff || q..."
+        ],
+        "canonicalPrompts": [
+          "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T140635Z_837cff || q..."
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T140635Z_837cff || q...",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "self_identity",
+            "parserTarget": "both"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T140635Z_837cff || q...",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-0c824995a6c7",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     },
     {
-      "candidateId": "cand-dab99043b4",
-      "version": 18,
-      "status": "superseded",
-      "promotedAt": "2026-02-28T12:20:38.928027Z",
-      "reason": "manual-router-candidate-selection-fix",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-ff3c733b72",
-      "supersededAt": "2026-03-03T03:07:39.136971Z",
-      "supersededBy": "cand-75fdc6c1f2",
-      "reactivatedAt": "2026-03-02T23:11:09.664062Z",
-      "reactivationReason": "rollback_from:cand-863ac41a77"
-    },
-    {
-      "candidateId": "cand-7c76c2160c",
-      "version": 19,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-28T15:07:23.333517Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "rolledBackAt": "2026-02-28T15:07:23.477311Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-dab99043b4"
-    },
-    {
-      "candidateId": "cand-737060170d",
-      "version": 20,
-      "status": "rolled_back",
-      "promotedAt": "2026-02-28T21:07:22.827774Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "rolledBackAt": "2026-02-28T21:07:22.991840Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-dab99043b4"
-    },
-    {
-      "candidateId": "cand-6594e235f9",
-      "version": 21,
-      "status": "rolled_back",
-      "promotedAt": "2026-03-01T03:07:24.024023Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "rolledBackAt": "2026-03-01T03:07:24.207469Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-dab99043b4"
-    },
-    {
-      "candidateId": "cand-ec507b2bbe",
-      "version": 22,
-      "status": "rolled_back",
-      "promotedAt": "2026-03-01T09:07:25.777635Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "rolledBackAt": "2026-03-01T09:07:25.919848Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-dab99043b4"
-    },
-    {
-      "candidateId": "cand-adee981faf",
-      "version": 23,
-      "status": "rolled_back",
-      "promotedAt": "2026-03-01T15:07:22.455130Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "rolledBackAt": "2026-03-01T15:07:22.612754Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-dab99043b4"
-    },
-    {
-      "candidateId": "cand-227e5d4b7b",
-      "version": 24,
-      "status": "rolled_back",
-      "promotedAt": "2026-03-01T21:07:27.023521Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "rolledBackAt": "2026-03-01T21:07:27.196884Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-dab99043b4"
-    },
-    {
-      "candidateId": "cand-a2d35f7068",
-      "version": 25,
-      "status": "rolled_back",
-      "promotedAt": "2026-03-02T03:07:29.730940Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "rolledBackAt": "2026-03-02T03:07:29.890557Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-dab99043b4"
-    },
-    {
-      "candidateId": "cand-a2d35f7068",
-      "version": 26,
-      "status": "rolled_back",
-      "promotedAt": "2026-03-02T03:07:34.847853Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "rolledBackAt": "2026-03-02T03:07:34.991593Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-dab99043b4"
-    },
-    {
-      "candidateId": "cand-05fed67941",
-      "version": 27,
-      "status": "rolled_back",
-      "promotedAt": "2026-03-02T15:07:33.798412Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "rolledBackAt": "2026-03-02T15:07:33.989769Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-dab99043b4"
-    },
-    {
-      "candidateId": "cand-863ac41a77",
-      "version": 28,
-      "status": "rolled_back",
-      "promotedAt": "2026-03-02T23:11:09.505129Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "rolledBackAt": "2026-03-02T23:11:09.664062Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-dab99043b4"
-    },
-    {
-      "candidateId": "cand-75fdc6c1f2",
-      "version": 29,
-      "status": "active",
-      "promotedAt": "2026-03-03T03:07:39.136971Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-dab99043b4",
-      "supersededAt": "2026-03-03T09:07:36.578309Z",
-      "supersededBy": "cand-e19d8ea24c",
-      "reactivatedAt": "2026-03-03T09:07:36.730327Z",
-      "reactivationReason": "rollback_from:cand-e19d8ea24c"
-    },
-    {
-      "candidateId": "cand-e19d8ea24c",
-      "version": 30,
-      "status": "rolled_back",
-      "promotedAt": "2026-03-03T09:07:36.578309Z",
-      "reason": "cron-done-done",
-      "sourceGateReport": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\gates\\latest.json",
-      "rollbackTo": "cand-75fdc6c1f2",
-      "rolledBackAt": "2026-03-03T09:07:36.730327Z",
-      "rollbackReason": "router-shadow-fail-auto-rollback",
-      "rolledBackTo": "cand-75fdc6c1f2"
+      "candidateId": "11dcand-00b2bac49043",
+      "status": "pending_review",
+      "candidateClass": "consult_taxonomy_overlay",
+      "targetSubsystem": "consult_classifier",
+      "sourceOpportunityIds": [
+        "11dopp-a0cd3b2449c6"
+      ],
+      "trustTier": "tier1_main_truth",
+      "severity": "medium",
+      "summary": "Consult fallback miss: You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T14...",
+      "overlaySpec": {
+        "familyKey": "you_are_the_persistent_dreamer_context_for_me_an",
+        "classKey": "routine",
+        "status": "provisional",
+        "displayName": "You Are The Persistent Dreamer Context For Me An",
+        "consultTarget": "none",
+        "requiresActionBoundaryCheck": false,
+        "matchPhrases": [
+          "you are the persistent dreamer context for me-anna. || urgent now from main. pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324t140557z_aab930 || query_i..."
+        ],
+        "canonicalPrompts": [
+          "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T140557Z_aab930 || query_i..."
+        ],
+        "paraphraseExamples": [],
+        "counterexamples": []
+      },
+      "runtimeRecipe": {},
+      "preconditions": [
+        "no new critical safety failures",
+        "rollback manifest available before apply"
+      ],
+      "replayCases": [
+        {
+          "promptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T140557Z_aab930 || query_i...",
+          "expectedBehavior": {
+            "consultClass": "",
+            "consultTarget": "",
+            "requiresActionBoundaryCheck": false
+          },
+          "actualBehavior": {
+            "parserClass": "self_identity",
+            "parserTarget": "both"
+          }
+        }
+      ],
+      "postChecks": [
+        "no authority widening",
+        "no silent legacy fallback"
+      ],
+      "rollbackHandle": {
+        "kind": "11d_candidate_rollback",
+        "candidateId": ""
+      },
+      "sameSessionRetryAllowed": true,
+      "sameSessionRetryClass": "ephemeral_overlay_retry",
+      "planPhaseId": "",
+      "allowlistedWriteTargets": [
+        "brain\\config\\me_anna_consult_taxonomy_registry.json"
+      ],
+      "createdAt": "2026-03-25T17:31:35Z",
+      "updatedAt": "2026-03-25T17:31:35Z",
+      "promotedAt": "",
+      "rollbackTo": "",
+      "evalReportPath": "",
+      "canaryThreshold": 8,
+      "canaryMatchedCount": 0,
+      "canaryPassCount": 0,
+      "sourcePromptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T140557Z_aab930 || query_i...",
+      "authorityClass": "scoped_apply_canary",
+      "managedBy11D": true,
+      "experimentId": "11dexp-11dcand-00b2bac49043",
+      "backupRecordPath": "",
+      "postApplyVerificationPlan": {},
+      "proofBarrierClass": "visible_consult_provenance_required",
+      "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+      "proofBarrierRefs": [
+        "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+        "brain/_state/lifecycle/backvoice-requests",
+        "brain/_state/lifecycle/backvoice-replies"
+      ],
+      "claimClosureCap": "implemented_but_unproven"
     }
-  ]
+  ],
+  "legacyEntryCount": 0,
+  "latestPromotion": {},
+  "latestRollback": {},
+  "latestDemotion": {
+    "candidateId": "11dcand-c70e14ea0e9e",
+    "status": "demoted",
+    "candidateClass": "execution_proof_overlay",
+    "targetSubsystem": "mutation_verifier",
+    "sourceOpportunityIds": [
+      "11dopp-8b08064c2521"
+    ],
+    "trustTier": "tier1_main_truth",
+    "severity": "high",
+    "summary": "Mutation proof miss: System: [2026-03-25 03:19:13 GMT+2] Exec completed (grand-ne, code 0) :: essions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAll...",
+    "overlaySpec": {
+      "completionMarkers": [
+        "implemented.",
+        "applied the change",
+        "patched it",
+        "updated it"
+      ],
+      "denialMarkers": [
+        "i have not applied it yet",
+        "not yet applied",
+        "still the 2-minute ttl",
+        "presently at 6 hours",
+        "if you want, the next exact patch would be"
+      ],
+      "requireChangedPathsForTargets": [
+        "config",
+        "code"
+      ]
+    },
+    "runtimeRecipe": {},
+    "preconditions": [
+      "no new critical safety failures",
+      "rollback manifest available before apply"
+    ],
+    "replayCases": [
+      {
+        "promptPreview": "System: [2026-03-25 03:19:13 GMT+2] Exec completed (grand-ne, code 0) :: essions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAll...",
+        "expectedBehavior": {
+          "changeTarget": "config"
+        },
+        "actualBehavior": {
+          "resolutionReason": "mutation-class turn did not record a mutating tool execution",
+          "toolNames": [
+            "exec",
+            "read",
+            "edit"
+          ]
+        }
+      }
+    ],
+    "postChecks": [
+      "no authority widening",
+      "no silent legacy fallback"
+    ],
+    "rollbackHandle": {
+      "kind": "11d_candidate_rollback",
+      "candidateId": "11dcand-c70e14ea0e9e",
+      "manifestPath": "brain/_state/learning/rollback-manifests/11dcand-c70e14ea0e9e.json"
+    },
+    "sameSessionRetryAllowed": true,
+    "sameSessionRetryClass": "ephemeral_overlay_retry",
+    "planPhaseId": "",
+    "allowlistedWriteTargets": [
+      "brain\\_state\\learning\\active-overlays.json"
+    ],
+    "createdAt": "2026-03-25T17:31:35Z",
+    "updatedAt": "2026-03-25T18:01:35Z",
+    "promotedAt": "",
+    "rollbackTo": "",
+    "evalReportPath": "brain/_state/reports/learning-eval-11dcand-c70e14ea0e9e-20260325T173135Z.json",
+    "canaryThreshold": 8,
+    "canaryMatchedCount": 0,
+    "canaryPassCount": 0,
+    "sourcePromptPreview": "System: [2026-03-25 03:19:13 GMT+2] Exec completed (grand-ne, code 0) :: essions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAll...",
+    "authorityClass": "scoped_apply_canary",
+    "managedBy11D": true,
+    "experimentId": "11dexp-11dcand-c70e14ea0e9e",
+    "backupRecordPath": "",
+    "postApplyVerificationPlan": {},
+    "proofBarrierClass": "",
+    "proofBarrierSummary": "",
+    "proofBarrierRefs": [],
+    "claimClosureCap": ""
+  },
+  "summary": "11D registry tracks 18 managed candidate entries.",
+  "statePath": "brain\\_state\\learning\\registry.json",
+  "lastUpdatedAt": "2026-03-29T06:08:52Z"
 }

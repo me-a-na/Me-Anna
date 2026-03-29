@@ -1,16 +1,48 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-15T13:46:13.017Z",
-  "latestSessionKey": "agent:main:heartbeat-monitor",
+  "updatedAt": "2026-03-29T02:32:47.815Z",
+  "latestSessionKey": "agent:main:telegram:direct:685428367",
   "latestFocusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
   "sessions": {
     "agent:main:main": {
       "sessionKey": "agent:main:main",
       "role": "main",
       "turnMode": "interactive_execute",
-      "updatedAt": "2026-03-13T22:16:53.913Z",
-      "lastSeenAt": "2026-03-13T22:16:53.913Z",
-      "runCount": 126,
+      "updatedAt": "2026-03-26T20:24:48.297Z",
+      "lastSeenAt": "2026-03-26T20:24:48.297Z",
+      "runCount": 82,
+      "activeSubsystems": [
+        "main",
+        "brain",
+        "backvoice"
+      ],
+      "backvoice": {
+        "required": true,
+        "status": "pending",
+        "reason": "implement/config",
+        "lastFocusHash": "970cceea2aab",
+        "evidence": []
+      },
+      "agentId": "main",
+      "operatorIntentPreview": "Controller Notice (auto): I can treat TARGET_SENTENCE: \"send 2 separate messages within 10 minutes from this one\" ONLY TARGET_SENTENCE is operator content. BACKGROUND_CONTEXT_JSON:",
+      "focusPreview": "Controller Notice (auto): I can treat TARGET_SENTENCE: \"send 2 separate messages within 10 minutes from this one\" ONLY TARGET_SENTENCE is operator content. BACKGROUND_CONTEXT_JSON:",
+      "focusHash": "970cceea2aab",
+      "lastAssistantPreview": "I can treat TARGET_SENTENCE: \"send 2 separate messages within 10 minutes from this one\" ONLY TARGET_SENTENCE is operator content. BACKGROUND_CONTEXT_JSON: {\"current_time_iso\": \"202",
+      "lastPromptHash": "9935e8e75a54",
+      "lastOutcome": "success",
+      "lastToolNames": [],
+      "carryForward": [
+        "Backvoice gate remained open on: Controller Notice (auto): I can treat TARGET_SENTENCE: \"send 2 separate messages within 10 minutes from this one\" ONLY TARGET_SENTENCE is operator",
+        "Backvoice consult still pending: Controller Notice (auto): I can treat TARGET_SENTENCE: \"send 2 separate messages within 10 minutes from this one\" ONLY TARGET_SENTENCE is operator"
+      ]
+    },
+    "agent:main:heartbeat-monitor": {
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "role": "main",
+      "turnMode": "interactive_execute",
+      "updatedAt": "2026-03-17T19:03:40.703Z",
+      "lastSeenAt": "2026-03-17T19:03:40.703Z",
+      "runCount": 94,
       "activeSubsystems": [
         "main",
         "brain"
@@ -18,7 +50,7 @@
       "backvoice": {
         "required": false,
         "status": "not_required",
-        "decision": "defer",
+        "decision": "reject",
         "lastFocusHash": "d5b36bda281d",
         "evidence": []
       },
@@ -26,29 +58,96 @@
       "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusHash": "d5b36bda281d",
-      "lastAssistantPreview": "decision: hold operatorSummary: The visible prompt still does not include the labeled field list to populate. priority: operator_blocked readiness: deferred proposal: grounded_sens",
-      "lastPromptHash": "9543563f868c",
+      "lastPromptHash": "76ccf317ab95",
       "lastOutcome": "success",
       "lastToolNames": [],
       "carryForward": []
+    },
+    "temp:slug-generator": {
+      "sessionKey": "temp:slug-generator",
+      "role": "main",
+      "turnMode": "interactive_plan",
+      "updatedAt": "2026-03-18T21:52:49.924Z",
+      "lastSeenAt": "2026-03-18T21:52:49.924Z",
+      "runCount": 8,
+      "activeSubsystems": [
+        "main",
+        "brain",
+        "backvoice"
+      ],
+      "backvoice": {
+        "required": true,
+        "status": "satisfied",
+        "reason": "planning/architecture + coding/mutation",
+        "source": "codex_backvoice_query:codex",
+        "consultedAt": "2026-03-18T21:52:46.855Z",
+        "decision": "accept",
+        "lastFocusHash": "8910e9e153b5",
+        "evidence": [
+          "brain\\_state\\body\\headvoice\\providers\\codex\\latest.json",
+          "brain\\_state\\body\\headvoice\\providers\\codex\\raw_output.json",
+          "brain\\_state\\body\\headvoice\\providers\\codex\\_codex_exec_events.jsonl",
+          "brain\\_state\\body\\headvoice\\providers\\codex\\_codex_last_message.json"
+        ]
+      },
+      "agentId": "main",
+      "operatorIntentPreview": "[Wed 2026-03-18 23:20 GMT+2] /stream on - Self model: ME-ANNA is a bounded operator-facing self-system named 𒀀𒈾 (a-na), with main as the only execution authority, defined by accu",
+      "focusPreview": "[Wed 2026-03-18 23:20 GMT+2] /stream on - Self model: ME-ANNA is a bounded operator-facing self-system named 𒀀𒈾 (a-na), with main as the only execution authority, defined by accu",
+      "focusHash": "8910e9e153b5",
+      "lastPromptHash": "32dda64e69f6",
+      "lastOutcome": "failure",
+      "lastToolNames": [],
+      "carryForward": [
+        "Recent failed focus: Based on this conversation, generate a short 1-2 word filename slug (lowercase, hyphen-separated, no file extension). Conversation summary: assistant: 🦞 OpenC",
+        "Backvoice gate remained open on: Based on this conversation, generate a short 1-2 word filename slug (lowercase, hyphen-separated, no file extension). Conversation summary: assista",
+        "[Wed 2026-03-18 23:20 GMT+2] /stream on - Self model: ME-ANNA is a bounded operator-facing self-system named 𒀀𒈾 (a-na), with main as the only execution authority, defined by accu"
+      ]
+    },
+    "agent:main:telegram:direct:685428367": {
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "role": "main",
+      "turnMode": "interactive_execute",
+      "updatedAt": "2026-03-29T02:32:47.810Z",
+      "lastSeenAt": "2026-03-29T02:32:47.810Z",
+      "runCount": 290,
+      "activeSubsystems": [
+        "main",
+        "brain",
+        "backvoice"
+      ],
+      "backvoice": {
+        "required": true,
+        "status": "pending",
+        "reason": "ordinary_turn:self_identity",
+        "lastFocusHash": "d5b36bda281d",
+        "evidence": []
+      },
+      "agentId": "main",
+      "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
+      "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
+      "focusHash": "d5b36bda281d",
+      "lastAssistantPreview": "Inner check: consulted_backvoice + controller_truth (self_identity, active). I am 𒀀𒈾 — a-na — ME-ANNA: the bounded, continuous, operator-facing self of this system. I am the main",
+      "lastPromptHash": "4ad159104f16",
+      "lastOutcome": "success",
+      "lastToolNames": [],
+      "carryForward": [
+        "Backvoice consult still pending: Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/u"
+      ]
     },
     "agent:backvoice:main": {
       "sessionKey": "agent:backvoice:main",
       "role": "backvoice",
       "turnMode": "backvoice_consult",
-      "updatedAt": "2026-03-09T18:34:30.679Z",
-      "lastSeenAt": "2026-03-09T18:34:30.679Z",
-      "runCount": 4,
+      "updatedAt": "2026-03-26T20:57:01.696Z",
+      "lastSeenAt": "2026-03-26T20:57:01.696Z",
+      "runCount": 70,
       "activeSubsystems": [
         "backvoice",
-        "brain",
-        "body",
-        "guardian"
+        "brain"
       ],
       "backvoice": {
         "required": false,
         "status": "not_required",
-        "decision": "bypass",
         "lastFocusHash": "32984ddd4d4c",
         "evidence": []
       },
@@ -56,37 +155,8 @@
       "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's backvoice subsystem. Remain advisory, read-only, and never claim execution authority. - Authority: operator/user > main. You",
       "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's backvoice subsystem. Remain advisory, read-only, and never claim execution authority. - Authority: operator/user > main. You",
       "focusHash": "32984ddd4d4c",
-      "lastPromptHash": "3237ec98d2f5",
-      "lastOutcome": "failure",
-      "lastToolNames": [],
-      "carryForward": [
-        "Recent failed focus: Executive Context (auto): - Identity: You are ME-ANNA's backvoice subsystem. Remain advisory, read-only, and never claim execution authority. - Authority: oper",
-        "Executive Context (auto): - Identity: You are ME-ANNA's backvoice subsystem. Remain advisory, read-only, and never claim execution authority. - Authority: operator/user > main. You"
-      ]
-    },
-    "agent:main:heartbeat-monitor": {
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "role": "main",
-      "turnMode": "maintenance",
-      "updatedAt": "2026-03-15T13:46:13.014Z",
-      "lastSeenAt": "2026-03-15T13:46:13.014Z",
-      "runCount": 415,
-      "activeSubsystems": [
-        "main",
-        "brain"
-      ],
-      "backvoice": {
-        "required": false,
-        "status": "not_required",
-        "lastFocusHash": "d5b36bda281d",
-        "evidence": []
-      },
-      "agentId": "main",
-      "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
-      "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
-      "focusHash": "d5b36bda281d",
-      "lastAssistantPreview": "FAILING path: `brain/_state/body/body-loop-guardian-state.json` symptom: gateway `127.0.0.1:18790` is listening on PID `22428`, but body loop is `WARN`/not running (`summary=body l",
-      "lastPromptHash": "096ae455f37f",
+      "lastAssistantPreview": "I can only treat that safely as a rule for this reply unless you explicitly say it should become a standing policy for future replies too.",
+      "lastPromptHash": "d925a25ad21a",
       "lastOutcome": "success",
       "lastToolNames": [],
       "carryForward": []
@@ -95,9 +165,9 @@
       "sessionKey": "__no_session__",
       "role": "main",
       "turnMode": "interactive_execute",
-      "updatedAt": "2026-03-14T05:18:39.221Z",
-      "lastSeenAt": "2026-03-14T05:18:39.221Z",
-      "runCount": 153,
+      "updatedAt": "2026-03-19T20:52:00.873Z",
+      "lastSeenAt": "2026-03-19T20:52:00.873Z",
+      "runCount": 11,
       "activeSubsystems": [
         "main",
         "brain"
@@ -105,7 +175,6 @@
       "backvoice": {
         "required": false,
         "status": "not_required",
-        "decision": "defer",
         "lastFocusHash": "d5b36bda281d",
         "evidence": []
       },
@@ -113,12 +182,41 @@
       "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
       "focusHash": "d5b36bda281d",
-      "lastPromptHash": "abc7cacd67a5",
-      "lastOutcome": "failure",
+      "lastAssistantPreview": "Yes. Should not change: my commitment to report only what seems supported, qualified, or uncertain from the available context. Should change: I should be especially explicit about",
+      "lastPromptHash": "a8bd05527347",
+      "lastOutcome": "success",
+      "lastToolNames": [],
+      "carryForward": []
+    },
+    "agent:proposal:main": {
+      "sessionKey": "agent:proposal:main",
+      "role": "main",
+      "turnMode": "interactive_execute",
+      "updatedAt": "2026-03-26T21:03:44.973Z",
+      "lastSeenAt": "2026-03-26T21:03:44.973Z",
+      "runCount": 1,
+      "activeSubsystems": [
+        "main",
+        "brain",
+        "backvoice"
+      ],
+      "backvoice": {
+        "required": true,
+        "status": "pending",
+        "reason": "implement/config",
+        "lastFocusHash": "d5b36bda281d",
+        "evidence": []
+      },
+      "agentId": "proposal",
+      "operatorIntentPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
+      "focusPreview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec",
+      "focusHash": "d5b36bda281d",
+      "lastAssistantPreview": "Acknowledged. I’ll send two separate follow-up messages within ten minutes from this one, ensuring they arrive before 23:12 Europe/Bucharest time.",
+      "lastPromptHash": "051924cda6e1",
+      "lastOutcome": "success",
       "lastToolNames": [],
       "carryForward": [
-        "Recent failed focus: Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main.",
-        "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final exec"
+        "Backvoice consult still pending: Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/u"
       ]
     }
   }

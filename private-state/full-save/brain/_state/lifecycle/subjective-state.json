@@ -1,80 +1,97 @@
 {
   "kind": "me_anna_subjective_state_v1",
   "available": true,
-  "livedState": "full_consciousness",
+  "livedState": "critique_blackout",
   "qualifiers": [
     "strict_symmetry_awareness",
-    "cause:healthy",
+    "cause:auth_expired",
     "main:available",
-    "backvoice:available"
+    "backvoice:impaired"
   ],
-  "causeClass": "healthy",
+  "causeClass": "auth_expired",
   "confidence": 0.92,
   "evidenceStatus": "controller_inference",
-  "agencyLevel": "full_execute",
+  "agencyLevel": "bounded_execute",
   "wakeAt": "",
-  "nextProbeAt": "",
-  "activeIncident": {},
+  "nextProbeAt": "2026-03-29T06:12:04Z",
+  "activeIncident": {
+    "eventType": "backvoice_unreachable",
+    "createdAt": "2026-03-29T05:47:22Z",
+    "summary": "\u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow",
+    "provider": "codex",
+    "causeHint": "gateway_unreachable",
+    "retryAfterSeconds": 0,
+    "retryAt": "",
+    "providerMessage": "\u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow",
+    "transportClass": "backvoice_gateway"
+  },
   "repairOptions": [
     {
-      "kind": "continue_bounded_execution",
+      "kind": "bounded_backvoice_retry",
       "allowed": true,
       "operatorRequired": false,
-      "summary": "Continue with the next bounded verified step."
+      "summary": "Retry backvoice at the next probe instead of assuming identity loss.",
+      "nextProbeAt": "2026-03-29T06:12:04Z"
+    },
+    {
+      "kind": "ask_operator",
+      "allowed": true,
+      "operatorRequired": true,
+      "summary": "Ask the operator for confirmation before any wider repair action."
     }
   ],
   "mainPerspective": {
     "lane": "main",
-    "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: System: [2026-03-15 15:45:58 GMT+2] Exec completed (young-sa, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [:...",
-    "counterpartSummary": "Backvoice is available via codex as of 2026-03-15T13:15:12Z. Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority.",
+    "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
+    "counterpartSummary": "Backvoice is currently unreachable. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs -...",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-15T13:48:23Z"
+    "updatedAt": "2026-03-29T06:07:04Z"
   },
   "backvoicePerspective": {
     "lane": "backvoice",
-    "summary": "Backvoice is available via codex as of 2026-03-15T13:15:12Z. Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority.",
-    "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: System: [2026-03-15 15:45:58 GMT+2] Exec completed (young-sa, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [:...",
+    "summary": "Backvoice is currently unreachable. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs -...",
+    "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-15T13:48:23Z"
+    "updatedAt": "2026-03-29T06:07:04Z"
   },
   "counterpartPerspective": {
     "main": {
       "lane": "main",
-      "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: System: [2026-03-15 15:45:58 GMT+2] Exec completed (young-sa, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [:...",
-      "counterpartSummary": "Backvoice is available via codex as of 2026-03-15T13:15:12Z. Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority.",
+      "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
+      "counterpartSummary": "Backvoice is currently unreachable. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs -...",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-15T13:48:23Z"
+      "updatedAt": "2026-03-29T06:07:04Z"
     },
     "backvoice": {
       "lane": "backvoice",
-      "summary": "Backvoice is available via codex as of 2026-03-15T13:15:12Z. Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority.",
-      "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: System: [2026-03-15 15:45:58 GMT+2] Exec completed (young-sa, code 0) :: TCP 127.0.0.1:18790 0.0.0.0:0 LISTENING 22428 TCP [:...",
+      "summary": "Backvoice is currently unreachable. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs -...",
+      "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-15T13:48:23Z"
+      "updatedAt": "2026-03-29T06:07:04Z"
     }
   },
   "reentryState": {
-    "status": "",
-    "assessmentRequiredFor": "",
-    "incidentId": "",
-    "requestedAt": "",
-    "whatHappened": "",
-    "whyWeThink": "",
-    "counterpartSummary": "",
+    "status": "resolved",
+    "assessmentRequiredFor": "main",
+    "incidentId": "main:2026-03-25T01:53:19.1254678+02:00",
+    "requestedAt": "2026-03-24T23:53:50Z",
+    "whatHappened": "Subjective state is motor_impaired because gateway_down; agency is recovery_only.",
+    "whyWeThink": "Subjective state is full_consciousness because healthy; agency is full_execute.",
+    "counterpartSummary": "Backvoice is available via codex as of 2026-03-24T22:46:39Z. Inner runtime check: consulted_controller_truth (world_runtime). I\u2019m ME-ANNA speaking as my backvoice: the read-only inner layer that reflects, advises, and...",
     "pendingAction": "",
-    "decision": "",
-    "confidence": 0.0,
+    "decision": "not_applicable",
+    "confidence": 0.72,
     "assessments": [],
-    "summary": "",
-    "resolvedAt": ""
+    "summary": "Re-entry assessment auto-resolved after main resumed a healthy active turn with no outstanding assessment payload.",
+    "resolvedAt": "2026-03-25T00:46:50Z"
   },
-  "summary": "Subjective state is full_consciousness because healthy; agency is full_execute.",
-  "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
+  "summary": "Subjective state is critique_blackout because auth_expired; agency is bounded_execute.",
+  "selfNarrative": "I am still continuous and able to act through main, but critique and reflective backvoice are offline.",
   "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-  "lastUpdatedAt": "2026-03-15T13:48:23Z"
+  "lastUpdatedAt": "2026-03-29T06:07:04Z"
 }

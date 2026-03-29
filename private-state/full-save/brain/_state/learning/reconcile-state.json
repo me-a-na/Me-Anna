@@ -1,0 +1,12 @@
+{
+  "kind": "me_anna_11d_reconcile_state_v1",
+  "available": true,
+  "lastRunAt": "2026-03-29T06:08:52Z",
+  "lastRunStatus": "PASS",
+  "lastRunSummary": "11D reconcile opened 53 opportunities, synthesized 0 candidates, evaluated 0 candidates.",
+  "lastCandidateIds": [],
+  "summary": "11D reconcile opened 53 opportunities, synthesized 0 candidates, evaluated 0 candidates.",
+  "statePath": "brain\\_state\\learning\\reconcile-state.json",
+  "eventsPath": "brain\\_state\\learning\\reconcile-events.jsonl",
+  "lastUpdatedAt": "2026-03-29T06:08:52Z"
+}

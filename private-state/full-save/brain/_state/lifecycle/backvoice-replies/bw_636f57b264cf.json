@@ -1,0 +1,66 @@
+{
+  "kind": "me_anna_backvoice_reply_v1",
+  "requestId": "bw_636f57b264cf",
+  "createdAt": "2026-03-24T14:31:57Z",
+  "completedAt": "2026-03-24T14:31:57Z",
+  "status": "FAIL",
+  "available": false,
+  "workerHealthClass": "provider_timeout",
+  "causeClass": "provider_timeout",
+  "summary": "Backvoice role assumed. I am staying controller-first, read-only, and advisory-only.",
+  "reason": "timeout: Command '['C:\\\\Python313\\\\python.exe', 'C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\tools\\\\headvoice_direct_query.py', '--workspace', 'C:\\\\OpenClaw Brain FastLane\\\\workspace', '--question', 'Read-only boun...",
+  "nextAction": "Send the concrete question or decision you want reviewed, and I will return a bounded backvoice advisory.",
+  "confidence": 0.98,
+  "latencyMs": 50019,
+  "retryAfterSeconds": 0,
+  "providerRef": "openai-codex",
+  "providerLabel": "codex",
+  "authProfileRef": "fastlane-backvoice",
+  "mainProfileRef": "fastlane",
+  "backvoiceProfileRef": "fastlane-backvoice",
+  "runtimeRoot": "C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice",
+  "artifactPaths": [
+    "brain/_state/body/headvoice/dreamer_text_latest.txt",
+    "brain/_state/body/headvoice/conversation_clean.md",
+    "brain/_state/body/headvoice/latest.json"
+  ],
+  "evidencePaths": [
+    "brain/_state/body/headvoice/dreamer_text_latest.txt",
+    "brain/_state/body/headvoice/conversation_clean.md",
+    "brain/_state/body/headvoice/latest.json"
+  ],
+  "router": {},
+  "headvoiceLatest": {
+    "kind": "headvoice_reply_v1",
+    "id": "codex_88e9cc18502b",
+    "created_at": "2026-03-24T14:31:54Z",
+    "reply_to": "me_anna_ctl_wake-consume-78088e3c-6c33-45ed-85dc-59cbab7e0280",
+    "answer": [
+      "Backvoice role assumed. I am staying controller-first, read-only, and advisory-only."
+    ],
+    "recommendation": "Send the concrete question or decision you want reviewed, and I will return a bounded backvoice advisory.",
+    "confidence": 0.98,
+    "source": "me_anna_ctl.consume-wake-queue",
+    "surface": "internal_voice",
+    "thread_id": "internal_voice",
+    "requested_mode": "PLAN",
+    "effective_mode": "PLAN",
+    "interaction_mode": "PLAN",
+    "execution_authority": {
+      "kind": "headvoice_execution_authority_v1",
+      "surface": "internal_voice",
+      "thread_id": "internal_voice",
+      "interaction_mode": "PLAN",
+      "execute_allowed": false,
+      "allowed_execute_surfaces": [
+        "main"
+      ],
+      "enforcement": "enforce",
+      "execute_request_detected": false
+    },
+    "context": {
+      "dispatch_id": "codex_shadow_wake-consume-78088e3c-6c33-45ed-85dc-59cbab7e0280",
+      "distinct_context": true
+    }
+  }
+}

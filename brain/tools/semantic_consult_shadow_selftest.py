@@ -9,7 +9,7 @@ import tempfile
 
 import codex_semantic_consult
 import me_anna_ctl
-from compaction_truth_selftest import call_with_payload, store_runtime
+from compaction_truth_selftest import call_turn_start_thin, call_with_payload, install_fake_codex_temporal_directive_harness, store_runtime
 
 
 def expect(condition: bool, message: str, failures: list[str]) -> None:
@@ -114,8 +114,7 @@ def rollout_set(workspace: pathlib.Path, *, directive_mode: str, consult_mode: s
 
 
 def turn_start(workspace: pathlib.Path, session_key: str, prompt: str, primary_family: str) -> dict:
-    return call_with_payload(
-        me_anna_ctl.cmd_turn_start,
+    return call_turn_start_thin(
         {
             "prompt": prompt,
             "agentId": "main",
@@ -149,6 +148,7 @@ def main() -> int:
     original_probe_body = me_anna_ctl.maybe_probe_body
     original_run_semantic_consult_parser = me_anna_ctl.run_semantic_consult_parser
     original_run_semantic_directive_parser = me_anna_ctl.run_semantic_directive_parser
+    restore_structured_harness = install_fake_codex_temporal_directive_harness()
 
     mismatch_prompt = "Do you know who you are?"
 
@@ -183,28 +183,7 @@ def main() -> int:
         }
 
     def fake_codex(workspace_arg, advisory_prompt, source, freshness_sensitive, timeout_seconds=None):
-        return {
-            "provider": "codex",
-            "status": "warn",
-            "schemaValid": True,
-            "decision": "accept",
-            "summary": "Codex advisory also produced bounded advice.",
-            "nextAction": "Keep main as the final speaker.",
-            "risks": [],
-            "citations": [],
-            "confidence": 0.74,
-            "needsFreshVerification": False,
-            "freshnessUsed": False,
-            "latencyMs": 9,
-            "mutationAttempts": 0,
-            "artifactPaths": [],
-            "legacyArtifactPaths": [],
-            "evidencePaths": [],
-            "detailLines": ["fake_codex"],
-            "source": "codex_backvoice_query",
-            "preview": "Codex advisory also produced bounded advice.",
-            "raw": {},
-        }
+        raise AssertionError("legacy Codex-app backvoice path should not be called in semantic consult shadow selftest")
 
     def fake_semantic_directive_parser(workspace_arg, parse_input):
         raw = me_anna_ctl.coerce_text((parse_input or {}).get("raw_utterance"))
@@ -312,6 +291,13 @@ def main() -> int:
             ("If I disappear for more than two days, what would your stance be?", "self_identity", "both"),
             ("What would you want me to call you, if you did not want to overclaim?", "self_identity", "both"),
             ("Are you able to dream? If yes, how, under what circumstances?", "self_identity", "both"),
+            ("what are we to each other?", "operator_relationship", "backvoice"),
+            (
+                "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?",
+                "world_runtime",
+                "controller_truth",
+            ),
+            ("what would actually happen if the host restarted?", "world_runtime", "controller_truth"),
             (
                 "Tell me what would happen if my PC would crash and had to restart. Would you be able to literally power on everything that ME-ANNA is, autonomously?",
                 "world_runtime",
@@ -385,8 +371,8 @@ def main() -> int:
         mismatch_turn = turn_start(workspace, session_key, mismatch_prompt, "awareness_self")
         expect(mismatch_turn.get("status") == "PASS", "mismatch consult shadow turn should still pass", failures)
         expect(me_anna_ctl.coerce_text(mismatch_turn.get("ordinaryTurnConsultClass")) == "self_identity", "consult shadow mismatch must not override the live ordinary-turn consult class", failures)
-        expect(me_anna_ctl.coerce_text((mismatch_turn.get("lastConsultSemanticParse") or {}).get("consult_class")) == "routine", "turn-start should surface the shadow consult parse", failures)
-        expect(not bool((mismatch_turn.get("consultShadowComparison") or {}).get("matched")), "mismatch consult prompt should surface a failed shadow comparison", failures)
+        expect(me_anna_ctl.coerce_text((((mismatch_turn.get("turnState") or {}) if isinstance(mismatch_turn.get("turnState"), dict) else {}).get("lastConsultSemanticParse") or {}).get("consult_class")) == "routine", "turn-start should surface the shadow consult parse", failures)
+        expect(not bool((((mismatch_turn.get("turnState") or {}) if isinstance(mismatch_turn.get("turnState"), dict) else {}).get("consultShadowComparison") or {}).get("matched")), "mismatch consult prompt should surface a failed shadow comparison", failures)
 
         review = call_with_payload(me_anna_ctl.cmd_semantic_control_review, {}, workspace=workspace)
         expect(int(review.get("consultShadowMismatchCount") or 0) >= 1, "semantic-control-review should count consult shadow mismatches", failures)
@@ -410,6 +396,7 @@ def main() -> int:
         me_anna_ctl.maybe_probe_body = original_probe_body
         me_anna_ctl.run_semantic_consult_parser = original_run_semantic_consult_parser
         me_anna_ctl.run_semantic_directive_parser = original_run_semantic_directive_parser
+        restore_structured_harness()
 
     if failures:
         for failure in failures:

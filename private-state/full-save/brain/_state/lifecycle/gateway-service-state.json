@@ -1,0 +1,18 @@
+{
+  "kind": "me_anna_gateway_service_state_v1",
+  "available": true,
+  "manager": "scheduled_task",
+  "taskName": "OpenClaw Gateway (fastlane)",
+  "taskExists": true,
+  "taskState": "",
+  "launcherPath": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd",
+  "launcherExists": true,
+  "actionCommand": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd",
+  "actionArguments": "",
+  "embeddedGatewayToken": false,
+  "compliant": true,
+  "warnings": [],
+  "summary": "Gateway service is compliant under the official Scheduled Task path.",
+  "statePath": "brain\\_state\\lifecycle\\gateway-service-state.json",
+  "lastUpdatedAt": "2026-03-29T05:48:16Z"
+}

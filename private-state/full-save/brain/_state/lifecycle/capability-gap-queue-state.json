@@ -5,39 +5,35 @@
   "activationReason": "The self-evolution constitution is installed, but the current runtime frontier still outranks activating it as the live next tranche.",
   "entries": [
     {
-      "gapId": "grounded-sensor-upgrade",
-      "title": "grounded sensor upgrade",
+      "gapId": "approved-external-source-expansion",
+      "title": "approved external source expansion",
       "sourceKind": "evolution_proposal",
-      "sourceRef": "grounded_sensor_upgrade",
-      "originatingGap": "Blind spots remain in grounded sensing (external_consequence_state).",
-      "changeClass": "bounded_sensing_improvement",
-      "linkedWhatClass": "awareness",
-      "whyItMatters": "Grounded sensor proving currently needs a stable target in external_consequence_state. Selection basis: temporal queue satisfaction promoted external consequence challenger. Competing challengers remain temporal_state, workspace_activity...",
+      "sourceRef": "approved_external_source_expansion",
+      "originatingGap": "Outward world grounding is still local-first because no approved non-local sources are active yet.",
+      "changeClass": "external_agent_or_authority_widening",
+      "linkedWhatClass": "authority_approval",
+      "whyItMatters": "The outward-awareness organ is landed, but it still needs explicit approved-source population before non-local grounding becomes useful.",
       "autonomyClass": "notice_and_propose",
-      "approvalBoundary": "research_only_requires_explicit_sensor_activation_approval",
-      "approvalStopAt": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
+      "approvalBoundary": "explicit_external_source_approval_required_before_non_local_world_sensing",
+      "approvalStopAt": "Stop after approving a bounded source and recording observations; do not widen sensing authority beyond the approved scope.",
       "survivalCritical": false,
-      "backupRequired": false,
-      "operatorNoticeRequired": false,
+      "backupRequired": true,
+      "operatorNoticeRequired": true,
       "currentState": "noticed",
       "selectionState": "primary",
-      "provingPriority": 0.6695,
-      "provingReason": "proposal_only_boundary_is_clean; awareness_closure_matches_the_current_constitutional_frontier; runtime_inference_is_good_enough_for_bounded_proposal_work; grounded_sensor_target_is_explicitly_selected",
-      "provingTargetSensorClass": "external_consequence_state",
-      "provingTargetSubgap": "approval_boundary_pending",
-      "provingTargetSubgapConfidence": 0.76,
+      "provingPriority": 0.2588,
+      "provingReason": "proposal_only_boundary_is_clean; runtime_inference_is_good_enough_for_bounded_proposal_work; external_dependency_reduces_first_proof_clarity",
+      "provingTargetSensorClass": "",
+      "provingTargetSubgap": "",
+      "provingTargetSubgapConfidence": 0.0,
       "provingTargetFollowThrough": "",
       "provingTargetFollowThroughConfidence": 0.0,
-      "provingTargetSelectionBasis": "Grounded sensor proving target is external_consequence_state with temporal queue satisfaction promoted external consequence challenger (score 0.58, persistence 1).",
-      "provingTargetConfidence": 0.6397,
+      "provingTargetSelectionBasis": "",
+      "provingTargetConfidence": 0.0,
       "evidenceStatus": "runtime_inference",
       "evidenceHighlights": [
-        "external_consequence_state is the current stable grounded-sensor target",
-        "selection basis is temporal queue satisfaction promoted external consequence challenger",
-        "selection confidence is 0.64",
-        "challenger remains temporal_state",
-        "challenger remains workspace_activity_state",
-        "external consequence shadow coverage score is 0.70"
+        "no approved external sources are active",
+        "world state remains local-first until a source is explicitly approved"
       ],
       "researchStatus": "not_started",
       "recommendedMode": "",
@@ -45,7 +41,12 @@
       "winningOption": "",
       "wouldEmitNow": false,
       "comparisonSummary": "",
-      "summary": "Prove external_consequence_state next through approval boundary pending and keep the grounded-sensor queue stable until materially stronger evidence overturns it."
+      "summary": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
+      "proposalInstanceId": "proposal-approved-external-source-expansion-ff7d101a1781",
+      "proposalFingerprint": "7a795b7365e91143b4c875e92f663ba4ace8ec27",
+      "supersedesProposalInstanceId": "proposal-approved-external-source-expansion-edf4a2e194b0",
+      "instanceOpenedAt": "2026-03-27T20:32:52Z",
+      "instanceLastRefreshedAt": "2026-03-29T06:07:15Z"
     },
     {
       "gapId": "control-coordination-upgrade",
@@ -65,7 +66,7 @@
       "currentState": "proposal_ready",
       "selectionState": "parked",
       "provingPriority": 0.7132,
-      "provingReason": "Research closed with a clear bounded winner; keep the proposal parked while Stage 3 proof work runs.",
+      "provingReason": "Research closed with a clear bounded winner; keep the proposal parked while grounded-sensor proof remains the live frontier.",
       "provingTargetSensorClass": "",
       "provingTargetSubgap": "",
       "provingTargetSubgapConfidence": 0.0,
@@ -75,7 +76,7 @@
       "provingTargetConfidence": 0.0,
       "evidenceStatus": "direct_evidence",
       "evidenceHighlights": [
-        "operator dormancy is grounded by 8325 idle minutes",
+        "operator dormancy is grounded by 14871 idle minutes",
         "nonurgent delivery is already being deferred under the current repair-first floor",
         "research status is proposal_ready",
         "winning option is daily periodic digest",
@@ -87,10 +88,45 @@
       "winningOption": "daily_periodic_digest",
       "wouldEmitNow": true,
       "comparisonSummary": "Daily periodic digest is the current bounded winner under 7908 dormant minutes. Event-only reduces chatter most but risks under-reporting approval-boundary and controller-state continuity. Twice-daily digest adds litt...",
-      "summary": "Research better operator-state summary timing without changing delivery authority or speaking rules. Research winner: daily periodic digest. Recommended cadence: daily."
+      "summary": "Research better operator-state summary timing without changing delivery authority or speaking rules. Research winner: daily periodic digest. Recommended cadence: daily.",
+      "proposalInstanceId": "proposal-control-coordination-upgrade-d1bebb4a089d",
+      "proposalFingerprint": "cb901ea18ced90d84520f8f6a844b0803a03ea05",
+      "supersedesProposalInstanceId": "",
+      "instanceOpenedAt": "2026-03-22T13:02:16Z",
+      "instanceLastRefreshedAt": "2026-03-29T06:07:15Z"
     }
   ],
-  "summary": "Capability-gap queue is pending with 2 tracked proposal(s). Primary proving target: grounded sensor upgrade. Top entries: grounded sensor upgrade, control coordination upgrade.",
+  "instanceHistoryByGapId": {
+    "approved-external-source-expansion": {
+      "gapId": "approved-external-source-expansion",
+      "latestProposalInstanceId": "proposal-approved-external-source-expansion-ff7d101a1781",
+      "latestProposalFingerprint": "7a795b7365e91143b4c875e92f663ba4ace8ec27",
+      "latestBoundaryInstanceId": "",
+      "lastSeenAt": "2026-03-29T06:07:15Z"
+    },
+    "control-coordination-upgrade": {
+      "gapId": "control-coordination-upgrade",
+      "latestProposalInstanceId": "proposal-control-coordination-upgrade-d1bebb4a089d",
+      "latestProposalFingerprint": "cb901ea18ced90d84520f8f6a844b0803a03ea05",
+      "latestBoundaryInstanceId": "",
+      "lastSeenAt": "2026-03-29T06:07:15Z"
+    },
+    "grounded-sensor-upgrade": {
+      "gapId": "grounded-sensor-upgrade",
+      "latestProposalInstanceId": "proposal-grounded-sensor-upgrade-c6080a47cb8c",
+      "latestProposalFingerprint": "72e57902e664d28a17ab946400ecbb6aa9af5ac0",
+      "latestBoundaryInstanceId": "",
+      "lastSeenAt": "2026-03-29T01:58:34Z"
+    },
+    "hardware-compute-dependency-research": {
+      "gapId": "hardware-compute-dependency-research",
+      "latestProposalInstanceId": "proposal-hardware-compute-dependency-research-bef8269fd2a7",
+      "latestProposalFingerprint": "c7fa9f5d4bd6f768b0d37a2a2cc4441465df9695",
+      "latestBoundaryInstanceId": "",
+      "lastSeenAt": "2026-03-28T03:33:46Z"
+    }
+  },
+  "summary": "Capability-gap queue is pending with 2 tracked proposal(s). Primary proving target: approved external source expansion. Top entries: approved external source expansion, control coordination upgrade.",
   "statePath": "brain\\_state\\lifecycle\\capability-gap-queue-state.json",
-  "lastUpdatedAt": "2026-03-15T13:15:14Z"
+  "lastUpdatedAt": "2026-03-29T06:07:15Z"
 }

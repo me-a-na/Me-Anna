@@ -1,0 +1,13 @@
+{
+  "kind": "me_anna_11d_same_session_retry_state_v1",
+  "available": false,
+  "status": "idle",
+  "sessionKey": "agent:main:heartbeat-monitor",
+  "sourceTurnId": "body_v1.internal_voice_tick",
+  "candidateId": "",
+  "retryClass": "none",
+  "summary": "No same-session retry candidate is currently active.",
+  "appliedAt": "",
+  "statePath": "brain\\_state\\learning\\same-session-retry-state.json",
+  "lastUpdatedAt": "2026-03-29T06:08:52Z"
+}

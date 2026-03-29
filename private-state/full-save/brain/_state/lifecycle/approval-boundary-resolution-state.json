@@ -1,0 +1,40 @@
+{
+  "kind": "me_anna_approval_boundary_resolution_state_v1",
+  "available": true,
+  "blockerIdentity": "5af00e877527bb388716bc5bd01b82aeef34320b",
+  "target": "active_approval_boundary",
+  "sourceGapId": "grounded-sensor-upgrade",
+  "proposalKey": "",
+  "approvalBoundary": "research_only_requires_explicit_sensor_activation_approval",
+  "approvalStopAt": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
+  "outcome": "resolved",
+  "summary": "The old grounded-sensor-upgrade approval-boundary instance is closed as stale. It is not approved or executed, and any future resurfacing must come from new current evidence as a new proposal identity.",
+  "rationale": "This proposal is old and predates later controller/runtime upgrades. It should not remain as a live deferred frontier residue. If grounded-sensor improvement is still warranted later, it should reappear as a fresh proposal with a new identity based on current evidence.",
+  "stopBoundary": "Do not treat this stale proposal instance as active, approved, or executable. Any future grounded-sensor upgrade must reopen as a new current proposal with new evidence and explicit review.",
+  "evidencePaths": [
+    "brain\\_state\\lifecycle\\external-consequence-observations.jsonl",
+    "brain\\_state\\lifecycle\\capability-gap-queue-state.json",
+    "brain\\_state\\lifecycle\\operator-reciprocity-state.json"
+  ],
+  "sourceRef": "resolve_stale_grounded_sensor_upgrade_for_9a_shadow",
+  "lastReviewedAt": "2026-03-22T10:51:02Z",
+  "resolvedAt": "2026-03-22T10:51:02Z",
+  "deferredAt": "",
+  "lastEvent": {
+    "eventType": "approval_boundary_reconciled",
+    "createdAt": "2026-03-22T10:51:02Z",
+    "blockerIdentity": "5af00e877527bb388716bc5bd01b82aeef34320b",
+    "target": "active_approval_boundary",
+    "sourceGapId": "grounded-sensor-upgrade",
+    "proposalKey": "",
+    "approvalBoundary": "research_only_requires_explicit_sensor_activation_approval",
+    "approvalStopAt": "Stop after comparing bounded grounded-sensor improvements; do not activate a new live sensor class.",
+    "outcome": "resolved",
+    "summary": "The old grounded-sensor-upgrade approval-boundary instance is closed as stale. It is not approved or executed, and any future resurfacing must come from new current evidence as a new proposal identity.",
+    "rationale": "This proposal is old and predates later controller/runtime upgrades. It should not remain as a live deferred frontier residue. If grounded-sensor improvement is still warranted later, it should reappear as a fresh proposal with a new identity based on current evidence.",
+    "stopBoundary": "Do not treat this stale proposal instance as active, approved, or executable. Any future grounded-sensor upgrade must reopen as a new current proposal with new evidence and explicit review.",
+    "sourceRef": "resolve_stale_grounded_sensor_upgrade_for_9a_shadow"
+  },
+  "statePath": "brain\\_state\\lifecycle\\approval-boundary-resolution-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\approval-boundary-resolution-events.jsonl"
+}

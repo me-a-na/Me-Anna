@@ -21,6 +21,7 @@ REQUESTED_MODES = (
     "propose",
     "plan",
     "implement",
+    "confirm_execute",
     "unknown",
 )
 
@@ -112,7 +113,7 @@ def _normalize_invocation_class(value: Any) -> str:
 def heavy_mutation_should_unlock(primary_family: str, requested_mode: str, change_target: str, confidence: float) -> bool:
     if primary_family != "mutation_planning_coding":
         return False
-    if requested_mode not in {"propose", "plan", "implement"}:
+    if requested_mode not in {"propose", "plan", "implement", "confirm_execute"}:
         return False
     if change_target == "none":
         return False

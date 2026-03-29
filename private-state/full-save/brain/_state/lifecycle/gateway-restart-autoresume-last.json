@@ -1,104 +1,88 @@
 ﻿{
-    "status":  "DRY_RUN",
-    "reason":  "runtime restart requested",
+    "status":  "FAIL",
+    "resultClass":  "degraded",
+    "reason":  "port_not_free_after_stale_owner_kill",
+    "resumeOutcome":  "resume_skipped",
     "profile":  "fastlane",
     "port":  18790,
     "bind":  "loopback",
     "guardian":  {
                      "ok":  true,
-                     "started":  true,
-                     "launcherPid":  382060,
+                     "started":  false,
                      "processCount":  1,
                      "pids":  [
-                                  382060
+                                  24532
                               ]
                  },
+    "staleResumeReconciliation":  {
+                                      "existed":  false
+                                  },
     "oldMatchCount":  0,
-    "oldRootPids":  [
-
-                    ],
-    "killTargetPids":  [
-
-                       ],
+    "usedForcedRecovery":  true,
     "oldPortOwner":  {
                          "listening":  true,
                          "port":  18790,
-                         "processId":  252948,
+                         "processId":  13840,
                          "processName":  "node",
-                         "processStart":  "2026-03-10T19:05:48.6660118+02:00"
+                         "processStart":  "2026-03-24T06:07:22.3984096+02:00"
                      },
-    "primaryRestart":  "gateway restart",
-    "fallbackRecovery":  "kill_old_gateway_owner_then_retry_gateway_restart",
-    "mainSession":  {
-                        "sessionKey":  "agent:main:main",
-                        "sessionId":  "me-anna-idle-main-review-524e5d78-d07",
-                        "filePath":  "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\me-anna-idle-main-review-524e5d78-d07.jsonl",
-                        "lastChannel":  "telegram",
-                        "channel":  "whatsapp",
-                        "deliveryContextChannel":  "telegram",
-                        "indexPath":  "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\sessions.json"
-                    },
-    "mainSessionFilePath":  "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\me-anna-idle-main-review-524e5d78-d07.jsonl",
-    "fallbackSessionId":  "me-anna-idle-main-review-524e5d78-d07",
-    "baselineAssistantEpochMs":  1773081106038,
-    "baselineUserEpochMs":  1773080993689,
-    "wakeMode":  "now",
-    "resumeContextRecap":  "Resume recap before restart - Last user: Executive Context (auto): - Identity: You are ME-ANNA\u0027s main executive lane. Behave as one continuous operator-facing... | Last assistant: [[reply_to_current]] **BLOCKED:** `gate_snapshot` is not yet proven to be a live runtime regression. Current evidence...",
-    "resumeText":  "Gateway restart complete. Continue the interrupted task.\nResume recap before restart - Last user: Executive Context (auto): - Identity: You are ME-ANNA\u0027s main executive lane. Behave as one continuous operator-facing... | Last assistant: [[reply_to_current]] **BLOCKED:** `gate_snapshot` is not yet proven to be a live runtime regression. Current evidence...",
-    "postRestartThinking":  {
-                                "enabled":  true,
-                                "level":  "xhigh",
-                                "command":  "/t xhigh"
-                            },
-    "resumeDispatchPolicy":  {
-                                 "maxAttempts":  3,
-                                 "retryDelaySeconds":  10
-                             },
-    "fallbackAgent":  {
-                          "enabled":  true,
-                          "cliTimeoutSeconds":  120,
-                          "hardKillTimeoutSeconds":  180,
-                          "observeTimeoutSeconds":  180,
-                          "observePollMilliseconds":  3000
-                      },
-    "resumeRequestPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\gateway-resume-request.json",
-    "resumeRequest":  {
-                          "requestId":  "da7303db-9f55-4bfa-8efc-d62193979f2b",
-                          "createdAt":  "2026-03-10T20:07:02.2197382+02:00",
-                          "source":  "gateway-restart-autoresume",
-                          "reason":  "runtime restart requested",
-                          "profile":  "fastlane",
-                          "port":  18790,
-                          "bind":  "loopback",
-                          "sessionKey":  "agent:main:main",
-                          "sessionId":  "me-anna-idle-main-review-524e5d78-d07",
-                          "mainSessionFilePath":  "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\me-anna-idle-main-review-524e5d78-d07.jsonl",
-                          "mainSessionLockPath":  "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\me-anna-idle-main-review-524e5d78-d07.jsonl.lock",
-                          "baselineAssistantEpochMs":  1773081106038,
-                          "observeNotBeforeEpochMs":  1773166022225,
-                          "resumeText":  "Gateway restart complete. Continue the interrupted task.\nResume recap before restart - Last user: Executive Context (auto): - Identity: You are ME-ANNA\u0027s main executive lane. Behave as one continuous operator-facing... | Last assistant: [[reply_to_current]] **BLOCKED:** `gate_snapshot` is not yet proven to be a live runtime regression. Current evidence...",
-                          "forceThinkingLevel":  "xhigh",
-                          "status":  "pending",
-                          "attemptCount":  0,
-                          "maxAttempts":  3,
-                          "retryDelaySeconds":  10,
-                          "agentTimeoutSeconds":  120,
-                          "hardTimeoutSeconds":  180
-                      },
-    "restartRequestPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\gateway-restart-request.json",
-    "restartRequest":  {
-                           "requestId":  "50c6d358-b3db-4349-bbed-1b088486f23d",
-                           "requestedAt":  "2026-03-10T20:07:02.2292548+02:00",
-                           "requestedBy":  "operator",
-                           "source":  "gateway-restart-autoresume",
-                           "reason":  "runtime restart requested",
-                           "profile":  "fastlane",
+    "killedTargetPids":  [
+
+                         ],
+    "killedPortOwnerPids":  [
+                                13840
+                            ],
+    "ownerRotated":  false,
+    "finalPortOwner":  {
+                           "listening":  true,
                            "port":  18790,
-                           "bind":  "loopback",
-                           "oldPid":  252948,
-                           "oldStartedAt":  "2026-03-10T19:05:48.6660118+02:00",
-                           "activeRoot":  "",
-                           "continuitySessionKey":  "agent:main:main"
+                           "processId":  13840,
+                           "processName":  "node",
+                           "processStart":  "2026-03-24T06:07:22.3984096+02:00"
                        },
-    "at":  "2026-03-10T20:07:02.2352529+02:00"
+    "healthProbe":  {
+                        "healthy":  true,
+                        "reason":  "local_loopback_http_healthy",
+                        "owner":  {
+                                      "listening":  true,
+                                      "port":  18790,
+                                      "processId":  13840,
+                                      "processName":  "node",
+                                      "processStart":  "2026-03-24T06:07:22.3984096+02:00"
+                                  },
+                        "portListening":  true,
+                        "localHttp":  {
+                                          "healthy":  true,
+                                          "observed":  true,
+                                          "statusCode":  200,
+                                          "reason":  "http_status_200",
+                                          "responseClass":  "http_response",
+                                          "url":  "http://127.0.0.1:18790/",
+                                          "error":  ""
+                                      },
+                        "advisoryCli":  {
+                                            "attempted":  true,
+                                            "exitCode":  0,
+                                            "parsedOk":  true,
+                                            "reachable":  false,
+                                            "error":  "missing scope: operator.read",
+                                            "warning":  "cli_unreachable_missing_scope_operator.read",
+                                            "rawPreview":  "{ \"runtimeVersion\": \"2026.3.13\", \"heartbeat\": { \"defaultAgentId\": \"main\", \"agents\": [ { \"agentId\": \"main\", \"enabled\": true, \"every\": \"0m\", \"everyMs\": null }, { \"agentId\": \"backvoice\", \"enabled\": false, \"every\": \"disabled"
+                                        },
+                        "warnings":  [
+                                         "cli_unreachable_missing_scope_operator.read"
+                                     ]
+                    },
+    "primaryRestartExitCode":  null,
+    "primaryRestartRaw":  "",
+    "fallbackRestartExitCode":  null,
+    "fallbackRestartRaw":  "",
+    "healthTimeoutSeconds":  120,
+    "resumeRequestPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\gateway-resume-request.json",
+    "resumeRequestId":  "73ab9126-1ec6-438e-aab4-253504ee31ee",
+    "restartRequestPath":  "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle\\gateway-restart-request.json",
+    "restartRequestId":  "13c4f688-2e16-4fb4-b27a-b4f11abcb9b0",
+    "restartExecutorExitCode":  0,
+    "restartExecutorRaw":  "{\r\n    \"status\":  \"FAIL\",\r\n    \"requestId\":  \"13c4f688-2e16-4fb4-b27a-b4f11abcb9b0\",\r\n    \"failedAt\":  \"2026-03-24T06:27:40.7865453+02:00\",\r\n    \"requestedAt\":  \"2026-03-24T06:25:22.1855671+02:00\",\r\n    \"requestedBy\":  \"operator\",\r\n    \"reason\":  \"port_not_free_after_stale_owner_kill\",\r\n    \"profile\":  \"fastlane\",\r\n    \"port\":  18790,\r\n    \"bind\":  \"loopback\",\r\n    \"forcedRecoveryUsed\":  true,\r\n    \"activeRoot\":  \"grounded sensor upgrade Grounded sensor proving currently needs a stable target in external_consequence_state. Selection basis: temporal queue satisfaction promoted external consequence challenger. Competing challenge...\",\r\n    \"continuitySessionKey\":  \"agent:main:main\",\r\n    \"oldPortOwner\":  {\r\n                         \"listening\":  true,\r\n                         \"port\":  18790,\r\n                         \"processId\":  13840,\r\n                         \"processName\":  \"node\",\r\n                         \"processStart\":  \"2026-03-24T06:07:22.3984096+02:00\"\r\n                     },\r\n    \"killedTargetPids\":  [\r\n\r\n                         ],\r\n    \"killedPortOwnerPids\":  [\r\n                                13840\r\n                            ],\r\n    \"ownerRotated\":  false,\r\n    \"finalPortOwner\":  {\r\n                           \"listening\":  true,\r\n                           \"port\":  18790,\r\n                           \"processId\":  13840,\r\n                           \"processName\":  \"node\",\r\n                           \"processStart\":  \"2026-03-24T06:07:22.3984096+02:00\"\r\n                       },\r\n    \"healthProbe\":  {\r\n                        \"healthy\":  true,\r\n                        \"reason\":  \"local_loopback_http_healthy\",\r\n                        \"owner\":  {\r\n                                      \"listening\":  true,\r\n                                      \"port\":  18790,\r\n                                      \"processId\":  13840,\r\n                                      \"processName\":  \"node\",\r\n                                      \"processStart\":  \"2026-03-24T06:07:22.3984096+02:00\"\r\n                                  },\r\n                        \"portListening\":  true,\r\n                        \"localHttp\":  {\r\n                                          \"healthy\":  true,\r\n                                          \"observed\":  true,\r\n                                          \"statusCode\":  200,\r\n                                          \"reason\":  \"http_status_200\",\r\n                                          \"responseClass\":  \"http_response\",\r\n                                          \"url\":  \"http://127.0.0.1:18790/\",\r\n                                          \"error\":  \"\"\r\n                                      },\r\n                        \"advisoryCli\":  {\r\n                                            \"attempted\":  true,\r\n                                            \"exitCode\":  0,\r\n                                            \"parsedOk\":  true,\r\n                                            \"reachable\":  false,\r\n                                            \"error\":  \"missing scope: operator.read\",\r\n                                            \"warning\":  \"cli_unreachable_missing_scope_operator.read\",\r\n                                            \"rawPreview\":  \"{ \\\"runtimeVersion\\\": \\\"2026.3.13\\\", \\\"heartbeat\\\": { \\\"defaultAgentId\\\": \\\"main\\\", \\\"agents\\\": [ { \\\"agentId\\\": \\\"main\\\", \\\"enabled\\\": true, \\\"every\\\": \\\"0m\\\", \\\"everyMs\\\": null }, { \\\"agentId\\\": \\\"backvoice\\\", \\\"enabled\\\": false, \\\"every\\\": \\\"disabled\"\r\n                                        },\r\n                        \"warnings\":  [\r\n                                         \"cli_unreachable_missing_scope_operator.read\"\r\n                                     ]\r\n                    },\r\n    \"primaryRestartExitCode\":  null,\r\n    \"primaryRestartRaw\":  \"\",\r\n    \"fallbackRestartExitCode\":  null,\r\n    \"fallbackRestartRaw\":  \"\",\r\n    \"legacyWatchersStopped\":  [\r\n\r\n                              ],\r\n    \"eventsPath\":  \"C:\\\\OpenClaw Brain FastLane\\\\workspace\\\\brain\\\\_state\\\\lifecycle\\\\gateway-lifecycle-events.jsonl\"\r\n}\r\n\r\nERROR: The process with PID 13840 (child process of PID 24728) could not be terminated.\r\nReason: Access is denied.\r\r\n",
+    "at":  "2026-03-24T06:27:41.0848392+02:00"
 }

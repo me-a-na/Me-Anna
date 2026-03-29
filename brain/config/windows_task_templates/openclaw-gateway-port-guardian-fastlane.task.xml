@@ -23,8 +23,8 @@
   </Triggers>
   <Actions Context="Author">
     <Exec>
-      <Command>powershell.exe</Command>
-      <Arguments>-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{{WORKSPACE_ROOT}}\brain\tools\gateway-port-guardian.ps1" -WorkspaceRoot "{{WORKSPACE_ROOT}}" -Profile "fastlane" -Port 18790 -Bind "loopback" -PollMilliseconds 1000 -RetryDelayMs 250 -LaunchCooldownSeconds 20 -HealthCheckIntervalSeconds 30 -HealthFailureThreshold 2 -PostLaunchHealthGraceSeconds 90 -ConfirmFailureDelayMilliseconds 1500 -TaskName "OpenClaw Gateway Port Guardian (fastlane)"</Arguments>
+      <Command>wscript.exe</Command>
+      <Arguments>"{{WORKSPACE_ROOT}}\brain\tools\launch_hidden_powershell.vbs" "{{WORKSPACE_ROOT}}\brain\tools\gateway-port-guardian.ps1" -WorkspaceRoot "{{WORKSPACE_ROOT}}" -Profile "fastlane" -Port 18790 -Bind "loopback" -PollMilliseconds 1000 -RetryDelayMs 250 -LaunchCooldownSeconds 20 -HealthCheckIntervalSeconds 30 -HealthFailureThreshold 2 -PostLaunchHealthGraceSeconds 90 -ConfirmFailureDelayMilliseconds 1500 -TaskName "OpenClaw Gateway Port Guardian (fastlane)"</Arguments>
     </Exec>
   </Actions>
 </Task>

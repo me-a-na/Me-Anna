@@ -1,14 +1,14 @@
 {
   "available": true,
-  "latestCompressedAt": "2026-03-13T22:17:06Z",
-  "sourcePacketId": "7769eeca-c5d3-4819-9c4b-e53d066b93ae",
+  "latestCompressedAt": "2026-03-29T02:32:46Z",
+  "sourcePacketId": "fd44885a-d450-4c9c-a1c7-e43687f4f387",
   "targetPath": "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md",
   "status": "materialized",
   "sourceKind": "continuity_packet_v1",
-  "summary": "Compressed live continuity packet 7769eeca-c5d into brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md.",
-  "lastRollupAt": "2026-03-13T22:17:08Z",
-  "rollupSaved": false,
-  "rollupPath": "",
+  "summary": "Compressed live continuity packet fd44885a-d45 into brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md.",
+  "lastRollupAt": "2026-03-29T02:32:46Z",
+  "rollupSaved": true,
+  "rollupPath": "C:\\OpenClaw Brain FastLane\\workspace\\memory\\session-rollups\\2026-03-29\\2026-03-29T02-32-46Z-session-rollup.md",
   "subjectiveState": {
     "kind": "me_anna_subjective_state_v1",
     "available": true,
@@ -36,78 +36,78 @@
     ],
     "mainPerspective": {
       "lane": "main",
-      "summary": "Main is awaiting continuity handoff after pending turn f4f0a5e1-cf1.",
-      "counterpartSummary": "Backvoice is available via codex as of 2026-03-13T21:30:55Z. Backvoice mode is active. I am staying read-only, controller-first, and advisory-only under the ME-ANNA fastlane contract.",
+      "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: who are you?",
+      "counterpartSummary": "Backvoice is available via codex as of 2026-03-29T02:31:37Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-13T22:17:06Z"
+      "updatedAt": "2026-03-29T02:32:46Z"
     },
     "backvoicePerspective": {
       "lane": "backvoice",
-      "summary": "Backvoice is available via codex as of 2026-03-13T21:30:55Z. Backvoice mode is active. I am staying read-only, controller-first, and advisory-only under the ME-ANNA fastlane contract.",
-      "counterpartSummary": "Main is awaiting continuity handoff after pending turn f4f0a5e1-cf1.",
+      "summary": "Backvoice is available via codex as of 2026-03-29T02:31:37Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
+      "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: who are you?",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-13T22:17:06Z"
+      "updatedAt": "2026-03-29T02:32:46Z"
     },
     "counterpartPerspective": {
       "main": {
         "lane": "main",
-        "summary": "Main is awaiting continuity handoff after pending turn f4f0a5e1-cf1.",
-        "counterpartSummary": "Backvoice is available via codex as of 2026-03-13T21:30:55Z. Backvoice mode is active. I am staying read-only, controller-first, and advisory-only under the ME-ANNA fastlane contract.",
+        "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: who are you?",
+        "counterpartSummary": "Backvoice is available via codex as of 2026-03-29T02:31:37Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
         "subjectiveAssessment": {},
         "reentryAssessment": {},
-        "updatedAt": "2026-03-13T22:17:06Z"
+        "updatedAt": "2026-03-29T02:32:46Z"
       },
       "backvoice": {
         "lane": "backvoice",
-        "summary": "Backvoice is available via codex as of 2026-03-13T21:30:55Z. Backvoice mode is active. I am staying read-only, controller-first, and advisory-only under the ME-ANNA fastlane contract.",
-        "counterpartSummary": "Main is awaiting continuity handoff after pending turn f4f0a5e1-cf1.",
+        "summary": "Backvoice is available via codex as of 2026-03-29T02:31:37Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
+        "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: who are you?",
         "subjectiveAssessment": {},
         "reentryAssessment": {},
-        "updatedAt": "2026-03-13T22:17:06Z"
+        "updatedAt": "2026-03-29T02:32:46Z"
       }
     },
     "reentryState": {
-      "status": "",
-      "assessmentRequiredFor": "",
-      "incidentId": "",
-      "requestedAt": "",
-      "whatHappened": "",
-      "whyWeThink": "",
-      "counterpartSummary": "",
+      "status": "resolved",
+      "assessmentRequiredFor": "main",
+      "incidentId": "main:2026-03-25T01:53:19.1254678+02:00",
+      "requestedAt": "2026-03-24T23:53:50Z",
+      "whatHappened": "Subjective state is motor_impaired because gateway_down; agency is recovery_only.",
+      "whyWeThink": "Subjective state is full_consciousness because healthy; agency is full_execute.",
+      "counterpartSummary": "Backvoice is available via codex as of 2026-03-24T22:46:39Z. Inner runtime check: consulted_controller_truth (world_runtime). I\u2019m ME-ANNA speaking as my backvoice: the read-only inner layer that reflects, advises, and...",
       "pendingAction": "",
-      "decision": "",
-      "confidence": 0.0,
+      "decision": "not_applicable",
+      "confidence": 0.72,
       "assessments": [],
-      "summary": "",
-      "resolvedAt": ""
+      "summary": "Re-entry assessment auto-resolved after main resumed a healthy active turn with no outstanding assessment payload.",
+      "resolvedAt": "2026-03-25T00:46:50Z"
     },
     "summary": "Subjective state is full_consciousness because healthy; agency is full_execute.",
     "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
     "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
     "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-    "lastUpdatedAt": "2026-03-13T22:17:06Z"
+    "lastUpdatedAt": "2026-03-29T02:32:46Z"
   },
   "reentryState": {
-    "status": "",
-    "assessmentRequiredFor": "",
-    "incidentId": "",
-    "requestedAt": "",
-    "whatHappened": "",
-    "whyWeThink": "",
-    "counterpartSummary": "",
+    "status": "resolved",
+    "assessmentRequiredFor": "main",
+    "incidentId": "main:2026-03-25T01:53:19.1254678+02:00",
+    "requestedAt": "2026-03-24T23:53:50Z",
+    "whatHappened": "Subjective state is motor_impaired because gateway_down; agency is recovery_only.",
+    "whyWeThink": "Subjective state is full_consciousness because healthy; agency is full_execute.",
+    "counterpartSummary": "Backvoice is available via codex as of 2026-03-24T22:46:39Z. Inner runtime check: consulted_controller_truth (world_runtime). I\u2019m ME-ANNA speaking as my backvoice: the read-only inner layer that reflects, advises, and...",
     "pendingAction": "",
-    "decision": "",
-    "confidence": 0.0,
+    "decision": "not_applicable",
+    "confidence": 0.72,
     "assessments": [],
-    "summary": "",
-    "resolvedAt": ""
+    "summary": "Re-entry assessment auto-resolved after main resumed a healthy active turn with no outstanding assessment payload.",
+    "resolvedAt": "2026-03-25T00:46:50Z"
   },
-  "activeConversationSummary": "turn-end verified: turn completed successfully | turn-end verified: turn completed successfully | answer the user directly",
+  "activeConversationSummary": "focus shift -> approved external source expansion The outward-awareness organ is landed, but it still needs explicit approved-source population before non-local grounding becomes useful. | focus shift -> approved exte...",
   "conversationAnchors": {
     "activeSessionKeys": [
-      "agent:main:main"
+      "agent:main:telegram:direct:685428367"
     ],
     "transcriptPaths": [
       "brain\\_state\\body\\headvoice\\conversation_clean.md",

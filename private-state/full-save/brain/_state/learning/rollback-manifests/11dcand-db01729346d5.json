@@ -1,0 +1,12 @@
+{
+  "candidateId": "11dcand-db01729346d5",
+  "createdAt": "2026-03-25T18:01:35Z",
+  "restores": [
+    {
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\learning\\active-overlays.json",
+      "content": "{\n  \"kind\": \"me_anna_11d_active_overlays_v1\",\n  \"routeOverlays\": [],\n  \"directiveBinding\": {\n    \"acceptPatterns\": [],\n    \"rejectPatterns\": []\n  },\n  \"mutationPhrasing\": {\n    \"imperativePatterns\": [],\n    \"subjectMarkers\": []\n  },\n  \"executionProof\": {\n    \"completionMarkers\": [\n      \"implemented.\",\n      \"applied the change\",\n      \"patched it\",\n      \"updated it\"\n    ],\n    \"denialMarkers\": [\n      \"i have not applied it yet\",\n      \"not yet applied\",\n      \"still the 2-minute ttl\",\n      \"presently at 6 hours\",\n      \"if you want, the next exact patch would be\"\n    ],\n    \"requireChangedPathsForTargets\": [\n      \"config\",\n      \"code\"\n    ]\n  },\n  \"idlePrompt\": {\n    \"dreamExtraLines\": [],\n    \"curiosityExtraLines\": []\n  },\n  \"replySurface\": {\n    \"controllerMutationPrefixEnabled\": false\n  },\n  \"lastUpdatedAt\": \"2026-03-25T17:31:35Z\"\n}\n"
+    }
+  ],
+  "sourceRef": "post-artifact-fix-11d-reconcile",
+  "sessionKey": "agent:main:telegram:direct:685428367"
+}

@@ -1,1 +1,2 @@
-Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority.
+⚠️ Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate.
+Logs: openclaw logs --follow

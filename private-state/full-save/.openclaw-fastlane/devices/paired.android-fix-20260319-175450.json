@@ -1,0 +1,68 @@
+{
+  "eef4d592a7fcdbc2962755cbabc3f24409385a0a3d3378b800e567e56d537d71": {
+    "deviceId": "eef4d592a7fcdbc2962755cbabc3f24409385a0a3d3378b800e567e56d537d71",
+    "publicKey": "njHl72l-dPi5PhiW9GC_HRDgaDm0IrB_lVcTI0TenW4",
+    "platform": "win32",
+    "clientId": "cli",
+    "clientMode": "cli",
+    "role": "operator",
+    "roles": [
+      "operator"
+    ],
+    "scopes": [
+      "operator.admin",
+      "operator.read",
+      "operator.write",
+      "operator.approvals",
+      "operator.pairing"
+    ],
+    "approvedScopes": [
+      "operator.admin",
+      "operator.read",
+      "operator.write",
+      "operator.approvals",
+      "operator.pairing"
+    ],
+    "tokens": {
+      "operator": {
+        "token": "4sQKteLycWLMJY2G8oujmgEI5mn81C-kstXB0atwFEI",
+        "role": "operator",
+        "scopes": [
+          "operator.admin",
+          "operator.approvals",
+          "operator.pairing",
+          "operator.read",
+          "operator.write"
+        ],
+        "createdAtMs": 1773931744850,
+        "rotatedAtMs": 1773932456543
+      }
+    },
+    "createdAtMs": 1773931744850,
+    "approvedAtMs": 1773931744850
+  },
+  "39f3de3a3cfad6cbc8eaecfe38998083e9dd23cf7eb9a044eb58deb96cc92be6": {
+    "deviceId": "39f3de3a3cfad6cbc8eaecfe38998083e9dd23cf7eb9a044eb58deb96cc92be6",
+    "publicKey": "W-rBq4Qq3c1XVEiaM-YKmpMKWMTtOkFTEHfbEerT7pw",
+    "displayName": "My Info's Z Fold3",
+    "platform": "android",
+    "deviceFamily": "Android",
+    "clientId": "openclaw-control-ui",
+    "clientMode": "ui",
+    "role": "operator",
+    "roles": [
+      "operator"
+    ],
+    "remoteIp": "100.69.73.75",
+    "tokens": {
+      "operator": {
+        "token": "zXwXiECXbGwx7euEIoU7DnYcq2Altuu8U2mYhNyY2rw",
+        "role": "operator",
+        "scopes": [],
+        "createdAtMs": 1773935533151
+      }
+    },
+    "createdAtMs": 1773935533151,
+    "approvedAtMs": 1773935533151
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "me_anna_11d_replay_slices_v1",
+  "items": [
+    {
+      "candidateId": "11dcand-db01729346d5",
+      "createdAt": "2026-03-25T18:01:35Z",
+      "replayCases": [
+        {
+          "promptPreview": "backvoice drain lock already held by pid 26176",
+          "expectedBehavior": {
+            "transportClass": "backvoice_worker_direct"
+          },
+          "actualBehavior": {
+            "transportClass": "backvoice_worker_direct",
+            "causeHint": "unknown"
+          }
+        }
+      ]
+    }
+  ],
+  "lastUpdatedAt": "2026-03-25T18:01:35Z"
+}

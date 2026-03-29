@@ -1,0 +1,21 @@
+{
+  "kind": "me_anna_reply_surface_deploy_state_v1",
+  "available": true,
+  "sourceFingerprint": "31fe1385e827825f42214bec6685510408bb4b9128da31e7f6f266a60533c106",
+  "builtFromSourceFingerprint": "",
+  "builtFingerprint": "",
+  "workspaceRuntimeFingerprint": "",
+  "liveBundleFingerprint": "",
+  "sourceBuildInSync": false,
+  "builtWorkspaceRuntimeInSync": false,
+  "builtLiveInSync": false,
+  "lastSmokePassed": false,
+  "lastSmokeAt": "",
+  "lastSmokeReason": "",
+  "lastBlockedReason": "build_failed",
+  "lastDeployedAt": "",
+  "lastDeployedGatewayPid": 0,
+  "lastDeployedGatewayStartedAt": "",
+  "statePath": "brain/_state/lifecycle/reply-surface-deploy-state.json",
+  "lastUpdatedAt": "2026-03-24T11:25:31Z"
+}

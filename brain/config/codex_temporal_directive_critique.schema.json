@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Codex Temporal Directive Critique",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision",
+    "blockCommit",
+    "mismatchFields",
+    "riskFlags",
+    "narrowerReading",
+    "clarifyInstead",
+    "why",
+    "confidence"
+  ],
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": ["accept", "narrow", "clarify", "reject"]
+    },
+    "blockCommit": {
+      "type": "boolean"
+    },
+    "mismatchFields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 120
+      },
+      "maxItems": 12
+    },
+    "riskFlags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 160
+      },
+      "maxItems": 12
+    },
+    "narrowerReading": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "clarifyInstead": {
+      "type": "boolean"
+    },
+    "why": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}

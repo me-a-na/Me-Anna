@@ -1,0 +1,1 @@
+{"createdAt": "2026-03-25T18:01:35Z", "candidateId": "11dcand-db01729346d5", "decision": "keep_candidate", "reason": "deterministic eval passed", "metrics": {"checkCount": 2, "failedChecks": 0}}

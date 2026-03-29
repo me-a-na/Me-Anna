@@ -1,5 +1,15 @@
 # ME-ANNA Ordinary-Turn Inner Consultation Escalation
 
+## 2026-03-26 Operator Truth Reconciliation Addendum
+
+- This closeout note remains the historical record of the ordinary-turn consult policy landing.
+- Current canonical truth for consult branch proof now lives in `docs/ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md`.
+- The earlier broad closeout language is now interpreted more narrowly:
+  - policy landing still stands
+  - consult-required routing still stands
+  - branch closure now requires fresh request/reply artifacts **and** visible reply provenance alignment for the same turn
+  - `self_identity`, `relationship_policy`, `meaning_mission`, `uncertainty_reflection`, and truthful degraded-direct are tracked separately rather than as one blanket proven tranche
+
 Date: 2026-03-22
 Status: closed and proven tranche
 
@@ -58,6 +68,19 @@ Closeout:
 - unavailable consult behavior was proven live through the degraded-direct path
 - controller/runtime factual prompts remained `direct_main`
 - workspace resting posture was returned to `mode = shadow`, `visibilityMode = always_inline`
+
+Post-closeout monitoring:
+- treat the `2026-03-23 01:22` local degraded-direct turn as an isolated post-restart/provider wobble unless the same failure pattern repeats
+- keep normal Telegram/main use going under `shadow + always_inline`
+- count later ordinary-turn consults as valid shadow evidence only when they show:
+  - consult prefix in the reply
+  - matching `dispatch_events` backvoice entry
+  - no silent fallback to plain legacy prompt context
+- open a bounded backvoice reliability / timeout tranche only if at least one more real consult-governed Telegram/main turn shows:
+  - `provider_timeout`
+  - `consult_required_unavailable`
+  - repeated healing notices for `provider_degraded` or `subjective_disruption`
+  - clustered backvoice failures instead of isolated recovery
 
 ## Non-Goals
 

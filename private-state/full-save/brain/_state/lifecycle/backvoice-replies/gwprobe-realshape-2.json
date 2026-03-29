@@ -1,0 +1,73 @@
+{
+  "kind": "me_anna_backvoice_reply_v1",
+  "requestId": "gwprobe-realshape-2",
+  "createdAt": "2026-03-29T05:16:37Z",
+  "completedAt": "2026-03-29T05:16:37Z",
+  "status": "PASS",
+  "available": true,
+  "workerHealthClass": "ready",
+  "causeClass": "",
+  "summary": "[openai-codex] Token refresh failed: 401 { \"error\": { \"message\": \"Your refresh token has already been used to generate a new access token. Please try signing in again.\", \"type\": \"invalid_request_error\", \"param\": null,...",
+  "reason": "[openai-codex] Token refresh failed: 401 { \"error\": { \"message\": \"Your refresh token has already been used to generate a new access token. Please try signing in again.\", \"type\": \"invalid_request_error\", \"param\": null,...",
+  "nextAction": "",
+  "confidence": 0.0,
+  "latencyMs": 8157,
+  "retryAfterSeconds": 0,
+  "providerRef": "openai-codex",
+  "providerLabel": "codex",
+  "authProfileRef": "fastlane-backvoice",
+  "mainProfileRef": "fastlane",
+  "backvoiceProfileRef": "fastlane-backvoice",
+  "runtimeRoot": "C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice",
+  "artifactPaths": [],
+  "evidencePaths": [],
+  "requestKind": "backvoice_consult",
+  "structuredPayload": {},
+  "advisoryText": "[openai-codex] Token refresh failed: 401 { \"error\": { \"message\": \"Your refresh token has already been used to generate a new access token. Please try signing in again.\", \"type\": \"invalid_request_error\", \"param\": null,...",
+  "toolContract": {
+    "ok": false,
+    "visibleTools": [],
+    "allowReadTools": [
+      "read",
+      "sessions_list",
+      "sessions_history",
+      "sessions_yield",
+      "session_status",
+      "web_search",
+      "web_fetch",
+      "memory_search",
+      "memory_get"
+    ],
+    "denyWriteTools": [
+      "edit",
+      "write",
+      "apply_patch",
+      "exec",
+      "bash",
+      "process",
+      "git",
+      "gateway",
+      "cron",
+      "message",
+      "canvas",
+      "nodes",
+      "sessions_send",
+      "sessions_spawn"
+    ],
+    "forbiddenVisible": [],
+    "unexpectedVisible": [],
+    "missingVisibility": true,
+    "strictAllowlist": true,
+    "requireToolVisibility": true
+  },
+  "visibleTools": [],
+  "router": {
+    "error": {
+      "message": "Your refresh token has already been used to generate a new access token. Please try signing in again.",
+      "type": "invalid_request_error",
+      "param": null,
+      "code": "refresh_token_reused"
+    }
+  },
+  "headvoiceLatest": {}
+}

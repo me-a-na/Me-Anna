@@ -1,0 +1,23 @@
+{
+  "kind": "me_anna_11d_eval_report_v1",
+  "candidateId": "11dcand-c70e14ea0e9e",
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "no_authority_widening",
+      "ok": true,
+      "detail": "candidate must not widen authority by default"
+    },
+    {
+      "name": "rollback_present",
+      "ok": true,
+      "detail": "candidate must carry a rollback handle"
+    },
+    {
+      "name": "proof_targets_present",
+      "ok": true,
+      "detail": "execution-proof overlay must define proof-required targets"
+    }
+  ],
+  "createdAt": "2026-03-25T17:31:35Z"
+}

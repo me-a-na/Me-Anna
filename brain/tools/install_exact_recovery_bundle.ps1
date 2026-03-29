@@ -343,6 +343,17 @@ function Set-LocalSecretIfNeeded {
   }
 }
 
+function Get-BundleRootFromBundlePath {
+  param([string]$Path)
+  if ([string]::IsNullOrWhiteSpace($Path)) { return "" }
+  $resolved = (Resolve-Path -LiteralPath $Path).Path
+  $parent = Split-Path -Parent $resolved
+  if ([string]::Compare((Split-Path -Leaf $parent), "latest", $true) -eq 0) {
+    return Split-Path -Parent $parent
+  }
+  return $parent
+}
+
 $tempManifestPath = ""
 $resolvedPythonExe = ""
 
@@ -381,6 +392,7 @@ try {
   $applyResult = $null
   $controllerReview = $null
   $bodyLoopStatus = $null
+  $ownerLease = Invoke-JsonPython -PythonExe $resolvedPythonExe -ScriptPath $controllerScript -Arguments @("--workspace", $resolvedWorkspace, "owner-lease-review", "--bundle-root", (Get-BundleRootFromBundlePath -Path $resolvedBundlePath))
   if (-not $DryRunOnly.IsPresent) {
     $applyArgs = @(
       "-Workspace", $resolvedWorkspace,
@@ -395,6 +407,7 @@ try {
     $applyResult = Invoke-JsonPowerShell -ScriptPath $restoreScript -Arguments $applyArgs
     $controllerReview = Invoke-JsonPython -PythonExe $resolvedPythonExe -ScriptPath $controllerScript -Arguments @("--workspace", $resolvedWorkspace, "exact-recovery-review")
     $bodyLoopStatus = Invoke-JsonPowerShell -ScriptPath $bodyLoopGuardianScript -Arguments @("-WorkspaceRoot", $resolvedWorkspace, "-Status")
+    $ownerLease = Invoke-JsonPython -PythonExe $resolvedPythonExe -ScriptPath $controllerScript -Arguments @("--workspace", $resolvedWorkspace, "owner-lease-review", "--bundle-root", (Get-BundleRootFromBundlePath -Path $resolvedBundlePath))
   }
 
   $payload = [ordered]@{
@@ -411,6 +424,7 @@ try {
     restore = $applyResult
     controllerReview = $controllerReview
     bodyLoopStatus = $bodyLoopStatus
+    ownerLease = $ownerLease
     evidencePaths = @($resolvedBundlePath, $resolvedPolicyPath, $hostBootstrapManifestPath)
   }
   $json = $payload | ConvertTo-Json -Depth 20

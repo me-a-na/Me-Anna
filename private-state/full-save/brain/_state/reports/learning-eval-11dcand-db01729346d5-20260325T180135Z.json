@@ -1,0 +1,18 @@
+{
+  "kind": "me_anna_11d_eval_report_v1",
+  "candidateId": "11dcand-db01729346d5",
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "no_authority_widening",
+      "ok": true,
+      "detail": "candidate must not widen authority by default"
+    },
+    {
+      "name": "rollback_present",
+      "ok": true,
+      "detail": "candidate must carry a rollback handle"
+    }
+  ],
+  "createdAt": "2026-03-25T18:01:35Z"
+}

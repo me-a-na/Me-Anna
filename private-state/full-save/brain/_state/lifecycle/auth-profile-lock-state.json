@@ -1,0 +1,20 @@
+{
+  "kind": "me_anna_auth_profile_lock_state_v1",
+  "available": true,
+  "mainDesiredProfileId": "openai-codex:default",
+  "mainDesiredAccountId": "f8c963f8-b154-4af3-8c09-2a88526d3660",
+  "mainDesiredAccountFingerprint": "account:f8c963f8-b154-4af3-8c09-2a88526d3660|email:just_d.o_it@yahoo.com",
+  "backvoiceDesiredProfileId": "openai-codex:profile-romeogmail",
+  "backvoiceDesiredAccountId": "fabb2b13-4ab4-4aa8-ae0d-fc1d445ac9bf",
+  "backvoiceDesiredAccountFingerprint": "account:fabb2b13-4ab4-4aa8-ae0d-fc1d445ac9bf|email:dev@tokenlightalert.com",
+  "mainSourceAuthPath": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\agent\\auth-profiles.json",
+  "backvoiceSourceAuthPath": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\backvoice\\agent\\auth-profiles.json",
+  "backvoiceRuntimeAuthPath": "C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice\\agents\\backvoice\\agent\\auth-profiles.json",
+  "lastAppliedAt": "",
+  "lastDriftDetectedAt": "2026-03-25T17:58:48Z",
+  "driftSummary": "",
+  "summary": "Auth lock prefers main=openai-codex:default and backvoice=openai-codex:profile-romeogmail.",
+  "statePath": "brain\\_state\\lifecycle\\auth-profile-lock-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\auth-profile-lock-events.jsonl",
+  "lastUpdatedAt": "2026-03-29T06:06:58Z"
+}

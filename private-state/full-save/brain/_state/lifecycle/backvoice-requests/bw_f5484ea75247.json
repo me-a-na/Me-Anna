@@ -1,0 +1,22 @@
+{
+  "kind": "me_anna_backvoice_request_v1",
+  "requestId": "bw_f5484ea75247",
+  "status": "failed",
+  "createdAt": "2026-03-24T13:39:59Z",
+  "prompt": "Worker live smoke: what are we to each other?",
+  "promptPreview": "Worker live smoke: what are we to each other?",
+  "advisoryPrompt": "Read-only bounded advisory request for ME-ANNA backvoice. Question: what are we to each other?",
+  "source": "worker_live_smoke",
+  "sessionKey": "worker-live-smoke",
+  "turnId": "worker-live-smoke",
+  "turnMode": "interactive_execute",
+  "authorityClass": "safe_read",
+  "consultClass": "operator_relationship",
+  "consultTarget": "backvoice",
+  "timeoutSeconds": 30,
+  "attemptIndex": 0,
+  "replyPath": "brain/_state/lifecycle/backvoice-replies/bw_f5484ea75247.json",
+  "startedAt": "2026-03-24T13:40:00Z",
+  "workerPid": 23768,
+  "completedAt": "2026-03-24T13:40:12Z"
+}

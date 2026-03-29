@@ -1,14 +1,15 @@
 {
   "kind": "headvoice_reply_v1",
-  "id": "codex_1a605f492eb3",
-  "created_at": "2026-03-15T13:15:12Z",
-  "reply_to": "me_anna_ctl_a99b7998-3a29-420f-be3b-75bbbba44821",
+  "id": "hr_20260329T050542Z_4e8b43",
+  "created_at": "2026-03-29T05:05:42Z",
+  "reply_to": "hq_48f6f88e85",
   "answer": [
-    "Backvoice mode is active. I will stay read-only, controller-first, and advisory-only; `main` remains final authority."
+    "\u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate.",
+    "Logs: openclaw logs --follow"
   ],
-  "recommendation": "Provide one bounded subject to review. If it depends on live runtime state, point me to the latest controller-produced artifact or ask for a heartbeat-style check.",
-  "confidence": 0.98,
-  "source": "me_anna_ctl.turn-start",
+  "recommendation": "Main decides now: accept / reject / defer.",
+  "confidence": 0.74,
+  "source": "body_v1.overnight_reflection_tick",
   "surface": "internal_voice",
   "thread_id": "internal_voice",
   "requested_mode": "PLAN",
@@ -23,11 +24,11 @@
     "allowed_execute_surfaces": [
       "main"
     ],
-    "enforcement": "enforce",
+    "enforcement": "audit",
     "execute_request_detected": false
   },
   "context": {
-    "dispatch_id": "codex_shadow_a99b7998-3a29-420f-be3b-75bbbba44821",
+    "dispatch_id": "hd_20260329T050535Z_3cdbc6",
     "distinct_context": true
   }
 }

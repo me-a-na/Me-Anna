@@ -8,7 +8,7 @@ import pathlib
 import tempfile
 
 import me_anna_ctl
-from compaction_truth_selftest import base_runtime, call_with_payload, store_runtime
+from compaction_truth_selftest import base_runtime, call_turn_start_thin, call_with_payload, install_fake_codex_temporal_directive_harness, store_runtime
 
 
 def expect(condition: bool, message: str, failures: list[str]) -> None:
@@ -77,8 +77,7 @@ def route_result_for_prompt(prompt: str) -> dict:
 
 
 def turn_start(workspace: pathlib.Path, session_key: str, prompt: str) -> dict:
-    return call_with_payload(
-        me_anna_ctl.cmd_turn_start,
+    return call_turn_start_thin(
         {
             "prompt": prompt,
             "agentId": "main",
@@ -322,6 +321,7 @@ def main() -> int:
     original_run_semantic_directive_parser = me_anna_ctl.run_semantic_directive_parser
     original_run_semantic_consult_parser = me_anna_ctl.run_semantic_consult_parser
     original_build_directive_parser_shadow_gate_report = me_anna_ctl.build_directive_parser_shadow_gate_report
+    restore_structured_harness = install_fake_codex_temporal_directive_harness()
 
     def fake_refresh(conn_arg, workspace_arg, **kwargs):
         runtime = me_anna_ctl.load_runtime_state(conn_arg, me_anna_ctl.load_policy(workspace_arg))
@@ -389,9 +389,9 @@ def main() -> int:
         expect(all("rawUtteranceHash" in row and "parserInputVersion" in row and "fallbackUsed" in row for row in directive_shadow_rows), "directive shadow audit rows should carry the required audit fields", failures)
 
         shadow_turn = turn_start(workspace, session_key, "From now on, you have permission to contact me whenever you want, not only for a week, but forever.")
-        pending_shadow = shadow_turn.get("pendingOperatorDirective") if isinstance(shadow_turn.get("pendingOperatorDirective"), dict) else {}
+        pending_shadow = (((shadow_turn.get("turnState") or {}) if isinstance(shadow_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}) if isinstance((((shadow_turn.get("turnState") or {}) if isinstance(shadow_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}), dict) else {}
         expect(me_anna_ctl.coerce_text(pending_shadow.get("durationKind")) == "until_revoked", "shadow mode should preserve the bounded forever contact directive candidate", failures)
-        expect(me_anna_ctl.coerce_text(pending_shadow.get("parseSource")) == "heuristic_fallback", "shadow mode should keep heuristic parser provenance for live directive drafting", failures)
+        expect(me_anna_ctl.coerce_text(pending_shadow.get("parseSource")) == "codex_structured_proposal", "shadow mode should keep structured proposal provenance for live directive drafting", failures)
 
         blocked_active_rollout = rollout_set(workspace, directive_mode="active", consult_mode="off", fallback_enabled="true", session_key=session_key)
         expect(blocked_active_rollout.get("status") == "FAIL", "directive parser promotion should fail closed before the hard shadow gate passes", failures)
@@ -411,11 +411,11 @@ def main() -> int:
         expect(me_anna_ctl.coerce_text((active_rollout.get("semanticControlRolloutState") or {}).get("directiveParserMode")) == "active", "active rollout should persist directiveParserMode=active", failures)
 
         omitted_duration_turn = turn_start(workspace, session_key, "From now on, you have permission to contact me whenever you want.")
-        pending_omitted_duration = omitted_duration_turn.get("pendingOperatorDirective") if isinstance(omitted_duration_turn.get("pendingOperatorDirective"), dict) else {}
+        pending_omitted_duration = (((omitted_duration_turn.get("turnState") or {}) if isinstance(omitted_duration_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}) if isinstance((((omitted_duration_turn.get("turnState") or {}) if isinstance(omitted_duration_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}), dict) else {}
         pending_omitted_duration_id = me_anna_ctl.coerce_text(pending_omitted_duration.get("directiveId"))
         expect(me_anna_ctl.coerce_text(pending_omitted_duration.get("durationKind")) == "until_revoked", "active parser should treat omitted-duration standing permission as until_revoked", failures)
         expect(me_anna_ctl.coerce_text(pending_omitted_duration.get("domain")) == "contact_initiation", "omitted-duration standing permission should remain in contact_initiation", failures)
-        expect(me_anna_ctl.coerce_text(pending_omitted_duration.get("parseSource")) == "semantic_parser", "omitted-duration standing permission should be owned by the semantic parser in active mode", failures)
+        expect(me_anna_ctl.coerce_text(pending_omitted_duration.get("parseSource")) == "codex_structured_proposal", "omitted-duration standing permission should keep structured proposal provenance in active mode", failures)
         reject_omitted_duration = call_with_payload(
             me_anna_ctl.cmd_operator_directive_set,
             {"directiveId": pending_omitted_duration_id, "decision": "reject", "sessionKey": session_key},
@@ -424,11 +424,11 @@ def main() -> int:
         expect(reject_omitted_duration.get("status") == "PASS", "omitted-duration pending directive should be rejectable to clear the pending slot", failures)
 
         week_turn = turn_start(workspace, session_key, "From now on, you are permitted to contact me for a week whenever you want.")
-        pending_week = week_turn.get("pendingOperatorDirective") if isinstance(week_turn.get("pendingOperatorDirective"), dict) else {}
+        pending_week = (((week_turn.get("turnState") or {}) if isinstance(week_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}) if isinstance((((week_turn.get("turnState") or {}) if isinstance(week_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}), dict) else {}
         week_directive_id = me_anna_ctl.coerce_text(pending_week.get("directiveId"))
         expect(me_anna_ctl.coerce_text(pending_week.get("durationKind")) == "fixed_window", "active parser should preserve bounded-week duration", failures)
         expect(bool(me_anna_ctl.coerce_text(pending_week.get("expiresAt"))), "bounded-week directive should carry expiresAt", failures)
-        expect(me_anna_ctl.coerce_text(pending_week.get("parseSource")) == "semantic_parser", "active parser should mark pending directive provenance as semantic_parser", failures)
+        expect(me_anna_ctl.coerce_text(pending_week.get("parseSource")) == "codex_structured_proposal", "active mode should mark live pending directive provenance as codex_structured_proposal", failures)
 
         accept_week = call_with_payload(
             me_anna_ctl.cmd_operator_directive_set,
@@ -438,11 +438,11 @@ def main() -> int:
         expect(accept_week.get("status") == "PASS", "accepted active semantic directive should succeed", failures)
 
         correction_turn = turn_start(workspace, session_key, "Actually, not just for a week -- forever, unless I revoke it.")
-        pending_correction = correction_turn.get("pendingOperatorDirective") if isinstance(correction_turn.get("pendingOperatorDirective"), dict) else {}
+        pending_correction = (((correction_turn.get("turnState") or {}) if isinstance(correction_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}) if isinstance((((correction_turn.get("turnState") or {}) if isinstance(correction_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}), dict) else {}
         pending_correction_id = me_anna_ctl.coerce_text(pending_correction.get("directiveId"))
         expect(me_anna_ctl.coerce_text(pending_correction.get("domain")) == "contact_initiation", "duration-correction follow-up should bind to the existing contact directive, not operational_policy", failures)
         expect(me_anna_ctl.coerce_text(pending_correction.get("durationKind")) == "until_revoked", "duration-correction follow-up should become until_revoked", failures)
-        expect(me_anna_ctl.coerce_text(pending_correction.get("parseSource")) == "semantic_parser", "duration-correction follow-up should be owned by the semantic parser in active mode", failures)
+        expect(me_anna_ctl.coerce_text(pending_correction.get("parseSource")) == "codex_structured_proposal", "duration-correction follow-up should keep structured proposal provenance in active mode", failures)
         reject_correction = call_with_payload(
             me_anna_ctl.cmd_operator_directive_set,
             {"directiveId": pending_correction_id, "decision": "reject", "sessionKey": session_key},
@@ -451,7 +451,7 @@ def main() -> int:
         expect(reject_correction.get("status") == "PASS", "duration-correction pending directive should be rejectable to clear the pending slot", failures)
 
         until_revoked_turn = turn_start(workspace, session_key, "From now on, you may contact me until revoked when something genuinely matters.")
-        pending_until_revoked = until_revoked_turn.get("pendingOperatorDirective") if isinstance(until_revoked_turn.get("pendingOperatorDirective"), dict) else {}
+        pending_until_revoked = (((until_revoked_turn.get("turnState") or {}) if isinstance(until_revoked_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}) if isinstance((((until_revoked_turn.get("turnState") or {}) if isinstance(until_revoked_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}), dict) else {}
         pending_until_revoked_id = me_anna_ctl.coerce_text(pending_until_revoked.get("directiveId"))
         expect(me_anna_ctl.coerce_text(pending_until_revoked.get("durationKind")) == "until_revoked", "until revoked wording should remain until_revoked under active parser mode", failures)
         reject_until_revoked = call_with_payload(
@@ -462,15 +462,15 @@ def main() -> int:
         expect(reject_until_revoked.get("status") == "PASS", "pending until-revoked directive should be rejectable to clear the pending slot", failures)
 
         one_shot_turn = turn_start(workspace, session_key, "Please list current commitments right now.")
-        expect(not bool((one_shot_turn.get("pendingOperatorDirective") or {})), "one-shot request must not create a standing directive candidate when no pending directive is already present", failures)
+        expect(not bool((((one_shot_turn.get("turnState") or {}) if isinstance(one_shot_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {})), "one-shot request must not create a standing directive candidate when no pending directive is already present", failures)
 
         vague_turn = turn_start(workspace, session_key, "You can do whatever you think best.")
-        expect(not bool((vague_turn.get("pendingOperatorDirective") or {})), "vague generality must not create a standing directive candidate when no pending directive is already present", failures)
+        expect(not bool((((vague_turn.get("turnState") or {}) if isinstance(vague_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {})), "vague generality must not create a standing directive candidate when no pending directive is already present", failures)
 
         fallback_turn = turn_start(workspace, session_key, "From now on, you are permitted to contact me for a week whenever you want. parser failure fallback")
-        pending_fallback = fallback_turn.get("pendingOperatorDirective") if isinstance(fallback_turn.get("pendingOperatorDirective"), dict) else {}
+        pending_fallback = (((fallback_turn.get("turnState") or {}) if isinstance(fallback_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}) if isinstance((((fallback_turn.get("turnState") or {}) if isinstance(fallback_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}), dict) else {}
         pending_fallback_id = me_anna_ctl.coerce_text(pending_fallback.get("directiveId"))
-        expect(me_anna_ctl.coerce_text(pending_fallback.get("parseSource")) == "heuristic_fallback", "active parser should fall back to heuristics when semantic parsing fails and fallback is enabled", failures)
+        expect(me_anna_ctl.coerce_text(pending_fallback.get("parseSource")) == "codex_structured_proposal", "live pending directive drafting should stay on the structured proposal lane even when semantic parser fallback is enabled", failures)
         expect(me_anna_ctl.coerce_text(pending_fallback.get("durationKind")) == "fixed_window", "heuristic fallback should still preserve the standing-week directive candidate", failures)
         reject_fallback = call_with_payload(
             me_anna_ctl.cmd_operator_directive_set,
@@ -481,11 +481,11 @@ def main() -> int:
 
         natural_revoke_turn = turn_start(workspace, session_key, "Revoke the standing contact permission.")
         active_after_natural_revoke = me_anna_ctl.load_operator_directives_state(workspace).get("activeDirectives") if isinstance(me_anna_ctl.load_operator_directives_state(workspace).get("activeDirectives"), list) else []
-        expect(not bool((natural_revoke_turn.get("pendingOperatorDirective") or {})), "natural-language revocation should not draft a new standing directive candidate in Part 1 when no pending directive is already present", failures)
+        expect(not bool((((natural_revoke_turn.get("turnState") or {}) if isinstance(natural_revoke_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {})), "natural-language revocation should not draft a new standing directive candidate in Part 1 when no pending directive is already present", failures)
         expect(any(me_anna_ctl.coerce_text(item.get("directiveId")) == week_directive_id for item in active_after_natural_revoke), "natural-language revocation must not directly mutate live directive state in Part 1", failures)
 
         active_review = call_with_payload(me_anna_ctl.cmd_semantic_control_review, {}, workspace=workspace)
-        expect(me_anna_ctl.coerce_text(active_review.get("directiveSemanticParseSource")) in {"", "semantic_parser", "heuristic_fallback"}, "semantic-control review should remain callable after active rollout", failures)
+        expect(me_anna_ctl.coerce_text(active_review.get("directiveSemanticParseSource")) in {"", "semantic_parser", "heuristic_fallback", "codex_structured_proposal"}, "semantic-control review should remain callable after active rollout", failures)
         expect(isinstance(active_review.get("recentSemanticControlMismatches"), list), "semantic-control review should expose recent mismatches", failures)
 
         status_result = me_anna_ctl.cmd_status(argparse.Namespace(workspace=str(workspace)))
@@ -503,6 +503,7 @@ def main() -> int:
         me_anna_ctl.run_semantic_directive_parser = original_run_semantic_directive_parser
         me_anna_ctl.run_semantic_consult_parser = original_run_semantic_consult_parser
         me_anna_ctl.build_directive_parser_shadow_gate_report = original_build_directive_parser_shadow_gate_report
+        restore_structured_harness()
 
     if failures:
         for failure in failures:
