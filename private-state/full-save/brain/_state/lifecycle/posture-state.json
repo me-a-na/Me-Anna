@@ -12,7 +12,8 @@
     "main_phase:turn_active",
     "incident:active",
     "activity:stale",
-    "operator_activity:idle",
+    "operator_activity:dormant",
+    "idle_minutes:130",
     "body_quiescence:active",
     "metabolism:conserving",
     "wake_break:external_consequence"
@@ -20,5 +21,5 @@
   "summary": "Current posture is reentry_recovering because a lifecycle incident is still active.",
   "statePath": "brain\\_state\\lifecycle\\posture-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\posture-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:10:03Z"
+  "lastUpdatedAt": "2026-03-29T06:32:27Z"
 }

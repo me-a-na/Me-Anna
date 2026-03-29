@@ -8,23 +8,6 @@
   "taskQueue": "me-anna-outbound",
   "entries": [
     {
-      "temporalIntentId": "ti-oa-2655fa5f7371",
-      "temporalWorkflowId": "temporal-intent:ti-oa-2655fa5f7371",
-      "temporalRunId": "019d368d-6d3f-7817-a2fc-bb456a666f31",
-      "workflowType": "OutboundCheckInWorkflow",
-      "domainKey": "operator_contact",
-      "executorKey": "operator_message_delivery",
-      "intentState": "partially_dispatched",
-      "mirrorStatus": "planned",
-      "lastTemporalSyncAt": "2026-03-29T03:42:07Z",
-      "temporalExecutionSummary": "Temporal mirror would synchronize temporal-intent:ti-oa-2655fa5f7371 in dry-run mode only.",
-      "lastError": "",
-      "proposalOnly": false,
-      "sdkAvailable": true,
-      "configured": true,
-      "sourceRef": "stage2_live_sync"
-    },
-    {
       "temporalIntentId": "ti-oa-long-silence-checkin",
       "temporalWorkflowId": "temporal-intent:ti-oa-long-silence-checkin",
       "temporalRunId": "019d34e0-fb54-7703-8b2f-b8aac344eb05",
@@ -399,6 +382,23 @@
       "sourceRef": "20301d1c-0f75-4a05-b8aa-9671ae2b716f"
     },
     {
+      "temporalIntentId": "ti-oa-2655fa5f7371",
+      "temporalWorkflowId": "temporal-intent:ti-oa-2655fa5f7371",
+      "temporalRunId": "019d368d-6d3f-7817-a2fc-bb456a666f31",
+      "workflowType": "OutboundCheckInWorkflow",
+      "domainKey": "operator_contact",
+      "executorKey": "operator_message_delivery",
+      "intentState": "partially_dispatched",
+      "mirrorStatus": "synced",
+      "lastTemporalSyncAt": "2026-03-29T06:25:33Z",
+      "temporalExecutionSummary": "Temporal mirror synchronized temporal-intent:ti-oa-2655fa5f7371 on task queue me-anna-outbound; workflow state is mirror_active. Last reconcile status is PASS. Last delivery status is PASS.",
+      "lastError": "",
+      "proposalOnly": false,
+      "sdkAvailable": true,
+      "configured": true,
+      "sourceRef": "cmd_deliver_operator_messages"
+    },
+    {
       "temporalIntentId": "ti-oa-32d7c8a73d1c",
       "temporalWorkflowId": "temporal-intent:ti-oa-32d7c8a73d1c",
       "temporalRunId": "019d370d-ea20-7584-a031-b523d5fe6f9d",
@@ -407,7 +407,7 @@
       "executorKey": "operator_message_delivery",
       "intentState": "expired",
       "mirrorStatus": "error",
-      "lastTemporalSyncAt": "2026-03-29T06:10:07Z",
+      "lastTemporalSyncAt": "2026-03-29T06:32:45Z",
       "temporalExecutionSummary": "Temporal mirror could not signal close for temporal-intent:ti-oa-32d7c8a73d1c.",
       "lastError": "RPCError: workflow execution already completed",
       "proposalOnly": false,
@@ -421,5 +421,5 @@
   "runtimeStatePath": "brain\\_state\\lifecycle\\temporal-runtime-state.json",
   "statePath": "brain\\_state\\lifecycle\\temporal-mirror-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\temporal-mirror-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:10:07Z"
+  "lastUpdatedAt": "2026-03-29T06:32:45Z"
 }

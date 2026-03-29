@@ -96,8 +96,8 @@ $restoreResult = (($restoreRaw | Out-String).Trim() | ConvertFrom-Json)
 $statusResult = $null
 $recoverResult = $null
 if ($Apply) {
-  $statusResult = Invoke-PythonJson -ScriptPath $controller -Arguments @("status") -UserHomeRoot $resolvedUserHome
-  $recoverResult = Invoke-PythonJson -ScriptPath $controller -Arguments @("recover") -UserHomeRoot $resolvedUserHome
+  $statusResult = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $resolvedWorkspace, "status") -UserHomeRoot $resolvedUserHome
+  $recoverResult = Invoke-PythonJson -ScriptPath $controller -Arguments @("--workspace", $resolvedWorkspace, "recover") -UserHomeRoot $resolvedUserHome
 }
 
 [ordered]@{

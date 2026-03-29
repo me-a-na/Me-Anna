@@ -13,7 +13,7 @@
   "evidenceStatus": "controller_inference",
   "agencyLevel": "bounded_execute",
   "wakeAt": "",
-  "nextProbeAt": "2026-03-29T06:12:04Z",
+  "nextProbeAt": "2026-03-29T06:35:40Z",
   "activeIncident": {
     "eventType": "backvoice_unreachable",
     "createdAt": "2026-03-29T05:47:22Z",
@@ -31,7 +31,7 @@
       "allowed": true,
       "operatorRequired": false,
       "summary": "Retry backvoice at the next probe instead of assuming identity loss.",
-      "nextProbeAt": "2026-03-29T06:12:04Z"
+      "nextProbeAt": "2026-03-29T06:35:40Z"
     },
     {
       "kind": "ask_operator",
@@ -46,7 +46,7 @@
     "counterpartSummary": "Backvoice is currently unreachable. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs -...",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-29T06:07:04Z"
+    "updatedAt": "2026-03-29T06:30:40Z"
   },
   "backvoicePerspective": {
     "lane": "backvoice",
@@ -54,7 +54,7 @@
     "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-29T06:07:04Z"
+    "updatedAt": "2026-03-29T06:30:40Z"
   },
   "counterpartPerspective": {
     "main": {
@@ -63,7 +63,7 @@
       "counterpartSummary": "Backvoice is currently unreachable. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs -...",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-29T06:07:04Z"
+      "updatedAt": "2026-03-29T06:30:40Z"
     },
     "backvoice": {
       "lane": "backvoice",
@@ -71,7 +71,7 @@
       "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-29T06:07:04Z"
+      "updatedAt": "2026-03-29T06:30:40Z"
     }
   },
   "reentryState": {
@@ -93,5 +93,5 @@
   "selfNarrative": "I am still continuous and able to act through main, but critique and reflective backvoice are offline.",
   "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:07:04Z"
+  "lastUpdatedAt": "2026-03-29T06:30:40Z"
 }

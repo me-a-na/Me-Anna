@@ -1,83 +1,47 @@
 {
   "kind": "handoff_note_v1",
-  "id": "hn_20260329T061005Z_493b4c",
-  "created_at": "2026-03-29T06:10:05Z",
+  "id": "hn_20260329T062716Z_19de52",
+  "created_at": "2026-03-29T06:27:12Z",
   "source": "body_v1_tick_once",
   "checkpoint": {
-    "objective": "Wake on the earliest temporal intent, reconcile due future action, and deliver queued operator messages through the existing controller path.",
-    "boundedAction": "Run exactly one 'temporal_intent_reconcile' plan step. Apply at most 1 verifier-approved plan update(s).",
+    "objective": "Assess runtime and integrity health without side effects.",
+    "boundedAction": "Run exactly one 'heartbeat_check' plan step.",
     "passCriteria": "Plan step completes with status PASS and no verifier-floor violation.",
     "verdict": "PASS"
   },
   "plan": {
-    "planId": "temporal_intent_reconcile",
-    "kind": "temporal_intent_reconcile",
-    "runId": "643a4651-9195-43aa-a9eb-4f3e39317b8c",
+    "planId": "heartbeat_check",
+    "kind": "heartbeat_check",
+    "runId": "8146c8eb-5870-4baf-9c45-816aeeaa6f06",
     "runStatus": "PASS",
-    "summary": "Temporal law reconcile tracked 40 intents, 16 due, 0 blocked, and 9 expired.; checkpoint=pass",
-    "startedAt": "2026-03-29T06:10:03Z",
-    "finishedAt": "2026-03-29T06:10:05Z",
-    "nextDueAt": "",
-    "nextStatus": "completed",
+    "summary": "heartbeat signals=0; checkpoint=pass; cadence floor drift 31.0m > 30m; class=runtime_surface_stale",
+    "startedAt": "2026-03-29T06:27:02Z",
+    "finishedAt": "2026-03-29T06:27:12Z",
+    "nextDueAt": "2026-03-29T07:27:12Z",
+    "nextStatus": "active",
     "nextOverallDueAt": "2026-03-29T02:18:15Z"
   },
   "signals": [
-    "temporal_approval_packet_queued"
+    "cadence_floor_drift"
   ],
   "evidence": [
     {
-      "refId": "8383024c-299b-4dbc-bb4b-0965941d23e7",
-      "type": "file",
-      "path": "brain\\_state\\lifecycle\\time-state.json",
-      "hash": "30a267eb666691055e8abbd5fd1428713e56c5de5ddd55fc955c72e4617ac563"
+      "refId": "5e8ff38c-0b6e-4162-b73b-e7ec3590cd7d",
+      "type": "directory",
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs",
+      "hash": ""
     },
     {
-      "refId": "744fd29e-3f5c-4d6f-8f41-f15d5ea363b4",
+      "refId": "c477d285-696f-445f-9ec1-abb69f096f1c",
       "type": "file",
-      "path": "brain\\_state\\lifecycle\\temporal-intents.json",
-      "hash": "b3edc08257a68e4664d023b326d4d2cbe42e4c457319011d20b43a387fa62065"
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\error-events.jsonl",
+      "hash": "34d49f8fd0bcf9f3a07b5130c5e74b9759642ef2f8d31d61797d37cbdc2dcf95"
     },
     {
-      "refId": "a079f828-30a2-4e57-a878-00d18b1f1be9",
+      "refId": "a9d2f49c-49f1-4860-8236-6114d714d012",
       "type": "file",
-      "path": "brain\\_state\\lifecycle\\temporal-events.jsonl",
-      "hash": "946df5d6c35b8d59cf14043b4a800e5cf34ae65a8a14fde42ba35031f3751cff"
-    },
-    {
-      "refId": "9c9c98a6-a8e3-40c6-99ba-9d381f8e9102",
-      "type": "file",
-      "path": "brain\\_state\\lifecycle\\temporal-index.json",
-      "hash": "1838e57367556f44576b9412ce185ef386aced30aba551b6982edcbf6bd40921"
-    },
-    {
-      "refId": "bb291a19-4ec9-408e-9998-3ab7921663ee",
-      "type": "file",
-      "path": "brain\\_state\\lifecycle\\temporal-law-state.json",
-      "hash": "9e4cd2771ca8d167c805b12251ec6e14e76ea02229a976d4a18b6900a53b4eee"
-    },
-    {
-      "refId": "70479f26-d782-46d5-9c0a-a803260ebc5d",
-      "type": "file",
-      "path": "brain\\_state\\lifecycle\\temporal-signals.json",
-      "hash": "13935c09560563f8a04394c8dd692179c19e373f1cc0132cbbde585b8f1ba558"
-    },
-    {
-      "refId": "5bcc9222-8794-46bc-8987-73f967596311",
-      "type": "file",
-      "path": "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
-      "hash": "73b93d5b9a859919d410a530ae77f0f48a969342709adeaee17e64bfdb9ff979"
-    },
-    {
-      "refId": "a128e871-607e-42ef-8a45-297b8c015790",
-      "type": "file",
-      "path": "brain\\_state\\lifecycle\\capability-gap-queue-state.json",
-      "hash": "033a498aea6eb675988b84763009a685359ec31a8ba68801039f20eedb4fe6df"
-    },
-    {
-      "refId": "50a8f3af-67d3-46e4-bd3c-40e8b6022d80",
-      "type": "file",
-      "path": "brain\\_state\\lifecycle\\blocked-message-resolution-state.json",
-      "hash": "ee4a172dc19ffde93429da1a911f97c75f8d3368f745fd4984d15bcb2607c5ca"
+      "path": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\brain.db",
+      "hash": "48ea5f4656dfb88d99beddd7292b5a718c1e5d3bd5234c2c4b7958d9ee092bfa"
     }
   ]
 }

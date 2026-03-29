@@ -93,5 +93,5 @@
   "summary": "Failover posture is main_degraded: acting mode main_guarded_execute, consequence posture guarded_interactive.",
   "statePath": "brain\\_state\\lifecycle\\failover-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\failover-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:07:07Z"
+  "lastUpdatedAt": "2026-03-29T06:30:43Z"
 }

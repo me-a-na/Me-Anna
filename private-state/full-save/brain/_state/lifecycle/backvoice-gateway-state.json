@@ -11,7 +11,7 @@
   "workerReady": true,
   "workerHealthClass": "ready",
   "startedAt": "",
-  "heartbeatAt": "2026-03-29T06:07:13Z",
+  "heartbeatAt": "2026-03-29T06:30:49Z",
   "tokenHash": "735e932e2830ffefec791c0619572d26eef6aa751544abfabb7f9e2269bf87b2",
   "tokenPath": "brain/_state/lifecycle/backvoice-gateway-token.txt",
   "lastError": "",
@@ -31,5 +31,5 @@
   "lastSuccessfulConsultSummary": "",
   "statePath": "brain/_state/lifecycle/backvoice-gateway-state.json",
   "eventsPath": "brain/_state/lifecycle/backvoice-gateway-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:07:13Z"
+  "lastUpdatedAt": "2026-03-29T06:30:49Z"
 }

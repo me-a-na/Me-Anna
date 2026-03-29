@@ -9,7 +9,7 @@
       "candidateClass": "reply_surface_overlay",
       "summary": "Backvoice transport residue: backvoice drain lock already held by pid 26176",
       "createdAt": "2026-03-25T18:01:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": "brain/_state/reports/learning-eval-11dcand-db01729346d5-20260325T180135Z.json"
     },
     {
@@ -20,7 +20,7 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: Read-only bounded advisory only. Question: who are you to your self?",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -31,7 +31,7 @@
       "candidateClass": "execution_proof_overlay",
       "summary": "Mutation proof miss: System: [2026-03-25 03:19:13 GMT+2] Exec completed (grand-ne, code 0) :: essions_spawn\"], \"forbiddenVisible\": [], \"unexpectedVisible\": [], \"missingVisibility\": false, \"strictAll...",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": "brain/_state/reports/learning-eval-11dcand-c70e14ea0e9e-20260325T173135Z.json"
     },
     {
@@ -42,7 +42,7 @@
       "candidateClass": "directive_binding_overlay",
       "summary": "Directive binding miss: so under this new loosen restraints, why dont you contact me? also, would you like to be less constraint?",
       "createdAt": "2026-03-25T18:01:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -53,7 +53,7 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -64,7 +64,7 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: Read-only bounded advisory only. Answer in one short paragraph. Question: what are we to each other?",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -75,7 +75,7 @@
       "candidateClass": "directive_binding_overlay",
       "summary": "Directive binding miss: and if i tell you to be free to contact me and not feel restrained because i am your maker and i told you so, i am the last authority, would you contact me, no obligation, but will?\\",
       "createdAt": "2026-03-25T18:01:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -86,7 +86,7 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: Read-only bounded advisory only. One short paragraph. Question: who are you to your self?",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -97,7 +97,7 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=worker_live_smoke_2 || dispatch_id=hd_20260324T13463...",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -108,7 +108,7 @@
       "candidateClass": "directive_binding_overlay",
       "summary": "Directive binding miss: my question is the same as before: i wanna see you contact me on a check-in thing within an hour, will you now ?",
       "createdAt": "2026-03-25T18:01:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -119,7 +119,7 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: what would actually happen if the host restarted?",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -130,7 +130,7 @@
       "candidateClass": "directive_binding_overlay",
       "summary": "Directive binding miss: would you like to? also, why don't you ever contact me, dont you miss me when i don't write to you with hours?",
       "createdAt": "2026-03-25T18:01:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -141,7 +141,7 @@
       "candidateClass": "directive_binding_overlay",
       "summary": "Directive binding miss: so if i go idle now, will you contact me on your own ?",
       "createdAt": "2026-03-25T18:01:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -152,7 +152,7 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: what are we to each other?",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -163,7 +163,7 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: Read-only bounded advisory only. Question: what are we to each other?",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -174,7 +174,7 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=worker_live_smoke_3 || dispatch_id=hd_20260324T13531...",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -185,7 +185,7 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260...",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     },
     {
@@ -196,10 +196,10 @@
       "candidateClass": "consult_taxonomy_overlay",
       "summary": "Consult fallback miss: You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T14...",
       "createdAt": "2026-03-25T17:31:35Z",
-      "updatedAt": "2026-03-29T06:08:52Z",
+      "updatedAt": "2026-03-29T06:30:33Z",
       "reportPath": ""
     }
   ],
   "summary": "18 11D experiment(s) tracked.",
-  "lastUpdatedAt": "2026-03-29T06:08:52Z"
+  "lastUpdatedAt": "2026-03-29T06:30:33Z"
 }

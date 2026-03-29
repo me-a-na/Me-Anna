@@ -23,19 +23,19 @@
       "blocking": true,
       "freshnessClass": "fresh",
       "confidence": 0.8,
-      "lastEvaluatedAt": "2026-03-29T06:07:07Z",
+      "lastEvaluatedAt": "2026-03-29T06:30:43Z",
       "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
       "boundedNextAction": "review_only"
     },
     {
       "roleClass": "operator_boundary_alignment",
       "sourceClass": "approval_boundary_context",
-      "sourceRef": "boundary-proposal-approved-external-source-expansion-ff7d101a1781-d386949db1b0",
+      "sourceRef": "boundary-proposal-approved-external-source-expansion-ff7d101a1781-794610882fab",
       "salience": 0.89,
       "blocking": true,
       "freshnessClass": "fresh",
       "confidence": 0.8,
-      "lastEvaluatedAt": "2026-03-29T06:07:01Z",
+      "lastEvaluatedAt": "2026-03-29T06:30:36Z",
       "summary": "Internal approval-review packet for grounded-sensor-upgrade remains proposal-only. Boundary: research only requires explicit sensor activation approval. Stop at: Stop after comparing bounded grounded-sensor improvemen...",
       "boundedNextAction": "Resolve or explicitly defer the active approval-boundary request through the controller path."
     },
@@ -47,7 +47,7 @@
       "blocking": false,
       "freshnessClass": "fresh",
       "confidence": 0.68,
-      "lastEvaluatedAt": "2026-03-29T06:07:15Z",
+      "lastEvaluatedAt": "2026-03-29T06:30:50Z",
       "summary": "approved external source expansion The outward-awareness organ is landed, but it still needs explicit approved-source population before non-local grounding becomes useful.",
       "boundedNextAction": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing."
     },
@@ -73,8 +73,8 @@
     "requiredQualifiedComparisons": 12,
     "matchedComparisons": 1170,
     "divergentComparisons": 55,
-    "suppressedComparisons": 1182,
-    "lastComparedAt": "2026-03-29T06:07:15Z",
+    "suppressedComparisons": 1186,
+    "lastComparedAt": "2026-03-29T06:30:50Z",
     "comparisonReady": true,
     "lastComparison": {
       "matched": true,
@@ -91,5 +91,5 @@
   "summary": "Mission arbitration shadow preferred repair_recovery but was suppressed by blocking_floor.",
   "statePath": "brain\\_state\\lifecycle\\mission-arbitration-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\mission-arbitration-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:07:15Z"
+  "lastUpdatedAt": "2026-03-29T06:30:50Z"
 }

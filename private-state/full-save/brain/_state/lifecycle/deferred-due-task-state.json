@@ -36,7 +36,44 @@
       "lastExecutionAt": "2026-03-29T00:48:19Z",
       "lastExecutionStatus": "realized_prompted_thematic_message",
       "createdAt": "2026-03-29T00:45:51Z",
-      "updatedAt": "2026-03-29T06:10:07Z"
+      "updatedAt": "2026-03-29T06:32:45Z"
+    },
+    {
+      "packetId": "dpt-ca72377b2621",
+      "taskClass": "operator_message_due_task",
+      "executionMode": "present_main_realization",
+      "executorKey": "operator_message_delivery",
+      "state": "executing",
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "actionId": "oa-2655fa5f7371",
+      "temporalIntentId": "ti-oa-2655fa5f7371",
+      "workflowId": "temporal-intent:ti-oa-2655fa5f7371",
+      "workflowRunId": "019d368d-6d3f-7817-a2fc-bb456a666f31",
+      "clarificationMessageId": "",
+      "lastFailureClass": "",
+      "lastFailureReason": "",
+      "proofRefs": [
+        "brain/_state/lifecycle/outbound-action-proofs/oa-2655fa5f7371-oa-2655fa5f7371-1.json",
+        "brain/_state/lifecycle/outbound-action-proofs/oa-2655fa5f7371-oa-2655fa5f7371-2.json"
+      ],
+      "summary": "send 3 messages at a difference between them, at 5 minutes distance from this one",
+      "payload": {
+        "contentMode": "semantic_intent",
+        "contentDirectiveClass": "generic_followthrough_checkin",
+        "contentDirectiveText": "",
+        "replyCountsAsDispatch": false,
+        "executorLane": "main_with_backvoice_draft"
+      },
+      "originalPromptText": "send 3 messages at a difference between them, at 5 minutes distance from this one",
+      "canonicalIntentSummary": "send 3 messages at a difference between them, at 5 minutes distance from this one",
+      "timezoneBasis": "Europe/Bucharest",
+      "sourceTurnId": "76d715a1-97a3-4d1c-89ba-5d5f529e8b97",
+      "sourceDirectiveId": "directive-contact-initiation-20260323134917-6acc6d78fd2b",
+      "clarificationPolicy": "one_due_time_operator_notice",
+      "lastExecutionAt": "2026-03-29T06:25:31Z",
+      "lastExecutionStatus": "realized_generic_followthrough_checkin",
+      "createdAt": "2026-03-29T00:45:51Z",
+      "updatedAt": "2026-03-29T06:25:33Z"
     },
     {
       "packetId": "ddt-ae633da1edac",
@@ -379,5 +416,5 @@
   "summary": "No deferred due tasks are tracked.",
   "statePath": "brain\\_state\\lifecycle\\deferred-due-task-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\deferred-due-task-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:10:07Z"
+  "lastUpdatedAt": "2026-03-29T06:32:45Z"
 }

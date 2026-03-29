@@ -118,5 +118,5 @@
   "expiredCount": 9,
   "summary": "Temporal law tracks 40 intent(s): 16 due, 0 scheduled, 9 expired, 0 failed.",
   "statePath": "brain\\_state\\lifecycle\\temporal-index.json",
-  "lastUpdatedAt": "2026-03-29T06:10:07Z"
+  "lastUpdatedAt": "2026-03-29T06:33:01Z"
 }

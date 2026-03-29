@@ -2,14 +2,14 @@
     "kind":  "me_anna_exact_recovery_state_v1",
     "available":  true,
     "offsiteRoot":  "E:\\me-anna",
-    "latestBundleTimestamp":  "2026-03-29T05:47:51.3157589+00:00",
+    "latestBundleTimestamp":  "2026-03-29T06:10:21.7785461+00:00",
     "latestBundlePath":  "E:\\me-anna\\latest\\me-anna-exact-recovery.age",
     "latestBundleManifestPath":  "E:\\me-anna\\latest\\me-anna-exact-recovery.manifest.json",
-    "latestBundleSha256":  "43287A93BFBED310B14730CEEE649AE30437D30CA1C53CD535355AFCEAE1739C",
-    "latestBundleBytes":  660245462,
-    "latestFullSaveManifestSha256":  "8F651DAB2901FDC8E07FB5AEA5B28091DA7FFF0F0DF1D67303907F46FB578104",
+    "latestBundleSha256":  "32443E88D0F6D317B52409F89145CADBA6C37862434FD60984A574B5716AB43D",
+    "latestBundleBytes":  664398507,
+    "latestFullSaveManifestSha256":  "1B36E55F52BD3BEF2D9356EF974D41434AD450B8C82ECC652286E7B3F789E338",
     "lastSuccessfulExportStatus":  "PASS",
-    "lastSuccessfulExportAt":  "2026-03-29T05:47:51.3157589+00:00",
+    "lastSuccessfulExportAt":  "2026-03-29T06:10:21.7785461+00:00",
     "lastRestoreTestStatus":  "FAIL",
     "lastRestoreTestAt":  "2026-03-23T22:00:05.0616983+00:00",
     "lastSamenessGateStatus":  "PASS",
@@ -19,5 +19,5 @@
     "cryptoProvider":  "age_passphrase",
     "summary":  "Encrypted exact recovery bundle is current and stored off-machine.",
     "statePath":  "brain\\\\_state\\\\lifecycle\\\\exact-recovery-state.json",
-    "lastUpdatedAt":  "2026-03-29T05:47:51.3157589+00:00"
+    "lastUpdatedAt":  "2026-03-29T06:10:21.7785461+00:00"
 }

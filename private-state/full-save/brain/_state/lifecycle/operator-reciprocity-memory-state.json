@@ -5,8 +5,8 @@
     "7d": {
       "label": "7d",
       "days": 7,
-      "eventCount": 33,
-      "messageCount": 71,
+      "eventCount": 34,
+      "messageCount": 72,
       "unresolvedDisagreementCount": 0,
       "resolutionCounts": {
         "unknown": 0,
@@ -22,13 +22,13 @@
         "silence_reliability": 0.0,
         "boundary_respect": 0.6799999999999999
       },
-      "summary": "7d reciprocity window: 33 event(s), 71 operator message(s), 0 unresolved disagreement item(s)."
+      "summary": "7d reciprocity window: 34 event(s), 72 operator message(s), 0 unresolved disagreement item(s)."
     },
     "30d": {
       "label": "30d",
       "days": 30,
-      "eventCount": 170,
-      "messageCount": 88,
+      "eventCount": 171,
+      "messageCount": 89,
       "unresolvedDisagreementCount": 2,
       "resolutionCounts": {
         "unknown": 0,
@@ -44,13 +44,13 @@
         "silence_reliability": 0.0,
         "boundary_respect": 0.0
       },
-      "summary": "30d reciprocity window: 170 event(s), 88 operator message(s), 2 unresolved disagreement item(s)."
+      "summary": "30d reciprocity window: 171 event(s), 89 operator message(s), 2 unresolved disagreement item(s)."
     },
     "90d": {
       "label": "90d",
       "days": 90,
-      "eventCount": 170,
-      "messageCount": 88,
+      "eventCount": 171,
+      "messageCount": 89,
       "unresolvedDisagreementCount": 2,
       "resolutionCounts": {
         "unknown": 0,
@@ -66,13 +66,13 @@
         "silence_reliability": 0.0,
         "boundary_respect": 0.0
       },
-      "summary": "90d reciprocity window: 170 event(s), 88 operator message(s), 2 unresolved disagreement item(s)."
+      "summary": "90d reciprocity window: 171 event(s), 89 operator message(s), 2 unresolved disagreement item(s)."
     },
     "lifetime": {
       "label": "lifetime",
       "days": 0,
-      "eventCount": 170,
-      "messageCount": 88,
+      "eventCount": 171,
+      "messageCount": 89,
       "unresolvedDisagreementCount": 2,
       "resolutionCounts": {
         "unknown": 0,
@@ -88,7 +88,7 @@
         "silence_reliability": 0.0,
         "boundary_respect": 0.0
       },
-      "summary": "lifetime reciprocity window: 170 event(s), 88 operator message(s), 2 unresolved disagreement item(s)."
+      "summary": "lifetime reciprocity window: 171 event(s), 89 operator message(s), 2 unresolved disagreement item(s)."
     }
   },
   "relationshipPatterns": {
@@ -142,7 +142,7 @@
       "score": 0.0,
       "confidence": 0.99,
       "trend": "stable",
-      "evidenceCount": 446,
+      "evidenceCount": 454,
       "strongestWindow": "lifetime",
       "windowScores": {
         "7d": 0.0,
@@ -209,7 +209,7 @@
     "replyResolutionThreshold": 0.7000000000000001,
     "challengePersistence": "persistent",
     "summary": "question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply threshold 0.70 / challenge persistence persistent",
-    "lastUpdatedAt": "2026-03-29T04:08:23Z"
+    "lastUpdatedAt": "2026-03-29T06:25:33Z"
   },
   "transcriptEvidence": {
     "activeSessionKeys": [
@@ -230,5 +230,5 @@
   "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
   "statePath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T04:08:23Z"
+  "lastUpdatedAt": "2026-03-29T06:25:33Z"
 }
