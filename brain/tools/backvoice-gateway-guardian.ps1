@@ -13,6 +13,7 @@ $ErrorActionPreference = "Stop"
 
 $stateDir = Join-Path $WorkspaceRoot "brain\_state\lifecycle"
 $statePath = Join-Path $stateDir "backvoice-gateway-state.json"
+$probeStatePath = Join-Path $stateDir "backvoice-gateway-probe-state.json"
 $tokenPath = Join-Path $stateDir "backvoice-gateway-token.txt"
 $policyPath = Join-Path $WorkspaceRoot "brain\config\me_anna_backvoice_worker_policy.json"
 $gatewayScriptPath = Join-Path $WorkspaceRoot "brain\tools\backvoice_gateway.py"
@@ -48,6 +49,32 @@ function Read-JsonFile {
   }
 }
 
+function Write-ProbeState {
+  param($Payload)
+  $current = $Payload
+  if ($null -eq $current -or -not ($current -is [System.Collections.IDictionary])) {
+    $current = @{}
+  }
+  $state = [ordered]@{
+    available = $true
+    probePid = 0
+    probeKind = "gateway_health"
+    startedAt = ""
+    deadlineAt = ""
+    timedOut = $false
+    lastExitCode = 0
+    lastDurationMs = 0
+    summary = ""
+    statePath = "brain\\_state\\lifecycle\\backvoice-gateway-probe-state.json"
+    lastUpdatedAt = (Get-Date).ToUniversalTime().ToString("o")
+  }
+  foreach ($key in $current.Keys) {
+    $state[$key] = $current[$key]
+  }
+  Set-Content -LiteralPath $probeStatePath -Value ($state | ConvertTo-Json -Depth 8) -Encoding UTF8
+  return $state
+}
+
 function Get-GatewayConfig {
   $policy = Read-JsonFile -Path $policyPath
   $gateway = if ($policy -and $policy.PSObject.Properties.Name -contains "gateway") { $policy.gateway } else { $null }
@@ -70,6 +97,97 @@ function Get-RunningGatewayProcesses {
     } |
     Sort-Object CreationDate
   return @($items)
+}
+
+function Invoke-GatewayReadinessProbe {
+  param(
+    $Config,
+    [string]$Token
+  )
+  if ([string]::IsNullOrWhiteSpace($Token)) {
+    Write-ProbeState @{
+      probePid = 0
+      probeKind = "gateway_health"
+      summary = "Backvoice gateway probe is unavailable without a token."
+    } | Out-Null
+    return @{ ok = $false; exitCode = 0; latencyMs = 0; stdout = ""; stderr = "missing_token"; response = $null; timedOut = $false; skipped = $true }
+  }
+  $existing = Read-JsonFile -Path $probeStatePath
+  $existingPid = 0
+  $existingDeadline = $null
+  if ($existing -and $existing.PSObject.Properties.Name -contains "probePid") {
+    try { $existingPid = [int]$existing.probePid } catch { $existingPid = 0 }
+  }
+  if ($existing -and $existing.PSObject.Properties.Name -contains "deadlineAt") {
+    try { $existingDeadline = [DateTimeOffset]::Parse([string]$existing.deadlineAt) } catch { $existingDeadline = $null }
+  }
+  if ($existingPid -gt 0 -and (Get-ProcessAlive -ProcessId $existingPid) -and $existingDeadline -and $existingDeadline.ToUniversalTime() -gt [DateTimeOffset]::UtcNow) {
+    Write-ProbeState @{
+      probePid = $existingPid
+      probeKind = "gateway_health"
+      startedAt = if ($existing.PSObject.Properties.Name -contains "startedAt") { [string]$existing.startedAt } else { "" }
+      deadlineAt = if ($existing.PSObject.Properties.Name -contains "deadlineAt") { [string]$existing.deadlineAt } else { "" }
+      timedOut = $false
+      lastExitCode = if ($existing.PSObject.Properties.Name -contains "lastExitCode") { [int]$existing.lastExitCode } else { 0 }
+      lastDurationMs = if ($existing.PSObject.Properties.Name -contains "lastDurationMs") { [int]$existing.lastDurationMs } else { 0 }
+      summary = "Backvoice gateway probe is already in flight."
+    } | Out-Null
+    return @{ ok = $false; exitCode = 0; latencyMs = 0; stdout = ""; stderr = "probe_in_flight"; response = $null; timedOut = $false; skipped = $true }
+  }
+  $openclawCmd = Join-Path $env:APPDATA 'npm\openclaw.cmd'
+  if (-not (Test-Path -LiteralPath $openclawCmd)) { $openclawCmd = 'openclaw.cmd' }
+  $stdoutPath = [System.IO.Path]::GetTempFileName()
+  $stderrPath = [System.IO.Path]::GetTempFileName()
+  $startedAt = [DateTimeOffset]::UtcNow
+  $deadlineAt = $startedAt.AddSeconds(20)
+  $proc = Start-Process -FilePath $openclawCmd -ArgumentList @('--profile','fastlane','gateway','health','--url',("ws://{0}:{1}" -f $Config.host, $Config.port),'--token',$Token,'--json') -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+  Write-ProbeState @{
+    probePid = $proc.Id
+    probeKind = "gateway_health"
+    startedAt = $startedAt.ToString("o")
+    deadlineAt = $deadlineAt.ToString("o")
+    timedOut = $false
+    lastExitCode = 0
+    lastDurationMs = 0
+    summary = "Backvoice gateway probe is running."
+  } | Out-Null
+  $timedOut = $false
+  try {
+    Wait-Process -Id $proc.Id -Timeout 20 -ErrorAction Stop
+  }
+  catch {
+    $timedOut = $true
+  }
+  if ($timedOut) {
+    try {
+      Start-Process -FilePath "taskkill.exe" -ArgumentList @("/PID", [string]$proc.Id, "/T", "/F") -WindowStyle Hidden -Wait | Out-Null
+    }
+    catch {
+    }
+  }
+  $stdout = ""
+  $stderr = ""
+  try { if (Test-Path -LiteralPath $stdoutPath) { $stdout = [string](Get-Content -LiteralPath $stdoutPath -Raw -Encoding UTF8) } } catch {}
+  try { if (Test-Path -LiteralPath $stderrPath) { $stderr = [string](Get-Content -LiteralPath $stderrPath -Raw -Encoding UTF8) } } catch {}
+  try { Remove-Item -LiteralPath $stdoutPath -Force -ErrorAction SilentlyContinue } catch {}
+  try { Remove-Item -LiteralPath $stderrPath -Force -ErrorAction SilentlyContinue } catch {}
+  $latencyMs = [int]([Math]::Round(([DateTimeOffset]::UtcNow - $startedAt).TotalMilliseconds))
+  $exitCode = if ($timedOut) { -1 } else { try { [int]$proc.ExitCode } catch { 0 } }
+  $response = $null
+  if (-not $timedOut -and -not [string]::IsNullOrWhiteSpace($stdout)) {
+    try { $response = $stdout | ConvertFrom-Json } catch { $response = $null }
+  }
+  Write-ProbeState @{
+    probePid = 0
+    probeKind = "gateway_health"
+    startedAt = $startedAt.ToString("o")
+    deadlineAt = $deadlineAt.ToString("o")
+    timedOut = $timedOut
+    lastExitCode = $exitCode
+    lastDurationMs = $latencyMs
+    summary = if ($timedOut) { "Backvoice gateway probe timed out and was reaped." } elseif ($response) { "Backvoice gateway probe confirmed readiness." } else { "Backvoice gateway probe did not confirm readiness." }
+  } | Out-Null
+  return @{ ok = (-not $timedOut) -and ($response -ne $null); exitCode = $exitCode; latencyMs = $latencyMs; stdout = $stdout; stderr = $stderr; response = $response; timedOut = $timedOut; skipped = $false }
 }
 
 function Test-GatewayHealthy {
@@ -97,21 +215,8 @@ function Test-GatewayHealthy {
   }
   $ready = $false
   if ($running -and -not [string]::IsNullOrWhiteSpace($token)) {
-    try {
-      $openclawCmd = Join-Path $env:APPDATA 'npm\openclaw.cmd'
-      if (-not (Test-Path -LiteralPath $openclawCmd)) { $openclawCmd = 'openclaw.cmd' }
-      $healthRaw = & $openclawCmd --profile fastlane gateway health --url ("ws://{0}:{1}" -f $config.host, $config.port) --token $token --json 2>$null
-      $response = $null
-      if (-not [string]::IsNullOrWhiteSpace([string]$healthRaw)) {
-        $response = $healthRaw | ConvertFrom-Json
-      }
-      if ($response) {
-        $ready = $true
-      }
-    }
-    catch {
-      $ready = $false
-    }
+    $probe = Invoke-GatewayReadinessProbe -Config $config -Token $token
+    $ready = [bool]($probe.ok)
   }
   return [ordered]@{
     available = ($null -ne $state)

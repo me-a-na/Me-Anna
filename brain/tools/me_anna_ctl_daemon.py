@@ -79,6 +79,9 @@ class ControllerDaemon:
             "spacetime.journal.review": me_anna_ctl_runtime.spacetime_journal_review,
             "spacetime.journal.import": me_anna_ctl_runtime.spacetime_journal_import,
             "due.task.review": me_anna_ctl_runtime.due_task_review,
+            "headvoice.query.review": me_anna_ctl_runtime.headvoice_query_review,
+            "headvoice.query.import": me_anna_ctl_runtime.headvoice_query_import,
+            "headvoice.query.reconcile": me_anna_ctl_runtime.headvoice_query_reconcile,
             "temporal.reconcile": me_anna_ctl_temporal.temporal_reconcile,
             "outbound.reconcile": me_anna_ctl_temporal.outbound_reconcile,
             "delivery.run": me_anna_ctl_temporal.delivery_run,
@@ -86,6 +89,8 @@ class ControllerDaemon:
             "healing.run": me_anna_ctl_healing.healing_run,
             "sensor.watch": me_anna_ctl_monitoring.sensor_watch,
             "11d.reconcile": me_anna_ctl_monitoring.reconcile_11d,
+            "implementation.awareness.refresh": me_anna_ctl_monitoring.refresh_implementation_awareness,
+            "idle.deliberation.drain": me_anna_ctl_monitoring.idle_deliberation_drain,
             "probe.refresh": self.probe_refresh,
             "health.get": lambda workspace, payload: daemon_health_payload(workspace),
         }

@@ -15,6 +15,7 @@ $stateDir = Join-Path $WorkspaceRoot "brain\_state\lifecycle"
 $statePath = Join-Path $stateDir "backvoice-worker-state.json"
 $policyPath = Join-Path $WorkspaceRoot "brain\config\me_anna_backvoice_worker_policy.json"
 $workerScriptPath = Join-Path $WorkspaceRoot "brain\tools\backvoice_worker.py"
+$guardianLockPath = Join-Path $stateDir "backvoice-worker-guardian.lock"
 $templatePath = Join-Path $WorkspaceRoot "brain\config\windows_task_templates\openclaw-backvoice-worker-fastlane.task.xml"
 $logPath = Join-Path $stateDir "backvoice-worker-guardian.log"
 $workerStdoutLogPath = Join-Path $stateDir "backvoice-worker-stdout.log"
@@ -46,6 +47,78 @@ function Read-JsonFile {
   catch {
     return $null
   }
+}
+
+function Get-ProcessAlive {
+  param([int]$ProcessId)
+  if ($ProcessId -le 0) {
+    return $false
+  }
+  return [bool](Get-Process -Id $ProcessId -ErrorAction SilentlyContinue)
+}
+
+function Remove-GuardianLock {
+  if (-not (Test-Path -LiteralPath $guardianLockPath)) {
+    return
+  }
+  try {
+    $lockState = Read-JsonFile -Path $guardianLockPath
+    $lockPid = 0
+    if ($lockState -and $lockState.PSObject.Properties.Name -contains "pid") {
+      try { $lockPid = [int]$lockState.pid } catch { $lockPid = 0 }
+    }
+    if ($lockPid -gt 0 -and $lockPid -ne $PID -and (Get-ProcessAlive -ProcessId $lockPid)) {
+      return
+    }
+    Remove-Item -LiteralPath $guardianLockPath -Force -ErrorAction Stop
+  }
+  catch {
+    return
+  }
+}
+
+function Acquire-GuardianLock {
+  $payload = [ordered]@{
+    pid = $PID
+    acquiredAt = (Get-Date).ToUniversalTime().ToString("o")
+    workspace = $WorkspaceRoot
+    taskName = $TaskName
+  }
+  $json = $payload | ConvertTo-Json -Depth 6
+  $encoding = [System.Text.Encoding]::UTF8
+  for ($attempt = 0; $attempt -lt 2; $attempt++) {
+    try {
+      $parent = Split-Path -Parent $guardianLockPath
+      if (-not [string]::IsNullOrWhiteSpace($parent)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+      }
+      $stream = [System.IO.File]::Open($guardianLockPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+      try {
+        $bytes = $encoding.GetBytes($json)
+        $stream.Write($bytes, 0, $bytes.Length)
+      }
+      finally {
+        $stream.Dispose()
+      }
+      return $true
+    }
+    catch [System.IO.IOException] {
+      $lockState = Read-JsonFile -Path $guardianLockPath
+      $lockPid = 0
+      if ($lockState -and $lockState.PSObject.Properties.Name -contains "pid") {
+        try { $lockPid = [int]$lockState.pid } catch { $lockPid = 0 }
+      }
+      if ($lockPid -gt 0 -and (Get-ProcessAlive -ProcessId $lockPid)) {
+        return $false
+      }
+      Remove-GuardianLock
+      Start-Sleep -Milliseconds 150
+    }
+    catch {
+      return $false
+    }
+  }
+  return $false
 }
 
 function Get-PolicySetting {
@@ -226,23 +299,49 @@ if ($Status) {
   exit 0
 }
 
-if ($Once) {
-  $health = Invoke-GuardianPass
-  Write-Output (@{
-    status = "PASS"
-    taskName = $TaskName
-    health = $health
-    statePath = $statePath
-  } | ConvertTo-Json -Depth 8)
+if (-not (Acquire-GuardianLock)) {
+  Write-Log -Message "Backvoice worker guardian singleton already active; exiting duplicate launch." -Level "WARN"
+  if ($Once) {
+    $health = Test-WorkerHealthy
+    Write-Output (@{
+      status = "PASS"
+      taskName = $TaskName
+      health = $health
+      skipped = $true
+      reason = "guardian_singleton_already_active"
+      statePath = $statePath
+    } | ConvertTo-Json -Depth 8)
+  }
   exit 0
 }
 
-while ($true) {
+if ($Once) {
   try {
-    Invoke-GuardianPass | Out-Null
+    $health = Invoke-GuardianPass
+    Write-Output (@{
+      status = "PASS"
+      taskName = $TaskName
+      health = $health
+      statePath = $statePath
+    } | ConvertTo-Json -Depth 8)
+    exit 0
   }
-  catch {
-    Write-Log -Level "WARN" -Message $_.Exception.Message
+  finally {
+    Remove-GuardianLock
   }
-  Start-Sleep -Milliseconds ([Math]::Max(500, $PollMilliseconds))
+}
+
+try {
+  while ($true) {
+    try {
+      Invoke-GuardianPass | Out-Null
+    }
+    catch {
+      Write-Log -Level "WARN" -Message $_.Exception.Message
+    }
+    Start-Sleep -Milliseconds ([Math]::Max(500, $PollMilliseconds))
+  }
+}
+finally {
+  Remove-GuardianLock
 }

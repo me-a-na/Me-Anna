@@ -18,6 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import me_anna_ctl_rpc
+import me_anna_11d
 import me_anna_temporal_law
 
 try:
@@ -50,6 +51,8 @@ BODY_SESSION_PREFIX = "bodyv1-"
 RUNTIME_FRESHNESS_SAMPLE_REL = pathlib.Path("brain") / "_state" / "body" / "runtime-freshness-sample.json"
 BODY_DB_TIMEOUT_SECONDS = 30
 BODY_DB_BUSY_TIMEOUT_MS = 30000
+OPERATOR_MESSAGE_DELIVERY_SWEEP_PLAN_ID = "operator_message_delivery_sweep"
+OPERATOR_MESSAGE_DELIVERY_SWEEP_PRIORITY = 127
 
 # Immutable constitution floors/caps (v1 hard safety kernel)
 MIN_HEARTBEAT_MINUTES = 30
@@ -194,6 +197,22 @@ DEFAULT_PLAN_DEFS = (
             "mode": "read_only",
             "dispatchTimeoutSeconds": 180,
             "deliverAfterQueue": True,
+        },
+        "status": "active",
+    },
+    {
+        "plan_id": OPERATOR_MESSAGE_DELIVERY_SWEEP_PLAN_ID,
+        "kind": "operator_message_delivery_sweep",
+        "recurrence": "once",
+        "priority": OPERATOR_MESSAGE_DELIVERY_SWEEP_PRIORITY,
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "dispatchTimeoutSeconds": 180,
+            "maxItems": 6,
+            "idleRetryMinutes": 15,
+            "busyRetryMinutes": 5,
+            "failureRetrySeconds": 30,
         },
         "status": "active",
     },
@@ -415,6 +434,7 @@ CHECKPOINT_OBJECTIVE_BY_KIND = {
     "internal_voice_tick": "Recompute bounded cadence and schedule only verifier-safe follow-ups.",
     "overnight_reflection_tick": "Attempt one bounded sleep-safe reflection and write its artifact or bounded failure surface.",
     "temporal_intent_reconcile": "Wake on the earliest temporal intent, reconcile due future action, and deliver queued operator messages through the existing controller path.",
+    "operator_message_delivery_sweep": "Deliver visible pending operator messages through the existing controller path when controller gates allow.",
     "wake_queue_consume": "Consume at most one active wake request and dispatch at most one bounded backvoice consult.",
     "healing_cycle": "Classify lane health, queue or run one bounded heal-in-place action, and emit immediate healing notices through the existing operator path.",
     "runtime_watch": "Observe runtime/body health and write bounded sensor facts only.",
@@ -3841,6 +3861,38 @@ def run_headvoice_mailbox_tick(
                 parsed = obj
         return parsed
 
+    def resolve_headvoice_main_session_key() -> str:
+        requested = str(payload.get("headvoiceMainSessionKey") or context_payload.get("mainSessionKey") or "").strip()
+        if requested:
+            return requested
+        try:
+            import me_anna_ctl
+        except Exception:
+            return "agent:main:main"
+        try:
+            conn = me_anna_ctl.connect_db(workspace)
+        except Exception:
+            return "agent:main:main"
+        try:
+            policy = me_anna_ctl.load_policy(workspace)
+            runtime = me_anna_ctl.load_runtime_state(conn, policy)
+            latest_turn = runtime.get("latestTurn") if isinstance(runtime.get("latestTurn"), dict) else {}
+            operator_activity = runtime.get("operatorActivityState") if isinstance(runtime.get("operatorActivityState"), dict) else {}
+            return (
+                me_anna_ctl.preferred_operator_surface_session_key(conn, "")
+                or str(latest_turn.get("sessionKey") or "").strip()
+                or str(operator_activity.get("sourceSessionKey") or "").strip()
+                or me_anna_ctl.latest_snapshot_session_key(conn)
+                or "agent:main:main"
+            )
+        except Exception:
+            return "agent:main:main"
+        finally:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
     def run_distinct_headvoice_router(context_path: pathlib.Path, distinct_flag_path: pathlib.Path) -> dict[str, Any]:
         router_script = workspace / "brain" / "tools" / "headvoice_direct_router.py"
         if not router_script.exists():
@@ -3861,6 +3913,8 @@ def run_headvoice_mailbox_tick(
         backvoice_profile = str(payload.get("headvoiceBackvoiceProfile") or "fastlane-backvoice").strip() or "fastlane-backvoice"
         main_agent = str(payload.get("headvoiceMainAgent") or "main").strip() or "main"
         backvoice_agent = str(payload.get("headvoiceBackvoiceAgent") or "backvoice").strip() or "backvoice"
+        main_session_key = resolve_headvoice_main_session_key()
+        overnight_mode = safe_bool(payload.get("headvoiceOvernightMode"), False)
 
         cmd = [
             "python",
@@ -3877,6 +3931,8 @@ def run_headvoice_mailbox_tick(
             main_agent,
             "--backvoice-agent",
             backvoice_agent,
+            "--main-session-key",
+            main_session_key,
             "--idle-minutes",
             str(idle_minutes),
             "--cooldown-minutes",
@@ -3890,6 +3946,8 @@ def run_headvoice_mailbox_tick(
             "--source",
             source_ref,
         ]
+        if overnight_mode:
+            cmd.append("--bypass-pending-query")
 
         try:
             proc = subprocess.run(
@@ -3965,6 +4023,24 @@ def run_headvoice_mailbox_tick(
         parsed["evidencePaths"] = evidence_paths
         parsed["source"] = "distinct_dreamer_router"
         parsed["controllerCommand"] = "headvoice-direct-router"
+        if overnight_mode:
+            try:
+                import me_anna_ctl_core
+
+                overnight_state = me_anna_ctl_core.record_overnight_reflection_result(
+                    workspace,
+                    parsed,
+                    source_ref=source_ref or "body_v1.overnight_reflection_tick",
+                    session_key="agent:main:heartbeat-monitor",
+                )
+                parsed["overnightReflectionState"] = overnight_state
+                parsed["overnightReflectionSummary"] = str(overnight_state.get("summary") or "")
+                parsed["evidencePaths"] = dedupe_strings(
+                    [*coerce_string_list(parsed.get("evidencePaths"), max_items=16), *coerce_string_list(overnight_state.get("artifactPaths"), max_items=16), str(me_anna_ctl_core.OVERNIGHT_REFLECTION_STATE_REL), str(me_anna_ctl_core.OVERNIGHT_REFLECTION_EVENTS_REL)]
+                )
+            except Exception as exc:
+                parsed["status"] = "FAIL"
+                parsed["reason"] = f"overnight-reflection-state-write-failed:{exc}"
         return parsed
 
     script = workspace / "brain" / "tools" / "me_anna_ctl.py"
@@ -3989,6 +4065,7 @@ def run_headvoice_mailbox_tick(
             "latencyP95Ms": round(safe_float(latency_p95, 0.0), 3),
         },
         "source": str(payload.get("headvoiceSource") or "body_v1.internal_voice_tick").strip() or "body_v1.internal_voice_tick",
+        "mainSessionKey": str(payload.get("headvoiceMainSessionKey") or "").strip(),
         "generatedAt": to_iso(now_utc()),
     }
     write_json(context_path, context_payload)
@@ -4183,6 +4260,20 @@ def run_controller_11d_reconcile(
     )
 
 
+def run_controller_headvoice_query_reconcile(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "headvoice.query.reconcile",
+        payload,
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
+
+
 def run_controller_outbound_action_reconcile(
     workspace: pathlib.Path,
     payload: dict[str, Any],
@@ -4211,6 +4302,51 @@ def run_controller_temporal_law_reconcile(
     )
 
 
+ACTIONABLE_11D_PROGRESS_STATES = {
+    "open_unaddressed",
+    "candidate_pending_review",
+    "candidate_evaluated",
+    "candidate_canary_pending",
+}
+TEMPORAL_URGENT_POSTURES = {"overdue_pressure", "due_now", "due_soon"}
+
+
+def temporal_reconcile_gate(workspace: pathlib.Path) -> tuple[bool, dict[str, Any], str, str]:
+    awareness = me_anna_temporal_law.load_temporal_awareness_state(workspace)
+    posture = str(awareness.get("currentTemporalPosture") or "").strip().lower()
+    next_due_at = str(awareness.get("nextDueAt") or "").strip()
+    next_due_dt = parse_iso(next_due_at)
+    now_dt = now_utc()
+    if posture in TEMPORAL_URGENT_POSTURES:
+        return True, awareness, f"urgent_posture:{posture}", next_due_at
+    if next_due_dt is not None and next_due_dt <= now_dt + timedelta(seconds=60):
+        return True, awareness, "near_due_window", next_due_at
+    gated_due = next_due_at if next_due_dt is not None else to_iso(now_dt + timedelta(minutes=15))
+    return False, awareness, "gated_non_urgent_temporal_reconcile", gated_due
+
+
+def learning_reconcile_gate(workspace: pathlib.Path) -> tuple[bool, dict[str, Any], dict[str, Any], str]:
+    reconcile_state = me_anna_11d.load_reconcile_state(workspace)
+    opportunity_state = me_anna_11d.load_opportunity_state(workspace)
+    now_dt = now_utc()
+    last_run_dt = parse_iso(reconcile_state.get("lastRunAt"))
+    if last_run_dt is None or last_run_dt <= now_dt - timedelta(minutes=30):
+        return True, reconcile_state, opportunity_state, "stale_11d_reconcile"
+    groups = [
+        item
+        for item in (opportunity_state.get("recentOpenOpportunityGroups") if isinstance(opportunity_state.get("recentOpenOpportunityGroups"), list) else [])
+        if isinstance(item, dict)
+    ]
+    actionable = [
+        str(item.get("progressState") or "").strip()
+        for item in groups
+        if str(item.get("progressState") or "").strip() in ACTIONABLE_11D_PROGRESS_STATES
+    ]
+    if actionable:
+        return True, reconcile_state, opportunity_state, f"actionable_progress:{','.join(sorted(set(actionable)))}"
+    return False, reconcile_state, opportunity_state, "gated_no_actionable_11d_progress"
+
+
 def run_controller_deliver_operator_messages(
     workspace: pathlib.Path,
     payload: dict[str, Any],
@@ -4220,6 +4356,34 @@ def run_controller_deliver_operator_messages(
     return me_anna_ctl_rpc.call_method_with_bootstrap(
         workspace,
         "delivery.run",
+        payload,
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
+
+
+def run_controller_implementation_awareness_refresh(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "implementation.awareness.refresh",
+        payload,
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
+
+
+def run_controller_idle_deliberation_drain(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "idle.deliberation.drain",
         payload,
         timeout_seconds=max(10, int(timeout_seconds)),
     )
@@ -4313,6 +4477,19 @@ def plan_internal_voice_tick(
     run_status = "WARN" if profile == "stabilize" else "PASS"
     state_updates = {"quiescence_mode": "quiescent" if profile == "green" and not signals else "active"}
 
+    headvoice_query_reconcile = run_controller_headvoice_query_reconcile(
+        workspace,
+        {
+            "sessionKey": "agent:main:heartbeat-monitor",
+            "sourceRef": "body_v1.internal_voice_tick",
+            "profile": profile,
+            "signals": dedupe_strings(list(signals or [])),
+        },
+        timeout_seconds=max(10, safe_int(payload.get("headvoiceTimeoutSeconds"), 25)),
+    )
+    query_reconcile_status = str(headvoice_query_reconcile.get("status") or "SKIP").upper()
+    query_reconcile_reason = str(headvoice_query_reconcile.get("reason") or "")
+
     idle_cognition_tick = run_headvoice_mailbox_tick(
         workspace,
         payload,
@@ -4337,37 +4514,97 @@ def plan_internal_voice_tick(
     )
     outbound_status = str(outbound_action_reconcile.get("status") or "SKIP").upper()
     outbound_reason = str(outbound_action_reconcile.get("reason") or "")
-    learning_reconcile = run_controller_11d_reconcile(
+    learning_should_run, learning_reconcile_state, learning_opportunity_state, learning_gate_reason = learning_reconcile_gate(workspace)
+    if learning_should_run:
+        learning_reconcile = run_controller_11d_reconcile(
+            workspace,
+            {
+                "sessionKey": "agent:main:heartbeat-monitor",
+                "sourceRef": "body_v1.internal_voice_tick",
+                "profile": profile,
+                "signals": dedupe_strings(list(signals or [])),
+            },
+            timeout_seconds=max(10, safe_int(payload.get("headvoiceTimeoutSeconds"), 25)),
+        )
+    else:
+        learning_reconcile = {
+            "status": "SKIP",
+            "reason": learning_gate_reason,
+            "gated": True,
+            "learningReconcileState": learning_reconcile_state,
+            "learningOpportunityState": learning_opportunity_state,
+            "evidencePaths": [
+                str(me_anna_11d.LEARNING_RECONCILE_STATE_REL),
+                str(me_anna_11d.LEARNING_OPPORTUNITY_STATE_REL),
+            ],
+        }
+    learning_status = str(learning_reconcile.get("status") or "SKIP").upper()
+    learning_reason = str(learning_reconcile.get("reason") or "")
+    implementation_awareness_refresh = run_controller_implementation_awareness_refresh(
         workspace,
         {
             "sessionKey": "agent:main:heartbeat-monitor",
             "sourceRef": "body_v1.internal_voice_tick",
-            "profile": profile,
-            "signals": dedupe_strings(list(signals or [])),
+            "queueReviews": True,
         },
         timeout_seconds=max(10, safe_int(payload.get("headvoiceTimeoutSeconds"), 25)),
     )
-    learning_status = str(learning_reconcile.get("status") or "SKIP").upper()
-    learning_reason = str(learning_reconcile.get("reason") or "")
+    implementation_awareness_status = str(implementation_awareness_refresh.get("status") or "SKIP").upper()
+    implementation_awareness_reason = str(implementation_awareness_refresh.get("reason") or "")
+    awareness_review_drain: dict[str, Any] = {
+        "status": "SKIP",
+        "reason": "no_pending_awareness_review",
+    }
+    pending_awareness_review_ids = (
+        implementation_awareness_refresh.get("pendingReviewQueueIds")
+        if isinstance(implementation_awareness_refresh.get("pendingReviewQueueIds"), list)
+        else []
+    )
+    if implementation_awareness_status != "FAIL" and pending_awareness_review_ids:
+        awareness_review_drain = run_controller_idle_deliberation_drain(
+            workspace,
+            {
+                "queueId": str(pending_awareness_review_ids[0]),
+                "maxItems": 1,
+            },
+            timeout_seconds=max(10, safe_int(payload.get("headvoiceTimeoutSeconds"), 25)),
+        )
+    awareness_review_status = str(awareness_review_drain.get("status") or "SKIP").upper()
+    awareness_review_reason = str(awareness_review_drain.get("reason") or "")
 
     if idle_status == "FAIL" and run_status == "PASS":
+        run_status = "WARN"
+    if query_reconcile_status == "FAIL" and run_status == "PASS":
         run_status = "WARN"
     if outbound_status == "FAIL" and run_status == "PASS":
         run_status = "WARN"
     if learning_status == "FAIL" and run_status == "PASS":
         run_status = "WARN"
+    if implementation_awareness_status == "FAIL" and run_status == "PASS":
+        run_status = "WARN"
+    if awareness_review_status == "FAIL" and run_status == "PASS":
+        run_status = "WARN"
 
     state_updates["idle_cognition_mode"] = idle_mode
     state_updates["headvoice_mode"] = idle_mode
+    state_updates["headvoice_query_reconcile_status"] = query_reconcile_status.lower()
     state_updates["outbound_action_reconcile_status"] = outbound_status.lower()
     state_updates["11d_reconcile_status"] = learning_status.lower()
+    state_updates["implementation_awareness_refresh_status"] = implementation_awareness_status.lower()
+    state_updates["implementation_awareness_review_status"] = awareness_review_status.lower()
     if idle_reason:
         state_updates["idle_cognition_reason"] = idle_reason
         state_updates["headvoice_reason"] = idle_reason
+    if query_reconcile_reason:
+        state_updates["headvoice_query_reconcile_reason"] = query_reconcile_reason
     if outbound_reason:
         state_updates["outbound_action_reconcile_reason"] = outbound_reason
     if learning_reason:
         state_updates["11d_reconcile_reason"] = learning_reason
+    if implementation_awareness_reason:
+        state_updates["implementation_awareness_refresh_reason"] = implementation_awareness_reason
+    if awareness_review_reason:
+        state_updates["implementation_awareness_review_reason"] = awareness_review_reason
 
     confidence = 1.0
     confidence -= min(0.45, max(0.0, fallback_rate) * 8.0)
@@ -4443,6 +4680,7 @@ def plan_internal_voice_tick(
         "runtime": runtime_snapshot,
         "integrity": integrity_snapshot,
         "strongSignals": signals,
+        "headvoiceQueryReconcile": headvoice_query_reconcile,
         "idleCognition": idle_cognition_tick,
         "outboundActionReconcile": outbound_action_reconcile,
         "headvoice": {
@@ -4469,6 +4707,8 @@ def plan_internal_voice_tick(
     )
     if idle_reason:
         summary += f"({idle_reason})"
+    if query_reconcile_reason:
+        summary += f"; headvoice_queries={query_reconcile_status.lower()}({query_reconcile_reason})"
     if outbound_reason:
         summary += f"; outbound={outbound_status.lower()}({outbound_reason})"
     if learning_reason:
@@ -4478,6 +4718,11 @@ def plan_internal_voice_tick(
 
     evidence = runtime_evidence + integrity_evidence
     for ref_path in list(idle_cognition_tick.get("evidencePaths") or []):
+        path = str(ref_path or "").strip()
+        if not path:
+            continue
+        evidence.append({"type": "file", "path": path})
+    for ref_path in list(headvoice_query_reconcile.get("evidencePaths") or []):
         path = str(ref_path or "").strip()
         if not path:
             continue
@@ -4496,6 +4741,8 @@ def plan_internal_voice_tick(
     merged_signals = list(signals)
     if idle_status == "FAIL":
         merged_signals.extend(["idle_cognition_tick_failed", "headvoice_tick_failed"])
+    if query_reconcile_status == "FAIL":
+        merged_signals.append("headvoice_query_reconcile_failed")
     if learning_status == "FAIL":
         merged_signals.append("11d_reconcile_failed")
 
@@ -4523,6 +4770,7 @@ def plan_overnight_reflection_tick(
     payload["preferDream"] = True
     payload["headvoiceEnabled"] = True
     payload["headvoiceSource"] = "body_v1.overnight_reflection_tick"
+    payload["headvoiceOvernightMode"] = True
     payload["headvoiceTimeoutSeconds"] = max(60, safe_int(payload.get("headvoiceTimeoutSeconds"), 120))
     payload["providerTimeoutSeconds"] = max(45, safe_int(payload.get("providerTimeoutSeconds"), 90))
     payload["backgroundReflection"] = True
@@ -4552,6 +4800,28 @@ def plan_temporal_intent_reconcile(
     plan: dict[str, Any],
 ) -> dict[str, Any]:
     payload = dict(plan.get("payload") or {})
+    should_run, awareness, gate_reason, gated_due = temporal_reconcile_gate(workspace)
+    if not should_run:
+        return plan_result(
+            status="PASS",
+            summary=f"temporal_intent_reconcile gated: {gate_reason}",
+            result={
+                "gated": True,
+                "gateReason": gate_reason,
+                "temporalAwareness": awareness,
+                "nextTemporalDueAt": gated_due,
+            },
+            evidence=[{"type": "file", "path": str(me_anna_temporal_law.TEMPORAL_AWARENESS_STATE_REL)}],
+            plan_updates=[
+                {
+                    "plan_id": me_anna_temporal_law.TEMPORAL_RECONCILE_PLAN_ID,
+                    "due_at": gated_due,
+                    "status": "active",
+                    "recurrence": "once",
+                    "priority": me_anna_temporal_law.TEMPORAL_RECONCILE_PRIORITY,
+                }
+            ],
+        )
     timeout_seconds = max(10, safe_int(payload.get("dispatchTimeoutSeconds"), 180))
     temporal_result = run_controller_temporal_law_reconcile(
         workspace,
@@ -4632,6 +4902,75 @@ def plan_temporal_intent_reconcile(
                 "status": "active",
                 "recurrence": "once",
                 "priority": me_anna_temporal_law.TEMPORAL_RECONCILE_PRIORITY,
+            }
+        ],
+    )
+
+
+def plan_operator_message_delivery_sweep(
+    workspace: pathlib.Path,
+    plan: dict[str, Any],
+) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    timeout_seconds = max(10, safe_int(payload.get("dispatchTimeoutSeconds"), 180))
+    deliver_result = run_controller_deliver_operator_messages(
+        workspace,
+        {
+            "dryRun": bool(payload.get("dryRun")),
+            "autoSweep": True,
+            "maxItems": max(1, safe_int(payload.get("maxItems"), 6)),
+        },
+        timeout_seconds=timeout_seconds,
+    )
+    deliver_status = str(deliver_result.get("status") or "SKIP").upper()
+    next_due = str(deliver_result.get("nextEligibleAt") or "").strip()
+    now_dt = now_utc()
+    if not next_due:
+        if deliver_status == "FAIL":
+            next_due = to_iso(now_dt + timedelta(seconds=max(1, safe_int(payload.get("failureRetrySeconds"), 30))))
+        elif deliver_status == "SKIP":
+            next_due = to_iso(now_dt + timedelta(minutes=max(1, safe_int(payload.get("idleRetryMinutes"), 15))))
+        else:
+            next_due = to_iso(now_dt + timedelta(minutes=max(1, safe_int(payload.get("idleRetryMinutes"), 15))))
+
+    delivered_count = max(
+        0,
+        int(
+            ((deliver_result.get("operatorMessageDeliveryState") or {}) if isinstance(deliver_result.get("operatorMessageDeliveryState"), dict) else {}).get("deliveredCount")
+            or 0
+        ),
+    )
+    pending_visible_count = max(
+        0,
+        int(deliver_result.get("pendingVisibleCount") or ((deliver_result.get("operatorMessageDeliveryState") or {}) if isinstance(deliver_result.get("operatorMessageDeliveryState"), dict) else {}).get("pendingVisibleCount") or 0),
+    )
+    strong_signals: list[str] = []
+    if delivered_count > 0:
+        strong_signals.append("operator_message_delivery_pass")
+    if deliver_status == "FAIL":
+        strong_signals.append("operator_message_delivery_failed")
+
+    summary = str(deliver_result.get("reason") or "operator message delivery sweep completed")
+    if delivered_count > 0:
+        summary += f"; delivered={delivered_count}"
+
+    return plan_result(
+        status="WARN" if deliver_status == "FAIL" else "PASS",
+        summary=summary,
+        result={
+            "delivery": deliver_result,
+            "nextEligibleAt": next_due,
+            "pendingVisibleCount": pending_visible_count,
+        },
+        evidence=[{"type": "file", "path": path} for path in coerce_string_list(deliver_result.get("evidencePaths"), max_items=16)],
+        strong_signals=strong_signals,
+        plan_updates=[
+            {
+                "plan_id": OPERATOR_MESSAGE_DELIVERY_SWEEP_PLAN_ID,
+                "due_at": next_due,
+                "status": "active",
+                "recurrence": "once",
+                "priority": OPERATOR_MESSAGE_DELIVERY_SWEEP_PRIORITY,
             }
         ],
     )
@@ -5009,6 +5348,8 @@ def execute_plan(
         result = plan_overnight_reflection_tick(workspace, db_path, plan, transition_signals, constitution)
     elif kind == "temporal_intent_reconcile":
         result = plan_temporal_intent_reconcile(workspace, plan)
+    elif kind == "operator_message_delivery_sweep":
+        result = plan_operator_message_delivery_sweep(workspace, plan)
     elif kind == "wake_queue_consume":
         result = plan_wake_queue_consume(workspace, plan)
     elif kind == "healing_cycle":
@@ -5388,6 +5729,7 @@ def run_tick_once(
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
                 save_body_state(cur, "body/runtime_freshness_sample", runtime_freshness_sample, started_iso)
                 persist_runtime_freshness_sample(workspace, runtime_freshness_sample)
+                conn.commit()
             next_due = next_due_time(cur)
             payload = {
                 "status": "IDLE",
@@ -5480,6 +5822,7 @@ def run_tick_once(
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
                 save_body_state(cur, "body/runtime_freshness_sample", runtime_freshness_sample, started_iso)
                 persist_runtime_freshness_sample(workspace, runtime_freshness_sample)
+                conn.commit()
             next_due = next_due_time(cur)
             payload = {
                 "status": "IDLE",
@@ -5571,6 +5914,7 @@ def run_tick_once(
                 save_body_state(cur, "body/constitution_state", constitution_state, started_iso)
                 save_body_state(cur, "body/runtime_freshness_sample", runtime_freshness_sample, started_iso)
                 persist_runtime_freshness_sample(workspace, runtime_freshness_sample)
+                conn.commit()
             next_due = next_due_time(cur)
             payload = {
                 "status": "IDLE",

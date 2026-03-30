@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import me_anna_headvoice_queries
+
 IGNORED_USER_PREVIEW_PREFIXES = (
     "accessed memory (auto):",
     "session continuity (auto):",
@@ -404,6 +406,32 @@ def latest_pending_query(inbox_path: Path, processed_ids: set[str]) -> dict[str,
     return latest_normal
 
 
+def pending_query_backlog_summary(inbox_path: Path, processed_ids: set[str]) -> dict[str, Any]:
+    rows = read_jsonl(inbox_path, max_lines=500)
+    count = 0
+    oldest_created_at = ""
+    oldest_dt: datetime | None = None
+
+    for row in rows:
+        if str(row.get("kind") or "") != "headvoice_query_v1":
+            continue
+        query_id = str(row.get("id") or "").strip()
+        if not query_id or query_id in processed_ids:
+            continue
+        count += 1
+        created_dt = parse_iso(row.get("created_at") or row.get("createdAt"))
+        if created_dt is None:
+            continue
+        if oldest_dt is None or created_dt < oldest_dt:
+            oldest_dt = created_dt
+            oldest_created_at = to_iso(created_dt)
+
+    return {
+        "pendingQueryBacklogCount": count,
+        "oldestPendingQueryCreatedAt": oldest_created_at,
+    }
+
+
 def build_dispatch_id() -> str:
     return f"hd_{now_utc().strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:6]}"
 
@@ -414,11 +442,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--profile", default="fastlane")
     parser.add_argument("--state-root", default="")
     parser.add_argument("--main-session-key", default="agent:main:main")
+    parser.add_argument("--preferred-query-id", default="")
     parser.add_argument("--idle-minutes", type=int, default=60)
     parser.add_argument("--cooldown-minutes", type=int, default=60)
     parser.add_argument("--default-roundtrip-budget", type=int, default=2)
     parser.add_argument("--internal-voice-surface", default=SURFACE_INTERNAL_VOICE)
     parser.add_argument("--internal-voice-thread-id", default=THREAD_INTERNAL_VOICE)
+    parser.add_argument("--bypass-pending-query", action="store_true")
     return parser.parse_args()
 
 
@@ -527,8 +557,14 @@ def main() -> int:
         idle_minutes = max(0, int((now_dt - last_user_ts).total_seconds() // 60))
 
     bridge_meta = normalize_bridge_meta(load_json(bridge_meta_path, default={}))
-    processed_ids = {str(item) for item in list(bridge_meta.get("processedQueryIds") or []) if str(item).strip()}
-    pending_query = latest_pending_query(inbox_path, processed_ids)
+    backlog = me_anna_headvoice_queries.canonical_pending_backlog_summary(workspace)
+    bypass_pending_query = bool(args.bypass_pending_query)
+    pending_query = None if bypass_pending_query else me_anna_headvoice_queries.claim_next_pending_query(
+        workspace,
+        source_ref="headvoice_dreamer_tick",
+        preferred_query_id=str(args.preferred_query_id or "").strip(),
+    )
+    bypassed_pending_query_backlog = bool(bypass_pending_query and int(backlog.get("pendingQueryBacklogCount") or 0) > 0)
 
     mode = "noop"
     reason = "not_triggered"
@@ -548,22 +584,23 @@ def main() -> int:
             "mode": "query",
             "reason": reason,
             "query": {
-                "id": str(pending_query.get("id") or ""),
-                "created_at": str(pending_query.get("created_at") or ""),
-                "question": str(pending_query.get("question") or "").strip(),
+                "id": str(pending_query.get("queryId") or ""),
+                "created_at": str(pending_query.get("createdAt") or ""),
+                "question": str(pending_query.get("questionText") or "").strip(),
                 "max_roundtrip_remaining": safe_int(
-                    pending_query.get("max_roundtrip_remaining"),
+                    pending_query.get("maxRoundtripRemaining"),
                     default_roundtrip_budget,
                 ),
                 "surface": normalize_slug(pending_query.get("surface"), SURFACE_MAIN),
-                "thread_id": normalize_slug(pending_query.get("thread_id"), internal_voice_thread_id),
-                "requested_mode": normalize_mode(pending_query.get("requested_mode"), default=MODE_PLAN),
+                "thread_id": normalize_slug(pending_query.get("threadId"), internal_voice_thread_id),
+                "requested_mode": normalize_mode(pending_query.get("requestedMode"), default=MODE_PLAN),
                 "priority": "now"
                 if str(pending_query.get("priority") or "").strip().lower() in {"now", "urgent", "immediate", "priority"}
                 else "normal",
                 "interrupt_current": str(pending_query.get("priority") or "").strip().lower()
                 in {"now", "urgent", "immediate", "priority"},
                 "effective_mode": MODE_PLAN,
+                "claim_token": str(pending_query.get("claimToken") or ""),
             },
             "surface": internal_voice_surface,
             "thread_id": internal_voice_thread_id,
@@ -588,6 +625,9 @@ def main() -> int:
                 "gatewayLifecycleDir": str(gateway_lifecycle_dir),
                 "gatewayFastlaneDir": str(gateway_fastlane_dir),
             },
+            "pendingQueryBacklogCount": int(backlog.get("pendingQueryBacklogCount") or 0),
+            "oldestPendingQueryCreatedAt": str(backlog.get("oldestPendingQueryCreatedAt") or ""),
+            "bypassedPendingQueryBacklog": bypassed_pending_query_backlog,
         }
     else:
         last_unsolicited_ts = parse_iso(bridge_meta.get("last_unsolicited_ts"))
@@ -637,6 +677,9 @@ def main() -> int:
                     "gatewayLifecycleDir": str(gateway_lifecycle_dir),
                     "gatewayFastlaneDir": str(gateway_fastlane_dir),
                 },
+                "pendingQueryBacklogCount": int(backlog.get("pendingQueryBacklogCount") or 0),
+                "oldestPendingQueryCreatedAt": str(backlog.get("oldestPendingQueryCreatedAt") or ""),
+                "bypassedPendingQueryBacklog": bypassed_pending_query_backlog,
             }
 
     if dispatch is not None:
@@ -663,6 +706,9 @@ def main() -> int:
     bridge_meta["defaultRoundtripBudget"] = default_roundtrip_budget
     bridge_meta["internalVoiceSurface"] = internal_voice_surface
     bridge_meta["internalVoiceThreadId"] = internal_voice_thread_id
+    bridge_meta["pendingQueryBacklogCount"] = int(backlog.get("pendingQueryBacklogCount") or 0)
+    bridge_meta["oldestPendingQueryCreatedAt"] = str(backlog.get("oldestPendingQueryCreatedAt") or "")
+    bridge_meta["bypassedPendingQueryBacklog"] = bypassed_pending_query_backlog
     write_json(bridge_meta_path, bridge_meta)
 
     result = {
@@ -671,13 +717,16 @@ def main() -> int:
         "reason": reason,
         "idleMinutes": idle_minutes,
         "lastUserActivityUpdated": last_user_updated,
-        "pendingQueryId": str((pending_query or {}).get("id") or ""),
+        "pendingQueryId": str((pending_query or {}).get("queryId") or ""),
         "dispatchId": str((dispatch or {}).get("dispatch_id") or ""),
         "dispatchPath": str(dispatch_latest_path),
         "dispatchLogPath": str(dispatch_log_path),
         "bridgeMetaPath": str(bridge_meta_path),
         "lastUserActivityPath": str(last_user_activity_path),
         "recoveryEnvelopePath": str(recovery_envelope_path),
+        "pendingQueryBacklogCount": int(backlog.get("pendingQueryBacklogCount") or 0),
+        "oldestPendingQueryCreatedAt": str(backlog.get("oldestPendingQueryCreatedAt") or ""),
+        "bypassedPendingQueryBacklog": bypassed_pending_query_backlog,
         "internalVoiceSurface": internal_voice_surface,
         "internalVoiceThreadId": internal_voice_thread_id,
     }

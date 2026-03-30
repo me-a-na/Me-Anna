@@ -40,3 +40,15 @@ def spacetime_journal_import(workspace: pathlib.Path, payload: dict[str, Any] | 
 
 def due_task_review(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     return invoke_command(core.cmd_due_task_review, workspace, payload)
+
+
+def headvoice_query_review(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    return invoke_command(core.cmd_headvoice_query_review, workspace, payload)
+
+
+def headvoice_query_import(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    return invoke_command(core.cmd_headvoice_query_import, workspace, payload)
+
+
+def headvoice_query_reconcile(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    return invoke_command(core.cmd_headvoice_query_reconcile, workspace, payload)

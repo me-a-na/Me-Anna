@@ -10,7 +10,9 @@ from datetime import datetime, timezone
 from typing import Any
 
 import me_anna_outbound_actions
+import me_anna_procedural_schema_registry
 import me_anna_spacetime_journal
+import me_anna_visibility_contract
 
 
 DUE_TASK_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "deferred-due-task-state.json"
@@ -80,6 +82,22 @@ def dedupe_strings(values: list[str], *, max_items: int = 16) -> list[str]:
     return out
 
 
+def visible_in_normal_surfaces(origin_class: Any, visibility_class: Any, *, include_synthetic: bool = False) -> bool:
+    return me_anna_visibility_contract.visible_in_normal_surfaces(
+        origin_class,
+        visibility_class,
+        include_synthetic=include_synthetic,
+    )
+
+
+def filter_visible_entries(entries: list[dict[str, Any]], *, include_synthetic: bool = False) -> list[dict[str, Any]]:
+    return [
+        item
+        for item in entries
+        if visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
+    ]
+
+
 def parse_iso(value: Any) -> datetime | None:
     text = coerce_text(value)
     if not text:
@@ -129,6 +147,10 @@ def default_due_task_packet() -> dict[str, Any]:
         "timezoneBasis": me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
         "sourceTurnId": "",
         "sourceDirectiveId": "",
+        "originClass": "operator",
+        "visibilityClass": "operator_visible",
+        "originRef": "",
+        "proceduralSchemaId": "",
         "clarificationPolicy": "one_due_time_operator_notice",
         "createdAt": "",
         "lastExecutionAt": "",
@@ -191,6 +213,13 @@ def normalize_due_task_packet(value: Any) -> dict[str, Any]:
     out["timezoneBasis"] = coerce_text(out.get("timezoneBasis")) or me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE
     out["sourceTurnId"] = coerce_text(out.get("sourceTurnId"))
     out["sourceDirectiveId"] = coerce_text(out.get("sourceDirectiveId"))
+    out["originClass"] = coerce_text(out.get("originClass")) or "operator"
+    out["visibilityClass"] = coerce_text(out.get("visibilityClass")) or "operator_visible"
+    out["originRef"] = coerce_text(out.get("originRef"))
+    out["proceduralSchemaId"] = (
+        coerce_text(out.get("proceduralSchemaId"))
+        or me_anna_procedural_schema_registry.due_task_class_schema_id(task_class)
+    )
     out["clarificationPolicy"] = "one_due_time_operator_notice"
     out["createdAt"] = coerce_text(out.get("createdAt")) or now_iso()
     out["lastExecutionAt"] = coerce_text(out.get("lastExecutionAt"))
@@ -228,6 +257,10 @@ def default_due_task_entry() -> dict[str, Any]:
         "timezoneBasis": me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
         "sourceTurnId": "",
         "sourceDirectiveId": "",
+        "originClass": "operator",
+        "visibilityClass": "operator_visible",
+        "originRef": "",
+        "proceduralSchemaId": "",
         "clarificationPolicy": "one_due_time_operator_notice",
         "lastExecutionAt": "",
         "lastExecutionStatus": "",
@@ -249,6 +282,9 @@ def normalize_due_task_entry(value: Any) -> dict[str, Any]:
             "timezoneBasis": payload.get("timezoneBasis"),
             "sourceTurnId": payload.get("sourceTurnId"),
             "sourceDirectiveId": payload.get("sourceDirectiveId"),
+            "originClass": payload.get("originClass"),
+            "visibilityClass": payload.get("visibilityClass"),
+            "originRef": payload.get("originRef"),
             "clarificationPolicy": payload.get("clarificationPolicy"),
             "createdAt": payload.get("createdAt"),
             "lastExecutionAt": payload.get("lastExecutionAt"),
@@ -271,6 +307,14 @@ def normalize_due_task_entry(value: Any) -> dict[str, Any]:
     out["timezoneBasis"] = packet["timezoneBasis"]
     out["sourceTurnId"] = packet["sourceTurnId"]
     out["sourceDirectiveId"] = packet["sourceDirectiveId"]
+    out["originClass"] = packet["originClass"]
+    out["visibilityClass"] = packet["visibilityClass"]
+    out["originRef"] = packet["originRef"]
+    out["proceduralSchemaId"] = (
+        coerce_text(out.get("proceduralSchemaId"))
+        or coerce_text(packet.get("proceduralSchemaId"))
+        or me_anna_procedural_schema_registry.due_task_class_schema_id(packet.get("taskClass"))
+    )
     out["clarificationPolicy"] = packet["clarificationPolicy"]
     out["lastExecutionAt"] = coerce_text(payload.get("lastExecutionAt")) or packet["lastExecutionAt"]
     out["lastExecutionStatus"] = coerce_text(payload.get("lastExecutionStatus")) or packet["lastExecutionStatus"]
@@ -450,6 +494,9 @@ def build_message_due_task_packet_from_action(action: dict[str, Any]) -> dict[st
             "timezoneBasis": coerce_text(v1.get("timezoneBasis")) or me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
             "sourceTurnId": coerce_text(v1.get("sourceTurnId")) or coerce_text(current.get("sourceTurnId")),
             "sourceDirectiveId": coerce_text(v1.get("sourceDirectiveId")) or coerce_text(current.get("sourceDirectiveId")),
+            "originClass": coerce_text(v1.get("originClass")) or coerce_text(current.get("originClass")) or "operator",
+            "visibilityClass": coerce_text(v1.get("visibilityClass")) or coerce_text(current.get("visibilityClass")) or "operator_visible",
+            "originRef": coerce_text(v1.get("originRef")) or coerce_text(current.get("originRef")),
             "clarificationPolicy": "one_due_time_operator_notice",
             "createdAt": coerce_text(v1.get("createdAt")) or coerce_text(current.get("createdAt")),
             "lastExecutionAt": coerce_text(v1.get("lastRealizationAt")),
@@ -527,6 +574,9 @@ def sync_message_due_task_from_action(
         "timezoneBasis": packet.get("timezoneBasis"),
         "sourceTurnId": packet.get("sourceTurnId"),
         "sourceDirectiveId": packet.get("sourceDirectiveId"),
+        "originClass": packet.get("originClass"),
+        "visibilityClass": packet.get("visibilityClass"),
+        "originRef": packet.get("originRef"),
         "clarificationPolicy": packet.get("clarificationPolicy"),
         "lastExecutionAt": packet.get("lastExecutionAt"),
         "lastExecutionStatus": packet.get("lastExecutionStatus"),
@@ -707,10 +757,14 @@ def review_due_task_state(state: dict[str, Any], payload: dict[str, Any] | None 
     current_state = normalize_due_task_state(state)
     item = payload if isinstance(payload, dict) else {}
     entries = current_state.get("entries") if isinstance(current_state.get("entries"), list) else []
+    include_synthetic = bool(item.get("includeSynthetic"))
+    entries = filter_visible_entries(entries, include_synthetic=include_synthetic)
     filtered = []
     limit = max(1, min(200, int(item.get("limit") or 50)))
     for entry in entries:
         normalized = normalize_due_task_entry(entry)
+        if not visible_in_normal_surfaces(normalized.get("originClass"), normalized.get("visibilityClass"), include_synthetic=include_synthetic):
+            continue
         if coerce_text(item.get("packetId")) and coerce_text(normalized.get("packetId")) != coerce_text(item.get("packetId")):
             continue
         if coerce_text(item.get("sessionKey")) and coerce_text(normalized.get("sessionKey")) != coerce_text(item.get("sessionKey")):
@@ -739,10 +793,18 @@ def review_due_task_state(state: dict[str, Any], payload: dict[str, Any] | None 
 
 def build_runtime_state(workspace: pathlib.Path) -> dict[str, Any]:
     state = load_due_task_state(workspace)
-    entries = state.get("entries") if isinstance(state.get("entries"), list) else []
-    active = [item for item in entries if isinstance(item, dict) and coerce_text(item.get("state")) in {"pending", "scheduled", "executing"}]
+    entries = filter_visible_entries(
+        state.get("entries") if isinstance(state.get("entries"), list) else [],
+        include_synthetic=False,
+    )
+    active = [
+        item
+        for item in entries
+        if isinstance(item, dict)
+        and coerce_text(item.get("state")) in {"pending", "scheduled", "executing"}
+    ]
     return {
-        "deferredDueTaskState": state,
+        "deferredDueTaskState": {**state, "entries": entries},
         "deferredDueTaskSummary": normalize_preview(
             f"Deferred due-task registry tracks {len(active)} active packet(s)." if active else "No deferred due tasks are tracked.",
             220,

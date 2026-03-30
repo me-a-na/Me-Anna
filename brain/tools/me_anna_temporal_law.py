@@ -15,6 +15,7 @@ from typing import Any
 
 import me_anna_due_tasks
 import me_anna_outbound_actions
+import me_anna_visibility_contract
 
 
 TIME_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "time-state.json"
@@ -84,6 +85,26 @@ def monotonic_ms() -> int:
 
 def coerce_text(value: Any) -> str:
     return str(value or "").strip()
+
+
+def normalize_origin_class(value: Any, default: str = "operator") -> str:
+    return me_anna_visibility_contract.normalize_origin_class(value, default)
+
+
+def normalize_visibility_class(value: Any, default: str = "operator_visible") -> str:
+    return me_anna_visibility_contract.normalize_visibility_class(value, default)
+
+
+def normalize_origin_ref(value: Any) -> str:
+    return me_anna_visibility_contract.normalize_origin_ref(value)
+
+
+def visible_in_normal_surfaces(origin_class: Any, visibility_class: Any, *, include_synthetic: bool = False) -> bool:
+    return me_anna_visibility_contract.visible_in_normal_surfaces(
+        origin_class,
+        visibility_class,
+        include_synthetic=include_synthetic,
+    )
 
 
 def normalize_preview(value: Any, max_chars: int = 220) -> str:
@@ -500,13 +521,16 @@ def append_temporal_awareness_event(workspace: pathlib.Path, payload: dict[str, 
     return event
 
 
-def _count_pending_operator_messages(workspace: pathlib.Path) -> int:
+def _count_pending_operator_messages(workspace: pathlib.Path, *, include_synthetic: bool = False) -> int:
     db_path = workspace / DB_REL
     if not db_path.exists():
         return 0
     conn = sqlite3.connect(str(db_path), timeout=15)
     try:
-        row = conn.execute("SELECT COUNT(*) FROM operator_messages WHERE status = 'pending';").fetchone()
+        row = conn.execute(
+            "SELECT COUNT(*) FROM operator_messages WHERE status = 'pending' AND (? = 1 OR visibility_class != 'hidden_synthetic');",
+            (1 if include_synthetic else 0,),
+        ).fetchone()
         return max(0, int(row[0] if row else 0))
     except Exception:
         return 0
@@ -536,11 +560,13 @@ def _latest_operator_contact_at(workspace: pathlib.Path) -> str:
         conn.close()
 
 
-def _active_outbound_actions(outbound_state: dict[str, Any]) -> list[dict[str, Any]]:
+def _active_outbound_actions(outbound_state: dict[str, Any], *, include_synthetic: bool = False) -> list[dict[str, Any]]:
     return [
         me_anna_outbound_actions.normalize_action_record(item)
         for item in (outbound_state.get("actions") if isinstance(outbound_state.get("actions"), list) else [])
-        if isinstance(item, dict) and coerce_text(item.get("state")) not in {"sent", "failed", "expired", "cancelled"}
+        if isinstance(item, dict)
+        and coerce_text(item.get("state")) not in {"sent", "failed", "expired", "cancelled"}
+        and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
     ]
 
 
@@ -552,6 +578,7 @@ def build_temporal_awareness_state(
     outbound_state: dict[str, Any] | None = None,
     source_trigger: str = "",
     source_ref: str = "",
+    include_synthetic: bool = False,
 ) -> dict[str, Any]:
     resolved_time_state = dict(default_time_state())
     resolved_time_state.update(time_state if isinstance(time_state, dict) else build_time_state())
@@ -580,7 +607,12 @@ def build_temporal_awareness_state(
         for item in (resolved_intent_state.get("entries") if isinstance(resolved_intent_state.get("entries"), list) else [])
         if isinstance(item, dict)
     ]
-    active_intents = [item for item in intents if coerce_text(item.get("state")) not in TERMINAL_STATES]
+    active_intents = [
+        item
+        for item in intents
+        if coerce_text(item.get("state")) not in TERMINAL_STATES
+        and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
+    ]
     active_workflow_count = len(
         [
             item
@@ -593,17 +625,28 @@ def build_temporal_awareness_state(
         [
             item
             for item in intents
-            if coerce_text(item.get("state")) == "expired"
+            if visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
+            and coerce_text(item.get("state")) == "expired"
             and coerce_text(item.get("executorKey")) == "operator_message_delivery"
             and coerce_text(item.get("temporalIntentId")) not in demoted_overdue_ids
             and (parse_iso(item.get("windowEndAt")) or parse_iso(item.get("updatedAt")) or current_dt) >= overdue_cutoff
         ]
     )
-    due_now_count = len([item for item in intents if coerce_text(item.get("state")) == "due"])
+    due_now_count = len(
+        [
+            item
+            for item in intents
+            if visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
+            and coerce_text(item.get("state")) == "due"
+        ]
+    )
     due_soon_cutoff = current_dt + timedelta(minutes=5)
     watch_cutoff = current_dt + timedelta(minutes=30)
     due_soon_count = 0
-    active_actions = _active_outbound_actions(resolved_outbound_state if isinstance(resolved_outbound_state, dict) else {})
+    active_actions = _active_outbound_actions(
+        resolved_outbound_state if isinstance(resolved_outbound_state, dict) else {},
+        include_synthetic=include_synthetic,
+    )
     pending_deferred_task_count = len(
         [
             item
@@ -701,7 +744,7 @@ def build_temporal_awareness_state(
                 f"posture {posture}",
                 f"next {next_due_ref}" if next_due_ref else "no due temporal work",
                 f"overdue={overdue_count}",
-                f"queued_messages={_count_pending_operator_messages(workspace)}",
+                f"queued_messages={_count_pending_operator_messages(workspace, include_synthetic=include_synthetic)}",
             ]
         ),
         220,
@@ -722,7 +765,7 @@ def build_temporal_awareness_state(
             "overdueCount": overdue_count,
             "activeIntentCount": len(active_intents),
             "activeWorkflowCount": active_workflow_count,
-            "queuedOperatorMessageCount": _count_pending_operator_messages(workspace),
+            "queuedOperatorMessageCount": _count_pending_operator_messages(workspace, include_synthetic=include_synthetic),
             "pendingDeferredTaskCount": pending_deferred_task_count,
             "lastOperatorContactAt": last_operator_contact_at,
             "operatorSilenceSeconds": operator_silence_seconds,
@@ -747,6 +790,7 @@ def refresh_temporal_awareness_state(
     outbound_state: dict[str, Any] | None = None,
     source_trigger: str = "",
     source_ref: str = "",
+    include_synthetic: bool = False,
 ) -> dict[str, Any]:
     current_time_state = build_time_state()
     write_time_state(workspace, current_time_state)
@@ -757,6 +801,7 @@ def refresh_temporal_awareness_state(
         outbound_state=outbound_state,
         source_trigger=source_trigger,
         source_ref=source_ref,
+        include_synthetic=include_synthetic,
     )
     write_temporal_awareness_state(workspace, state)
     append_temporal_awareness_event(
@@ -1049,6 +1094,9 @@ def default_intent_record() -> dict[str, Any]:
         "signalRefs": [],
         "dispatchSchedule": [],
         "metadata": {},
+        "originClass": "operator",
+        "visibilityClass": "operator_visible",
+        "originRef": "",
     }
 
 
@@ -1102,6 +1150,9 @@ def normalize_intent_record(value: Any) -> dict[str, Any]:
         if isinstance(item, dict)
     ]
     out["metadata"] = out.get("metadata") if isinstance(out.get("metadata"), dict) else {}
+    out["originClass"] = normalize_origin_class(out.get("originClass"), "operator")
+    out["visibilityClass"] = normalize_visibility_class(out.get("visibilityClass"), "operator_visible")
+    out["originRef"] = normalize_origin_ref(out.get("originRef"))
     return out
 
 
@@ -1344,6 +1395,9 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
             "supersedesTemporalIntentId": f"ti-{coerce_text(action.get('supersededByActionId'))}" if coerce_text(action.get("supersededByActionId")) else "",
             "proofRefs": coerce_string_list(aggregate.get("proofRefs"), max_items=16),
             "evidenceRefs": [str(TEMPORAL_EVENTS_REL), str(TIME_STATE_REL)],
+            "originClass": normalize_origin_class(action.get("originClass"), "operator"),
+            "visibilityClass": normalize_visibility_class(action.get("visibilityClass"), "operator_visible"),
+            "originRef": normalize_origin_ref(action.get("originRef")),
             "dispatchSchedule": schedule,
             "metadata": {
                 "projectionKind": "outbound_action",
@@ -1874,6 +1928,9 @@ def projection_action_from_intent(intent: dict[str, Any]) -> dict[str, Any]:
         "supersededByActionId": coerce_text(current.get("supersedesTemporalIntentId")).replace("ti-", "oa-", 1) if coerce_text(current.get("supersedesTemporalIntentId")) else "",
         "cancelledReason": "",
         "sourceKind": coerce_text(current.get("sourceKind")),
+        "originClass": normalize_origin_class(current.get("originClass"), "operator"),
+        "visibilityClass": normalize_visibility_class(current.get("visibilityClass"), "operator_visible"),
+        "originRef": normalize_origin_ref(current.get("originRef")),
     }
 
 
@@ -1959,6 +2016,9 @@ def build_due_task_temporal_intent(
             "permissionState": "active",
             "proofRequired": True,
             "evidenceRefs": [str(TEMPORAL_EVENTS_REL), str(TIME_STATE_REL)],
+            "originClass": normalize_origin_class(normalized_packet.get("originClass"), "system"),
+            "visibilityClass": normalize_visibility_class(normalized_packet.get("visibilityClass"), "internal_only"),
+            "originRef": normalize_origin_ref(normalized_packet.get("originRef")),
             "metadata": {
                 "projectionKind": "deferred_due_task",
                 "dueTaskPacket": normalized_packet,
@@ -2560,9 +2620,24 @@ def reconcile(
         source_ref=source_ref,
     )
     alarm_state = sync_body_alarm(workspace)
-    eligible = [item for item in evaluated if coerce_text(item.get("state")) == "due"]
-    blocked = [item for item in evaluated if coerce_text(item.get("state")) in {"blocked_for_approval", "blocked_for_capability"}]
-    expired = [item for item in evaluated if coerce_text(item.get("state")) == "expired"]
+    eligible = [
+        item
+        for item in evaluated
+        if visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
+        and coerce_text(item.get("state")) == "due"
+    ]
+    blocked = [
+        item
+        for item in evaluated
+        if visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
+        and coerce_text(item.get("state")) in {"blocked_for_approval", "blocked_for_capability"}
+    ]
+    expired = [
+        item
+        for item in evaluated
+        if visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
+        and coerce_text(item.get("state")) == "expired"
+    ]
     return {
         "status": "PASS",
         "reason": normalize_preview(f"Temporal law reconcile tracked {len(evaluated)} intents, {len(eligible)} due, {len(blocked)} blocked, and {len(expired)} expired.", 220),
@@ -2591,6 +2666,7 @@ def build_runtime_state(
     workspace: pathlib.Path,
     *,
     runtime: dict[str, Any],
+    include_synthetic: bool = False,
 ) -> dict[str, Any]:
     time_state = load_time_state(workspace)
     intent_state = load_intent_state(workspace)
@@ -2600,20 +2676,31 @@ def build_runtime_state(
     due_task_runtime = me_anna_due_tasks.build_runtime_state(workspace)
     index_state = read_json(workspace / TEMPORAL_INDEX_REL, default_index_state())
     law_state = read_json(workspace / TEMPORAL_LAW_STATE_REL, default_law_state())
-    intents = intent_state.get("entries") if isinstance(intent_state.get("entries"), list) else []
+    intents = [
+        normalize_intent_record(item)
+        for item in (intent_state.get("entries") if isinstance(intent_state.get("entries"), list) else [])
+        if isinstance(item, dict)
+        and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
+    ]
+    visible_intent_state = {
+        **dict(intent_state if isinstance(intent_state, dict) else {}),
+        "entries": intents,
+        "summary": normalize_preview(f"Temporal law tracks {len(intents)} intent(s).", 220) if intents else "No temporal intents are active.",
+    }
     next_due = next((item for item in intents if coerce_text(item.get("state")) in {"due", "scheduled", "pending"}), {})
     temporal_awareness_state = refresh_temporal_awareness_state(
         workspace,
         time_state=time_state,
-        intent_state=intent_state,
+        intent_state=visible_intent_state,
         outbound_state=outbound_state,
         source_trigger="temporal_runtime_build",
         source_ref="build_runtime_state",
+        include_synthetic=include_synthetic,
     )
     runtime["timeState"] = time_state
     runtime["timeSummary"] = coerce_text(time_state.get("summary"))
-    runtime["temporalIntentState"] = intent_state
-    runtime["temporalIntentSummary"] = coerce_text(intent_state.get("summary")) or normalize_preview(f"Temporal law tracks {len(intents)} intent(s).", 220)
+    runtime["temporalIntentState"] = visible_intent_state
+    runtime["temporalIntentSummary"] = coerce_text(visible_intent_state.get("summary")) or normalize_preview(f"Temporal law tracks {len(intents)} intent(s).", 220)
     runtime["temporalSignals"] = signal_state
     runtime["activeTemporalSignals"] = [
         item for item in (signal_state.get("entries") if isinstance(signal_state.get("entries"), list) else [])
@@ -2674,7 +2761,7 @@ def build_runtime_state(
     return runtime
 
 
-def next_temporal_due_at(workspace: pathlib.Path, *, now_iso_text: str = "") -> str:
+def next_temporal_due_at(workspace: pathlib.Path, *, now_iso_text: str = "", include_synthetic: bool = False) -> str:
     now_text = coerce_text(now_iso_text) or now_iso()
     now_point = parse_iso(now_text) or now_dt()
     intents = load_intent_state(workspace).get("entries") if isinstance(load_intent_state(workspace), dict) else []
@@ -2683,6 +2770,8 @@ def next_temporal_due_at(workspace: pathlib.Path, *, now_iso_text: str = "") -> 
         if not isinstance(item, dict):
             continue
         intent = normalize_intent_record(item)
+        if not visible_in_normal_surfaces(intent.get("originClass"), intent.get("visibilityClass"), include_synthetic=include_synthetic):
+            continue
         state = coerce_text(intent.get("state"))
         if state in TERMINAL_STATES or state in {"queued", "dispatched", "failed", "expired", "cancelled", "superseded"}:
             continue

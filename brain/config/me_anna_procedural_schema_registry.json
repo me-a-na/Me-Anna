@@ -1,0 +1,48 @@
+{
+  "kind": "me_anna_procedural_schema_registry_config_v1",
+  "rolloutModeDefault": "shadow_only",
+  "authorityBoundaryDefault": "no_authority_widening",
+  "proofOwnerDefault": "controller",
+  "classDefaults": {
+    "outbound_action_kind": {
+      "routeFamily": "outbound_action",
+      "executionOwner": "controller",
+      "enabled": true
+    },
+    "due_task_class": {
+      "routeFamily": "due_task",
+      "executionOwner": "controller",
+      "enabled": true
+    },
+    "fastpath_case": {
+      "routeFamily": "turn_start_fastpath",
+      "executionOwner": "controller",
+      "enabled": true
+    }
+  },
+  "matchOverrides": {
+    "outbound_action_kind:long_silence_checkin": {
+      "summary": "PF-0 shadow schema for controller-owned long-silence outbound check-ins."
+    },
+    "outbound_action_kind:timed_commitment": {
+      "summary": "PF-0 shadow schema for explicit timed outbound commitments."
+    },
+    "outbound_action_kind:bounded_followup": {
+      "summary": "PF-0 shadow schema for bounded outbound follow-up actions."
+    },
+    "due_task_class:operator_message_due_task": {
+      "summary": "PF-0 shadow schema for deferred present-time operator-message realization."
+    },
+    "due_task_class:directive_state_write_due_task": {
+      "summary": "PF-0 shadow schema for deterministic directive state-write execution."
+    },
+    "fastpath_case:obvious_timed_outbound": {
+      "routeFamily": "turn_start_outbound_fastpath",
+      "summary": "PF-0 shadow schema for the controller obvious timed outbound fast path."
+    },
+    "fastpath_case:obvious_timed_directive": {
+      "routeFamily": "turn_start_directive_fastpath",
+      "summary": "PF-0 shadow schema for the controller obvious timed directive fast path."
+    }
+  }
+}

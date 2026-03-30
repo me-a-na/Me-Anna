@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import me_anna_headvoice_queries
+
 
 MODE_PLAN = "PLAN"
 MODE_EXECUTE = "EXECUTE"
@@ -468,6 +470,42 @@ def main() -> int:
             },
         }
 
+        canonical_target_state = "blocked" if execute_requested else "resolved"
+        canonical_resolution_class = "rejected_by_guard" if execute_requested else "answered"
+        canonical_resolution = me_anna_headvoice_queries.resolve_query(
+            workspace,
+            query_id=query_id,
+            state=canonical_target_state,
+            resolution_class=canonical_resolution_class,
+            resolution_ref=str(emitted.get("id") or ""),
+            source_ref=str(args.source or "dreamer-lane"),
+            payload_patch={
+                "answer": reply_lines,
+                "recommendation": response_recommendation,
+                "confidence": confidence,
+                "guardRejected": bool(execute_requested),
+            },
+            evidence_paths=[
+                str(outbox_path),
+                str(latest_path),
+                str(thread_log_path),
+                str(conversation_clean_jsonl_path),
+                str(conversation_clean_md_path),
+            ],
+        )
+        if str(canonical_resolution.get("status") or "").upper() != "PASS":
+            print(
+                json.dumps(
+                    {
+                        "status": "FAIL",
+                        "error": str(canonical_resolution.get("reason") or "canonical query resolution failed"),
+                        "queryId": query_id,
+                    },
+                    ensure_ascii=True,
+                )
+            )
+            return 2
+
         processed = list(bridge_meta.get("processedQueryIds") or [])
         processed.append(query_id)
         bridge_meta["processedQueryIds"] = dedupe_strings([str(item) for item in processed])[-400:]
@@ -605,6 +643,8 @@ def main() -> int:
         "executionAuthority": execution_authority,
         "policyGuardEvent": policy_guard_event,
     }
+    if mode == "query":
+        result["headvoiceQueryResolution"] = canonical_resolution if isinstance(canonical_resolution, dict) else {}
     print(json.dumps(result, ensure_ascii=True))
     return 0
 

@@ -229,6 +229,31 @@ def gateway_ws_url(workspace: pathlib.Path) -> str:
     return f"ws://{host}:{port}"
 
 
+def terminate_process_tree(pid: int) -> None:
+    target_pid = max(0, int(pid or 0))
+    if target_pid <= 0:
+        return
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(target_pid), "/T", "/F"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=10,
+                check=False,
+                **windows_no_window_kwargs(),
+            )
+        except Exception:
+            return
+        return
+    try:
+        os.kill(target_pid, 9)
+    except Exception:
+        return
+
+
 def run_openclaw_gateway_command(
     workspace: pathlib.Path,
     *,
@@ -239,22 +264,26 @@ def run_openclaw_gateway_command(
     command = [*resolve_openclaw_invocation(), "--profile", client_profile, *args]
     started = time.perf_counter()
     try:
-        proc = subprocess.run(
+        proc = subprocess.Popen(
             command,
             cwd=str(workspace),
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=max(5, int(timeout_seconds or 30)),
-            check=False,
             **windows_no_window_kwargs(),
         )
+        stdout, stderr = proc.communicate(timeout=max(5, int(timeout_seconds or 30)))
         latency_ms = int((time.perf_counter() - started) * 1000)
-        return proc.returncode == 0, proc.returncode, proc.stdout, proc.stderr, latency_ms
-    except subprocess.TimeoutExpired as exc:
+        return proc.returncode == 0, int(proc.returncode or 0), stdout, stderr, latency_ms
+    except subprocess.TimeoutExpired:
         latency_ms = int((time.perf_counter() - started) * 1000)
-        return False, -1, str(exc.stdout or ""), f"timeout: {exc}", latency_ms
+        try:
+            terminate_process_tree(int(proc.pid or 0))
+        except Exception:
+            pass
+        return False, -1, "", f"timeout after {max(5, int(timeout_seconds or 30))}s", latency_ms
     except Exception as exc:
         latency_ms = int((time.perf_counter() - started) * 1000)
         return False, -2, "", str(exc), latency_ms
@@ -268,13 +297,8 @@ def list_gateway_processes(workspace: pathlib.Path) -> list[dict[str, Any]]:
     }} | Select-Object ProcessId,ParentProcessId,Name,CommandLine
     $rows | ConvertTo-Json -Depth 4 -Compress
     """
-    ok, _code, stdout, _stderr, _lat = run_openclaw_gateway_command(
-        workspace,
-        client_profile=coerce_text(load_gateway_policy(workspace).get("clientProfile")) or "fastlane",
-        args=["gateway", "status", "--url", gateway_ws_url(workspace), "--token", gateway_token(workspace), "--json", "--no-probe"],
-        timeout_seconds=10,
-    )
-    # We cannot get process list through gateway status; fall back to PowerShell directly.
+    # Gateway status does not return the Windows process list we need here.
+    # Read the process table directly instead of spawning an extra status probe.
     try:
         proc = subprocess.run(
             ["powershell", "-NoProfile", "-Command", script],

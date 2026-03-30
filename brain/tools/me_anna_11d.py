@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import gzip
 import pathlib
 import re
 import shutil
@@ -14,11 +15,19 @@ from datetime import datetime, timezone
 from typing import Any
 
 import me_anna_outbound_actions
+import me_anna_summary_freshness
+import me_anna_visibility_contract
 from router_policy import build_route_frame, RouteFrame
 
 
 LEARNING_OPPORTUNITIES_REL = pathlib.Path("brain") / "_state" / "learning" / "opportunities.jsonl"
 LEARNING_OPPORTUNITY_STATE_REL = pathlib.Path("brain") / "_state" / "learning" / "opportunity-state.json"
+LEARNING_OPPORTUNITY_ARCHIVES_REL = pathlib.Path("brain") / "_state" / "learning" / "opportunity-archives"
+LEARNING_OPPORTUNITY_COMPACTION_STATE_REL = pathlib.Path("brain") / "_state" / "learning" / "opportunity-compaction-state.json"
+LEARNING_OPPORTUNITY_COMPACTION_EVENTS_REL = pathlib.Path("brain") / "_state" / "learning" / "opportunity-compaction-events.jsonl"
+LEARNING_CANDIDATE_ARCHIVES_REL = pathlib.Path("brain") / "_state" / "learning" / "candidate-archives"
+LEARNING_CANDIDATE_COMPACTION_STATE_REL = pathlib.Path("brain") / "_state" / "learning" / "candidate-compaction-state.json"
+LEARNING_CANDIDATE_COMPACTION_EVENTS_REL = pathlib.Path("brain") / "_state" / "learning" / "candidate-compaction-events.jsonl"
 LEARNING_CANDIDATES_DIR_REL = pathlib.Path("brain") / "_state" / "learning" / "candidates"
 LEARNING_CANDIDATE_EVENTS_REL = pathlib.Path("brain") / "_state" / "learning" / "candidate-events.jsonl"
 LEARNING_REGISTRY_REL = pathlib.Path("brain") / "_state" / "learning" / "registry.json"
@@ -110,6 +119,30 @@ def coerce_text(value: Any) -> str:
     return str(value or "").strip()
 
 
+def normalize_origin_class(value: Any, default: str = "operator") -> str:
+    return me_anna_visibility_contract.normalize_origin_class(value, default)
+
+
+def normalize_visibility_class(value: Any, default: str = "operator_visible") -> str:
+    return me_anna_visibility_contract.normalize_visibility_class(value, default)
+
+
+def normalize_origin_ref(value: Any) -> str:
+    return me_anna_visibility_contract.normalize_origin_ref(value)
+
+
+def hidden_synthetic_visibility(value: Any) -> bool:
+    return me_anna_visibility_contract.is_hidden_synthetic_visibility(value)
+
+
+def visible_in_normal_surfaces(origin_class: Any, visibility_class: Any, *, include_synthetic: bool = False) -> bool:
+    return me_anna_visibility_contract.visible_in_normal_surfaces(
+        origin_class,
+        visibility_class,
+        include_synthetic=include_synthetic,
+    )
+
+
 def coerce_string_list(value: Any, *, max_items: int = 12) -> list[str]:
     if not isinstance(value, list):
         return []
@@ -175,6 +208,30 @@ def read_jsonl(path: pathlib.Path, *, limit: int = 0) -> list[dict[str, Any]]:
     if limit > 0:
         return items[-limit:]
     return items
+
+
+def write_jsonl_atomic(path: pathlib.Path, rows: list[dict[str, Any]]) -> None:
+    ensure_parent(path)
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile("w", delete=False, encoding="utf-8", dir=str(path.parent), prefix=path.name + ".", suffix=".tmp") as handle:
+            tmp = pathlib.Path(handle.name)
+            for row in rows:
+                handle.write(json.dumps(row, ensure_ascii=True) + "\n")
+        tmp.replace(path)
+    finally:
+        if tmp and tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+
+def json_fingerprint(value: Any) -> str:
+    try:
+        return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+    except Exception:
+        return json.dumps({}, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
 
 
 def parse_iso(value: Any) -> datetime | None:
@@ -347,6 +404,9 @@ def default_opportunity_record() -> dict[str, Any]:
         "status": "open",
         "sourceRef": "",
         "summary": "",
+        "originClass": "operator",
+        "visibilityClass": "operator_visible",
+        "originRef": "",
     }
 
 
@@ -391,6 +451,103 @@ def normalize_opportunity_record(value: Any) -> dict[str, Any]:
         if has_identity
         else ""
     )
+    out["originClass"] = normalize_origin_class(out.get("originClass"), "operator")
+    out["visibilityClass"] = normalize_visibility_class(out.get("visibilityClass"), "operator_visible")
+    out["originRef"] = normalize_origin_ref(out.get("originRef"))
+    return out
+
+
+def severity_rank(value: Any) -> int:
+    severity = coerce_text(value).lower()
+    return {"low": 1, "medium": 2, "high": 3, "critical": 4}.get(severity, 2)
+
+
+def aggregate_opportunity_key(record: dict[str, Any]) -> str:
+    item = normalize_opportunity_record(record)
+    primary = "|".join(
+        [
+            coerce_text(item.get("opportunityClass")),
+            coerce_text(item.get("targetSubsystem")),
+            coerce_text(item.get("sourceRef")),
+        ]
+    ).strip("|")
+    if primary:
+        return primary
+    fallback = "|".join(
+        [
+            coerce_text(item.get("opportunityClass")),
+            coerce_text(item.get("targetSubsystem")),
+            coerce_text(item.get("rawPromptPreview")),
+        ]
+    ).strip("|")
+    return fallback or coerce_text(item.get("opportunityId"))
+
+
+def default_opportunity_group() -> dict[str, Any]:
+    return {
+        "aggregateKey": "",
+        "sourceLane": "",
+        "opportunityClass": "",
+        "targetSubsystem": "",
+        "candidateClass": "",
+        "sourceRef": "",
+        "latestTrustTier": "tier1_main_truth",
+        "latestExpectedBehavior": {},
+        "latestActualBehavior": {},
+        "firstOpenedAt": "",
+        "lastOpenedAt": "",
+        "repeatCount": 0,
+        "highestSeverity": "medium",
+        "latestSummary": "",
+        "latestRawPromptPreview": "",
+        "latestEvidenceRefs": [],
+        "latestSessionKey": "",
+        "latestTurnId": "",
+        "status": "open",
+        "historicalResidue": False,
+        "suppressedReason": "",
+        "linkedCandidateId": "",
+        "linkedCandidateStatus": "",
+        "linkedAuthorityClass": "",
+        "progressState": "",
+        "progressSummary": "",
+        "progressNextAction": "",
+    }
+
+
+def normalize_opportunity_group(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    base = default_opportunity_group()
+    out = {**base, **payload}
+    out["aggregateKey"] = coerce_text(out.get("aggregateKey"))
+    out["sourceLane"] = coerce_text(out.get("sourceLane")) or "main"
+    out["opportunityClass"] = coerce_text(out.get("opportunityClass"))
+    out["targetSubsystem"] = coerce_text(out.get("targetSubsystem"))
+    out["candidateClass"] = coerce_text(out.get("candidateClass"))
+    out["sourceRef"] = coerce_text(out.get("sourceRef"))
+    trust_tier = coerce_text(out.get("latestTrustTier"))
+    out["latestTrustTier"] = trust_tier if trust_tier in TRUST_TIERS else "tier1_main_truth"
+    out["latestExpectedBehavior"] = out.get("latestExpectedBehavior") if isinstance(out.get("latestExpectedBehavior"), dict) else {}
+    out["latestActualBehavior"] = out.get("latestActualBehavior") if isinstance(out.get("latestActualBehavior"), dict) else {}
+    out["firstOpenedAt"] = coerce_text(out.get("firstOpenedAt"))
+    out["lastOpenedAt"] = coerce_text(out.get("lastOpenedAt"))
+    out["repeatCount"] = max(0, int(out.get("repeatCount") or 0))
+    severity = coerce_text(out.get("highestSeverity")).lower()
+    out["highestSeverity"] = severity if severity in SEVERITIES else "medium"
+    out["latestSummary"] = normalize_preview(out.get("latestSummary"), 220)
+    out["latestRawPromptPreview"] = normalize_preview(out.get("latestRawPromptPreview"), 220)
+    out["latestEvidenceRefs"] = coerce_string_list(out.get("latestEvidenceRefs"), max_items=16)
+    out["latestSessionKey"] = coerce_text(out.get("latestSessionKey"))
+    out["latestTurnId"] = coerce_text(out.get("latestTurnId"))
+    out["status"] = coerce_text(out.get("status")) or "open"
+    out["historicalResidue"] = bool(out.get("historicalResidue"))
+    out["suppressedReason"] = coerce_text(out.get("suppressedReason"))
+    out["linkedCandidateId"] = coerce_text(out.get("linkedCandidateId"))
+    out["linkedCandidateStatus"] = coerce_text(out.get("linkedCandidateStatus"))
+    out["linkedAuthorityClass"] = coerce_text(out.get("linkedAuthorityClass"))
+    out["progressState"] = coerce_text(out.get("progressState"))
+    out["progressSummary"] = normalize_preview(out.get("progressSummary"), 220)
+    out["progressNextAction"] = normalize_preview(out.get("progressNextAction"), 220)
     return out
 
 
@@ -399,9 +556,15 @@ def default_opportunity_state() -> dict[str, Any]:
         "kind": "me_anna_11d_opportunity_state_v1",
         "available": False,
         "recentOpenOpportunities": [],
+        "recentOpenOpportunityGroups": [],
         "opportunityCount": 0,
         "openCount": 0,
+        "openAggregateCount": 0,
+        "duplicateSuppressedCount": 0,
+        "historicalSuppressedCount": 0,
         "latestOpportunity": {},
+        "latestAggregateOpportunity": {},
+        "learningResidueSummary": "",
         "summary": "No 11D learning opportunities are currently open.",
         "statePath": str(LEARNING_OPPORTUNITY_STATE_REL),
         "eventsPath": str(LEARNING_OPPORTUNITIES_REL),
@@ -417,22 +580,112 @@ def normalize_opportunity_state(value: Any) -> dict[str, Any]:
         for item in (payload.get("recentOpenOpportunities") if isinstance(payload.get("recentOpenOpportunities"), list) else [])
         if isinstance(item, dict)
     ][:20]
+    groups = [
+        normalize_opportunity_group(item)
+        for item in (payload.get("recentOpenOpportunityGroups") if isinstance(payload.get("recentOpenOpportunityGroups"), list) else [])
+        if isinstance(item, dict)
+    ][:20]
     latest = normalize_opportunity_record(payload.get("latestOpportunity"))
+    latest_group = normalize_opportunity_group(payload.get("latestAggregateOpportunity"))
     summary = normalize_preview(payload.get("summary"), 220)
     if not summary:
-        summary = normalize_preview(f"{len(recent)} open 11D opportunities.", 220) if recent else base["summary"]
+        summary = normalize_preview(f"{len(groups)} open 11D opportunity groups.", 220) if groups else base["summary"]
     return {
         "kind": coerce_text(payload.get("kind")) or base["kind"],
-        "available": bool(recent or coerce_text(latest.get("opportunityId"))),
+        "available": bool(groups or recent or coerce_text(latest.get("opportunityId"))),
         "recentOpenOpportunities": recent,
+        "recentOpenOpportunityGroups": groups,
         "opportunityCount": max(0, int(payload.get("opportunityCount") or len(recent))),
         "openCount": max(0, int(payload.get("openCount") or len([item for item in recent if coerce_text(item.get("status")) == "open"]))),
+        "openAggregateCount": max(0, int(payload.get("openAggregateCount") or len(groups))),
+        "duplicateSuppressedCount": max(0, int(payload.get("duplicateSuppressedCount") or 0)),
+        "historicalSuppressedCount": max(0, int(payload.get("historicalSuppressedCount") or 0)),
         "latestOpportunity": latest if coerce_text(latest.get("opportunityId")) else (recent[0] if recent else {}),
+        "latestAggregateOpportunity": latest_group if coerce_text(latest_group.get("aggregateKey")) else (groups[0] if groups else {}),
+        "learningResidueSummary": normalize_preview(payload.get("learningResidueSummary"), 220),
         "summary": summary,
         "statePath": coerce_text(payload.get("statePath")) or base["statePath"],
         "eventsPath": coerce_text(payload.get("eventsPath")) or base["eventsPath"],
         "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
     }
+
+
+def default_opportunity_compaction_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_11d_opportunity_compaction_state_v1",
+        "available": False,
+        "lastCompactedAt": "",
+        "lastArchivePath": "",
+        "archivedRowCount": 0,
+        "keptRowCount": 0,
+        "totalRowCountBefore": 0,
+        "totalRowCountAfter": 0,
+        "dedupedOpportunityIdCount": 0,
+        "summary": "11D opportunity compaction has not run yet.",
+        "statePath": str(LEARNING_OPPORTUNITY_COMPACTION_STATE_REL),
+        "eventsPath": str(LEARNING_OPPORTUNITY_COMPACTION_EVENTS_REL),
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_opportunity_compaction_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    base = default_opportunity_compaction_state()
+    out = {**base, **payload}
+    out["kind"] = base["kind"]
+    out["available"] = bool(out.get("available"))
+    out["lastCompactedAt"] = coerce_text(out.get("lastCompactedAt"))
+    out["lastArchivePath"] = coerce_text(out.get("lastArchivePath"))
+    out["archivedRowCount"] = max(0, int(out.get("archivedRowCount") or 0))
+    out["keptRowCount"] = max(0, int(out.get("keptRowCount") or 0))
+    out["totalRowCountBefore"] = max(0, int(out.get("totalRowCountBefore") or 0))
+    out["totalRowCountAfter"] = max(0, int(out.get("totalRowCountAfter") or 0))
+    out["dedupedOpportunityIdCount"] = max(0, int(out.get("dedupedOpportunityIdCount") or 0))
+    out["summary"] = normalize_preview(out.get("summary"), 220) or base["summary"]
+    out["statePath"] = str(LEARNING_OPPORTUNITY_COMPACTION_STATE_REL)
+    out["eventsPath"] = str(LEARNING_OPPORTUNITY_COMPACTION_EVENTS_REL)
+    out["lastUpdatedAt"] = coerce_text(out.get("lastUpdatedAt"))
+    return out
+
+
+def default_candidate_compaction_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_11d_candidate_compaction_state_v1",
+        "available": False,
+        "lastCompactedAt": "",
+        "lastArchivePath": "",
+        "archivedCandidateCount": 0,
+        "keptCandidateCount": 0,
+        "totalCandidateCountBefore": 0,
+        "totalCandidateCountAfter": 0,
+        "archivedExperimentCount": 0,
+        "archivedReviewCount": 0,
+        "summary": "11D candidate compaction has not run yet.",
+        "statePath": str(LEARNING_CANDIDATE_COMPACTION_STATE_REL),
+        "eventsPath": str(LEARNING_CANDIDATE_COMPACTION_EVENTS_REL),
+        "lastUpdatedAt": "",
+    }
+
+
+def normalize_candidate_compaction_state(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    base = default_candidate_compaction_state()
+    out = {**base, **payload}
+    out["kind"] = base["kind"]
+    out["available"] = bool(out.get("available"))
+    out["lastCompactedAt"] = coerce_text(out.get("lastCompactedAt"))
+    out["lastArchivePath"] = coerce_text(out.get("lastArchivePath"))
+    out["archivedCandidateCount"] = max(0, int(out.get("archivedCandidateCount") or 0))
+    out["keptCandidateCount"] = max(0, int(out.get("keptCandidateCount") or 0))
+    out["totalCandidateCountBefore"] = max(0, int(out.get("totalCandidateCountBefore") or 0))
+    out["totalCandidateCountAfter"] = max(0, int(out.get("totalCandidateCountAfter") or 0))
+    out["archivedExperimentCount"] = max(0, int(out.get("archivedExperimentCount") or 0))
+    out["archivedReviewCount"] = max(0, int(out.get("archivedReviewCount") or 0))
+    out["summary"] = normalize_preview(out.get("summary"), 220) or base["summary"]
+    out["statePath"] = str(LEARNING_CANDIDATE_COMPACTION_STATE_REL)
+    out["eventsPath"] = str(LEARNING_CANDIDATE_COMPACTION_EVENTS_REL)
+    out["lastUpdatedAt"] = coerce_text(out.get("lastUpdatedAt"))
+    return out
 
 
 def effective_phase_id(workspace: pathlib.Path, record: dict[str, Any]) -> str:
@@ -477,6 +730,9 @@ def default_candidate_record() -> dict[str, Any]:
         "proofBarrierSummary": "",
         "proofBarrierRefs": [],
         "claimClosureCap": "",
+        "originClass": "operator",
+        "visibilityClass": "operator_visible",
+        "originRef": "",
     }
 
 
@@ -570,6 +826,9 @@ def normalize_candidate_record(value: Any) -> dict[str, Any]:
     out["proofBarrierRefs"] = coerce_string_list(out.get("proofBarrierRefs"), max_items=8) or coerce_string_list(proof_barrier.get("proofBarrierRefs"), max_items=8)
     cap = coerce_text(out.get("claimClosureCap")) or coerce_text(proof_barrier.get("claimClosureCap"))
     out["claimClosureCap"] = cap if cap in {"implemented_but_unproven", "partial", "contradicted"} else ""
+    out["originClass"] = normalize_origin_class(out.get("originClass"), "operator")
+    out["visibilityClass"] = normalize_visibility_class(out.get("visibilityClass"), "operator_visible")
+    out["originRef"] = normalize_origin_ref(out.get("originRef"))
     return out
 
 
@@ -594,7 +853,12 @@ def normalize_registry_state(value: Any) -> dict[str, Any]:
         for item in (payload.get("entries") if isinstance(payload.get("entries"), list) else [])
         if isinstance(item, dict)
     ][:120]
-    entries = [item for item in all_entries if bool(item.get("managedBy11D"))]
+    entries = [
+        item
+        for item in all_entries
+        if bool(item.get("managedBy11D"))
+        and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
+    ]
     latest_promotion = normalize_candidate_record(payload.get("latestPromotion"))
     latest_rollback = normalize_candidate_record(payload.get("latestRollback"))
     latest_demotion = normalize_candidate_record(payload.get("latestDemotion"))
@@ -611,9 +875,9 @@ def normalize_registry_state(value: Any) -> dict[str, Any]:
         "kind": coerce_text(payload.get("kind")) or "me_anna_11d_registry_v1",
         "entries": entries,
         "legacyEntryCount": max(0, len(all_entries) - len(entries)),
-        "latestPromotion": latest_promotion if bool(latest_promotion.get("managedBy11D")) and coerce_text(latest_promotion.get("candidateId")) and coerce_text(latest_promotion.get("status")) == "promoted" else {},
-        "latestRollback": latest_rollback if bool(latest_rollback.get("managedBy11D")) and coerce_text(latest_rollback.get("candidateId")) and coerce_text(latest_rollback.get("status")) == "rolled_back" else {},
-        "latestDemotion": latest_demotion if bool(latest_demotion.get("managedBy11D")) and coerce_text(latest_demotion.get("candidateId")) and coerce_text(latest_demotion.get("status")) == "demoted" else {},
+        "latestPromotion": latest_promotion if bool(latest_promotion.get("managedBy11D")) and coerce_text(latest_promotion.get("candidateId")) and coerce_text(latest_promotion.get("status")) == "promoted" and visible_in_normal_surfaces(latest_promotion.get("originClass"), latest_promotion.get("visibilityClass"), include_synthetic=False) else {},
+        "latestRollback": latest_rollback if bool(latest_rollback.get("managedBy11D")) and coerce_text(latest_rollback.get("candidateId")) and coerce_text(latest_rollback.get("status")) == "rolled_back" and visible_in_normal_surfaces(latest_rollback.get("originClass"), latest_rollback.get("visibilityClass"), include_synthetic=False) else {},
+        "latestDemotion": latest_demotion if bool(latest_demotion.get("managedBy11D")) and coerce_text(latest_demotion.get("candidateId")) and coerce_text(latest_demotion.get("status")) == "demoted" and visible_in_normal_surfaces(latest_demotion.get("originClass"), latest_demotion.get("visibilityClass"), include_synthetic=False) else {},
         "summary": summary,
         "statePath": coerce_text(payload.get("statePath")) or str(LEARNING_REGISTRY_REL),
         "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
@@ -632,7 +896,12 @@ def default_canary_state() -> dict[str, Any]:
 
 def normalize_canary_state(value: Any) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {}
-    runs = [item for item in (payload.get("runs") if isinstance(payload.get("runs"), list) else []) if isinstance(item, dict)][:120]
+    runs = [
+        normalize_candidate_record(item)
+        for item in (payload.get("runs") if isinstance(payload.get("runs"), list) else [])
+        if isinstance(item, dict)
+        and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
+    ][:120]
     summary = normalize_preview(payload.get("summary"), 220)
     if not summary:
         active = len([item for item in runs if coerce_text(item.get("status")) == "canary_active"])
@@ -771,7 +1040,518 @@ def write_opportunity_state(workspace: pathlib.Path, payload: dict[str, Any]) ->
     current["lastUpdatedAt"] = now_iso()
     normalized = normalize_opportunity_state(current)
     write_json_file(workspace / LEARNING_OPPORTUNITY_STATE_REL, normalized)
+    me_anna_summary_freshness.sync_learning_rollup_counts(workspace, normalized)
     return normalized
+
+
+def load_opportunity_compaction_state(workspace: pathlib.Path) -> dict[str, Any]:
+    return normalize_opportunity_compaction_state(read_json(workspace / LEARNING_OPPORTUNITY_COMPACTION_STATE_REL, {}))
+
+
+def write_opportunity_compaction_state(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    current = load_opportunity_compaction_state(workspace)
+    current.update(payload if isinstance(payload, dict) else {})
+    current["lastUpdatedAt"] = now_iso()
+    normalized = normalize_opportunity_compaction_state(current)
+    write_json_file(workspace / LEARNING_OPPORTUNITY_COMPACTION_STATE_REL, normalized)
+    return normalized
+
+
+def append_opportunity_compaction_event(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    event = {
+        "eventType": coerce_text((payload or {}).get("eventType")) or "11d_opportunity_compacted",
+        "createdAt": coerce_text((payload or {}).get("createdAt")) or now_iso(),
+        "summary": normalize_preview((payload or {}).get("summary"), 220),
+        "archivedRowCount": max(0, int((payload or {}).get("archivedRowCount") or 0)),
+        "keptRowCount": max(0, int((payload or {}).get("keptRowCount") or 0)),
+        "totalRowCountBefore": max(0, int((payload or {}).get("totalRowCountBefore") or 0)),
+        "totalRowCountAfter": max(0, int((payload or {}).get("totalRowCountAfter") or 0)),
+        "dedupedOpportunityIdCount": max(0, int((payload or {}).get("dedupedOpportunityIdCount") or 0)),
+        "archivePath": coerce_text((payload or {}).get("archivePath")),
+    }
+    append_jsonl(workspace / LEARNING_OPPORTUNITY_COMPACTION_EVENTS_REL, event)
+    return event
+
+
+def load_candidate_compaction_state(workspace: pathlib.Path) -> dict[str, Any]:
+    return normalize_candidate_compaction_state(read_json(workspace / LEARNING_CANDIDATE_COMPACTION_STATE_REL, {}))
+
+
+def write_candidate_compaction_state(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    current = load_candidate_compaction_state(workspace)
+    current.update(payload if isinstance(payload, dict) else {})
+    current["lastUpdatedAt"] = now_iso()
+    normalized = normalize_candidate_compaction_state(current)
+    write_json_file(workspace / LEARNING_CANDIDATE_COMPACTION_STATE_REL, normalized)
+    return normalized
+
+
+def append_candidate_compaction_event(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    event = {
+        "eventType": coerce_text((payload or {}).get("eventType")) or "11d_candidate_compacted",
+        "createdAt": coerce_text((payload or {}).get("createdAt")) or now_iso(),
+        "summary": normalize_preview((payload or {}).get("summary"), 220),
+        "archivedCandidateCount": max(0, int((payload or {}).get("archivedCandidateCount") or 0)),
+        "keptCandidateCount": max(0, int((payload or {}).get("keptCandidateCount") or 0)),
+        "totalCandidateCountBefore": max(0, int((payload or {}).get("totalCandidateCountBefore") or 0)),
+        "totalCandidateCountAfter": max(0, int((payload or {}).get("totalCandidateCountAfter") or 0)),
+        "archivedExperimentCount": max(0, int((payload or {}).get("archivedExperimentCount") or 0)),
+        "archivedReviewCount": max(0, int((payload or {}).get("archivedReviewCount") or 0)),
+        "archivePath": coerce_text((payload or {}).get("archivePath")),
+    }
+    append_jsonl(workspace / LEARNING_CANDIDATE_COMPACTION_EVENTS_REL, event)
+    return event
+
+
+def build_opportunity_rollup_state(workspace: pathlib.Path) -> dict[str, Any]:
+    rows = [
+        normalize_opportunity_record(item)
+        for item in read_jsonl(workspace / LEARNING_OPPORTUNITIES_REL)
+        if isinstance(item, dict)
+    ]
+    visible_rows = [
+        item
+        for item in rows
+        if visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
+    ]
+    now_dt = parse_iso(now_iso()) or datetime.now(timezone.utc)
+    groups_by_key: dict[str, dict[str, Any]] = {}
+    raw_open_count = 0
+    duplicate_suppressed_count = 0
+    historical_suppressed_count = 0
+    latest_record = visible_rows[-1] if visible_rows else {}
+
+    for record in visible_rows:
+        if coerce_text(record.get("status")) != "open":
+            continue
+        raw_open_count += 1
+        aggregate_key = aggregate_opportunity_key(record)
+        if not aggregate_key:
+            continue
+        current = groups_by_key.get(aggregate_key)
+        opened_at = parse_iso(record.get("openedAt")) or now_dt
+        if current is None:
+            groups_by_key[aggregate_key] = normalize_opportunity_group(
+                {
+                    "aggregateKey": aggregate_key,
+                    "sourceLane": coerce_text(record.get("sourceLane")) or "main",
+                    "opportunityClass": coerce_text(record.get("opportunityClass")),
+                    "targetSubsystem": coerce_text(record.get("targetSubsystem")),
+                    "candidateClass": coerce_text(record.get("candidateClass")),
+                    "sourceRef": coerce_text(record.get("sourceRef")),
+                    "latestTrustTier": coerce_text(record.get("trustTier")) or "tier1_main_truth",
+                    "latestExpectedBehavior": record.get("expectedBehavior") if isinstance(record.get("expectedBehavior"), dict) else {},
+                    "latestActualBehavior": record.get("actualBehavior") if isinstance(record.get("actualBehavior"), dict) else {},
+                    "firstOpenedAt": coerce_text(record.get("openedAt")),
+                    "lastOpenedAt": coerce_text(record.get("openedAt")),
+                    "repeatCount": 1,
+                    "highestSeverity": coerce_text(record.get("severity")),
+                    "latestSummary": coerce_text(record.get("summary")),
+                    "latestRawPromptPreview": coerce_text(record.get("rawPromptPreview")),
+                    "latestEvidenceRefs": coerce_string_list(record.get("evidenceRefs"), max_items=16),
+                    "latestSessionKey": coerce_text(record.get("sessionKey")),
+                    "latestTurnId": coerce_text(record.get("turnId")),
+                    "status": "open",
+                    "historicalResidue": False,
+                    "suppressedReason": "",
+                }
+            )
+            continue
+        duplicate_suppressed_count += 1
+        current["repeatCount"] = int(current.get("repeatCount") or 0) + 1
+        if severity_rank(record.get("severity")) > severity_rank(current.get("highestSeverity")):
+            current["highestSeverity"] = coerce_text(record.get("severity")) or coerce_text(current.get("highestSeverity"))
+        last_opened = parse_iso(current.get("lastOpenedAt")) or opened_at
+        if opened_at >= last_opened:
+            current["sourceLane"] = coerce_text(record.get("sourceLane")) or coerce_text(current.get("sourceLane")) or "main"
+            current["lastOpenedAt"] = coerce_text(record.get("openedAt"))
+            current["latestTrustTier"] = coerce_text(record.get("trustTier")) or coerce_text(current.get("latestTrustTier")) or "tier1_main_truth"
+            current["latestExpectedBehavior"] = record.get("expectedBehavior") if isinstance(record.get("expectedBehavior"), dict) else (current.get("latestExpectedBehavior") if isinstance(current.get("latestExpectedBehavior"), dict) else {})
+            current["latestActualBehavior"] = record.get("actualBehavior") if isinstance(record.get("actualBehavior"), dict) else (current.get("latestActualBehavior") if isinstance(current.get("latestActualBehavior"), dict) else {})
+            current["latestSummary"] = coerce_text(record.get("summary"))
+            current["latestRawPromptPreview"] = coerce_text(record.get("rawPromptPreview"))
+            current["latestEvidenceRefs"] = coerce_string_list(record.get("evidenceRefs"), max_items=16)
+            current["latestSessionKey"] = coerce_text(record.get("sessionKey"))
+            current["latestTurnId"] = coerce_text(record.get("turnId"))
+
+    all_groups = [normalize_opportunity_group(item) for item in groups_by_key.values()]
+    live_groups: list[dict[str, Any]] = []
+    for group in all_groups:
+        last_opened = parse_iso(group.get("lastOpenedAt")) or now_dt
+        historical = (now_dt - last_opened).total_seconds() >= 7 * 24 * 60 * 60
+        if historical:
+            group["historicalResidue"] = True
+            group["suppressedReason"] = "aged_out_of_live_summary"
+            historical_suppressed_count += 1
+        else:
+            group["historicalResidue"] = False
+            group["suppressedReason"] = ""
+            live_groups.append(group)
+
+    live_groups = sorted(
+        live_groups,
+        key=lambda item: (
+            -severity_rank(item.get("highestSeverity")),
+            -(
+                (parse_iso(item.get("lastOpenedAt")) or datetime(1970, 1, 1, tzinfo=timezone.utc))
+                .astimezone(timezone.utc)
+                .timestamp()
+            ),
+            coerce_text(item.get("aggregateKey")),
+        ),
+    )[:20]
+    live_groups = annotate_group_progress(workspace, live_groups)
+
+    compatibility_recent: list[dict[str, Any]] = []
+    for group in live_groups:
+        compatibility_recent.append(
+            normalize_opportunity_record(
+                {
+                    "opportunityId": f"agg-{text_hash(coerce_text(group.get('aggregateKey')))[:12]}",
+                    "sourceLane": coerce_text(group.get("sourceLane")) or "main",
+                    "sessionKey": coerce_text(group.get("latestSessionKey")),
+                    "turnId": coerce_text(group.get("latestTurnId")),
+                    "opportunityClass": coerce_text(group.get("opportunityClass")),
+                    "targetSubsystem": coerce_text(group.get("targetSubsystem")),
+                    "candidateClass": coerce_text(group.get("candidateClass")),
+                    "rawPromptPreview": coerce_text(group.get("latestRawPromptPreview")),
+                    "evidenceRefs": coerce_string_list(group.get("latestEvidenceRefs"), max_items=16),
+                    "trustTier": coerce_text(group.get("latestTrustTier")) or "tier1_main_truth",
+                    "severity": coerce_text(group.get("highestSeverity")),
+                    "openedAt": coerce_text(group.get("firstOpenedAt")),
+                    "expectedBehavior": group.get("latestExpectedBehavior") if isinstance(group.get("latestExpectedBehavior"), dict) else {},
+                    "actualBehavior": group.get("latestActualBehavior") if isinstance(group.get("latestActualBehavior"), dict) else {},
+                    "summary": coerce_text(group.get("latestSummary")),
+                    "sourceRef": coerce_text(group.get("sourceRef")),
+                }
+            )
+        )
+
+    latest_group = sorted(
+        all_groups,
+        key=lambda item: (coerce_text(item.get("lastOpenedAt")), coerce_text(item.get("aggregateKey"))),
+        reverse=True,
+    )[0] if all_groups else {}
+    residue_summary = normalize_preview(
+        f"{duplicate_suppressed_count} duplicate opportunity rows suppressed; {historical_suppressed_count} historical groups demoted from live summaries.",
+        220,
+    )
+    summary = (
+        normalize_preview(
+            f"{len(live_groups)} open 11D opportunity groups; {duplicate_suppressed_count} duplicates suppressed; {historical_suppressed_count} historical groups hidden.",
+            220,
+        )
+        if all_groups
+        else default_opportunity_state()["summary"]
+    )
+    return normalize_opportunity_state(
+        {
+            "available": bool(all_groups),
+            "recentOpenOpportunities": compatibility_recent,
+            "recentOpenOpportunityGroups": live_groups,
+            "opportunityCount": len(visible_rows),
+            "openCount": len(live_groups),
+            "openAggregateCount": len(live_groups),
+            "duplicateSuppressedCount": duplicate_suppressed_count,
+            "historicalSuppressedCount": historical_suppressed_count,
+            "latestOpportunity": latest_record if coerce_text(latest_record.get("opportunityId")) else (compatibility_recent[0] if compatibility_recent else {}),
+            "latestAggregateOpportunity": latest_group,
+            "learningResidueSummary": residue_summary,
+            "summary": summary,
+        }
+    )
+
+
+def find_recent_duplicate_open_opportunity(
+    workspace: pathlib.Path,
+    record: dict[str, Any],
+    *,
+    tail_limit: int = 10000,
+) -> dict[str, Any]:
+    candidate = normalize_opportunity_record(record)
+    candidate_id = coerce_text(candidate.get("opportunityId"))
+    source_ref = coerce_text(candidate.get("sourceRef"))
+    summary = coerce_text(candidate.get("summary"))
+    expected_fp = json_fingerprint(candidate.get("expectedBehavior") if isinstance(candidate.get("expectedBehavior"), dict) else {})
+    actual_fp = json_fingerprint(candidate.get("actualBehavior") if isinstance(candidate.get("actualBehavior"), dict) else {})
+    evidence_fp = json_fingerprint(coerce_string_list(candidate.get("evidenceRefs"), max_items=16))
+    for item in reversed(read_jsonl(workspace / LEARNING_OPPORTUNITIES_REL, limit=tail_limit)):
+        existing = normalize_opportunity_record(item)
+        if coerce_text(existing.get("status")) != "open":
+            continue
+        if candidate_id and candidate_id != coerce_text(existing.get("opportunityId")):
+            continue
+        if source_ref != coerce_text(existing.get("sourceRef")):
+            continue
+        if summary != coerce_text(existing.get("summary")):
+            continue
+        if expected_fp != json_fingerprint(existing.get("expectedBehavior") if isinstance(existing.get("expectedBehavior"), dict) else {}):
+            continue
+        if actual_fp != json_fingerprint(existing.get("actualBehavior") if isinstance(existing.get("actualBehavior"), dict) else {}):
+            continue
+        if evidence_fp != json_fingerprint(coerce_string_list(existing.get("evidenceRefs"), max_items=16)):
+            continue
+        return existing
+    return {}
+
+
+def compact_opportunity_history(workspace: pathlib.Path) -> dict[str, Any]:
+    rows = read_jsonl(workspace / LEARNING_OPPORTUNITIES_REL)
+    total_before = len(rows)
+    if not rows:
+        state = write_opportunity_compaction_state(
+            workspace,
+            {
+                "available": True,
+                "lastCompactedAt": now_iso(),
+                "lastArchivePath": "",
+                "archivedRowCount": 0,
+                "keptRowCount": 0,
+                "totalRowCountBefore": 0,
+                "totalRowCountAfter": 0,
+                "dedupedOpportunityIdCount": 0,
+                "summary": "11D opportunity compaction found no rows to compact.",
+            },
+        )
+        append_opportunity_compaction_event(workspace, state)
+        return {"state": state, "archivePath": "", "archivedRows": 0, "keptRows": 0}
+
+    keep_indices: set[int] = set(range(total_before))
+    archived_rows: list[dict[str, Any]] = []
+    latest_index_by_open_id: dict[str, int] = {}
+    deduped_ids: set[str] = set()
+
+    for index in range(total_before - 1, -1, -1):
+        row = rows[index]
+        record = normalize_opportunity_record(row)
+        if coerce_text(record.get("status")) != "open":
+            continue
+        opportunity_id = coerce_text(record.get("opportunityId"))
+        if not opportunity_id:
+            continue
+        if opportunity_id not in latest_index_by_open_id:
+            latest_index_by_open_id[opportunity_id] = index
+            continue
+        archived_rows.append(row)
+        deduped_ids.add(opportunity_id)
+        if index in keep_indices:
+            keep_indices.remove(index)
+
+    kept_rows = [rows[index] for index in range(total_before) if index in keep_indices]
+    archive_rel = ""
+    if archived_rows:
+        stamp = now_iso().replace(":", "").replace("-", "")
+        archive_rel = str(LEARNING_OPPORTUNITY_ARCHIVES_REL / f"opportunities-duplicate-archive-{stamp}.jsonl.gz")
+        archive_path = workspace / pathlib.Path(archive_rel)
+        ensure_parent(archive_path)
+        with gzip.open(archive_path, "wt", encoding="utf-8") as handle:
+            for row in archived_rows:
+                handle.write(json.dumps(row, ensure_ascii=True) + "\n")
+        write_jsonl_atomic(workspace / LEARNING_OPPORTUNITIES_REL, kept_rows)
+
+    opportunity_state = write_opportunity_state(workspace, build_opportunity_rollup_state(workspace))
+    summary = (
+        f"11D opportunity compaction archived {len(archived_rows)} duplicate raw rows across {len(deduped_ids)} repeated opportunity ids."
+        if archived_rows
+        else "11D opportunity compaction found no duplicate raw rows to archive."
+    )
+    state = write_opportunity_compaction_state(
+        workspace,
+        {
+            "available": True,
+            "lastCompactedAt": now_iso(),
+            "lastArchivePath": archive_rel,
+            "archivedRowCount": len(archived_rows),
+            "keptRowCount": len(kept_rows),
+            "totalRowCountBefore": total_before,
+            "totalRowCountAfter": len(kept_rows),
+            "dedupedOpportunityIdCount": len(deduped_ids),
+            "summary": summary,
+        },
+    )
+    append_opportunity_compaction_event(
+        workspace,
+        {
+            "summary": summary,
+            "archivedRowCount": len(archived_rows),
+            "keptRowCount": len(kept_rows),
+            "totalRowCountBefore": total_before,
+            "totalRowCountAfter": len(kept_rows),
+            "dedupedOpportunityIdCount": len(deduped_ids),
+            "archivePath": archive_rel,
+        },
+    )
+    return {
+        "state": state,
+        "opportunityState": opportunity_state,
+        "archivePath": archive_rel,
+        "archivedRows": len(archived_rows),
+        "keptRows": len(kept_rows),
+        "dedupedOpportunityIdCount": len(deduped_ids),
+    }
+
+
+def compact_candidate_history(workspace: pathlib.Path) -> dict[str, Any]:
+    repair_learning_state(workspace)
+    active_keys = current_live_candidate_identity_keys(workspace)
+    candidates = [normalize_candidate_record(item) for item in load_candidates(workspace)]
+    experiment_queue = load_experiment_queue(workspace)
+    experiment_items = [item for item in (experiment_queue.get("items") if isinstance(experiment_queue.get("items"), list) else []) if isinstance(item, dict)]
+    promotion_review = load_promotion_review_queue(workspace)
+    review_items = [item for item in (promotion_review.get("items") if isinstance(promotion_review.get("items"), list) else []) if isinstance(item, dict)]
+
+    keep_candidate_ids: set[str] = set()
+    review_candidate_ids = {coerce_text(item.get("candidateId")) for item in review_items if coerce_text(item.get("candidateId"))}
+    for candidate in candidates:
+        candidate_id = coerce_text(candidate.get("candidateId"))
+        if not candidate_id:
+            continue
+        status = coerce_text(candidate.get("status"))
+        if candidate_identity_key(candidate) in active_keys:
+            keep_candidate_ids.add(candidate_id)
+            continue
+        if status in {"canary_active", "promoted"}:
+            keep_candidate_ids.add(candidate_id)
+            continue
+        if candidate_id in review_candidate_ids:
+            keep_candidate_ids.add(candidate_id)
+            continue
+
+    archived_candidates = [candidate for candidate in candidates if coerce_text(candidate.get("candidateId")) and coerce_text(candidate.get("candidateId")) not in keep_candidate_ids]
+    kept_candidates = [candidate for candidate in candidates if coerce_text(candidate.get("candidateId")) in keep_candidate_ids]
+    archived_candidate_ids = {coerce_text(item.get("candidateId")) for item in archived_candidates if coerce_text(item.get("candidateId"))}
+    archived_experiments = [item for item in experiment_items if coerce_text(item.get("candidateId")) in archived_candidate_ids]
+    archived_reviews = [item for item in review_items if coerce_text(item.get("candidateId")) in archived_candidate_ids]
+    archive_rel = ""
+
+    if archived_candidates or archived_experiments or archived_reviews:
+        stamp = now_iso().replace(":", "").replace("-", "")
+        archive_rel = str(LEARNING_CANDIDATE_ARCHIVES_REL / f"candidate-archive-{stamp}.jsonl.gz")
+        archive_path = workspace / pathlib.Path(archive_rel)
+        ensure_parent(archive_path)
+        with gzip.open(archive_path, "wt", encoding="utf-8") as handle:
+            for candidate in archived_candidates:
+                handle.write(json.dumps({"kind": "candidate", "payload": candidate}, ensure_ascii=True) + "\n")
+            for item in archived_experiments:
+                handle.write(json.dumps({"kind": "experiment", "payload": item}, ensure_ascii=True) + "\n")
+            for item in archived_reviews:
+                handle.write(json.dumps({"kind": "promotion_review", "payload": item}, ensure_ascii=True) + "\n")
+
+    for candidate in archived_candidates:
+        candidate_id = coerce_text(candidate.get("candidateId"))
+        if not candidate_id:
+            continue
+        path = candidate_path(workspace, candidate_id)
+        if path.exists():
+            try:
+                path.unlink()
+            except OSError:
+                pass
+
+    kept_candidates.sort(
+        key=lambda item: (
+            parse_iso(item.get("updatedAt")) or parse_iso(item.get("createdAt")) or datetime.fromtimestamp(0, tz=timezone.utc),
+            coerce_text(item.get("candidateId")),
+        ),
+        reverse=True,
+    )
+    latest_promotion = next((item for item in kept_candidates if coerce_text(item.get("status")) == "promoted"), {})
+    latest_rollback = next((item for item in kept_candidates if coerce_text(item.get("status")) == "rolled_back"), {})
+    latest_demotion = next((item for item in kept_candidates if coerce_text(item.get("status")) == "demoted"), {})
+    registry = write_registry_state(
+        workspace,
+        {
+            "entries": kept_candidates[:120],
+            "latestPromotion": latest_promotion,
+            "latestRollback": latest_rollback,
+            "latestDemotion": latest_demotion,
+            "summary": normalize_preview(f"11D registry tracks {len(kept_candidates[:120])} managed candidate entries.", 220),
+        },
+    )
+    write_experiment_queue(
+        workspace,
+        {
+            "items": [item for item in experiment_items if coerce_text(item.get("candidateId")) in keep_candidate_ids][:120],
+            "summary": normalize_preview(f"{len([item for item in experiment_items if coerce_text(item.get('candidateId')) in keep_candidate_ids][:120])} 11D experiment(s) tracked.", 220),
+        },
+    )
+    write_promotion_review_queue(
+        workspace,
+        {
+            "items": [item for item in review_items if coerce_text(item.get("candidateId")) in keep_candidate_ids][:120],
+        },
+    )
+    canary_state = load_canary_state(workspace)
+    write_canary_state(
+        workspace,
+        {
+            "runs": [
+                item
+                for item in (canary_state.get("runs") if isinstance(canary_state.get("runs"), list) else [])
+                if isinstance(item, dict) and coerce_text(item.get("candidateId")) in keep_candidate_ids
+            ][:80],
+            "summary": normalize_preview(
+                f"{len([item for item in (canary_state.get('runs') if isinstance(canary_state.get('runs'), list) else []) if isinstance(item, dict) and coerce_text(item.get('candidateId')) in keep_candidate_ids][:80])} 11D canary candidate(s) are active.",
+                220,
+            ) if any(isinstance(item, dict) and coerce_text(item.get("candidateId")) in keep_candidate_ids for item in (canary_state.get("runs") if isinstance(canary_state.get("runs"), list) else [])) else "No 11D canaries are currently active.",
+        },
+    )
+    retry_state = load_retry_state(workspace)
+    if coerce_text(retry_state.get("candidateId")) and coerce_text(retry_state.get("candidateId")) not in keep_candidate_ids:
+        write_retry_state(
+            workspace,
+            {
+                "available": False,
+                "status": "idle",
+                "candidateId": "",
+                "retryClass": "none",
+                "summary": "No same-session retry candidate is currently active.",
+                "appliedAt": "",
+            },
+        )
+
+    summary = (
+        f"11D candidate compaction archived {len(archived_candidates)} stale candidates, {len(archived_experiments)} stale experiment rows, and {len(archived_reviews)} stale review rows."
+        if archived_candidates or archived_experiments or archived_reviews
+        else "11D candidate compaction found no stale candidate backlog to archive."
+    )
+    state = write_candidate_compaction_state(
+        workspace,
+        {
+            "available": True,
+            "lastCompactedAt": now_iso(),
+            "lastArchivePath": archive_rel,
+            "archivedCandidateCount": len(archived_candidates),
+            "keptCandidateCount": len(kept_candidates),
+            "totalCandidateCountBefore": len(candidates),
+            "totalCandidateCountAfter": len(kept_candidates),
+            "archivedExperimentCount": len(archived_experiments),
+            "archivedReviewCount": len(archived_reviews),
+            "summary": summary,
+        },
+    )
+    append_candidate_compaction_event(
+        workspace,
+        {
+            "summary": summary,
+            "archivedCandidateCount": len(archived_candidates),
+            "keptCandidateCount": len(kept_candidates),
+            "totalCandidateCountBefore": len(candidates),
+            "totalCandidateCountAfter": len(kept_candidates),
+            "archivedExperimentCount": len(archived_experiments),
+            "archivedReviewCount": len(archived_reviews),
+            "archivePath": archive_rel,
+        },
+    )
+    return {
+        "state": state,
+        "registry": registry,
+        "archivePath": archive_rel,
+        "archivedCandidateCount": len(archived_candidates),
+        "keptCandidateCount": len(kept_candidates),
+        "archivedExperimentCount": len(archived_experiments),
+        "archivedReviewCount": len(archived_reviews),
+    }
 
 
 def load_registry_state(workspace: pathlib.Path) -> dict[str, Any]:
@@ -842,7 +1622,14 @@ def write_active_overlays(workspace: pathlib.Path, payload: dict[str, Any]) -> d
 def load_experiment_queue(workspace: pathlib.Path) -> dict[str, Any]:
     payload = read_json(workspace / EXPERIMENT_QUEUE_REL, {})
     queue = payload if isinstance(payload, dict) else {}
-    items = [item for item in (queue.get("items") if isinstance(queue.get("items"), list) else []) if isinstance(item, dict)]
+    hidden_ids = hidden_candidate_ids(workspace)
+    items = [
+        normalize_candidate_record(item)
+        for item in (queue.get("items") if isinstance(queue.get("items"), list) else [])
+        if isinstance(item, dict)
+        and coerce_text(item.get("candidateId")) not in hidden_ids
+        and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
+    ]
     return {
         "kind": coerce_text(queue.get("kind")) or "me_anna_11d_experiment_queue_v1",
         "items": items[:120],
@@ -874,9 +1661,16 @@ def append_experiment_event(workspace: pathlib.Path, payload: dict[str, Any]) ->
 
 def load_replay_slices(workspace: pathlib.Path) -> dict[str, Any]:
     payload = read_json(workspace / REPLAY_SLICES_REL, {})
+    hidden_ids = hidden_candidate_ids(workspace)
     return {
         "kind": coerce_text((payload or {}).get("kind")) or "me_anna_11d_replay_slices_v1",
-        "items": [item for item in ((payload or {}).get("items") if isinstance((payload or {}).get("items"), list) else []) if isinstance(item, dict)][:120],
+        "items": [
+            item
+            for item in ((payload or {}).get("items") if isinstance((payload or {}).get("items"), list) else [])
+            if isinstance(item, dict)
+            and coerce_text(item.get("candidateId")) not in hidden_ids
+            and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
+        ][:120],
         "lastUpdatedAt": coerce_text((payload or {}).get("lastUpdatedAt")),
     }
 
@@ -910,9 +1704,16 @@ def append_decision_ledger(workspace: pathlib.Path, payload: dict[str, Any]) -> 
 
 def load_promotion_review_queue(workspace: pathlib.Path) -> dict[str, Any]:
     payload = read_json(workspace / PROMOTION_REVIEW_QUEUE_REL, {})
+    hidden_ids = hidden_candidate_ids(workspace)
     return {
         "kind": coerce_text((payload or {}).get("kind")) or "me_anna_11d_promotion_review_queue_v1",
-        "items": [item for item in ((payload or {}).get("items") if isinstance((payload or {}).get("items"), list) else []) if isinstance(item, dict)][:120],
+        "items": [
+            normalize_candidate_record(item)
+            for item in ((payload or {}).get("items") if isinstance((payload or {}).get("items"), list) else [])
+            if isinstance(item, dict)
+            and coerce_text(item.get("candidateId")) not in hidden_ids
+            and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
+        ][:120],
         "lastUpdatedAt": coerce_text((payload or {}).get("lastUpdatedAt")),
     }
 
@@ -963,6 +1764,15 @@ def load_candidates(workspace: pathlib.Path) -> list[dict[str, Any]]:
         if isinstance(payload, dict):
             records.append(normalize_candidate_record(payload))
     return records
+
+
+def hidden_candidate_ids(workspace: pathlib.Path) -> set[str]:
+    return {
+        coerce_text(item.get("candidateId"))
+        for item in load_candidates(workspace)
+        if coerce_text(item.get("candidateId"))
+        and not visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
+    }
 
 
 def write_candidate(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
@@ -1043,27 +1853,12 @@ def record_opportunity(workspace: pathlib.Path, payload: dict[str, Any]) -> dict
     if not coerce_text(raw.get("planPhaseId")):
         raw = {**raw, "planPhaseId": infer_plan_phase_id(workspace, raw)}
     record = normalize_opportunity_record(raw)
-    append_jsonl(workspace / LEARNING_OPPORTUNITIES_REL, record)
-    state = load_opportunity_state(workspace)
-    recent = [
-        record,
-        *[
-            normalize_opportunity_record(item)
-            for item in (state.get("recentOpenOpportunities") if isinstance(state.get("recentOpenOpportunities"), list) else [])
-            if isinstance(item, dict) and coerce_text(item.get("opportunityId")) != coerce_text(record.get("opportunityId"))
-        ],
-    ][:20]
-    updated = write_opportunity_state(
-        workspace,
-        {
-            "available": True,
-            "recentOpenOpportunities": recent,
-            "opportunityCount": max(int(state.get("opportunityCount") or 0) + 1, len(recent)),
-            "openCount": len([item for item in recent if coerce_text(item.get("status")) == "open"]),
-            "latestOpportunity": record,
-            "summary": normalize_preview(f"{len([item for item in recent if coerce_text(item.get('status')) == 'open'])} open 11D opportunities; latest is {coerce_text(record.get('opportunityClass'))}.", 220),
-        },
-    )
+    existing_duplicate = find_recent_duplicate_open_opportunity(workspace, record)
+    if not existing_duplicate:
+        append_jsonl(workspace / LEARNING_OPPORTUNITIES_REL, record)
+    else:
+        record = existing_duplicate
+    updated = write_opportunity_state(workspace, build_opportunity_rollup_state(workspace))
     demoted_candidate: dict[str, Any] = {}
     if coerce_text(record.get("trustTier")) == "tier1_main_truth" and coerce_text(record.get("severity")) in {"high", "critical"}:
         registry = load_registry_state(workspace)
@@ -1089,7 +1884,12 @@ def record_opportunity(workspace: pathlib.Path, payload: dict[str, Any]) -> dict
             )
             demoted_candidate = demoted
             break
-    return {"record": record, "state": updated, "demotedCandidate": demoted_candidate}
+    return {
+        "record": record,
+        "state": updated,
+        "demotedCandidate": demoted_candidate,
+        "deduped": bool(existing_duplicate),
+    }
 
 
 def active_candidates_from_registry(workspace: pathlib.Path) -> list[dict[str, Any]]:
@@ -1097,13 +1897,17 @@ def active_candidates_from_registry(workspace: pathlib.Path) -> list[dict[str, A
     return [
         normalize_candidate_record(item)
         for item in (registry.get("entries") if isinstance(registry.get("entries"), list) else [])
-        if isinstance(item, dict) and coerce_text(item.get("status")) in {"canary_active", "promoted"}
+        if isinstance(item, dict)
+        and coerce_text(item.get("status")) in {"canary_active", "promoted"}
+        and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=False)
     ]
 
 
 def build_runtime_state(workspace: pathlib.Path) -> dict[str, Any]:
     repair_learning_state(workspace)
-    opportunities = load_opportunity_state(workspace)
+    opportunities = build_opportunity_rollup_state(workspace)
+    compaction = load_opportunity_compaction_state(workspace)
+    candidate_compaction = load_candidate_compaction_state(workspace)
     registry = load_registry_state(workspace)
     canary = load_canary_state(workspace)
     reconcile = load_reconcile_state(workspace)
@@ -1114,19 +1918,30 @@ def build_runtime_state(workspace: pathlib.Path) -> dict[str, Any]:
     plan = load_stabilization_plan(workspace)
     active = active_candidates_from_registry(workspace)
     active_candidate = active[0] if active else {}
-    recent = opportunities.get("recentOpenOpportunities") if isinstance(opportunities.get("recentOpenOpportunities"), list) else []
+    recent = opportunities.get("recentOpenOpportunityGroups") if isinstance(opportunities.get("recentOpenOpportunityGroups"), list) else []
     phase_counts: dict[str, int] = {}
     for item in recent:
         if not isinstance(item, dict):
             continue
-        phase_id = effective_phase_id(workspace, item)
+        phase_id = effective_phase_id(
+            workspace,
+            {
+                "planPhaseId": coerce_text(item.get("planPhaseId")),
+                "sourceRef": coerce_text(item.get("sourceRef")),
+                "rawPromptPreview": coerce_text(item.get("latestRawPromptPreview")),
+                "opportunityClass": coerce_text(item.get("opportunityClass")),
+            },
+        )
         phase_counts[phase_id] = phase_counts.get(phase_id, 0) + 1
     active_phase = ""
     if phase_counts:
         active_phase = sorted(phase_counts.keys(), key=lambda phase_id: (phase_priority(plan, phase_id), phase_id))[0]
     return {
         "learningOpportunityState": opportunities,
-        "learningOpportunityCount": int(opportunities.get("openCount") or 0),
+        "learningOpportunityCount": int(opportunities.get("openAggregateCount") or opportunities.get("openCount") or 0),
+        "learningResidueSummary": coerce_text(opportunities.get("learningResidueSummary")),
+        "opportunityCompactionState": compaction,
+        "candidateCompactionState": candidate_compaction,
         "activeLearningCandidate": active_candidate,
         "learningRegistryState": registry,
         "legacyRegistryEntryCount": int(registry.get("legacyEntryCount") or 0),
@@ -1597,8 +2412,155 @@ def build_candidate_from_opportunity(record: dict[str, Any]) -> dict[str, Any]:
             "canaryThreshold": canary_threshold,
             "authorityClass": authority_class,
             "experimentId": f"11dexp-{text_hash('|'.join([coerce_text(item.get('opportunityId')), candidate_class]))[:12]}",
+            "originClass": normalize_origin_class(item.get("originClass"), "operator"),
+            "visibilityClass": normalize_visibility_class(item.get("visibilityClass"), "operator_visible"),
+            "originRef": normalize_origin_ref(item.get("originRef")),
         }
     )
+
+
+def candidate_identity_key(candidate: dict[str, Any] | None) -> str:
+    item = candidate if isinstance(candidate, dict) else {}
+    return "|".join(
+        [
+            coerce_text(item.get("candidateClass")),
+            coerce_text(item.get("targetSubsystem")),
+            coerce_text(item.get("sourcePromptPreview")),
+        ]
+    ).strip("|")
+
+
+def opportunity_record_from_group(group: dict[str, Any]) -> dict[str, Any]:
+    item = group if isinstance(group, dict) else {}
+    return normalize_opportunity_record(
+        {
+            "opportunityId": f"agg-{text_hash(coerce_text(item.get('aggregateKey')))[:12]}",
+            "sourceLane": coerce_text(item.get("sourceLane")) or "main",
+            "sessionKey": coerce_text(item.get("latestSessionKey")),
+            "turnId": coerce_text(item.get("latestTurnId")),
+            "opportunityClass": coerce_text(item.get("opportunityClass")),
+            "targetSubsystem": coerce_text(item.get("targetSubsystem")),
+            "candidateClass": coerce_text(item.get("candidateClass")),
+            "rawPromptPreview": coerce_text(item.get("latestRawPromptPreview")),
+            "evidenceRefs": coerce_string_list(item.get("latestEvidenceRefs"), max_items=16),
+            "trustTier": coerce_text(item.get("latestTrustTier")) or "tier1_main_truth",
+            "severity": coerce_text(item.get("highestSeverity")),
+            "openedAt": coerce_text(item.get("firstOpenedAt")),
+            "expectedBehavior": item.get("latestExpectedBehavior") if isinstance(item.get("latestExpectedBehavior"), dict) else {},
+            "actualBehavior": item.get("latestActualBehavior") if isinstance(item.get("latestActualBehavior"), dict) else {},
+            "summary": coerce_text(item.get("latestSummary")),
+            "sourceRef": coerce_text(item.get("sourceRef")),
+        }
+    )
+
+
+def candidate_status_rank(status: Any) -> int:
+    return {
+        "promoted": 7,
+        "canary_active": 6,
+        "canary_pending": 5,
+        "evaluated_pass": 4,
+        "pending_review": 3,
+        "supervisor_review_pending": 2,
+        "demoted": 1,
+        "rolled_back": 1,
+        "rejected": 1,
+        "evaluated_fail": 1,
+    }.get(coerce_text(status).lower(), 0)
+
+
+def candidate_progress_payload(candidate: dict[str, Any] | None) -> dict[str, str]:
+    item = normalize_candidate_record(candidate if isinstance(candidate, dict) else {})
+    status = coerce_text(item.get("status")).lower()
+    authority = coerce_text(item.get("authorityClass"))
+    if status == "promoted":
+        return {
+            "progressState": "candidate_promoted",
+            "progressSummary": "A promoted 11D candidate now covers this live group.",
+            "progressNextAction": "Wait for fresh evidence to confirm the miss stops recurring, then archive the group when it ages out.",
+        }
+    if status == "canary_active":
+        return {
+            "progressState": "candidate_canary_active",
+            "progressSummary": "A bounded canary is active for this live group.",
+            "progressNextAction": "Collect matching observations until the canary either promotes or gets rolled back.",
+        }
+    if status == "canary_pending":
+        return {
+            "progressState": "candidate_canary_pending",
+            "progressSummary": "A bounded canary candidate is ready for application.",
+            "progressNextAction": "11D reconcile should apply one bounded canary from the pending set.",
+        }
+    if status == "evaluated_pass" and authority == "proposal_only":
+        return {
+            "progressState": "candidate_proposed",
+            "progressSummary": "This live group already has an evaluated proposal-only candidate.",
+            "progressNextAction": "Leave it as proposal-only unless a later bounded authority path is added.",
+        }
+    if status == "evaluated_pass":
+        return {
+            "progressState": "candidate_evaluated",
+            "progressSummary": "This live group already has an evaluated candidate.",
+            "progressNextAction": "Promote it to canary_pending or supervisor review on the next 11D reconcile pass.",
+        }
+    if status == "pending_review":
+        return {
+            "progressState": "candidate_pending_review",
+            "progressSummary": "This live group already has a candidate waiting for evaluation.",
+            "progressNextAction": "11D reconcile should evaluate this candidate automatically.",
+        }
+    if status in {"demoted", "rolled_back", "evaluated_fail", "rejected"}:
+        return {
+            "progressState": "candidate_stalled",
+            "progressSummary": f"The last linked candidate ended in {status}.",
+            "progressNextAction": "A new candidate must be synthesized if the live group keeps recurring.",
+        }
+    return {
+        "progressState": "open_unaddressed",
+        "progressSummary": "No linked 11D candidate is currently attached to this live group.",
+        "progressNextAction": "11D reconcile should synthesize a candidate from this live group.",
+    }
+
+
+def candidate_progress_index(workspace: pathlib.Path) -> dict[str, dict[str, Any]]:
+    index: dict[str, dict[str, Any]] = {}
+    for raw in load_candidates(workspace):
+        candidate = normalize_candidate_record(raw)
+        key = candidate_identity_key(candidate)
+        if not key:
+            continue
+        existing = index.get(key)
+        if not existing:
+            index[key] = candidate
+            continue
+        existing_rank = candidate_status_rank(existing.get("status"))
+        current_rank = candidate_status_rank(candidate.get("status"))
+        if current_rank > existing_rank:
+            index[key] = candidate
+            continue
+        if current_rank == existing_rank:
+            current_dt = parse_iso(candidate.get("updatedAt")) or parse_iso(candidate.get("createdAt")) or datetime.fromtimestamp(0, tz=timezone.utc)
+            existing_dt = parse_iso(existing.get("updatedAt")) or parse_iso(existing.get("createdAt")) or datetime.fromtimestamp(0, tz=timezone.utc)
+            if current_dt >= existing_dt:
+                index[key] = candidate
+    return index
+
+
+def annotate_group_progress(workspace: pathlib.Path, groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    progress_index = candidate_progress_index(workspace)
+    annotated: list[dict[str, Any]] = []
+    for group in groups:
+        normalized = normalize_opportunity_group(group)
+        candidate = progress_index.get(candidate_identity_key(build_candidate_from_opportunity(opportunity_record_from_group(normalized))), {})
+        progress = candidate_progress_payload(candidate)
+        normalized["linkedCandidateId"] = coerce_text(candidate.get("candidateId"))
+        normalized["linkedCandidateStatus"] = coerce_text(candidate.get("status"))
+        normalized["linkedAuthorityClass"] = coerce_text(candidate.get("authorityClass"))
+        normalized["progressState"] = coerce_text(progress.get("progressState"))
+        normalized["progressSummary"] = coerce_text(progress.get("progressSummary"))
+        normalized["progressNextAction"] = coerce_text(progress.get("progressNextAction"))
+        annotated.append(normalized)
+    return annotated
 
 
 def mine_route_audit_opportunities(workspace: pathlib.Path) -> list[dict[str, Any]]:
@@ -1928,6 +2890,119 @@ def synthesize_candidates(workspace: pathlib.Path, *, limit: int = 12) -> list[d
         )
         created.append(written)
     return created
+
+
+def current_live_candidate_identity_keys(workspace: pathlib.Path) -> set[str]:
+    state = load_opportunity_state(workspace)
+    groups = state.get("recentOpenOpportunityGroups") if isinstance(state.get("recentOpenOpportunityGroups"), list) else []
+    keys: set[str] = set()
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        key = candidate_identity_key(build_candidate_from_opportunity(opportunity_record_from_group(group)))
+        if key:
+            keys.add(key)
+    return keys
+
+
+def advance_candidate_pipeline(
+    workspace: pathlib.Path,
+    *,
+    source_ref: str = "",
+    session_key: str = "",
+    eval_limit: int = 6,
+    apply_limit: int = 1,
+    promote_limit: int = 2,
+) -> dict[str, Any]:
+    active_keys = current_live_candidate_identity_keys(workspace)
+    if not active_keys:
+        return {
+            "evaluated": [],
+            "applied": [],
+            "promoted": [],
+            "supervisorReviewItems": [],
+        }
+
+    candidates = [normalize_candidate_record(item) for item in load_candidates(workspace)]
+
+    def sort_key(item: dict[str, Any]) -> tuple[int, int, datetime, str]:
+        status = coerce_text(item.get("status")).lower()
+        status_bucket = {
+            "canary_active": 0,
+            "pending_review": 1,
+            "canary_pending": 2,
+            "evaluated_pass": 3,
+        }.get(status, 9)
+        severity_bucket = -severity_rank(item.get("severity"))
+        updated = parse_iso(item.get("updatedAt")) or parse_iso(item.get("createdAt")) or datetime.fromtimestamp(0, tz=timezone.utc)
+        return (status_bucket, severity_bucket, updated, coerce_text(item.get("candidateId")))
+
+    live_candidates = [
+        item
+        for item in candidates
+        if candidate_identity_key(item) in active_keys
+    ]
+    live_candidates.sort(key=sort_key)
+
+    evaluated: list[dict[str, Any]] = []
+    applied: list[dict[str, Any]] = []
+    promoted: list[dict[str, Any]] = []
+    supervisor_review_items: list[dict[str, Any]] = []
+
+    for candidate in live_candidates:
+        if len(promoted) >= max(0, int(promote_limit)):
+            break
+        if coerce_text(candidate.get("status")) != "canary_active":
+            continue
+        finalize_result = canary_finalize_candidate(workspace, coerce_text(candidate.get("candidateId")))
+        if coerce_text(finalize_result.get("status")) == "PASS":
+            promoted.append(finalize_result)
+
+    refreshed_candidates = [normalize_candidate_record(item) for item in load_candidates(workspace)]
+    live_candidates = [item for item in refreshed_candidates if candidate_identity_key(item) in active_keys]
+    live_candidates.sort(key=sort_key)
+
+    for candidate in live_candidates:
+        if len(evaluated) >= max(0, int(eval_limit)):
+            break
+        if coerce_text(candidate.get("status")) != "pending_review":
+            continue
+        eval_result = evaluate_candidate(workspace, coerce_text(candidate.get("candidateId")))
+        if coerce_text(eval_result.get("status")) != "PASS":
+            continue
+        evaluated.append(eval_result)
+        review_item = eval_result.get("promotionReviewItem") if isinstance(eval_result.get("promotionReviewItem"), dict) else {}
+        if coerce_text(review_item.get("candidateId")):
+            supervisor_review_items.append(review_item)
+
+    refreshed_candidates = [normalize_candidate_record(item) for item in load_candidates(workspace)]
+    live_candidates = [item for item in refreshed_candidates if candidate_identity_key(item) in active_keys]
+    live_candidates.sort(key=sort_key)
+
+    for candidate in live_candidates:
+        if len(applied) >= max(0, int(apply_limit)):
+            break
+        if coerce_text(candidate.get("status")) not in {"evaluated_pass", "canary_pending"}:
+            continue
+        if coerce_text(candidate.get("authorityClass")) != "scoped_apply_canary":
+            continue
+        if coerce_text(candidate.get("candidateClass")) not in SAFE_OVERLAY_CANARY_CLASSES:
+            continue
+        apply_result = canary_apply_candidate(
+            workspace,
+            coerce_text(candidate.get("candidateId")),
+            source_ref=source_ref or "11d_reconcile_auto_apply",
+            session_key=session_key,
+        )
+        if coerce_text(apply_result.get("status")) == "PASS":
+            applied.append(apply_result)
+
+    return {
+        "evaluated": evaluated,
+        "applied": applied,
+        "promoted": promoted,
+        "supervisorReviewItems": supervisor_review_items,
+    }
 
 
 def build_eval_report_path(workspace: pathlib.Path, candidate_id: str) -> pathlib.Path:
@@ -2593,6 +3668,8 @@ def rollback_candidate(workspace: pathlib.Path, candidate_id: str, *, source_ref
 def review_state(workspace: pathlib.Path) -> dict[str, Any]:
     repair_learning_state(workspace)
     opportunities = load_opportunity_state(workspace)
+    compaction = load_opportunity_compaction_state(workspace)
+    candidate_compaction = load_candidate_compaction_state(workspace)
     registry = load_registry_state(workspace)
     canary = load_canary_state(workspace)
     reconcile = load_reconcile_state(workspace)
@@ -2608,6 +3685,8 @@ def review_state(workspace: pathlib.Path) -> dict[str, Any]:
         "learningSummary": coerce_text(opportunities.get("summary")) or coerce_text(registry.get("summary")) or coerce_text(reconcile.get("summary")),
         "learningOpportunityState": opportunities,
         "learningOpportunityCount": int(opportunities.get("openCount") or 0),
+        "opportunityCompactionState": compaction,
+        "candidateCompactionState": candidate_compaction,
         "activeLearningCandidate": active_candidates[0] if active_candidates else {},
         "sameSessionRetryState": retry,
         "latestPromotion": registry.get("latestPromotion") if isinstance(registry.get("latestPromotion"), dict) else {},
@@ -2625,6 +3704,10 @@ def review_state(workspace: pathlib.Path) -> dict[str, Any]:
         "evidencePaths": [
             str(LEARNING_OPPORTUNITIES_REL),
             str(LEARNING_OPPORTUNITY_STATE_REL),
+            str(LEARNING_OPPORTUNITY_COMPACTION_STATE_REL),
+            str(LEARNING_OPPORTUNITY_COMPACTION_EVENTS_REL),
+            str(LEARNING_CANDIDATE_COMPACTION_STATE_REL),
+            str(LEARNING_CANDIDATE_COMPACTION_EVENTS_REL),
             str(LEARNING_CANDIDATE_EVENTS_REL),
             str(LEARNING_REGISTRY_REL),
             str(LEARNING_CANARY_STATE_REL),
@@ -2651,11 +3734,14 @@ def reconcile(workspace: pathlib.Path, *, source_ref: str = "", session_key: str
     opened.extend(mine_mutation_state_opportunities(workspace))
     opened.extend(mine_idle_opportunities(workspace))
     opened.extend(mine_backvoice_transport_opportunities(workspace))
+    opportunity_state = write_opportunity_state(workspace, build_opportunity_rollup_state(workspace))
     candidates = synthesize_candidates(workspace)
     evaluated: list[dict[str, Any]] = []
     supervisor_review_items: list[dict[str, Any]] = []
     applied_candidate: dict[str, Any] = {}
     applied_result: dict[str, Any] = {}
+    auto_promoted: list[dict[str, Any]] = []
+    auto_applied: list[dict[str, Any]] = []
     for candidate in candidates:
         eval_result = evaluate_candidate(workspace, coerce_text(candidate.get("candidateId")))
         report = eval_result.get("report") if isinstance(eval_result.get("report"), dict) else {}
@@ -2699,6 +3785,34 @@ def reconcile(workspace: pathlib.Path, *, source_ref: str = "", session_key: str
                     },
                 )
                 break
+    pipeline_progress = advance_candidate_pipeline(
+        workspace,
+        source_ref=source_ref,
+        session_key=session_key,
+    )
+    evaluated.extend([
+        {
+            "candidateId": coerce_text(((item.get("candidate") or {}) if isinstance(item.get("candidate"), dict) else {}).get("candidateId")),
+            "status": coerce_text(((item.get("report") or {}) if isinstance(item.get("report"), dict) else {}).get("status")) or coerce_text(item.get("status")) or "PASS",
+            "reportPath": coerce_text(item.get("reportPath")),
+            "authorityClass": coerce_text(((item.get("candidate") or {}) if isinstance(item.get("candidate"), dict) else {}).get("authorityClass")),
+        }
+        for item in (pipeline_progress.get("evaluated") if isinstance(pipeline_progress.get("evaluated"), list) else [])
+        if isinstance(item, dict) and coerce_text(((item.get("candidate") or {}) if isinstance(item.get("candidate"), dict) else {}).get("candidateId"))
+    ])
+    supervisor_review_items.extend([
+        item
+        for item in (pipeline_progress.get("supervisorReviewItems") if isinstance(pipeline_progress.get("supervisorReviewItems"), list) else [])
+        if isinstance(item, dict) and coerce_text(item.get("candidateId"))
+    ])
+    auto_applied = [
+        item for item in (pipeline_progress.get("applied") if isinstance(pipeline_progress.get("applied"), list) else [])
+        if isinstance(item, dict)
+    ]
+    auto_promoted = [
+        item for item in (pipeline_progress.get("promoted") if isinstance(pipeline_progress.get("promoted"), list) else [])
+        if isinstance(item, dict)
+    ]
     if not applied_candidate:
         write_retry_state(
             workspace,
@@ -2713,6 +3827,7 @@ def reconcile(workspace: pathlib.Path, *, source_ref: str = "", session_key: str
                 "appliedAt": "",
             },
         )
+    opportunity_state = write_opportunity_state(workspace, build_opportunity_rollup_state(workspace))
     registry = load_registry_state(workspace)
     latest_demotion = registry.get("latestDemotion") if isinstance(registry.get("latestDemotion"), dict) else {}
     demoted_candidate = latest_demotion if parse_iso(latest_demotion.get("updatedAt")) and parse_iso(latest_demotion.get("updatedAt")) >= parse_iso(started_at) else {}
@@ -2723,12 +3838,12 @@ def reconcile(workspace: pathlib.Path, *, source_ref: str = "", session_key: str
             "lastRunAt": now_iso(),
             "lastRunStatus": "PASS",
             "lastRunSummary": normalize_preview(
-                f"11D reconcile opened {len(opened)} opportunities, synthesized {len(candidates)} candidates, evaluated {len(evaluated)} candidates.",
+                f"11D reconcile opened {len(opened)} opportunities, synthesized {len(candidates)} candidates, evaluated {len(evaluated)} candidates, auto-applied {len(auto_applied)} canaries, and promoted {len(auto_promoted)} candidates.",
                 220,
             ),
             "lastCandidateIds": [coerce_text(item.get("candidateId")) for item in candidates[:16]],
             "summary": normalize_preview(
-                f"11D reconcile opened {len(opened)} opportunities, synthesized {len(candidates)} candidates, evaluated {len(evaluated)} candidates.",
+                f"11D reconcile opened {len(opened)} opportunities, synthesized {len(candidates)} candidates, evaluated {len(evaluated)} candidates, auto-applied {len(auto_applied)} canaries, and promoted {len(auto_promoted)} candidates.",
                 220,
             ),
         },
@@ -2747,11 +3862,14 @@ def reconcile(workspace: pathlib.Path, *, source_ref: str = "", session_key: str
         "status": "PASS",
         "reason": coerce_text(reconcile_state.get("summary")),
         "openedOpportunities": opened,
+        "opportunityState": opportunity_state,
         "candidates": candidates,
         "evaluatedCandidates": evaluated,
         "evaluatedCandidateIds": [coerce_text(item.get("candidateId")) for item in evaluated],
         "appliedSameSessionCandidate": applied_candidate,
         "appliedSameSessionResult": applied_result,
+        "autoAppliedCandidates": auto_applied,
+        "autoPromotedCandidates": auto_promoted,
         "supervisorReviewItems": supervisor_review_items,
         "demotedCandidate": demoted_candidate if isinstance(demoted_candidate, dict) else {},
         "learningReconcileState": reconcile_state,

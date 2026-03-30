@@ -16,3 +16,11 @@ def sensor_watch(workspace: pathlib.Path, payload: dict[str, Any] | None = None)
 
 def reconcile_11d(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     return invoke_command(core.cmd_11d_reconcile, workspace, payload)
+
+
+def refresh_implementation_awareness(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    return invoke_command(core.cmd_implementation_awareness_refresh, workspace, payload)
+
+
+def idle_deliberation_drain(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    return invoke_command(core.cmd_idle_deliberation_drain, workspace, payload)

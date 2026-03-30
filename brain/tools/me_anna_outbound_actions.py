@@ -10,6 +10,8 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
+import me_anna_procedural_schema_registry
+import me_anna_visibility_contract
 try:
     from zoneinfo import ZoneInfo
 except Exception:  # pragma: no cover
@@ -94,6 +96,26 @@ def coerce_text(value: Any) -> str:
     return str(value or "").strip()
 
 
+def normalize_origin_class(value: Any, default: str = "operator") -> str:
+    return me_anna_visibility_contract.normalize_origin_class(value, default)
+
+
+def normalize_visibility_class(value: Any, default: str = "operator_visible") -> str:
+    return me_anna_visibility_contract.normalize_visibility_class(value, default)
+
+
+def normalize_origin_ref(value: Any) -> str:
+    return me_anna_visibility_contract.normalize_origin_ref(value)
+
+
+def visible_in_normal_surfaces(origin_class: Any, visibility_class: Any, *, include_synthetic: bool = False) -> bool:
+    return me_anna_visibility_contract.visible_in_normal_surfaces(
+        origin_class,
+        visibility_class,
+        include_synthetic=include_synthetic,
+    )
+
+
 def normalize_preview(value: Any, max_chars: int = 220) -> str:
     text = " ".join(coerce_text(value).split())
     if not text:
@@ -148,6 +170,10 @@ def default_deferred_task_packet() -> dict[str, Any]:
         "timezoneBasis": DEFAULT_OUTBOUND_TIMEZONE,
         "sourceTurnId": "",
         "sourceDirectiveId": "",
+        "originClass": "operator",
+        "visibilityClass": "operator_visible",
+        "originRef": "",
+        "proceduralSchemaId": "",
         "createdAt": "",
         "lastRealizationAt": "",
         "lastRealizationStatus": "",
@@ -190,6 +216,13 @@ def normalize_deferred_task_packet(value: Any) -> dict[str, Any]:
     out["timezoneBasis"] = coerce_text(out.get("timezoneBasis")) or DEFAULT_OUTBOUND_TIMEZONE
     out["sourceTurnId"] = coerce_text(out.get("sourceTurnId"))
     out["sourceDirectiveId"] = coerce_text(out.get("sourceDirectiveId"))
+    out["originClass"] = normalize_origin_class(out.get("originClass"), "operator")
+    out["visibilityClass"] = normalize_visibility_class(out.get("visibilityClass"), "operator_visible")
+    out["originRef"] = normalize_origin_ref(out.get("originRef"))
+    out["proceduralSchemaId"] = (
+        coerce_text(out.get("proceduralSchemaId"))
+        or me_anna_procedural_schema_registry.due_task_class_schema_id(out.get("taskClass"))
+    )
     out["createdAt"] = coerce_text(out.get("createdAt"))
     out["lastRealizationAt"] = coerce_text(out.get("lastRealizationAt"))
     out["lastRealizationStatus"] = coerce_text(out.get("lastRealizationStatus"))
@@ -230,6 +263,9 @@ def build_deferred_task_packet(
     source_directive_id: str,
     canonical_intent_summary: str,
     reply_counts_as_dispatch: bool,
+    origin_class: str = "operator",
+    visibility_class: str = "operator_visible",
+    origin_ref: str = "",
 ) -> dict[str, Any]:
     directive = extract_content_directive(prompt)
     seed = "|".join(
@@ -251,6 +287,9 @@ def build_deferred_task_packet(
             "timezoneBasis": timezone_basis,
             "sourceTurnId": source_turn_id,
             "sourceDirectiveId": source_directive_id,
+            "originClass": normalize_origin_class(origin_class, "operator"),
+            "visibilityClass": normalize_visibility_class(visibility_class, "operator_visible"),
+            "originRef": normalize_origin_ref(origin_ref),
             "replyCountsAsDispatch": bool(reply_counts_as_dispatch),
             "createdAt": now_iso(),
         }
@@ -276,6 +315,9 @@ def synthesize_deferred_task_packet(action: dict[str, Any]) -> dict[str, Any]:
         source_directive_id=coerce_text(current.get("sourceDirectiveId")),
         canonical_intent_summary=prompt_text,
         reply_counts_as_dispatch=False,
+        origin_class=normalize_origin_class(current.get("originClass"), "operator"),
+        visibility_class=normalize_visibility_class(current.get("visibilityClass"), "operator_visible"),
+        origin_ref=normalize_origin_ref(current.get("originRef")),
     )
     if not coerce_text(packet.get("packetId")) and seed:
         packet["packetId"] = f"dpt-{text_hash(seed)[:12]}"
@@ -521,6 +563,7 @@ def default_action_record() -> dict[str, Any]:
         "deliveryQueueId": "",
         "proofPath": "",
         "summary": "",
+        "proceduralSchemaId": "",
         "dispatchSchedule": [],
         "deferredTaskPacket": {},
         "createdAt": "",
@@ -528,6 +571,9 @@ def default_action_record() -> dict[str, Any]:
         "supersededByActionId": "",
         "cancelledReason": "",
         "sourceKind": "",
+        "originClass": "operator",
+        "visibilityClass": "operator_visible",
+        "originRef": "",
     }
 
 
@@ -562,6 +608,10 @@ def normalize_action_record(value: Any) -> dict[str, Any]:
     out["proofPath"] = coerce_text(out.get("proofPath"))
     out["summary"] = normalize_preview(out.get("summary"), 220)
     out["deferredTaskPacket"] = deferred_task_packet_for_action(out)
+    out["proceduralSchemaId"] = (
+        coerce_text(out.get("proceduralSchemaId"))
+        or me_anna_procedural_schema_registry.action_kind_schema_id(out.get("actionKind"))
+    )
     schedule = out.get("dispatchSchedule") if isinstance(out.get("dispatchSchedule"), list) else []
     normalized_schedule = [
         normalize_dispatch_slot(item, action_id=action_id, index=index)
@@ -600,6 +650,9 @@ def normalize_action_record(value: Any) -> dict[str, Any]:
     out["supersededByActionId"] = normalize_action_ref(out.get("supersededByActionId"))
     out["cancelledReason"] = coerce_text(out.get("cancelledReason"))
     out["sourceKind"] = coerce_text(out.get("sourceKind"))
+    out["originClass"] = normalize_origin_class(out.get("originClass"), "operator")
+    out["visibilityClass"] = normalize_visibility_class(out.get("visibilityClass"), "operator_visible")
+    out["originRef"] = normalize_origin_ref(out.get("originRef"))
     return out
 
 
@@ -1435,11 +1488,20 @@ def operator_summary_for_action(action_kind: str, dispatch_count: int) -> tuple[
     )
 
 
-def state_for_actions(actions: list[dict[str, Any]]) -> dict[str, Any]:
-    active = [item for item in actions if coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}]
+def state_for_actions(actions: list[dict[str, Any]], *, include_synthetic: bool = True) -> dict[str, Any]:
+    visible_actions = [
+        item
+        for item in actions
+        if visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
+    ]
+    active = [
+        item
+        for item in visible_actions
+        if coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}
+    ]
     latest = active[0] if active else {}
     return {
-        "actions": actions[:160],
+        "actions": visible_actions[:160],
         "summary": (
             normalize_preview(f"Outbound action {coerce_text(latest.get('actionId'))} is {coerce_text(latest.get('state'))}: {coerce_text(latest.get('summary'))}", 220)
             if latest
@@ -1463,6 +1525,7 @@ def upsert_action(
                 coerce_text(item.get("sessionKey")) == coerce_text(record.get("sessionKey"))
                 and coerce_text(item.get("actionKind")) == coerce_text(record.get("actionKind"))
                 and coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}
+                and normalize_visibility_class(item.get("visibilityClass"), "operator_visible") == normalize_visibility_class(record.get("visibilityClass"), "operator_visible")
             ):
                 actions[idx] = normalize_action_record(
                     {
@@ -1486,7 +1549,7 @@ def upsert_action(
                 )
     actions = [item for item in actions if coerce_text(item.get("actionId")) != coerce_text(record.get("actionId"))]
     actions.insert(0, record)
-    write_state(workspace, state_for_actions(actions))
+    write_state(workspace, state_for_actions(actions, include_synthetic=True))
     append_event(
         workspace,
         {
@@ -1509,6 +1572,9 @@ def ingest_explicit_request(
     source_turn_id: str,
     directives_state: dict[str, Any] | None,
     permission_override: bool = False,
+    origin_class: str = "operator",
+    visibility_class: str = "operator_visible",
+    origin_ref: str = "",
 ) -> dict[str, Any]:
     if not prompt_requests_outbound_contact(prompt):
         return {"status": "SKIP", "reason": "no_outbound_request"}
@@ -1572,6 +1638,9 @@ def ingest_explicit_request(
             "blockedReason": "" if permission_state == "active" else "contact_permission_inactive",
         "summary": normalize_preview(prompt, 220),
         "sourceKind": "operator_prompt",
+        "originClass": normalize_origin_class(origin_class, "operator"),
+        "visibilityClass": normalize_visibility_class(visibility_class, "operator_visible"),
+        "originRef": normalize_origin_ref(origin_ref),
         "deferredTaskPacket": build_deferred_task_packet(
             prompt=prompt,
             timezone_basis=coerce_text(request_spec.get("timezoneBasis")) or DEFAULT_OUTBOUND_TIMEZONE,
@@ -1579,6 +1648,9 @@ def ingest_explicit_request(
             source_directive_id=directive_id,
             canonical_intent_summary=normalize_preview(prompt, 220),
             reply_counts_as_dispatch=False,
+            origin_class=origin_class,
+            visibility_class=visibility_class,
+            origin_ref=origin_ref,
         ),
     }
     )
@@ -1756,6 +1828,9 @@ def migrate_long_silence_checkin(
             "blockedReason": "" if permission_state == "active" else "contact_permission_inactive",
             "summary": coerce_text(queued.get("summary")) or "Operator silence is prolonged; a bounded check-in is queued.",
             "sourceKind": "reciprocity_migration",
+            "originClass": "system",
+            "visibilityClass": "internal_only",
+            "originRef": coerce_text(queued.get("deliveryQueueId")) or "long_silence_checkin_migration",
         }
     )
     record = upsert_action(
@@ -1806,6 +1881,9 @@ def reconcile(
     updated_actions: list[dict[str, Any]] = []
     for action in actions:
         current = normalize_action_record({**action})
+        if not visible_in_normal_surfaces(current.get("originClass"), current.get("visibilityClass"), include_synthetic=False):
+            updated_actions.append(current)
+            continue
         if coerce_text(current.get("state")) in {"sent", "cancelled", "failed", "expired"}:
             updated_actions.append(current)
             continue
@@ -1860,7 +1938,7 @@ def reconcile(
         current["state"] = coerce_text(aggregate.get("state")) or current.get("state")
         current["updatedAt"] = now_iso()
         updated_actions.append(current)
-    write_state(workspace, state_for_actions(updated_actions))
+        write_state(workspace, state_for_actions(updated_actions, include_synthetic=True))
     return {
         "status": "PASS",
         "reason": normalize_preview(f"Outbound action reconcile found {len(eligible)} eligible, {len(blocked)} blocked, and {len(expired)} expired action(s).", 220),
@@ -1883,7 +1961,7 @@ def _update_action_slot(workspace: pathlib.Path, action_id: str, mutator) -> dic
         actions[idx] = updated_action
         break
     if updated_action:
-        write_state(workspace, state_for_actions(actions))
+        write_state(workspace, state_for_actions(actions, include_synthetic=True))
     return updated_action
 
 
@@ -2156,12 +2234,27 @@ def build_runtime_state(
     *,
     directives_state: dict[str, Any] | None,
     reciprocity_state: dict[str, Any] | None,
+    include_synthetic: bool = False,
 ) -> dict[str, Any]:
     active_permission, directive_id = directives_contact_active(directives_state)
     state = load_state(workspace)
     actions = [normalize_action_record(item) for item in (state.get("actions") if isinstance(state.get("actions"), list) else []) if isinstance(item, dict)]
-    active = [item for item in actions if coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}]
-    recent_long_silence = next((item for item in actions if coerce_text(item.get("actionKind")) == "long_silence_checkin"), {})
+    visible_state = state_for_actions(actions, include_synthetic=include_synthetic)
+    active = [
+        item
+        for item in actions
+        if coerce_text(item.get("state")) in {"pending", "eligible", "queued", "blocked"}
+        and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
+    ]
+    recent_long_silence = next(
+        (
+            item
+            for item in actions
+            if coerce_text(item.get("actionKind")) == "long_silence_checkin"
+            and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
+        ),
+        {},
+    )
     active_action = active[0] if active else {}
     latest_proof = {}
     proof_paths = []
@@ -2218,8 +2311,8 @@ def build_runtime_state(
         elif long_silence_state == "failed":
             reciprocity["summary"] = "The most recent long-silence check-in failed and now requires repair."
     return {
-        "outboundActionState": state,
-        "outboundActionSummary": coerce_text(state.get("summary")),
+        "outboundActionState": visible_state,
+        "outboundActionSummary": coerce_text(visible_state.get("summary")),
         "activeOutboundAction": active_action,
         "queuedOutboundActionCount": len(active),
         "latestOutboundProof": latest_proof if isinstance(latest_proof, dict) else {},

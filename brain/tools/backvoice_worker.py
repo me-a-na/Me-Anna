@@ -25,6 +25,7 @@ STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-worker-s
 EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-worker-events.jsonl"
 REQUESTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-requests"
 REPLIES_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-replies"
+PROCESS_LOCK_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-worker.process.lock"
 HEADVOICE_POLICY_REL = pathlib.Path("brain") / "config" / "headvoice_backvoice_policy.json"
 HEADVOICE_QUERY_REL = pathlib.Path("brain") / "tools" / "headvoice_direct_query.py"
 HEADVOICE_TEXT_REL = pathlib.Path("brain") / "_state" / "body" / "headvoice" / "dreamer_text_latest.txt"
@@ -135,6 +136,57 @@ def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+
+
+def process_lock_path(workspace: pathlib.Path) -> pathlib.Path:
+    return workspace / PROCESS_LOCK_REL
+
+
+def load_process_lock(workspace: pathlib.Path) -> dict[str, Any]:
+    return read_json(process_lock_path(workspace), {})
+
+
+def release_process_lock(workspace: pathlib.Path, *, expected_pid: int | None = None) -> None:
+    path = process_lock_path(workspace)
+    if not path.exists():
+        return
+    if expected_pid is not None:
+        current = load_process_lock(workspace)
+        current_pid = coerce_int((current if isinstance(current, dict) else {}).get("pid"), 0)
+        if current_pid > 0 and current_pid != int(expected_pid):
+            return
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        return
+    except OSError:
+        return
+
+
+def acquire_process_lock(workspace: pathlib.Path) -> bool:
+    path = process_lock_path(workspace)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "pid": os.getpid(),
+        "acquiredAt": now_iso(),
+        "workspace": str(workspace),
+    }
+    encoded = json.dumps(payload, ensure_ascii=True, indent=2).encode("utf-8")
+    for _ in range(2):
+        try:
+            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            current = load_process_lock(workspace)
+            current_pid = coerce_int((current if isinstance(current, dict) else {}).get("pid"), 0)
+            if current_pid > 0 and current_pid != os.getpid() and process_exists(current_pid):
+                return False
+            release_process_lock(workspace)
+            time.sleep(0.15)
+            continue
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(encoded)
+        return True
+    return False
 
 
 def dedupe_strings(values: list[Any], *, max_items: int = 16) -> list[str]:
@@ -1198,44 +1250,57 @@ def heartbeat(workspace: pathlib.Path, policy: dict[str, Any] | None = None) -> 
 
 def run_loop(workspace: pathlib.Path, *, once: bool, heartbeat_only: bool) -> int:
     policy = load_policy(workspace)
-    write_state(
-        workspace,
-        {
-            "available": True,
-            "workerPid": os.getpid(),
-            "workerRunning": True,
-            "workerHealthClass": "warming",
-            "workerReady": False,
-            "lastStartedAt": now_iso(),
-            "lastHeartbeatAt": now_iso(),
-            "summary": "Backvoice worker is starting.",
-        },
-        policy,
-    )
-    append_event(workspace, {"eventType": "worker_started", "workerPid": os.getpid()})
-    if heartbeat_only:
-        heartbeat(workspace, policy)
+    if not acquire_process_lock(workspace):
+        append_event(
+            workspace,
+            {
+                "eventType": "worker_singleton_skip",
+                "workerPid": os.getpid(),
+                "summary": "Backvoice worker singleton already active; duplicate worker exited before startup.",
+            },
+        )
         return 0
-    poll_ms = max(
-        100,
-        coerce_int(((policy.get("queue") or {}) if isinstance(policy.get("queue"), dict) else {}).get("pollMilliseconds"), 750),
-    )
-    heartbeat_interval = max(
-        5,
-        coerce_int(((policy.get("worker") or {}) if isinstance(policy.get("worker"), dict) else {}).get("heartbeatIntervalSeconds"), 10),
-    )
-    last_heartbeat = 0.0
-    while True:
-        processed = process_pending_request_once(workspace, policy)
-        now_monotonic = time.monotonic()
-        if now_monotonic - last_heartbeat >= heartbeat_interval:
+    try:
+        write_state(
+            workspace,
+            {
+                "available": True,
+                "workerPid": os.getpid(),
+                "workerRunning": True,
+                "workerHealthClass": "warming",
+                "workerReady": False,
+                "lastStartedAt": now_iso(),
+                "lastHeartbeatAt": now_iso(),
+                "summary": "Backvoice worker is starting.",
+            },
+            policy,
+        )
+        append_event(workspace, {"eventType": "worker_started", "workerPid": os.getpid()})
+        if heartbeat_only:
             heartbeat(workspace, policy)
-            last_heartbeat = now_monotonic
-        if once:
-            break
-        if processed is None:
-            time.sleep(poll_ms / 1000.0)
-    return 0
+            return 0
+        poll_ms = max(
+            100,
+            coerce_int(((policy.get("queue") or {}) if isinstance(policy.get("queue"), dict) else {}).get("pollMilliseconds"), 750),
+        )
+        heartbeat_interval = max(
+            5,
+            coerce_int(((policy.get("worker") or {}) if isinstance(policy.get("worker"), dict) else {}).get("heartbeatIntervalSeconds"), 10),
+        )
+        last_heartbeat = 0.0
+        while True:
+            processed = process_pending_request_once(workspace, policy)
+            now_monotonic = time.monotonic()
+            if now_monotonic - last_heartbeat >= heartbeat_interval:
+                heartbeat(workspace, policy)
+                last_heartbeat = now_monotonic
+            if once:
+                break
+            if processed is None:
+                time.sleep(poll_ms / 1000.0)
+        return 0
+    finally:
+        release_process_lock(workspace, expected_pid=os.getpid())
 
 
 def parse_args() -> argparse.Namespace:

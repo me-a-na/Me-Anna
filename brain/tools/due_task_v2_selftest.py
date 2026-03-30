@@ -107,28 +107,34 @@ def main() -> int:
     expect(me_anna_ctl.coerce_text(message_entry.get("taskClass")) == "operator_message_due_task", "timed message due-task entry should preserve operator_message_due_task class", failures)
     expect(me_anna_ctl.coerce_text(message_entry.get("executionMode")) == "present_main_realization", "timed message due-task entry should preserve present_main_realization mode", failures)
     expect(me_anna_ctl.coerce_text(message_entry.get("temporalIntentId")) == me_anna_ctl.coerce_text(timed_intent.get("temporalIntentId")), "timed message due-task entry should link back to the mirrored temporal intent", failures)
+    reference_message_timestamp = "2026-03-29T05:00:00Z"
+    reference_time_state = me_anna_temporal_law.build_time_state()
+    reference_time_state["wallTimeIso"] = reference_message_timestamp
+    reference_time_state["lastSyncAt"] = reference_message_timestamp
+    reference_time_state["lastUpdatedAt"] = reference_message_timestamp
+    reference_time_state["timezone"] = "Europe/Bucharest"
     expect(
-        me_anna_ctl_core.prompt_requests_structured_future_action("today at 9, from then on reply in short paragraphs"),
+        me_anna_ctl_core.prompt_requests_structured_future_action("tomorrow at 9, from then on reply in short paragraphs"),
         "timed directive wording should be recognized as a structured future action prompt",
         failures,
     )
     obvious_timed_directive = me_anna_ctl_core.build_obvious_timed_directive_proposal(
-        "today at 9, from then on reply in short paragraphs",
+        "tomorrow at 9, from then on reply in short paragraphs",
         workspace=workspace,
-        runtime={"timeState": me_anna_temporal_law.build_time_state()},
-        message_timestamp=me_anna_temporal_law.now_iso(),
+        runtime={"timeState": reference_time_state},
+        message_timestamp=reference_message_timestamp,
     )
     expect(me_anna_ctl.coerce_text(obvious_timed_directive.get("proposalClass")) == "directive_candidate", "obvious timed directive helper should synthesize a directive_candidate proposal", failures)
     expect(me_anna_ctl.coerce_text(obvious_timed_directive.get("executorKey")) == "directive_state_write", "obvious timed directive helper should route to directive_state_write", failures)
     expect(me_anna_ctl.coerce_text(obvious_timed_directive.get("triggerKind")) in {"absolute_time", "relative_window"}, "obvious timed directive helper should produce a timed trigger kind", failures)
     canonicalized_directive, canonical_meta = me_anna_ctl_core.canonicalize_future_action_proposal(
-        "today at 9, from then on reply in short paragraphs",
+        "tomorrow at 9, from then on reply in short paragraphs",
         obvious_timed_directive,
         workspace=workspace,
         session_key="agent:main:test",
         source_surface="telegram",
-        message_timestamp=me_anna_temporal_law.now_iso(),
-        runtime={"timeState": me_anna_temporal_law.build_time_state()},
+        message_timestamp=reference_message_timestamp,
+        runtime={"timeState": reference_time_state},
     )
     expect(me_anna_ctl.coerce_text(canonicalized_directive.get("proposalClass")) == "directive_candidate", "timed directive canonicalization should preserve directive_candidate instead of collapsing to temporal_outbound", failures)
     expect(me_anna_ctl.coerce_text(canonicalized_directive.get("executorKey")) == "directive_state_write", "timed directive canonicalization should preserve directive_state_write executor", failures)
@@ -141,7 +147,7 @@ def main() -> int:
         conn,
         workspace,
         _directive_proposal(start_at, end_at),
-        prompt="today at 9, from then on reply in short paragraphs",
+        prompt="tomorrow at 9, from then on reply in short paragraphs",
         session_key="agent:main:test",
         turn_id="turn-due-task-v2-directive-001",
         directives_state=me_anna_ctl.load_operator_directives_state(workspace),

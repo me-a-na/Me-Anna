@@ -9,6 +9,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+import me_anna_headvoice_queries
+
 
 MODE_PLAN = "PLAN"
 MODE_EXECUTE = "EXECUTE"
@@ -80,6 +82,20 @@ def main() -> int:
         "priority": priority,
     }
     append_jsonl(inbox_path, row)
+    canonical = me_anna_headvoice_queries.append_query_ingress(
+        workspace,
+        row,
+        source_ref="headvoice_query_append",
+    )
+    if str(canonical.get("status") or "").upper() != "PASS":
+        out = {
+            "status": "FAIL",
+            "error": str(canonical.get("reason") or "canonical append failed"),
+            "queryId": query_id,
+            "inboxPath": str(inbox_path),
+        }
+        print(json.dumps(out, ensure_ascii=True))
+        return 2
 
     out = {
         "status": "PASS",
@@ -90,6 +106,8 @@ def main() -> int:
         "priority": row["priority"],
         "surface": row["surface"],
         "threadId": row["thread_id"],
+        "headvoiceQueryState": canonical.get("headvoiceQueryState") if isinstance(canonical.get("headvoiceQueryState"), dict) else {},
+        "headvoiceQuerySummary": str(canonical.get("headvoiceQuerySummary") or ""),
     }
     print(json.dumps(out, ensure_ascii=True))
     return 0

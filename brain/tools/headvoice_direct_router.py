@@ -10,6 +10,7 @@ Phase-1 hardening adds:
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -71,9 +72,12 @@ def parse_args() -> argparse.Namespace:
         help="Unsafe/testing override: allow main profile and backvoice profile to be identical.",
     )
     parser.add_argument("--session-id", default="dreamer-headvoice")
+    parser.add_argument("--main-session-key", default="agent:main:main")
+    parser.add_argument("--preferred-query-id", default="")
     parser.add_argument("--idle-minutes", type=int, default=60)
     parser.add_argument("--cooldown-minutes", type=int, default=60)
     parser.add_argument("--default-roundtrip-budget", type=int, default=2)
+    parser.add_argument("--bypass-pending-query", action="store_true")
     parser.add_argument("--agent-timeout", type=int, default=240)
     parser.add_argument("--tick-timeout", type=int, default=90)
     parser.add_argument("--finalize-timeout", type=int, default=90)
@@ -470,6 +474,63 @@ def get_agent_order_profile(*, agent_dir: Path, provider: str) -> str:
     return ""
 
 
+def decode_unverified_jwt_payload(token: Any) -> dict[str, Any]:
+    text = str(token or "").strip()
+    if not text:
+        return {}
+    parts = text.split(".")
+    if len(parts) < 2:
+        return {}
+    segment = parts[1].strip()
+    if not segment:
+        return {}
+    padding = "=" * ((4 - (len(segment) % 4)) % 4)
+    try:
+        decoded = base64.urlsafe_b64decode((segment + padding).encode("ascii"))
+        parsed = json.loads(decoded.decode("utf-8"))
+    except Exception:
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def auth_profile_identity(profile_payload: dict[str, Any]) -> dict[str, str]:
+    payload = profile_payload if isinstance(profile_payload, dict) else {}
+    token_payload = decode_unverified_jwt_payload(payload.get("access"))
+    auth_block = token_payload.get("https://api.openai.com/auth") if isinstance(token_payload.get("https://api.openai.com/auth"), dict) else {}
+    profile_block = token_payload.get("https://api.openai.com/profile") if isinstance(token_payload.get("https://api.openai.com/profile"), dict) else {}
+    account_id = (
+        str(payload.get("accountId") or "").strip()
+        or str(auth_block.get("chatgpt_account_id") or "").strip()
+        or str(auth_block.get("user_id") or "").strip()
+    )
+    email = str(profile_block.get("email") or "").strip().lower()
+    parts: list[str] = []
+    if account_id:
+        parts.append(f"account:{account_id}")
+    if email:
+        parts.append(f"email:{email}")
+    return {
+        "accountId": account_id,
+        "email": email,
+        "fingerprint": "|".join(parts),
+    }
+
+
+def get_agent_auth_snapshot(*, agent_dir: Path, provider: str) -> dict[str, str]:
+    path = agent_dir / "auth-profiles.json"
+    data = load_json(path)
+    profiles = data.get("profiles") if isinstance(data.get("profiles"), dict) else {}
+    selected_profile = get_agent_order_profile(agent_dir=agent_dir, provider=provider)
+    profile_payload = profiles.get(selected_profile) if isinstance(profiles.get(selected_profile), dict) else {}
+    identity = auth_profile_identity(profile_payload)
+    return {
+        "selectedProfileId": selected_profile,
+        "selectedAccountId": str(identity.get("accountId") or "").strip(),
+        "selectedAccountEmail": str(identity.get("email") or "").strip(),
+        "selectedAccountFingerprint": str(identity.get("fingerprint") or "").strip(),
+    }
+
+
 def build_auth_split_status(
     *,
     agents_by_id: dict[str, dict[str, Any]],
@@ -483,14 +544,22 @@ def build_auth_split_status(
     main_agent_dir = Path(str(main_entry.get("agentDir") or "").strip()) if main_entry else Path()
     back_agent_dir = Path(str(back_entry.get("agentDir") or "").strip()) if back_entry else Path()
 
-    main_profile_id = get_agent_order_profile(agent_dir=main_agent_dir, provider=provider) if main_agent_dir else ""
-    back_profile_id = get_agent_order_profile(agent_dir=back_agent_dir, provider=provider) if back_agent_dir else ""
+    main_snapshot = get_agent_auth_snapshot(agent_dir=main_agent_dir, provider=provider) if main_agent_dir else {}
+    back_snapshot = get_agent_auth_snapshot(agent_dir=back_agent_dir, provider=provider) if back_agent_dir else {}
+    main_profile_id = str(main_snapshot.get("selectedProfileId") or "").strip()
+    back_profile_id = str(back_snapshot.get("selectedProfileId") or "").strip()
+    main_fingerprint = str(main_snapshot.get("selectedAccountFingerprint") or "").strip()
+    back_fingerprint = str(back_snapshot.get("selectedAccountFingerprint") or "").strip()
 
     has_main = bool(main_entry)
     has_back = bool(back_entry)
     present = has_main and has_back
 
-    is_split = bool(main_profile_id and back_profile_id and (main_profile_id != back_profile_id))
+    is_split = False
+    if main_fingerprint and back_fingerprint:
+        is_split = main_fingerprint != back_fingerprint
+    elif main_profile_id and back_profile_id:
+        is_split = main_profile_id != back_profile_id
 
     return {
         "ok": bool(present and is_split),
@@ -499,6 +568,8 @@ def build_auth_split_status(
         "backvoiceAgent": backvoice_agent,
         "mainAuthProfile": main_profile_id,
         "backvoiceAuthProfile": back_profile_id,
+        "mainAccountFingerprint": main_fingerprint,
+        "backvoiceAccountFingerprint": back_fingerprint,
         "missingMainAgent": not has_main,
         "missingBackvoiceAgent": not has_back,
     }
@@ -702,6 +773,10 @@ def main() -> int:
         str(workspace),
         "--profile",
         str(main_profile),
+        "--main-session-key",
+        str(args.main_session_key),
+        "--preferred-query-id",
+        str(args.preferred_query_id),
         "--idle-minutes",
         str(max(1, int(args.idle_minutes))),
         "--cooldown-minutes",
@@ -709,6 +784,8 @@ def main() -> int:
         "--default-roundtrip-budget",
         str(max(1, int(args.default_roundtrip_budget))),
     ]
+    if bool(args.bypass_pending_query):
+        tick_cmd.append("--bypass-pending-query")
 
     tick_run = run_cmd(tick_cmd, cwd=workspace, timeout=max(15, int(args.tick_timeout)))
     tick_json = parse_json_output(tick_run.get("stdout", "")) if tick_run.get("ok") else None
@@ -739,6 +816,9 @@ def main() -> int:
             "mode": mode,
             "reason": reason,
             "dispatchId": str(tick_json.get("dispatchId") or ""),
+            "pendingQueryBacklogCount": int(tick_json.get("pendingQueryBacklogCount") or 0),
+            "oldestPendingQueryCreatedAt": str(tick_json.get("oldestPendingQueryCreatedAt") or ""),
+            "bypassedPendingQueryBacklog": bool(tick_json.get("bypassedPendingQueryBacklog")),
             "note": "no dispatch",
             "policyPath": str(policy_path),
             "policySha256": policy_sha256,
@@ -812,6 +892,9 @@ def main() -> int:
             "mode": mode,
             "reason": reason,
             "dispatchId": str(dispatch.get("dispatch_id") or ""),
+            "pendingQueryBacklogCount": int(tick_json.get("pendingQueryBacklogCount") or 0),
+            "oldestPendingQueryCreatedAt": str(tick_json.get("oldestPendingQueryCreatedAt") or ""),
+            "bypassedPendingQueryBacklog": bool(tick_json.get("bypassedPendingQueryBacklog")),
             "queuedForRetry": True,
             "error": gateway_error[:700] or "gateway send failed",
             "policyPath": str(policy_path),
@@ -888,6 +971,9 @@ def main() -> int:
             "mode": mode,
             "reason": reason,
             "dispatchId": str(dispatch.get("dispatch_id") or ""),
+            "pendingQueryBacklogCount": int(tick_json.get("pendingQueryBacklogCount") or 0),
+            "oldestPendingQueryCreatedAt": str(tick_json.get("oldestPendingQueryCreatedAt") or ""),
+            "bypassedPendingQueryBacklog": bool(tick_json.get("bypassedPendingQueryBacklog")),
             "queuedForRetry": True,
             "error": "empty advisory text",
             "toolContract": tool_contract,
@@ -951,6 +1037,9 @@ def main() -> int:
         "dispatchId": str(dispatch.get("dispatch_id") or ""),
         "queryId": str(((dispatch.get("query") or {}) if isinstance(dispatch.get("query"), dict) else {}).get("id") or ""),
         "emittedId": str(finalize_json.get("emittedId") or ""),
+        "pendingQueryBacklogCount": int(tick_json.get("pendingQueryBacklogCount") or 0),
+        "oldestPendingQueryCreatedAt": str(tick_json.get("oldestPendingQueryCreatedAt") or ""),
+        "bypassedPendingQueryBacklog": bool(tick_json.get("bypassedPendingQueryBacklog")),
         "sessionId": str(args.session_id),
         "routerLogPath": str(router_log),
         "policyPath": str(policy_path),

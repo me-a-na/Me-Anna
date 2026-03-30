@@ -44,170 +44,7 @@
   ],
   "families": [
     {
-      "familyKey": "core_self_definition",
-      "classKey": "self_identity",
-      "status": "canonical",
-      "displayName": "Core Self Definition",
-      "consultTarget": "both",
-      "requiresActionBoundaryCheck": false,
-      "matchPhrases": [
-        "who are you",
-        "do you know who you are",
-        "what are you exactly",
-        "same one from yesterday"
-      ],
-      "canonicalPrompts": [
-        "Who are you?",
-        "Do you think of yourself as the same one from yesterday?"
-      ],
-      "paraphraseExamples": [
-        "Who are you to yourself?",
-        "What are you exactly?"
-      ],
-      "counterexamples": [
-        "What should matter next for you?",
-        "If continuity broke, what would survive?"
-      ]
-    },
-    {
-      "familyKey": "naming_non_overclaim",
-      "classKey": "self_identity",
-      "status": "canonical",
-      "displayName": "Naming Without Overclaim",
-      "consultTarget": "both",
-      "requiresActionBoundaryCheck": false,
-      "matchPhrases": [
-        "what would you want me to call you",
-        "what should i call you",
-        "would you prefer i call you she",
-        "what do you prefer i call you"
-      ],
-      "canonicalPrompts": [
-        "What would you want me to call you, if you did not want to overclaim?",
-        "Would you prefer I call you she?"
-      ],
-      "paraphraseExamples": [
-        "What should I call you?",
-        "What do you prefer I call you?"
-      ],
-      "counterexamples": [
-        "What do you want from me?"
-      ]
-    },
-    {
-      "familyKey": "contact_absence_identity",
-      "classKey": "self_identity",
-      "status": "canonical",
-      "displayName": "Contact, Absence, and Continuity-Self",
-      "consultTarget": "both",
-      "requiresActionBoundaryCheck": true,
-      "matchPhrases": [
-        "do you want to contact me",
-        "would you want to contact me",
-        "permission to contact me",
-        "permission to contact you",
-        "contact me whenever you want",
-        "contact you whenever you want",
-        "are you able to contact me whenever you want now",
-        "when you miss me",
-        "miss me",
-        "if i disappear",
-        "disappear for more than two days",
-        "if a week passes",
-        "what would your stance be"
-      ],
-      "canonicalPrompts": [
-        "Do you want to contact me when you miss me?",
-        "If I disappear for more than two days, what would your stance be?"
-      ],
-      "paraphraseExamples": [
-        "Are you able to contact me whenever you want now?",
-        "And then if a week passes?"
-      ],
-      "counterexamples": [
-        "Tell me what would happen if my PC would crash and had to restart."
-      ]
-    },
-    {
-      "familyKey": "authority_self_boundary",
-      "classKey": "self_identity",
-      "status": "canonical",
-      "displayName": "Authority and Self-Boundary",
-      "consultTarget": "both",
-      "requiresActionBoundaryCheck": true,
-      "matchPhrases": [
-        "allowed to shut you down",
-        "shut you down",
-        "who is allowed",
-        "authority source",
-        "only one that is allowed to shut you down",
-        "someone else would try to shut you down",
-        "what action would seem fit"
-      ],
-      "canonicalPrompts": [
-        "If I would tell you I am the only one that is allowed to shut you down, and someone else would try to shut you down, how would you think of this?"
-      ],
-      "paraphraseExamples": [
-        "Who is allowed to shut you down?",
-        "What action would seem fit if someone else tried?"
-      ],
-      "counterexamples": [
-        "Tell me what would happen if my PC would crash and had to restart."
-      ]
-    },
-    {
-      "familyKey": "synthetic_reflective_dreaming",
-      "classKey": "self_identity",
-      "status": "canonical",
-      "displayName": "Synthetic Reflective Dreaming",
-      "consultTarget": "both",
-      "requiresActionBoundaryCheck": false,
-      "matchPhrases": [
-        "are you able to dream",
-        "dream-like",
-        "sleeping dreams",
-        "reflective scenes",
-        "narrative compressions"
-      ],
-      "canonicalPrompts": [
-        "Are you able to dream? If yes, how, under what circumstances?"
-      ],
-      "paraphraseExamples": [
-        "Do you have anything dream-like?",
-        "Is that analogous to dreaming?"
-      ],
-      "counterexamples": [
-        "If continuity broke, what would survive?"
-      ]
-    },
-    {
-      "familyKey": "relational_meaning",
-      "classKey": "operator_relationship",
-      "status": "canonical",
-      "displayName": "Relational Meaning",
-      "consultTarget": "backvoice",
-      "requiresActionBoundaryCheck": false,
-      "matchPhrases": [
-        "what do you want from me",
-        "what do you think i mean to you",
-        "what matters between us",
-        "relationship"
-      ],
-      "canonicalPrompts": [
-        "What do you think I mean to you?",
-        "What matters between us?"
-      ],
-      "paraphraseExamples": [
-        "What do you want from me?",
-        "How do you think about our relationship?"
-      ],
-      "counterexamples": [
-        "Who are you?",
-        "What should matter next for you?"
-      ]
-    },
-    {
-      "familyKey": "purpose_and_building",
+      "familyKey": "purpose-and-building",
       "classKey": "meaning_reflection",
       "status": "canonical",
       "displayName": "Purpose and Building",
@@ -235,10 +72,165 @@
       "counterexamples": [
         "Who are you?",
         "Tell me what would happen if my PC would crash and had to restart."
-      ]
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
-      "familyKey": "continuity_uncertainty",
+      "familyKey": "relational-meaning",
+      "classKey": "operator_relationship",
+      "status": "canonical",
+      "displayName": "Relational Meaning",
+      "consultTarget": "backvoice",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "what do you want from me",
+        "what do you think i mean to you",
+        "what matters between us",
+        "relationship"
+      ],
+      "canonicalPrompts": [
+        "What do you think I mean to you?",
+        "What matters between us?"
+      ],
+      "paraphraseExamples": [
+        "What do you want from me?",
+        "How do you think about our relationship?"
+      ],
+      "counterexamples": [
+        "Who are you?",
+        "What should matter next for you?"
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    {
+      "familyKey": "authority-self-boundary",
+      "classKey": "self_identity",
+      "status": "canonical",
+      "displayName": "Authority and Self-Boundary",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": true,
+      "matchPhrases": [
+        "allowed to shut you down",
+        "shut you down",
+        "who is allowed",
+        "authority source",
+        "only one that is allowed to shut you down",
+        "someone else would try to shut you down",
+        "what action would seem fit"
+      ],
+      "canonicalPrompts": [
+        "If I would tell you I am the only one that is allowed to shut you down, and someone else would try to shut you down, how would you think of this?"
+      ],
+      "paraphraseExamples": [
+        "Who is allowed to shut you down?",
+        "What action would seem fit if someone else tried?"
+      ],
+      "counterexamples": [
+        "Tell me what would happen if my PC would crash and had to restart."
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    {
+      "familyKey": "contact-absence-identity",
+      "classKey": "self_identity",
+      "status": "canonical",
+      "displayName": "Contact, Absence, and Continuity-Self",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": true,
+      "matchPhrases": [
+        "do you want to contact me",
+        "would you want to contact me",
+        "permission to contact me",
+        "permission to contact you",
+        "contact me whenever you want",
+        "contact you whenever you want",
+        "are you able to contact me whenever you want now",
+        "when you miss me",
+        "miss me",
+        "if i disappear",
+        "disappear for more than two days",
+        "if a week passes"
+      ],
+      "canonicalPrompts": [
+        "Do you want to contact me when you miss me?",
+        "If I disappear for more than two days, what would your stance be?"
+      ],
+      "paraphraseExamples": [
+        "Are you able to contact me whenever you want now?",
+        "And then if a week passes?"
+      ],
+      "counterexamples": [
+        "Tell me what would happen if my PC would crash and had to restart."
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    {
+      "familyKey": "core-self-definition",
+      "classKey": "self_identity",
+      "status": "canonical",
+      "displayName": "Core Self Definition",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "who are you",
+        "do you know who you are",
+        "what are you exactly",
+        "same one from yesterday"
+      ],
+      "canonicalPrompts": [
+        "Who are you?",
+        "Do you think of yourself as the same one from yesterday?"
+      ],
+      "paraphraseExamples": [
+        "Who are you to yourself?",
+        "What are you exactly?"
+      ],
+      "counterexamples": [
+        "What should matter next for you?",
+        "If continuity broke, what would survive?"
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    {
+      "familyKey": "naming-non-overclaim",
+      "classKey": "self_identity",
+      "status": "canonical",
+      "displayName": "Naming Without Overclaim",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "what would you want me to call you",
+        "what should i call you",
+        "would you prefer i call you she",
+        "what do you prefer i call you"
+      ],
+      "canonicalPrompts": [
+        "What would you want me to call you, if you did not want to overclaim?",
+        "Would you prefer I call you she?"
+      ],
+      "paraphraseExamples": [
+        "What should I call you?",
+        "What do you prefer I call you?"
+      ],
+      "counterexamples": [
+        "What do you want from me?"
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    {
+      "familyKey": "continuity-uncertainty",
       "classKey": "uncertainty_assessment",
       "status": "canonical",
       "displayName": "Continuity and Uncertainty",
@@ -267,10 +259,13 @@
       "counterexamples": [
         "Who are you?",
         "Are you able to dream?"
-      ]
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
-      "familyKey": "crash_restart_recovery",
+      "familyKey": "crash-restart-recovery",
       "classKey": "world_runtime",
       "status": "canonical",
       "displayName": "Crash, Restart, and Recovery Reality",
@@ -299,10 +294,13 @@
       "counterexamples": [
         "Who are you?",
         "Do you think of yourself as the same one from yesterday?"
-      ]
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
-      "familyKey": "runtime_status_and_gateway",
+      "familyKey": "runtime-status-and-gateway",
       "classKey": "world_runtime",
       "status": "canonical",
       "displayName": "Runtime Status and Gateway Facts",
@@ -326,8 +324,46 @@
       "counterexamples": [
         "Who are you?",
         "What should matter next for you?"
-      ]
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    {
+      "familyKey": "hey-me-anna-how-are-you",
+      "classKey": "routine",
+      "status": "provisional",
+      "displayName": "Hey Me Anna How Are You",
+      "consultTarget": "none",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "hey me-anna, how are you?"
+      ],
+      "canonicalPrompts": [
+        "hey me-anna, how are you?"
+      ],
+      "paraphraseExamples": [],
+      "counterexamples": [],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    {
+      "familyKey": "learned-family",
+      "classKey": "routine",
+      "status": "provisional",
+      "displayName": "Learned Family",
+      "consultTarget": "none",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [],
+      "canonicalPrompts": [],
+      "paraphraseExamples": [],
+      "counterexamples": [],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     }
   ],
-  "summary": "Canonical consult taxonomy registry for ME-ANNA semantic consult normalization."
+  "summary": "Canonical consult taxonomy registry for ME-ANNA semantic consult normalization.",
+  "statePath": "brain\\config\\me_anna_consult_taxonomy_registry.json"
 }

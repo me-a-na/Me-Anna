@@ -170,6 +170,8 @@ def main() -> int:
         str(backvoice_agent),
         "--session-id",
         str(args.session_id),
+        "--preferred-query-id",
+        str(append_json.get("queryId") or ""),
         "--source",
         str(args.source),
     ]

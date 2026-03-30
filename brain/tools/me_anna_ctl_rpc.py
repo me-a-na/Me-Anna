@@ -46,6 +46,9 @@ HOT_COMMAND_METHODS: dict[str, str] = {
     "spacetime-journal-review": "spacetime.journal.review",
     "spacetime-journal-import": "spacetime.journal.import",
     "due-task-review": "due.task.review",
+    "headvoice-query-review": "headvoice.query.review",
+    "headvoice-query-import": "headvoice.query.import",
+    "headvoice-query-reconcile": "headvoice.query.reconcile",
     "temporal-law-reconcile": "temporal.reconcile",
     "outbound-action-reconcile": "outbound.reconcile",
     "deliver-operator-messages": "delivery.run",
@@ -53,12 +56,15 @@ HOT_COMMAND_METHODS: dict[str, str] = {
     "healing-cycle": "healing.run",
     "sensor-watch": "sensor.watch",
     "11d-reconcile": "11d.reconcile",
+    "implementation-awareness-refresh": "implementation.awareness.refresh",
+    "idle-deliberation-drain": "idle.deliberation.drain",
     "probe-refresh": "probe.refresh",
 }
 
 HOT_COMMANDS = set(HOT_COMMAND_METHODS.keys())
 HOT_COMMAND_TIMEOUT_SECONDS_DEFAULT = 30
 HOT_COMMAND_TIMEOUT_SECONDS_TURN_START = 900
+HOT_COMMAND_TIMEOUT_SECONDS_STATUS = 120
 
 
 def now_iso() -> str:
@@ -71,6 +77,8 @@ def hot_command_timeout_seconds(command: str) -> int:
     normalized = coerce_text(command)
     if normalized == "turn-start":
         return HOT_COMMAND_TIMEOUT_SECONDS_TURN_START
+    if normalized in {"status", "recover"}:
+        return HOT_COMMAND_TIMEOUT_SECONDS_STATUS
     return HOT_COMMAND_TIMEOUT_SECONDS_DEFAULT
 
 
@@ -267,6 +275,50 @@ def process_exists(pid: int) -> bool:
     return f'"{pid}"' in stdout or f",{pid}," in stdout
 
 
+def running_daemon_process_ids(workspace: pathlib.Path) -> list[int]:
+    script = workspace / CONTROLLER_DAEMON_SCRIPT_REL
+    if not script.exists():
+        return []
+    pattern = str(script).replace("'", "''")
+    command = (
+        "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; "
+        f"Get-CimInstance Win32_Process | Where-Object {{ ($_.Name -match '^python(w)?\\.exe$') -and ($_.CommandLine -like '*{pattern}*') }} "
+        "| Select-Object -ExpandProperty ProcessId | ConvertTo-Json -Compress"
+    )
+    try:
+        proc = foundation.run_hidden_subprocess(
+            ["powershell", "-NoProfile", "-Command", command],
+            cwd=workspace,
+            timeout=8,
+        )
+    except Exception:
+        return []
+    if int(proc.returncode or 1) != 0:
+        return []
+    raw = coerce_text(proc.stdout)
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except Exception:
+        return []
+    if isinstance(parsed, list):
+        out: list[int] = []
+        for item in parsed:
+            try:
+                pid = int(item)
+            except Exception:
+                continue
+            if pid > 0 and pid not in out:
+                out.append(pid)
+        return out
+    try:
+        pid = int(parsed)
+    except Exception:
+        return []
+    return [pid] if pid > 0 else []
+
+
 def port_open(host: str, port: int, timeout_seconds: float = 1.0) -> bool:
     if port <= 0:
         return False
@@ -382,6 +434,16 @@ def start_daemon_process(workspace: pathlib.Path) -> dict[str, Any]:
     script = workspace / CONTROLLER_DAEMON_SCRIPT_REL
     if not script.exists():
         return {"status": "FAIL", "reason": f"missing {CONTROLLER_DAEMON_SCRIPT_REL.as_posix()}"}
+    existing_pids = running_daemon_process_ids(workspace)
+    if existing_pids:
+        state = load_state(workspace)
+        return {
+            "status": "PASS",
+            "reason": "controller_daemon_already_running",
+            "pid": int(existing_pids[0]),
+            "port": int(state.get("port") or 0),
+            "tokenHash": token_hash(load_token(workspace)),
+        }
     python_bin = shutil.which("pythonw.exe") or shutil.which("python.exe") or shutil.which("python")
     if not python_bin:
         return {"status": "FAIL", "reason": "python executable not found on PATH"}
@@ -500,6 +562,9 @@ def command_uses_payload(command: str) -> bool:
         "temporal-awareness-review",
         "spacetime-journal-review",
         "spacetime-journal-import",
+        "headvoice-query-review",
+        "headvoice-query-import",
+        "headvoice-query-reconcile",
         "temporal-law-reconcile",
         "outbound-action-reconcile",
         "deliver-operator-messages",
