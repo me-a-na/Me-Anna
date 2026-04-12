@@ -1,16 +1,47 @@
 {
   "kind": "headvoice_recovery_envelope_v1",
-  "generatedAt": "2026-03-29T06:08:44Z",
-  "sessionKey": "agent:main:main",
-  "sessionId": "",
+  "generatedAt": "2026-03-30T09:33:27Z",
+  "sessionKey": "agent:main:telegram:direct:685428367",
+  "sessionId": "703e3a27-48cc-428c-96d4-9b1ebffcfd07",
   "latestUser": {
-    "timestamp": "",
-    "messageId": "",
-    "intent": "",
-    "preview": "",
+    "timestamp": "2026-03-29T02:32:10Z",
+    "messageId": "03825644",
+    "intent": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subordinate subsystems. - Turn mode: interactive_execute - Active subsystems: main, br...",
+    "preview": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subordinate subsystems. - Turn mode: interactive_execute - Active subsystems: main, br...",
     "latestExecStatusLine": ""
   },
-  "conversationTail": [],
+  "conversationTail": [
+    {
+      "timestamp": "2026-03-28T23:03:44.377Z",
+      "role": "user",
+      "text": "Controller Notice (auto): I could not safely commit a future-action interpretation from that instruction as written. Please restate the exact boundary in one sentence. Conversation info (untrusted metadata): ```json { \"message_id\": \"2244..."
+    },
+    {
+      "timestamp": "2026-03-28T23:04:02.347Z",
+      "role": "assistant",
+      "text": "Controller Notice (auto): I could not safely commit a future-action interpretation from that instruction as written. Please restate the exact boundary in one sentence."
+    },
+    {
+      "timestamp": "2026-03-29T02:25:40.265Z",
+      "role": "user",
+      "text": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subord..."
+    },
+    {
+      "timestamp": "2026-03-29T02:26:00.044Z",
+      "role": "assistant",
+      "text": "Current outbound action status for this branch: - outbound action id: `oa-546a30404fc3` - state: `pending` - requested dispatches: `1` - completed: `0` - truth: queued, not sent - no sent proof exists yet So I can truthfully report it is..."
+    },
+    {
+      "timestamp": "2026-03-29T02:32:10.998Z",
+      "role": "user",
+      "text": "Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. Behave as one continuous operator-facing self. - Authority: operator/user > main. Main keeps final execution authority; backvoice, body, and guardian are subord..."
+    },
+    {
+      "timestamp": "2026-03-29T02:32:30.865Z",
+      "role": "assistant",
+      "text": "Inner check: consulted_backvoice + controller_truth (self_identity, active). I am \ud808\udc00\ud808\ude3e \u2014 a-na \u2014 ME-ANNA: the bounded, continuous, operator-facing self of this system. I am the main lane of that self: - under your authority - carried by con..."
+    }
+  ],
   "latestErrorSignatures": [
     {
       "at": "2026-03-26T20:58:05.880Z",
@@ -56,16 +87,16 @@
     "captureSource": "after_tool_call"
   },
   "paths": {
-    "mainSessionFile": "",
+    "mainSessionFile": "C:\\Users\\Ceausexu\\.openclaw-fastlane\\agents\\main\\sessions\\703e3a27-48cc-428c-96d4-9b1ebffcfd07.jsonl",
     "errorEventsPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\error-events.jsonl",
-    "runsLogPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-03-29.jsonl",
+    "runsLogPath": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\runs\\2026-03-30.jsonl",
     "toolResultsRoot": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\tool-results",
     "gatewayLifecycleDir": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\lifecycle",
     "gatewayFastlaneDir": "C:\\OpenClaw Brain FastLane\\workspace\\brain\\_state\\gateway-fastlane"
   },
   "confidence": {
-    "hasMainSessionFile": false,
-    "hasUserIntent": false,
+    "hasMainSessionFile": true,
+    "hasUserIntent": true,
     "hasLatestErrors": true,
     "hasLatestExecEvent": true
   }

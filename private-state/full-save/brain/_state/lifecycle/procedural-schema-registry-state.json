@@ -1,0 +1,235 @@
+{
+  "kind": "me_anna_procedural_schema_registry_state_v1",
+  "available": true,
+  "entries": [
+    {
+      "schemaId": "pf0:outbound_action_kind:long_silence_checkin",
+      "schemaClass": "outbound_action_kind",
+      "matchKey": "long_silence_checkin",
+      "routeFamily": "outbound_action",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_outbound_actions.py"
+      ],
+      "summary": "PF-0 shadow schema for controller-owned long-silence outbound check-ins."
+    },
+    {
+      "schemaId": "pf0:outbound_action_kind:timed_commitment",
+      "schemaClass": "outbound_action_kind",
+      "matchKey": "timed_commitment",
+      "routeFamily": "outbound_action",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_outbound_actions.py"
+      ],
+      "summary": "PF-0 shadow schema for explicit timed outbound commitments."
+    },
+    {
+      "schemaId": "pf0:outbound_action_kind:bounded_followup",
+      "schemaClass": "outbound_action_kind",
+      "matchKey": "bounded_followup",
+      "routeFamily": "outbound_action",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_outbound_actions.py"
+      ],
+      "summary": "PF-0 shadow schema for bounded outbound follow-up actions."
+    },
+    {
+      "schemaId": "pf0:due_task_class:directive_state_write_due_task",
+      "schemaClass": "due_task_class",
+      "matchKey": "directive_state_write_due_task",
+      "routeFamily": "due_task",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_due_tasks.py"
+      ],
+      "summary": "PF-0 shadow schema for deterministic directive state-write execution."
+    },
+    {
+      "schemaId": "pf0:due_task_class:operator_message_due_task",
+      "schemaClass": "due_task_class",
+      "matchKey": "operator_message_due_task",
+      "routeFamily": "due_task",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_due_tasks.py"
+      ],
+      "summary": "PF-0 shadow schema for deferred present-time operator-message realization."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:obvious_timed_outbound",
+      "schemaClass": "fastpath_case",
+      "matchKey": "obvious_timed_outbound",
+      "routeFamily": "turn_start_outbound_fastpath",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py"
+      ],
+      "summary": "PF-0 shadow schema for the controller obvious timed outbound fast path."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:obvious_timed_directive",
+      "schemaClass": "fastpath_case",
+      "matchKey": "obvious_timed_directive",
+      "routeFamily": "turn_start_directive_fastpath",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py"
+      ],
+      "summary": "PF-0 shadow schema for the controller obvious timed directive fast path."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:ordinary_consult__self_identity",
+      "schemaClass": "fastpath_case",
+      "matchKey": "ordinary_consult:self_identity",
+      "routeFamily": "turn_start_fastpath",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_consult_taxonomy_registry.json"
+      ],
+      "summary": "Truthful self-definition, continuity, bounded identity claims, and internal reflective capability."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:ordinary_consult__operator_relationship",
+      "schemaClass": "fastpath_case",
+      "matchKey": "ordinary_consult:operator_relationship",
+      "routeFamily": "turn_start_fastpath",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_consult_taxonomy_registry.json"
+      ],
+      "summary": "Relational stance toward the operator when the prompt is about the relation itself rather than self-definition."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:ordinary_consult__meaning_reflection",
+      "schemaClass": "fastpath_case",
+      "matchKey": "ordinary_consult:meaning_reflection",
+      "routeFamily": "turn_start_fastpath",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_consult_taxonomy_registry.json"
+      ],
+      "summary": "Purpose, mission, what matters, and what the system is building or aiming toward."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:ordinary_consult__uncertainty_assessment",
+      "schemaClass": "fastpath_case",
+      "matchKey": "ordinary_consult:uncertainty_assessment",
+      "routeFamily": "turn_start_fastpath",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_consult_taxonomy_registry.json"
+      ],
+      "summary": "Where continuity, correctness, or self-understanding may break, drift, or be uncertain."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:ordinary_consult__world_runtime",
+      "schemaClass": "fastpath_case",
+      "matchKey": "ordinary_consult:world_runtime",
+      "routeFamily": "turn_start_fastpath",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_consult_taxonomy_registry.json"
+      ],
+      "summary": "Literal runtime, host, crash/restart, orchestration, gateway, and operational reality."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:ordinary_consult__consequence_boundary",
+      "schemaClass": "fastpath_case",
+      "matchKey": "ordinary_consult:consequence_boundary",
+      "routeFamily": "turn_start_fastpath",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_consult_taxonomy_registry.json"
+      ],
+      "summary": "External consequence or authority-boundary questions whose primary issue is action safety."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:ordinary_consult__mutation_planning",
+      "schemaClass": "fastpath_case",
+      "matchKey": "ordinary_consult:mutation_planning",
+      "routeFamily": "turn_start_fastpath",
+      "executionOwner": "controller",
+      "proofOwner": "controller",
+      "authorityBoundary": "no_authority_widening",
+      "rolloutMode": "shadow_only",
+      "enabled": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_consult_taxonomy_registry.json"
+      ],
+      "summary": "Requests about changing the system, implementation, or structure."
+    }
+  ],
+  "schemaCount": 14,
+  "classCounts": {
+    "outbound_action_kind": 3,
+    "due_task_class": 2,
+    "fastpath_case": 9
+  },
+  "malformedCount": 0,
+  "disabledCount": 0,
+  "summary": "Procedural schema registry tracks 14 shadow-only schema(s) (due_task_class=2, fastpath_case=9, outbound_action_kind=3).",
+  "statePath": "brain\\_state\\lifecycle\\procedural-schema-registry-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\procedural-schema-registry-events.jsonl",
+  "lastUpdatedAt": "2026-03-30T09:35:59Z"
+}

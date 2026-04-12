@@ -18,6 +18,7 @@ $ErrorActionPreference = "Stop"
 
 $stateDir = Join-Path $WorkspaceRoot "brain\_state\body"
 $statePath = Join-Path $stateDir "body-loop-guardian-state.json"
+$loopStatePath = Join-Path $stateDir "body-loop-state.json"
 $ownerLeasePath = Join-Path $WorkspaceRoot "brain\_state\lifecycle\owner-lease-state.json"
 $logPath = Join-Path $stateDir "body-loop-guardian.log"
 $workerLockPath = Join-Path $stateDir "body-v1-loop.lock"
@@ -26,9 +27,14 @@ $startScriptPath = Join-Path $PSScriptRoot "start_body_v1_loop.ps1"
 $workerScriptPath = Join-Path $WorkspaceRoot "brain\tools\body_v1_tick_once.py"
 $guardianScriptPath = if ([string]::IsNullOrWhiteSpace($PSCommandPath)) { $MyInvocation.MyCommand.Path } else { $PSCommandPath }
 $launcherScriptPath = Join-Path $PSScriptRoot "launch_hidden_powershell.vbs"
+$guardianCommonPath = Join-Path $PSScriptRoot "guardian_skeleton_common.ps1"
 $guardianHeartbeatStaleSeconds = [Math]::Max(30, [int][Math]::Ceiling(($PollMilliseconds / 1000.0) * 3))
 
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+if (-not (Test-Path -LiteralPath $guardianCommonPath)) {
+  throw "Guardian skeleton helper missing: $guardianCommonPath"
+}
+. $guardianCommonPath
 
 function Write-Log {
   param(
@@ -517,26 +523,42 @@ function Get-WorkerStatus {
     $LockInfo = Get-WorkerLockInfo
   }
 
+  $workers = @(Get-BodyWorkerProcesses)
+  $primaryWorker = $null
+  $detectionSource = "none"
+  $canonicalSource = ""
+  $duplicatePids = @()
+
   if ([int]$LockInfo.pid -gt 0 -and [bool]$LockInfo.alive) {
-    $primaryWorker = [ordered]@{
-      pid = [int]$LockInfo.pid
-      name = "python"
-      commandLine = ""
-      startedAt = if ([string]::IsNullOrWhiteSpace([string]$LockInfo.startedAt)) { Get-ProcessStartedAt -ProcessId ([int]$LockInfo.pid) } else { [string]$LockInfo.startedAt }
+    $matched = @($workers | Where-Object { [int]$_.pid -eq [int]$LockInfo.pid } | Select-Object -First 1)
+    if ($matched.Count -gt 0) {
+      $primaryWorker = $matched[0]
+      $detectionSource = "lock_pid"
+      $canonicalSource = "lock_pid"
     }
-    return [ordered]@{
-      running = $true
-      processId = [int]$primaryWorker.pid
-      startedAt = [string]$primaryWorker.startedAt
-      workerCount = 1
-      duplicateWorkers = $false
-      workers = @($primaryWorker)
-      detectionSource = "lock_pid"
-      lockConsistent = $true
+    elseif (-not [string]::IsNullOrWhiteSpace([string]$LockInfo.startedAt)) {
+      $matched = @($workers | Where-Object {
+        [string]$_.startedAt -eq [string]$LockInfo.startedAt
+      } | Select-Object -First 1)
+      if ($matched.Count -gt 0) {
+        $primaryWorker = $matched[0]
+        $detectionSource = "lock_started_at"
+        $canonicalSource = "lock_started_at"
+      }
+    }
+    if ($null -eq $primaryWorker) {
+      $primaryWorker = [ordered]@{
+        pid = [int]$LockInfo.pid
+        name = "python"
+        commandLine = ""
+        startedAt = if ([string]::IsNullOrWhiteSpace([string]$LockInfo.startedAt)) { Get-ProcessStartedAt -ProcessId ([int]$LockInfo.pid) } else { [string]$LockInfo.startedAt }
+      }
+      $detectionSource = "lock_pid"
+      $canonicalSource = "lock_pid"
     }
   }
 
-  if ([bool]$LockInfo.stale) {
+  if ($null -eq $primaryWorker -and [bool]$LockInfo.stale) {
     return [ordered]@{
       running = $false
       processId = 0
@@ -546,20 +568,27 @@ function Get-WorkerStatus {
       workers = @()
       detectionSource = "stale_lock"
       lockConsistent = $false
+      duplicatePids = @()
+      canonicalSource = ""
     }
   }
 
-  $workers = @(Get-BodyWorkerProcesses)
-  $primaryWorker = $null
-  $detectionSource = "none"
-
-  if ($workers.Count -gt 0) {
-    $primaryWorker = $workers[-1]
+  if ($null -eq $primaryWorker -and $workers.Count -gt 0) {
+    $primaryWorker = $workers[0]
     $detectionSource = if ($workers.Count -gt 1) { "process_scan_duplicate" } else { "process_scan" }
+    $canonicalSource = if ($workers.Count -gt 1) { "oldest_process_scan" } else { "process_scan" }
   }
 
   if ($null -eq $primaryWorker -and (Is-DictionaryLike $LatestSample) -and -not [string]::IsNullOrWhiteSpace([string]$LatestSample.at)) {
     $detectionSource = "sample_only"
+  }
+
+  if ($primaryWorker) {
+    $duplicatePids = @(
+      $workers |
+        Where-Object { [int]$_.pid -ne [int]$primaryWorker.pid } |
+        ForEach-Object { [int]$_.pid }
+    )
   }
 
   return [ordered]@{
@@ -571,7 +600,56 @@ function Get-WorkerStatus {
     workers = @($workers)
     detectionSource = $detectionSource
     lockConsistent = if ($primaryWorker -and [int]$LockInfo.pid -gt 0) { [int]$LockInfo.pid -eq [int]$primaryWorker.pid } else { [bool]$LockInfo.alive -eq $false }
+    duplicatePids = @($duplicatePids)
+    canonicalSource = $canonicalSource
   }
+}
+
+function Write-WorkerLockForProcess {
+  param(
+    [Parameter(Mandatory = $true)]$Worker,
+    [string]$ExecutionContext = "body_v1"
+  )
+  if ($null -eq $Worker -or [int]$Worker.pid -le 0) {
+    return $false
+  }
+  $payload = [ordered]@{
+    pid = [int]$Worker.pid
+    token = "guardian-adopted-$([int]$Worker.pid)"
+    startedAt = [string]$Worker.startedAt
+    executionContext = $ExecutionContext
+  }
+  try {
+    Set-Content -LiteralPath $workerLockPath -Value ($payload | ConvertTo-Json -Depth 6) -Encoding UTF8
+    return $true
+  }
+  catch {
+    Write-Log -Level "WARN" -Message "Failed to refresh body worker lock for pid=$([int]$Worker.pid): $($_.Exception.Message)"
+    return $false
+  }
+}
+
+function Stop-DuplicateWorkerProcesses {
+  param(
+    [Parameter(Mandatory = $true)][int]$CanonicalPid,
+    [Parameter(Mandatory = $true)]$Workers
+  )
+  $stopped = @()
+  foreach ($worker in @($Workers)) {
+    $pid = [int]$worker.pid
+    if ($pid -le 0 -or $pid -eq $CanonicalPid) {
+      continue
+    }
+    try {
+      Stop-Process -Id $pid -Force -ErrorAction Stop
+      $stopped += $pid
+      Write-Log -Level "WARN" -Message "Stopped duplicate body worker pid=$pid (canonical pid=$CanonicalPid)"
+    }
+    catch {
+      Write-Log -Level "WARN" -Message "Failed to stop duplicate body worker pid=${pid}: $($_.Exception.Message)"
+    }
+  }
+  return @($stopped)
 }
 
 function Build-GuardianSnapshot {
@@ -667,6 +745,13 @@ function Build-GuardianSnapshot {
     lockCleared = $LockCleared
     workerDetectionSource = [string]$Worker.detectionSource
     workerAction = $WorkerAction
+    canonicalPid = if ([bool]$Worker.running) { [int]$Worker.processId } else { 0 }
+    canonicalStartedAt = if ([bool]$Worker.running) { [string]$Worker.startedAt } else { "" }
+    canonicalSource = [string]$Worker.canonicalSource
+    duplicatePids = @($Worker.duplicatePids)
+    singletonState = if ([bool]$Worker.running -and -not [bool]$Worker.duplicateWorkers) { "healthy" } elseif ([bool]$Worker.running -and [bool]$Worker.duplicateWorkers) { "duplicate_unresolved" } elseif ($WorkerAction -like "duplicate_*") { "duplicate_evicted" } elseif ($WorkerAction -like "adopted_*") { "adopted" } else { "not_running" }
+    lastSingletonDecision = if ([string]::IsNullOrWhiteSpace($WorkerAction)) { [string]$Worker.detectionSource } else { $WorkerAction }
+    lastSingletonDecisionAt = $updatedAt
     summary = $summary
     statePath = $statePath
     logPath = $logPath
@@ -688,7 +773,31 @@ function Build-GuardianSnapshot {
      $State["lockCleared"] = $LockCleared
      $State["workerDetectionSource"] = [string]$Worker.detectionSource
      $State["workerAction"] = $WorkerAction
+     $State["canonicalPid"] = $result.canonicalPid
+     $State["canonicalStartedAt"] = $result.canonicalStartedAt
+     $State["canonicalSource"] = $result.canonicalSource
+     $State["duplicatePids"] = $result.duplicatePids
+     $State["singletonState"] = $result.singletonState
+     $State["lastSingletonDecision"] = $result.lastSingletonDecision
+     $State["lastSingletonDecisionAt"] = $result.lastSingletonDecisionAt
     Write-State -State $State
+    Set-Content -LiteralPath $loopStatePath -Value (([ordered]@{
+      available = $true
+      running = [bool]$Worker.running
+      workerPid = [int]$result.canonicalPid
+      workerStartedAt = [string]$result.canonicalStartedAt
+      workerCount = [int]$Worker.workerCount
+      duplicatePids = @($result.duplicatePids)
+      canonicalPid = [int]$result.canonicalPid
+      canonicalStartedAt = [string]$result.canonicalStartedAt
+      canonicalSource = [string]$result.canonicalSource
+      singletonState = [string]$result.singletonState
+      lastSingletonDecision = [string]$result.lastSingletonDecision
+      lastSingletonDecisionAt = [string]$result.lastSingletonDecisionAt
+      summary = $summary
+      statePath = "brain\\_state\\body\\body-loop-state.json"
+      lastUpdatedAt = $updatedAt
+    } | ConvertTo-Json -Depth 8)) -Encoding UTF8
   }
 
   return $result
@@ -896,59 +1005,18 @@ function Remove-StartupTask {
 }
 
 function Acquire-GuardianLock {
-  if (Test-Path -LiteralPath $guardianLockPath) {
-    $existing = Read-JsonFile -Path $guardianLockPath
-    if (Is-DictionaryLike $existing) {
-      $existingPid = 0
-      try {
-        $existingPid = [int]($existing.pid)
-      }
-      catch {
-        $existingPid = 0
-      }
-      $existingStartedAt = [string]($existing.startedAt)
-      if ($existingPid -gt 0 -and (Test-LockProcessMatch -ProcessId $existingPid -StartedAt $existingStartedAt)) {
-        return [ordered]@{
-          acquired = $false
-          reason = "guardian lock active pid=$existingPid"
-          token = ""
-        }
-      }
+  return Acquire-CanonicalGuardianLock -LockPath $guardianLockPath -WorkspaceRoot $WorkspaceRoot -TaskName $TaskName -CurrentPid $PID -IsPidAlive {
+    param($ProcessId)
+    if ($ProcessId -le 0) {
+      return $false
     }
-
-    try {
-      Remove-Item -LiteralPath $guardianLockPath -Force -ErrorAction SilentlyContinue
-    }
-    catch {
-      Write-Log -Level "WARN" -Message "Failed to remove stale guardian lock: $($_.Exception.Message)"
-    }
-  }
-
-  $token = [guid]::NewGuid().ToString()
-  $payload = [ordered]@{
-    pid = $PID
-    token = $token
-    startedAt = (Get-Date).ToUniversalTime().ToString("o")
-  }
-  Write-JsonFile -Path $guardianLockPath -Object $payload
-  return [ordered]@{
-    acquired = $true
-    reason = ""
-    token = $token
+    return Get-ProcessAlive -ProcessId $ProcessId
   }
 }
 
 function Release-GuardianLock {
   param([string]$Token)
-
-  if (-not (Test-Path -LiteralPath $guardianLockPath)) {
-    return
-  }
-
-  $current = Read-JsonFile -Path $guardianLockPath
-  if ((Is-DictionaryLike $current) -and [string]$current.token -eq [string]$Token) {
-    Remove-Item -LiteralPath $guardianLockPath -Force -ErrorAction SilentlyContinue
-  }
+  Release-CanonicalGuardianLock -LockPath $guardianLockPath -Token $Token
 }
 
 function Invoke-GuardianPass {
@@ -1054,6 +1122,29 @@ function Invoke-GuardianPass {
   }
   elseif ($worker.detectionSource -like "process_scan*") {
     $workerAction = "adopted_process_scan"
+  }
+
+  if ([bool]$worker.running -and [int]$worker.processId -gt 0) {
+    $lockRefreshed = $false
+    if (-not [bool]$worker.lockConsistent) {
+      $lockRefreshed = Write-WorkerLockForProcess -Worker ([ordered]@{ pid = [int]$worker.processId; startedAt = [string]$worker.startedAt })
+      if ($lockRefreshed -and [string]::IsNullOrWhiteSpace($workerAction)) {
+        $workerAction = "adopted_process_scan"
+      }
+    }
+    if ([bool]$worker.duplicateWorkers) {
+      $stoppedPids = Stop-DuplicateWorkerProcesses -CanonicalPid ([int]$worker.processId) -Workers $worker.workers
+      Start-Sleep -Seconds 1
+      $lockInfo = Get-WorkerLockInfo
+      $latestSample = Get-LatestLoopSample
+      $worker = Get-WorkerStatus -LockInfo $lockInfo -LatestSample $latestSample
+      if (@($stoppedPids).Count -gt 0 -and -not [bool]$worker.duplicateWorkers) {
+        $workerAction = "duplicate_workers_evicted"
+      }
+      elseif ([bool]$worker.duplicateWorkers) {
+        $workerAction = "duplicate_workers_unresolved"
+      }
+    }
   }
 
   $guardian = Get-GuardianLockInfo

@@ -63,6 +63,23 @@ function Append-Jsonl {
   Add-Content -LiteralPath $Path -Value (($Object | ConvertTo-Json -Depth 12 -Compress)) -Encoding UTF8
 }
 
+function Remove-StaleExactRecoveryTempRoots {
+  param([int]$OlderThanHours = 12)
+  $tempPath = [System.IO.Path]::GetTempPath()
+  $cutoff = (Get-Date).AddHours(-1 * [Math]::Max(1, $OlderThanHours))
+  foreach ($prefix in @("me-anna-exact-recovery-", "me-anna-exact-recovery-restore-")) {
+    foreach ($item in @(Get-ChildItem -LiteralPath $tempPath -Directory -Filter ("{0}*" -f $prefix) -ErrorAction SilentlyContinue)) {
+      try {
+        if ($item.LastWriteTime -lt $cutoff) {
+          Remove-Item -LiteralPath $item.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        }
+      }
+      catch {
+      }
+    }
+  }
+}
+
 function Invoke-JsonPowerShell {
   param(
     [string]$ScriptPath,
@@ -308,6 +325,7 @@ $passphrase = Get-PlaintextPassphrase
 if ([string]::IsNullOrWhiteSpace($passphrase)) {
   throw "Exact recovery passphrase is empty."
 }
+Remove-StaleExactRecoveryTempRoots
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("me-anna-exact-recovery-restore-{0}" -f ([guid]::NewGuid().ToString("N")))
 $cipherZip = Join-Path $tempRoot "bundle.zip.age"
 $plainZip = Join-Path $tempRoot "bundle.zip"

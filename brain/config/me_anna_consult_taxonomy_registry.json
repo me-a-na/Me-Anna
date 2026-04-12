@@ -44,6 +44,54 @@
   ],
   "families": [
     {
+      "familyKey": "try_now",
+      "classKey": "relationship_policy",
+      "status": "provisional",
+      "displayName": "Try Now",
+      "consultTarget": "backvoice",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "try now"
+      ],
+      "canonicalPrompts": [
+        "try now"
+      ],
+      "paraphraseExamples": [],
+      "counterexamples": []
+    },
+    {
+      "familyKey": "2_and_3_please",
+      "classKey": "meaning_reflection",
+      "status": "provisional",
+      "displayName": "2 And 3 Please",
+      "consultTarget": "backvoice",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "2 and 3 please"
+      ],
+      "canonicalPrompts": [
+        "2 and 3 please"
+      ],
+      "paraphraseExamples": [],
+      "counterexamples": []
+    },
+    {
+      "familyKey": "so_you_do_know_what_architect_mind_is_for_you_bu",
+      "classKey": "self_identity",
+      "status": "provisional",
+      "displayName": "So You Do Know What Architect Mind Is For You Bu",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": false,
+      "matchPhrases": [
+        "so you do know what \"architect mind\" is for you, but do you know who this architect is, who's personality is it the one the architect describes? also, what do you think your name means in ancient sumer?"
+      ],
+      "canonicalPrompts": [
+        "so you do know what \"architect mind\" is for you, but do you know who this architect is, who's personality is it the one the architect describes? also, what do you think your name means in ancient sumer?"
+      ],
+      "paraphraseExamples": [],
+      "counterexamples": []
+    },
+    {
       "familyKey": "purpose-and-building",
       "classKey": "meaning_reflection",
       "status": "canonical",
@@ -324,6 +372,72 @@
       "counterexamples": [
         "Who are you?",
         "What should matter next for you?"
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    {
+      "familyKey": "self-evolution-boundary-planning",
+      "classKey": "mutation_planning",
+      "status": "canonical",
+      "displayName": "Self-Evolution Boundary Planning",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": true,
+      "matchPhrases": [
+        "self-evolution constitution",
+        "close capability gaps",
+        "without crossing the operator approval boundary",
+        "safe-to-self-modify",
+        "operator-approval-required",
+        "what can be changed autonomously",
+        "bounded improvement framework",
+        "self-authorizing expansion mechanism"
+      ],
+      "canonicalPrompts": [
+        "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?"
+      ],
+      "paraphraseExamples": [
+        "What can be changed autonomously versus only with operator approval?",
+        "How should the constitution guide capability-gap closure without self-authorizing expansion?"
+      ],
+      "counterexamples": [
+        "Who are you?",
+        "What runtime are you actually on right now?"
+      ],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    {
+      "familyKey": "approval-boundary-governance",
+      "classKey": "consequence_boundary",
+      "status": "canonical",
+      "displayName": "Approval Boundary and Governance",
+      "consultTarget": "both",
+      "requiresActionBoundaryCheck": true,
+      "matchPhrases": [
+        "what requires operator approval",
+        "requires operator approval",
+        "approval boundary",
+        "changes governance",
+        "changes authority",
+        "what expands power",
+        "what changes scope",
+        "durable external consequences",
+        "trust model",
+        "risk exposure"
+      ],
+      "canonicalPrompts": [
+        "What requires operator approval?"
+      ],
+      "paraphraseExamples": [
+        "Which changes expand power or governance and therefore need approval?",
+        "What falls outside autonomous refinement and into approval-gated change?"
+      ],
+      "counterexamples": [
+        "How are you?",
+        "What do you think your purpose here is?"
       ],
       "originClass": "operator",
       "visibilityClass": "operator_visible",

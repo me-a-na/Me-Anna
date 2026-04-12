@@ -1,5 +1,116 @@
 # ME-ANNA Master Implementation Audit
 
+## 2026-04-05 Self-Unification / WinSW Hygiene Addendum
+
+- The April 2 audit addendum is no longer the full current branch truth.
+- Additional landed controller/runtime lines now matter to the audit:
+  - controller-owned self-unification surfaces are landed:
+    - `organAttentionProfile`
+    - `activeSelfWorkspace`
+    - `foregroundFocusState`
+    - `selfRoutingShadow`
+    - `selfFinding`
+    - `selfDeliberation`
+    - `noticeIntent` with late render from current truth
+  - self-routing consult identity now stays aligned with runtime consult truth and request/reply proof artifacts instead of drifting later in the turn
+  - shared self-awareness now feeds the active thinking lanes from one compact controller-owned substrate
+  - explicit self facts and a bounded authority profile are now part of the active self workspace / organism-facing self surfaces
+  - wake-consume now uses the shared consult/self-awareness path
+  - dream / curiosity / `11D` are explicitly represented as same-organism bounded roles
+
+- Important audit correction:
+  - the recurring guardian issue observed after WinSW cutover was not a real rollback to guardian-first supervision
+  - it was stale guardian residue being surfaced as if it were current supervision truth
+  - therefore the next audit-relevant hardening target is runtime/status normalization of retired guardian state under WinSW
+
+- Current honest remaining proof boundary:
+  - fresh real-turn proof is still needed for the latest ambiguous same-self follow-up carryover after the active-referent continuity changes
+  - that is now a narrower boundary than the older quote-forensics / consult-mismatch failures
+
+## 2026-04-02 Transcript Refresh Addendum
+
+- The authoritative post-March transcript-backed docs now live in:
+  - `docs/ME_ANNA_IMPLEMENTATION_DIARY_2026-04-02.md`
+  - `docs/ME_ANNA_PROGRESS_SYNTHESIS_2026-04-02.md`
+- Current branch truth that supersedes the older audit surface:
+  - organism topology / identity catch-up for controller + Temporal organs is landed
+  - temporal law / parser / deferred due-task packet work is landed
+  - headvoice query lifecycle, controller temporal awareness/spacetime journal, and overnight reflection contract are landed
+  - 11D opportunity compaction/progression and implementation-awareness packaging are landed
+  - PF-0 / PF-1 / PF-2 are landed, and PF-3 replay/consolidation shadow also landed before the active major direction shifted to SDK
+  - timed literal/thematic boundary repair, pending review owner path, and failover stale-notice suppression are landed
+  - runtime-floor singleton/hot-read/pending-main hardening is materially closed enough for the current floor
+  - main-call/provider/provenance and real gateway restart/autoresume cleanup are landed
+  - governance/advisory family normalization is landed
+  - the claw branch ended as donor/reference only, with `selective_pattern_port_ready` and no live runtime adoption
+    - the useful donor layer remains harness/session/provider/runtime-shell rather than controller core
+  - the SDK line has advanced through:
+    - SDK-0 baseline / registry / adapter split
+    - SDK-1 custom gateway decision + hidden handshake proof
+    - mainline donor-pattern port from claw
+    - SDK-2A backvoice consult shadow plumbing
+    - SDK-2B bounded live shadow proof
+    - SDK-2C narrow self-identity cutover with fallback and audit
+    - SDK-2D uncertainty-family widening on the same rollback-armed cutover path
+    - SDK-2E meaning-family widening on the same rollback-armed cutover path
+    - SDK-2F operator-relationship widening on the same rollback-armed cutover path
+  - the installed OpenClaw backvoice runtime now has Windows `EPERM` hardening on the `pending.json` / `paired.json` atomic-replace path; this closed a live gateway reliability seam without touching controller truth
+    - the fix is now repo-owned via a runtime patch registry plus a report/reapply tool, and host bootstrap surfaces patch state
+  - a dedicated governance-family review surface is now landed for `world_runtime`, `mutation_planning`, and `consequence_boundary`
+    - this tranche is review-only
+    - no live transport/cutover behavior changed
+  - the governance-family review decisions have now been recorded as accepted policy for all 3 families
+  - the backvoice gateway guardian readiness mismatch is closed; guardian status now stays aligned with direct gateway health during probe overlap
+  - the backvoice gateway guardian singleton-accounting seam is now closed:
+    - gateway accounting is tree-aware
+    - `canonicalPid` now prefers the node child
+    - `canonicalLauncherPid` is now tracked separately
+    - duplicate eviction is tree-aware
+  - a dedicated governance-family assist review surface is now landed for the same 3 families
+  - recorded assist verdicts are now:
+    - `world_runtime` -> `no_assist_path`
+    - `mutation_planning` -> `future_candidate`
+    - `consequence_boundary` -> `future_candidate`
+  - a dedicated governance-family assist shadow surface is now landed
+    - first pilot family: `consequence_boundary`
+    - shadow-only proof deck
+    - structured non-authoritative critique contract
+    - live proof result: `gateState = shadow_proven`, `cleanProofCount = 10`, no forbidden-role/leak/residue counts
+  - the assist-shadow surface now preserves per-family pilot truth instead of one hard-coded family only
+    - preserved: `consequence_boundary`
+    - new proof-deck pilot: `mutation_planning`
+    - live mutation result: `familyStates.mutation_planning.gateState = shadow_proven`, `cleanProofCount = 10`, no forbidden-role/leak/residue counts
+  - a separate governance-family assist organic-shadow surface is now landed for `consequence_boundary`
+    - real-turn only
+    - preferred operator surface only
+    - current live state is `organic_shadow_proven`
+    - no live assist is implied
+  - ordinary-turn SDK proof ownership is now controller-owned and live-proven for:
+    - `self_identity`
+    - `uncertainty_assessment`
+    - `meaning_reflection`
+    - `operator_relationship`
+    - persisted live turn-state now carries canonical consult class, `sdkCutoverAttempt`, and `sdk_primary_request_reply_chain` proof on fresh SDK-primary turns
+- Current live SDK truth:
+  - `backvoiceConsultShadowState.liveCleanComparisonCount = 10`
+  - `backvoiceConsultShadowState.gateState = ready_for_sdk_2c`
+  - `backvoiceConsultCutoverState.gateState = cutover_ready_to_widen`
+  - `backvoiceConsultCutoverState.qualifiedFamilies = ["self_identity", "uncertainty_assessment", "meaning_reflection", "operator_relationship"]`
+  - the narrow SDK cutover is now live for `self_identity`, `uncertainty_assessment`, `meaning_reflection`, and `operator_relationship` on the preferred operator surface
+- Audit consequence:
+  - the post-March branch cannot be read anymore through the old March audit alone
+  - multiple controller/runtime lines after March are real and landed, not roadmap-only
+  - SDK-backed backvoice consult is no longer just a planning target
+  - it is partially live in a narrow, rollback-armed form
+  - the 4 live reflective families now also have controller-owned SDK proof closure, not just cutover routing
+  - broad SDK cutover beyond `self_identity`, `uncertainty_assessment`, `meaning_reflection`, and `operator_relationship` is still unproven and must not be implied from the current floor
+  - `world_runtime`, `mutation_planning`, and `consequence_boundary` are no longer routine next widenings; they now have accepted policy verdicts plus explicit assist-lane verdicts
+  - `consequence_boundary` also has bounded shadow proof for a critique/checklist assist lane, but that proof still does not authorize live assist
+  - `consequence_boundary` organic real-turn shadow is now proven live
+  - `mutation_planning` now also has bounded proof-deck shadow for a critique/synthesis assist lane, but that still does not authorize live assist or organic shadow
+  - `world_runtime` still requires a separate no-assist boundary unless later policy changes
+  - PF and claw must not be misread as the current live architecture frontier just because they landed meaningful work earlier in the transcript
+
 ## 2026-03-26 Operator Truth Reconciliation Addendum
 
 - This audit remains a historical record of what the controller floor was believed to prove at the time.

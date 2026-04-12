@@ -1,0 +1,1 @@
+{"eventType": "procedural_replay_consolidation_refreshed", "createdAt": "2026-03-30T11:23:02Z", "schemaCount": 14, "observedSliceCount": 4, "candidateSliceCount": 1, "summary": "Procedural replay/consolidation shadow tracks 14 schema slice(s): 1 replay_candidate, 3 observed_needs_replay, 10 shadow_only_unobserved."}

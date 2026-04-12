@@ -5,8 +5,8 @@
     "7d": {
       "label": "7d",
       "days": 7,
-      "eventCount": 34,
-      "messageCount": 72,
+      "eventCount": 35,
+      "messageCount": 73,
       "unresolvedDisagreementCount": 0,
       "resolutionCounts": {
         "unknown": 0,
@@ -16,19 +16,19 @@
         "not_resolve": 0
       },
       "patternScores": {
-        "answer_relevance": 0.55,
+        "answer_relevance": 0.3,
         "repair_followthrough": 0.55,
         "disagreement_resolution": 0.62,
         "silence_reliability": 0.0,
         "boundary_respect": 0.6799999999999999
       },
-      "summary": "7d reciprocity window: 34 event(s), 72 operator message(s), 0 unresolved disagreement item(s)."
+      "summary": "7d reciprocity window: 35 event(s), 73 operator message(s), 0 unresolved disagreement item(s)."
     },
     "30d": {
       "label": "30d",
       "days": 30,
-      "eventCount": 171,
-      "messageCount": 89,
+      "eventCount": 172,
+      "messageCount": 98,
       "unresolvedDisagreementCount": 2,
       "resolutionCounts": {
         "unknown": 0,
@@ -38,19 +38,19 @@
         "not_resolve": 85
       },
       "patternScores": {
-        "answer_relevance": 0.1213,
+        "answer_relevance": 0.1232,
         "repair_followthrough": 0.1571,
         "disagreement_resolution": 0.1112,
         "silence_reliability": 0.0,
         "boundary_respect": 0.0
       },
-      "summary": "30d reciprocity window: 171 event(s), 89 operator message(s), 2 unresolved disagreement item(s)."
+      "summary": "30d reciprocity window: 172 event(s), 98 operator message(s), 2 unresolved disagreement item(s)."
     },
     "90d": {
       "label": "90d",
       "days": 90,
-      "eventCount": 171,
-      "messageCount": 89,
+      "eventCount": 172,
+      "messageCount": 98,
       "unresolvedDisagreementCount": 2,
       "resolutionCounts": {
         "unknown": 0,
@@ -60,19 +60,19 @@
         "not_resolve": 85
       },
       "patternScores": {
-        "answer_relevance": 0.1213,
+        "answer_relevance": 0.1232,
         "repair_followthrough": 0.1571,
         "disagreement_resolution": 0.1112,
         "silence_reliability": 0.0,
         "boundary_respect": 0.0
       },
-      "summary": "90d reciprocity window: 171 event(s), 89 operator message(s), 2 unresolved disagreement item(s)."
+      "summary": "90d reciprocity window: 172 event(s), 98 operator message(s), 2 unresolved disagreement item(s)."
     },
     "lifetime": {
       "label": "lifetime",
       "days": 0,
-      "eventCount": 171,
-      "messageCount": 89,
+      "eventCount": 172,
+      "messageCount": 98,
       "unresolvedDisagreementCount": 2,
       "resolutionCounts": {
         "unknown": 0,
@@ -82,28 +82,28 @@
         "not_resolve": 85
       },
       "patternScores": {
-        "answer_relevance": 0.1213,
+        "answer_relevance": 0.1232,
         "repair_followthrough": 0.1571,
         "disagreement_resolution": 0.1112,
         "silence_reliability": 0.0,
         "boundary_respect": 0.0
       },
-      "summary": "lifetime reciprocity window: 171 event(s), 89 operator message(s), 2 unresolved disagreement item(s)."
+      "summary": "lifetime reciprocity window: 172 event(s), 98 operator message(s), 2 unresolved disagreement item(s)."
     }
   },
   "relationshipPatterns": {
     "answer_relevance": {
       "patternId": "answer_relevance",
-      "score": 0.29278000000000004,
+      "score": 0.19391999999999998,
       "confidence": 0.99,
       "trend": "improving",
-      "evidenceCount": 282,
+      "evidenceCount": 286,
       "strongestWindow": "7d",
       "windowScores": {
-        "7d": 0.55,
-        "30d": 0.1213,
-        "90d": 0.1213,
-        "lifetime": 0.1213
+        "7d": 0.3,
+        "30d": 0.1232,
+        "90d": 0.1232,
+        "lifetime": 0.1232
       },
       "summary": "Answer relevance is fragile with the clearest signal in 7d."
     },
@@ -142,7 +142,7 @@
       "score": 0.0,
       "confidence": 0.99,
       "trend": "stable",
-      "evidenceCount": 454,
+      "evidenceCount": 458,
       "strongestWindow": "lifetime",
       "windowScores": {
         "7d": 0.0,
@@ -209,11 +209,12 @@
     "replyResolutionThreshold": 0.7000000000000001,
     "challengePersistence": "persistent",
     "summary": "question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply threshold 0.70 / challenge persistence persistent",
-    "lastUpdatedAt": "2026-03-29T06:25:33Z"
+    "lastUpdatedAt": "2026-03-30T12:53:05Z"
   },
   "transcriptEvidence": {
     "activeSessionKeys": [
-      "agent:main:telegram:direct:685428367"
+      "agent:main:telegram:direct:685428367",
+      "agent:main:heartbeat-monitor"
     ],
     "transcriptPaths": [
       "brain\\_state\\body\\headvoice\\conversation_clean.md",
@@ -222,13 +223,16 @@
       "brain\\_state\\body\\headvoice\\continuity_latest.json",
       "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md"
     ],
-    "matchedPaths": [],
-    "promptOverlapScore": 0.0,
+    "matchedPaths": [
+      "brain\\_state\\body\\headvoice\\continuity_latest.json",
+      "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md"
+    ],
+    "promptOverlapScore": 0.2083,
     "transcriptOverlapScore": 0.0,
-    "summary": "Transcript anchors are available across 5 path(s), but they did not materially overlap the current reciprocity context."
+    "summary": "Transcript anchors matched 2 path(s) against the active reciprocity context."
   },
   "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
   "statePath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\operator-reciprocity-memory-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:25:33Z"
+  "lastUpdatedAt": "2026-03-30T12:53:05Z"
 }

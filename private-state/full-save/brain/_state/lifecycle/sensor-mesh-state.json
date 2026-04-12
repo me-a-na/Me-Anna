@@ -6,7 +6,7 @@
   "activeWakeCount": 1,
   "watcherStates": [
     {
-      "observationId": "3429d89d-e7f9-41d7-ba44-fa47a1edaf74",
+      "observationId": "22c0d052-8711-4a34-a8f1-e241d2b309d7",
       "watcherKind": "continuity_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -26,10 +26,10 @@
         "brain\\_state\\lifecycle\\continuity-state.json",
         "brain\\_state\\body\\headvoice\\continuity_latest.json"
       ],
-      "createdAt": "2026-03-29T00:59:03Z"
+      "createdAt": "2026-03-30T11:43:26Z"
     },
     {
-      "observationId": "a07cb8bf-f604-432a-934d-ddc421c3d2bd",
+      "observationId": "df4d4e05-0b3d-4bd8-b2f8-0741d1a84558",
       "watcherKind": "contradiction_triage",
       "watcherClass": "bounded_interpreter",
       "reasoningFloor": "high",
@@ -48,10 +48,10 @@
         "brain\\_state\\brain.db",
         "brain\\_state\\lifecycle\\blocked-message-resolution-state.json"
       ],
-      "createdAt": "2026-03-29T01:58:03Z"
+      "createdAt": "2026-03-30T02:45:54Z"
     },
     {
-      "observationId": "332e4d44-6c50-4d98-a056-50d365aa4fcf",
+      "observationId": "a89e7def-08ed-48d9-a849-6ed660cde489",
       "watcherKind": "gateway_transport_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -70,10 +70,10 @@
         "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
       ],
-      "createdAt": "2026-03-29T06:51:08Z"
+      "createdAt": "2026-03-30T11:42:28Z"
     },
     {
-      "observationId": "eb7e7130-495c-43aa-9924-2a087fdf3057",
+      "observationId": "26533d83-eb8c-456e-beeb-93d0ea5903d1",
       "watcherKind": "operator_reciprocity_watch",
       "watcherClass": "bounded_interpreter",
       "reasoningFloor": "high",
@@ -98,26 +98,16 @@
           ],
           "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ..."
         },
-        "activeIncident": {
-          "initiativeClass": "checkin",
-          "reasonClass": "unattended_duration",
-          "questionKey": "operator-long-silence-checkin",
-          "summary": "Long silence check-in was already delivered.",
-          "nextEligibleAt": "2026-03-20T22:15:52Z",
-          "deliveryState": "delivered",
-          "deliveryPipelineState": "delivered",
-          "blockedBy": "",
-          "operatorMessageId": "30e3aafb-2c82-432b-b029-5ebcc0d21312"
-        }
+        "activeIncident": {}
       },
       "evidencePaths": [
         "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
         "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
       ],
-      "createdAt": "2026-03-29T01:21:00Z"
+      "createdAt": "2026-03-30T02:48:58Z"
     },
     {
-      "observationId": "09f77acd-fc86-4401-b9e7-4b5672541a76",
+      "observationId": "8108867e-e4bd-4e42-b39c-edff1db3ee4f",
       "watcherKind": "queue_authority_watch",
       "watcherClass": "bounded_interpreter",
       "reasoningFloor": "high",
@@ -130,7 +120,7 @@
       "signalStrength": 0.2,
       "summary": "Queue authority watch sees queue-owned curiosity and no live authority mismatch.",
       "detail": {
-        "pendingMainReviewCount": 0,
+        "pendingMainReviewCount": 1,
         "messageReadinessState": "inactive"
       },
       "evidencePaths": [
@@ -138,10 +128,10 @@
         "brain\\_state\\lifecycle\\blocked-message-resolution-state.json",
         "brain\\_state\\lifecycle\\curiosity-state.json"
       ],
-      "createdAt": "2026-03-29T01:18:15Z"
+      "createdAt": "2026-03-30T02:47:06Z"
     },
     {
-      "observationId": "d4454054-7b87-45e1-b4f7-ec3f58e325dd",
+      "observationId": "23199c14-a780-4749-963d-80f6b210ca5a",
       "watcherKind": "runtime_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -163,10 +153,10 @@
         "brain\\_state\\body\\gate_snapshot_latest.json",
         "brain\\_state\\body\\body-loop-guardian-state.json"
       ],
-      "createdAt": "2026-03-29T06:50:15Z"
+      "createdAt": "2026-03-30T12:42:17Z"
     },
     {
-      "observationId": "1ea244ca-cfee-4dc5-a3c7-160eeb00936f",
+      "observationId": "6e507a3a-f614-4222-8522-7818e5bea578",
       "watcherKind": "workspace_local_host_watch",
       "watcherClass": "bounded_interpreter",
       "reasoningFloor": "high",
@@ -180,40 +170,18 @@
       "summary": "Approved local host awareness is tracking 8 salient nearby entities right now: main_lifecycle, backvoice_lifecycle, gateway_lifecycle.",
       "detail": {
         "approvedLocalHostSummary": "Approved local host awareness is tracking 8 salient nearby entities right now: main_lifecycle, backvoice_lifecycle, gateway_lifecycle.",
-        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-29T01:20:24Z'}"
+        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-30T02:47:47Z'}"
       },
       "evidencePaths": [
         "brain\\_state\\lifecycle\\approved-local-host-awareness-policy.json",
         "brain\\_state\\lifecycle\\self-topology-state.json"
       ],
-      "createdAt": "2026-03-29T01:20:32Z"
+      "createdAt": "2026-03-30T02:48:04Z"
     }
   ],
   "latestObservations": [
     {
-      "observationId": "332e4d44-6c50-4d98-a056-50d365aa4fcf",
-      "watcherKind": "gateway_transport_watch",
-      "watcherClass": "deterministic_sampler",
-      "reasoningFloor": "",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "status": "healthy",
-      "subjectKind": "gateway_transport",
-      "subjectKey": "gateway_transport",
-      "evidenceStatus": "runtime_inference",
-      "freshnessClass": "fresh",
-      "signalStrength": 0.2,
-      "summary": "Gateway restart requested by guardian.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
-      "detail": {
-        "activeIncident": {}
-      },
-      "evidencePaths": [
-        "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
-        "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
-      ],
-      "createdAt": "2026-03-29T06:51:08Z"
-    },
-    {
-      "observationId": "d4454054-7b87-45e1-b4f7-ec3f58e325dd",
+      "observationId": "23199c14-a780-4749-963d-80f6b210ca5a",
       "watcherKind": "runtime_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -235,10 +203,33 @@
         "brain\\_state\\body\\gate_snapshot_latest.json",
         "brain\\_state\\body\\body-loop-guardian-state.json"
       ],
-      "createdAt": "2026-03-29T06:50:15Z"
+      "createdAt": "2026-03-30T12:42:17Z"
     },
     {
-      "observationId": "02821c02-7de3-4f19-b7b5-59f437087c9e",
+      "observationId": "22c0d052-8711-4a34-a8f1-e241d2b309d7",
+      "watcherKind": "continuity_watch",
+      "watcherClass": "deterministic_sampler",
+      "reasoningFloor": "",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "status": "healthy",
+      "subjectKind": "continuity_spine",
+      "subjectKey": "continuity_spine",
+      "evidenceStatus": "runtime_inference",
+      "freshnessClass": "fresh",
+      "signalStrength": 0.24,
+      "summary": "fresh continuity packet",
+      "detail": {
+        "fresh": true,
+        "reason": "fresh continuity packet"
+      },
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\continuity-state.json",
+        "brain\\_state\\body\\headvoice\\continuity_latest.json"
+      ],
+      "createdAt": "2026-03-30T11:43:26Z"
+    },
+    {
+      "observationId": "a89e7def-08ed-48d9-a849-6ed660cde489",
       "watcherKind": "gateway_transport_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -257,57 +248,10 @@
         "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
       ],
-      "createdAt": "2026-03-29T05:50:22Z"
+      "createdAt": "2026-03-30T11:42:28Z"
     },
     {
-      "observationId": "7bc05a4a-53a5-4200-9759-c7c83c0b759e",
-      "watcherKind": "runtime_watch",
-      "watcherClass": "deterministic_sampler",
-      "reasoningFloor": "",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "status": "healthy",
-      "subjectKind": "runtime_surface",
-      "subjectKey": "runtime_surface",
-      "evidenceStatus": "runtime_inference",
-      "freshnessClass": "fresh",
-      "signalStrength": 0.22,
-      "summary": "Runtime watch confirms a live worker and a recovered runtime surface.",
-      "detail": {
-        "primaryFault": "benign_continuity_empty_overlap",
-        "bodyLoopRunning": true,
-        "workerDetectionSource": "lock_pid"
-      },
-      "evidencePaths": [
-        "brain\\_state\\body\\runtime-freshness-sample.json",
-        "brain\\_state\\body\\gate_snapshot_latest.json",
-        "brain\\_state\\body\\body-loop-guardian-state.json"
-      ],
-      "createdAt": "2026-03-29T05:49:28Z"
-    },
-    {
-      "observationId": "ad57ef95-bab8-4742-83f7-427ebf17e312",
-      "watcherKind": "gateway_transport_watch",
-      "watcherClass": "deterministic_sampler",
-      "reasoningFloor": "",
-      "sessionKey": "agent:main:heartbeat-monitor",
-      "status": "healthy",
-      "subjectKind": "gateway_transport",
-      "subjectKey": "gateway_transport",
-      "evidenceStatus": "runtime_inference",
-      "freshnessClass": "fresh",
-      "signalStrength": 0.2,
-      "summary": "Gateway restart requested by guardian.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner det...",
-      "detail": {
-        "activeIncident": {}
-      },
-      "evidencePaths": [
-        "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
-        "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
-      ],
-      "createdAt": "2026-03-29T02:32:36Z"
-    },
-    {
-      "observationId": "b7a7639c-f24f-4b50-adc7-66b64775b00c",
+      "observationId": "45aa9250-a473-419c-bb39-d374fac2cd19",
       "watcherKind": "runtime_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -329,10 +273,58 @@
         "brain\\_state\\body\\gate_snapshot_latest.json",
         "brain\\_state\\body\\body-loop-guardian-state.json"
       ],
-      "createdAt": "2026-03-29T02:30:17Z"
+      "createdAt": "2026-03-30T11:41:38Z"
     },
     {
-      "observationId": "4addac4d-da26-4e8d-a788-db12f0f196ff",
+      "observationId": "1f9a019f-1375-45c8-b9f8-5ba864700296",
+      "watcherKind": "runtime_watch",
+      "watcherClass": "deterministic_sampler",
+      "reasoningFloor": "",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "status": "healthy",
+      "subjectKind": "runtime_surface",
+      "subjectKey": "runtime_surface",
+      "evidenceStatus": "runtime_inference",
+      "freshnessClass": "fresh",
+      "signalStrength": 0.22,
+      "summary": "Runtime watch confirms a live worker and a recovered runtime surface.",
+      "detail": {
+        "primaryFault": "runtime_surface_recovered",
+        "bodyLoopRunning": true,
+        "workerDetectionSource": "lock_pid"
+      },
+      "evidencePaths": [
+        "brain\\_state\\body\\runtime-freshness-sample.json",
+        "brain\\_state\\body\\gate_snapshot_latest.json",
+        "brain\\_state\\body\\body-loop-guardian-state.json"
+      ],
+      "createdAt": "2026-03-30T10:59:01Z"
+    },
+    {
+      "observationId": "48a58afa-bbbe-4a79-a7de-1fbb1a444756",
+      "watcherKind": "continuity_watch",
+      "watcherClass": "deterministic_sampler",
+      "reasoningFloor": "",
+      "sessionKey": "agent:main:heartbeat-monitor",
+      "status": "healthy",
+      "subjectKind": "continuity_spine",
+      "subjectKey": "continuity_spine",
+      "evidenceStatus": "runtime_inference",
+      "freshnessClass": "fresh",
+      "signalStrength": 0.24,
+      "summary": "fresh continuity packet",
+      "detail": {
+        "fresh": true,
+        "reason": "fresh continuity packet"
+      },
+      "evidencePaths": [
+        "brain\\_state\\lifecycle\\continuity-state.json",
+        "brain\\_state\\body\\headvoice\\continuity_latest.json"
+      ],
+      "createdAt": "2026-03-30T10:31:08Z"
+    },
+    {
+      "observationId": "270ffff7-1afb-4964-a3d1-03f5da22cad6",
       "watcherKind": "gateway_transport_watch",
       "watcherClass": "deterministic_sampler",
       "reasoningFloor": "",
@@ -351,32 +343,35 @@
         "brain\\_state\\lifecycle\\gateway-port-guardian-state.json",
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
       ],
-      "createdAt": "2026-03-29T01:58:34Z"
+      "createdAt": "2026-03-30T10:30:16Z"
     },
     {
-      "observationId": "a07cb8bf-f604-432a-934d-ddc421c3d2bd",
-      "watcherKind": "contradiction_triage",
-      "watcherClass": "bounded_interpreter",
-      "reasoningFloor": "high",
+      "observationId": "ebc54218-533d-43e9-ab47-91c4a35391f5",
+      "watcherKind": "runtime_watch",
+      "watcherClass": "deterministic_sampler",
+      "reasoningFloor": "",
       "sessionKey": "agent:main:heartbeat-monitor",
       "status": "healthy",
-      "subjectKind": "runtime_contradiction",
-      "subjectKey": "contradiction_triage",
+      "subjectKind": "runtime_surface",
+      "subjectKey": "runtime_surface",
       "evidenceStatus": "runtime_inference",
       "freshnessClass": "fresh",
-      "signalStrength": 0.16,
-      "summary": "Contradiction triage sees no open contradictions.",
+      "signalStrength": 0.22,
+      "summary": "Runtime watch confirms a live worker and a recovered runtime surface.",
       "detail": {
-        "contradictionCount": 0
+        "primaryFault": "runtime_surface_recovered",
+        "bodyLoopRunning": true,
+        "workerDetectionSource": "lock_pid"
       },
       "evidencePaths": [
-        "brain\\_state\\brain.db",
-        "brain\\_state\\lifecycle\\blocked-message-resolution-state.json"
+        "brain\\_state\\body\\runtime-freshness-sample.json",
+        "brain\\_state\\body\\gate_snapshot_latest.json",
+        "brain\\_state\\body\\body-loop-guardian-state.json"
       ],
-      "createdAt": "2026-03-29T01:58:03Z"
+      "createdAt": "2026-03-30T10:28:04Z"
     }
   ],
   "summary": "Sensor mesh has 5/7 watcher(s) healthy with 1 active wake(s).",
   "statePath": "brain\\_state\\lifecycle\\sensor-mesh-state.json",
-  "lastUpdatedAt": "2026-03-29T07:10:51Z"
+  "lastUpdatedAt": "2026-03-30T15:02:18Z"
 }

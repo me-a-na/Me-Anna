@@ -132,13 +132,38 @@ def main() -> int:
     assert_true(bool(locked.get("available")), "auth lock should become available")
 
     runtime = me_anna_ctl.default_runtime_state()
+    main_before_inspect = main_auth.read_text(encoding="utf-8")
+    backvoice_before_inspect = backvoice_auth.read_text(encoding="utf-8")
+    backvoice_runtime_before_inspect = backvoice_runtime_auth.read_text(encoding="utf-8")
+    runtime, inspected_state, inspect_result = me_anna_ctl.inspect_auth_profile_lock(
+        workspace,
+        runtime,
+        source_ref="auth_profile_lock_selftest_inspect",
+        persist_event=False,
+    )
+    assert_true(str(inspect_result.get("status")) == "FAIL", "hot-path inspection should report selection drift")
+    assert_true(
+        "main selection drifted behind the locked profile slot" in list(inspect_result.get("failures") or []),
+        "inspect should report main selection drift explicitly",
+    )
+    assert_true(main_auth.read_text(encoding="utf-8") == main_before_inspect, "inspect must not rewrite main auth")
+    assert_true(backvoice_auth.read_text(encoding="utf-8") == backvoice_before_inspect, "inspect must not rewrite backvoice auth")
+    assert_true(
+        backvoice_runtime_auth.read_text(encoding="utf-8") == backvoice_runtime_before_inspect,
+        "inspect must not rewrite backvoice runtime auth",
+    )
+    assert_true(
+        bool(((inspected_state.get("mainCurrent") or {}) if isinstance(inspected_state.get("mainCurrent"), dict) else {}).get("fileSha256")),
+        "inspection should persist current auth snapshot metadata",
+    )
+
     runtime, updated_state, result = me_anna_ctl.reconcile_auth_profile_lock(
         workspace,
         runtime,
-        source_ref="auth_profile_lock_selftest",
+        source_ref="auth_profile_lock_selftest_apply",
         persist_event=False,
     )
-    assert_true(str(result.get("status")) == "PASS", "auth reconcile should repair selection drift")
+    assert_true(str(result.get("status")) == "PASS", "explicit auth apply should repair selection drift")
     assert_true("main_selection" in list(result.get("changes") or []), "main selection should be repaired")
     assert_true("backvoice_selection" in list(result.get("changes") or []), "backvoice selection should be repaired")
     assert_true("backvoice_runtime_selection" in list(result.get("changes") or []), "backvoice runtime selection should be repaired")
@@ -168,18 +193,27 @@ def main() -> int:
         "backvoice token material should remain untouched",
     )
 
-    # Simulate external drift and ensure the reconcile path silently repairs it again.
+    # Simulate external drift and ensure hot-path inspection does not repair it.
     main_drift = read_json(main_auth)
     main_drift["order"]["openai-codex"] = ["openai-codex:alt-main", "openai-codex:default"]
     main_drift["lastGood"]["openai-codex"] = "openai-codex:alt-main"
     write_json(main_auth, main_drift)
-    runtime, _, drift_result = me_anna_ctl.reconcile_auth_profile_lock(
+    main_drift_before = main_auth.read_text(encoding="utf-8")
+    runtime, _, drift_result = me_anna_ctl.inspect_auth_profile_lock(
         workspace,
         runtime,
-        source_ref="auth_profile_lock_selftest_drift",
+        source_ref="auth_profile_lock_selftest_drift_inspect",
         persist_event=False,
     )
-    assert_true(str(drift_result.get("status")) == "PASS", "drift should be repaired on refresh")
+    assert_true(str(drift_result.get("status")) == "FAIL", "inspect should report drift without mutating auth")
+    assert_true(main_auth.read_text(encoding="utf-8") == main_drift_before, "inspect should leave drifted auth untouched")
+    runtime, _, drift_apply = me_anna_ctl.reconcile_auth_profile_lock(
+        workspace,
+        runtime,
+        source_ref="auth_profile_lock_selftest_drift_apply",
+        persist_event=False,
+    )
+    assert_true(str(drift_apply.get("status")) == "PASS", "explicit apply should repair drift")
     assert_true(read_json(main_auth)["order"]["openai-codex"][0] == "openai-codex:default", "main drift should be repaired back to the locked profile")
     assert_true(str(updated_state.get("mainDesiredProfileId")) == "openai-codex:default", "lock state should retain the desired main profile")
     assert_true(
@@ -207,6 +241,26 @@ def main() -> int:
         "main account fingerprint drifted behind the locked profile slot" in list(fingerprint_drift.get("failures") or []),
         "fingerprint drift should be reported explicitly",
     )
+
+    # Expired desired profile must never be promoted by the explicit apply path.
+    expired_payload = read_json(main_auth)
+    expired_payload["profiles"]["openai-codex:default"]["expires"] = 1
+    expired_payload["order"]["openai-codex"] = ["openai-codex:alt-main", "openai-codex:default"]
+    expired_payload["lastGood"]["openai-codex"] = "openai-codex:alt-main"
+    write_json(main_auth, expired_payload)
+    expired_before = main_auth.read_text(encoding="utf-8")
+    _, _, expired_result = me_anna_ctl.reconcile_auth_profile_lock(
+        workspace,
+        runtime,
+        source_ref="auth_profile_lock_selftest_expired_apply",
+        persist_event=False,
+    )
+    assert_true(str(expired_result.get("status")) == "FAIL", "explicit auth apply must refuse expired desired profiles")
+    assert_true(
+        "desired profile is expired: openai-codex:default" in list(expired_result.get("failures") or []),
+        "expired desired profile should be reported explicitly",
+    )
+    assert_true(main_auth.read_text(encoding="utf-8") == expired_before, "expired apply refusal must not rewrite main auth")
 
     print("PASS")
     return 0

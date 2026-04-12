@@ -1,17 +1,17 @@
 {
   "kind": "me_anna_runtime_freshness_sample_v1",
   "available": true,
-  "sourcePlanId": "temporal_intent_reconcile",
-  "sourceRunId": "bodyv1-20260329071310-f3b856ef",
-  "sourceFinishedAt": "2026-03-29T07:13:10Z",
-  "freshnessCutoffAt": "2026-03-29T07:13:10Z",
-  "latestObservedAt": "2026-03-29T07:13:10Z",
-  "latestFreshObservationAt": "2026-03-29T07:13:10Z",
+  "sourcePlanId": "heartbeat_check",
+  "sourceRunId": "678f102d-d387-4bd3-a290-fba774303d85",
+  "sourceFinishedAt": "2026-03-30T14:51:18Z",
+  "freshnessCutoffAt": "2026-03-30T14:31:07Z",
+  "latestObservedAt": "2026-03-25T21:10:22.972Z",
+  "latestFreshObservationAt": "",
   "staleThresholdMinutes": 20,
-  "sampleSize": 1,
-  "staleRowsDropped": 0,
-  "freshWindowEmpty": false,
-  "summary": "Runtime surface was observed in the current body cycle.",
+  "sampleSize": 0,
+  "staleRowsDropped": 120,
+  "freshWindowEmpty": true,
+  "summary": "Fresh runtime window is empty after dropping stale rows.",
   "statePath": "brain/_state/body/runtime-freshness-sample.json",
-  "lastUpdatedAt": "2026-03-29T07:13:10Z"
+  "lastUpdatedAt": "2026-03-30T14:51:18Z"
 }

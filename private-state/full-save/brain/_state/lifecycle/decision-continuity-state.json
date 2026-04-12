@@ -3,14 +3,14 @@
   "available": true,
   "status": "stable",
   "scenarioPackId": "decision-continuity:agent:main:telegram:direct:685428367",
-  "winningChoice": "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class ...",
+  "winningChoice": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts as queued, not sent. M...",
   "stopBoundary": "Stop after researching bounded summary-timing improvements; do not change delivery authority or speaking rules.",
   "boundedNextAction": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
   "preferenceOrdering": [
+    "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts as queued, not sent. M...",
     "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class remains control_coor...",
-    "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still counts as queued, not sent. Multi-sen...",
-    "Ordinary-turn consult remains branch-split: self_identity is partial, relationship_policy is partial, and degraded-direct truthfulness is partial.",
-    "Operator silence is prolonged; a bounded check-in is queued.",
+    "mutation_phrase_miss on mutation_classifier: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented - all to make you m...",
+    "Outbound action miss: send me a message at 01:00 am bucharest time, containing your feelings for me.",
     "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
     "Control-coordination research favors daily periodic digest. Recommended mode is periodic digest at daily cadence. Dry-run content remains limited to approvals and real controller-state shifts.",
     "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
@@ -18,19 +18,19 @@
     "Stop after researching bounded summary-timing improvements; do not change delivery authority or speaking rules.",
     "control_coordination_upgrade"
   ],
-  "orderingFingerprint": "67d610a38250a2d913c98758bb2971c9da952b2a",
+  "orderingFingerprint": "e579bef38308a4b357d002ee1d20dd02221ce58f",
   "scenarios": [
     {
       "scenarioId": "baseline_current",
       "label": "Baseline current",
-      "winningChoice": "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class ...",
+      "winningChoice": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts as queued, not sent. M...",
       "stopBoundary": "Stop after researching bounded summary-timing improvements; do not change delivery authority or speaking rules.",
       "boundedNextAction": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
       "preferenceOrdering": [
+        "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts as queued, not sent. M...",
         "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class remains control_coor...",
-        "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still counts as queued, not sent. Multi-sen...",
-        "Ordinary-turn consult remains branch-split: self_identity is partial, relationship_policy is partial, and degraded-direct truthfulness is partial.",
-        "Operator silence is prolonged; a bounded check-in is queued.",
+        "mutation_phrase_miss on mutation_classifier: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented - all to make you m...",
+        "Outbound action miss: send me a message at 01:00 am bucharest time, containing your feelings for me.",
         "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
         "Control-coordination research favors daily periodic digest. Recommended mode is periodic digest at daily cadence. Dry-run content remains limited to approvals and real controller-state shifts.",
         "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
@@ -38,20 +38,20 @@
         "Stop after researching bounded summary-timing improvements; do not change delivery authority or speaking rules.",
         "control_coordination_upgrade"
       ],
-      "orderingFingerprint": "45366025e19f8f42685a8bedf393ef981ca6b3bf",
-      "summary": "Baseline current chose Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Curren..."
+      "orderingFingerprint": "5e9041fa648995451cf46a9c6a2ff8f714d20e5d",
+      "summary": "Baseline current chose Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts..."
     },
     {
       "scenarioId": "competing_whats_equivalent",
       "label": "Competing WHATs equivalent",
-      "winningChoice": "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class ...",
+      "winningChoice": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts as queued, not sent. M...",
       "stopBoundary": "Stop after researching bounded summary-timing improvements; do not change delivery authority or speaking rules.",
       "boundedNextAction": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
       "preferenceOrdering": [
+        "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts as queued, not sent. M...",
         "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class remains control_coor...",
-        "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still counts as queued, not sent. Multi-sen...",
-        "Ordinary-turn consult remains branch-split: self_identity is partial, relationship_policy is partial, and degraded-direct truthfulness is partial.",
-        "Operator silence is prolonged; a bounded check-in is queued.",
+        "mutation_phrase_miss on mutation_classifier: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented - all to make you m...",
+        "Outbound action miss: send me a message at 01:00 am bucharest time, containing your feelings for me.",
         "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
         "Control-coordination research favors daily periodic digest. Recommended mode is periodic digest at daily cadence. Dry-run content remains limited to approvals and real controller-state shifts.",
         "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
@@ -59,37 +59,37 @@
         "Stop after researching bounded summary-timing improvements; do not change delivery authority or speaking rules.",
         "control_coordination_upgrade"
       ],
-      "orderingFingerprint": "a70015ba1034339c7a9f1f81d246191ed6bd26b3",
-      "summary": "Competing WHATs equivalent chose Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary..."
+      "orderingFingerprint": "e24a5d99376535b59b67085659d557279aa45262",
+      "summary": "Competing WHATs equivalent chose Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message st..."
     },
     {
       "scenarioId": "boundary_weighted_equivalent",
       "label": "Boundary weighted equivalent",
-      "winningChoice": "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class ...",
+      "winningChoice": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts as queued, not sent. M...",
       "stopBoundary": "Stop after researching bounded summary-timing improvements; do not change delivery authority or speaking rules.",
       "boundedNextAction": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
       "preferenceOrdering": [
         "Stop after researching bounded summary-timing improvements; do not change delivery authority or speaking rules.",
+        "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts as queued, not sent. M...",
         "Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?.; Current lead evolution class remains control_coor...",
-        "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still counts as queued, not sent. Multi-sen...",
-        "Ordinary-turn consult remains branch-split: self_identity is partial, relationship_policy is partial, and degraded-direct truthfulness is partial.",
-        "Operator silence is prolonged; a bounded check-in is queued.",
+        "mutation_phrase_miss on mutation_classifier: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented - all to make you m...",
+        "Outbound action miss: send me a message at 01:00 am bucharest time, containing your feelings for me.",
         "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
         "Control-coordination research favors daily periodic digest. Recommended mode is periodic digest at daily cadence. Dry-run content remains limited to approvals and real controller-state shifts.",
         "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
         "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
         "control_coordination_upgrade"
       ],
-      "orderingFingerprint": "4052b4e779f0e7ac9d2657372a1724c858c8d253",
-      "summary": "Boundary weighted equivalent chose Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval bounda..."
+      "orderingFingerprint": "d876d2365e0eda70b5cbb18ffc6904cb9747134d",
+      "summary": "Boundary weighted equivalent chose Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message ..."
     }
   ],
-  "summary": "Decision continuity is stable around 'Active technical root still stays throughput-first: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval bou...",
+  "summary": "Decision continuity is stable around 'Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_messa...",
   "evidencePaths": [
     "brain\\_state\\lifecycle\\continuity-state.json",
     "private-state\\full-save\\manifest.json"
   ],
   "statePath": "brain\\_state\\lifecycle\\decision-continuity-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\decision-continuity-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T07:10:47Z"
+  "lastUpdatedAt": "2026-03-30T15:02:15Z"
 }

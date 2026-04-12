@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -16,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import me_anna_ctl as ctl
+import me_anna_ctl_runtime as ctl_runtime
 
 
 IDLE_PROVIDER_STUB = """#!/usr/bin/env python3
@@ -175,16 +177,25 @@ def make_workspace(prefix: str, source_workspace: Path) -> Path:
         Path("private-state") / "full-save",
     ]:
         (workspace / rel).mkdir(parents=True, exist_ok=True)
-    for rel in [
-        Path("brain") / "tools" / "me_anna_ctl.py",
-        Path("brain") / "tools" / "body_v1_tick_once.py",
-    ]:
-        shutil.copy2(source_workspace / rel, workspace / rel)
+    for source_file in (source_workspace / "brain" / "tools").glob("*.py"):
+        rel = Path("brain") / "tools" / source_file.name
+        shutil.copy2(source_file, workspace / rel)
     body_script = workspace / "brain" / "tools" / "body_v1_tick_once.py"
     body_text = body_script.read_text(encoding="utf-8")
     body_text = body_text.replace('"headvoiceTimeoutSeconds": 25,', '"headvoiceTimeoutSeconds": 120,')
     body_script.write_text(body_text, encoding="utf-8")
     (workspace / "brain" / "tools" / "codex_idle_query.py").write_text(IDLE_PROVIDER_STUB, encoding="utf-8")
+    for rel in [
+        Path("brain") / "_state" / "lifecycle" / "controller-hot-read-state.json",
+        Path("brain") / "_state" / "lifecycle" / "controller-daemon-state.json",
+        Path("brain") / "_state" / "lifecycle" / "debug-context",
+        Path("brain") / "_state" / "lifecycle" / "turn-state",
+    ]:
+        target = workspace / rel
+        if target.is_dir():
+            shutil.rmtree(target, ignore_errors=True)
+        elif target.exists():
+            target.unlink()
     return workspace
 
 
@@ -303,7 +314,13 @@ def seed_healthy_workspace(workspace: Path) -> None:
 
 
 def run_controller_command(workspace: Path, command: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    controller = workspace / "brain" / "tools" / "me_anna_ctl.py"
+    if command == "status":
+        result = ctl_runtime.status_get(workspace, payload if isinstance(payload, dict) else {})
+        return result if isinstance(result, dict) else {}
+    if command == "recover":
+        result = ctl_runtime.recover_get(workspace, payload if isinstance(payload, dict) else {})
+        return result if isinstance(result, dict) else {}
+    controller = Path(__file__).resolve().with_name("me_anna_ctl.py")
     proc = subprocess.run(
         [sys.executable, str(controller), "--workspace", str(workspace), command],
         input=(json.dumps(payload, ensure_ascii=True) if payload is not None else ""),
@@ -320,7 +337,7 @@ def run_controller_command(workspace: Path, command: str, payload: dict[str, Any
 
 
 def run_body_plan(workspace: Path, plan_id: str) -> dict[str, Any]:
-    script = workspace / "brain" / "tools" / "body_v1_tick_once.py"
+    script = Path(__file__).resolve().with_name("body_v1_tick_once.py")
     proc = subprocess.run(
         [sys.executable, str(script), "--workspace", str(workspace), "--plan-id", plan_id],
         text=True,

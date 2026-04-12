@@ -1,0 +1,30 @@
+<service>
+  <id>{{SERVICE_ID}}</id>
+  <name>{{SERVICE_NAME}}</name>
+  <description>ME-ANNA controller daemon for hot local RPC control paths.</description>
+  <serviceaccount>
+    <domain>{{SERVICE_DOMAIN}}</domain>
+    <user>{{SERVICE_USER}}</user>
+    {{SERVICE_PASSWORD_BLOCK}}
+    <allowservicelogon>true</allowservicelogon>
+  </serviceaccount>
+  <executable>{{PYTHON_EXE}}</executable>
+  <arguments>"{{WORKSPACE_ROOT}}\brain\tools\me_anna_ctl_daemon.py" --workspace "{{WORKSPACE_ROOT}}" --host 127.0.0.1 --port 0 --heartbeat-seconds 5</arguments>
+  <workingdirectory>{{WORKSPACE_ROOT}}</workingdirectory>
+  <startmode>Automatic</startmode>
+  <stoptimeout>15 sec</stoptimeout>
+  <onfailure action="restart" delay="10 sec" />
+  <onfailure action="restart" delay="20 sec" />
+  <onfailure action="none" />
+  <logpath>{{LOG_DIR}}</logpath>
+  <log mode="roll-by-size-time">
+    <sizeThreshold>10240</sizeThreshold>
+    <pattern>yyyyMMdd</pattern>
+    <keepFiles>8</keepFiles>
+  </log>
+  <env name="USERPROFILE" value="{{USERPROFILE}}" />
+  <env name="HOME" value="{{USERPROFILE}}" />
+  <env name="HOMEDRIVE" value="{{HOMEDRIVE}}" />
+  <env name="HOMEPATH" value="{{HOMEPATH}}" />
+  <env name="OPENCLAW_HOME" value="{{USERPROFILE}}" />
+</service>

@@ -1,0 +1,33 @@
+{
+  "kind": "me_anna_backvoice_reply_v1",
+  "requestId": "bw_5ce221fdab4d",
+  "status": "FAIL",
+  "available": false,
+  "workerHealthClass": "worker_down",
+  "causeClass": "gateway_unreachable",
+  "summary": "\u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow",
+  "reason": "\u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate. Logs: openclaw logs --follow",
+  "nextAction": "retry the bounded consult after backvoice gateway recovers",
+  "confidence": 0.0,
+  "latencyMs": 5165,
+  "retryAfterSeconds": 0,
+  "providerRef": "openai-codex",
+  "providerLabel": "codex",
+  "authProfileRef": "fastlane-backvoice",
+  "mainProfileRef": "fastlane",
+  "backvoiceProfileRef": "fastlane-backvoice",
+  "runtimeRoot": "C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice",
+  "artifactPaths": [
+    "brain/_state/lifecycle/backvoice-requests/bw_5ce221fdab4d.json",
+    "brain/_state/lifecycle/backvoice-replies/bw_5ce221fdab4d.json"
+  ],
+  "evidencePaths": [
+    "brain/_state/lifecycle/backvoice-requests/bw_5ce221fdab4d.json",
+    "brain/_state/lifecycle/backvoice-replies/bw_5ce221fdab4d.json"
+  ],
+  "requestKind": "backvoice_consult",
+  "structuredPayload": {},
+  "advisoryText": "",
+  "thinkingLevel": "xhigh",
+  "transportRef": "backvoice_gateway"
+}

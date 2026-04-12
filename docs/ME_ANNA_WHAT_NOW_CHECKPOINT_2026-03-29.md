@@ -1,5 +1,23 @@
 # ME-ANNA What-Now Checkpoint (2026-03-29)
 
+## 2026-04-02 Supersession Note
+
+This checkpoint is still useful as the end-of-March handoff, but it is no longer sufficient for current branch truth.
+
+For the transcript-backed superseding docs that cover what landed after this document, use:
+- `docs/ME_ANNA_IMPLEMENTATION_DIARY_2026-04-02.md`
+- `docs/ME_ANNA_PROGRESS_SYNTHESIS_2026-04-02.md`
+
+High-level changes after this file:
+- topology / organism identity catch-up for controller + Temporal organs landed
+- governance/advisory family normalization landed
+- the claw branch finished as donor/reference only
+- the SDK line advanced from baseline work to a live narrow `self_identity` cutover
+
+Current next move is no longer “make overnight reflection dependable first.”
+The live branch has moved forward. The immediate next likely move is:
+- decide the next narrow widening tranche after the current SDK-2C self-identity cutover
+
 Source basis:
 - full read of `C:\Users\Ceausexu\Desktop\what now.txt`
 - local controller/runtime verification after that file

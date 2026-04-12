@@ -54,6 +54,23 @@ function Write-JsonFile {
   $Object | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $Path -Encoding UTF8
 }
 
+function Remove-StaleExactRecoveryTempRoots {
+  param([int]$OlderThanHours = 12)
+  $tempPath = [System.IO.Path]::GetTempPath()
+  $cutoff = (Get-Date).AddHours(-1 * [Math]::Max(1, $OlderThanHours))
+  foreach ($prefix in @("me-anna-exact-recovery-", "me-anna-exact-recovery-restore-")) {
+    foreach ($item in @(Get-ChildItem -LiteralPath $tempPath -Directory -Filter ("{0}*" -f $prefix) -ErrorAction SilentlyContinue)) {
+      try {
+        if ($item.LastWriteTime -lt $cutoff) {
+          Remove-Item -LiteralPath $item.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        }
+      }
+      catch {
+      }
+    }
+  }
+}
+
 function Append-Jsonl {
   param([string]$Path, $Object)
   Ensure-ParentDirectory -Path $Path
@@ -427,6 +444,7 @@ if ([string]::IsNullOrWhiteSpace($passphrase)) {
   throw "DPAPI passphrase retrieval returned empty."
 }
 
+Remove-StaleExactRecoveryTempRoots
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("me-anna-exact-recovery-{0}" -f ([guid]::NewGuid().ToString("N")))
 $bundleStage = Join-Path $tempRoot "bundle"
 $plainArchive = Join-Path $tempRoot ("{0}.zip" -f $bundleBaseName)

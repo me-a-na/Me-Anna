@@ -1,0 +1,12 @@
+{
+  "kind": "me_anna_operator_directives_state_v1",
+  "available": false,
+  "directives": [],
+  "pendingDirective": {},
+  "activeDirectives": [],
+  "recentDirectives": [],
+  "summary": "No operator directives are currently active.",
+  "statePath": "brain\\_state\\lifecycle\\operator-directives-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\operator-directives-events.jsonl",
+  "lastUpdatedAt": ""
+}

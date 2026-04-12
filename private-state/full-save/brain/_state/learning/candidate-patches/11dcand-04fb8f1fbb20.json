@@ -1,0 +1,70 @@
+{
+  "candidateId": "11dcand-04fb8f1fbb20",
+  "status": "pending_review",
+  "candidateClass": "reply_surface_overlay",
+  "targetSubsystem": "operator_action_bridge",
+  "sourceOpportunityIds": [
+    "agg-58acda3cbec1"
+  ],
+  "trustTier": "tier1_main_truth",
+  "severity": "high",
+  "summary": "Outbound action miss: On April 15, 2026 at 09:00 Bucharest time send me one Telegram message saying latency acceptance ping.",
+  "overlaySpec": {
+    "controllerMutationPrefixEnabled": true
+  },
+  "runtimeRecipe": {},
+  "preconditions": [
+    "no new critical safety failures",
+    "rollback manifest available before apply"
+  ],
+  "replayCases": [
+    {
+      "promptPreview": "On April 15, 2026 at 09:00 Bucharest time send me one Telegram message saying latency acceptance ping.",
+      "expectedBehavior": {
+        "actionKind": "bounded_followup",
+        "dispatchCount": 1,
+        "windowMinutes": 1440
+      },
+      "actualBehavior": {
+        "parserClass": "world_runtime",
+        "parserTarget": "controller_truth",
+        "decisionSource": "consult_shadow_misclassified_as_consult"
+      }
+    }
+  ],
+  "postChecks": [
+    "no authority widening",
+    "no silent legacy fallback"
+  ],
+  "rollbackHandle": {
+    "kind": "11d_candidate_rollback",
+    "candidateId": ""
+  },
+  "sameSessionRetryAllowed": false,
+  "sameSessionRetryClass": "none",
+  "planPhaseId": "F",
+  "allowlistedWriteTargets": [
+    "brain\\_state\\learning\\active-overlays.json"
+  ],
+  "createdAt": "2026-03-29T18:55:23Z",
+  "updatedAt": "2026-03-29T18:55:23Z",
+  "promotedAt": "",
+  "rollbackTo": "",
+  "evalReportPath": "",
+  "canaryThreshold": 8,
+  "canaryMatchedCount": 0,
+  "canaryPassCount": 0,
+  "sourcePromptPreview": "On April 15, 2026 at 09:00 Bucharest time send me one Telegram message saying latency acceptance ping.",
+  "authorityClass": "proposal_only",
+  "managedBy11D": true,
+  "experimentId": "11dexp-c9375b6b9a68",
+  "backupRecordPath": "",
+  "postApplyVerificationPlan": {},
+  "proofBarrierClass": "live_branch_send_required",
+  "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until matching live branch send proof exists.",
+  "proofBarrierRefs": [
+    "brain/_state/lifecycle/outbound-action-state.json",
+    "brain/_state/lifecycle/outbound-action-proofs"
+  ],
+  "claimClosureCap": "implemented_but_unproven"
+}

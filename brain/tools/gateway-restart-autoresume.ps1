@@ -34,6 +34,7 @@ if ($PSVersionTable.PSVersion.Major -ge 7) {
 $lifecycleDir = Join-Path $WorkspaceRoot "brain\_state\lifecycle"
 $artifactPath = Join-Path $lifecycleDir "gateway-restart-autoresume-last.json"
 $eventsPath = Join-Path $lifecycleDir "gateway-lifecycle-events.jsonl"
+$resumeDispatchPath = Join-Path $lifecycleDir "gateway-resume-dispatch-last.json"
 $resumeRequestPath = Join-Path $lifecycleDir "gateway-resume-request.json"
 $restartRequestPath = Join-Path $lifecycleDir "gateway-restart-request.json"
 $restartCompletedPath = Join-Path $lifecycleDir "gateway-restart-completed.json"
@@ -222,6 +223,203 @@ function Invoke-FastlaneCliWithTimeout {
     Remove-Item -Path $stdoutPath -Force -ErrorAction SilentlyContinue
     Remove-Item -Path $stderrPath -Force -ErrorAction SilentlyContinue
   }
+}
+
+function Escape-SingleQuoted {
+  param([Parameter(Mandatory = $true)][string]$Value)
+  return ($Value -replace "'", "''")
+}
+
+function Normalize-ResumeDispatchText {
+  param([Parameter(Mandatory = $true)][string]$Text)
+  return (($Text -replace '\s+', ' ').Trim())
+}
+
+function Write-JsonFile {
+  param(
+    [Parameter(Mandatory = $true)][string]$Path,
+    [Parameter(Mandatory = $true)]$Object
+  )
+
+  $json = $Object | ConvertTo-Json -Depth 12
+  Set-Content -Path $Path -Value $json -Encoding UTF8
+}
+
+function Invoke-DirectResumeDispatch {
+  param(
+    [Parameter(Mandatory = $true)][string]$ProfileName,
+    [Parameter(Mandatory = $true)][string]$SessionId,
+    [Parameter(Mandatory = $true)][string]$Message,
+    [string]$ReplyChannel = "",
+    [string]$ReplyTo = "",
+    [string]$ReplyAccountId = "",
+    [int]$AgentTimeoutSeconds = 120,
+    [int]$HardTimeoutSeconds = 180
+  )
+
+  Assert-FastlaneProfileName -ProfileName $ProfileName
+
+  $result = [ordered]@{
+    ok = $false
+    started = $false
+    sessionId = $SessionId
+    completed = $false
+    timedOut = $false
+    killed = $false
+    processId = 0
+    exitCode = $null
+    agentTimeoutSeconds = $AgentTimeoutSeconds
+    hardTimeoutSeconds = $HardTimeoutSeconds
+    stdoutPath = ""
+    stderrPath = ""
+    raw = ""
+    parsed = $null
+    parsedOk = $false
+    reason = "not-run"
+    messageForCli = (Normalize-ResumeDispatchText -Text $Message)
+  }
+
+  if ([string]::IsNullOrWhiteSpace($SessionId)) {
+    $result.reason = "missing-session-id"
+    return $result
+  }
+  if ([string]::IsNullOrWhiteSpace($result.messageForCli)) {
+    $result.reason = "empty-message"
+    return $result
+  }
+
+  $suffix = (Get-Date).ToString("yyyyMMdd-HHmmss-fff")
+  $stdoutPath = Join-Path $lifecycleDir ("gateway-resume-dispatch-{0}.out.log" -f $suffix)
+  $stderrPath = Join-Path $lifecycleDir ("gateway-resume-dispatch-{0}.err.log" -f $suffix)
+  $dispatchScriptPath = Join-Path $lifecycleDir ("gateway-resume-dispatch-{0}.invoke.ps1" -f $suffix)
+  $messageEnvName = "ME_ANNA_DIRECT_RESUME_{0}" -f ($suffix -replace '[^A-Za-z0-9]', '_')
+  $result.stdoutPath = $stdoutPath
+  $result.stderrPath = $stderrPath
+
+  try {
+    Set-Item -Path ("Env:{0}" -f $messageEnvName) -Value $result.messageForCli
+    $dispatchScript = @"
+`$ErrorActionPreference = 'Stop'
+`$message = [Environment]::GetEnvironmentVariable('$(Escape-SingleQuoted -Value $messageEnvName)')
+if ([string]::IsNullOrWhiteSpace(`$message)) {
+  throw 'Resume message environment variable was not populated.'
+}
+`$openClawArgs = @(
+  'agent',
+  '--agent', 'main',
+  '--session-id', '$(Escape-SingleQuoted -Value $SessionId)',
+  '--message', `$message,
+  '--deliver',
+  '--timeout', '$AgentTimeoutSeconds',
+  '--json'
+)
+$(if (-not [string]::IsNullOrWhiteSpace($ReplyChannel)) { "`$openClawArgs += @('--reply-channel', '$(Escape-SingleQuoted -Value $ReplyChannel)')" } else { "" })
+$(if (-not [string]::IsNullOrWhiteSpace($ReplyTo)) { "`$openClawArgs += @('--reply-to', '$(Escape-SingleQuoted -Value $ReplyTo)')" } else { "" })
+$(if (-not [string]::IsNullOrWhiteSpace($ReplyAccountId)) { "`$openClawArgs += @('--reply-account', '$(Escape-SingleQuoted -Value $ReplyAccountId)')" } else { "" })
+& 'powershell.exe' -NoProfile -ExecutionPolicy Bypass -File '$(Escape-SingleQuoted -Value (Get-FastlaneCliScriptPath))' @openClawArgs
+if (`$null -ne `$LASTEXITCODE) {
+  exit ([int]`$LASTEXITCODE)
+}
+exit 0
+"@
+    Set-Content -Path $dispatchScriptPath -Value $dispatchScript -Encoding UTF8
+
+    $proc = Start-Process -FilePath "powershell.exe" `
+      -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"{0}"' -f $dispatchScriptPath)) `
+      -PassThru `
+      -WindowStyle Hidden `
+      -RedirectStandardOutput $stdoutPath `
+      -RedirectStandardError $stderrPath
+    $result.started = $true
+    $result.processId = [int]$proc.Id
+
+    $deadline = (Get-Date).AddSeconds([Math]::Max(5, $HardTimeoutSeconds))
+    while ((Get-Date) -lt $deadline) {
+      Start-Sleep -Milliseconds 300
+      try { $proc.Refresh() } catch {}
+      if ($proc.HasExited) {
+        $result.completed = $true
+        break
+      }
+    }
+
+    if (-not $result.completed) {
+      $result.timedOut = $true
+      try {
+        & taskkill /PID $proc.Id /T /F | Out-Null
+        $result.killed = $true
+      }
+      catch {
+      }
+      Start-Sleep -Milliseconds 200
+      try { $proc.Refresh() } catch {}
+      if ($proc.HasExited) {
+        $result.completed = $true
+      }
+    }
+
+    if ($proc.HasExited) {
+      $result.exitCode = [int]$proc.ExitCode
+    }
+
+    $stdout = if (Test-Path $stdoutPath) { Get-Content -Path $stdoutPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue } else { "" }
+    $stderr = if (Test-Path $stderrPath) { Get-Content -Path $stderrPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue } else { "" }
+    $result.raw = (@($stdout, $stderr) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join [Environment]::NewLine
+
+    if (-not [string]::IsNullOrWhiteSpace($result.raw)) {
+      $attempt = Try-ParseJsonAny -RawText $result.raw
+      $result.parsedOk = [bool]$attempt.ok
+      $result.parsed = $attempt.value
+    }
+
+    $rawNormalized = if ([string]::IsNullOrWhiteSpace($result.raw)) { "" } else { $result.raw.Trim() }
+    $rawLooksError = $false
+    if (-not [string]::IsNullOrWhiteSpace($rawNormalized)) {
+      $rawLooksError = ($rawNormalized -match '(?is)(^error:|\bFailoverError\b|too many arguments for ''agent''|session file locked|gateway timeout|lane task error|\bETIMEDOUT\b|embedded run timeout|No reply from agent)')
+    }
+
+    $parsedIndicatesFailure = $false
+    if ($result.parsedOk -and $null -ne $result.parsed) {
+      $parsedProps = $result.parsed.PSObject.Properties.Name
+      if ($parsedProps -contains 'ok') {
+        $parsedIndicatesFailure = (-not [bool]$result.parsed.ok)
+      }
+      if ($parsedProps -contains 'status') {
+        $statusValue = [string]$result.parsed.status
+        if ((-not [string]::IsNullOrWhiteSpace($statusValue)) -and ($statusValue -ne 'ok')) {
+          $parsedIndicatesFailure = $true
+        }
+      }
+    }
+
+    $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError) -and (-not $parsedIndicatesFailure))
+
+    if ($result.ok) {
+      $result.reason = "completed"
+    }
+    elseif ($result.timedOut -or $result.killed) {
+      $result.reason = "hard-timeout-killed"
+    }
+    elseif ($rawLooksError -or $parsedIndicatesFailure) {
+      $result.reason = "completed-error-output"
+    }
+    elseif ($result.completed) {
+      $result.reason = "completed-nonzero-exit"
+    }
+    else {
+      $result.reason = "unknown"
+    }
+  }
+  catch {
+    $result.reason = "start-failed"
+    $result.raw = [string]$_.Exception.Message
+  }
+  finally {
+    Remove-Item -Path $dispatchScriptPath -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path ("Env:{0}" -f $messageEnvName) -ErrorAction SilentlyContinue
+  }
+
+  return $result
 }
 
 function Write-Artifact {
@@ -677,19 +875,47 @@ function Invoke-RestartProcessor {
 function Get-MainSessionInfo {
   param([Parameter(Mandatory = $true)][string]$ProfileName)
 
-  $sessionKey = "agent:main:main"
+  $sessionKey = ""
   $stateRoot = Join-Path $env:USERPROFILE ".openclaw-$ProfileName"
   $sessionsDir = Join-Path $stateRoot "agents\main\sessions"
   $indexPath = Join-Path $sessionsDir "sessions.json"
+  $mainLifecyclePath = Join-Path $WorkspaceRoot "brain\_state\lifecycle\main-lifecycle-state.json"
 
   $result = [ordered]@{
     sessionKey = $sessionKey
     sessionId = ""
     filePath = ""
     lastChannel = ""
+    lastTo = ""
+    lastAccountId = ""
     channel = ""
     deliveryContextChannel = ""
     indexPath = $indexPath
+    source = ""
+  }
+
+  $mainLifecycle = Read-JsonFile -Path $mainLifecyclePath
+  if ($null -ne $mainLifecycle) {
+    $candidateKeys = @()
+    foreach ($field in @("sessionKey", "continuitySessionKey")) {
+      $value = if ($mainLifecycle.PSObject.Properties.Name -contains $field) { [string]$mainLifecycle.$field } else { "" }
+      if (-not [string]::IsNullOrWhiteSpace($value)) {
+        $candidateKeys += $value
+      }
+    }
+    if ($mainLifecycle.PSObject.Properties.Name -contains "latestEvent" -and $null -ne $mainLifecycle.latestEvent) {
+      $latestEventSession = [string]$mainLifecycle.latestEvent.sessionKey
+      if (-not [string]::IsNullOrWhiteSpace($latestEventSession)) {
+        $candidateKeys += $latestEventSession
+      }
+    }
+    $candidateKeys = @($candidateKeys | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
+    $telegramCandidate = $candidateKeys | Where-Object { $_ -like 'agent:main:telegram:direct:*' } | Select-Object -First 1
+    if (-not [string]::IsNullOrWhiteSpace([string]$telegramCandidate)) {
+      $sessionKey = [string]$telegramCandidate
+      $result.sessionKey = $sessionKey
+      $result.source = "controller_main_lifecycle"
+    }
   }
 
   if (-not (Test-Path $indexPath)) {
@@ -704,8 +930,47 @@ function Get-MainSessionInfo {
   }
 
   $entry = $null
-  if ($index.PSObject.Properties.Name -contains $sessionKey) {
+  if (-not [string]::IsNullOrWhiteSpace($sessionKey) -and $index.PSObject.Properties.Name -contains $sessionKey) {
     $entry = $index.$sessionKey
+  }
+  if ($null -eq $entry) {
+    $telegramEntries = @()
+    foreach ($prop in $index.PSObject.Properties) {
+      $key = [string]$prop.Name
+      $value = $prop.Value
+      if ($key -notlike 'agent:main:telegram:direct:*') {
+        continue
+      }
+      if ($null -eq $value) {
+        continue
+      }
+      $channel = ""
+      if ($value.PSObject.Properties.Name -contains "lastChannel") {
+        $channel = [string]$value.lastChannel
+      }
+      if ([string]::IsNullOrWhiteSpace($channel) -and $value.PSObject.Properties.Name -contains "deliveryContext" -and $null -ne $value.deliveryContext) {
+        $channel = [string]$value.deliveryContext.channel
+      }
+      if ($channel -ne "telegram") {
+        continue
+      }
+      $updatedAt = 0
+      if ($value.PSObject.Properties.Name -contains "updatedAt") {
+        try { $updatedAt = [int64]$value.updatedAt } catch { $updatedAt = 0 }
+      }
+      $telegramEntries += [pscustomobject]@{
+        sessionKey = $key
+        updatedAt = $updatedAt
+        entry = $value
+      }
+    }
+    $selected = $telegramEntries | Sort-Object updatedAt -Descending | Select-Object -First 1
+    if ($null -ne $selected) {
+      $sessionKey = [string]$selected.sessionKey
+      $result.sessionKey = $sessionKey
+      $result.source = if ([string]::IsNullOrWhiteSpace($result.source)) { "sessions_index_latest_telegram" } else { $result.source }
+      $entry = $selected.entry
+    }
   }
   if ($null -eq $entry) {
     return $result
@@ -716,6 +981,12 @@ function Get-MainSessionInfo {
   }
   if (-not [string]::IsNullOrWhiteSpace([string]$entry.lastChannel)) {
     $result.lastChannel = [string]$entry.lastChannel
+  }
+  if (-not [string]::IsNullOrWhiteSpace([string]$entry.lastTo)) {
+    $result.lastTo = [string]$entry.lastTo
+  }
+  if (-not [string]::IsNullOrWhiteSpace([string]$entry.lastAccountId)) {
+    $result.lastAccountId = [string]$entry.lastAccountId
   }
   if (-not [string]::IsNullOrWhiteSpace([string]$entry.channel)) {
     $result.channel = [string]$entry.channel
@@ -732,19 +1003,6 @@ function Get-MainSessionInfo {
     $path = Join-Path $sessionsDir ("{0}.jsonl" -f $result.sessionId)
     if (Test-Path $path) {
       $result.filePath = $path
-    }
-  }
-
-  if ([string]::IsNullOrWhiteSpace($result.filePath)) {
-    $fallback = Get-ChildItem -Path $sessionsDir -Filter '*.jsonl' -File -ErrorAction SilentlyContinue |
-      Where-Object { $_.Name -notmatch '\.reset\.' } |
-      Sort-Object LastWriteTime -Descending |
-      Select-Object -First 1
-    if ($fallback) {
-      $result.filePath = $fallback.FullName
-      if ([string]::IsNullOrWhiteSpace($result.sessionId)) {
-        $result.sessionId = $fallback.BaseName
-      }
     }
   }
 
@@ -1100,268 +1358,62 @@ function Ensure-GuardianRunning {
   }
 }
 
-function Send-ResumeSystemEvent {
+function Invoke-GuardianResumeDispatchOnce {
   param(
+    [Parameter(Mandatory = $true)][string]$ScriptPath,
+    [Parameter(Mandatory = $true)][string]$WorkspacePath,
     [Parameter(Mandatory = $true)][string]$ProfileName,
-    [Parameter(Mandatory = $true)][string]$Mode,
-    [Parameter(Mandatory = $true)][string]$Text,
-    [Parameter(Mandatory = $true)][int]$TimeoutMs,
-    [switch]$ExpectFinal
+    [Parameter(Mandatory = $true)][int]$PortNumber,
+    [Parameter(Mandatory = $true)][string]$BindMode
   )
 
-  $args = @(
-    "system", "event",
-    "--mode", $Mode,
-    "--text", $Text,
-    "--timeout", "$TimeoutMs",
-    "--json"
-  )
-
-  if ($ExpectFinal.IsPresent) {
-    $args += "--expect-final"
-  }
-
-  $timeoutSeconds = [Math]::Max(5, [int][Math]::Ceiling($TimeoutMs / 1000.0))
-  $cliResult = Invoke-FastlaneCliWithTimeout -ProfileName $ProfileName -OpenClawArguments $args -TimeoutSeconds $timeoutSeconds
-  $raw = $cliResult.raw
-  $exitCode = $cliResult.exitCode
-  $combined = (($raw | Out-String).Trim())
-
-  $parsed = if ([string]::IsNullOrWhiteSpace($combined)) {
-    [ordered]@{ ok = $false; value = $null }
-  }
-  else {
-    Try-ParseJsonAny -RawText $combined
-  }
-  $parsedStatus = ""
-  if ($parsed.ok -and $null -ne $parsed.value -and $parsed.value.PSObject.Properties.Name -contains "status") {
-    $parsedStatus = [string]$parsed.value.status
-  }
-  $rawPreview = ""
-  if (-not [string]::IsNullOrWhiteSpace($combined)) {
-    $rawPreview = if ($combined.Length -le 400) { $combined } else { ($combined.Substring(0, 397) + "...") }
-  }
-
-  return [ordered]@{
-    ok = ($exitCode -eq 0 -and (-not [bool]$cliResult.timedOut))
-    exitCode = $exitCode
-    timedOut = [bool]$cliResult.timedOut
-    killed = [bool]$cliResult.killed
-    parsedOk = $parsed.ok
-    parsedStatus = $parsedStatus
-    rawPreview = $rawPreview
-  }
-}
-
-function Invoke-AgentResumeFallback {
-  param(
-    [Parameter(Mandatory = $true)][string]$ProfileName,
-    [Parameter(Mandatory = $true)][string]$SessionId,
-    [Parameter(Mandatory = $true)][string]$Text,
-    [Parameter(Mandatory = $true)][int]$SoftTimeoutSeconds,
-    [Parameter(Mandatory = $true)][int]$HardKillTimeoutSeconds,
-    [Parameter(Mandatory = $true)][string]$Workdir,
-    [Parameter(Mandatory = $true)][string]$LogDir
-  )
-
-  $result = [ordered]@{
-    attempted = $false
-    ok = $false
-    reason = "not-run"
-    sessionId = $SessionId
-    startEpochMs = 0
-    startedAt = ""
-    softTimeoutSeconds = $SoftTimeoutSeconds
-    hardKillTimeoutSeconds = $HardKillTimeoutSeconds
-    processId = 0
-    completed = $false
-    timedOut = $false
-    killed = $false
-    exitCode = $null
-    stdoutPath = ""
-    stderrPath = ""
-    raw = ""
-    parsed = $null
-    parsedOk = $false
-  }
-
-  if ([string]::IsNullOrWhiteSpace($SessionId)) {
-    $result.reason = "session-id-unavailable"
-    return $result
-  }
-
-  $result.attempted = $true
-  $result.startEpochMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-  $result.startedAt = (Get-Date).ToString("o")
-  New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
-
-  $suffix = (Get-Date).ToString("yyyyMMdd-HHmmss-fff")
-  $stdoutPath = Join-Path $LogDir ("gateway-resume-agent-fallback-{0}.out.log" -f $suffix)
-  $stderrPath = Join-Path $LogDir ("gateway-resume-agent-fallback-{0}.err.log" -f $suffix)
-  $result.stdoutPath = $stdoutPath
-  $result.stderrPath = $stderrPath
-
-  $escapedSession = $SessionId.Replace('"', '""')
-  $escapedText = $Text.Replace('"', '""')
-  $fallbackArgs = @(
-    "agent",
-    "--session-id", $SessionId,
-    "--message", $Text,
-    "--timeout", "$SoftTimeoutSeconds",
-    "--json"
-  )
-
-  $proc = $null
+  $stdoutPath = [System.IO.Path]::GetTempFileName()
+  $stderrPath = [System.IO.Path]::GetTempFileName()
   try {
-    $proc = Start-FastlaneCliProcess -ProfileName $ProfileName -OpenClawArguments $fallbackArgs -WorkingDirectory $Workdir -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+    $proc = Start-Process -FilePath "powershell.exe" `
+      -ArgumentList @(
+        "-NoProfile",
+        "-ExecutionPolicy", "Bypass",
+        "-File", ('"{0}"' -f $ScriptPath),
+        "-WorkspaceRoot", ('"{0}"' -f $WorkspacePath),
+        "-Profile", $ProfileName,
+        "-Port", "$PortNumber",
+        "-Bind", $BindMode,
+        "-Once"
+      ) `
+      -PassThru `
+      -Wait `
+      -WindowStyle Hidden `
+      -RedirectStandardOutput $stdoutPath `
+      -RedirectStandardError $stderrPath
+
+    $stdout = if (Test-Path $stdoutPath) { Get-Content -Path $stdoutPath -Raw -ErrorAction SilentlyContinue } else { "" }
+    $stderr = if (Test-Path $stderrPath) { Get-Content -Path $stderrPath -Raw -ErrorAction SilentlyContinue } else { "" }
+    $raw = (@($stdout, $stderr) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join [Environment]::NewLine
+    $rawPreview = if ([string]::IsNullOrWhiteSpace($raw)) { "" } elseif ($raw.Length -le 400) { $raw.Trim() } else { $raw.Substring(0, 400).Trim() }
+    return [ordered]@{
+      ok = ([int]$proc.ExitCode -eq 0)
+      exitCode = [int]$proc.ExitCode
+      rawPreview = $rawPreview
+      invoked = $true
+      skipped = $false
+      reason = if ([int]$proc.ExitCode -eq 0) { "guardian_once_completed" } else { "guardian_once_failed" }
+    }
   }
   catch {
-    $result.reason = "start-failed"
-    $result.raw = [string]$_.Exception.Message
-    return $result
-  }
-
-  $result.processId = [int]$proc.Id
-
-  $deadline = (Get-Date).AddSeconds($HardKillTimeoutSeconds)
-  while ((Get-Date) -lt $deadline) {
-    Start-Sleep -Milliseconds 300
-    try {
-      $proc.Refresh()
-    }
-    catch {
-      # ignore refresh failures
-    }
-
-    if ($proc.HasExited) {
-      $result.completed = $true
-      break
+    return [ordered]@{
+      ok = $false
+      exitCode = -1
+      rawPreview = [string]$_.Exception.Message
+      invoked = $false
+      skipped = $false
+      reason = "guardian_once_start_failed"
     }
   }
-
-  if (-not $result.completed) {
-    $result.timedOut = $true
-    try {
-      & taskkill /PID $proc.Id /T /F | Out-Null
-      $result.killed = $true
-    }
-    catch {
-      # ignore kill failures
-    }
-
-    Start-Sleep -Milliseconds 200
-    try {
-      $proc.Refresh()
-    }
-    catch {
-      # ignore refresh failures
-    }
-
-    if ($proc.HasExited) {
-      $result.completed = $true
-    }
+  finally {
+    Remove-Item -Path $stdoutPath -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path $stderrPath -Force -ErrorAction SilentlyContinue
   }
-
-  if ($proc.HasExited) {
-    $result.exitCode = [int]$proc.ExitCode
-  }
-
-  $stdoutText = ""
-  $stderrText = ""
-  if (Test-Path $stdoutPath) {
-    try {
-      $stdoutText = Get-Content -Path $stdoutPath -Raw -Encoding UTF8
-    }
-    catch {
-      # ignore read errors
-    }
-  }
-  if (Test-Path $stderrPath) {
-    try {
-      $stderrText = Get-Content -Path $stderrPath -Raw -Encoding UTF8
-    }
-    catch {
-      # ignore read errors
-    }
-  }
-
-  $chunks = @()
-  if (-not [string]::IsNullOrWhiteSpace($stdoutText)) {
-    $chunks += $stdoutText.Trim()
-  }
-  if (-not [string]::IsNullOrWhiteSpace($stderrText)) {
-    $chunks += $stderrText.Trim()
-  }
-
-  $combined = ($chunks -join "`n")
-  if ($combined.Length -gt 8000) {
-    $combined = $combined.Substring(0, 8000)
-  }
-  $result.raw = $combined
-
-  if (-not [string]::IsNullOrWhiteSpace($combined)) {
-    $parsed = Try-ParseJsonAny -RawText $combined
-    $result.parsed = $parsed.value
-    $result.parsedOk = $parsed.ok
-  }
-
-  $rawNormalized = if ([string]::IsNullOrWhiteSpace($result.raw)) { "" } else { $result.raw.Trim() }
-  $rawLooksError = $false
-  if (-not [string]::IsNullOrWhiteSpace($rawNormalized)) {
-    $rawLooksError = ($rawNormalized -match '(?is)(^error:|\bFailoverError\b|session file locked|gateway timeout|lane task error|\bETIMEDOUT\b|embedded run timeout|No reply from agent)')
-  }
-
-  $parsedIndicatesFailure = $false
-  $parsedAborted = $false
-  if ($result.parsedOk -and $null -ne $result.parsed) {
-    $parsedProps = $result.parsed.PSObject.Properties.Name
-    if ($parsedProps -contains 'ok') {
-      $parsedIndicatesFailure = (-not [bool]$result.parsed.ok)
-    }
-    if ($parsedProps -contains 'status') {
-      $statusValue = [string]$result.parsed.status
-      if ((-not [string]::IsNullOrWhiteSpace($statusValue)) -and ($statusValue -ne 'ok')) {
-        $parsedIndicatesFailure = $true
-      }
-    }
-
-    if ($parsedProps -contains 'result' -and $null -ne $result.parsed.result) {
-      $parsedResultProps = $result.parsed.result.PSObject.Properties.Name
-      if ($parsedResultProps -contains 'meta' -and $null -ne $result.parsed.result.meta) {
-        $metaProps = $result.parsed.result.meta.PSObject.Properties.Name
-        if ($metaProps -contains 'aborted') {
-          try {
-            $parsedAborted = [bool]$result.parsed.result.meta.aborted
-          }
-          catch {
-            $parsedAborted = $false
-          }
-        }
-      }
-    }
-  }
-
-  $result.ok = ($result.completed -and (-not $result.timedOut) -and (-not $result.killed) -and ($null -ne $result.exitCode) -and ([int]$result.exitCode -eq 0) -and (-not $rawLooksError) -and (-not $parsedIndicatesFailure) -and (-not $parsedAborted))
-  if ($result.ok) {
-    $result.reason = "completed"
-  }
-  elseif ($result.timedOut -or $result.killed) {
-    $result.reason = "hard-timeout-killed"
-  }
-  elseif ($parsedAborted) {
-    $result.reason = "completed-aborted-run"
-  }
-  elseif ($rawLooksError -or $parsedIndicatesFailure) {
-    $result.reason = "completed-error-output"
-  }
-  elseif ($result.completed) {
-    $result.reason = "completed-nonzero-exit"
-  }
-  else {
-    $result.reason = "unknown"
-  }
-
-  return $result
 }
 
 if ([string]::IsNullOrWhiteSpace($ResumeText)) {
@@ -1389,7 +1441,7 @@ $oldPortOwner = Get-GatewayPortOwnerSnapshot -PortNumber $Port
 
 $mainSession = Get-MainSessionInfo -ProfileName $Profile
 $mainSessionFilePath = [string]$mainSession.filePath
-$fallbackSessionId = if (-not [string]::IsNullOrWhiteSpace([string]$mainSession.sessionId)) { [string]$mainSession.sessionId } else { [string]$mainSession.sessionKey }
+$fallbackSessionId = ""
 $baselineAssistant = $null
 $baselineUser = $null
 if (-not [string]::IsNullOrWhiteSpace($mainSessionFilePath)) {
@@ -1426,9 +1478,12 @@ $resumeRequest = [ordered]@{
   port = $Port
   bind = $Bind
   sessionKey = [string]$mainSession.sessionKey
-  sessionId = $fallbackSessionId
+  sessionId = if (-not [string]::IsNullOrWhiteSpace([string]$mainSession.sessionId)) { [string]$mainSession.sessionId } else { "" }
   mainSessionFilePath = $mainSessionFilePath
   mainSessionLockPath = $mainSessionLockPath
+  replyChannel = if (-not [string]::IsNullOrWhiteSpace([string]$mainSession.deliveryContextChannel)) { [string]$mainSession.deliveryContextChannel } elseif (-not [string]::IsNullOrWhiteSpace([string]$mainSession.lastChannel)) { [string]$mainSession.lastChannel } else { "" }
+  replyTo = if (-not [string]::IsNullOrWhiteSpace([string]$mainSession.lastTo)) { ([string]$mainSession.lastTo -replace '^[^:]+:', '') } else { "" }
+  replyAccountId = if (-not [string]::IsNullOrWhiteSpace([string]$mainSession.lastAccountId)) { [string]$mainSession.lastAccountId } else { "" }
   baselineAssistantEpochMs = if ($baselineAssistant) { [int64]$baselineAssistant.epochMs } else { 0 }
   observeNotBeforeEpochMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   resumeText = $effectiveResumeText
@@ -1479,20 +1534,22 @@ if ($DryRun.IsPresent) {
     resumeContextRecap = $resumeContextRecap
     resumeText = $effectiveResumeText
     postRestartThinking = [ordered]@{
-      enabled = (-not $DisablePostRestartThinkingLevel.IsPresent)
+      enabled = $false
       level = if ($DisablePostRestartThinkingLevel.IsPresent) { "" } else { $PostRestartThinkingLevel }
       command = $postRestartThinkingCommand
+      reason = if ($DisablePostRestartThinkingLevel.IsPresent) { "disabled" } else { "legacy_agent_fallback_removed" }
     }
     resumeDispatchPolicy = [ordered]@{
       maxAttempts = $effectiveResumeMaxAttempts
       retryDelaySeconds = $effectiveResumeRetryDelaySeconds
     }
     fallbackAgent = [ordered]@{
-      enabled = (-not $DisableAgentFallback.IsPresent)
+      enabled = $false
       cliTimeoutSeconds = $FallbackAgentTimeoutSeconds
       hardKillTimeoutSeconds = $FallbackHardTimeoutSeconds
       observeTimeoutSeconds = $FallbackObserveTimeoutSeconds
       observePollMilliseconds = $FallbackObservePollMilliseconds
+      reason = "legacy_agent_fallback_removed"
     }
     resumeRequestPath = $resumeRequestPath
     resumeRequest = $resumeRequest
@@ -1525,23 +1582,22 @@ $staleResumeReconciliation = Reconcile-PendingResumeRequest `
   -DefaultSessionFilePath $mainSessionFilePath `
   -DefaultBaselineAssistantEpochMs $defaultBaselineAssistantEpochMs
 
+Remove-PathIfExists -Path $resumeRequestPath
 Remove-PathIfExists -Path $restartCompletedPath
 Remove-PathIfExists -Path $restartFailedPath
 
 try {
-  Write-ResumeRequest -Object $resumeRequest
   Write-RestartRequest -Object $restartRequest
 }
 catch {
   $blocked = [ordered]@{
     status = "BLOCKED"
-    reason = "restart_or_resume_request_write_failed"
+    reason = "restart_request_write_failed"
     detail = [string]$_.Exception.Message
     profile = $Profile
     port = $Port
     bind = $Bind
     guardian = $guardian
-    resumeRequestPath = $resumeRequestPath
     restartRequestPath = $restartRequestPath
     at = (Get-Date).ToString("o")
   }
@@ -1627,58 +1683,68 @@ if (-not $healthy) {
 }
 
 $postRestartThinking = [ordered]@{
-  enabled = (-not $DisablePostRestartThinkingLevel.IsPresent)
+  enabled = $false
   attempted = $false
   level = if ($DisablePostRestartThinkingLevel.IsPresent) { "" } else { $PostRestartThinkingLevel }
   command = $postRestartThinkingCommand
   ok = $false
-  reason = if ($DisablePostRestartThinkingLevel.IsPresent) { "disabled" } else { "not-run" }
+  reason = if ($DisablePostRestartThinkingLevel.IsPresent) { "disabled" } else { "legacy_agent_fallback_removed" }
   invoke = $null
-}
-
-if (-not $DisablePostRestartThinkingLevel.IsPresent) {
-  if (-not [string]::IsNullOrWhiteSpace($fallbackSessionId) -and -not [string]::IsNullOrWhiteSpace($postRestartThinkingCommand)) {
-    $postRestartThinking.attempted = $true
-    $thinkingInvoke = Invoke-AgentResumeFallback `
-      -ProfileName $Profile `
-      -SessionId $fallbackSessionId `
-      -Text $postRestartThinkingCommand `
-      -SoftTimeoutSeconds $FallbackAgentTimeoutSeconds `
-      -HardKillTimeoutSeconds $FallbackHardTimeoutSeconds `
-      -Workdir $WorkspaceRoot `
-      -LogDir $lifecycleDir
-
-    $postRestartThinking.invoke = $thinkingInvoke
-    $postRestartThinking.ok = [bool]$thinkingInvoke.ok
-    $postRestartThinking.reason = if ($thinkingInvoke.ok) {
-      "thinking-level-set"
-    }
-    else {
-      "thinking-level-set-failed-{0}" -f [string]$thinkingInvoke.reason
-    }
-  }
-  else {
-    $postRestartThinking.reason = "session-id-unavailable"
-  }
 }
 
 $resumeObserveNotBeforeEpochMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 $event = [ordered]@{
-  ok = $true
+  ok = $false
   timedOut = $false
   killed = $false
   parsedOk = $false
   parsedStatus = ""
   rawPreview = ""
   skipped = $false
-  reason = ""
+  invoked = $false
+  exitCode = $null
+  reason = "direct_resume_dispatch_pending"
 }
 if ($SkipResumeObservation.IsPresent) {
   $event.skipped = $true
-  $event.reason = "resume_event_skipped"
+  $event.reason = "resume_observation_skipped"
 }
 else {
-  $event = Send-ResumeSystemEvent -ProfileName $Profile -Mode $WakeMode -Text $effectiveResumeText -TimeoutMs $EventTimeoutMs
+  $directDispatch = Invoke-DirectResumeDispatch `
+    -ProfileName $Profile `
+    -SessionId ([string]$mainSession.sessionId) `
+    -Message $effectiveResumeText `
+    -ReplyChannel ([string]$mainSession.deliveryContextChannel) `
+    -ReplyTo (([string]$mainSession.lastTo) -replace '^[^:]+:', '') `
+    -ReplyAccountId ([string]$mainSession.lastAccountId) `
+    -AgentTimeoutSeconds $FallbackAgentTimeoutSeconds `
+    -HardTimeoutSeconds $FallbackHardTimeoutSeconds
+
+  $directRawPreview = ""
+  if (-not [string]::IsNullOrWhiteSpace([string]$directDispatch.raw)) {
+    $directRawPreview = if (([string]$directDispatch.raw).Length -le 500) { ([string]$directDispatch.raw).Trim() } else { ([string]$directDispatch.raw).Substring(0, 500).Trim() }
+  }
+
+  $event = [ordered]@{
+    ok = [bool]$directDispatch.ok
+    timedOut = [bool]$directDispatch.timedOut
+    killed = [bool]$directDispatch.killed
+    parsedOk = [bool]$directDispatch.parsedOk
+    parsedStatus = if ($directDispatch.parsedOk -and $null -ne $directDispatch.parsed -and ($directDispatch.parsed.PSObject.Properties.Name -contains 'status')) { [string]$directDispatch.parsed.status } else { "" }
+    rawPreview = $directRawPreview
+    skipped = $false
+    invoked = $true
+    exitCode = $directDispatch.exitCode
+    reason = if ([string]::IsNullOrWhiteSpace([string]$directDispatch.reason)) { "direct_resume_dispatch_unknown" } else { [string]$directDispatch.reason }
+  }
+  Write-JsonFile -Path $resumeDispatchPath -Object ([ordered]@{
+    at = (Get-Date).ToString("o")
+    profile = $Profile
+    port = $Port
+    requestId = [string]$resumeRequest.requestId
+    sessionId = [string]$mainSession.sessionId
+    invoke = $directDispatch
+  })
 }
 
 $baselinePreview = ""
@@ -1702,11 +1768,11 @@ $resumeObservation = [ordered]@{
 }
 
 $agentFallback = [ordered]@{
-  enabled = (-not $DisableAgentFallback.IsPresent)
+  enabled = $false
   attempted = $false
   observed = $false
-  reason = if ($DisableAgentFallback.IsPresent) { "disabled" } elseif ($SkipResumeObservation.IsPresent) { "skipped-with-observation" } else { "not-run" }
-  sessionId = $fallbackSessionId
+  reason = if ($DisableAgentFallback.IsPresent) { "disabled" } elseif ($SkipResumeObservation.IsPresent) { "skipped-with-observation" } else { "legacy_agent_fallback_removed" }
+  sessionId = ""
   cliTimeoutSeconds = $FallbackAgentTimeoutSeconds
   hardKillTimeoutSeconds = $FallbackHardTimeoutSeconds
   observeTimeoutSeconds = $FallbackObserveTimeoutSeconds
@@ -1749,108 +1815,23 @@ if (-not $SkipResumeObservation.IsPresent) {
     }
 
     if ($resumeObservation.observed) {
-      if (-not $DisableAgentFallback.IsPresent) {
-        $agentFallback.reason = "not-needed"
-      }
+      $agentFallback.reason = "not-needed"
     }
-    elseif (-not $DisableAgentFallback.IsPresent) {
-      $agentFallback.attempted = $true
-      $agentFallback.reason = "fallback-invoked"
-
-      $invoke = Invoke-AgentResumeFallback `
-        -ProfileName $Profile `
-        -SessionId $fallbackSessionId `
-        -Text $effectiveResumeText `
-        -SoftTimeoutSeconds $FallbackAgentTimeoutSeconds `
-        -HardKillTimeoutSeconds $FallbackHardTimeoutSeconds `
-        -Workdir $WorkspaceRoot `
-        -LogDir $lifecycleDir
-
-      $agentFallback.invoke = $invoke
-
-      if ($invoke.attempted -and -not [string]::IsNullOrWhiteSpace($mainSessionFilePath)) {
-        $fallbackNotBeforeEpochMs = [int64]$resumeObserveNotBeforeEpochMs
-        if ($invoke.PSObject.Properties.Name -contains 'startEpochMs') {
-          try {
-            $invokeStartEpoch = [int64]$invoke.startEpochMs
-            if ($invokeStartEpoch -gt 0) {
-              $fallbackNotBeforeEpochMs = $invokeStartEpoch
-            }
-          }
-          catch {
-            $fallbackNotBeforeEpochMs = [int64]$resumeObserveNotBeforeEpochMs
-          }
-        }
-        $agentFallback.notBeforeEpochMs = $fallbackNotBeforeEpochMs
-
-        $fallbackObserved = Wait-ForAssistantResumeTurn `
-          -SessionFilePath $mainSessionFilePath `
-          -BaselineEpochMs ([int64]$baselineAssistant.epochMs) `
-          -NotBeforeEpochMs $fallbackNotBeforeEpochMs `
-          -TimeoutSeconds $FallbackObserveTimeoutSeconds `
-          -PollMilliseconds $FallbackObservePollMilliseconds
-
-        $fallbackLatest = $fallbackObserved.latest
-        $agentFallback.observed = [bool]$fallbackObserved.observed
-        $agentFallback.latestAssistantMeaningful = [bool]$fallbackObserved.latestIsMeaningful
-        $agentFallback.reason = if ($fallbackObserved.observed) {
-          "assistant-meaningful-turn-observed-after-fallback"
-        }
-        elseif ($fallbackObserved.sawNewTurn -and -not $fallbackObserved.latestIsMeaningful) {
-          "assistant-turn-non-meaningful-after-fallback"
-        }
-        else {
-          "assistant-turn-not-observed-after-fallback"
-        }
-        $agentFallback.latestAssistantEpochMs = [int64]$fallbackLatest.epochMs
-        $agentFallback.latestAssistantTimestamp = [string]$fallbackLatest.timestamp
-        if (-not [string]::IsNullOrWhiteSpace([string]$fallbackLatest.text)) {
-          $fallbackPreview = [string]$fallbackLatest.text
-          $agentFallback.latestAssistantTextPreview = $fallbackPreview.Substring(0, [Math]::Min(120, $fallbackPreview.Length))
-        }
-
-        $resumeObservation.notBeforeEpochMs = $fallbackNotBeforeEpochMs
-        $resumeObservation.latestAssistantEpochMs = $agentFallback.latestAssistantEpochMs
-        $resumeObservation.latestAssistantTimestamp = $agentFallback.latestAssistantTimestamp
-        $resumeObservation.latestAssistantMeaningful = $agentFallback.latestAssistantMeaningful
-        $resumeObservation.latestAssistantTextPreview = $agentFallback.latestAssistantTextPreview
-
-        if ($fallbackObserved.observed) {
-          $resumeObservation.observed = $true
-          $resumeObservation.reason = "assistant-meaningful-turn-observed-after-fallback"
-        }
-        elseif ($fallbackObserved.sawNewTurn -and -not $fallbackObserved.latestIsMeaningful) {
-          $resumeObservation.reason = "assistant-turn-non-meaningful-after-fallback"
-        }
-        else {
-          $resumeObservation.reason = "assistant-turn-not-observed-after-fallback"
-        }
-      }
-      else {
-        $agentFallback.reason = "fallback-not-attempted-{0}" -f $invoke.reason
-        $resumeObservation.reason = "assistant-turn-not-observed-after-fallback"
-      }
+    else {
+      $resumeObservation.reason = "assistant-turn-not-observed-before-timeout"
     }
   }
   else {
     $resumeObservation.attempted = $true
     $resumeObservation.reason = "main-session-file-unavailable"
-    if (-not $DisableAgentFallback.IsPresent) {
-      $agentFallback.attempted = $true
-      $agentFallback.reason = "fallback-skipped-main-session-file-unavailable"
-    }
+    $agentFallback.reason = "fallback-skipped-main-session-file-unavailable"
   }
 }
 
 $resumeOutcome = "resume_skipped"
 if (-not $SkipResumeObservation.IsPresent) {
   if ($resumeObservation.observed) {
-    if ((-not $event.ok) -or ($agentFallback.attempted -and $null -ne $agentFallback.invoke -and (-not [bool]$agentFallback.invoke.ok))) {
-      $resumeOutcome = "classified_cleanup"
-    }
-    else {
-      $resumeOutcome = "meaningful_turn_observed"
-    }
+    $resumeOutcome = "meaningful_turn_observed"
   }
   elseif ((-not $event.ok) -or ($agentFallback.attempted -and $null -ne $agentFallback.invoke -and (-not [bool]$agentFallback.invoke.ok))) {
     $resumeOutcome = "resume_dispatch_failed"
@@ -1861,14 +1842,7 @@ if (-not $SkipResumeObservation.IsPresent) {
 }
 
 $resumeRequestCleared = $true
-$terminalResumeStatus = if ($resumeOutcome -eq "resume_skipped") { "skipped" } else { "completed" }
-$resumeTerminalReason = $resumeOutcome
-if (-not (Finalize-ResumeRequest -TerminalStatus $terminalResumeStatus -TerminalOutcome $resumeOutcome -TerminalReason $resumeTerminalReason)) {
-  $resumeRequestCleared = $false
-}
-elseif (Test-ResumeRequestPending) {
-  $resumeRequestCleared = $false
-}
+Remove-PathIfExists -Path $resumeRequestPath
 
 $overallStatus = "PASS"
 $resultClass = "clean"
@@ -1876,13 +1850,13 @@ if (-not $resumeRequestCleared) {
   $overallStatus = "FAIL"
   $resultClass = "degraded"
 }
-elseif (-not $event.ok) {
+elseif ((-not $resumeObservation.observed) -and (-not $event.ok)) {
   $resultClass = "degraded"
 }
 elseif ($postRestartThinking.enabled -and $postRestartThinking.attempted -and (-not $postRestartThinking.ok)) {
   $resultClass = "degraded"
 }
-elseif ($resumeOutcome -in @("classified_cleanup", "resume_dispatch_failed", "resume_observation_timeout")) {
+elseif ($resumeOutcome -in @("resume_dispatch_failed", "resume_observation_timeout")) {
   $resultClass = "degraded"
 }
 
@@ -1918,7 +1892,7 @@ $result = [ordered]@{
     retryDelaySeconds = $effectiveResumeRetryDelaySeconds
   }
   mainSession = $mainSession
-  fallbackSessionId = $fallbackSessionId
+  fallbackSessionId = ""
   resumeRequestPath = $resumeRequestPath
   resumeRequestId = [string]$resumeRequest.requestId
   restartRequestPath = $restartRequestPath

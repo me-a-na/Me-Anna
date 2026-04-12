@@ -14,6 +14,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+import legacy_surface_inventory
+
 
 WORKSPACE_DEFAULT = Path(r"C:\OpenClaw Brain FastLane\workspace")
 OPENCLAW_SRC_REL = Path("vendor") / "openclaw-src"
@@ -21,6 +23,7 @@ WORKSPACE_RUNTIME_REL = Path("vendor") / "openclaw-runtime" / "node_modules" / "
 LIVE_OPENCLAW_ROOT = Path(os.environ.get("APPDATA", r"C:\Users\Ceausexu\AppData\Roaming")) / "npm" / "node_modules" / "openclaw"
 DEPLOY_STATE_REL = Path("brain") / "_state" / "lifecycle" / "reply-surface-deploy-state.json"
 REGRESSION_MATRIX_REL = Path("brain") / "config" / "me_anna_reply_surface_regression_matrix.json"
+LEGACY_SURFACE_STATE_REL = Path("brain") / "_state" / "lifecycle" / "legacy-surface-inventory-state.json"
 
 
 def parse_args() -> argparse.Namespace:
@@ -30,8 +33,12 @@ def parse_args() -> argparse.Namespace:
     sub.add_parser("smoke")
     review = sub.add_parser("review")
     review.add_argument("--run-smoke", action="store_true")
+    review.add_argument("--run-inventory", action="store_true")
     deploy = sub.add_parser("deploy")
     deploy.add_argument("--skip-restart", action="store_true")
+    inventory_cmd = sub.add_parser("inventory")
+    inventory_cmd.add_argument("--viewer-path", default="")
+    inventory_cmd.add_argument("--no-persist", action="store_true")
     return parser.parse_args()
 
 
@@ -78,12 +85,15 @@ def hash_directory(root: Path) -> str:
 def source_files(workspace: Path) -> list[Path]:
     return [
         workspace / Path("brain/tools/me_anna_ctl.py"),
+        workspace / Path("brain/tools/legacy_surface_inventory.py"),
+        workspace / Path("brain/tools/legacy_surface_inventory_selftest.py"),
         workspace / Path("brain/tools/codex_temporal_directive_harness_selftest.py"),
         workspace / Path("brain/tools/reply_surface_regression_selftest.py"),
         workspace / Path("brain/tools/backvoice_worker.py"),
         workspace / Path("brain/tools/backvoice_worker_selftest.py"),
         workspace / Path("brain/tools/backvoice-worker-guardian.ps1"),
         workspace / Path("brain/config/me_anna_reply_surface_regression_matrix.json"),
+        workspace / Path("brain/config/me_anna_legacy_surface_catalog.json"),
         workspace / Path("brain/config/me_anna_backvoice_worker_policy.json"),
         workspace / Path("brain/config/windows_task_templates/openclaw-backvoice-worker-fastlane.task.xml"),
         workspace / Path("brain/config/me_anna_host_bootstrap_manifest.json"),
@@ -155,6 +165,7 @@ def smoke(workspace: Path) -> dict[str, Any]:
     ensure_pnpm_shim()
     commands = [
         ("reply_surface_regression_selftest", [python, str(tool_dir / "reply_surface_regression_selftest.py")], tool_dir),
+        ("legacy_surface_inventory_selftest", [python, str(tool_dir / "legacy_surface_inventory_selftest.py")], tool_dir),
         ("auth_profile_lock_selftest", [python, str(tool_dir / "auth_profile_lock_selftest.py")], tool_dir),
         ("backvoice_drain_selftest", [python, str(tool_dir / "backvoice_drain_selftest.py")], tool_dir),
         ("backvoice_worker_selftest", [python, str(tool_dir / "backvoice_worker_selftest.py")], tool_dir),
@@ -202,7 +213,7 @@ def smoke(workspace: Path) -> dict[str, Any]:
     }
 
 
-def review(workspace: Path, *, run_smoke: bool) -> dict[str, Any]:
+def review(workspace: Path, *, run_smoke: bool, run_inventory: bool) -> dict[str, Any]:
     state_path = workspace / DEPLOY_STATE_REL
     state = read_json(state_path, {})
     src_fp = hash_path_list([path for path in source_files(workspace) if path.exists()], workspace)
@@ -213,6 +224,7 @@ def review(workspace: Path, *, run_smoke: bool) -> dict[str, Any]:
     workspace_runtime_fp = hash_directory(workspace_runtime_root)
     live_fp = hash_directory(live_root)
     smoke_result = smoke(workspace) if run_smoke else None
+    inventory_result = legacy_surface_inventory.build_inventory(workspace, persist=False) if run_inventory else read_json(workspace / LEGACY_SURFACE_STATE_REL, {})
     last_smoke_passed = bool(smoke_result["passed"]) if isinstance(smoke_result, dict) else bool(state.get("lastSmokePassed"))
     return {
         "status": "PASS",
@@ -230,6 +242,7 @@ def review(workspace: Path, *, run_smoke: bool) -> dict[str, Any]:
         "lastBlockedReason": str(state.get("lastBlockedReason") or ""),
         "statePath": str(state_path),
         "smoke": smoke_result or {},
+        "legacyInventory": inventory_result if isinstance(inventory_result, dict) else {},
     }
 
 
@@ -375,7 +388,10 @@ def main() -> int:
     if args.command == "smoke":
         result = smoke(workspace)
     elif args.command == "review":
-        result = review(workspace, run_smoke=bool(args.run_smoke))
+        result = review(workspace, run_smoke=bool(args.run_smoke), run_inventory=bool(args.run_inventory))
+    elif args.command == "inventory":
+        viewer_path = Path(args.viewer_path).resolve() if str(args.viewer_path or "").strip() else None
+        result = legacy_surface_inventory.build_inventory(workspace, viewer_path=viewer_path, persist=not bool(args.no_persist))
     else:
         result = deploy(workspace, skip_restart=bool(args.skip_restart))
     print(json.dumps(result, ensure_ascii=True, indent=2))

@@ -1,0 +1,122 @@
+{
+  "kind": "me_anna_operator_truth_reconciliation_state_v1",
+  "operatorInitiativeTruth": {
+    "kind": "me_anna_operator_initiative_truth_v1",
+    "branches": [
+      {
+        "branchKey": "reciprocity_queue_lifecycle",
+        "label": "Reciprocity ledger / queue lifecycle",
+        "claimState": "implemented_but_unproven",
+        "lastProofAt": "",
+        "proofKind": "controller_event_log_partial",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
+        ],
+        "whyNotProven": "The reciprocity lifecycle exists, but the full proof event set is not all present in the current controller event log."
+      },
+      {
+        "branchKey": "outbound_single_send",
+        "label": "Explicit outbound single-send scheduled delivery",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [],
+        "whyNotProven": "No explicit timed single-send action currently has a fresh sent proof artifact."
+      },
+      {
+        "branchKey": "outbound_multi_send",
+        "label": "Explicit outbound multi-send scheduled delivery",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\outbound-action-state.json"
+        ],
+        "whyNotProven": "The latest multi-send action still lacks two real sent slots in-window; queueing or expiry does not count as proof."
+      },
+      {
+        "branchKey": "long_silence_autonomous_checkin",
+        "label": "Long-silence autonomous check-in",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [],
+        "whyNotProven": "The long-silence check-in still exists only as queued, blocked, expired, or unsent state; that is not autonomous send proof."
+      },
+      {
+        "branchKey": "queued_only_state",
+        "label": "Queued-only state",
+        "claimState": "implemented_but_unproven",
+        "lastProofAt": "",
+        "proofKind": "no_live_queued_example",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\outbound-action-state.json"
+        ],
+        "whyNotProven": "No current queued-only outbound action example is present in the state surface."
+      }
+    ],
+    "summary": "Reciprocity lifecycle is implemented_but_unproven. Explicit timed single-send is partial. Queued-only state is implemented_but_unproven. Timed multi-send is partial and long-silence autonomous check-in is partial."
+  },
+  "ordinaryTurnConsultTruth": {
+    "kind": "me_anna_ordinary_turn_consult_truth_v1",
+    "branches": [
+      {
+        "branchKey": "self_identity",
+        "label": "Self identity",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\backvoice-worker-events.jsonl"
+        ],
+        "whyNotProven": "The consult policy exists, but no fresh branch-specific backvoice artifact chain is currently available for this consult class."
+      },
+      {
+        "branchKey": "relationship_policy",
+        "label": "Relationship policy",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\backvoice-worker-events.jsonl"
+        ],
+        "whyNotProven": "The consult policy exists, but no fresh branch-specific backvoice artifact chain is currently available for this consult class."
+      },
+      {
+        "branchKey": "meaning_mission",
+        "label": "Meaning / mission",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\backvoice-worker-events.jsonl"
+        ],
+        "whyNotProven": "The consult policy exists, but no fresh branch-specific backvoice artifact chain is currently available for this consult class."
+      },
+      {
+        "branchKey": "uncertainty_reflection",
+        "label": "Uncertainty reflection",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [
+          "brain\\_state\\lifecycle\\backvoice-worker-events.jsonl"
+        ],
+        "whyNotProven": "The consult policy exists, but no fresh branch-specific backvoice artifact chain is currently available for this consult class."
+      }
+    ],
+    "currentTurnArtifactProof": {
+      "artifactChainAvailable": false,
+      "turnId": "",
+      "requestId": "",
+      "proofRefs": [],
+      "proofKind": "",
+      "whyUnavailable": "no_current_turn_consult_artifact_chain"
+    },
+    "summary": "Ordinary-turn consult remains branch-split: self_identity is partial, relationship_policy is partial, and degraded-direct truthfulness is partial."
+  },
+  "summary": "Reciprocity lifecycle is implemented_but_unproven. Explicit timed single-send is partial. Queued-only state is implemented_but_unproven. Timed multi-send is partial and long-silence autonomous check-in is partial. Ord...",
+  "canonicalDocPath": "docs\\ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md",
+  "statePath": "brain\\_state\\lifecycle\\operator-truth-reconciliation-state.json",
+  "lastUpdatedAt": "2026-03-29T21:56:16Z"
+}

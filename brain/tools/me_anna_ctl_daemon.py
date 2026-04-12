@@ -24,6 +24,24 @@ import me_anna_ctl_runtime
 import me_anna_ctl_temporal
 
 
+HOT_RPC_METHODS = {
+    "turn.start",
+    "turn.state.get",
+    "debug.context.get",
+    "status.get",
+    "recover.get",
+    "recall.family.review",
+    "temporal.awareness.review",
+    "spacetime.journal.review",
+    "due.task.review",
+    "headvoice.query.review",
+}
+
+
+def resolve_rpc_lock_class(method: str) -> str:
+    return "hot" if me_anna_ctl_rpc.coerce_text(method) in HOT_RPC_METHODS else "maintenance"
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="ME-ANNA controller daemon")
     parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
@@ -68,13 +86,15 @@ class ControllerDaemon:
         self._stop = threading.Event()
         self._heartbeat_thread: threading.Thread | None = None
         self._probe_thread: threading.Thread | None = None
-        self._handler_lock = threading.RLock()
+        self._hot_handler_lock = threading.RLock()
+        self._maintenance_handler_lock = threading.RLock()
         self.handlers: dict[str, Callable[[pathlib.Path, dict[str, Any] | None], dict[str, Any]]] = {
             "turn.start": me_anna_ctl_intake.turn_start,
             "turn.state.get": me_anna_ctl_runtime.turn_state_get,
             "debug.context.get": me_anna_ctl_runtime.debug_context_get,
             "status.get": me_anna_ctl_runtime.status_get,
             "recover.get": me_anna_ctl_runtime.recover_get,
+            "recall.family.review": me_anna_ctl_runtime.recall_family_review,
             "temporal.awareness.review": me_anna_ctl_runtime.temporal_awareness_review,
             "spacetime.journal.review": me_anna_ctl_runtime.spacetime_journal_review,
             "spacetime.journal.import": me_anna_ctl_runtime.spacetime_journal_import,
@@ -94,6 +114,12 @@ class ControllerDaemon:
             "probe.refresh": self.probe_refresh,
             "health.get": lambda workspace, payload: daemon_health_payload(workspace),
         }
+
+    def _lock_for_method(self, method: str) -> tuple[str, threading.RLock]:
+        lock_class = resolve_rpc_lock_class(method)
+        if lock_class == "hot":
+            return lock_class, self._hot_handler_lock
+        return lock_class, self._maintenance_handler_lock
 
     def _bootstrap_token(self) -> str:
         import secrets
@@ -290,9 +316,16 @@ class ControllerDaemon:
                     return
                 request_payload = (payload.get("payload") if isinstance(payload.get("payload"), dict) else {}) if isinstance(payload, dict) else {}
                 started = time.perf_counter()
+                lock_class, handler_lock = daemon._lock_for_method(method)
+                lock_wait_started = time.perf_counter()
+                lock_wait_ms = 0
+                handler_ms = 0
                 try:
-                    with daemon._handler_lock:
+                    with handler_lock:
+                        lock_wait_ms = int((time.perf_counter() - lock_wait_started) * 1000)
+                        handler_started = time.perf_counter()
                         result = handler(daemon.workspace, request_payload)
+                        handler_ms = int((time.perf_counter() - handler_started) * 1000)
                 except Exception as exc:  # pragma: no cover - defensive daemon boundary
                     daemon._write_state(ready=True, last_error=str(exc))
                     me_anna_ctl_rpc.append_event(
@@ -305,10 +338,22 @@ class ControllerDaemon:
                             "pid": __import__("os").getpid(),
                         },
                     )
-                    self._write_json(500, {"status": "FAIL", "reason": me_anna_ctl_rpc.normalize_preview(exc, 220)})
+                    self._write_json(
+                        500,
+                        {
+                            "status": "FAIL",
+                            "reason": me_anna_ctl_rpc.normalize_preview(exc, 220),
+                            "controllerRpcLockClass": lock_class,
+                            "controllerRpcLockWaitMs": lock_wait_ms,
+                            "controllerRpcHandlerMs": handler_ms,
+                        },
+                    )
                     return
                 response = dict(result) if isinstance(result, dict) else {"status": "FAIL", "reason": "invalid_handler_result"}
                 response["controllerRpcLatencyMs"] = int((time.perf_counter() - started) * 1000)
+                response["controllerRpcLockClass"] = lock_class
+                response["controllerRpcLockWaitMs"] = lock_wait_ms
+                response["controllerRpcHandlerMs"] = handler_ms
                 response["controllerDaemonState"] = me_anna_ctl_rpc.load_state(daemon.workspace)
                 response["controllerDaemonSummary"] = me_anna_ctl_rpc.coerce_text((response.get("controllerDaemonState") or {}).get("summary"))
                 response["controllerDaemonReady"] = bool((response.get("controllerDaemonState") or {}).get("ready"))

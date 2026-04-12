@@ -161,6 +161,26 @@ def fastpath_case_schema_id(fastpath_class: Any) -> str:
     return schema_id("fastpath_case", text) if text else ""
 
 
+def schema_class_from_id(value: Any) -> str:
+    text = coerce_text(value)
+    parts = text.split(":", 2)
+    if len(parts) < 3:
+        return ""
+    schema_class = coerce_text(parts[1])
+    return schema_class if schema_class in SCHEMA_CLASSES else ""
+
+
+def find_entry(state: dict[str, Any] | None, schema_id_value: Any) -> dict[str, Any]:
+    target = coerce_text(schema_id_value)
+    if not target:
+        return {}
+    payload = normalize_state(state if isinstance(state, dict) else {})
+    for item in payload.get("entries") if isinstance(payload.get("entries"), list) else []:
+        if isinstance(item, dict) and coerce_text(item.get("schemaId")) == target:
+            return item
+    return {}
+
+
 def default_state() -> dict[str, Any]:
     return {
         "kind": STATE_KIND,

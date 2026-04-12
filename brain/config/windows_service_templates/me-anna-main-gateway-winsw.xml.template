@@ -1,0 +1,31 @@
+<service>
+  <id>{{SERVICE_ID}}</id>
+  <name>{{SERVICE_NAME}}</name>
+  <description>ME-ANNA main gateway for primary operator transport.</description>
+  <serviceaccount>
+    <domain>{{SERVICE_DOMAIN}}</domain>
+    <user>{{SERVICE_USER}}</user>
+    {{SERVICE_PASSWORD_BLOCK}}
+    <allowservicelogon>true</allowservicelogon>
+  </serviceaccount>
+  <executable>{{GATEWAY_EXE}}</executable>
+  <arguments>{{GATEWAY_ARGS}}</arguments>
+  <workingdirectory>{{WORKSPACE_ROOT}}</workingdirectory>
+  <startmode>Automatic</startmode>
+  <stoptimeout>20 sec</stoptimeout>
+  <onfailure action="restart" delay="10 sec" />
+  <onfailure action="restart" delay="20 sec" />
+  <onfailure action="none" />
+  <logpath>{{LOG_DIR}}</logpath>
+  <log mode="roll-by-size-time">
+    <sizeThreshold>10240</sizeThreshold>
+    <pattern>yyyyMMdd</pattern>
+    <keepFiles>8</keepFiles>
+  </log>
+  <env name="USERPROFILE" value="{{USERPROFILE}}" />
+  <env name="HOME" value="{{USERPROFILE}}" />
+  <env name="HOMEDRIVE" value="{{HOMEDRIVE}}" />
+  <env name="HOMEPATH" value="{{HOMEPATH}}" />
+  <env name="OPENCLAW_HOME" value="{{USERPROFILE}}" />
+{{GATEWAY_ENV_BLOCKS}}
+</service>

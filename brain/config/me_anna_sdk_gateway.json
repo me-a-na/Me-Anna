@@ -1,0 +1,22 @@
+{
+  "kind": "me_anna_sdk_gateway_config_v1",
+  "gatewayMode": "custom",
+  "host": "127.0.0.1",
+  "port": 18890,
+  "baseUrl": "http://127.0.0.1:18890/v1",
+  "healthUrl": "http://127.0.0.1:18890/health",
+  "loopbackOnly": true,
+  "requestTimeoutSeconds": 150,
+  "mainGatewayUrl": "ws://127.0.0.1:18790",
+  "backvoiceGatewayUrl": "ws://127.0.0.1:18789",
+  "syntheticMainSessionKeyPrefix": "anon:sdk-gateway-main:",
+  "syntheticBackvoiceSessionKeyPrefix": "agent:backvoice:sdk-handshake:",
+  "aliases": {
+    "me-anna-main": {
+      "lane": "main"
+    },
+    "me-anna-backvoice": {
+      "lane": "backvoice"
+    }
+  }
+}

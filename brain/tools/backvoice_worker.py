@@ -16,6 +16,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+import backvoice_gateway
 import headvoice_direct_router
 
 
@@ -24,6 +25,7 @@ POLICY_REL = pathlib.Path("brain") / "config" / "me_anna_backvoice_worker_policy
 STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-worker-state.json"
 EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-worker-events.jsonl"
 REQUESTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-requests"
+TERMINAL_REQUESTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-requests-terminal"
 REPLIES_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-replies"
 PROCESS_LOCK_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "backvoice-worker.process.lock"
 HEADVOICE_POLICY_REL = pathlib.Path("brain") / "config" / "headvoice_backvoice_policy.json"
@@ -267,6 +269,7 @@ def default_policy() -> dict[str, Any]:
         "enabled": True,
         "queue": {
             "requestsDir": str(REQUESTS_REL).replace("\\", "/"),
+            "terminalRequestsDir": str(TERMINAL_REQUESTS_REL).replace("\\", "/"),
             "repliesDir": str(REPLIES_REL).replace("\\", "/"),
             "pollMilliseconds": 750,
             "replyTimeoutSeconds": 30,
@@ -274,6 +277,8 @@ def default_policy() -> dict[str, Any]:
             "staleHeartbeatSeconds": 45,
             "staleProcessingSeconds": 150,
             "startupGraceSeconds": 20,
+            "terminalRetentionDays": 30,
+            "terminalMaxFiles": 2000,
         },
         "transport": {
             "mode": "direct_agent",
@@ -454,12 +459,36 @@ def reply_dir(workspace: pathlib.Path, policy: dict[str, Any] | None = None) -> 
     return path
 
 
+def terminal_request_dir(workspace: pathlib.Path, policy: dict[str, Any] | None = None) -> pathlib.Path:
+    active = policy or load_policy(workspace)
+    rel = pathlib.Path(
+        str(
+            ((active.get("queue") or {}) if isinstance(active.get("queue"), dict) else {}).get("terminalRequestsDir")
+            or TERMINAL_REQUESTS_REL
+        )
+    )
+    path = workspace / rel
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def request_path(workspace: pathlib.Path, request_id: str, policy: dict[str, Any] | None = None) -> pathlib.Path:
     return request_dir(workspace, policy) / f"{request_id}.json"
 
 
+def terminal_request_path(workspace: pathlib.Path, request_id: str, policy: dict[str, Any] | None = None) -> pathlib.Path:
+    return terminal_request_dir(workspace, policy) / f"{request_id}.json"
+
+
 def reply_path(workspace: pathlib.Path, request_id: str, policy: dict[str, Any] | None = None) -> pathlib.Path:
     return reply_dir(workspace, policy) / f"{request_id}.json"
+
+
+def resolve_request_artifact_path(workspace: pathlib.Path, request_id: str, policy: dict[str, Any] | None = None) -> pathlib.Path:
+    active_path = request_path(workspace, request_id, policy)
+    if active_path.exists():
+        return active_path
+    return terminal_request_path(workspace, request_id, policy)
 
 
 def lock_path_for_request(path: pathlib.Path) -> pathlib.Path:
@@ -503,6 +532,7 @@ def normalize_state(payload: dict[str, Any] | None, policy: dict[str, Any]) -> d
         "statePath": str(STATE_REL).replace("\\", "/"),
         "eventsPath": str(EVENTS_REL).replace("\\", "/"),
         "requestsPath": str(pathlib.Path(str(((policy.get("queue") or {}) if isinstance(policy.get("queue"), dict) else {}).get("requestsDir") or REQUESTS_REL))).replace("\\", "/"),
+        "terminalRequestsPath": str(pathlib.Path(str(((policy.get("queue") or {}) if isinstance(policy.get("queue"), dict) else {}).get("terminalRequestsDir") or TERMINAL_REQUESTS_REL))).replace("\\", "/"),
         "repliesPath": str(pathlib.Path(str(((policy.get("queue") or {}) if isinstance(policy.get("queue"), dict) else {}).get("repliesDir") or REPLIES_REL))).replace("\\", "/"),
     }
 
@@ -534,6 +564,76 @@ def append_event(workspace: pathlib.Path, event: dict[str, Any]) -> dict[str, An
 
 def list_request_files(workspace: pathlib.Path, policy: dict[str, Any]) -> list[pathlib.Path]:
     return sorted([path for path in request_dir(workspace, policy).glob("*.json") if path.is_file()], key=lambda item: item.stat().st_mtime)
+
+
+def prune_terminal_request_archive(workspace: pathlib.Path, policy: dict[str, Any]) -> int:
+    queue = (policy.get("queue") or {}) if isinstance(policy.get("queue"), dict) else {}
+    retention_days = max(1, coerce_int(queue.get("terminalRetentionDays"), 30))
+    max_files = max(100, coerce_int(queue.get("terminalMaxFiles"), 2000))
+    cutoff_ts = time.time() - (retention_days * 24 * 60 * 60)
+    files = sorted(
+        [path for path in terminal_request_dir(workspace, policy).glob("*.json") if path.is_file()],
+        key=lambda item: item.stat().st_mtime,
+        reverse=True,
+    )
+    removed = 0
+    for index, path in enumerate(files):
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        if index < max_files and stat.st_mtime >= cutoff_ts:
+            continue
+        try:
+            path.unlink()
+            removed += 1
+        except OSError:
+            continue
+    return removed
+
+
+def finalize_request_terminal_status(
+    workspace: pathlib.Path,
+    request_id: str,
+    policy: dict[str, Any],
+    **updates: Any,
+) -> tuple[dict[str, Any], pathlib.Path]:
+    active_path = request_path(workspace, request_id, policy)
+    archived_path = terminal_request_path(workspace, request_id, policy)
+    payload = read_json(active_path, {})
+    payload = payload if isinstance(payload, dict) else {}
+    payload.update(updates)
+    payload["archivedAt"] = now_iso()
+    write_json(archived_path, payload)
+    if active_path.exists():
+        try:
+            active_path.unlink()
+        except OSError:
+            pass
+    prune_terminal_request_archive(workspace, policy)
+    return payload, archived_path
+
+
+def retire_terminal_request_files(workspace: pathlib.Path, policy: dict[str, Any], *, limit: int = 256) -> int:
+    moved = 0
+    for path in list_request_files(workspace, policy):
+        if moved >= max(1, int(limit)):
+            break
+        payload = read_json(path, {})
+        if not isinstance(payload, dict):
+            continue
+        status = coerce_text(payload.get("status")).lower()
+        request_id = coerce_text(payload.get("requestId")) or path.stem
+        if status not in {"completed", "failed"} or not request_id:
+            continue
+        finalize_request_terminal_status(
+            workspace,
+            request_id,
+            policy,
+            **payload,
+        )
+        moved += 1
+    return moved
 
 
 def count_pending_requests(workspace: pathlib.Path, policy: dict[str, Any]) -> int:
@@ -771,20 +871,18 @@ def run_transport_command(
         if not policy_ok:
             return False, 2, "", "; ".join(policy_errors[:8]), 0
         try:
-            agents_by_id, agents_error = headvoice_direct_router.load_agents_by_id(
+            auth_split, agents_error = headvoice_direct_router.build_cross_profile_auth_split_status(
                 openclaw_argv=openclaw_argv,
-                profile=coerce_text(transport.get("backvoiceProfile")) or "fastlane-backvoice",
+                main_profile=coerce_text(transport.get("mainProfile")) or "fastlane",
+                backvoice_profile=coerce_text(transport.get("backvoiceProfile")) or "fastlane-backvoice",
                 cwd=workspace,
                 timeout=15,
-            )
-            if agents_error:
-                return False, 2, "", agents_error, 0
-            auth_split = headvoice_direct_router.build_auth_split_status(
-                agents_by_id=agents_by_id,
                 main_agent=coerce_text(transport.get("mainAgent")) or "main",
                 backvoice_agent=coerce_text(transport.get("backvoiceAgent")) or "backvoice",
                 provider=str(policy_details.get("authProvider") or "openai-codex"),
             )
+            if agents_error:
+                return False, 2, "", agents_error, 0
             if bool(policy_details.get("requireSeparateAuthProfile", True)) and not bool(auth_split.get("ok")):
                 return False, 2, "", "auth split violation: main and backvoice must use different auth profiles", 0
         except Exception as err:
@@ -814,6 +912,9 @@ def run_transport_command(
         )
         started = time.perf_counter()
         try:
+            transport_env = backvoice_gateway.build_client_env(
+                coerce_text(transport.get("backvoiceProfile")) or "fastlane-backvoice"
+            )
             proc = subprocess.run(
                 command,
                 cwd=str(workspace),
@@ -821,6 +922,7 @@ def run_transport_command(
                 text=True,
                 encoding="utf-8",
                 errors="replace",
+                env=transport_env,
                 timeout=max(30, coerce_int(request.get("timeoutSeconds"), 30) + 35),
                 check=False,
                 **windows_no_window_kwargs(),
@@ -1169,16 +1271,37 @@ def process_pending_request_once(
             append_event(workspace, {"eventType": "provider_attempt_started", "requestId": request_id})
             dispatch = (dispatcher or dispatch_request)(workspace, request, active)
             write_json(reply_path(workspace, request_id, active), dispatch)
-            update_request_status(
-                path,
+            _finalized_request, archived_request_path = finalize_request_terminal_status(
+                workspace,
+                request_id,
+                active,
                 status="completed" if bool(dispatch.get("available")) else "failed",
                 completedAt=now_iso(),
                 replyPath=str(reply_path(workspace, request_id, active).relative_to(workspace)).replace("\\", "/"),
             )
             if bool(dispatch.get("available")):
-                append_event(workspace, {"eventType": "reply_written", "requestId": request_id, "status": dispatch.get("status"), "summary": dispatch.get("summary")})
+                append_event(
+                    workspace,
+                    {
+                        "eventType": "reply_written",
+                        "requestId": request_id,
+                        "status": dispatch.get("status"),
+                        "summary": dispatch.get("summary"),
+                        "requestPath": str(archived_request_path.relative_to(workspace)).replace("\\", "/"),
+                    },
+                )
             else:
-                append_event(workspace, {"eventType": "provider_attempt_failed", "requestId": request_id, "status": dispatch.get("status"), "reason": dispatch.get("reason"), "causeClass": dispatch.get("causeClass")})
+                append_event(
+                    workspace,
+                    {
+                        "eventType": "provider_attempt_failed",
+                        "requestId": request_id,
+                        "status": dispatch.get("status"),
+                        "reason": dispatch.get("reason"),
+                        "causeClass": dispatch.get("causeClass"),
+                        "requestPath": str(archived_request_path.relative_to(workspace)).replace("\\", "/"),
+                    },
+                )
             previous = load_state(workspace, active)
             recovered = coerce_text(previous.get("workerHealthClass")) in {"desktop_absent", "provider_timeout", "auth_expired", "rate_limited", "stale_reply", "worker_down"} and bool(dispatch.get("available"))
             write_state(
@@ -1220,6 +1343,7 @@ def process_pending_request_once(
 
 def heartbeat(workspace: pathlib.Path, policy: dict[str, Any] | None = None) -> dict[str, Any]:
     active = policy or load_policy(workspace)
+    retired_terminal = retire_terminal_request_files(workspace, active, limit=512)
     current = build_runtime_state(workspace, active)
     health = coerce_text(current.get("workerHealthClass")) or "warming"
     if health not in {"desktop_absent", "provider_timeout", "auth_expired", "rate_limited", "stale_reply"}:
@@ -1229,6 +1353,8 @@ def heartbeat(workspace: pathlib.Path, policy: dict[str, Any] | None = None) -> 
         if health in {"desktop_absent", "provider_timeout", "auth_expired", "rate_limited", "stale_reply"}
         else "Backvoice worker is ready." if health == "ready" else "Backvoice worker is warming."
     )
+    if retired_terminal > 0:
+        summary = normalize_preview(f"{summary} Retired {retired_terminal} terminal request artifact(s) from the active queue.", 220)
     written = write_state(
         workspace,
         {
@@ -1244,7 +1370,14 @@ def heartbeat(workspace: pathlib.Path, policy: dict[str, Any] | None = None) -> 
         },
         active,
     )
-    append_event(workspace, {"eventType": "worker_heartbeat_pass", "workerHealthClass": written.get("workerHealthClass")})
+    append_event(
+        workspace,
+        {
+            "eventType": "worker_heartbeat_pass",
+            "workerHealthClass": written.get("workerHealthClass"),
+            "retiredTerminalRequests": retired_terminal,
+        },
+    )
     return written
 
 
@@ -1261,6 +1394,7 @@ def run_loop(workspace: pathlib.Path, *, once: bool, heartbeat_only: bool) -> in
         )
         return 0
     try:
+        retire_terminal_request_files(workspace, policy, limit=2048)
         write_state(
             workspace,
             {

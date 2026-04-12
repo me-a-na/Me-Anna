@@ -1,7 +1,7 @@
 {
   "kind": "handoff_note_v1",
-  "id": "hn_20260329T071300Z_7d881a",
-  "created_at": "2026-03-29T07:13:00Z",
+  "id": "hn_20260330T150258Z_57a209",
+  "created_at": "2026-03-30T15:02:58Z",
   "source": "body_v1_tick_once",
   "checkpoint": {
     "objective": "Wake on the earliest temporal intent, reconcile due future action, and deliver queued operator messages through the existing controller path.",
@@ -12,72 +12,52 @@
   "plan": {
     "planId": "temporal_intent_reconcile",
     "kind": "temporal_intent_reconcile",
-    "runId": "6d038a51-4cf0-4f3e-afef-06c5c5af96ec",
+    "runId": "2400ec59-030f-4a61-a79b-e15b89a4f565",
     "runStatus": "PASS",
-    "summary": "Temporal law reconcile tracked 41 intents, 17 due, 0 blocked, and 9 expired.; checkpoint=pass",
-    "startedAt": "2026-03-29T07:12:59Z",
-    "finishedAt": "2026-03-29T07:13:00Z",
+    "summary": "Temporal law reconcile tracked 23 intents, 14 due, 0 blocked, and 1 expired.; checkpoint=pass",
+    "startedAt": "2026-03-30T15:02:57Z",
+    "finishedAt": "2026-03-30T15:02:58Z",
     "nextDueAt": "",
     "nextStatus": "completed",
-    "nextOverallDueAt": "2026-03-29T02:18:15Z"
+    "nextOverallDueAt": "2026-03-30T12:12:29Z"
   },
-  "signals": [
-    "temporal_approval_packet_queued"
-  ],
+  "signals": [],
   "evidence": [
     {
-      "refId": "0ef33754-7554-47a8-846d-243dd10aaf99",
+      "refId": "fa3c3e16-94a1-4911-829f-41dbde54be7f",
       "type": "file",
       "path": "brain\\_state\\lifecycle\\time-state.json",
-      "hash": "4a2b99ee54d67355278232767e1925c31a598b22ccab8279de7ddf4f4177e48d"
+      "hash": "0f1e37932b1f5a60b1f626039c41f774b0dedea97e66b1df0fff925f9f6c5037"
     },
     {
-      "refId": "2c1ac2a2-9d45-4af6-be19-7afd90bda6ce",
+      "refId": "5e243d8a-27e1-4fbd-b5aa-8fa6b2f50ae3",
       "type": "file",
       "path": "brain\\_state\\lifecycle\\temporal-intents.json",
-      "hash": "56530cbae4bd9578cc1ef78c14b9dd1580f485f0a394672a5cb30878a9300385"
+      "hash": "c0b4d27fa617a578a98dfc5c87d5bfc473ceacc8e96ec68fdb77d779e29c1f7b"
     },
     {
-      "refId": "af0208d8-c3d2-440b-8a32-5dfc8fc016b6",
+      "refId": "142edb09-c298-471b-ba0d-4ac4e316535f",
       "type": "file",
       "path": "brain\\_state\\lifecycle\\temporal-events.jsonl",
-      "hash": "0a0172f86e4843000c85fd4e7db020b9095600d52d51f7512dae462a36dd595d"
+      "hash": "e1209e5bc87c0c3888d5cbb02ef9a2337d179616149512b09551056430dfa1e2"
     },
     {
-      "refId": "2f29a46e-819d-4f13-9702-8591eea22d72",
+      "refId": "29cdac12-a1c7-4f62-82cc-ee374991b170",
       "type": "file",
       "path": "brain\\_state\\lifecycle\\temporal-index.json",
-      "hash": "03e1951f741e670494df381b433d2e5c7bd7e52cc1a518302b6f4c1b5624d1d6"
+      "hash": "15a0f3e0fb906f830ca531497eb2076ff27d012c11d6e31ae8a1270ea38c457a"
     },
     {
-      "refId": "bf7bf952-c193-4432-978a-8b5e3b0293da",
+      "refId": "74fe1264-4091-4388-9a90-decdf24894c8",
       "type": "file",
       "path": "brain\\_state\\lifecycle\\temporal-law-state.json",
-      "hash": "753a4c0c166d971ec1abcb76116ffc4e0d3f7b8999cb6a05d45620e7b34fa6c9"
+      "hash": "66d59ebc7d8b3547c9205329f368e0c5d9f4185af718104c62400278666fd3e8"
     },
     {
-      "refId": "a6b21261-dc8e-443c-ad13-9abaa2936a24",
+      "refId": "bd4d3817-d572-4b8b-8461-36ef746ca0ac",
       "type": "file",
       "path": "brain\\_state\\lifecycle\\temporal-signals.json",
-      "hash": "5842deb2635145be7bef648ae78d4c58cf2eaeb0e99ffdf5f17ebd4913abc6bb"
-    },
-    {
-      "refId": "edf561ed-e6a3-4c97-a1c9-ad55dc2a4a21",
-      "type": "file",
-      "path": "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
-      "hash": "5f5c8ad69bef4eb5c7b6053da8a412bcd80f43a54ae204b32847fd5a301e2ebd"
-    },
-    {
-      "refId": "236fa3eb-0335-47e2-9cb7-4d37ae02db3f",
-      "type": "file",
-      "path": "brain\\_state\\lifecycle\\capability-gap-queue-state.json",
-      "hash": "d05859d4a8bb22ad02bcf96ef10a32e897da585fdcc273bd85fa76f88913b6e9"
-    },
-    {
-      "refId": "c2d6d8de-6880-4f72-9998-6900e5e881f3",
-      "type": "file",
-      "path": "brain\\_state\\lifecycle\\blocked-message-resolution-state.json",
-      "hash": "d20d7a1ecf2d6a3a6a1fce87523899993130b55c98e12aaa857ca903e588952b"
+      "hash": "e0f2e7728b65292ea80de4e491cccfc54e47d78709d88b8fb6e25e63e9cfbda4"
     }
   ]
 }

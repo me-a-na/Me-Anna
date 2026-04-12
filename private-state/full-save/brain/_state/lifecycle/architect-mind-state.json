@@ -7,6 +7,7 @@
   "triggerReasons": [
     "external_consequence_active",
     "approval_bounded_frontier",
+    "high_uncertainty",
     "relationship_repair_pressure"
   ],
   "truthLayers": [
@@ -47,7 +48,7 @@
     },
     {
       "layerId": "restore_proof",
-      "summary": "Latest canonical save proof was checked at 2026-03-29T06:30:51.6966116Z on branch codex/me-anna-clean.",
+      "summary": "Latest canonical save proof was checked at 2026-03-30T12:53:03.6766328Z on branch codex/me-anna-clean.",
       "evidenceStatus": "direct_evidence",
       "freshness": "fresh",
       "provenanceSummary": "Derived from the canonical full-save manifest."
@@ -184,7 +185,7 @@
     {
       "clauseId": "decision_continuity",
       "status": "proven",
-      "summary": "Decision continuity is stable around 'Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still...",
+      "summary": "Decision continuity is stable around 'Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_messa...",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\continuity-state.json",
         "private-state\\full-save\\manifest.json",
@@ -231,13 +232,14 @@
   ],
   "smallestClosureAction": "Continue bounded execution under the current proven floor.",
   "activeArchitectReview": {
-    "requestedAt": "2026-03-29T06:49:02Z",
+    "requestedAt": "2026-03-30T12:57:21Z",
     "requestedBy": "controller",
     "mode": "full_review",
     "forced": false,
     "triggerReasons": [
       "external_consequence_active",
       "approval_bounded_frontier",
+      "high_uncertainty",
       "relationship_repair_pressure"
     ],
     "riskClass": "high"
@@ -254,8 +256,8 @@
     "unresolvedClauses": [],
     "smallestClosureAction": "Continue bounded execution under the current proven floor."
   },
-  "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, relationship repair pressure. Smallest closure action: Continue bounded execution under the current ...",
+  "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, high uncertainty. Smallest closure action: Continue bounded execution under the current proven floor.",
   "statePath": "brain\\_state\\lifecycle\\architect-mind-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T06:49:02Z"
+  "lastUpdatedAt": "2026-03-30T12:57:21Z"
 }

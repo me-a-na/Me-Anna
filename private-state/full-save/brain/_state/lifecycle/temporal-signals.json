@@ -5,21 +5,21 @@
     {
       "signalId": "signal-long-silence-checkin",
       "signalClass": "long_silence",
-      "status": "active",
+      "status": "inactive",
       "thresholdSeconds": 0,
-      "active": true,
+      "active": false,
       "sourceKind": "operator_reciprocity",
-      "sourceRef": "oa-eb43d09ffde8",
+      "sourceRef": "body_v1.temporal_intent_reconcile",
       "targetDomainKey": "operator_contact",
       "evidenceRefs": [
         "brain/_state/lifecycle/operator-reciprocity-state.json"
       ],
       "metadata": {},
-      "summary": "Long-silence signal is active from operator reciprocity timing.",
-      "lastEvaluatedAt": "2026-03-29T07:13:25Z"
+      "summary": "Long-silence signal is not active.",
+      "lastEvaluatedAt": "2026-03-30T15:02:58Z"
     }
   ],
-  "summary": "Temporal law tracks 1 active signal(s).",
+  "summary": "Temporal law tracks 0 active signal(s).",
   "statePath": "brain\\_state\\lifecycle\\temporal-signals.json",
-  "lastUpdatedAt": "2026-03-29T07:13:25Z"
+  "lastUpdatedAt": "2026-03-30T15:02:58Z"
 }

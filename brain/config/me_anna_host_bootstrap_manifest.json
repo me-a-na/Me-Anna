@@ -10,7 +10,7 @@
     "cliPath": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\openclaw.cmd",
     "nodePath": "C:\\Program Files\\nodejs\\node.exe",
     "openclawEntry": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\dist\\index.js",
-    "openclawVersion": "2026.2.6-3",
+    "openclawVersion": "2026.3.23-2",
     "runtimeRoot": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw",
     "stateDir": "C:\\Users\\Ceausexu\\.openclaw-fastlane",
     "port": 18790,
@@ -53,11 +53,11 @@
         "id": "openclaw_global_runtime",
         "kind": "global_package",
         "path": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw",
-        "version": "2026.3.13",
+        "version": "2026.3.23-2",
         "entryPath": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\dist\\index.js",
         "install": {
           "manager": "npm",
-          "packageSpec": "openclaw@2026.2.6-3",
+          "packageSpec": "openclaw@2026.3.23-2",
           "npmCommand": "C:\\Program Files\\nodejs\\npm.cmd"
         },
         "role": "Current live runtime for fastlane until the workspace-pinned runtime regains model parity."
@@ -129,6 +129,27 @@
       }
     ]
   },
+  "runtimePatches": {
+    "required": [
+      {
+        "id": "openclaw_windows_atomic_write_eperm_retry",
+        "patchId": "openclaw_windows_atomic_write_eperm_retry_v1",
+        "registryPath": "brain\\config\\openclaw_runtime_patch_registry.json",
+        "runtimeRoot": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw",
+        "requiredForFastlane": true,
+        "role": "Restores Windows EPERM atomic-rename retry/backoff on the live global OpenClaw runtime."
+      },
+      {
+        "id": "openclaw_models_auth_login_agent_scope",
+        "patchId": "openclaw_models_auth_login_agent_scope_v1",
+        "registryPath": "brain\\config\\openclaw_runtime_patch_registry.json",
+        "runtimeRoot": "C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw",
+        "requiredForFastlane": true,
+        "role": "Makes models auth login/setup-token/paste-token/add honor the requested agent scope instead of always writing to the default agent."
+      }
+    ],
+    "optionalOrScopeLimited": []
+  },
   "scheduledTasks": [
     {
       "taskName": "OpenClaw Gateway (fastlane)",
@@ -145,11 +166,11 @@
     },
     {
       "taskName": "OpenClaw Gateway Port Guardian (fastlane)",
-      "requiredForFastlane": true,
-      "desiredState": "running_or_triggerable",
+      "requiredForFastlane": false,
+      "desiredState": "rollback_only_disabled",
       "execute": "powershell.exe",
       "arguments": "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\gateway-port-guardian.ps1\" -WorkspaceRoot \"C:\\OpenClaw Brain FastLane\\workspace\" -Profile \"fastlane\" -Port 18790 -Bind \"loopback\" -PollMilliseconds 1000 -RetryDelayMs 250 -LaunchCooldownSeconds 20 -HealthCheckIntervalSeconds 30 -HealthFailureThreshold 2 -PostLaunchHealthGraceSeconds 90 -ConfirmFailureDelayMilliseconds 1500 -TaskName \"OpenClaw Gateway Port Guardian (fastlane)\"",
-      "enabled": true,
+      "enabled": false,
       "trigger": {
         "type": "logon_current_user"
       },
@@ -219,6 +240,7 @@
   "bootstrapOrder": [
     "Restore workspace and fastlane state with the canonical full-brain restore path.",
     "Restore or reinstall the current live OpenClaw runtime in %APPDATA%\\npm\\node_modules\\openclaw.",
+    "Reapply the repo-owned global OpenClaw runtime patch registry so the Windows EPERM atomic-write fix is present again after reinstall/update.",
     "Restore or recreate the staged workspace-pinned OpenClaw runtime in workspace\\vendor\\openclaw-runtime if node_modules is absent.",
     "Reinstall or restore the required host binaries: Node and optional cloudflared if tunnel exposure is needed.",
     "Confirm C:\\Users\\Ceausexu\\.openclaw-fastlane\\gateway.cmd still points at the workspace fastlane CLI wrapper.",
@@ -234,6 +256,10 @@
     {
       "check": "gateway_port",
       "expectation": "Port 18790 has a node.exe listener started from the compatibility-selected OpenClaw runtime; current live expectation is the global runtime until workspace parity is repaired."
+    },
+    {
+      "check": "runtime_patch_status",
+      "expectation": "The required global OpenClaw runtime patches report patched=true for openclaw_windows_atomic_write_eperm_retry_v1 and openclaw_models_auth_login_agent_scope_v1."
     },
     {
       "check": "scheduled_tasks_present",

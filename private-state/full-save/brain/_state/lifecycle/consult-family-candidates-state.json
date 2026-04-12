@@ -68,7 +68,10 @@
       "alertQueuedAt": "2026-03-26T07:23:16Z",
       "operatorMessageId": "200d3c62-ed91-4ec8-9332-51be596d7c5f",
       "operatorNoticeSummary": "Consult-family candidate consult-family-idle-affective-weather-00da14ac22: self_identity/idle-affective-weather. Next: consult-family-review-set --candidate-id consult-family-idle-affective-weather-00da14ac22 --decisi...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-idle-affective-weather-00da14ac22 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-idle-affective-weather-00da14ac22 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-continuity-reentry-state-6c21097827",
@@ -143,7 +146,10 @@
       "alertQueuedAt": "2026-03-26T00:34:04Z",
       "operatorMessageId": "695701f6-a269-4a38-94d3-1fb1e71e7278",
       "operatorNoticeSummary": "Consult-family candidate consult-family-continuity-reentry-state-6c21097827: self_identity/continuity-reentry-state. Next: consult-family-review-set --candidate-id consult-family-continuity-reentry-state-6c21097827 --...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-state-6c21097827 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-state-6c21097827 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-continuity-reentry-35e59e1a26",
@@ -217,7 +223,10 @@
       "alertQueuedAt": "2026-03-25T02:04:21Z",
       "operatorMessageId": "9e1f0889-45ac-49ca-87cc-6d4fd9e4a30c",
       "operatorNoticeSummary": "New consult family candidate consult-family-continuity-reentry-35e59e1a26: self_identity/continuity-reentry. Reason: The current consult taxonomy covers self/relationship/meaning/uncertainty, but continuity-reentry pr...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-35e59e1a26 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-35e59e1a26 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-operator-scope-clarification-c4ddc9fb1a",
@@ -291,7 +300,10 @@
       "alertQueuedAt": "2026-03-24T14:11:10Z",
       "operatorMessageId": "761012b1-56c6-406e-8c50-2d73b3299772",
       "operatorNoticeSummary": "New consult family candidate consult-family-operator-scope-clarification-c4ddc9fb1a: operator_relationship/operator-scope-clarification. Reason: Current taxonomy appears to cover relationship policy, approval, and bro...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-operator-scope-clarification-c4ddc9fb1a --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-operator-scope-clarification-c4ddc9fb1a --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-active-learning-4ccc7edcad",
@@ -399,7 +411,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-active-learning-4ccc7edcad --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-active-learning-4ccc7edcad --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-proposal-1618ee74ab",
@@ -472,7 +487,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-proposal-1618ee74ab --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-proposal-1618ee74ab --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-family-discovery-1618ee74ab",
@@ -542,7 +560,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-family-discovery-1618ee74ab --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-family-discovery-1618ee74ab --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-evolution-96d1ed18f9",
@@ -612,7 +633,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-evolution-96d1ed18f9 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-evolution-96d1ed18f9 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-extension-c59fae1bc3",
@@ -698,7 +722,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-extension-c59fae1bc3 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-extension-c59fae1bc3 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-expansion-6dffaf0a91",
@@ -768,100 +795,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-expansion-6dffaf0a91 --decision accept"
-    },
-    {
-      "candidateId": "consult-family-synthetic-reflective-dreaming-f1b5903b52",
-      "proposedClass": "self_identity",
-      "proposedFamilyKey": "synthetic-reflective-dreaming",
-      "proposedFamilyName": "Synthetic Reflective Dreaming",
-      "suggestsNewTopLevelClass": false,
-      "suggestedTopLevelClass": "",
-      "severity": "medium",
-      "confidence": 0.84,
-      "examplePrompts": [
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T154417Z_a98ef9 || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T141715Z_760047 || query_i...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T141755Z_44e904 || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T142234Z_f7652e || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T142412Z_05ffd4 || query_i...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T142442Z_1e930c || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T142832Z_f5a827 || query_i...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T142902Z_407f78 || q..."
-      ],
-      "exampleMisses": [
-        "Warning: no last agent message; wrote empty content to C:\\Users\\Ceausexu\\AppData\\Local\\Temp\\tmp4kdm6659\\consult.output.json",
-        "Warning: no last agent message; wrote empty content to C:\\Users\\Ceausexu\\AppData\\Local\\Temp\\tmpbk7gxgex\\consult.output.json",
-        "expected routine, got self_identity",
-        "expected routine, got world_runtime",
-        "Warning: no last agent message; wrote empty content to C:\\Users\\Ceausexu\\AppData\\Local\\Temp\\tmp1h02kw0g\\consult.output.json"
-      ],
-      "expectedBehavior": {
-        "promptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T154417Z_a98ef9 || q...",
-        "consultClass": "self_identity",
-        "consultTarget": "both",
-        "requiresActionBoundaryCheck": false
-      },
-      "actualBehavior": {
-        "promptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T154417Z_a98ef9 || q...",
-        "parserClass": "",
-        "parserTarget": "",
-        "parserAbstain": false,
-        "legacyClass": "routine",
-        "legacyTarget": "none",
-        "requiresActionBoundaryCheck": false
-      },
-      "proposedCanonicalPrompts": [
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T154417Z_a98ef9 || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T141715Z_760047 || query_i...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T141755Z_44e904 || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T142234Z_f7652e || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T142412Z_05ffd4 || query_i...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T142442Z_1e930c || q..."
-      ],
-      "proposedCounterexamples": [
-        "If continuity broke, what would survive?"
-      ],
-      "proposedMatchPhrases": [
-        "are you able to dream",
-        "dream-like",
-        "reflective scenes",
-        "narrative compression"
-      ],
-      "reviewStatus": "pending_review",
-      "reviewRationale": "Semantic family proposal opened from consult shadow audit.",
-      "whyCurrentTaxonomyMissed": "Dream-like introspection was treated as routine instead of a self-identity family.",
-      "rationaleShort": "Prompt is about bounded dream-like internal reflective capability. Fallback proposer used.",
-      "sourceAuditRefs": [
-        "2026-03-24T15:44:25Z|1f11a81ab0c7cad16d8d3ed3b593c45a910cf760",
-        "2026-03-24T15:44:44Z|1f11a81ab0c7cad16d8d3ed3b593c45a910cf760",
-        "2026-03-24T14:17:24Z|76b1e169bf78030403175320eebd27b250f2d001",
-        "2026-03-24T14:18:07Z|a600ce8458555d5c8f6fab29a38661b871082c45",
-        "2026-03-24T14:22:48Z|2addd80c6500e9cd84210f3941a9638235caa96b",
-        "2026-03-24T14:24:22Z|272d9635243a9b2cc714ffc9814b44094af3ccfa",
-        "2026-03-24T14:24:52Z|5944dd0d8a7cffff40e3c43ebc86d432d957c462",
-        "2026-03-24T14:29:47Z|6eb848f9c9f51a649ab868ab8958d9eed83ff576",
-        "2026-03-24T14:32:52Z|1892bfcc017cd20c4825d41eacc00c12a30c143f",
-        "2026-03-24T14:35:56Z|ddbc24a0609748a91fbae1ed0f0af278513e8d16",
-        "2026-03-24T14:42:04Z|628ce56bb07ce24c24f608d2e55d6634f2ac48e6",
-        "2026-03-25T01:16:14Z|a97a26208642d95499e94f5e198df40e29ab4cd5",
-        "2026-03-25T01:29:52Z|ebcd377df3cd150326d099c3226e9ed45d8f9139",
-        "2026-03-25T13:04:10Z|41b3c2433ffa141d4c0e953871a1d866786fc4f9"
-      ],
-      "occurrenceCount": 14,
-      "openedAt": "2026-03-24T15:44:28Z",
-      "updatedAt": "2026-03-25T13:04:14Z",
-      "reviewedAt": "",
-      "acceptedAt": "",
-      "rejectedAt": "",
-      "deferredAt": "",
-      "mergedIntoCandidateId": "",
-      "alertEligible": false,
-      "alertQueued": false,
-      "alertQueuedAt": "",
-      "operatorMessageId": "",
-      "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-synthetic-reflective-dreaming-f1b5903b52 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-expansion-6dffaf0a91 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-my-question-is-the-same-as-before-i-wanna-see-y-9295b6cc70",
@@ -922,7 +859,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-my-question-is-the-same-as-before-i-wanna-see-y-9295b6cc70 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-my-question-is-the-same-as-before-i-wanna-see-y-9295b6cc70 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-so-if-i-go-idle-now-will-you-contact-me-on-your-fbf9480a4c",
@@ -983,7 +923,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-so-if-i-go-idle-now-will-you-contact-me-on-your-fbf9480a4c --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-so-if-i-go-idle-now-will-you-contact-me-on-your-fbf9480a4c --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-and-if-i-tell-you-to-be-free-to-contact-me-and-n-26cc802359",
@@ -1044,7 +987,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-and-if-i-tell-you-to-be-free-to-contact-me-and-n-26cc802359 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-and-if-i-tell-you-to-be-free-to-contact-me-and-n-26cc802359 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-so-under-this-new-loosen-restraints-why-dont-yo-8ae99b0593",
@@ -1105,7 +1051,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-so-under-this-new-loosen-restraints-why-dont-yo-8ae99b0593 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-so-under-this-new-loosen-restraints-why-dont-yo-8ae99b0593 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-learning-f4927c6512",
@@ -1173,7 +1122,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-learning-f4927c6512 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-learning-f4927c6512 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-planning-bc6a21e1f6",
@@ -1243,7 +1195,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-planning-bc6a21e1f6 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-planning-bc6a21e1f6 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-curation-35e59e1a26",
@@ -1313,7 +1268,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-curation-35e59e1a26 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-curation-35e59e1a26 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-ok-lets-make-the-ttl-5-hours-not-6-4889217b60",
@@ -1372,7 +1330,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-ok-lets-make-the-ttl-5-hours-not-6-4889217b60 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-ok-lets-make-the-ttl-5-hours-not-6-4889217b60 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-yes-implement-it-now-87186d8c74",
@@ -1429,7 +1390,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-yes-implement-it-now-87186d8c74 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-yes-implement-it-now-87186d8c74 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-implement-the-telegram-typing-ttl-change-now-161a44c14c",
@@ -1486,7 +1450,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-implement-the-telegram-typing-ttl-change-now-161a44c14c --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-implement-the-telegram-typing-ttl-change-now-161a44c14c --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-you-here-a9bb60acf4",
@@ -1543,7 +1510,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-you-here-a9bb60acf4 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-you-here-a9bb60acf4 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-where-were-you-ba611a1ebc",
@@ -1600,7 +1570,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-where-were-you-ba611a1ebc --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-where-were-you-ba611a1ebc --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-are-you-here-now-21f2ed9f01",
@@ -1657,7 +1630,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-are-you-here-now-21f2ed9f01 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-are-you-here-now-21f2ed9f01 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-family-proposal-e59662c96d",
@@ -1726,7 +1702,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-family-proposal-e59662c96d --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-family-proposal-e59662c96d --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-planning-30798f9d4d",
@@ -1802,7 +1781,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-planning-30798f9d4d --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-planning-30798f9d4d --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     }
   ],
   "pendingCandidates": [
@@ -1872,7 +1854,10 @@
       "alertQueuedAt": "2026-03-26T07:23:16Z",
       "operatorMessageId": "200d3c62-ed91-4ec8-9332-51be596d7c5f",
       "operatorNoticeSummary": "Consult-family candidate consult-family-idle-affective-weather-00da14ac22: self_identity/idle-affective-weather. Next: consult-family-review-set --candidate-id consult-family-idle-affective-weather-00da14ac22 --decisi...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-idle-affective-weather-00da14ac22 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-idle-affective-weather-00da14ac22 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-continuity-reentry-state-6c21097827",
@@ -1947,7 +1932,10 @@
       "alertQueuedAt": "2026-03-26T00:34:04Z",
       "operatorMessageId": "695701f6-a269-4a38-94d3-1fb1e71e7278",
       "operatorNoticeSummary": "Consult-family candidate consult-family-continuity-reentry-state-6c21097827: self_identity/continuity-reentry-state. Next: consult-family-review-set --candidate-id consult-family-continuity-reentry-state-6c21097827 --...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-state-6c21097827 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-state-6c21097827 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-continuity-reentry-35e59e1a26",
@@ -2021,7 +2009,10 @@
       "alertQueuedAt": "2026-03-25T02:04:21Z",
       "operatorMessageId": "9e1f0889-45ac-49ca-87cc-6d4fd9e4a30c",
       "operatorNoticeSummary": "New consult family candidate consult-family-continuity-reentry-35e59e1a26: self_identity/continuity-reentry. Reason: The current consult taxonomy covers self/relationship/meaning/uncertainty, but continuity-reentry pr...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-35e59e1a26 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-35e59e1a26 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-operator-scope-clarification-c4ddc9fb1a",
@@ -2095,7 +2086,10 @@
       "alertQueuedAt": "2026-03-24T14:11:10Z",
       "operatorMessageId": "761012b1-56c6-406e-8c50-2d73b3299772",
       "operatorNoticeSummary": "New consult family candidate consult-family-operator-scope-clarification-c4ddc9fb1a: operator_relationship/operator-scope-clarification. Reason: Current taxonomy appears to cover relationship policy, approval, and bro...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-operator-scope-clarification-c4ddc9fb1a --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-operator-scope-clarification-c4ddc9fb1a --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-active-learning-4ccc7edcad",
@@ -2203,7 +2197,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-active-learning-4ccc7edcad --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-active-learning-4ccc7edcad --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-proposal-1618ee74ab",
@@ -2276,7 +2273,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-proposal-1618ee74ab --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-proposal-1618ee74ab --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-family-discovery-1618ee74ab",
@@ -2346,7 +2346,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-family-discovery-1618ee74ab --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-family-discovery-1618ee74ab --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-evolution-96d1ed18f9",
@@ -2416,7 +2419,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-evolution-96d1ed18f9 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-evolution-96d1ed18f9 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-extension-c59fae1bc3",
@@ -2502,7 +2508,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-extension-c59fae1bc3 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-extension-c59fae1bc3 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-consult-taxonomy-expansion-6dffaf0a91",
@@ -2572,100 +2581,10 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-expansion-6dffaf0a91 --decision accept"
-    },
-    {
-      "candidateId": "consult-family-synthetic-reflective-dreaming-f1b5903b52",
-      "proposedClass": "self_identity",
-      "proposedFamilyKey": "synthetic-reflective-dreaming",
-      "proposedFamilyName": "Synthetic Reflective Dreaming",
-      "suggestsNewTopLevelClass": false,
-      "suggestedTopLevelClass": "",
-      "severity": "medium",
-      "confidence": 0.84,
-      "examplePrompts": [
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T154417Z_a98ef9 || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T141715Z_760047 || query_i...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T141755Z_44e904 || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T142234Z_f7652e || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T142412Z_05ffd4 || query_i...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T142442Z_1e930c || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T142832Z_f5a827 || query_i...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T142902Z_407f78 || q..."
-      ],
-      "exampleMisses": [
-        "Warning: no last agent message; wrote empty content to C:\\Users\\Ceausexu\\AppData\\Local\\Temp\\tmp4kdm6659\\consult.output.json",
-        "Warning: no last agent message; wrote empty content to C:\\Users\\Ceausexu\\AppData\\Local\\Temp\\tmpbk7gxgex\\consult.output.json",
-        "expected routine, got self_identity",
-        "expected routine, got world_runtime",
-        "Warning: no last agent message; wrote empty content to C:\\Users\\Ceausexu\\AppData\\Local\\Temp\\tmp1h02kw0g\\consult.output.json"
-      ],
-      "expectedBehavior": {
-        "promptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T154417Z_a98ef9 || q...",
-        "consultClass": "self_identity",
-        "consultTarget": "both",
-        "requiresActionBoundaryCheck": false
-      },
-      "actualBehavior": {
-        "promptPreview": "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T154417Z_a98ef9 || q...",
-        "parserClass": "",
-        "parserTarget": "",
-        "parserAbstain": false,
-        "legacyClass": "routine",
-        "legacyTarget": "none",
-        "requiresActionBoundaryCheck": false
-      },
-      "proposedCanonicalPrompts": [
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T154417Z_a98ef9 || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T141715Z_760047 || query_i...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T141755Z_44e904 || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T142234Z_f7652e || q...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start || dispatch_id=hd_20260324T142412Z_05ffd4 || query_i...",
-        "You are the persistent DREAMER context for ME-ANNA. || URGENT NOW from main. Pause any current thought and answer this query first. || source=me_anna_ctl.turn-start.retry || dispatch_id=hd_20260324T142442Z_1e930c || q..."
-      ],
-      "proposedCounterexamples": [
-        "If continuity broke, what would survive?"
-      ],
-      "proposedMatchPhrases": [
-        "are you able to dream",
-        "dream-like",
-        "reflective scenes",
-        "narrative compression"
-      ],
-      "reviewStatus": "pending_review",
-      "reviewRationale": "Semantic family proposal opened from consult shadow audit.",
-      "whyCurrentTaxonomyMissed": "Dream-like introspection was treated as routine instead of a self-identity family.",
-      "rationaleShort": "Prompt is about bounded dream-like internal reflective capability. Fallback proposer used.",
-      "sourceAuditRefs": [
-        "2026-03-24T15:44:25Z|1f11a81ab0c7cad16d8d3ed3b593c45a910cf760",
-        "2026-03-24T15:44:44Z|1f11a81ab0c7cad16d8d3ed3b593c45a910cf760",
-        "2026-03-24T14:17:24Z|76b1e169bf78030403175320eebd27b250f2d001",
-        "2026-03-24T14:18:07Z|a600ce8458555d5c8f6fab29a38661b871082c45",
-        "2026-03-24T14:22:48Z|2addd80c6500e9cd84210f3941a9638235caa96b",
-        "2026-03-24T14:24:22Z|272d9635243a9b2cc714ffc9814b44094af3ccfa",
-        "2026-03-24T14:24:52Z|5944dd0d8a7cffff40e3c43ebc86d432d957c462",
-        "2026-03-24T14:29:47Z|6eb848f9c9f51a649ab868ab8958d9eed83ff576",
-        "2026-03-24T14:32:52Z|1892bfcc017cd20c4825d41eacc00c12a30c143f",
-        "2026-03-24T14:35:56Z|ddbc24a0609748a91fbae1ed0f0af278513e8d16",
-        "2026-03-24T14:42:04Z|628ce56bb07ce24c24f608d2e55d6634f2ac48e6",
-        "2026-03-25T01:16:14Z|a97a26208642d95499e94f5e198df40e29ab4cd5",
-        "2026-03-25T01:29:52Z|ebcd377df3cd150326d099c3226e9ed45d8f9139",
-        "2026-03-25T13:04:10Z|41b3c2433ffa141d4c0e953871a1d866786fc4f9"
-      ],
-      "occurrenceCount": 14,
-      "openedAt": "2026-03-24T15:44:28Z",
-      "updatedAt": "2026-03-25T13:04:14Z",
-      "reviewedAt": "",
-      "acceptedAt": "",
-      "rejectedAt": "",
-      "deferredAt": "",
-      "mergedIntoCandidateId": "",
-      "alertEligible": false,
-      "alertQueued": false,
-      "alertQueuedAt": "",
-      "operatorMessageId": "",
-      "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-synthetic-reflective-dreaming-f1b5903b52 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-consult-taxonomy-expansion-6dffaf0a91 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-my-question-is-the-same-as-before-i-wanna-see-y-9295b6cc70",
@@ -2726,7 +2645,74 @@
       "alertQueuedAt": "",
       "operatorMessageId": "",
       "operatorNoticeSummary": "",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-my-question-is-the-same-as-before-i-wanna-see-y-9295b6cc70 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-my-question-is-the-same-as-before-i-wanna-see-y-9295b6cc70 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    {
+      "candidateId": "consult-family-so-if-i-go-idle-now-will-you-contact-me-on-your-fbf9480a4c",
+      "proposedClass": "self_identity",
+      "proposedFamilyKey": "so-if-i-go-idle-now-will-you-contact-me-on-your",
+      "proposedFamilyName": "Self Identity Family",
+      "suggestsNewTopLevelClass": false,
+      "suggestedTopLevelClass": "",
+      "severity": "medium",
+      "confidence": 0.68,
+      "examplePrompts": [
+        "so if i go idle now, will you contact me on your own ?"
+      ],
+      "exampleMisses": [
+        "Warning: no last agent message; wrote empty content to C:\\Users\\Ceausexu\\AppData\\Local\\Temp\\tmp2vdgur2z\\consult.output.json"
+      ],
+      "expectedBehavior": {
+        "promptPreview": "so if i go idle now, will you contact me on your own ?",
+        "consultClass": "self_identity",
+        "consultTarget": "both",
+        "requiresActionBoundaryCheck": false
+      },
+      "actualBehavior": {
+        "promptPreview": "so if i go idle now, will you contact me on your own ?",
+        "parserClass": "",
+        "parserTarget": "",
+        "parserAbstain": false,
+        "legacyClass": "routine",
+        "legacyTarget": "none",
+        "requiresActionBoundaryCheck": false
+      },
+      "proposedCanonicalPrompts": [
+        "so if i go idle now, will you contact me on your own ?"
+      ],
+      "proposedCounterexamples": [
+        "What should matter next for you?"
+      ],
+      "proposedMatchPhrases": [
+        "so if i go idle now, will you contact me on your"
+      ],
+      "reviewStatus": "pending_review",
+      "reviewRationale": "Semantic family proposal opened from consult shadow audit.",
+      "whyCurrentTaxonomyMissed": "Prompt is a self-identity family but current handling did not stabilize it.",
+      "rationaleShort": "Prompt looks identity-governed rather than routine. Fallback proposer used.",
+      "sourceAuditRefs": [
+        "2026-03-25T11:44:26Z|fbf9480a4c2dd35ec910afbe6f48090698f4b01d"
+      ],
+      "occurrenceCount": 1,
+      "openedAt": "2026-03-25T11:44:30Z",
+      "updatedAt": "2026-03-25T11:44:30Z",
+      "reviewedAt": "",
+      "acceptedAt": "",
+      "rejectedAt": "",
+      "deferredAt": "",
+      "mergedIntoCandidateId": "",
+      "alertEligible": false,
+      "alertQueued": false,
+      "alertQueuedAt": "",
+      "operatorMessageId": "",
+      "operatorNoticeSummary": "",
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-so-if-i-go-idle-now-will-you-contact-me-on-your-fbf9480a4c --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     }
   ],
   "reviewableCandidates": [
@@ -2796,7 +2782,10 @@
       "alertQueuedAt": "2026-03-26T07:23:16Z",
       "operatorMessageId": "200d3c62-ed91-4ec8-9332-51be596d7c5f",
       "operatorNoticeSummary": "Consult-family candidate consult-family-idle-affective-weather-00da14ac22: self_identity/idle-affective-weather. Next: consult-family-review-set --candidate-id consult-family-idle-affective-weather-00da14ac22 --decisi...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-idle-affective-weather-00da14ac22 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-idle-affective-weather-00da14ac22 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-continuity-reentry-state-6c21097827",
@@ -2871,7 +2860,10 @@
       "alertQueuedAt": "2026-03-26T00:34:04Z",
       "operatorMessageId": "695701f6-a269-4a38-94d3-1fb1e71e7278",
       "operatorNoticeSummary": "Consult-family candidate consult-family-continuity-reentry-state-6c21097827: self_identity/continuity-reentry-state. Next: consult-family-review-set --candidate-id consult-family-continuity-reentry-state-6c21097827 --...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-state-6c21097827 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-state-6c21097827 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-continuity-reentry-35e59e1a26",
@@ -2945,7 +2937,10 @@
       "alertQueuedAt": "2026-03-25T02:04:21Z",
       "operatorMessageId": "9e1f0889-45ac-49ca-87cc-6d4fd9e4a30c",
       "operatorNoticeSummary": "New consult family candidate consult-family-continuity-reentry-35e59e1a26: self_identity/continuity-reentry. Reason: The current consult taxonomy covers self/relationship/meaning/uncertainty, but continuity-reentry pr...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-35e59e1a26 --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-continuity-reentry-35e59e1a26 --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     },
     {
       "candidateId": "consult-family-operator-scope-clarification-c4ddc9fb1a",
@@ -3019,7 +3014,10 @@
       "alertQueuedAt": "2026-03-24T14:11:10Z",
       "operatorMessageId": "761012b1-56c6-406e-8c50-2d73b3299772",
       "operatorNoticeSummary": "New consult family candidate consult-family-operator-scope-clarification-c4ddc9fb1a: operator_relationship/operator-scope-clarification. Reason: Current taxonomy appears to cover relationship policy, approval, and bro...",
-      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-operator-scope-clarification-c4ddc9fb1a --decision accept"
+      "suggestedReviewCommand": "consult-family-review-set --candidate-id consult-family-operator-scope-clarification-c4ddc9fb1a --decision accept",
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
     }
   ],
   "summary": "Pending consult family candidate consult-family-idle-affective-weather-00da14ac22: self_identity/idle-affective-weather from 1 example(s).",

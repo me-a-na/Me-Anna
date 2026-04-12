@@ -232,6 +232,19 @@ def main() -> int:
         )
         expect(not bool((((one_shot_turn.get("turnState") or {}) if isinstance(one_shot_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {})), "one-shot task should not create an operator directive", failures)
 
+        question_prompts = [
+            "so if i go idle now, will you contact me on your own ?",
+            "my question is the same as before: i wanna see you contact me on a check-in thing within an hour, will you now ?",
+            "so under this new loosen restraints, why dont you contact me? also, would you like to be less constraint?",
+        ]
+        for question_prompt in question_prompts:
+            question_turn = call_turn_start_thin(
+                {"prompt": question_prompt, "agentId": "main", "sessionKey": session_key},
+                workspace=workspace,
+            )
+            pending_question_directive = (((question_turn.get("turnState") or {}) if isinstance(question_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}) if isinstance((((question_turn.get("turnState") or {}) if isinstance(question_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}), dict) else {}
+            expect(not bool(me_anna_ctl.coerce_text(pending_question_directive.get("directiveId"))), "question-shaped contact prompt should not create a pending operator directive", failures)
+
         status_result = me_anna_ctl.cmd_status(argparse.Namespace(workspace=str(workspace)))
         expect("operatorDirectivesState" in status_result, "status should expose operatorDirectivesState", failures)
         expect("activeOperatorDirectives" in status_result, "status should expose activeOperatorDirectives", failures)

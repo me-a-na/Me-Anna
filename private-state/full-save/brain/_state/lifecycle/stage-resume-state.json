@@ -46,11 +46,11 @@
     ],
     "summary": "A staged checkpoint exists as a hint, but it is not resumable until the canonical stage_run_v1 fields are present.",
     "meaningfulNotice": false,
-    "sourceRef": "20301d1c-0f75-4a05-b8aa-9671ae2b716f",
-    "createdAt": "2026-03-29T07:10:58Z"
+    "sourceRef": "2ef09310-d367-4138-99a7-b0b3a6927f59",
+    "createdAt": "2026-03-30T15:02:22Z"
   },
   "summary": "A staged checkpoint exists as a hint, but it is not resumable until the canonical stage_run_v1 fields are present.",
   "statePath": "brain\\_state\\lifecycle\\stage-resume-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\stage-resume-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T07:10:58Z"
+  "lastUpdatedAt": "2026-03-30T15:02:22Z"
 }

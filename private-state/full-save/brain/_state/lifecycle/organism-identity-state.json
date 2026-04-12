@@ -64,13 +64,13 @@
   "provenanceDisclosureMode": "when_shown_by_existing_rollout",
   "ordinaryTurnConsultState": "direct_main",
   "ordinaryTurnConsultClass": "none",
-  "ordinaryTurnConsultTarget": "controller_truth",
-  "ordinaryTurnGroundingSummary": "Main is speaking from controller/runtime truth rather than reflective backvoice via direct_controller_truth (active).",
+  "ordinaryTurnConsultTarget": "none",
+  "ordinaryTurnGroundingSummary": "Main is speaking directly without additional grounding disclosure (semantic_parser / active).",
   "currentSpeakerOrganId": "main_lane",
   "reflectiveAvailabilitySummary": "Reflective organs available: codex_backvoice.",
   "summary": "ME-ANNA remains one organism with many organs; same-self status is whole and local role is active_owner.",
   "contractPath": "brain\\config\\me_anna_organism_contract.json",
   "statePath": "brain\\_state\\lifecycle\\organism-identity-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\organism-identity-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T07:10:51Z"
+  "lastUpdatedAt": "2026-03-30T15:02:18Z"
 }

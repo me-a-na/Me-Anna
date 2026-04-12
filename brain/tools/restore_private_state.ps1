@@ -691,6 +691,28 @@ function Apply-ScheduledTaskSnapshot {
     else {
       $desiredState -ne "Disabled"
     }
+    $hostBootstrapManifestPath = Join-Path $WorkspaceRoot "brain\config\me_anna_host_bootstrap_manifest.json"
+    if (Test-Path -LiteralPath $hostBootstrapManifestPath) {
+      try {
+        $hostBootstrapManifest = Get-Content -LiteralPath $hostBootstrapManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $hostTaskSpec = @($hostBootstrapManifest.scheduledTasks | Where-Object { [string]$_.taskName -eq $taskName } | Select-Object -First 1)
+        if (@($hostTaskSpec).Count -gt 0) {
+          $taskSpec = $hostTaskSpec[0]
+          $manifestDesiredState = Get-ObjectStringProperty -Object $taskSpec -PropertyName "desiredState"
+          if (-not [string]::IsNullOrWhiteSpace($manifestDesiredState)) {
+            $desiredState = $manifestDesiredState
+          }
+          if ($taskSpec.PSObject.Properties.Name -contains "enabled") {
+            $enabled = [bool]$taskSpec.enabled
+          }
+          if ($desiredState -in @("rollback_only_disabled", "disabled_until_transport_stable", "disabled_or_explicitly_reenabled", "Disabled")) {
+            $enabled = $false
+          }
+        }
+      }
+      catch {
+      }
+    }
     $task = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath -ErrorAction SilentlyContinue
     $found = $null -ne $task
     $recreated = $false
@@ -722,7 +744,7 @@ function Apply-ScheduledTaskSnapshot {
     $applyError = ""
     if ($ApplyState -and $found) {
       try {
-        if ($desiredState -eq "Disabled" -or -not $enabled) {
+        if ($desiredState -in @("Disabled", "rollback_only_disabled", "disabled_until_transport_stable", "disabled_or_explicitly_reenabled") -or -not $enabled) {
           Disable-ScheduledTask -TaskName $taskName -TaskPath $taskPath | Out-Null
           $applied = $true
         }

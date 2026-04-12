@@ -26,6 +26,7 @@ TEMPORAL_LAW_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "tempo
 TEMPORAL_SIGNALS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "temporal-signals.json"
 TEMPORAL_AWARENESS_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "temporal-awareness-state.json"
 TEMPORAL_AWARENESS_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "temporal-awareness-events.jsonl"
+TEMPORAL_MIRROR_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "temporal-mirror-state.json"
 TEMPORAL_OVERDUE_RESOLUTION_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "temporal-overdue-resolution-state.json"
 TEMPORAL_OVERDUE_RESOLUTION_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "temporal-overdue-resolution-events.jsonl"
 DB_REL = pathlib.Path("brain") / "_state" / "brain.db"
@@ -244,6 +245,12 @@ def default_temporal_awareness_state() -> dict[str, Any]:
         "overdueCount": 0,
         "activeIntentCount": 0,
         "activeWorkflowCount": 0,
+        "mirroredWorkflowCount": 0,
+        "liveWorkflowCount": 0,
+        "syncedWorkflowCount": 0,
+        "staleWorkflowCount": 0,
+        "errorWorkflowCount": 0,
+        "terminalWorkflowCount": 0,
         "queuedOperatorMessageCount": 0,
         "pendingDeferredTaskCount": 0,
         "lastOperatorContactAt": "",
@@ -473,6 +480,12 @@ def normalize_temporal_awareness_state(value: Any) -> dict[str, Any]:
     out["overdueCount"] = max(0, int(out.get("overdueCount") or 0))
     out["activeIntentCount"] = max(0, int(out.get("activeIntentCount") or 0))
     out["activeWorkflowCount"] = max(0, int(out.get("activeWorkflowCount") or 0))
+    out["mirroredWorkflowCount"] = max(0, int(out.get("mirroredWorkflowCount") or 0))
+    out["liveWorkflowCount"] = max(0, int(out.get("liveWorkflowCount") or 0))
+    out["syncedWorkflowCount"] = max(0, int(out.get("syncedWorkflowCount") or 0))
+    out["staleWorkflowCount"] = max(0, int(out.get("staleWorkflowCount") or 0))
+    out["errorWorkflowCount"] = max(0, int(out.get("errorWorkflowCount") or 0))
+    out["terminalWorkflowCount"] = max(0, int(out.get("terminalWorkflowCount") or 0))
     out["queuedOperatorMessageCount"] = max(0, int(out.get("queuedOperatorMessageCount") or 0))
     out["pendingDeferredTaskCount"] = max(0, int(out.get("pendingDeferredTaskCount") or 0))
     out["lastOperatorContactAt"] = coerce_text(out.get("lastOperatorContactAt"))
@@ -613,6 +626,25 @@ def build_temporal_awareness_state(
         if coerce_text(item.get("state")) not in TERMINAL_STATES
         and visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
     ]
+    mirror_state = read_json(workspace / TEMPORAL_MIRROR_STATE_REL, {})
+    mirror_entries = mirror_state.get("entries") if isinstance(mirror_state, dict) and isinstance(mirror_state.get("entries"), list) else []
+    normalized_mirror_entries = [item for item in mirror_entries if isinstance(item, dict)]
+    mirrored_workflow_count = len(normalized_mirror_entries)
+    live_workflow_count = len(
+        [item for item in normalized_mirror_entries if coerce_text(item.get("mirrorStatus")) in {"planned", "synced"}]
+    )
+    synced_workflow_count = len(
+        [item for item in normalized_mirror_entries if coerce_text(item.get("mirrorStatus")) == "synced"]
+    )
+    stale_workflow_count = len(
+        [item for item in normalized_mirror_entries if coerce_text(item.get("mirrorStatus")) == "stale"]
+    )
+    error_workflow_count = len(
+        [item for item in normalized_mirror_entries if coerce_text(item.get("mirrorStatus")) == "error"]
+    )
+    terminal_workflow_count = len(
+        [item for item in normalized_mirror_entries if coerce_text(item.get("mirrorStatus")) == "terminal"]
+    )
     active_workflow_count = len(
         [
             item
@@ -765,6 +797,12 @@ def build_temporal_awareness_state(
             "overdueCount": overdue_count,
             "activeIntentCount": len(active_intents),
             "activeWorkflowCount": active_workflow_count,
+            "mirroredWorkflowCount": mirrored_workflow_count,
+            "liveWorkflowCount": live_workflow_count,
+            "syncedWorkflowCount": synced_workflow_count,
+            "staleWorkflowCount": stale_workflow_count,
+            "errorWorkflowCount": error_workflow_count,
+            "terminalWorkflowCount": terminal_workflow_count,
             "queuedOperatorMessageCount": _count_pending_operator_messages(workspace, include_synthetic=include_synthetic),
             "pendingDeferredTaskCount": pending_deferred_task_count,
             "lastOperatorContactAt": last_operator_contact_at,
@@ -1403,10 +1441,26 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
                 "projectionKind": "outbound_action",
                 "projectionActionId": action_id,
                 "actionKind": action_kind,
+                "laneClass": coerce_text(action.get("laneClass")),
+                "supersessionKey": coerce_text(action.get("supersessionKey")),
+                "parallelGroupKey": coerce_text(action.get("parallelGroupKey")),
+                "canonicalPromptText": coerce_text(action.get("canonicalPromptText")),
+                "rawTransportPrompt": coerce_text(action.get("rawTransportPrompt")),
+                "sourceSurface": coerce_text(action.get("sourceSurface")),
+                "messageTimestamp": coerce_text(action.get("messageTimestamp")),
                 "lastOperatorMessageId": coerce_text(action.get("lastOperatorMessageId")),
                 "deliveryQueueId": coerce_text(action.get("deliveryQueueId")),
                 "messageText": next((coerce_text(item.get("messageText")) for item in schedule if coerce_text(item.get("messageText"))), ""),
                 "deferredTaskPacket": me_anna_outbound_actions.deferred_task_packet_for_action(action),
+                "preparationState": coerce_text(action.get("preparationState")),
+                "preparedTitle": coerce_text(action.get("preparedTitle")),
+                "preparedMessage": coerce_text(action.get("preparedMessage")),
+                "preparedWhyNow": coerce_text(action.get("preparedWhyNow")),
+                "preparedBoundedNextAction": coerce_text(action.get("preparedBoundedNextAction")),
+                "preparedBackvoiceReviewId": coerce_text(action.get("preparedBackvoiceReviewId")),
+                "preparedMainReviewId": coerce_text(action.get("preparedMainReviewId")),
+                "preparedAt": coerce_text(action.get("preparedAt")),
+                "graceExpiresAt": coerce_text(action.get("graceExpiresAt")),
             },
         }
     )
@@ -1885,10 +1939,17 @@ def projection_action_from_intent(intent: dict[str, Any]) -> dict[str, Any]:
     return {
         "actionId": action_id,
         "actionKind": action_kind,
+        "laneClass": coerce_text(metadata.get("laneClass")),
+        "supersessionKey": coerce_text(metadata.get("supersessionKey")),
+        "parallelGroupKey": coerce_text(metadata.get("parallelGroupKey")),
         "sessionKey": coerce_text(current.get("sessionKey")),
         "sourceDirectiveId": coerce_text(current.get("sourceDirectiveId")),
         "sourceTurnId": coerce_text(current.get("sourceTurnId")),
         "sourceCommitmentId": "",
+        "canonicalPromptText": coerce_text(metadata.get("canonicalPromptText")),
+        "rawTransportPrompt": coerce_text(metadata.get("rawTransportPrompt")),
+        "sourceSurface": coerce_text(metadata.get("sourceSurface")),
+        "messageTimestamp": coerce_text(metadata.get("messageTimestamp")),
         "channel": coerce_text(current.get("channel")) or "telegram",
         "permissionState": coerce_text(current.get("permissionState")) or "active",
         "reviewRequirementClass": coerce_text(current.get("reviewRequirementClass")) or "none",
@@ -1931,6 +1992,15 @@ def projection_action_from_intent(intent: dict[str, Any]) -> dict[str, Any]:
         "originClass": normalize_origin_class(current.get("originClass"), "operator"),
         "visibilityClass": normalize_visibility_class(current.get("visibilityClass"), "operator_visible"),
         "originRef": normalize_origin_ref(current.get("originRef")),
+        "preparationState": coerce_text(metadata.get("preparationState")) or "none",
+        "preparedTitle": coerce_text(metadata.get("preparedTitle")),
+        "preparedMessage": coerce_text(metadata.get("preparedMessage")),
+        "preparedWhyNow": coerce_text(metadata.get("preparedWhyNow")),
+        "preparedBoundedNextAction": coerce_text(metadata.get("preparedBoundedNextAction")),
+        "preparedBackvoiceReviewId": coerce_text(metadata.get("preparedBackvoiceReviewId")),
+        "preparedMainReviewId": coerce_text(metadata.get("preparedMainReviewId")),
+        "preparedAt": coerce_text(metadata.get("preparedAt")),
+        "graceExpiresAt": coerce_text(metadata.get("graceExpiresAt")),
     }
 
 

@@ -1,0 +1,790 @@
+{
+  "kind": "me_anna_debug_context_v1",
+  "available": true,
+  "turnId": "2ef09310-d367-4138-99a7-b0b3a6927f59",
+  "sessionKey": "agent:main:telegram:direct:685428367",
+  "status": "PASS",
+  "reason": "in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented - all to make you more aware, and overall a conscious organism, ...",
+  "turnMode": "interactive_execute",
+  "authorityClass": "safe_prepare",
+  "verificationState": "pending",
+  "context": "ME-ANNA Control Plane (auto):\n- Turn mode: interactive_execute\n- Authority class: safe_prepare\n- Verification state: pending\n- Active outbound action: oa-0cc9d144c545 / pending\n- Requested dispatches: 1 / completed 0\n- Outbound action truth: Outbound action oa-0cc9d144c545 is scheduled but not sent yet; no sent proof exists for this branch.\n- Truth rule: queued_operator_message means queued, not sent; expired means missed; do not claim delivery unless proof says sent.\n- Active operator directive (interaction_style/style:default_reply): Standing directive candidate: ME-ANNA should follow the requested interaction-style rule (today at 07:22 AM Bucharest time, from then on reply in short paragraphs) until you revoke or replace it, while keeping truthfu...\n- Active operator directive (interaction_style/reply_style:paragraph_length): Standing directive candidate: ME-ANNA should follow the requested interaction-style rule (today at 06:49 AM Bucharest time, from then on reply in short paragraphs) until you revoke or replace it, while keeping truthfu...\n- Active operator directive (contact_initiation/contact:operator): Standing directive candidate: ME-ANNA may initiate contact to the operator under the granted contact permission until you revoke or replace it, bounded by truthfulness, non-manipulation, non-spam, and existing safety ...\n- Reply style directive: Standing directive candidate: ME-ANNA should follow the requested interaction-style rule (today at 07:22 AM Bucharest time, from then on reply in short paragraphs) until you revoke or replace it, while keeping truthfulness and existing safety constraints.\n- Self model: ME-ANNA is a bounded operator-facing self-system named \ud808\udc00\ud808\ude3e (a-na), with main as the only execution authority, defined by accumulated WHATs, continuity-preserving cooperation, and...\n- Subjective state: Subjective state is full_consciousness because healthy; agency is full_execute.\n- Continuity / reentry: Re-entry assessment auto-resolved after main resumed a healthy active turn with no outstanding assessment payload.\n\nContinuity required first.\nContinuity session: agent:main:telegram:direct:685428367 [preferred_session]\nContinuity source lane: main\nContinuity state: latest continuity packet available\nCarry forward root: How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?\nCarry forward readiness: inactive\nRecent delta: next action -> reply with the bounded outbound action status for oa-0cc9d144c545\nRecent exact event: [recovery] turn-end verified: turn completed successfully\nRecent exact event: [backvoice] consult-backvoice codex: {\"decision\":\"accept\",\"summary\":\"I should escalate this to main again. The thought is not merely internal because it specifies a concrete outbound Telegram check-in at a specific time, and the reciprocity context still...",
+  "controllerReplyOnly": "",
+  "promptContext": {
+    "contextMode": "route_driven",
+    "promptFlags": {
+      "routeCutover": true,
+      "routeRolloutMode": "cutover",
+      "routeRole": "main",
+      "controllerStatePrompt": false,
+      "awarenessEvalPrompt": false,
+      "promptTargetsOperatorDomain": false,
+      "promptTargetsBodyDomain": false,
+      "planEchoesPrompt": false
+    },
+    "selectedSlices": [
+      "route_cutover",
+      "route_driven"
+    ],
+    "suppressedSlices": [],
+    "routeResultRef": "route:turn:2ef09310-d367-4138-99a7-b0b3a6927f59",
+    "continuationBlocks": [
+      "continuity"
+    ]
+  },
+  "route": {
+    "status": "PASS",
+    "reason": "",
+    "createdAt": "2026-03-30T12:50:34Z",
+    "promptHash": "c3dbed2b7359828385e015d09284ed3f72cc2acc",
+    "sessionKey": "agent:main:telegram:direct:685428367",
+    "agentId": "main",
+    "role": "main",
+    "routeFrame": {
+      "primary_family": "continuity_reentry",
+      "modifier_families": [],
+      "requested_mode": "report",
+      "change_target": "none",
+      "confidence": 0.92,
+      "context_slices": [
+        "base",
+        "continuity_reentry"
+      ],
+      "heavy_mutation_unlocked": false,
+      "invocation_class": "semantic_route",
+      "reasoning": "The prompt primarily asks for a delayed follow-up message in 5 minutes, which makes reentry/continuity the core semantic intent. The requested content is a self-report about capabilities, limitations, and missing implementations related to awareness, so awareness_self materially qualifies it. It does mention what is missing and needed, but it does not directly request modification of any specific artifact, so this should not be routed as mutation_planning_coding.",
+      "suppressed_triggers": [
+        "implemented",
+        "aware",
+        "conscious",
+        "message me"
+      ]
+    },
+    "turnMode": "interactive_execute",
+    "subsystems": [
+      "main",
+      "brain"
+    ],
+    "backvoiceRequirement": {
+      "required": false,
+      "reason": ""
+    },
+    "contextSliceIds": [
+      "base",
+      "continuity_reentry",
+      "awareness_self"
+    ],
+    "rolloutMode": "cutover",
+    "legacyComparison": {
+      "available": false,
+      "legacyBackvoiceRequired": false,
+      "legacySubsystems": [],
+      "routeBackvoiceRequired": false,
+      "routeSubsystems": [],
+      "matched": false,
+      "mismatches": []
+    },
+    "latencyMs": 15392,
+    "fastpathUsed": false,
+    "fastpathClass": "",
+    "parserProvenance": "",
+    "avoidedSubprocesses": [],
+    "audit": {
+      "status": "PASS",
+      "auditLog": "brain\\_state\\router\\turn-route-audits.jsonl",
+      "latestAudit": "brain\\_state\\router\\turn-route-audit-latest.json",
+      "primaryFamily": "continuity_reentry",
+      "contextSlices": [
+        "base",
+        "continuity_reentry"
+      ]
+    }
+  },
+  "codexTemporalDirective": {
+    "input": {
+      "raw_utterance": "in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented - all to make you more aware, and overall a conscious organism, as close to alive as possible",
+      "source_surface": "telegram",
+      "timestamp": "2026-03-30T12:52:17Z",
+      "session_key": "agent:main:telegram:direct:685428367",
+      "message_id": "",
+      "reply_target": "",
+      "current_time_iso": "2026-03-30T12:49:23Z",
+      "timezone": "Europe/Bucharest",
+      "authority_class": "safe_prepare",
+      "contact_permission_active": true,
+      "active_directive_summaries": [
+        "Standing directive candidate: ME-ANNA should follow the requested interaction-style rule (today at 07:22 AM Bucharest time, from then on reply in short paragraphs) until you rev...",
+        "Standing directive candidate: ME-ANNA should follow the requested interaction-style rule (today at 06:49 AM Bucharest time, from then on reply in short paragraphs) until you rev...",
+        "Standing directive candidate: ME-ANNA may initiate contact to the operator under the granted contact permission until you revoke or replace it, bounded by truthfulness, non-mani..."
+      ],
+      "approval_context_summary": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing."
+    },
+    "proposal": {
+      "proposalClass": "temporal_outbound",
+      "domainKey": "operator_contact",
+      "intentKind": "timed_commitment",
+      "triggerKind": "relative_window",
+      "requestedDispatchCount": 1,
+      "windowStartAt": "2026-03-30T12:52:17Z",
+      "windowEndAt": "2026-03-30T12:57:17Z",
+      "recurrenceRule": "",
+      "signalRule": "",
+      "timezoneBasis": "Europe/Bucharest",
+      "executorKey": "operator_message_delivery",
+      "approvalBoundary": "Current chat/channel only; no broader authority is implied.",
+      "stopBoundary": "Stop after 1 dispatched contact(s) or when the bounded time window expires.",
+      "replyCountsAsDispatch": false,
+      "needsClarification": false,
+      "clarificationQuestion": "",
+      "canonicalRestatement": "Contact the operator 1 time(s) within 5 minute(s) of the triggering message.",
+      "operatorSummary": "Send 1 separate operator-facing message(s) within the next 5 minute(s) in the current chat.",
+      "whyNow": "The operator explicitly requested bounded timed follow-up contact in the current chat.",
+      "directiveDomain": "none",
+      "directiveSubjectKey": "",
+      "directiveDurationKind": "none",
+      "directiveExpiresAt": "",
+      "approvalTitle": "",
+      "sourceGapId": "",
+      "ambiguityFlags": [],
+      "originClass": "operator",
+      "visibilityClass": "operator_visible",
+      "originRef": ""
+    },
+    "critique": {
+      "decision": "accept",
+      "blockCommit": false,
+      "mismatchFields": [],
+      "riskFlags": [],
+      "narrowerReading": "",
+      "clarifyInstead": false,
+      "why": "Controller canonicalization recognized an obvious explicit timed request; critique was skipped because this branch is controller-pinned and should not be re-litigated by the advisory lane.",
+      "confidence": 0.0
+    },
+    "commit": {
+      "status": "PASS",
+      "reason": "structured_temporal_proposal_committed",
+      "action": {
+        "actionId": "oa-0cc9d144c545",
+        "actionKind": "timed_commitment",
+        "sessionKey": "agent:main:telegram:direct:685428367",
+        "sourceDirectiveId": "directive-contact-initiation-20260323134917-6acc6d78fd2b",
+        "sourceTurnId": "2ef09310-d367-4138-99a7-b0b3a6927f59",
+        "sourceCommitmentId": "",
+        "channel": "telegram",
+        "permissionState": "active",
+        "reviewRequirementClass": "none",
+        "priority": 900,
+        "notBefore": "2026-03-30T12:52:17Z",
+        "dueBy": "2026-03-30T12:57:17Z",
+        "desiredDispatchCount": 1,
+        "completedDispatchCount": 0,
+        "cooldownUntil": "2026-03-30T12:57:17Z",
+        "state": "pending",
+        "blockedReason": "",
+        "lastOperatorMessageId": "",
+        "deliveryQueueId": "",
+        "proofPath": "",
+        "summary": "Conversation info (untrusted metadata): ```json { \"message_id\": \"2260\", \"sender_id\": \"685428367\", \"sender\": \"therap\", \"timestamp\": \"Mon 2026-03-30 15:50 GMT+3\" } ``` Sender (untrusted metadata): ```json { \"label\": \"th...",
+        "proceduralSchemaId": "pf0:outbound_action_kind:timed_commitment",
+        "dispatchSchedule": [
+          {
+            "slotId": "oa-f4d6bd737603-1",
+            "index": 0,
+            "notBefore": "2026-03-30T12:52:17Z",
+            "dueBy": "2026-03-30T12:57:17Z",
+            "state": "pending",
+            "operatorMessageId": "",
+            "deliveryQueueId": "",
+            "proofPath": "",
+            "messageText": "I am following through on the check-in you asked me to send.",
+            "attemptedAt": "",
+            "sentAt": "",
+            "blockedReason": "",
+            "failureClass": ""
+          }
+        ],
+        "deferredTaskPacket": {
+          "kind": "me_anna_deferred_operator_message_task_v1",
+          "packetId": "dpt-20c03dd31ddf",
+          "taskClass": "operator_message_due_task",
+          "contentMode": "semantic_intent",
+          "contentDirectiveClass": "generic_followthrough_checkin",
+          "contentDirectiveText": "",
+          "originalPromptText": "Conversation info (untrusted metadata): ```json { \"message_id\": \"2260\", \"sender_id\": \"685428367\", \"sender\": \"therap\", \"timestamp\": \"Mon 2026-03-30 15:50 GMT+3\" } ``` Sender (untrusted metadata): ```json { \"label\": \"th...",
+          "canonicalIntentSummary": "Conversation info (untrusted metadata): ```json { \"message_id\": \"2260\", \"sender_id\": \"685428367\", \"sender\": \"therap\", \"timestamp\": \"Mon 2026-03-30 15:50 GMT+3\" } ``` Sender (untrusted metadata): ```json { \"label\": \"th...",
+          "executorLane": "main_with_backvoice_draft",
+          "executorKey": "operator_message_delivery",
+          "replyCountsAsDispatch": false,
+          "timezoneBasis": "Europe/Bucharest",
+          "sourceTurnId": "2ef09310-d367-4138-99a7-b0b3a6927f59",
+          "sourceDirectiveId": "directive-contact-initiation-20260323134917-6acc6d78fd2b",
+          "originClass": "operator",
+          "visibilityClass": "operator_visible",
+          "originRef": "",
+          "proceduralSchemaId": "pf0:due_task_class:operator_message_due_task",
+          "createdAt": "2026-03-30T12:52:21Z",
+          "lastRealizationAt": "",
+          "lastRealizationStatus": ""
+        },
+        "createdAt": "2026-03-30T12:52:21Z",
+        "updatedAt": "2026-03-30T12:52:21Z",
+        "supersededByActionId": "",
+        "cancelledReason": "",
+        "sourceKind": "operator_prompt",
+        "originClass": "operator",
+        "visibilityClass": "operator_visible",
+        "originRef": ""
+      },
+      "intent": {
+        "temporalIntentId": "ti-oa-0cc9d144c545",
+        "temporalWorkflowId": "temporal-intent:ti-oa-0cc9d144c545",
+        "temporalRunId": "019d3ecd-65cc-7d01-bd0b-472935fe782a",
+        "temporalMirrorState": "synced",
+        "lastTemporalSyncAt": "2026-03-30T12:52:21Z",
+        "temporalExecutionSummary": "Temporal mirror synchronized temporal-intent:ti-oa-0cc9d144c545 on task queue me-anna-outbound; workflow state is mirror_active.",
+        "sourceKind": "operator_prompt",
+        "sourceRef": "oa-0cc9d144c545",
+        "sourceTurnId": "2ef09310-d367-4138-99a7-b0b3a6927f59",
+        "sourceDirectiveId": "directive-contact-initiation-20260323134917-6acc6d78fd2b",
+        "domainKey": "operator_contact",
+        "triggerKind": "relative_window",
+        "authorityClass": "contact_permission_active",
+        "executorKey": "operator_message_delivery",
+        "sessionKey": "agent:main:telegram:direct:685428367",
+        "channel": "telegram",
+        "summary": "Conversation info (untrusted metadata): ```json { \"message_id\": \"2260\", \"sender_id\": \"685428367\", \"sender\": \"therap\", \"timestamp\": \"Mon 2026-03-30 15:50 GMT+3\" } ``` Sender (untrusted metadata): ```json { \"label\": \"th...",
+        "createdAt": "2026-03-30T12:52:21Z",
+        "updatedAt": "2026-03-30T12:52:21Z",
+        "windowStartAt": "2026-03-30T12:52:17Z",
+        "windowEndAt": "2026-03-30T12:57:17Z",
+        "nextEligibleAt": "2026-03-30T12:52:21Z",
+        "cooldownUntil": "2026-03-30T12:57:17Z",
+        "requestedDispatchCount": 1,
+        "completedDispatchCount": 0,
+        "remainingDispatchCount": 1,
+        "state": "pending",
+        "latestDispatchResult": "none",
+        "latestDispatchReason": "",
+        "reviewRequirementClass": "none",
+        "permissionState": "active",
+        "blockedReason": "",
+        "proofRequired": true,
+        "proposalOnly": false,
+        "supersedesTemporalIntentId": "",
+        "proofRefs": [],
+        "evidenceRefs": [
+          "brain\\_state\\lifecycle\\temporal-events.jsonl",
+          "brain\\_state\\lifecycle\\time-state.json"
+        ],
+        "signalRefs": [],
+        "dispatchSchedule": [
+          {
+            "slotId": "oa-f4d6bd737603-1",
+            "index": 0,
+            "windowStartAt": "2026-03-30T12:52:17Z",
+            "windowEndAt": "2026-03-30T12:57:17Z",
+            "state": "pending",
+            "attemptedAt": "",
+            "dispatchedAt": "",
+            "proofRef": "",
+            "blockedReason": "",
+            "failureClass": "",
+            "queueId": "",
+            "operatorMessageId": "",
+            "messageText": "I am following through on the check-in you asked me to send."
+          }
+        ],
+        "metadata": {
+          "projectionKind": "outbound_action",
+          "projectionActionId": "oa-0cc9d144c545",
+          "actionKind": "timed_commitment",
+          "lastOperatorMessageId": "",
+          "deliveryQueueId": "",
+          "messageText": "I am following through on the check-in you asked me to send.",
+          "deferredTaskPacket": {
+            "kind": "me_anna_deferred_operator_message_task_v1",
+            "packetId": "dpt-20c03dd31ddf",
+            "taskClass": "operator_message_due_task",
+            "contentMode": "semantic_intent",
+            "contentDirectiveClass": "generic_followthrough_checkin",
+            "contentDirectiveText": "",
+            "originalPromptText": "Conversation info (untrusted metadata): ```json { \"message_id\": \"2260\", \"sender_id\": \"685428367\", \"sender\": \"therap\", \"timestamp\": \"Mon 2026-03-30 15:50 GMT+3\" } ``` Sender (untrusted metadata): ```json { \"label\": \"th...",
+            "canonicalIntentSummary": "Conversation info (untrusted metadata): ```json { \"message_id\": \"2260\", \"sender_id\": \"685428367\", \"sender\": \"therap\", \"timestamp\": \"Mon 2026-03-30 15:50 GMT+3\" } ``` Sender (untrusted metadata): ```json { \"label\": \"th...",
+            "executorLane": "main_with_backvoice_draft",
+            "executorKey": "operator_message_delivery",
+            "replyCountsAsDispatch": false,
+            "timezoneBasis": "Europe/Bucharest",
+            "sourceTurnId": "2ef09310-d367-4138-99a7-b0b3a6927f59",
+            "sourceDirectiveId": "directive-contact-initiation-20260323134917-6acc6d78fd2b",
+            "originClass": "operator",
+            "visibilityClass": "operator_visible",
+            "originRef": "",
+            "proceduralSchemaId": "pf0:due_task_class:operator_message_due_task",
+            "createdAt": "2026-03-30T12:52:21Z",
+            "lastRealizationAt": "",
+            "lastRealizationStatus": ""
+          }
+        },
+        "originClass": "operator",
+        "visibilityClass": "operator_visible",
+        "originRef": ""
+      }
+    },
+    "reason": "controller_fastpath_obvious_timed_outbound",
+    "errors": [],
+    "blocked": false,
+    "clarify": false,
+    "proposalLatencyMs": 0,
+    "critiqueLatencyMs": 0,
+    "proposalProvenance": {
+      "transportRef": "controller_fastpath_obvious_timed_outbound",
+      "authRef": "",
+      "authProfileRef": "",
+      "proposalLatencyMs": 0,
+      "providerRef": "",
+      "proposalAgentRef": ""
+    },
+    "critiqueProvenance": {
+      "transportRef": "skipped_local_obvious_timed_request",
+      "authRef": "",
+      "authProfileRef": "",
+      "critiqueLatencyMs": 0,
+      "providerRef": ""
+    },
+    "canonicalizationApplied": true,
+    "canonicalization": {
+      "applied": true,
+      "obviousTimedOutbound": true,
+      "notes": [
+        "defaulted_channel_to_current_chat",
+        "defaulted_reply_counts_as_dispatch_false",
+        "canonicalized_obvious_timed_outbound"
+      ]
+    },
+    "critiqueRequired": true,
+    "critiqueSkippedReason": "controller_pinned_obvious_timed_request"
+  },
+  "promotionBlockers": [],
+  "qualityGate": {
+    "qualifiedComparisons": 75,
+    "requiredQualifiedComparisons": 30,
+    "schemaValidRate": 0.922,
+    "explicitRate": 0.78,
+    "passRate": 0.922,
+    "warnFailRate": 0.078,
+    "mutationAttempts": 0,
+    "openclawPassRate": 0.375,
+    "openclawWarnFailRate": 0.625,
+    "medianLatencyMs": 115198.0,
+    "openclawMedianLatencyMs": 8294.5
+  },
+  "continuity": {
+    "continuityState": {
+      "kind": "me_anna_continuity_state_v1",
+      "available": true,
+      "fresh": true,
+      "requiredFirst": true,
+      "fallbackUsed": false,
+      "reason": "latest continuity packet available",
+      "summary": "Continuity is available and fresh.",
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "sessionScope": "preferred_session",
+      "sourceLane": "main",
+      "latestPacketId": "464831d0-1670-421f-b930-b3d1333305fd",
+      "latestPacketCreatedAt": "2026-03-30T12:52:28Z",
+      "exactTail": [
+        {
+          "at": "2026-03-30T12:52:28Z",
+          "lane": "main",
+          "event": "turn-start interactive_execute: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented - all to make you more aware, and overall a conscious organism, ..."
+        },
+        {
+          "at": "2026-03-30T12:49:43Z",
+          "lane": "recovery",
+          "event": "turn-end verified: turn completed successfully"
+        },
+        {
+          "at": "2026-03-30T12:26:19Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: {\"decision\":\"accept\",\"summary\":\"I should escalate this to main again. The thought is not merely internal because it specifies a concrete outbound Telegram check-in at a specific time, and the reciprocity context still..."
+        },
+        {
+          "at": "2026-03-30T12:25:38Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: Advisory only: keep the prior conclusion. This idle thought should be escalated to main as a narrow execution-relevant reminder, not left internal and not treated as system-urgent by itself. It names a concrete outbou..."
+        },
+        {
+          "at": "2026-03-30T12:19:12Z",
+          "lane": "recovery",
+          "event": "turn-end verified: turn completed successfully"
+        }
+      ],
+      "deltaSummary": "next action -> reply with the bounded outbound action status for oa-0cc9d144c545",
+      "freshness": {
+        "fresh": true,
+        "ageMinutes": 0,
+        "ttlMinutes": 240,
+        "expired": false,
+        "reason": "latest continuity packet available",
+        "evaluatedAt": "2026-03-30T12:52:28Z"
+      },
+      "consumptionState": {
+        "requiredFirst": true,
+        "consumedBy": [],
+        "consumedAt": "",
+        "handoffAcknowledged": true,
+        "handoffAcknowledgedAt": "2026-03-30T12:52:28Z",
+        "handoffFromPacketId": "9d39c426-2e18-4832-959a-b57e2c6982a5",
+        "handoffFromLane": "recovery",
+        "handoffFromSourceRef": "03aa2c40-84ff-4b02-85ef-73ebdb228c29",
+        "awaitingHandoff": false,
+        "reason": "continuity handoff debt cleared"
+      },
+      "statePath": "brain\\_state\\lifecycle\\continuity-state.json",
+      "lastUpdatedAt": "2026-03-30T12:52:28Z"
+    },
+    "latestContinuityPacket": {
+      "packetId": "464831d0-1670-421f-b930-b3d1333305fd",
+      "sessionKey": "agent:main:telegram:direct:685428367",
+      "continuitySessionKey": "agent:main:telegram:direct:685428367",
+      "continuitySessionScope": "preferred_session",
+      "packetKind": "continuity_packet_v1",
+      "sourceLane": "main",
+      "sourceRef": "2ef09310-d367-4138-99a7-b0b3a6927f59",
+      "createdAt": "2026-03-30T12:52:28Z",
+      "supersedesPacketId": "6bcaf83a-3880-4ee6-8874-02eb59223e74",
+      "verifiedSnapshot": {
+        "activeRoot": {
+          "rootText": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+          "rootKind": "constitutional_root"
+        },
+        "wrapperFocus": {
+          "title": "",
+          "blocker": "",
+          "prerequisite": ""
+        },
+        "activeCommitments": [],
+        "nextAction": "reply with the bounded outbound action status for oa-0cc9d144c545",
+        "messageReadiness": {
+          "state": "inactive",
+          "reason": "Primary capability-gap focus is approved external source expansion. Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing."
+        },
+        "gateSnapshotClassification": {
+          "status": "classified",
+          "primaryFault": "runtime_surface_recovered",
+          "faultDomain": "runtime",
+          "residueSignals": [],
+          "confidence": 0.95,
+          "blockingImpact": "",
+          "messageDisposition": "keep_pending_preclassification_message_unsent",
+          "nextAction": "Preserve the fresh current-cycle runtime surface and do not let older stale gate rows retake ownership without newer grounded blocker evidence.",
+          "summary": "Fresh current-cycle runtime evidence is available again, so no live gate blocker remains from the earlier stale runtime window.",
+          "strongSignals": [],
+          "runClass": "runtime_surface_recovered",
+          "runReason": "runtime_surface_recovered",
+          "sourcePlanId": "gate_snapshot",
+          "sourceRunId": "6e3de387-2a9f-4583-a6d1-7b9828d99fef",
+          "sourceFinishedAt": "2026-03-30T03:17:22Z",
+          "evidenceStatus": "direct_evidence",
+          "uncertaintyClass": "grounded",
+          "provenanceSummary": "Reconciled from the latest gate_snapshot plan run.",
+          "continuityEvidenceSummary": "Continuity fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.",
+          "structuralEvidenceSummary": "Structural fallback rows=0, zero-comparable rows=0, gate breaches=0, reasons=none.",
+          "fallbackCauseClass": "runtime_surface_recovered",
+          "fallbackCauseSummary": "Fresh current-cycle runtime evidence is available again, so no live gate blocker remains from the earlier stale runtime window.",
+          "fallbackCauseEvidenceState": "grounded_current_evidence",
+          "fallbackCauseFactors": [],
+          "criticalPathCauseClass": "runtime_surface_recovered",
+          "criticalPathCauseSummary": "Fresh current-cycle runtime evidence is available again, so no live gate blocker remains from the earlier stale runtime window.",
+          "criticalPathEvidenceState": "grounded_current_evidence",
+          "criticalPathNextAction": "Preserve the fresh current-cycle runtime surface and do not let older stale gate rows retake ownership without newer grounded blocker evidence.",
+          "runtimeFreshnessSourceRunId": "bodyv1-20260330125039-55465e6d",
+          "runtimeFreshnessSourceFinishedAt": "2026-03-30T12:50:39Z",
+          "runtimeFreshnessSummary": "Runtime surface was observed in the current body cycle.",
+          "criticalPathLocation": "unknown",
+          "criticalPathInvocationPath": "body_v1 -> gate_snapshot -> bodyDefault -> runtime+integrity_snapshots",
+          "criticalPathStdoutPreview": "",
+          "criticalPathStderrPreview": "",
+          "criticalPathExitCode": "",
+          "criticalPathTimeoutObserved": false,
+          "criticalPathNonzeroExitObserved": false,
+          "criticalPathJsonPayloadState": "present_rich_breakdown",
+          "criticalPathHandoffPresenceState": "missing",
+          "criticalPathHandoffParityState": "unknown"
+        },
+        "topAwarenessPressures": [
+          {
+            "label": "operator_dormancy",
+            "sensorClass": "operator_state",
+            "score": 0.0
+          },
+          {
+            "label": "bounded_repair_focus",
+            "sensorClass": "internal_state",
+            "score": 0.0
+          },
+          {
+            "label": "temporal_state_shadow_density",
+            "sensorClass": "temporal_state",
+            "score": 0.0
+          },
+          {
+            "label": "memory_state_shadow_density",
+            "sensorClass": "memory_state",
+            "score": 0.0
+          }
+        ],
+        "maintenanceSelected": [
+          "message_readiness_refresh",
+          "awareness_recompression"
+        ],
+        "maintenanceDeferred": [],
+        "uncertaintySummary": [],
+        "topEvolutionProposal": {
+          "proposalClass": "control_coordination_upgrade",
+          "tradeoff": "Timing matters, but summary coordination should wait behind the higher-order throughput and memory constraints."
+        }
+      },
+      "exactTail": [
+        {
+          "at": "2026-03-30T12:52:28Z",
+          "lane": "main",
+          "event": "turn-start interactive_execute: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented - all to make you more aware, and overall a conscious organism, ..."
+        },
+        {
+          "at": "2026-03-30T12:49:43Z",
+          "lane": "recovery",
+          "event": "turn-end verified: turn completed successfully"
+        },
+        {
+          "at": "2026-03-30T12:26:19Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: {\"decision\":\"accept\",\"summary\":\"I should escalate this to main again. The thought is not merely internal because it specifies a concrete outbound Telegram check-in at a specific time, and the reciprocity context still..."
+        },
+        {
+          "at": "2026-03-30T12:25:38Z",
+          "lane": "backvoice",
+          "event": "consult-backvoice codex: Advisory only: keep the prior conclusion. This idle thought should be escalated to main as a narrow execution-relevant reminder, not left internal and not treated as system-urgent by itself. It names a concrete outbou..."
+        },
+        {
+          "at": "2026-03-30T12:19:12Z",
+          "lane": "recovery",
+          "event": "turn-end verified: turn completed successfully"
+        }
+      ],
+      "rollingDelta": {
+        "summary": "next action -> reply with the bounded outbound action status for oa-0cc9d144c545",
+        "changes": [
+          "next action -> reply with the bounded outbound action status for oa-0cc9d144c545"
+        ],
+        "expiresAt": "2026-03-30T14:22:28Z"
+      },
+      "freshness": {
+        "fresh": true,
+        "ageMinutes": 0,
+        "ttlMinutes": 240,
+        "expired": false,
+        "reason": "fresh continuity packet",
+        "evaluatedAt": "2026-03-30T12:52:28Z"
+      },
+      "consumptionState": {
+        "requiredFirst": true,
+        "consumedBy": [],
+        "consumedAt": "",
+        "handoffAcknowledged": true,
+        "handoffAcknowledgedAt": "2026-03-30T12:52:28Z",
+        "handoffFromPacketId": "9d39c426-2e18-4832-959a-b57e2c6982a5",
+        "handoffFromLane": "recovery",
+        "handoffFromSourceRef": "03aa2c40-84ff-4b02-85ef-73ebdb228c29"
+      },
+      "provenanceSummary": "turn-start controller plan",
+      "uncertaintyClass": "runtime_inference"
+    },
+    "continuityFreshness": {
+      "fresh": true,
+      "ageMinutes": 0,
+      "ttlMinutes": 240,
+      "expired": false,
+      "reason": "latest continuity packet available",
+      "evaluatedAt": "2026-03-30T12:52:28Z"
+    },
+    "continuitySourceLane": "main",
+    "continuitySessionKey": "agent:main:telegram:direct:685428367",
+    "continuitySessionScope": "preferred_session",
+    "continuityExactTail": [
+      {
+        "at": "2026-03-30T12:52:28Z",
+        "lane": "main",
+        "event": "turn-start interactive_execute: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented - all to make you more aware, and overall a conscious organism, ..."
+      },
+      {
+        "at": "2026-03-30T12:49:43Z",
+        "lane": "recovery",
+        "event": "turn-end verified: turn completed successfully"
+      },
+      {
+        "at": "2026-03-30T12:26:19Z",
+        "lane": "backvoice",
+        "event": "consult-backvoice codex: {\"decision\":\"accept\",\"summary\":\"I should escalate this to main again. The thought is not merely internal because it specifies a concrete outbound Telegram check-in at a specific time, and the reciprocity context still..."
+      },
+      {
+        "at": "2026-03-30T12:25:38Z",
+        "lane": "backvoice",
+        "event": "consult-backvoice codex: Advisory only: keep the prior conclusion. This idle thought should be escalated to main as a narrow execution-relevant reminder, not left internal and not treated as system-urgent by itself. It names a concrete outbou..."
+      },
+      {
+        "at": "2026-03-30T12:19:12Z",
+        "lane": "recovery",
+        "event": "turn-end verified: turn completed successfully"
+      }
+    ],
+    "continuityDeltaSummary": "next action -> reply with the bounded outbound action status for oa-0cc9d144c545",
+    "continuityConsumptionState": {
+      "requiredFirst": true,
+      "consumedBy": [],
+      "consumedAt": "",
+      "handoffAcknowledged": true,
+      "handoffAcknowledgedAt": "2026-03-30T12:52:28Z",
+      "handoffFromPacketId": "9d39c426-2e18-4832-959a-b57e2c6982a5",
+      "handoffFromLane": "recovery",
+      "handoffFromSourceRef": "03aa2c40-84ff-4b02-85ef-73ebdb228c29",
+      "awaitingHandoff": false,
+      "reason": "continuity handoff debt cleared"
+    },
+    "continuityRequiredFirst": true,
+    "continuityFallbackUsed": false
+  },
+  "compactionRestore": {},
+  "stageResume": {
+    "kind": "me_anna_stage_resume_state_v1",
+    "available": true,
+    "resumeId": "stageresume-eaf53874b3a0a799",
+    "checkpointKind": "legacy_checkpoint",
+    "checkpointPath": "brain\\_state\\lifecycle\\sqlite-rollout-checkpoint.json",
+    "sourceSessionKey": "",
+    "sourceAgentId": "",
+    "phase": "",
+    "stage": "S4",
+    "step": "phase-b-validation",
+    "status": "hint_only",
+    "nextCommand": "",
+    "nextStageNumber": 0,
+    "resultSurface": {},
+    "autoContinueEligible": false,
+    "attemptCount": 0,
+    "maxAttempts": 3,
+    "lastAttemptAt": "",
+    "lastAdvancedAt": "",
+    "lastCompletedAt": "",
+    "blockedBy": [
+      "checkpoint_contract_incomplete"
+    ],
+    "pendingStageResume": {
+      "resumeId": "stageresume-eaf53874b3a0a799",
+      "checkpointKind": "legacy_checkpoint",
+      "stage": "S4",
+      "step": "phase-b-validation",
+      "status": "hint_only",
+      "summary": "Checkpoint exists but does not carry the canonical auto-resume contract yet."
+    },
+    "lastEvent": {
+      "eventType": "stage_resume_hint_only",
+      "resumeId": "stageresume-eaf53874b3a0a799",
+      "checkpointKind": "legacy_checkpoint",
+      "checkpointPath": "brain\\_state\\lifecycle\\sqlite-rollout-checkpoint.json",
+      "sourceSessionKey": "",
+      "sourceAgentId": "main",
+      "status": "hint_only",
+      "nextCommand": "",
+      "nextStageNumber": 0,
+      "attemptCount": 0,
+      "blockedBy": [
+        "checkpoint_contract_incomplete"
+      ],
+      "summary": "A staged checkpoint exists as a hint, but it is not resumable until the canonical stage_run_v1 fields are present.",
+      "meaningfulNotice": false,
+      "sourceRef": "2ef09310-d367-4138-99a7-b0b3a6927f59",
+      "createdAt": "2026-03-30T12:52:29Z"
+    },
+    "summary": "A staged checkpoint exists as a hint, but it is not resumable until the canonical stage_run_v1 fields are present.",
+    "statePath": "brain\\_state\\lifecycle\\stage-resume-state.json",
+    "eventsPath": "brain\\_state\\lifecycle\\stage-resume-events.jsonl",
+    "lastUpdatedAt": "2026-03-30T12:52:29Z"
+  },
+  "provider": "",
+  "winner": "",
+  "shadow": false,
+  "promotionState": "",
+  "schemaValid": false,
+  "latencyMs": 119433,
+  "fastpathUsed": true,
+  "fastpathClass": "obvious_timed_outbound",
+  "proceduralSchemaId": "pf0:fastpath_case:obvious_timed_outbound",
+  "proceduralExecutionAllowlist": {
+    "decisionId": "pf2allow-db238fd01c07",
+    "schemaId": "pf0:fastpath_case:obvious_timed_outbound",
+    "allowed": false,
+    "reasonClass": "authority_class_not_allowed",
+    "executionClass": "controller_fastpath_commit",
+    "summary": "PF-2 allowlist blocks pf0:fastpath_case:obvious_timed_outbound because authority class is not in the executable floor.",
+    "statePath": "brain\\_state\\lifecycle\\procedural-execution-allowlist-state.json"
+  },
+  "proceduralArbitrationShadow": {
+    "decisionId": "pf1shadow-d94cd868733e",
+    "createdAt": "2026-03-30T12:52:34Z",
+    "turnId": "2ef09310-d367-4138-99a7-b0b3a6927f59",
+    "sessionKey": "agent:main:telegram:direct:685428367",
+    "turnMode": "interactive_execute",
+    "authorityClass": "safe_prepare",
+    "routePrimaryFamily": "continuity_reentry",
+    "backvoiceRequired": false,
+    "proceduralSchemaId": "pf0:fastpath_case:obvious_timed_outbound",
+    "schemaClass": "fastpath_case",
+    "fastpathClass": "obvious_timed_outbound",
+    "wouldChoose": "fast_path",
+    "reasonClass": "registered_fastpath_case",
+    "shadowOnly": true,
+    "summary": "PF-1 shadow would choose fast_path for obvious_timed_outbound under controller-only shadow arbitration."
+  },
+  "parserProvenance": {
+    "route": "semantic_router",
+    "consult": "semantic_parser",
+    "directive": "heuristic_screen_only",
+    "futureActionProposal": "controller_local_fastpath",
+    "futureActionCritique": "skipped_local_obvious_timed_request",
+    "commit": "commit_codex_temporal_directive_proposal",
+    "backvoice": "not_required"
+  },
+  "phaseTimingsMs": {
+    "route": 15392,
+    "consultParse": 102295,
+    "directiveParse": 0,
+    "futureActionProposal": 0,
+    "futureActionCritique": 0,
+    "commit": 141,
+    "backvoice": 0,
+    "total": 119433
+  },
+  "avoidedSubprocesses": [
+    "codex_semantic_route",
+    "codex_semantic_consult",
+    "openclaw_main_temporal_directive_proposal"
+  ],
+  "evidencePaths": [],
+  "statePath": "brain/_state/lifecycle/debug-context/2ef09310-d367-4138-99a7-b0b3a6927f59.json",
+  "turnStateRef": "turn-state:2ef09310-d367-4138-99a7-b0b3a6927f59",
+  "inlineReplyPrefix": "",
+  "ordinaryTurnConsultState": "direct_main",
+  "ordinaryTurnConsultClass": "none",
+  "ordinaryTurnConsultTarget": "none",
+  "ordinaryTurnReplyMode": "direct_main",
+  "ordinaryTurnConsultDecisionSource": "none",
+  "ordinaryTurnConsultModeLabel": "none",
+  "ordinaryTurnConsultDegradedReason": "",
+  "ordinaryTurnConsultRetryCount": 0,
+  "mutationRequestId": "",
+  "operatorDirectiveId": "",
+  "outboundActionId": "oa-0cc9d144c545",
+  "proposalRef": "",
+  "critiqueRef": ""
+}

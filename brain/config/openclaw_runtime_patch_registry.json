@@ -1,0 +1,70 @@
+{
+  "kind": "me_anna_openclaw_runtime_patch_registry_v1",
+  "patches": [
+    {
+      "patchId": "openclaw_windows_atomic_write_eperm_retry_v1",
+      "patchKind": "windows_atomic_write_eperm_retry",
+      "summary": "Windows-only EPERM retry/backoff for device-state atomic rename in the live global OpenClaw runtime.",
+      "targetPackage": "openclaw",
+      "targetInstallMode": "global",
+      "supportedPackageVersions": [
+        "2026.3.23-2"
+      ],
+      "targetHelperRelativePath": "dist\\json-files-2-D1jkJB.js",
+      "patchFingerprint": "openclaw_windows_atomic_write_eperm_retry_v1__win32_50_100_200_400_800",
+      "patchedSha256": "790C60600FFDF24CE5C1A8039EF82431DE43F3EB4D9D170B4A6BE4BDBE59E90A",
+      "requiredPatchedMarkers": [
+        "const WINDOWS_RENAME_EPERM_BACKOFF_MS = [50, 100, 200, 400, 800];",
+        "async function renameAtomicWithWindowsRetry(tmp, filePath) {",
+        "await renameAtomicWithWindowsRetry(tmp, filePath);"
+      ],
+      "repairSignals": {
+        "insertAnchor": "//#region src/infra/json-files.ts",
+        "unpatchedRenameNeedle": "await fs.rename(tmp, filePath);",
+        "tempFileNeedle": "const tmp = `${filePath}.${randomUUID()}.tmp`;"
+      },
+      "behavior": {
+        "errorCode": "EPERM",
+        "platform": "win32",
+        "retryBackoffMs": [
+          50,
+          100,
+          200,
+          400,
+          800
+        ]
+      }
+    },
+    {
+      "patchId": "openclaw_models_auth_login_agent_scope_v1",
+      "patchKind": "models_auth_login_agent_scope",
+      "summary": "Make `openclaw models auth login` honor the requested agent scope instead of always resolving auth writes to the default agent.",
+      "targetPackage": "openclaw",
+      "targetInstallMode": "global",
+      "supportedPackageVersions": [
+        "2026.3.23-2"
+      ],
+      "targetHelperRelativePath": "dist\\models-BAhq8aE1.js",
+      "patchFingerprint": "openclaw_models_auth_login_agent_scope_v1__argv_agent_scope",
+      "patchedSha256": "E9D3A29394E3A89C8646690D8215EF29B6220E9372E2869672881ABBC7D1933A",
+      "requiredPatchedMarkers": [
+        "function resolveModelsAuthAgentFlag(rawAgentId) {",
+        "const resolvedAgentId = resolveRequestedModelsAuthAgentId(config, resolveModelsAuthAgentFlag(rawAgentId));",
+        "async function resolveModelsAuthContext(rawAgentId) {"
+      ],
+      "repairSignals": {
+        "unpatchedContextStart": "async function resolveModelsAuthContext() {",
+        "unpatchedContextNeedle": "const defaultAgentId = resolveDefaultAgentId(config);"
+      },
+      "behavior": {
+        "fixes": [
+          "models_auth_login",
+          "models_auth_setup_token",
+          "models_auth_paste_token",
+          "models_auth_add"
+        ],
+        "scope": "requested_agent_or_argv_agent_flag"
+      }
+    }
+  ]
+}

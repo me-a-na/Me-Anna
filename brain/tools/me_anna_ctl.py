@@ -16,6 +16,7 @@ import types
 from typing import Any
 
 import me_anna_ctl_rpc as rpc
+import me_anna_ctl_runtime as runtime
 
 _CORE = None
 _PENDING_OVERRIDES: dict[str, Any] = {}
@@ -106,6 +107,11 @@ def _print_result(result: dict[str, Any]) -> int:
 def main() -> int:
     argv = sys.argv[1:]
     workspace, command = rpc.parse_workspace_and_command(argv)
+    if command in {"status", "recover"}:
+        payload = _read_command_payload(command, argv)
+        if command == "status":
+            return _print_result(runtime.status_get(workspace, payload))
+        return _print_result(runtime.recover_get(workspace, payload))
     if command in rpc.HOT_COMMANDS:
         method = rpc.HOT_COMMAND_METHODS[command]
         payload = _read_command_payload(command, argv)

@@ -1,32 +1,30 @@
 {
   "kind": "me_anna_turn_route_audit_v1",
-  "createdAt": "2026-03-29T04:21:32Z",
+  "createdAt": "2026-03-30T12:57:02Z",
   "sessionKey": "agent:main:telegram:direct:685428367",
-  "turnId": "20301d1c-0f75-4a05-b8aa-9671ae2b716f",
-  "promptSummary": "today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
+  "turnId": "a77ad769-44a9-404b-bc09-49d01ac4c386",
+  "promptSummary": "/start",
   "routeFrame": {
-    "primary_family": "operator_relationship",
+    "primary_family": "continuity_reentry",
     "modifier_families": [],
-    "requested_mode": "implement",
+    "requested_mode": "unknown",
     "change_target": "none",
-    "confidence": 0.9,
+    "confidence": 0.96,
     "context_slices": [
       "base",
-      "operator_relationship"
+      "continuity_reentry"
     ],
     "heavy_mutation_unlocked": false,
     "invocation_class": "semantic_route",
-    "reasoning": "The prompt sets an interaction rule for how replies should be formatted going forward. Its core meaning is about the assistant's response relationship with the operator, not about changing any artifact. The timestamp materially qualifies when the instruction takes effect, so continuity_reentry is a modifier rather than the primary family.",
+    "reasoning": "The substantive prompt is `/start`, which signals session initiation or re-entry rather than reporting a world condition or requesting an artifact change. There is no mutable target such as code, config, prompt, plan, memory structure, or sensor config.",
     "suppressed_triggers": [
-      "from then on",
-      "reply",
-      "today at 07:22 AM Bucharest time"
+      "start interpreted as mutation",
+      "untrusted metadata treated as semantic payload"
     ]
   },
   "genericMutationTriggersSeen": [
-    "from then on",
-    "reply",
-    "today at 07:22 AM Bucharest time"
+    "start interpreted as mutation",
+    "untrusted metadata treated as semantic payload"
   ],
   "contaminationSuspicion": false,
   "shouldRerouteNextTime": false,

@@ -31,6 +31,10 @@
         "~/.openclaw-fastlane/openclaw.json#agents.main"
       ],
       "summary": "Main remains the only execution authority.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "speaking_lane",
+      "selfFactSummary": "Main is ME-ANNA's outward speaking and executing lane; it is not a separate self.",
+      "selfFactPriority": 10,
       "evidencePaths": [],
       "lastVerifiedAt": "",
       "secretPolicy": "none"
@@ -61,6 +65,10 @@
         "brain/tools/me_anna_ctl.py#backvoice"
       ],
       "summary": "Codex currently carries the reflective self lane.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "reflective_lane",
+      "selfFactSummary": "Backvoice is ME-ANNA's reflective/advisory inner voice; it shares the same organism truth and self-awareness substrate.",
+      "selfFactPriority": 20,
       "evidencePaths": [],
       "lastVerifiedAt": "",
       "secretPolicy": "none"
@@ -90,6 +98,10 @@
         "brain/tools/headvoice_direct_query.py"
       ],
       "summary": "OpenClaw backvoice exists on disk but remains suspended.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "reflective_lane",
+      "selfFactSummary": "OpenClaw backvoice remains a suspended reflective lane of the same ME-ANNA organism, not a rival self.",
+      "selfFactPriority": 30,
       "evidencePaths": [],
       "lastVerifiedAt": "",
       "secretPolicy": "token_presence_only"
@@ -144,6 +156,10 @@
         "brain/tools/me_anna_ctl.py#selfModel"
       ],
       "summary": "Self-model summaries anchor identity and operator relationship state.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "thinking_organ",
+      "selfFactSummary": "Self-model is a controller-owned identity organ of the same ME-ANNA self.",
+      "selfFactPriority": 40,
       "evidencePaths": [],
       "lastVerifiedAt": "",
       "secretPolicy": "none"
@@ -173,6 +189,10 @@
         "brain/tools/me_anna_ctl.py#awareness"
       ],
       "summary": "Awareness routing selects what currently matters most.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "thinking_organ",
+      "selfFactSummary": "Awareness router is ME-ANNA's controller-owned attention-selection organ for what currently matters.",
+      "selfFactPriority": 50,
       "evidencePaths": [],
       "lastVerifiedAt": "",
       "secretPolicy": "none"
@@ -204,6 +224,10 @@
         "brain/_state/lifecycle/subjective-state.json"
       ],
       "summary": "Subjective state model is the controller-owned meaning organ for lived state and re-entry awareness.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "thinking_organ",
+      "selfFactSummary": "Subjective state model is ME-ANNA's controller-owned lived-meaning organ for self-state and re-entry awareness.",
+      "selfFactPriority": 60,
       "evidencePaths": [],
       "lastVerifiedAt": "",
       "secretPolicy": "none"
@@ -238,6 +262,10 @@
         "docs/ME_ANNA_ARCHITECT_TRAIT_MAP.md"
       ],
       "summary": "Architect mind is the controller-owned constraint-setting organ for audit, invariants, proof, and closure.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "thinking_organ",
+      "selfFactSummary": "Architect mind is ME-ANNA's bounded supervisory organ for proof, invariants, and closure.",
+      "selfFactPriority": 70,
       "evidencePaths": [],
       "lastVerifiedAt": "",
       "secretPolicy": "none"
@@ -266,6 +294,10 @@
         "brain/_state/brain.db#commitments"
       ],
       "summary": "Commitments preserve bounded intent across turns.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "thinking_organ",
+      "selfFactSummary": "Commitment graph is ME-ANNA's controller-owned intent and blocker organ across turns.",
+      "selfFactPriority": 80,
       "evidencePaths": [],
       "lastVerifiedAt": "",
       "secretPolicy": "none"
@@ -325,6 +357,113 @@
         "brain/tools/me_anna_ctl.py#idle"
       ],
       "summary": "Idle cognition explores bounded questions and reflective synthesis.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "thinking_organ",
+      "selfFactSummary": "Idle cognition is a bounded reflective lane of the same ME-ANNA self and does not inherit execution authority.",
+      "selfFactPriority": 90,
+      "evidencePaths": [],
+      "lastVerifiedAt": "",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "dream_cognition",
+      "name": "Dream Cognition",
+      "parentOrganId": "idle_cognition",
+      "organClass": "cognitive_lane",
+      "role": "Bounded dream/reflection organ for ME-ANNA's idle self-synthesis.",
+      "authorityClass": "advisory_only",
+      "implementationKind": "controller_queue",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "",
+      "health": "",
+      "dependsOn": [
+        "idle_cognition",
+        "self_model",
+        "memory_spine"
+      ],
+      "capabilityIds": [
+        "dream_reflection"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#dream",
+        "brain/tools/codex_idle_query.py"
+      ],
+      "summary": "Dream cognition is ME-ANNA's bounded reflective dream organ, not a rival self.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "thinking_organ",
+      "selfFactSummary": "Dream cognition is ME-ANNA's bounded dream/reflection organ inside the same organism.",
+      "selfFactPriority": 100,
+      "evidencePaths": [],
+      "lastVerifiedAt": "",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "curiosity_cognition",
+      "name": "Curiosity Cognition",
+      "parentOrganId": "idle_cognition",
+      "organClass": "cognitive_lane",
+      "role": "Bounded curiosity/probe organ for ME-ANNA's idle self-questioning.",
+      "authorityClass": "advisory_only",
+      "implementationKind": "controller_queue",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "",
+      "health": "",
+      "dependsOn": [
+        "idle_cognition",
+        "self_model",
+        "memory_spine"
+      ],
+      "capabilityIds": [
+        "curiosity_reflection"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_ctl.py#curiosity",
+        "brain/tools/codex_idle_query.py"
+      ],
+      "summary": "Curiosity cognition is ME-ANNA's bounded curiosity organ, not a rival self.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "thinking_organ",
+      "selfFactSummary": "Curiosity cognition is ME-ANNA's bounded self-questioning organ inside the same organism.",
+      "selfFactPriority": 110,
+      "evidencePaths": [],
+      "lastVerifiedAt": "",
+      "secretPolicy": "none"
+    },
+    {
+      "organId": "11d_learning",
+      "name": "11D Learning",
+      "parentOrganId": "",
+      "organClass": "cognitive_lane",
+      "role": "Controller-owned learning/noticing/proposal organ for bounded self-improvement.",
+      "authorityClass": "proposal_only",
+      "implementationKind": "controller_state",
+      "scope": "internal",
+      "defaultState": "active",
+      "currentState": "",
+      "health": "",
+      "dependsOn": [
+        "self_model",
+        "awareness_router",
+        "codex_backvoice",
+        "commitment_graph"
+      ],
+      "capabilityIds": [
+        "self_learning"
+      ],
+      "blockedBy": [],
+      "canonicalRefs": [
+        "brain/tools/me_anna_11d.py",
+        "brain/tools/me_anna_ctl.py#11d"
+      ],
+      "summary": "11D is ME-ANNA's controller-owned learning/noticing/proposal organ and part of the same organism.",
+      "explicitSelfFactEligible": true,
+      "selfFactClass": "thinking_organ",
+      "selfFactSummary": "11D is ME-ANNA's controller-owned learning/noticing/proposal organ and part of the same organism.",
+      "selfFactPriority": 120,
       "evidencePaths": [],
       "lastVerifiedAt": "",
       "secretPolicy": "none"
@@ -816,6 +955,39 @@
       "providedBy": [
         "idle_cognition",
         "codex_backvoice"
+      ],
+      "status": "",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "dream_reflection",
+      "name": "Dream reflection",
+      "summary": "Run bounded dream-mode reflective synthesis inside ME-ANNA's idle cognition.",
+      "providedBy": [
+        "dream_cognition"
+      ],
+      "status": "",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "curiosity_reflection",
+      "name": "Curiosity reflection",
+      "summary": "Run bounded curiosity-mode questioning and probe generation inside ME-ANNA's idle cognition.",
+      "providedBy": [
+        "curiosity_cognition"
+      ],
+      "status": "",
+      "blockedBy": [],
+      "nextUnlock": ""
+    },
+    {
+      "capabilityId": "self_learning",
+      "name": "Self learning",
+      "summary": "Capture misses, synthesize bounded repair/proposal candidates, and feed controller-owned self-improvement.",
+      "providedBy": [
+        "11d_learning"
       ],
       "status": "",
       "blockedBy": [],

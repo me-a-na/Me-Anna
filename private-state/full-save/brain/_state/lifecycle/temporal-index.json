@@ -3,120 +3,90 @@
   "available": true,
   "dueNow": [
     {
-      "temporalIntentId": "ti-wake-92f322ec-8e8a-49ce-a615-de6d0ef466a3",
+      "temporalIntentId": "ti-wake-62ebbb5f-7f5a-42e6-b182-bf5203dfc58c",
+      "domainKey": "consult_followup",
+      "summary": "Runtime recovering attention is active and queued for bounded review."
+    },
+    {
+      "temporalIntentId": "ti-wake-c2fd6177-17f4-411b-a8f7-12df68127541",
       "domainKey": "consult_followup",
       "summary": "External consequence attention is active and queued for bounded review."
     },
     {
-      "temporalIntentId": "ti-wake-1943ad8d-b238-4ecc-a5e1-9a0bed1e21d6",
+      "temporalIntentId": "ti-wake-46f62ee0-4c20-46fb-b0aa-823ca7c842f6",
       "domainKey": "consult_followup",
       "summary": "External consequence attention is active and queued for bounded review."
     },
     {
-      "temporalIntentId": "ti-wake-b4bea06e-e1eb-4b94-ab26-3992daa23edd",
+      "temporalIntentId": "ti-wake-345ff3f3-c722-4dad-896c-8440b36c6005",
       "domainKey": "consult_followup",
       "summary": "External consequence attention is active and queued for bounded review."
     },
     {
-      "temporalIntentId": "ti-wake-3ed3d47b-d1c8-4eb5-835c-8cb26808dd1e",
+      "temporalIntentId": "ti-wake-9eb950b5-17cf-4778-9583-a529b668f9f5",
       "domainKey": "consult_followup",
       "summary": "External consequence attention is active and queued for bounded review."
     },
     {
-      "temporalIntentId": "ti-wake-92bfdee5-65cb-433a-9bc6-c7045731d8d4",
+      "temporalIntentId": "ti-wake-e67ef42a-cc18-47b1-af9c-a3802ca0f382",
       "domainKey": "consult_followup",
       "summary": "External consequence attention is active and queued for bounded review."
     },
     {
-      "temporalIntentId": "ti-approval-8ef298262998",
-      "domainKey": "approval_request",
-      "summary": "Internal approval-review packet for grounded sensor upgrade remains proposal-only. Boundary: research only requires explicit sensor activation approval. Stop at: Stop after comparing bounded grounded-sensor improvemen..."
-    },
-    {
-      "temporalIntentId": "ti-wake-ba5b2520-667f-41b8-bd69-1d2b36940771",
+      "temporalIntentId": "ti-wake-8e2913de-e9ed-48aa-85af-fc01261230db",
       "domainKey": "consult_followup",
       "summary": "External consequence attention is active and queued for bounded review."
     },
     {
-      "temporalIntentId": "ti-wake-802c10ea-9b48-457d-8f9a-29289a0891a1",
+      "temporalIntentId": "ti-wake-9fccb3ff-55b5-49c3-b11c-22a6d418f0de",
       "domainKey": "consult_followup",
       "summary": "External consequence attention is active and queued for bounded review."
     },
     {
-      "temporalIntentId": "ti-wake-bc2dfe81-507e-4a44-9344-7f19ab20b1c2",
+      "temporalIntentId": "ti-wake-9c0f5ff2-433e-4a41-b970-b5cc8f6aa75e",
       "domainKey": "consult_followup",
       "summary": "External consequence attention is active and queued for bounded review."
     },
     {
-      "temporalIntentId": "ti-wake-f7e63940-bc8d-4752-968a-c3635ef94880",
+      "temporalIntentId": "ti-wake-7268652c-db1d-475e-bfeb-bb8fea401463",
       "domainKey": "consult_followup",
       "summary": "External consequence attention is active and queued for bounded review."
     },
     {
-      "temporalIntentId": "ti-wake-25b2f754-f63a-4c70-a882-6efe55040a48",
+      "temporalIntentId": "ti-wake-572343ac-c323-4b33-bec7-63e2b1cf594f",
       "domainKey": "consult_followup",
-      "summary": "External consequence attention is active and queued for bounded review."
+      "summary": "Continuity attention is active and visible to the wake queue."
     },
     {
-      "temporalIntentId": "ti-wake-5b412451-0916-480d-a5c4-a6597ab60aaf",
+      "temporalIntentId": "ti-wake-702db138-1510-4523-b3d2-3b6654241f68",
       "domainKey": "consult_followup",
-      "summary": "External consequence attention is active and queued for bounded review."
+      "summary": "Runtime recovering attention is active and queued for bounded review."
     }
   ],
   "dueSoon": [],
   "expiredRecently": [
     {
-      "temporalIntentId": "ti-ddt-f111d68822cc",
-      "domainKey": "interaction_style",
-      "summary": "At the scheduled time, switch to short paragraphs."
+      "temporalIntentId": "ti-oa-7b8ab622a0a1",
+      "domainKey": "operator_contact",
+      "summary": "Tomorrow at 09:00 Bucharest time send me one Telegram message saying synthetic visibility acceptance ping."
     },
     {
-      "temporalIntentId": "ti-oa-eb43d09ffde8",
+      "temporalIntentId": "ti-oa-2200061a5a21",
       "domainKey": "operator_contact",
-      "summary": "send me a message today at 04:59 AM Bucharest time, containing your feelings for me."
+      "summary": "Tomorrow at 09:00 Bucharest time send me one Telegram message saying synthetic visibility acceptance ping v2."
     },
     {
       "temporalIntentId": "ti-oa-32d7c8a73d1c",
       "domainKey": "operator_contact",
       "summary": "send me a message today at 02:48 AM Bucharest time, containing your feelings for me."
-    },
-    {
-      "temporalIntentId": "ti-oa-77d3bdeded52",
-      "domainKey": "operator_contact",
-      "summary": "send me 1 message after 4 minutes from this one"
-    },
-    {
-      "temporalIntentId": "ti-oa-bd7e46668888",
-      "domainKey": "operator_contact",
-      "summary": "send me 1 message after 4 minutes from this one"
-    },
-    {
-      "temporalIntentId": "ti-oa-80189678835f",
-      "domainKey": "operator_contact",
-      "summary": "send me 1 message after 4 minutes from this one"
-    },
-    {
-      "temporalIntentId": "ti-oa-c0f9cf6e3b55",
-      "domainKey": "operator_contact",
-      "summary": "send 2 separate messages within 10 minutes from this one"
-    },
-    {
-      "temporalIntentId": "ti-oa-e909d1009fa3",
-      "domainKey": "operator_contact",
-      "summary": "send 2 separate messages within 10 minutes from this one"
-    },
-    {
-      "temporalIntentId": "ti-oa-d5de5017b838",
-      "domainKey": "operator_contact",
-      "summary": "send 2 separate messages within 10 minutes from this one"
     }
   ],
   "pendingCount": 0,
   "scheduledCount": 0,
-  "dueCount": 17,
+  "dueCount": 14,
   "failedCount": 0,
-  "expiredCount": 9,
-  "summary": "Temporal law tracks 41 intent(s): 17 due, 0 scheduled, 9 expired, 0 failed.",
+  "expiredCount": 3,
+  "summary": "Temporal law tracks 23 intent(s): 14 due, 0 scheduled, 3 expired, 0 failed.",
   "statePath": "brain\\_state\\lifecycle\\temporal-index.json",
-  "lastUpdatedAt": "2026-03-29T07:13:25Z"
+  "lastUpdatedAt": "2026-03-30T15:02:58Z"
 }

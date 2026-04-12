@@ -7,7 +7,7 @@
         "branchKey": "reciprocity_queue_lifecycle",
         "label": "Reciprocity ledger / queue lifecycle",
         "claimState": "implemented_and_proven",
-        "lastProofAt": "2026-03-29T06:25:32Z",
+        "lastProofAt": "2026-03-30T12:53:03Z",
         "proofKind": "controller_event_log",
         "proofRefs": [
           "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
@@ -18,10 +18,10 @@
         "branchKey": "outbound_single_send",
         "label": "Explicit outbound single-send scheduled delivery",
         "claimState": "implemented_and_proven",
-        "lastProofAt": "2026-03-29T02:29:38Z",
+        "lastProofAt": "2026-03-30T12:53:03Z",
         "proofKind": "fresh_sent_proof",
         "proofRefs": [
-          "brain/_state/lifecycle/outbound-action-proofs/oa-546a30404fc3-oa-546a30404fc3-1.json",
+          "brain/_state/lifecycle/outbound-action-proofs/oa-0cc9d144c545-oa-f4d6bd737603-1.json",
           "brain\\_state\\lifecycle\\outbound-action-state.json"
         ],
         "whyNotProven": ""
@@ -29,19 +29,19 @@
       {
         "branchKey": "outbound_multi_send",
         "label": "Explicit outbound multi-send scheduled delivery",
-        "claimState": "implemented_and_proven",
-        "lastProofAt": "2026-03-29T02:11:59Z",
-        "proofKind": "all_slots_sent",
+        "claimState": "partial",
+        "lastProofAt": "",
+        "proofKind": "",
         "proofRefs": [
           "brain\\_state\\lifecycle\\outbound-action-state.json"
         ],
-        "whyNotProven": ""
+        "whyNotProven": "The latest multi-send action still lacks two real sent slots in-window; queueing or expiry does not count as proof."
       },
       {
         "branchKey": "long_silence_autonomous_checkin",
         "label": "Long-silence autonomous check-in",
         "claimState": "contradicted",
-        "lastProofAt": "2026-03-29T07:13:10Z",
+        "lastProofAt": "2026-03-30T15:02:58Z",
         "proofKind": "queued_or_expired_only",
         "proofRefs": [
           "brain\\_state\\lifecycle\\outbound-action-state.json"
@@ -52,16 +52,15 @@
         "branchKey": "queued_only_state",
         "label": "Queued-only state",
         "claimState": "implemented_and_proven",
-        "lastProofAt": "2026-03-29T04:08:23Z",
+        "lastProofAt": "2026-03-30T15:02:58Z",
         "proofKind": "queued_operator_message_truth",
         "proofRefs": [
-          "brain\\_state\\lifecycle\\outbound-action-state.json",
-          "brain/_state/lifecycle/outbound-action-proofs/oa-b5d57d94dc28-oa-1b8cc1c65a87-1.json"
+          "brain\\_state\\lifecycle\\outbound-action-state.json"
         ],
         "whyNotProven": ""
       }
     ],
-    "summary": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still counts as queued, not sent. Multi-sen..."
+    "summary": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts as queued, not sent. M..."
   },
   "ordinaryTurnConsultTruth": {
     "kind": "me_anna_ordinary_turn_consult_truth_v1",
@@ -113,7 +112,7 @@
     ],
     "currentTurnArtifactProof": {
       "artifactChainAvailable": false,
-      "turnId": "1bd6988b-e626-4a99-81a7-87c8e7ce2428",
+      "turnId": "2ef09310-d367-4138-99a7-b0b3a6927f59",
       "requestId": "",
       "proofRefs": [],
       "proofKind": "",
@@ -121,8 +120,8 @@
     },
     "summary": "Ordinary-turn consult remains branch-split: self_identity is partial, relationship_policy is partial, and degraded-direct truthfulness is partial."
   },
-  "summary": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-b5d57d94dc28 is queued; queued_operator_message still counts as queued, not sent. Multi-sen...",
+  "summary": "Autonomous contact truth is partially proven. Explicit timed single-send is implemented_and_proven. Active outbound action oa-long-silence-checkin is queued; queued_operator_message still counts as queued, not sent. M...",
   "canonicalDocPath": "docs\\ME_ANNA_OPERATOR_TRUTH_RECONCILIATION_2026-03-26.md",
   "statePath": "brain\\_state\\lifecycle\\operator-truth-reconciliation-state.json",
-  "lastUpdatedAt": "2026-03-29T07:13:11Z"
+  "lastUpdatedAt": "2026-03-30T15:02:58Z"
 }

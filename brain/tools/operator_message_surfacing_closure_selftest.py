@@ -45,15 +45,17 @@ def create_pending_message(
     visibility_class: str,
     origin_ref: str,
     deliver_after: str = "",
+    mode: str = "11d_notice",
+    detail: dict | None = None,
 ) -> dict[str, object]:
     queue_item = {
         "queueId": "",
         "reflectionId": "",
         "sessionKey": session_key,
-        "mode": "11d_notice",
+        "mode": mode,
         "title": title,
         "summary": message,
-        "detail": {},
+        "detail": detail if isinstance(detail, dict) else {},
         "originClass": origin_class,
         "visibilityClass": visibility_class,
         "originRef": origin_ref,
@@ -156,7 +158,7 @@ def main() -> int:
 
             gate_idle = me_anna_ctl_core.build_operator_message_delivery_autosweep_gate(conn, workspace)
             expect(bool(gate_idle.get("shouldRun")), "autosweep should run when a visible pending message exists and main is idle", failures)
-            expect(int(gate_idle.get("pendingVisibleCount") or 0) == 1, "autosweep should count only visible pending operator messages", failures)
+            expect(int(gate_idle.get("pendingVisibleCount") or 0) == 1, "autosweep should initially count the one visible pending operator message", failures)
             expect(
                 str(visible_msg.get("messageId") or "") in (gate_idle.get("eligibleMessageIds") or []),
                 "autosweep should include the visible pending message id",
@@ -165,6 +167,51 @@ def main() -> int:
             expect(
                 str(hidden_msg.get("messageId") or "") not in (gate_idle.get("eligibleMessageIds") or []),
                 "autosweep should exclude hidden synthetic pending message ids",
+                failures,
+            )
+            original_record_self_finding = me_anna_ctl_core.record_self_finding_for_notice
+            original_deliberate_self_finding = me_anna_ctl_core.deliberate_self_finding
+            me_anna_ctl_core.record_self_finding_for_notice = lambda *_args, **_kwargs: {
+                "findingId": "finding-awareness-test",
+                "summary": "bounded internal awareness update",
+            }
+            me_anna_ctl_core.deliberate_self_finding = lambda *_args, **_kwargs: {
+                "deliberationId": "delib-awareness-test",
+                "decisionClass": "emit_notice",
+                "adviceSummary": "emit_notice",
+            }
+            try:
+                awareness_msg = create_pending_message(
+                    conn,
+                    workspace,
+                    session_key="agent:main:real-operator",
+                    title="Implementation awareness update",
+                    message="bounded internal awareness update",
+                    origin_class="operator",
+                    visibility_class="operator_visible",
+                    origin_ref="awdelta-test",
+                    mode="implementation_awareness_review",
+                    detail={
+                        "operatorSurfaceCandidate": True,
+                        "implementationAwarenessDeltaId": "awdelta-test",
+                        "awarenessSourceClass": "implementation_awareness",
+                    },
+                )
+            finally:
+                me_anna_ctl_core.record_self_finding_for_notice = original_record_self_finding
+                me_anna_ctl_core.deliberate_self_finding = original_deliberate_self_finding
+            awareness_row = conn.execute(
+                "SELECT context_json FROM operator_messages WHERE message_id = ? LIMIT 1;",
+                (str(awareness_msg.get("messageId") or ""),),
+            ).fetchone()
+            awareness_context = json.loads(str(awareness_row["context_json"] or "{}")) if awareness_row else {}
+            expect(bool(str(awareness_context.get("selfFindingId") or "")), "generic awareness operator message should capture selfFindingId", failures)
+            expect(bool(str(awareness_context.get("selfDeliberationId") or "")), "generic awareness operator message should capture selfDeliberationId", failures)
+            expect(isinstance(awareness_context.get("noticeIntent"), dict), "generic awareness operator message should attach a noticeIntent", failures)
+            gate_idle = me_anna_ctl_core.build_operator_message_delivery_autosweep_gate(conn, workspace)
+            expect(
+                str(awareness_msg.get("messageId") or "") in (gate_idle.get("eligibleMessageIds") or []),
+                "autosweep should include the visible awareness pending message id",
                 failures,
             )
 
@@ -185,7 +232,7 @@ def main() -> int:
             )
             runtime = me_anna_ctl_core.apply_operator_message_delivery_runtime_state(conn, workspace, {"selfModel": {}})
             expect(
-                int((runtime.get("operatorMessageDeliveryState") or {}).get("pendingVisibleCount") or 0) == 1,
+                int((runtime.get("operatorMessageDeliveryState") or {}).get("pendingVisibleCount") or 0) == 2,
                 "runtime delivery state should expose visible pending operator-message count",
                 failures,
             )

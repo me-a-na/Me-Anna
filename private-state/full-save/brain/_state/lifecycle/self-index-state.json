@@ -11,10 +11,10 @@
     "activeWakeTargets": [
       "backvoice"
     ],
-    "bodySummary": "Body loop running under guardian Next due at 2026-03-29T02:18:15Z Startup mode is scheduled_task.",
+    "bodySummary": "Body loop running under guardian Next due at 2026-03-30T12:12:29Z Startup mode is scheduled_task.",
     "skillCount": 2,
     "toolCapabilityCount": 32,
-    "backupLatestHourlyAt": "2026-03-29T05:40:59.317934Z",
+    "backupLatestHourlyAt": "2026-03-30T14:54:10.198430Z",
     "ownedRepoConfigured": true
   },
   "subjects": [
@@ -46,8 +46,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:gateway_body",
@@ -64,8 +64,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:continuity_spine",
@@ -82,8 +82,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:frontier_model_provider",
@@ -100,8 +100,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "authority:main_only",
@@ -118,8 +118,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:codex_backvoice",
@@ -148,8 +148,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:self_model",
@@ -166,8 +166,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "authority:advisory_only",
@@ -184,8 +184,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:openclaw_backvoice",
@@ -217,8 +217,8 @@
           "codex_only_runtime"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:continuity_spine",
@@ -246,8 +246,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "authority:controller_owned",
@@ -264,8 +264,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:self_model",
@@ -292,8 +292,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:memory_spine",
@@ -310,8 +310,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:awareness_router",
@@ -338,8 +338,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:commitment_graph",
@@ -356,8 +356,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:subjective_state_model",
@@ -387,8 +387,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:awareness_router",
@@ -405,8 +405,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:recovery_snapshotter",
@@ -423,8 +423,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:architect_mind",
@@ -432,7 +432,7 @@
       "canonicalId": "architect_mind",
       "parentSubjectId": "",
       "title": "Architect Mind",
-      "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, relationship repair pressure. Smallest closure action: Continue bounded execution under the current ...",
+      "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, relationship repair pressure. Smallest closure action: Run one full architect review over the curren...",
       "authorityClass": "controller_owned",
       "liveStatus": "active",
       "freshnessClass": "fresh",
@@ -455,10 +455,12 @@
         "organClass": "supervisory_layer",
         "scope": "internal",
         "health": "degraded",
-        "blockedBy": []
+        "blockedBy": [
+          "restore_proof_missing"
+        ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:subjective_state_model",
@@ -475,8 +477,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:commitment_graph",
@@ -505,8 +507,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:memory_spine",
@@ -537,8 +539,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:idle_cognition",
@@ -567,8 +569,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:codex_backvoice",
@@ -585,8 +587,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:gateway_body",
@@ -616,8 +618,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "authority:runtime_host",
@@ -634,8 +636,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:gateway_restart_supervisor",
@@ -666,8 +668,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "authority:out_of_band_supervisor",
@@ -684,8 +686,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:controller_daemon",
@@ -715,8 +717,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:body_loop",
@@ -724,7 +726,7 @@
       "canonicalId": "body_loop",
       "parentSubjectId": "",
       "title": "Body Loop",
-      "summary": "Body loop running under guardian Next due at 2026-03-29T02:18:15Z Startup mode is scheduled_task.",
+      "summary": "Body loop running under guardian Next due at 2026-03-30T12:12:29Z Startup mode is scheduled_task.",
       "authorityClass": "runtime_host",
       "liveStatus": "active",
       "freshnessClass": "fresh",
@@ -746,8 +748,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:controller_daemon",
@@ -764,8 +766,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:operator_reciprocity",
@@ -773,7 +775,7 @@
       "canonicalId": "operator_reciprocity",
       "parentSubjectId": "",
       "title": "Operator Reciprocity",
-      "summary": "Operator silence is prolonged; a bounded check-in is queued.",
+      "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
       "authorityClass": "controller_owned",
       "liveStatus": "active",
       "freshnessClass": "fresh",
@@ -795,8 +797,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:operator_message_delivery",
@@ -813,8 +815,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:operator_message_delivery",
@@ -843,8 +845,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:telegram_interrupt_channel",
@@ -861,8 +863,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:telegram_interrupt_channel",
@@ -891,8 +893,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "authority:external_channel",
@@ -909,8 +911,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:recovery_snapshotter",
@@ -939,8 +941,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:frontier_model_provider",
@@ -967,8 +969,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "authority:external_provider",
@@ -985,8 +987,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:temporal_runtime",
@@ -1016,8 +1018,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "authority:internal_runtime",
@@ -1034,8 +1036,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:temporal_worker",
@@ -1065,8 +1067,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:temporal_runtime",
@@ -1083,8 +1085,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "organ:temporal_orchestration",
@@ -1092,7 +1094,7 @@
       "canonicalId": "temporal_orchestration",
       "parentSubjectId": "organ:temporal_runtime",
       "title": "Temporal Orchestration",
-      "summary": "Temporal mirror scaffold tracks 24 operator-contact intent(s).",
+      "summary": "Temporal mirror scaffold tracks 31 operator-contact intent(s).",
       "authorityClass": "controller_owned",
       "liveStatus": "active",
       "freshnessClass": "fresh",
@@ -1114,8 +1116,8 @@
         "health": "healthy",
         "blockedBy": []
       },
-      "lastVerifiedAt": "2026-03-29T07:10:47Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:15Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "dependency:temporal_worker",
@@ -1132,8 +1134,8 @@
       "canonicalRefs": [],
       "drilldownRefs": [],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:operator_dialogue",
@@ -1157,8 +1159,8 @@
           "main_lane"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool_execution",
@@ -1182,8 +1184,8 @@
           "main_lane"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:turn_orchestration",
@@ -1209,8 +1211,8 @@
           "continuity_spine"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:reflective_backvoice",
@@ -1234,8 +1236,8 @@
           "codex_backvoice"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:resident_backvoice",
@@ -1261,8 +1263,8 @@
           "openclaw_backvoice"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:continuity_recovery",
@@ -1288,8 +1290,8 @@
           "recovery_snapshotter"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:self_modeling",
@@ -1313,8 +1315,8 @@
           "self_model"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:awareness_synthesis",
@@ -1338,8 +1340,8 @@
           "awareness_router"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:subjective_self_awareness",
@@ -1363,8 +1365,8 @@
           "subjective_state_model"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:architectural_supervision",
@@ -1374,7 +1376,7 @@
       "title": "Architectural supervision",
       "summary": "Run risk-gated audit, invariant, proof, and closure supervision over live ME-ANNA state.",
       "authorityClass": "controller_owned",
-      "liveStatus": "degraded",
+      "liveStatus": "blocked",
       "freshnessClass": "fresh",
       "confidence": 0.9,
       "proofStatus": "verified",
@@ -1383,13 +1385,15 @@
         "architect_mind"
       ],
       "detail": {
-        "blockedBy": [],
+        "blockedBy": [
+          "restore_proof_missing"
+        ],
         "providedBy": [
           "architect_mind"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:commitment_management",
@@ -1413,8 +1417,8 @@
           "commitment_graph"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:autobiographical_memory",
@@ -1438,8 +1442,8 @@
           "memory_spine"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:idle_reflection",
@@ -1465,8 +1469,8 @@
           "codex_backvoice"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:gateway_runtime_hosting",
@@ -1490,8 +1494,8 @@
           "gateway_body"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:gateway_recovery",
@@ -1515,8 +1519,8 @@
           "gateway_restart_supervisor"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:controller_runtime_hosting",
@@ -1540,8 +1544,8 @@
           "controller_daemon"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:body_loop_execution",
@@ -1565,8 +1569,8 @@
           "body_loop"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:operator_reciprocity",
@@ -1590,8 +1594,8 @@
           "operator_reciprocity"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:operator_delivery",
@@ -1615,8 +1619,8 @@
           "operator_message_delivery"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:telegram_interrupt_delivery",
@@ -1640,8 +1644,8 @@
           "telegram_interrupt_channel"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:recovery_snapshotting",
@@ -1665,8 +1669,8 @@
           "recovery_snapshotter"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:frontier_reasoning",
@@ -1690,8 +1694,8 @@
           "frontier_model_provider"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:durable_time_axis",
@@ -1715,8 +1719,8 @@
           "temporal_runtime"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:temporal_task_execution",
@@ -1740,8 +1744,8 @@
           "temporal_worker"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:temporal_workflow_orchestration",
@@ -1765,8 +1769,8 @@
           "temporal_orchestration"
         ]
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:skill:me-anna-backvoice",
@@ -1790,8 +1794,8 @@
         "capabilityClass": "installed_skill",
         "relativeSkillPath": "me-anna-backvoice/SKILL.md"
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:skill:me-anna-idle-cognition",
@@ -1815,8 +1819,8 @@
         "capabilityClass": "installed_skill",
         "relativeSkillPath": "me-anna-idle-cognition/SKILL.md"
       },
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:backup-archive-guardian",
@@ -1837,8 +1841,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\backup-archive-guardian.ps1"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:body-loop-guardian",
@@ -1859,8 +1863,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\body-loop-guardian.ps1"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:gateway-port-guardian",
@@ -1881,8 +1885,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\gateway-port-guardian.ps1"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-11d",
@@ -1903,8 +1907,30 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_11d.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "subjectId": "capability:tool:me-anna-awareness-packaging",
+      "subjectKind": "capability",
+      "canonicalId": "tool:me-anna-awareness-packaging",
+      "parentSubjectId": "",
+      "title": "Me Anna Awareness Packaging",
+      "summary": "Durable controller tool path me_anna_awareness_packaging.py is installed for ME-ANNA.",
+      "authorityClass": "controller_owned",
+      "liveStatus": "available",
+      "freshnessClass": "fresh",
+      "confidence": 0.8,
+      "proofStatus": "verified",
+      "canonicalRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_awareness_packaging.py"
+      ],
+      "drilldownRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_awareness_packaging.py"
+      ],
+      "detail": {},
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl",
@@ -1925,8 +1951,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-backvoice",
@@ -1947,8 +1973,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_backvoice.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-command-bridge",
@@ -1969,8 +1995,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_command_bridge.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-core",
@@ -1991,8 +2017,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_core.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-daemon",
@@ -2013,8 +2039,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_daemon.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-daemon-guardian",
@@ -2035,8 +2061,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_daemon_guardian.ps1"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-directives",
@@ -2057,8 +2083,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_directives.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-healing",
@@ -2079,8 +2105,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_healing.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-intake",
@@ -2101,8 +2127,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_intake.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-monitoring",
@@ -2123,8 +2149,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_monitoring.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-probe-cache",
@@ -2145,8 +2171,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_probe_cache.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-rpc",
@@ -2167,8 +2193,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_rpc.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-runtime",
@@ -2189,8 +2215,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_runtime.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-ctl-temporal",
@@ -2211,8 +2237,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_temporal.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-due-tasks",
@@ -2233,8 +2259,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_due_tasks.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-exact-recovery-crypto",
@@ -2255,8 +2281,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_exact_recovery_crypto.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-exact-recovery-secret",
@@ -2277,8 +2303,52 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_exact_recovery_secret.ps1"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "subjectId": "capability:tool:me-anna-fastpath-semantics",
+      "subjectKind": "capability",
+      "canonicalId": "tool:me-anna-fastpath-semantics",
+      "parentSubjectId": "",
+      "title": "Me Anna Fastpath Semantics",
+      "summary": "Durable controller tool path me_anna_fastpath_semantics.py is installed for ME-ANNA.",
+      "authorityClass": "controller_owned",
+      "liveStatus": "available",
+      "freshnessClass": "fresh",
+      "confidence": 0.8,
+      "proofStatus": "verified",
+      "canonicalRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_fastpath_semantics.py"
+      ],
+      "drilldownRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_fastpath_semantics.py"
+      ],
+      "detail": {},
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "subjectId": "capability:tool:me-anna-headvoice-queries",
+      "subjectKind": "capability",
+      "canonicalId": "tool:me-anna-headvoice-queries",
+      "parentSubjectId": "",
+      "title": "Me Anna Headvoice Queries",
+      "summary": "Durable controller tool path me_anna_headvoice_queries.py is installed for ME-ANNA.",
+      "authorityClass": "controller_owned",
+      "liveStatus": "available",
+      "freshnessClass": "fresh",
+      "confidence": 0.8,
+      "proofStatus": "verified",
+      "canonicalRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_headvoice_queries.py"
+      ],
+      "drilldownRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_headvoice_queries.py"
+      ],
+      "detail": {},
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-notify",
@@ -2299,8 +2369,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_notify.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-operator-truth",
@@ -2321,8 +2391,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_operator_truth.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-outbound-actions",
@@ -2343,8 +2413,96 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_outbound_actions.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "subjectId": "capability:tool:me-anna-procedural-arbitration-shadow",
+      "subjectKind": "capability",
+      "canonicalId": "tool:me-anna-procedural-arbitration-shadow",
+      "parentSubjectId": "",
+      "title": "Me Anna Procedural Arbitration Shadow",
+      "summary": "Durable controller tool path me_anna_procedural_arbitration_shadow.py is installed for ME-ANNA.",
+      "authorityClass": "controller_owned",
+      "liveStatus": "available",
+      "freshnessClass": "fresh",
+      "confidence": 0.8,
+      "proofStatus": "verified",
+      "canonicalRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_arbitration_shadow.py"
+      ],
+      "drilldownRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_arbitration_shadow.py"
+      ],
+      "detail": {},
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "subjectId": "capability:tool:me-anna-procedural-execution-allowlist",
+      "subjectKind": "capability",
+      "canonicalId": "tool:me-anna-procedural-execution-allowlist",
+      "parentSubjectId": "",
+      "title": "Me Anna Procedural Execution Allowlist",
+      "summary": "Durable controller tool path me_anna_procedural_execution_allowlist.py is installed for ME-ANNA.",
+      "authorityClass": "controller_owned",
+      "liveStatus": "available",
+      "freshnessClass": "fresh",
+      "confidence": 0.8,
+      "proofStatus": "verified",
+      "canonicalRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_execution_allowlist.py"
+      ],
+      "drilldownRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_execution_allowlist.py"
+      ],
+      "detail": {},
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "subjectId": "capability:tool:me-anna-procedural-replay-consolidation",
+      "subjectKind": "capability",
+      "canonicalId": "tool:me-anna-procedural-replay-consolidation",
+      "parentSubjectId": "",
+      "title": "Me Anna Procedural Replay Consolidation",
+      "summary": "Durable controller tool path me_anna_procedural_replay_consolidation.py is installed for ME-ANNA.",
+      "authorityClass": "controller_owned",
+      "liveStatus": "available",
+      "freshnessClass": "fresh",
+      "confidence": 0.8,
+      "proofStatus": "verified",
+      "canonicalRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_replay_consolidation.py"
+      ],
+      "drilldownRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_replay_consolidation.py"
+      ],
+      "detail": {},
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "subjectId": "capability:tool:me-anna-procedural-schema-registry",
+      "subjectKind": "capability",
+      "canonicalId": "tool:me-anna-procedural-schema-registry",
+      "parentSubjectId": "",
+      "title": "Me Anna Procedural Schema Registry",
+      "summary": "Durable controller tool path me_anna_procedural_schema_registry.py is installed for ME-ANNA.",
+      "authorityClass": "controller_owned",
+      "liveStatus": "available",
+      "freshnessClass": "fresh",
+      "confidence": 0.8,
+      "proofStatus": "verified",
+      "canonicalRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_schema_registry.py"
+      ],
+      "drilldownRefs": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_schema_registry.py"
+      ],
+      "detail": {},
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:tool:me-anna-reasoning-tiers",
@@ -2365,162 +2523,8 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_reasoning_tiers.py"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "subjectId": "capability:tool:me-anna-regression",
-      "subjectKind": "capability",
-      "canonicalId": "tool:me-anna-regression",
-      "parentSubjectId": "",
-      "title": "Me Anna Regression",
-      "summary": "Durable controller tool path me_anna_regression.ps1 is installed for ME-ANNA.",
-      "authorityClass": "controller_owned",
-      "liveStatus": "available",
-      "freshnessClass": "fresh",
-      "confidence": 0.8,
-      "proofStatus": "verified",
-      "canonicalRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_regression.ps1"
-      ],
-      "drilldownRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_regression.ps1"
-      ],
-      "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "subjectId": "capability:tool:me-anna-spacetime-journal",
-      "subjectKind": "capability",
-      "canonicalId": "tool:me-anna-spacetime-journal",
-      "parentSubjectId": "",
-      "title": "Me Anna Spacetime Journal",
-      "summary": "Durable controller tool path me_anna_spacetime_journal.py is installed for ME-ANNA.",
-      "authorityClass": "controller_owned",
-      "liveStatus": "available",
-      "freshnessClass": "fresh",
-      "confidence": 0.8,
-      "proofStatus": "verified",
-      "canonicalRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_spacetime_journal.py"
-      ],
-      "drilldownRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_spacetime_journal.py"
-      ],
-      "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "subjectId": "capability:tool:me-anna-stage3-internal-proof-drill",
-      "subjectKind": "capability",
-      "canonicalId": "tool:me-anna-stage3-internal-proof-drill",
-      "parentSubjectId": "",
-      "title": "Me Anna Stage3 Internal Proof Drill",
-      "summary": "Durable controller tool path me_anna_stage3_internal_proof_drill.py is installed for ME-ANNA.",
-      "authorityClass": "controller_owned",
-      "liveStatus": "available",
-      "freshnessClass": "fresh",
-      "confidence": 0.8,
-      "proofStatus": "verified",
-      "canonicalRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_stage3_internal_proof_drill.py"
-      ],
-      "drilldownRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_stage3_internal_proof_drill.py"
-      ],
-      "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "subjectId": "capability:tool:me-anna-subjective-state-drill",
-      "subjectKind": "capability",
-      "canonicalId": "tool:me-anna-subjective-state-drill",
-      "parentSubjectId": "",
-      "title": "Me Anna Subjective State Drill",
-      "summary": "Durable controller tool path me_anna_subjective_state_drill.py is installed for ME-ANNA.",
-      "authorityClass": "controller_owned",
-      "liveStatus": "available",
-      "freshnessClass": "fresh",
-      "confidence": 0.8,
-      "proofStatus": "verified",
-      "canonicalRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_subjective_state_drill.py"
-      ],
-      "drilldownRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_subjective_state_drill.py"
-      ],
-      "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "subjectId": "capability:tool:me-anna-temporal-activities",
-      "subjectKind": "capability",
-      "canonicalId": "tool:me-anna-temporal-activities",
-      "parentSubjectId": "",
-      "title": "Me Anna Temporal Activities",
-      "summary": "Durable controller tool path me_anna_temporal_activities.py is installed for ME-ANNA.",
-      "authorityClass": "controller_owned",
-      "liveStatus": "available",
-      "freshnessClass": "fresh",
-      "confidence": 0.8,
-      "proofStatus": "verified",
-      "canonicalRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_temporal_activities.py"
-      ],
-      "drilldownRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_temporal_activities.py"
-      ],
-      "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "subjectId": "capability:tool:me-anna-temporal-law",
-      "subjectKind": "capability",
-      "canonicalId": "tool:me-anna-temporal-law",
-      "parentSubjectId": "",
-      "title": "Me Anna Temporal Law",
-      "summary": "Durable controller tool path me_anna_temporal_law.py is installed for ME-ANNA.",
-      "authorityClass": "controller_owned",
-      "liveStatus": "available",
-      "freshnessClass": "fresh",
-      "confidence": 0.8,
-      "proofStatus": "verified",
-      "canonicalRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_temporal_law.py"
-      ],
-      "drilldownRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_temporal_law.py"
-      ],
-      "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "subjectId": "capability:tool:me-anna-temporal-mirror",
-      "subjectKind": "capability",
-      "canonicalId": "tool:me-anna-temporal-mirror",
-      "parentSubjectId": "",
-      "title": "Me Anna Temporal Mirror",
-      "summary": "Durable controller tool path me_anna_temporal_mirror.py is installed for ME-ANNA.",
-      "authorityClass": "controller_owned",
-      "liveStatus": "available",
-      "freshnessClass": "fresh",
-      "confidence": 0.8,
-      "proofStatus": "verified",
-      "canonicalRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_temporal_mirror.py"
-      ],
-      "drilldownRefs": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_temporal_mirror.py"
-      ],
-      "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:hard_save_export",
@@ -2533,7 +2537,7 @@
       "liveStatus": "available",
       "freshnessClass": "fresh",
       "confidence": 0.88,
-      "proofStatus": "verified",
+      "proofStatus": "partial",
       "canonicalRefs": [
         "private-state\\full-save\\manifest.json",
         "brain/tools/export_private_state.ps1"
@@ -2543,8 +2547,8 @@
         "brain/tools/export_private_state.ps1"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:hard_save_restore",
@@ -2557,7 +2561,7 @@
       "liveStatus": "available",
       "freshnessClass": "fresh",
       "confidence": 0.88,
-      "proofStatus": "verified",
+      "proofStatus": "partial",
       "canonicalRefs": [
         "brain/tools/restore_private_state.ps1",
         "private-state\\full-save\\manifest.json"
@@ -2567,8 +2571,8 @@
         "private-state\\full-save\\manifest.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:archive_rotation",
@@ -2593,8 +2597,8 @@
         "brain\\_state\\lifecycle\\backup-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:operator_backup_mirror",
@@ -2619,8 +2623,8 @@
         "brain\\_state\\lifecycle\\backup-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "capability:owned_repo_autonomy",
@@ -2645,8 +2649,8 @@
         "brain\\_state\\lifecycle\\owned-repo-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "proof_surface:backup_state",
@@ -2670,8 +2674,8 @@
         "brain\\config\\me_anna_backup_policy.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T06:06:23Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T14:58:41Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "proof_surface:owned_repo_state",
@@ -2694,8 +2698,8 @@
         "brain\\config\\me_anna_owned_repo.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T06:06:24Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T14:58:41Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "limit:main_execution_authority",
@@ -2718,8 +2722,8 @@
         "brain\\_state\\lifecycle\\self-index-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "limit:external_source_approval_required",
@@ -2740,8 +2744,8 @@
         "brain\\_state\\lifecycle\\external-source-registry.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "limit:wakeful_deep_cognition_only",
@@ -2764,8 +2768,8 @@
         "brain\\_state\\lifecycle\\pressure-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "proof_surface:continuity_state",
@@ -2786,8 +2790,8 @@
         "brain\\_state\\lifecycle\\continuity-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "proof_surface:subjective_state",
@@ -2808,8 +2812,8 @@
         "brain\\_state\\lifecycle\\subjective-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "proof_surface:sensor_mesh_state",
@@ -2830,8 +2834,8 @@
         "brain\\_state\\lifecycle\\sensor-mesh-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "proof_surface:pressure_state",
@@ -2852,8 +2856,8 @@
         "brain\\_state\\lifecycle\\pressure-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "proof_surface:self_topology_state",
@@ -2874,8 +2878,8 @@
         "brain\\_state\\lifecycle\\self-topology-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "proof_surface:gate_snapshot_latest",
@@ -2896,8 +2900,8 @@
         "brain\\_state\\body\\gate_snapshot_latest.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "proof_surface:curiosity_state",
@@ -2918,8 +2922,8 @@
         "brain\\_state\\lifecycle\\curiosity-state.json"
       ],
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "runtime_seam:continuity_watch",
@@ -2945,8 +2949,8 @@
         "fresh": true,
         "reason": "fresh continuity packet"
       },
-      "lastVerifiedAt": "2026-03-29T00:59:03Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T11:43:26Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "runtime_seam:contradiction_triage",
@@ -2971,8 +2975,8 @@
       "detail": {
         "contradictionCount": 0
       },
-      "lastVerifiedAt": "2026-03-29T01:58:03Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T02:45:54Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "runtime_seam:gateway_transport_watch",
@@ -2997,8 +3001,8 @@
       "detail": {
         "activeIncident": {}
       },
-      "lastVerifiedAt": "2026-03-29T06:51:08Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T11:42:28Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "runtime_seam:operator_reciprocity_watch",
@@ -3033,20 +3037,10 @@
           ],
           "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ..."
         },
-        "activeIncident": {
-          "initiativeClass": "checkin",
-          "reasonClass": "unattended_duration",
-          "questionKey": "operator-long-silence-checkin",
-          "summary": "Long silence check-in was already delivered.",
-          "nextEligibleAt": "2026-03-20T22:15:52Z",
-          "deliveryState": "delivered",
-          "deliveryPipelineState": "delivered",
-          "blockedBy": "",
-          "operatorMessageId": "30e3aafb-2c82-432b-b029-5ebcc0d21312"
-        }
+        "activeIncident": {}
       },
-      "lastVerifiedAt": "2026-03-29T01:21:00Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T02:48:58Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "runtime_seam:queue_authority_watch",
@@ -3071,11 +3065,11 @@
         "brain\\_state\\lifecycle\\curiosity-state.json"
       ],
       "detail": {
-        "pendingMainReviewCount": 0,
+        "pendingMainReviewCount": 1,
         "messageReadinessState": "inactive"
       },
-      "lastVerifiedAt": "2026-03-29T01:18:15Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T02:47:06Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "runtime_seam:runtime_watch",
@@ -3104,8 +3098,8 @@
         "bodyLoopRunning": true,
         "workerDetectionSource": "lock_pid"
       },
-      "lastVerifiedAt": "2026-03-29T06:50:15Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T12:42:17Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     },
     {
       "subjectId": "runtime_seam:workspace_local_host_watch",
@@ -3129,953 +3123,953 @@
       ],
       "detail": {
         "approvedLocalHostSummary": "Approved local host awareness is tracking 8 salient nearby entities right now: main_lifecycle, backvoice_lifecycle, gateway_lifecycle.",
-        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-29T01:20:24Z'}"
+        "localRuntimeShadow": "{'summary': 'Local runtime shadow is grounded by gateway, backvoice, and main lifecycle surfaces plus 3 approved runtime entities.', 'evidenceStatus': 'direct_evidence', 'freshness': 'fresh', 'observedFacets': ['gateway_lifecycle', 'backvoice_lifecycle', 'main_lifecycle', 'approved_runtime_entities', 'body_budget_summary'], 'missingFacets': [], 'runtimeEntityCount': 3, 'salientRuntimeEntities': ['main_lifecycle', 'backvoice_lifecycle', 'gateway_lifecycle'], 'activePressureHints': [], 'coverageScore': 0.76, 'lastUpdatedAt': '2026-03-30T02:47:47Z'}"
       },
-      "lastVerifiedAt": "2026-03-29T01:20:32Z",
-      "updatedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T02:48:04Z",
+      "updatedAt": "2026-03-30T15:02:18Z"
     }
   ],
   "edges": [
     {
-      "edgeId": "93504823-64cf-4e77-b813-d8512b2f23b1",
+      "edgeId": "3e4bab77-71e0-4a54-aba0-c59fd31d423d",
       "sourceSubjectId": "organ:main_lane",
       "targetSubjectId": "dependency:gateway_body",
       "edgeKind": "depends_on",
       "summary": "Main Lane depends on Gateway Body.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "9110b921-b00a-41df-9a4d-af6dd9d50f98",
+      "edgeId": "12fda975-d634-4731-95ad-80f996a0db1b",
       "sourceSubjectId": "organ:main_lane",
       "targetSubjectId": "dependency:continuity_spine",
       "edgeKind": "depends_on",
       "summary": "Main Lane depends on Continuity Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "b88122cb-d6d6-4490-a8a3-f7ac303a5029",
+      "edgeId": "6666280b-0833-446e-a865-e43d2c0543e5",
       "sourceSubjectId": "organ:main_lane",
       "targetSubjectId": "dependency:frontier_model_provider",
       "edgeKind": "depends_on",
       "summary": "Main Lane depends on Frontier Model Provider.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "3c781b2c-6561-4d71-ae6e-70342213b67e",
+      "edgeId": "4ec7edc5-8a00-432f-899c-54050b7c0d04",
       "sourceSubjectId": "organ:main_lane",
       "targetSubjectId": "authority:main_only",
       "edgeKind": "owned_by",
       "summary": "Main Lane is bounded by main_only.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "0e3c304a-ee55-4e77-a1d4-a7f43d9a221b",
+      "edgeId": "c3b208a1-ba20-4594-afd4-4772229c30fb",
       "sourceSubjectId": "organ:main_lane",
       "targetSubjectId": "capability:operator_dialogue",
       "edgeKind": "implements",
       "summary": "Main Lane implements operator_dialogue.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "ab6a2b84-c1c5-4040-86bd-66b088b5390d",
+      "edgeId": "80455abc-5ba5-43d8-89a1-df4a90fe5ba0",
       "sourceSubjectId": "organ:main_lane",
       "targetSubjectId": "capability:tool_execution",
       "edgeKind": "implements",
       "summary": "Main Lane implements tool_execution.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "dad38725-98e5-461f-976d-7d600d0b4a42",
+      "edgeId": "d214c44d-8629-45a0-8a4c-7172c7b6a867",
       "sourceSubjectId": "organ:main_lane",
       "targetSubjectId": "capability:turn_orchestration",
       "edgeKind": "implements",
       "summary": "Main Lane implements turn_orchestration.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "91809908-bf17-466f-b8a1-848f3817ff2f",
+      "edgeId": "0915ea8c-2886-4dfd-871c-3c803835f1b6",
       "sourceSubjectId": "organ:codex_backvoice",
       "targetSubjectId": "dependency:frontier_model_provider",
       "edgeKind": "depends_on",
       "summary": "Codex Backvoice depends on Frontier Model Provider.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "c6bb6323-412d-491b-b177-e470fa3a07d3",
+      "edgeId": "74a71127-6cbf-4e3f-ba93-13c07e48de89",
       "sourceSubjectId": "organ:codex_backvoice",
       "targetSubjectId": "dependency:continuity_spine",
       "edgeKind": "depends_on",
       "summary": "Codex Backvoice depends on Continuity Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "617963f6-f17f-428e-8f10-385466599b70",
+      "edgeId": "e8f9ba5a-123d-44bc-8a08-c9e9f9ceb12b",
       "sourceSubjectId": "organ:codex_backvoice",
       "targetSubjectId": "dependency:self_model",
       "edgeKind": "depends_on",
       "summary": "Codex Backvoice depends on Self Model.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "9eeaed01-93e5-4dc5-a5f5-cffa7cf8de6e",
+      "edgeId": "8180cb1b-14c7-4a6e-a875-95cc142f78af",
       "sourceSubjectId": "organ:codex_backvoice",
       "targetSubjectId": "authority:advisory_only",
       "edgeKind": "owned_by",
       "summary": "Codex Backvoice is bounded by advisory_only.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "17b25d69-1a3d-40df-a270-22b6fade65fc",
+      "edgeId": "aa60fad0-321f-4446-af32-d6c995bd3469",
       "sourceSubjectId": "organ:codex_backvoice",
       "targetSubjectId": "capability:reflective_backvoice",
       "edgeKind": "implements",
       "summary": "Codex Backvoice implements reflective_backvoice.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "e0da84cc-9fa9-43c6-9a29-aa019431b719",
+      "edgeId": "33eb63ac-cd99-4e1f-b2c6-6a05765ad603",
       "sourceSubjectId": "organ:openclaw_backvoice",
       "targetSubjectId": "dependency:gateway_body",
       "edgeKind": "depends_on",
       "summary": "OpenClaw Backvoice depends on Gateway Body.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "c9693121-20ad-47e1-9b86-c85e1e20c103",
+      "edgeId": "39091e96-8cd8-4f95-8cfe-c5363e48f1e0",
       "sourceSubjectId": "organ:openclaw_backvoice",
       "targetSubjectId": "dependency:frontier_model_provider",
       "edgeKind": "depends_on",
       "summary": "OpenClaw Backvoice depends on Frontier Model Provider.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "8ebc4747-b8e6-4c7a-9067-97374ff10023",
+      "edgeId": "9bc15230-f5c5-4f15-a867-32b37e9e3cae",
       "sourceSubjectId": "organ:openclaw_backvoice",
       "targetSubjectId": "authority:advisory_only",
       "edgeKind": "owned_by",
       "summary": "OpenClaw Backvoice is bounded by advisory_only.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "7ab80331-5a80-45f4-b6ea-c8806893a805",
+      "edgeId": "d65e160a-f6d5-44bb-bd5a-77a9d30aebe9",
       "sourceSubjectId": "organ:openclaw_backvoice",
       "targetSubjectId": "capability:resident_backvoice",
       "edgeKind": "implements",
       "summary": "OpenClaw Backvoice implements resident_backvoice.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "7beb841d-17bf-4607-b388-78f7f62aea4e",
+      "edgeId": "7cda795f-21de-4d41-afd9-f88efd119d6e",
       "sourceSubjectId": "organ:continuity_spine",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Continuity Spine is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "28cfd8b1-e65d-4ef4-86f1-1a83ee20a51a",
+      "edgeId": "455b6308-6538-477c-8e9c-0180b96d61c4",
       "sourceSubjectId": "organ:continuity_spine",
       "targetSubjectId": "capability:continuity_recovery",
       "edgeKind": "implements",
       "summary": "Continuity Spine implements continuity_recovery.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "ba4e2533-5202-4826-b4e5-31b7be05bc74",
+      "edgeId": "bdf0d040-0838-43da-9d78-3a57f689c4ee",
       "sourceSubjectId": "organ:self_model",
       "targetSubjectId": "dependency:continuity_spine",
       "edgeKind": "depends_on",
       "summary": "Self Model depends on Continuity Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "6d349ea3-f8d0-46ef-adce-f289d1e24c49",
+      "edgeId": "05a4976d-725b-4f59-a4f1-85d7e8be9344",
       "sourceSubjectId": "organ:self_model",
       "targetSubjectId": "dependency:memory_spine",
       "edgeKind": "depends_on",
       "summary": "Self Model depends on Memory Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "ffad76ab-fd9a-4876-8e19-d7d250840328",
+      "edgeId": "51564513-d3f0-43d2-83a8-57a1dc10c0df",
       "sourceSubjectId": "organ:self_model",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Self Model is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "1907dc7a-dbcf-400f-b10c-dea11399b5d0",
+      "edgeId": "3523463b-46fb-430c-8879-25ea45e4916b",
       "sourceSubjectId": "organ:self_model",
       "targetSubjectId": "capability:self_modeling",
       "edgeKind": "implements",
       "summary": "Self Model implements self_modeling.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "d29912f1-d600-4385-a277-166e1cf9b4fa",
+      "edgeId": "afc1815a-71ca-4507-92a5-175ccdd8a66c",
       "sourceSubjectId": "organ:awareness_router",
       "targetSubjectId": "dependency:self_model",
       "edgeKind": "depends_on",
       "summary": "Awareness Router depends on Self Model.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "14245dcf-6d55-4aae-a31e-ac5970ff96b9",
+      "edgeId": "097bc6b1-ea7e-4368-86bb-51ffceeaf882",
       "sourceSubjectId": "organ:awareness_router",
       "targetSubjectId": "dependency:commitment_graph",
       "edgeKind": "depends_on",
       "summary": "Awareness Router depends on Commitment Graph.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "b22fc1b2-2ce4-44ed-95d9-32abe58127db",
+      "edgeId": "92a95ad0-1d8d-4c60-a26a-ee6e35c183b6",
       "sourceSubjectId": "organ:awareness_router",
       "targetSubjectId": "dependency:gateway_body",
       "edgeKind": "depends_on",
       "summary": "Awareness Router depends on Gateway Body.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "edaa7538-5e4e-4463-a102-0f6b690c3fae",
+      "edgeId": "35958718-8759-416a-b5cb-1ad983239da0",
       "sourceSubjectId": "organ:awareness_router",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Awareness Router is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "7991ce6f-02e4-4272-9d70-c12411a8b8c8",
+      "edgeId": "bbda835d-8111-4d2e-85ea-53bbd93d5f7e",
       "sourceSubjectId": "organ:awareness_router",
       "targetSubjectId": "capability:awareness_synthesis",
       "edgeKind": "implements",
       "summary": "Awareness Router implements awareness_synthesis.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "bc80ae04-2de5-4967-a4d9-32f4efb815c7",
+      "edgeId": "08afd62c-3762-4015-81ee-a7ee68e8e48f",
       "sourceSubjectId": "organ:subjective_state_model",
       "targetSubjectId": "dependency:continuity_spine",
       "edgeKind": "depends_on",
       "summary": "Subjective State Model depends on Continuity Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "4eb74ad2-b89e-440f-bfb7-02533cce317f",
+      "edgeId": "97b8bbd9-c276-4e3d-801c-2ac53f2493dc",
       "sourceSubjectId": "organ:subjective_state_model",
       "targetSubjectId": "dependency:self_model",
       "edgeKind": "depends_on",
       "summary": "Subjective State Model depends on Self Model.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "ab0ede91-db99-4bcb-be45-418251e237bb",
+      "edgeId": "25d92c07-9a94-4199-ad41-6500c8a0b607",
       "sourceSubjectId": "organ:subjective_state_model",
       "targetSubjectId": "dependency:awareness_router",
       "edgeKind": "depends_on",
       "summary": "Subjective State Model depends on Awareness Router.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "75368da5-4280-469d-986f-4df37627e21b",
+      "edgeId": "b64318ca-32d5-464d-8ff1-3390776a94c0",
       "sourceSubjectId": "organ:subjective_state_model",
       "targetSubjectId": "dependency:recovery_snapshotter",
       "edgeKind": "depends_on",
       "summary": "Subjective State Model depends on Recovery Snapshotter.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "39bdf7f5-9d68-4936-bb7f-55bf60ef36fa",
+      "edgeId": "4aa3526e-5a95-410b-b70d-6b11b8699deb",
       "sourceSubjectId": "organ:subjective_state_model",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Subjective State Model is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "258be5ff-fb6f-4506-8408-444800c75510",
+      "edgeId": "e24cfbeb-0efc-4a3f-a6c2-11f172fd3fa8",
       "sourceSubjectId": "organ:subjective_state_model",
       "targetSubjectId": "capability:subjective_self_awareness",
       "edgeKind": "implements",
       "summary": "Subjective State Model implements subjective_self_awareness.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "d5823f4d-6c97-48c4-b385-e1efe0192c1b",
+      "edgeId": "73651bbd-d97b-44f5-998a-f5a2092eb60b",
       "sourceSubjectId": "organ:architect_mind",
       "targetSubjectId": "dependency:continuity_spine",
       "edgeKind": "depends_on",
       "summary": "Architect Mind depends on Continuity Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "cc36ff4c-a411-44a8-9529-349bb2780d4e",
+      "edgeId": "fc7ba638-2fd3-4baa-85db-73846738c898",
       "sourceSubjectId": "organ:architect_mind",
       "targetSubjectId": "dependency:subjective_state_model",
       "edgeKind": "depends_on",
       "summary": "Architect Mind depends on Subjective State Model.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "4dcc38a3-c2ad-43a1-b165-bf9f0d19ebbe",
+      "edgeId": "a8b4e335-051f-48f3-9d4d-79b50a2421ed",
       "sourceSubjectId": "organ:architect_mind",
       "targetSubjectId": "dependency:awareness_router",
       "edgeKind": "depends_on",
       "summary": "Architect Mind depends on Awareness Router.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "7653f115-c32b-4659-b0c9-866b4b3092f1",
+      "edgeId": "5490d41a-6d35-4002-8264-fbb61b6328a4",
       "sourceSubjectId": "organ:architect_mind",
       "targetSubjectId": "dependency:self_model",
       "edgeKind": "depends_on",
       "summary": "Architect Mind depends on Self Model.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "fc69cef6-0e3b-44a2-ad9a-c629a0f3be76",
+      "edgeId": "7eebbeca-1413-49fb-915e-b0f558cbce7e",
       "sourceSubjectId": "organ:architect_mind",
       "targetSubjectId": "dependency:commitment_graph",
       "edgeKind": "depends_on",
       "summary": "Architect Mind depends on Commitment Graph.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "32348457-040c-43b5-b016-85c81cab78c0",
+      "edgeId": "07f0ef95-3dd9-45f6-86b4-e7c6adf013fc",
       "sourceSubjectId": "organ:architect_mind",
       "targetSubjectId": "dependency:recovery_snapshotter",
       "edgeKind": "depends_on",
       "summary": "Architect Mind depends on Recovery Snapshotter.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "effda6a7-81cc-4da6-ab4f-f2fb845c2e52",
+      "edgeId": "a5fcb51f-0494-46a9-92c6-919fe3875835",
       "sourceSubjectId": "organ:architect_mind",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Architect Mind is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "8149869f-660a-44c3-b823-33803ad61ff7",
+      "edgeId": "8ef7ce41-b818-4df7-830b-a0dca5329dcb",
       "sourceSubjectId": "organ:architect_mind",
       "targetSubjectId": "capability:architectural_supervision",
       "edgeKind": "implements",
       "summary": "Architect Mind implements architectural_supervision.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "d8b4994c-beb8-4a6e-90d0-3af6a26d0799",
+      "edgeId": "9f6fb6c1-4d86-4976-bb9b-4383495ba619",
       "sourceSubjectId": "organ:commitment_graph",
       "targetSubjectId": "dependency:continuity_spine",
       "edgeKind": "depends_on",
       "summary": "Commitment Graph depends on Continuity Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "119352cc-58ab-40c8-b1ed-faf084bf9b24",
+      "edgeId": "7881db0d-c5f4-4b2d-b8b3-0806ba204b70",
       "sourceSubjectId": "organ:commitment_graph",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Commitment Graph is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "2bdbd04d-b1f8-4342-af7b-fd615b75068b",
+      "edgeId": "c49b623e-56eb-43b7-b5f0-8c678687502f",
       "sourceSubjectId": "organ:commitment_graph",
       "targetSubjectId": "capability:commitment_management",
       "edgeKind": "implements",
       "summary": "Commitment Graph implements commitment_management.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "13a9044a-8c25-4120-bbf8-ebdb13836c6e",
+      "edgeId": "1e8971bf-ee02-4f7b-9859-f15909ea89f4",
       "sourceSubjectId": "organ:memory_spine",
       "targetSubjectId": "dependency:continuity_spine",
       "edgeKind": "depends_on",
       "summary": "Memory Spine depends on Continuity Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "d665f672-4837-4593-8844-99b22cbf5f10",
+      "edgeId": "f38fa728-5f07-4981-af71-7140b6554afb",
       "sourceSubjectId": "organ:memory_spine",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Memory Spine is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "5956743a-9afa-4c68-98b4-10fe76fb2306",
+      "edgeId": "fba2386f-cf7d-45a4-971e-73010b8f65f2",
       "sourceSubjectId": "organ:memory_spine",
       "targetSubjectId": "capability:autobiographical_memory",
       "edgeKind": "implements",
       "summary": "Memory Spine implements autobiographical_memory.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "4941b97f-a1f4-40af-8d06-5e395e8f04f5",
+      "edgeId": "6d030589-8ec2-417a-8e22-eb375db3e377",
       "sourceSubjectId": "organ:idle_cognition",
       "targetSubjectId": "dependency:self_model",
       "edgeKind": "depends_on",
       "summary": "Idle Cognition depends on Self Model.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "e9d8d7b5-2dff-4a26-8f50-ac22a6d35803",
+      "edgeId": "5cbad0fc-a030-4f53-ae0c-3b3019903803",
       "sourceSubjectId": "organ:idle_cognition",
       "targetSubjectId": "dependency:memory_spine",
       "edgeKind": "depends_on",
       "summary": "Idle Cognition depends on Memory Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "2ced8a99-9ecd-440b-a94b-ea4bc37b40d5",
+      "edgeId": "08f92776-af1e-4f53-b33b-ebaa4b2d890c",
       "sourceSubjectId": "organ:idle_cognition",
       "targetSubjectId": "dependency:codex_backvoice",
       "edgeKind": "depends_on",
       "summary": "Idle Cognition depends on Codex Backvoice.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "d6f433ae-34f6-46bd-bbba-10a75f9e6e5d",
+      "edgeId": "1e174976-6910-4076-802c-308465b563a3",
       "sourceSubjectId": "organ:idle_cognition",
       "targetSubjectId": "authority:advisory_only",
       "edgeKind": "owned_by",
       "summary": "Idle Cognition is bounded by advisory_only.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "4d285756-f824-4c16-9dca-f66e538eac3c",
+      "edgeId": "2748c86c-6692-42ec-ab05-ab02c00be6b0",
       "sourceSubjectId": "organ:idle_cognition",
       "targetSubjectId": "capability:idle_reflection",
       "edgeKind": "implements",
       "summary": "Idle Cognition implements idle_reflection.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "7b5e6989-9d37-4196-8558-0e93e86811d3",
+      "edgeId": "c194d1e3-c900-4248-b59c-4a06b13e45c8",
       "sourceSubjectId": "organ:gateway_body",
       "targetSubjectId": "dependency:frontier_model_provider",
       "edgeKind": "depends_on",
       "summary": "Gateway Body depends on Frontier Model Provider.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "e161c485-0da9-4df2-8eec-8917c56c2959",
+      "edgeId": "5eed1188-e3e8-459d-9ba5-4ff15a36282a",
       "sourceSubjectId": "organ:gateway_body",
       "targetSubjectId": "authority:runtime_host",
       "edgeKind": "owned_by",
       "summary": "Gateway Body is bounded by runtime_host.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "eb3a0ecc-48e0-4635-b2d4-83a219dff239",
+      "edgeId": "a38781d5-fe44-481c-ba0f-c206af6605b3",
       "sourceSubjectId": "organ:gateway_body",
       "targetSubjectId": "capability:gateway_runtime_hosting",
       "edgeKind": "implements",
       "summary": "Gateway Body implements gateway_runtime_hosting.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "64ccb8b8-960a-426d-9d0a-7d502e61046e",
+      "edgeId": "db37e35c-50c3-4e48-9b08-4c8710748576",
       "sourceSubjectId": "organ:gateway_restart_supervisor",
       "targetSubjectId": "dependency:gateway_body",
       "edgeKind": "depends_on",
       "summary": "Gateway Restart Supervisor depends on Gateway Body.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "ad832177-a7a3-455b-82bc-919089a68d38",
+      "edgeId": "42ab9d94-bb93-4627-a64d-5f17d7565f0d",
       "sourceSubjectId": "organ:gateway_restart_supervisor",
       "targetSubjectId": "authority:out_of_band_supervisor",
       "edgeKind": "owned_by",
       "summary": "Gateway Restart Supervisor is bounded by out_of_band_supervisor.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "5014e061-a629-4d7e-9269-ee132529c867",
+      "edgeId": "2c69c4b0-93f4-4f9b-bb8b-781944c55d11",
       "sourceSubjectId": "organ:gateway_restart_supervisor",
       "targetSubjectId": "capability:gateway_recovery",
       "edgeKind": "implements",
       "summary": "Gateway Restart Supervisor implements gateway_recovery.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "31ca036c-0ee0-460f-9169-99adc174984a",
+      "edgeId": "b8fa5c42-af6b-42aa-a83d-eeec31d24f8b",
       "sourceSubjectId": "organ:controller_daemon",
       "targetSubjectId": "dependency:continuity_spine",
       "edgeKind": "depends_on",
       "summary": "Controller Daemon depends on Continuity Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "6801d879-ae91-4c5d-a8cf-0ec06d058c30",
+      "edgeId": "b556cf74-39b1-45b6-aba4-6f1bac840c4c",
       "sourceSubjectId": "organ:controller_daemon",
       "targetSubjectId": "dependency:self_model",
       "edgeKind": "depends_on",
       "summary": "Controller Daemon depends on Self Model.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "3a0b2f62-8d52-4540-8217-b68b36245b9f",
+      "edgeId": "254ce068-4e1f-4f23-b428-3a5fbfb58407",
       "sourceSubjectId": "organ:controller_daemon",
       "targetSubjectId": "dependency:gateway_body",
       "edgeKind": "depends_on",
       "summary": "Controller Daemon depends on Gateway Body.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "ed5f0bdb-10d2-4e23-9d7f-8b1df4a37068",
+      "edgeId": "706a88f6-6a54-4034-ba96-91f8f8e44edb",
       "sourceSubjectId": "organ:controller_daemon",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Controller Daemon is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "d36f73ce-5ea0-4ac6-b265-47497f61a6d1",
+      "edgeId": "3eb5e46c-9502-4f90-899c-29010fe6721a",
       "sourceSubjectId": "organ:controller_daemon",
       "targetSubjectId": "capability:controller_runtime_hosting",
       "edgeKind": "implements",
       "summary": "Controller Daemon implements controller_runtime_hosting.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "9ea16409-d0fb-44b1-93d8-f52e937aca0e",
+      "edgeId": "15aea64a-376e-4d80-a6dc-1263d1770d47",
       "sourceSubjectId": "organ:body_loop",
       "targetSubjectId": "dependency:controller_daemon",
       "edgeKind": "depends_on",
       "summary": "Body Loop depends on Controller Daemon.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "051a8fc9-4482-473e-97b0-8949b6b7ff7f",
+      "edgeId": "910273f0-a900-410d-bb96-99a8004625d8",
       "sourceSubjectId": "organ:body_loop",
       "targetSubjectId": "dependency:gateway_body",
       "edgeKind": "depends_on",
       "summary": "Body Loop depends on Gateway Body.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "16b63a35-ac56-4f5b-84b3-a45f3dfd6487",
+      "edgeId": "07ad5843-c438-4b00-88cd-864ccdc34556",
       "sourceSubjectId": "organ:body_loop",
       "targetSubjectId": "authority:runtime_host",
       "edgeKind": "owned_by",
       "summary": "Body Loop is bounded by runtime_host.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "64c96265-3ed5-4bf2-8f9a-3e398c59b16e",
+      "edgeId": "27eba540-2cde-45aa-b6d0-69dd2cee281b",
       "sourceSubjectId": "organ:body_loop",
       "targetSubjectId": "capability:body_loop_execution",
       "edgeKind": "implements",
       "summary": "Body Loop implements body_loop_execution.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "b2cae1a6-6cba-4614-85d2-782f04c9a6a1",
+      "edgeId": "d7feced0-9c41-4680-9955-7cb3645728de",
       "sourceSubjectId": "organ:operator_reciprocity",
       "targetSubjectId": "dependency:operator_message_delivery",
       "edgeKind": "depends_on",
       "summary": "Operator Reciprocity depends on Operator Message Delivery.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "e7b2abca-fc53-4223-a424-fee462892f99",
+      "edgeId": "6d5c6bdc-196d-4dbe-83fa-5665c309c2c5",
       "sourceSubjectId": "organ:operator_reciprocity",
       "targetSubjectId": "dependency:self_model",
       "edgeKind": "depends_on",
       "summary": "Operator Reciprocity depends on Self Model.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "01537a07-8525-41a4-ad2c-b3ac74c5d6e6",
+      "edgeId": "8a4b7076-bee7-4c3d-abf6-1703ca5c6033",
       "sourceSubjectId": "organ:operator_reciprocity",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Operator Reciprocity is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "1bda0007-19c0-4e66-a505-a169d1801a80",
+      "edgeId": "9d804ecf-8157-49a5-b85c-f3dbf150492b",
       "sourceSubjectId": "organ:operator_reciprocity",
       "targetSubjectId": "capability:operator_reciprocity",
       "edgeKind": "implements",
       "summary": "Operator Reciprocity implements operator_reciprocity.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "22c0eb0c-9cc7-41d8-83ee-44d824a46377",
+      "edgeId": "914af3b4-75d1-48f6-8073-19b1418f63b4",
       "sourceSubjectId": "organ:operator_message_delivery",
       "targetSubjectId": "dependency:telegram_interrupt_channel",
       "edgeKind": "depends_on",
       "summary": "Operator Message Delivery depends on Telegram Interrupt Channel.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "fa8e95c1-ab2a-4692-aaf8-e2620af2f0b1",
+      "edgeId": "8993c9b6-a445-4354-bf1a-b8fd989a518c",
       "sourceSubjectId": "organ:operator_message_delivery",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Operator Message Delivery is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "65d3cfe0-f0fd-4817-9003-f48ec1813d18",
+      "edgeId": "e1dd64e1-1d40-4123-bd8f-9e15c0831b62",
       "sourceSubjectId": "organ:operator_message_delivery",
       "targetSubjectId": "capability:operator_delivery",
       "edgeKind": "implements",
       "summary": "Operator Message Delivery implements operator_delivery.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "1e1143bd-1999-4358-84cd-78f12e454e73",
+      "edgeId": "77052dc9-4409-420c-b4ff-cb0b514277e4",
       "sourceSubjectId": "organ:telegram_interrupt_channel",
       "targetSubjectId": "dependency:frontier_model_provider",
       "edgeKind": "depends_on",
       "summary": "Telegram Interrupt Channel depends on Frontier Model Provider.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "c851b09f-b985-4bcf-80af-5d56e11440b5",
+      "edgeId": "d17b9b68-3cdd-4d20-9038-169824717dc8",
       "sourceSubjectId": "organ:telegram_interrupt_channel",
       "targetSubjectId": "authority:external_channel",
       "edgeKind": "owned_by",
       "summary": "Telegram Interrupt Channel is bounded by external_channel.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "0068c68b-4766-4bf3-b796-da502d62884b",
+      "edgeId": "168b2500-7eca-4af7-a785-6aac8848c013",
       "sourceSubjectId": "organ:telegram_interrupt_channel",
       "targetSubjectId": "capability:telegram_interrupt_delivery",
       "edgeKind": "implements",
       "summary": "Telegram Interrupt Channel implements telegram_interrupt_delivery.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "49fe2a2b-f917-4e72-8e1e-0d917f056447",
+      "edgeId": "2f81f8f3-ef3d-43e7-94a9-dcd51c943f99",
       "sourceSubjectId": "organ:recovery_snapshotter",
       "targetSubjectId": "dependency:continuity_spine",
       "edgeKind": "depends_on",
       "summary": "Recovery Snapshotter depends on Continuity Spine.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "ac99314d-36f7-48d4-ab16-7058a8a1f10a",
+      "edgeId": "746a3919-144a-461f-81b8-0847eac98a47",
       "sourceSubjectId": "organ:recovery_snapshotter",
       "targetSubjectId": "dependency:self_model",
       "edgeKind": "depends_on",
       "summary": "Recovery Snapshotter depends on Self Model.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "4768a404-6d02-4e4f-923e-318dd35de595",
+      "edgeId": "3231d2af-5cf6-4b8c-8e95-b650541771d8",
       "sourceSubjectId": "organ:recovery_snapshotter",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Recovery Snapshotter is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "09963cea-af3b-4b42-b034-eb9becfd43ad",
+      "edgeId": "7e48953f-f08a-4720-a70c-c7c989d49e7a",
       "sourceSubjectId": "organ:recovery_snapshotter",
       "targetSubjectId": "capability:recovery_snapshotting",
       "edgeKind": "implements",
       "summary": "Recovery Snapshotter implements recovery_snapshotting.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "9410c8ce-4389-4ad7-b411-1a6b09ab0ba9",
+      "edgeId": "e0031a91-a6ea-4a9b-919f-8f0b07330291",
       "sourceSubjectId": "organ:frontier_model_provider",
       "targetSubjectId": "authority:external_provider",
       "edgeKind": "owned_by",
       "summary": "Frontier Model Provider is bounded by external_provider.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "5ed01d5e-518a-42c3-8376-5037a2414ba1",
+      "edgeId": "d9d0f9ed-ab38-46f8-91ac-0c242752733c",
       "sourceSubjectId": "organ:frontier_model_provider",
       "targetSubjectId": "capability:frontier_reasoning",
       "edgeKind": "implements",
       "summary": "Frontier Model Provider implements frontier_reasoning.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "c1996ccf-66dc-46ee-b835-53a146f6a191",
+      "edgeId": "087907d9-d12d-4181-b8a8-cdf996540b9d",
       "sourceSubjectId": "organ:temporal_runtime",
       "targetSubjectId": "dependency:controller_daemon",
       "edgeKind": "depends_on",
       "summary": "Temporal Runtime depends on Controller Daemon.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "55399ff4-bc42-40c7-9aea-06f8c9c3ee78",
+      "edgeId": "63929f5e-51a6-4eb4-84e7-be55926817f9",
       "sourceSubjectId": "organ:temporal_runtime",
       "targetSubjectId": "authority:internal_runtime",
       "edgeKind": "owned_by",
       "summary": "Temporal Runtime is bounded by internal_runtime.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "993dc47b-4d25-461e-b454-9ed2a38f3409",
+      "edgeId": "40734844-baac-4a8b-9b02-2054802ecedd",
       "sourceSubjectId": "organ:temporal_runtime",
       "targetSubjectId": "capability:durable_time_axis",
       "edgeKind": "implements",
       "summary": "Temporal Runtime implements durable_time_axis.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "f32e9e91-7af8-4c68-af9f-bd6aa264a020",
+      "edgeId": "0d0a29ad-0efa-4606-82c0-a1043ea2cabd",
       "sourceSubjectId": "organ:temporal_worker",
       "targetSubjectId": "dependency:temporal_runtime",
       "edgeKind": "depends_on",
       "summary": "Temporal Worker depends on Temporal Runtime.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "86d5293a-4c95-42e1-ad0c-f6eabe6a9939",
+      "edgeId": "7bf09137-bb25-499c-adbd-ad333c2b90ee",
       "sourceSubjectId": "organ:temporal_worker",
       "targetSubjectId": "dependency:controller_daemon",
       "edgeKind": "depends_on",
       "summary": "Temporal Worker depends on Controller Daemon.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "890ffe1d-12be-4b5f-ab07-1e5ca28ff3e2",
+      "edgeId": "ae84f31c-d872-4679-96f7-a44c52232f9c",
       "sourceSubjectId": "organ:temporal_worker",
       "targetSubjectId": "authority:internal_runtime",
       "edgeKind": "owned_by",
       "summary": "Temporal Worker is bounded by internal_runtime.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "dc275c00-b82f-4de4-8754-75503f85ed47",
+      "edgeId": "aef314cc-b8c3-4552-8b17-c281f107a55f",
       "sourceSubjectId": "organ:temporal_worker",
       "targetSubjectId": "capability:temporal_task_execution",
       "edgeKind": "implements",
       "summary": "Temporal Worker implements temporal_task_execution.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "b0a56225-6809-494d-9e5c-0d2f699f3424",
+      "edgeId": "198d2bab-176c-4a90-8604-ff9aeecc85f9",
       "sourceSubjectId": "organ:temporal_orchestration",
       "targetSubjectId": "dependency:controller_daemon",
       "edgeKind": "depends_on",
       "summary": "Temporal Orchestration depends on Controller Daemon.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "c5eda043-4bf0-4914-9aca-6667dd474413",
+      "edgeId": "78ba739e-11c2-4c2c-b1fd-473aea08ddaf",
       "sourceSubjectId": "organ:temporal_orchestration",
       "targetSubjectId": "dependency:temporal_runtime",
       "edgeKind": "depends_on",
       "summary": "Temporal Orchestration depends on Temporal Runtime.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "6399325a-c575-4d5a-b843-c08c3f818fcb",
+      "edgeId": "edc1700d-5f22-4bd1-bb83-2961b6cde90b",
       "sourceSubjectId": "organ:temporal_orchestration",
       "targetSubjectId": "dependency:temporal_worker",
       "edgeKind": "depends_on",
       "summary": "Temporal Orchestration depends on Temporal Worker.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "d3889fc5-1ce2-48b2-b8b9-ae5fdc9f1c7b",
+      "edgeId": "92c2ce34-27a3-42c5-a7f8-f3585fa972b1",
       "sourceSubjectId": "organ:temporal_orchestration",
       "targetSubjectId": "authority:controller_owned",
       "edgeKind": "owned_by",
       "summary": "Temporal Orchestration is bounded by controller_owned.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "91b38c4d-a114-47b6-b4a5-532d21b332ad",
+      "edgeId": "4a5092c8-a309-4f34-b6f0-9af540f3268e",
       "sourceSubjectId": "organ:temporal_orchestration",
       "targetSubjectId": "capability:temporal_workflow_orchestration",
       "edgeKind": "implements",
       "summary": "Temporal Orchestration implements temporal_workflow_orchestration.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "7a54396c-1dd5-49c8-90e1-a0bdfd83b63b",
+      "edgeId": "088cc1fb-2a63-4464-b2e3-0967eb5c7246",
       "sourceSubjectId": "organ:codex_backvoice",
       "targetSubjectId": "capability:skill:me-anna-backvoice",
       "edgeKind": "implements",
       "summary": "Codex backvoice can use installed ME-ANNA skill me-anna-backvoice.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "7deab815-2b9a-4c23-854f-58a68c3814f9",
+      "edgeId": "99fea452-3eb4-4e16-b482-1ef773dc1d8b",
       "sourceSubjectId": "organ:codex_backvoice",
       "targetSubjectId": "capability:skill:me-anna-idle-cognition",
       "edgeKind": "implements",
       "summary": "Codex backvoice can use installed ME-ANNA skill me-anna-idle-cognition.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "5fd93058-43bf-4e55-817e-fe1a4232e277",
+      "edgeId": "d5217c8b-77ae-4dda-8749-d25c684b13c3",
       "sourceSubjectId": "runtime_seam:continuity_watch",
       "targetSubjectId": "proof_surface:sensor_mesh_state",
       "edgeKind": "observed_by",
       "summary": "Continuity watch is observed by the sensor mesh.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "eb01a182-21d9-4478-af44-71a058d9af50",
+      "edgeId": "f7a6f530-77f5-4b5c-960d-de77c244aad7",
       "sourceSubjectId": "runtime_seam:contradiction_triage",
       "targetSubjectId": "proof_surface:sensor_mesh_state",
       "edgeKind": "observed_by",
       "summary": "Contradiction triage is observed by the sensor mesh.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "a127493f-77c0-4f36-8998-887216b1d396",
+      "edgeId": "3c50c6a7-94cb-44fe-a407-6d21568bd83c",
       "sourceSubjectId": "runtime_seam:gateway_transport_watch",
       "targetSubjectId": "proof_surface:sensor_mesh_state",
       "edgeKind": "observed_by",
       "summary": "Gateway transport watch is observed by the sensor mesh.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "9f1b35a0-75f7-4ae0-a62d-9cdf9141b22e",
+      "edgeId": "d6cd4ffd-ae73-4f01-b175-fdb2d57458a9",
       "sourceSubjectId": "runtime_seam:operator_reciprocity_watch",
       "targetSubjectId": "proof_surface:sensor_mesh_state",
       "edgeKind": "observed_by",
       "summary": "Operator reciprocity watch is observed by the sensor mesh.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "3dbfefb7-e9cd-4b90-b2d9-8aa4faa6eee6",
+      "edgeId": "b0e90658-bcf3-4380-acbb-9e42b84f70fe",
       "sourceSubjectId": "runtime_seam:queue_authority_watch",
       "targetSubjectId": "proof_surface:sensor_mesh_state",
       "edgeKind": "observed_by",
       "summary": "Queue authority watch is observed by the sensor mesh.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "1ecc88d7-bfea-40be-821e-2b77325722a1",
+      "edgeId": "027800d4-f2eb-4e37-8872-c118ba5035bb",
       "sourceSubjectId": "runtime_seam:runtime_watch",
       "targetSubjectId": "proof_surface:sensor_mesh_state",
       "edgeKind": "observed_by",
       "summary": "Runtime watch is observed by the sensor mesh.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "edgeId": "73a27748-94ea-4c94-95df-3e54844819fc",
+      "edgeId": "766f64c2-ab2d-4c19-bc72-848b6c871352",
       "sourceSubjectId": "runtime_seam:workspace_local_host_watch",
       "targetSubjectId": "proof_surface:sensor_mesh_state",
       "edgeKind": "observed_by",
       "summary": "Workspace local-host watch is observed by the sensor mesh.",
       "detail": {},
-      "lastVerifiedAt": "2026-03-29T07:10:51Z"
+      "lastVerifiedAt": "2026-03-30T15:02:18Z"
     }
   ],
   "proofs": [
     {
-      "proofId": "2fc3060e-eb0d-417e-819e-7fbe8775b62b",
+      "proofId": "1b3d0d62-331e-415f-b733-6ba689386128",
       "subjectId": "organ:main_lane",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4087,10 +4081,10 @@
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "fc7dad42-9672-4bc3-894a-e7e8c7119515",
+      "proofId": "f776810a-9452-47af-a5f3-93d921a77f58",
       "subjectId": "organ:codex_backvoice",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4101,10 +4095,10 @@
         "brain\\tools\\codex_backvoice_query.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "bba9169e-3a31-48c8-824b-28964548abfa",
+      "proofId": "92974d8f-7562-4c67-b0ce-e1e25384a6e7",
       "subjectId": "organ:openclaw_backvoice",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4116,10 +4110,10 @@
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "53c4acc9-a660-40cd-b744-21c584d7bfd0",
+      "proofId": "af78fe5e-d5ae-4c22-ba61-52adaac4e43a",
       "subjectId": "organ:continuity_spine",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4129,10 +4123,10 @@
         "brain/_state/continuity"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "011e8678-6c3e-4862-88df-2a890a0fe8cb",
+      "proofId": "e2ba4307-6caa-4dbc-92a7-1102fa89b759",
       "subjectId": "organ:self_model",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4142,10 +4136,10 @@
         "brain\\_state\\brain.db"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "4cbe0f94-af96-4a8d-a4e8-1c55d0bd805e",
+      "proofId": "462b7404-f449-4101-a283-4281a6541a72",
       "subjectId": "organ:awareness_router",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4155,10 +4149,10 @@
         "brain\\_state\\brain.db"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "c631da23-b411-4c6b-8c1e-957a3a37bec5",
+      "proofId": "15de050f-c592-4984-b184-6fc5a4edaef7",
       "subjectId": "organ:subjective_state_model",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4170,14 +4164,14 @@
         "brain\\_state\\lifecycle\\subjective-state-events.jsonl"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "382b18c2-1067-4de2-be85-428aaa00ac28",
+      "proofId": "b1e50553-d6c3-408f-a201-490ab6ce7613",
       "subjectId": "organ:architect_mind",
       "proofKind": "organ_proof",
       "status": "verified",
-      "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, relationship repair pressure. Smallest closure action: Continue bounded execution under the current ...",
+      "summary": "Architect mind is running full review with high risk because external consequence active, approval bounded frontier, relationship repair pressure. Smallest closure action: Run one full architect review over the curren...",
       "evidencePaths": [
         "brain/tools/me_anna_ctl.py#architectMindState",
         "brain/_state/lifecycle/architect-mind-state.json",
@@ -4187,10 +4181,10 @@
         "docs\\ME_ANNA_ARCHITECT_TRAIT_MAP.md"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "97b85fc6-5d8c-4a5a-b16a-bd255de34314",
+      "proofId": "dfb58e40-e938-4a70-8ca4-928cf2db8524",
       "subjectId": "organ:commitment_graph",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4201,10 +4195,10 @@
         "brain\\_state\\brain.db"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "48a97fcc-7447-4625-8345-687b85f68fc2",
+      "proofId": "b2f9ea47-22f3-48ed-a4d1-d3bb31ab0666",
       "subjectId": "organ:memory_spine",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4216,10 +4210,10 @@
         "brain\\_state\\brain.db"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "751c180f-e9fb-4fe1-b2d0-e72d5f998ea9",
+      "proofId": "684a41c7-d574-4c1f-8c1e-94b151729502",
       "subjectId": "organ:idle_cognition",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4230,10 +4224,10 @@
         "brain\\tools\\codex_idle_query.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "5663a59e-9a4a-4978-902d-78dadeee733e",
+      "proofId": "71db90e5-e03b-435e-accd-b2b5775c8cda",
       "subjectId": "organ:gateway_body",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4245,10 +4239,10 @@
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "50764896-6e77-4da7-9953-0e8c7e6efab2",
+      "proofId": "d426eb7f-c899-4874-91b1-fb678d675a07",
       "subjectId": "organ:gateway_restart_supervisor",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4260,10 +4254,10 @@
         "brain\\_state\\lifecycle\\gateway-port-guardian-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "8505bb66-8ba2-408d-8917-0fa009cad37a",
+      "proofId": "6f27a1af-e227-4750-b89f-cfa1051bec67",
       "subjectId": "organ:controller_daemon",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4275,14 +4269,14 @@
         "brain\\_state\\lifecycle\\controller-daemon-events.jsonl"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "3761ce1e-7fcd-40d8-aebd-6402e6458fbf",
+      "proofId": "b8078168-9bbd-4da3-96eb-fef0a35d65e5",
       "subjectId": "organ:body_loop",
       "proofKind": "organ_proof",
       "status": "verified",
-      "summary": "Body loop running under guardian Next due at 2026-03-29T02:18:15Z Startup mode is scheduled_task.",
+      "summary": "Body loop running under guardian Next due at 2026-03-30T12:12:29Z Startup mode is scheduled_task.",
       "evidencePaths": [
         "brain/tools/body_v1_tick_once.py",
         "brain/tools/body-loop-guardian.ps1",
@@ -4290,14 +4284,14 @@
         "brain\\_state\\body\\body-v1-loop.lock"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "bd8e6757-aab8-4a83-8da7-55ae91585afa",
+      "proofId": "21adca12-058a-4ebf-998f-cff54d2c6ae3",
       "subjectId": "organ:operator_reciprocity",
       "proofKind": "organ_proof",
       "status": "verified",
-      "summary": "Operator silence is prolonged; a bounded check-in is queued.",
+      "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
       "evidencePaths": [
         "brain/tools/me_anna_ctl.py#operator_reciprocity",
         "brain/_state/lifecycle/operator-reciprocity-state.json",
@@ -4305,10 +4299,10 @@
         "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "a5e05b5d-4a98-4f2e-85e1-443db6569747",
+      "proofId": "ee5b9f06-d998-4035-a372-09f45711c079",
       "subjectId": "organ:operator_message_delivery",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4319,10 +4313,10 @@
         "brain\\_state\\brain.db"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "e185c40e-c1ec-4538-9907-903a5906ceeb",
+      "proofId": "5e922a95-ac21-4f54-bc41-ac344400dbf6",
       "subjectId": "organ:telegram_interrupt_channel",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4333,10 +4327,10 @@
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "40767df7-d54e-4921-8548-e2f71d863f3c",
+      "proofId": "78dbcab7-a997-4560-b66a-41322f5bbaa0",
       "subjectId": "organ:recovery_snapshotter",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4347,10 +4341,10 @@
         "brain\\_state\\brain.db"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "bed35c91-c26a-45eb-9a89-335d9e1c8e54",
+      "proofId": "72b64e48-cc16-4946-b160-76551885f106",
       "subjectId": "organ:frontier_model_provider",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4360,10 +4354,10 @@
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "76d61272-3265-4f53-b00f-e2224e002eaf",
+      "proofId": "a1901041-4a5e-4ed4-b5c9-533a2144c14e",
       "subjectId": "organ:temporal_runtime",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4375,10 +4369,10 @@
         "brain\\_state\\lifecycle\\temporal-runtime-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "4d87d7b7-f2b9-4efa-b850-62fe5c58a92b",
+      "proofId": "6da91f98-1c71-4d09-bf57-33a847cd0401",
       "subjectId": "organ:temporal_worker",
       "proofKind": "organ_proof",
       "status": "verified",
@@ -4390,14 +4384,14 @@
         "brain\\_state\\lifecycle\\temporal-worker-events.jsonl"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "904b8ec7-e9c1-420c-8495-78f4c60d1cc2",
+      "proofId": "2227ba39-41a8-4b45-b2da-dc433cdd0b3e",
       "subjectId": "organ:temporal_orchestration",
       "proofKind": "organ_proof",
       "status": "verified",
-      "summary": "Temporal mirror scaffold tracks 24 operator-contact intent(s).",
+      "summary": "Temporal mirror scaffold tracks 31 operator-contact intent(s).",
       "evidencePaths": [
         "brain/tools/me_anna_temporal_mirror.py",
         "brain/_state/lifecycle/temporal-mirror-state.json",
@@ -4405,10 +4399,10 @@
         "brain\\_state\\lifecycle\\temporal-mirror-events.jsonl"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "c220386f-d5f6-409d-9dfc-bd4f077e83ea",
+      "proofId": "47499c8c-bfb3-4a6e-a846-be3a1fb96795",
       "subjectId": "capability:operator_dialogue",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4417,10 +4411,10 @@
         "main_lane"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "29d2f6c4-f706-4968-9790-81b585f072f1",
+      "proofId": "5447471d-1fa0-4c95-8bbd-14def390f4e7",
       "subjectId": "capability:tool_execution",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4429,10 +4423,10 @@
         "main_lane"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "43585604-e347-45c2-b08d-0782b5e1987d",
+      "proofId": "cd1fbeec-189b-444f-9296-7a2085ffa96d",
       "subjectId": "capability:turn_orchestration",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4442,10 +4436,10 @@
         "continuity_spine"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "f420facc-dd84-473c-b378-7996d575c88b",
+      "proofId": "ee33fb2b-5259-4c42-874a-a4392226d952",
       "subjectId": "capability:reflective_backvoice",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4454,10 +4448,10 @@
         "codex_backvoice"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "71949b68-b339-47db-beeb-010c6ccf1886",
+      "proofId": "76aa0c51-a8d6-4bfc-9c7a-1abb1604bec1",
       "subjectId": "capability:resident_backvoice",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4466,10 +4460,10 @@
         "openclaw_backvoice"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "0fc3e56a-7b08-4b81-8f8c-9fefb2cbaceb",
+      "proofId": "ff92ce0e-859c-4002-ba82-686e92885372",
       "subjectId": "capability:continuity_recovery",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4479,10 +4473,10 @@
         "recovery_snapshotter"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "b259570c-acb3-428a-b36a-a5472cc31bce",
+      "proofId": "21db2ade-3478-4001-b2d4-1818dfbf091f",
       "subjectId": "capability:self_modeling",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4491,10 +4485,10 @@
         "self_model"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "d8f1831b-c3c6-4e86-910d-a296f90f249c",
+      "proofId": "7a3e41c0-4015-43d1-af9b-c583de43c3c1",
       "subjectId": "capability:awareness_synthesis",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4503,10 +4497,10 @@
         "awareness_router"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "711bf1fc-6747-4afe-97b3-09126b4425c4",
+      "proofId": "6d32144c-c4b8-44eb-b542-314d3db7ed83",
       "subjectId": "capability:subjective_self_awareness",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4515,10 +4509,10 @@
         "subjective_state_model"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "3ef2bfea-3404-42a7-a47c-3c92506070b5",
+      "proofId": "33c53d72-99ea-4b0b-beaa-49260d1f1ec7",
       "subjectId": "capability:architectural_supervision",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4527,10 +4521,10 @@
         "architect_mind"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "adc9e795-9306-4097-988f-596f041aec8c",
+      "proofId": "358ee4fe-c542-4e8e-ada2-c56c4b584838",
       "subjectId": "capability:commitment_management",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4539,10 +4533,10 @@
         "commitment_graph"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "dcec55b0-0f36-4041-80b7-516486a3d2b9",
+      "proofId": "5972f017-22e2-4809-8ffe-873851c2dfdf",
       "subjectId": "capability:autobiographical_memory",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4551,10 +4545,10 @@
         "memory_spine"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "a7c49422-32d6-4c04-8eb7-1528bdef67df",
+      "proofId": "93b66e4a-ab71-4a1d-a007-6ab4b541dec0",
       "subjectId": "capability:idle_reflection",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4564,10 +4558,10 @@
         "codex_backvoice"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "62d82c98-9e23-4a6c-8b17-ac6ecc8ec5c5",
+      "proofId": "1bf9a58b-b5cf-4188-99ad-a727b940ddc5",
       "subjectId": "capability:gateway_runtime_hosting",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4576,10 +4570,10 @@
         "gateway_body"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "0ca58112-10d7-4213-9a09-6be5565456b7",
+      "proofId": "ca886c95-ae7a-417e-8a0f-524602bb8276",
       "subjectId": "capability:gateway_recovery",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4588,10 +4582,10 @@
         "gateway_restart_supervisor"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "6a1c015d-394e-4ea0-94e7-2bfebd8bc9fb",
+      "proofId": "409a85fa-6d21-4509-b262-ee5dcd303ee3",
       "subjectId": "capability:controller_runtime_hosting",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4600,10 +4594,10 @@
         "controller_daemon"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "d061e433-4edf-41d5-9842-0ea9776e4a90",
+      "proofId": "57813127-3b92-4ea5-88ed-687d20a24498",
       "subjectId": "capability:body_loop_execution",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4612,10 +4606,10 @@
         "body_loop"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "48e76326-7be7-4a1b-a644-829340d9daf0",
+      "proofId": "c5e167f8-368d-49d0-b6e6-1ce16f6827a8",
       "subjectId": "capability:operator_reciprocity",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4624,10 +4618,10 @@
         "operator_reciprocity"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "34aabdaf-a290-4c6c-bd45-5e5186c20f2a",
+      "proofId": "04921502-5e68-4a7a-aff5-a6ceac1eac3d",
       "subjectId": "capability:operator_delivery",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4636,10 +4630,10 @@
         "operator_message_delivery"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "c15065a5-2fa9-4355-b7e5-c14dd55152b7",
+      "proofId": "fbc64298-9243-4606-acbc-3eeee9565307",
       "subjectId": "capability:telegram_interrupt_delivery",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4648,10 +4642,10 @@
         "telegram_interrupt_channel"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "5e27cf19-7324-41cf-a2f9-33b5375e015d",
+      "proofId": "62fcccd7-32d2-4ffd-bf94-425066972404",
       "subjectId": "capability:recovery_snapshotting",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4660,10 +4654,10 @@
         "recovery_snapshotter"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "41acad2b-1b80-432f-abc1-6325cf883b61",
+      "proofId": "f9524923-8472-4ba6-bd3e-3a5cc8c62bb2",
       "subjectId": "capability:frontier_reasoning",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4672,10 +4666,10 @@
         "frontier_model_provider"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "ec40e69a-f66f-40b4-a1f8-8a974016f4ab",
+      "proofId": "27b6dc7c-494c-425c-b299-7edc3e3c1489",
       "subjectId": "capability:durable_time_axis",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4684,10 +4678,10 @@
         "temporal_runtime"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "692b9a3c-6839-4323-9053-e2ff32f0cb90",
+      "proofId": "2d546851-409f-4861-8220-6669d6ad6fb2",
       "subjectId": "capability:temporal_task_execution",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4696,10 +4690,10 @@
         "temporal_worker"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "fae118a8-d7b0-40b5-b667-3d51a82bf149",
+      "proofId": "df8bd9e6-2ea7-4792-910a-38254f53ae93",
       "subjectId": "capability:temporal_workflow_orchestration",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4708,10 +4702,10 @@
         "temporal_orchestration"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "bb55c123-f0f0-4b44-a642-307754d4016d",
+      "proofId": "64f69ae5-78ed-4680-92a6-8ae8871e3005",
       "subjectId": "capability:skill:me-anna-backvoice",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4720,10 +4714,10 @@
         "C:\\Users\\Ceausexu\\.codex\\skills\\me-anna-backvoice\\SKILL.md"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "4408eb2e-a7b1-43b1-8613-5249a45ac857",
+      "proofId": "01ddbd9a-b9e3-4aaf-b3b8-851d94a0ed95",
       "subjectId": "capability:skill:me-anna-idle-cognition",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4732,10 +4726,10 @@
         "C:\\Users\\Ceausexu\\.codex\\skills\\me-anna-idle-cognition\\SKILL.md"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "313e5a74-b22d-45af-87a4-bf51d494c877",
+      "proofId": "0adb4e84-78d4-4c08-b64b-104c1fb44de4",
       "subjectId": "capability:tool:backup-archive-guardian",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4744,10 +4738,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\backup-archive-guardian.ps1"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "4aaa265b-30c1-4515-99e1-9fa62fd08afe",
+      "proofId": "42d1b405-b00f-4e14-9a36-12512b886f31",
       "subjectId": "capability:tool:body-loop-guardian",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4756,10 +4750,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\body-loop-guardian.ps1"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "ca9fcb0a-3e1e-45f8-b063-d51e999974ab",
+      "proofId": "ea2bcbda-b019-4a2f-9b96-c872661a46e7",
       "subjectId": "capability:tool:gateway-port-guardian",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4768,10 +4762,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\gateway-port-guardian.ps1"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "2646f644-9de2-405a-a905-cc1e96442a7b",
+      "proofId": "52178747-48cf-427c-8ed3-1886d34d20d8",
       "subjectId": "capability:tool:me-anna-11d",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4780,10 +4774,22 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_11d.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "3507d777-cb84-4ed1-aa63-9b29e87eae5f",
+      "proofId": "3d58e7cd-6caa-4712-b16e-65eea738035c",
+      "subjectId": "capability:tool:me-anna-awareness-packaging",
+      "proofKind": "capability_proof",
+      "status": "verified",
+      "summary": "Durable controller tool path me_anna_awareness_packaging.py is installed for ME-ANNA.",
+      "evidencePaths": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_awareness_packaging.py"
+      ],
+      "freshnessClass": "fresh",
+      "verifiedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "proofId": "8e52ab65-687d-4049-839b-fdbf9a8b319d",
       "subjectId": "capability:tool:me-anna-ctl",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4792,10 +4798,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "b95c4371-70ef-4151-a3a2-7471cb92584d",
+      "proofId": "633389ba-bdf7-4c5f-8480-e8d5c7e88669",
       "subjectId": "capability:tool:me-anna-ctl-backvoice",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4804,10 +4810,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_backvoice.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "27cd0a6a-ef45-4da5-97b2-e697fcfac83d",
+      "proofId": "e9927698-5418-4467-b85d-e97a9b44c05a",
       "subjectId": "capability:tool:me-anna-ctl-command-bridge",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4816,10 +4822,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_command_bridge.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "209d16fa-9b17-4280-85d3-840878077ee2",
+      "proofId": "69b4e270-9403-4bc0-bea5-3b7aca79da57",
       "subjectId": "capability:tool:me-anna-ctl-core",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4828,10 +4834,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_core.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "b5bd8a08-4a8f-4a78-804e-87c7a6290318",
+      "proofId": "f5ebdacf-0eb8-4366-8e8f-254e58ab453c",
       "subjectId": "capability:tool:me-anna-ctl-daemon",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4840,10 +4846,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_daemon.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "4d300f71-b362-4b7b-a86f-3821fd8fbc72",
+      "proofId": "47739486-dc42-44af-b91b-45bdd4e70f13",
       "subjectId": "capability:tool:me-anna-ctl-daemon-guardian",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4852,10 +4858,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_daemon_guardian.ps1"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "2e73accc-01b4-4b3f-9d5b-edc1457b7532",
+      "proofId": "e3500c10-d6a4-4a55-9fc8-fb569d217d28",
       "subjectId": "capability:tool:me-anna-ctl-directives",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4864,10 +4870,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_directives.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "cf379fb3-9329-4ca3-bceb-6609b9c6ead5",
+      "proofId": "9ac3952b-2e47-4de6-b38d-1057426de3bf",
       "subjectId": "capability:tool:me-anna-ctl-healing",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4876,10 +4882,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_healing.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "57ab922a-ce0d-40af-8b61-9b634224bb36",
+      "proofId": "15c9f0d7-4e8a-487c-8940-1bf9b908cf46",
       "subjectId": "capability:tool:me-anna-ctl-intake",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4888,10 +4894,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_intake.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "5011eacc-09bc-4abf-a0ef-1deda22e5829",
+      "proofId": "9eebf87e-936c-4ff7-9b6a-7f1fd1b3586f",
       "subjectId": "capability:tool:me-anna-ctl-monitoring",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4900,10 +4906,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_monitoring.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "65badb2e-c51e-4158-90ff-77c2397d1e0e",
+      "proofId": "4ee95486-d3e1-498e-8f03-51d4c5b8ea36",
       "subjectId": "capability:tool:me-anna-ctl-probe-cache",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4912,10 +4918,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_probe_cache.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "5425646f-aeec-4c02-911a-1ac80d4625fe",
+      "proofId": "cd10aa32-7bad-41b0-83a2-46757402db4c",
       "subjectId": "capability:tool:me-anna-ctl-rpc",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4924,10 +4930,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_rpc.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "4b42f82c-5ccb-4150-b5e3-8149239292ef",
+      "proofId": "aeeaac3f-c30e-496c-a01e-2988c8d2ebec",
       "subjectId": "capability:tool:me-anna-ctl-runtime",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4936,10 +4942,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_runtime.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "5182e27b-e670-4a9c-a16d-5d8625ce7c89",
+      "proofId": "d0cf7b08-7122-417b-89d8-b6e3c01493f3",
       "subjectId": "capability:tool:me-anna-ctl-temporal",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4948,10 +4954,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_ctl_temporal.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "3992178b-e923-48e5-b996-99002a4f8292",
+      "proofId": "6e6e6d23-d301-4dbc-b1df-3bfb0ca6d321",
       "subjectId": "capability:tool:me-anna-due-tasks",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4960,10 +4966,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_due_tasks.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "1541fded-642b-4419-af37-cda8f4e403c9",
+      "proofId": "331229d3-21d5-4494-a6d0-8b05e8d6c2fd",
       "subjectId": "capability:tool:me-anna-exact-recovery-crypto",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4972,10 +4978,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_exact_recovery_crypto.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "85ade416-d47d-47dd-9c1e-cbf47f62edf5",
+      "proofId": "b0710e43-f4bc-4562-a583-47a69688e811",
       "subjectId": "capability:tool:me-anna-exact-recovery-secret",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4984,10 +4990,34 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_exact_recovery_secret.ps1"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "62577d68-0f72-4622-b66f-102a59db9ebd",
+      "proofId": "8d8a3b64-6f14-47c1-8813-506043731ef0",
+      "subjectId": "capability:tool:me-anna-fastpath-semantics",
+      "proofKind": "capability_proof",
+      "status": "verified",
+      "summary": "Durable controller tool path me_anna_fastpath_semantics.py is installed for ME-ANNA.",
+      "evidencePaths": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_fastpath_semantics.py"
+      ],
+      "freshnessClass": "fresh",
+      "verifiedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "proofId": "f7d68304-df3a-4e29-9ae2-bc2883bef50d",
+      "subjectId": "capability:tool:me-anna-headvoice-queries",
+      "proofKind": "capability_proof",
+      "status": "verified",
+      "summary": "Durable controller tool path me_anna_headvoice_queries.py is installed for ME-ANNA.",
+      "evidencePaths": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_headvoice_queries.py"
+      ],
+      "freshnessClass": "fresh",
+      "verifiedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "proofId": "d621f5d2-fd39-495d-a2c2-6d1b6e2ffb7b",
       "subjectId": "capability:tool:me-anna-notify",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -4996,10 +5026,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_notify.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "cbdddc4a-1db6-4e34-bf7c-cdb60036d0c2",
+      "proofId": "9f5d7033-da67-4923-9829-216bbd6e3eff",
       "subjectId": "capability:tool:me-anna-operator-truth",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -5008,10 +5038,10 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_operator_truth.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "dfb2287f-8e98-46b9-9e71-e0c542cc89a6",
+      "proofId": "53a8e6b7-966e-4da0-ba8c-c94c17b6cf86",
       "subjectId": "capability:tool:me-anna-outbound-actions",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -5020,10 +5050,58 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_outbound_actions.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "9e34be18-bb28-47c0-8127-6cc165c6b39f",
+      "proofId": "38afa371-6a4e-4ff1-a644-21d02cacefe6",
+      "subjectId": "capability:tool:me-anna-procedural-arbitration-shadow",
+      "proofKind": "capability_proof",
+      "status": "verified",
+      "summary": "Durable controller tool path me_anna_procedural_arbitration_shadow.py is installed for ME-ANNA.",
+      "evidencePaths": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_arbitration_shadow.py"
+      ],
+      "freshnessClass": "fresh",
+      "verifiedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "proofId": "fd6385b1-45a1-477e-9809-e6b5ba12d882",
+      "subjectId": "capability:tool:me-anna-procedural-execution-allowlist",
+      "proofKind": "capability_proof",
+      "status": "verified",
+      "summary": "Durable controller tool path me_anna_procedural_execution_allowlist.py is installed for ME-ANNA.",
+      "evidencePaths": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_execution_allowlist.py"
+      ],
+      "freshnessClass": "fresh",
+      "verifiedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "proofId": "64e5ee36-fb50-4fea-9df1-9c956d7f5cef",
+      "subjectId": "capability:tool:me-anna-procedural-replay-consolidation",
+      "proofKind": "capability_proof",
+      "status": "verified",
+      "summary": "Durable controller tool path me_anna_procedural_replay_consolidation.py is installed for ME-ANNA.",
+      "evidencePaths": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_replay_consolidation.py"
+      ],
+      "freshnessClass": "fresh",
+      "verifiedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "proofId": "e425694c-a6ff-4ab8-abec-2a2ca3dd3c37",
+      "subjectId": "capability:tool:me-anna-procedural-schema-registry",
+      "proofKind": "capability_proof",
+      "status": "verified",
+      "summary": "Durable controller tool path me_anna_procedural_schema_registry.py is installed for ME-ANNA.",
+      "evidencePaths": [
+        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_procedural_schema_registry.py"
+      ],
+      "freshnessClass": "fresh",
+      "verifiedAt": "2026-03-30T15:02:18Z"
+    },
+    {
+      "proofId": "f1e540c9-8124-47b1-b481-df67cc9443f2",
       "subjectId": "capability:tool:me-anna-reasoning-tiers",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -5032,120 +5110,36 @@
         "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_reasoning_tiers.py"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "f3adea7f-2901-44ff-be50-e2f80b8d07a4",
-      "subjectId": "capability:tool:me-anna-regression",
-      "proofKind": "capability_proof",
-      "status": "verified",
-      "summary": "Durable controller tool path me_anna_regression.ps1 is installed for ME-ANNA.",
-      "evidencePaths": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_regression.ps1"
-      ],
-      "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "proofId": "5a88cde5-f946-413e-8d2b-06225c5685bc",
-      "subjectId": "capability:tool:me-anna-spacetime-journal",
-      "proofKind": "capability_proof",
-      "status": "verified",
-      "summary": "Durable controller tool path me_anna_spacetime_journal.py is installed for ME-ANNA.",
-      "evidencePaths": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_spacetime_journal.py"
-      ],
-      "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "proofId": "5d543804-cf9c-442d-b4a8-26150d293336",
-      "subjectId": "capability:tool:me-anna-stage3-internal-proof-drill",
-      "proofKind": "capability_proof",
-      "status": "verified",
-      "summary": "Durable controller tool path me_anna_stage3_internal_proof_drill.py is installed for ME-ANNA.",
-      "evidencePaths": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_stage3_internal_proof_drill.py"
-      ],
-      "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "proofId": "ee4ab47d-fc90-4191-bfee-d096cf991824",
-      "subjectId": "capability:tool:me-anna-subjective-state-drill",
-      "proofKind": "capability_proof",
-      "status": "verified",
-      "summary": "Durable controller tool path me_anna_subjective_state_drill.py is installed for ME-ANNA.",
-      "evidencePaths": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_subjective_state_drill.py"
-      ],
-      "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "proofId": "a504b84b-f085-45b8-99f2-11f18128b175",
-      "subjectId": "capability:tool:me-anna-temporal-activities",
-      "proofKind": "capability_proof",
-      "status": "verified",
-      "summary": "Durable controller tool path me_anna_temporal_activities.py is installed for ME-ANNA.",
-      "evidencePaths": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_temporal_activities.py"
-      ],
-      "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "proofId": "44f95dc1-1f85-4de5-82cd-56f53542ed9b",
-      "subjectId": "capability:tool:me-anna-temporal-law",
-      "proofKind": "capability_proof",
-      "status": "verified",
-      "summary": "Durable controller tool path me_anna_temporal_law.py is installed for ME-ANNA.",
-      "evidencePaths": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_temporal_law.py"
-      ],
-      "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "proofId": "ee811465-bfbd-4840-88f0-c4a5ba06de8c",
-      "subjectId": "capability:tool:me-anna-temporal-mirror",
-      "proofKind": "capability_proof",
-      "status": "verified",
-      "summary": "Durable controller tool path me_anna_temporal_mirror.py is installed for ME-ANNA.",
-      "evidencePaths": [
-        "C:\\OpenClaw Brain FastLane\\workspace\\brain\\tools\\me_anna_temporal_mirror.py"
-      ],
-      "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
-    },
-    {
-      "proofId": "d562fe29-bd10-40c5-9126-8c7b87bcb159",
+      "proofId": "0d3935f3-bf8a-4c12-9051-f810a4652f89",
       "subjectId": "capability:hard_save_export",
       "proofKind": "capability_proof",
-      "status": "verified",
+      "status": "partial",
       "summary": "Canonical full-save export preserves the hot restore surface for ME-ANNA.",
       "evidencePaths": [
         "private-state\\full-save\\manifest.json",
         "brain/tools/export_private_state.ps1"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "14557982-288f-45ba-bdeb-a111629bbbdc",
+      "proofId": "46c52a0e-098a-4d9e-96ac-7493faf9e778",
       "subjectId": "capability:hard_save_restore",
       "proofKind": "capability_proof",
-      "status": "verified",
+      "status": "partial",
       "summary": "Canonical full-save restore can rehydrate the hot private-state surface.",
       "evidencePaths": [
         "brain/tools/restore_private_state.ps1",
         "private-state\\full-save\\manifest.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "c307687f-f1d2-47b0-ae65-3ebed5b67fc5",
+      "proofId": "5f8855f0-d743-4299-803d-87c38be05099",
       "subjectId": "capability:archive_rotation",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -5156,10 +5150,10 @@
         "brain\\_state\\lifecycle\\backup-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "df0af202-d0a2-4647-8301-71706d06b5da",
+      "proofId": "d65ad152-92f4-4f5c-a4d4-6877373ebe48",
       "subjectId": "capability:operator_backup_mirror",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -5170,10 +5164,10 @@
         "brain\\_state\\lifecycle\\backup-state.json"
       ],
       "freshnessClass": "unknown",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "3d51aa56-8c02-4181-a566-887aa42659ae",
+      "proofId": "c2fb4d43-0e8e-4f9a-97a2-489344104a64",
       "subjectId": "capability:owned_repo_autonomy",
       "proofKind": "capability_proof",
       "status": "verified",
@@ -5184,10 +5178,10 @@
         "brain\\_state\\lifecycle\\owned-repo-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "f814cf3c-d6d6-4a21-8891-2c17ea4cd0dd",
+      "proofId": "a768da89-c8a2-4bd6-963d-3ba1b68407b6",
       "subjectId": "proof_surface:backup_state",
       "proofKind": "proof_surface_proof",
       "status": "verified",
@@ -5198,10 +5192,10 @@
         "brain\\config\\me_anna_backup_policy.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "f40d0422-c523-4d83-8561-becf37b5da43",
+      "proofId": "f45daedd-c86d-49da-9292-6614eefc59f3",
       "subjectId": "proof_surface:owned_repo_state",
       "proofKind": "proof_surface_proof",
       "status": "verified",
@@ -5211,10 +5205,10 @@
         "brain\\config\\me_anna_owned_repo.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "45d98f2b-afd5-44ac-b8c7-c5ddf3f6c1bc",
+      "proofId": "335657d8-5656-478d-b193-2d4494470f35",
       "subjectId": "limit:main_execution_authority",
       "proofKind": "limit_proof",
       "status": "verified",
@@ -5224,10 +5218,10 @@
         "brain\\_state\\lifecycle\\self-index-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "64d46683-a52d-47a7-a3d5-76424579046d",
+      "proofId": "95bb3117-0d50-4ce9-b6be-99723c960737",
       "subjectId": "limit:external_source_approval_required",
       "proofKind": "limit_proof",
       "status": "verified",
@@ -5236,10 +5230,10 @@
         "brain\\_state\\lifecycle\\external-source-registry.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "c8b3bac5-5af8-41bf-9514-3bf87797ccc7",
+      "proofId": "a1009e69-1102-4c31-bd1d-9896a1b0cc51",
       "subjectId": "limit:wakeful_deep_cognition_only",
       "proofKind": "limit_proof",
       "status": "verified",
@@ -5249,10 +5243,10 @@
         "brain\\_state\\lifecycle\\pressure-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "6678ab8d-da38-4f0b-b664-9deaf5222461",
+      "proofId": "fa832c00-f5d3-4192-a54c-9c606aed6133",
       "subjectId": "proof_surface:continuity_state",
       "proofKind": "proof_surface_proof",
       "status": "verified",
@@ -5261,10 +5255,10 @@
         "brain\\_state\\lifecycle\\continuity-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "53bf4d23-1924-409f-a32c-ca7fa2fc8027",
+      "proofId": "26595f88-4d4c-4e90-a495-a54bcf71fe60",
       "subjectId": "proof_surface:subjective_state",
       "proofKind": "proof_surface_proof",
       "status": "verified",
@@ -5273,10 +5267,10 @@
         "brain\\_state\\lifecycle\\subjective-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "75229606-728f-4005-9cea-ae5d0892f284",
+      "proofId": "9453296b-e4bd-4fe0-9f1e-2f682938378e",
       "subjectId": "proof_surface:sensor_mesh_state",
       "proofKind": "proof_surface_proof",
       "status": "verified",
@@ -5285,10 +5279,10 @@
         "brain\\_state\\lifecycle\\sensor-mesh-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "a514a863-ed0d-4f0a-bcd4-16a94fad1376",
+      "proofId": "21df7e38-aaab-4146-a060-ac55f2c6a5a6",
       "subjectId": "proof_surface:pressure_state",
       "proofKind": "proof_surface_proof",
       "status": "verified",
@@ -5297,10 +5291,10 @@
         "brain\\_state\\lifecycle\\pressure-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "8a7e0063-49d8-4c45-b6fe-4c0701d2b55d",
+      "proofId": "ed29da18-17dc-4ee8-a2e8-e95867bf1d3b",
       "subjectId": "proof_surface:self_topology_state",
       "proofKind": "proof_surface_proof",
       "status": "verified",
@@ -5309,10 +5303,10 @@
         "brain\\_state\\lifecycle\\self-topology-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "105e899c-44b1-4920-8b02-c5db46ae3d00",
+      "proofId": "90b5c42f-bde9-4699-aab1-494f2fae0f38",
       "subjectId": "proof_surface:gate_snapshot_latest",
       "proofKind": "proof_surface_proof",
       "status": "verified",
@@ -5321,10 +5315,10 @@
         "brain\\_state\\body\\gate_snapshot_latest.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "3e93780a-d728-40a3-9dd9-96bb8c328c14",
+      "proofId": "64062d30-0b9c-4cff-8729-75af652ee688",
       "subjectId": "proof_surface:curiosity_state",
       "proofKind": "proof_surface_proof",
       "status": "verified",
@@ -5333,10 +5327,10 @@
         "brain\\_state\\lifecycle\\curiosity-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "f17d64ae-6ec0-42fa-ab80-29bb2a6e4c7e",
+      "proofId": "97c65897-5747-41a3-8f9e-f1383e5e6d22",
       "subjectId": "runtime_seam:continuity_watch",
       "proofKind": "runtime_seam_proof",
       "status": "verified",
@@ -5346,10 +5340,10 @@
         "brain\\_state\\body\\headvoice\\continuity_latest.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "b91d65d5-78e0-424d-8ab6-f0ec2a13dcd0",
+      "proofId": "970b5876-764f-4813-b4ce-3d11c0347dc3",
       "subjectId": "runtime_seam:contradiction_triage",
       "proofKind": "runtime_seam_proof",
       "status": "verified",
@@ -5359,10 +5353,10 @@
         "brain\\_state\\lifecycle\\blocked-message-resolution-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "c90bfcfb-c052-448c-b74d-58d6aa75c415",
+      "proofId": "20198824-edb5-474f-bed7-87d80c3b8f0e",
       "subjectId": "runtime_seam:gateway_transport_watch",
       "proofKind": "runtime_seam_proof",
       "status": "verified",
@@ -5372,10 +5366,10 @@
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "097fe074-70f1-4671-8f04-cdf51c856ad2",
+      "proofId": "a48cf998-56f0-4cb5-9926-b9d053f14b72",
       "subjectId": "runtime_seam:operator_reciprocity_watch",
       "proofKind": "runtime_seam_proof",
       "status": "verified",
@@ -5385,10 +5379,10 @@
         "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "8810734d-7436-4a94-8574-2daa71ac93a1",
+      "proofId": "554ca27d-29cb-410e-9b9f-544add08bdd4",
       "subjectId": "runtime_seam:queue_authority_watch",
       "proofKind": "runtime_seam_proof",
       "status": "verified",
@@ -5399,10 +5393,10 @@
         "brain\\_state\\lifecycle\\curiosity-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "e89393c2-dc1f-40cf-8d82-23c431cbb996",
+      "proofId": "b0529d62-cf55-44b8-84aa-64cbcb1407b9",
       "subjectId": "runtime_seam:runtime_watch",
       "proofKind": "runtime_seam_proof",
       "status": "verified",
@@ -5413,10 +5407,10 @@
         "brain\\_state\\body\\body-loop-guardian-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     },
     {
-      "proofId": "7037eec5-6c00-49ad-add1-d257d756f55e",
+      "proofId": "79ce13b3-0c2b-4eaf-928c-b4a7da8703f0",
       "subjectId": "runtime_seam:workspace_local_host_watch",
       "proofKind": "runtime_seam_proof",
       "status": "verified",
@@ -5426,7 +5420,7 @@
         "brain\\_state\\lifecycle\\self-topology-state.json"
       ],
       "freshnessClass": "fresh",
-      "verifiedAt": "2026-03-29T07:10:51Z"
+      "verifiedAt": "2026-03-30T15:02:18Z"
     }
   ],
   "subjectCountsByKind": {
@@ -5439,8 +5433,9 @@
     "runtime_seam": 7
   },
   "proofStatusCounts": {
-    "verified": 106,
-    "inferred": 23
+    "verified": 104,
+    "inferred": 23,
+    "partial": 2
   },
   "topLimits": [
     "Main execution authority",
@@ -5451,7 +5446,7 @@
     "Operator reciprocity watch",
     "Workspace local-host watch"
   ],
-  "summary": "Self-index tracks 129 subjects across 7 kinds.; Installed ME-ANNA skills: 2.; Installed ME-ANNA tool capabilities: 32.; Latest hard-save archive: 2026-03-29T05:40:59.317934Z.; Active seams: Operator reciprocity watch, Workspace local-hos...",
+  "summary": "Self-index tracks 129 subjects across 7 kinds.; Installed ME-ANNA skills: 2.; Installed ME-ANNA tool capabilities: 32.; Latest hard-save archive: 2026-03-30T14:54:10.198430Z.; Active seams: Operator reciprocity watch, Workspace local-hos...",
   "statePath": "brain\\_state\\lifecycle\\self-index-state.json",
-  "lastUpdatedAt": "2026-03-29T07:10:51Z"
+  "lastUpdatedAt": "2026-03-30T15:02:18Z"
 }

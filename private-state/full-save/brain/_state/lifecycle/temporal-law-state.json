@@ -7,8 +7,8 @@
     "outbound_action",
     "temporal_state_shadow"
   ],
-  "activeIntentCount": 20,
-  "activeSignalCount": 1,
+  "activeIntentCount": 15,
+  "activeSignalCount": 0,
   "executorCoverage": {
     "operator_message_delivery": true,
     "approval_review_queue": true,
@@ -16,7 +16,7 @@
     "wake_queue_consume": true,
     "stage_resume_continuation": true
   },
-  "summary": "Temporal law cutover is active with temporal_intents as canonical owner, 41 intent(s), and 1 active signal(s).",
+  "summary": "Temporal law is active with temporal_intents as canonical owner and outbound_action as a compatibility projection.",
   "statePath": "brain\\_state\\lifecycle\\temporal-law-state.json",
-  "lastUpdatedAt": "2026-03-29T07:13:25Z"
+  "lastUpdatedAt": "2026-03-30T15:02:58Z"
 }

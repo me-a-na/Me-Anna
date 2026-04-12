@@ -25,36 +25,36 @@
   ],
   "mainPerspective": {
     "lane": "main",
-    "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
-    "counterpartSummary": "Backvoice is available via codex as of 2026-03-29T06:48:03Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
+    "summary": "Main last ended a verified turn at 2026-03-30T12:52:51Z. Main started interactive_execute turn: /start",
+    "counterpartSummary": "Backvoice is available via codex as of 2026-03-30T12:53:33Z. {\"decision\":\"defer\",\"summary\":\"I should not treat this as a direct send-ready prompt yet. The thought points toward a plausible bounded reciprocity check-in...",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-29T07:10:47Z"
+    "updatedAt": "2026-03-30T15:02:15Z"
   },
   "backvoicePerspective": {
     "lane": "backvoice",
-    "summary": "Backvoice is available via codex as of 2026-03-29T06:48:03Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
-    "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
+    "summary": "Backvoice is available via codex as of 2026-03-30T12:53:33Z. {\"decision\":\"defer\",\"summary\":\"I should not treat this as a direct send-ready prompt yet. The thought points toward a plausible bounded reciprocity check-in...",
+    "counterpartSummary": "Main last ended a verified turn at 2026-03-30T12:52:51Z. Main started interactive_execute turn: /start",
     "subjectiveAssessment": {},
     "reentryAssessment": {},
-    "updatedAt": "2026-03-29T07:10:47Z"
+    "updatedAt": "2026-03-30T15:02:15Z"
   },
   "counterpartPerspective": {
     "main": {
       "lane": "main",
-      "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
-      "counterpartSummary": "Backvoice is available via codex as of 2026-03-29T06:48:03Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
+      "summary": "Main last ended a verified turn at 2026-03-30T12:52:51Z. Main started interactive_execute turn: /start",
+      "counterpartSummary": "Backvoice is available via codex as of 2026-03-30T12:53:33Z. {\"decision\":\"defer\",\"summary\":\"I should not treat this as a direct send-ready prompt yet. The thought points toward a plausible bounded reciprocity check-in...",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-29T07:10:47Z"
+      "updatedAt": "2026-03-30T15:02:15Z"
     },
     "backvoice": {
       "lane": "backvoice",
-      "summary": "Backvoice is available via codex as of 2026-03-29T06:48:03Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
-      "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
+      "summary": "Backvoice is available via codex as of 2026-03-30T12:53:33Z. {\"decision\":\"defer\",\"summary\":\"I should not treat this as a direct send-ready prompt yet. The thought points toward a plausible bounded reciprocity check-in...",
+      "counterpartSummary": "Main last ended a verified turn at 2026-03-30T12:52:51Z. Main started interactive_execute turn: /start",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-29T07:10:47Z"
+      "updatedAt": "2026-03-30T15:02:15Z"
     }
   },
   "reentryState": {
@@ -76,5 +76,5 @@
   "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
   "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T07:10:47Z"
+  "lastUpdatedAt": "2026-03-30T15:02:15Z"
 }

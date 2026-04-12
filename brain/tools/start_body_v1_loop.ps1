@@ -30,6 +30,64 @@ try {
 catch {
 }
 
+function Get-BodyWorkerProcesses {
+  $normalizedWorkspace = ([string]$Workspace).Trim().ToLowerInvariant().Replace("/", "\")
+  $normalizedWorkerScript = ([string]$workerScript).Trim().ToLowerInvariant().Replace("/", "\")
+  $items = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+    $name = [string]$_.Name
+    $cmd = ([string]$_.CommandLine).Trim().ToLowerInvariant().Replace("/", "\")
+    ($name -like "python*") -and
+    ($cmd -like "*body_v1_tick_once.py*") -and
+    ($cmd -like "*--loop*") -and
+    (
+      ($normalizedWorkerScript -and $cmd.Contains($normalizedWorkerScript)) -or
+      ($normalizedWorkspace -and $cmd.Contains($normalizedWorkspace))
+    )
+  }
+
+  $rows = @()
+  foreach ($item in @($items)) {
+    $startedAt = ""
+    try {
+      $startedAt = ([System.Management.ManagementDateTimeConverter]::ToDateTime([string]$item.CreationDate)).ToUniversalTime().ToString("o")
+    }
+    catch {
+      $startedAt = ""
+    }
+    $rows += [ordered]@{
+      processId = [int]$item.ProcessId
+      commandLine = [string]$item.CommandLine
+      startedAt = $startedAt
+    }
+  }
+  return @($rows | Sort-Object @{ Expression = { [string]$_.startedAt } }, @{ Expression = { [int]$_.processId } })
+}
+
+$existingWorkers = @(Get-BodyWorkerProcesses)
+if ($existingWorkers.Count -gt 0) {
+  $canonicalWorker = $existingWorkers[0]
+  $duplicatePids = @(
+    $existingWorkers |
+      Where-Object { [int]$_.processId -ne [int]$canonicalWorker.processId } |
+      ForEach-Object { [int]$_.processId }
+  )
+  $payload = [ordered]@{
+    startedAt = (Get-Date).ToString("o")
+    processId = [int]$canonicalWorker.processId
+    isRunning = $true
+    workspace = $Workspace
+    pythonCmd = $resolvedPythonCmd
+    workerScript = $workerScript
+    stdoutPath = ""
+    stderrPath = ""
+    canonicalSource = "existing_process"
+    singletonState = if ($duplicatePids.Count -gt 0) { "duplicate_detected_existing" } else { "adopted_existing" }
+    duplicatePids = @($duplicatePids)
+  }
+  $payload | ConvertTo-Json -Depth 6
+  exit 0
+}
+
 $args = @(
   ('"' + $workerScript + '"'),
   "--workspace",

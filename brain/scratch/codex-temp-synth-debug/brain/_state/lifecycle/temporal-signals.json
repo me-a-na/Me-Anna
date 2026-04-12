@@ -1,0 +1,25 @@
+{
+  "kind": "temporal_signals",
+  "available": true,
+  "entries": [
+    {
+      "signalId": "signal-long-silence-checkin",
+      "signalClass": "long_silence",
+      "status": "inactive",
+      "thresholdSeconds": 0,
+      "active": false,
+      "sourceKind": "operator_reciprocity",
+      "sourceRef": "apply_temporal_runtime_state",
+      "targetDomainKey": "operator_contact",
+      "evidenceRefs": [
+        "brain/_state/lifecycle/operator-reciprocity-state.json"
+      ],
+      "metadata": {},
+      "summary": "Long-silence signal is not active.",
+      "lastEvaluatedAt": "2026-03-29T21:55:52Z"
+    }
+  ],
+  "summary": "Temporal law tracks 0 active signal(s).",
+  "statePath": "brain\\_state\\lifecycle\\temporal-signals.json",
+  "lastUpdatedAt": "2026-03-29T21:55:52Z"
+}

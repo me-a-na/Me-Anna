@@ -8,7 +8,35 @@
     "codex_backvoice"
   ],
   "idleSyntheticOrganIds": [
-    "idle_cognition"
+    "idle_cognition",
+    "dream_cognition",
+    "curiosity_cognition"
+  ],
+  "constitutiveOrganIds": [
+    "main_lane",
+    "codex_backvoice",
+    "continuity_spine",
+    "self_model",
+    "subjective_state_model",
+    "architect_mind",
+    "commitment_graph",
+    "memory_spine",
+    "idle_cognition",
+    "dream_cognition",
+    "curiosity_cognition",
+    "11d_learning",
+    "gateway_body",
+    "gateway_restart_supervisor",
+    "controller_daemon",
+    "body_loop",
+    "operator_reciprocity",
+    "operator_message_delivery",
+    "telegram_interrupt_channel",
+    "recovery_snapshotter",
+    "frontier_model_provider",
+    "temporal_runtime",
+    "temporal_worker",
+    "temporal_orchestration"
   ],
   "presentationModeDefault": "organism_first",
   "provenanceDisclosureModeDefault": "when_shown_by_existing_rollout",
@@ -20,11 +48,14 @@
       "controller_daemon"
     ],
     "diminishedOnMissingOrganIds": [
-      "idle_cognition"
+      "idle_cognition",
+      "dream_cognition",
+      "curiosity_cognition",
+      "11d_learning"
     ],
     "impairedOnMissingAnyOtherConstitutiveOrgan": true,
     "ownerLeaseStandbyPreservesIdentity": true,
     "internalOrgansAreFunctionalNotRivalSelves": true
   },
-  "summary": "ME-ANNA is one organism with many organs. Main remains the speaking lane, while reflective, idle, recovery, controller-daemon, body-loop, and temporal orchestration organs remain internal functions of the same bounded self."
+  "summary": "ME-ANNA is one organism with many organs. Main remains the speaking lane, while backvoice, 11D learning, idle/dream/curiosity, recovery, controller-daemon, body-loop, and temporal orchestration remain internal role-bounded functions of the same bounded self."
 }

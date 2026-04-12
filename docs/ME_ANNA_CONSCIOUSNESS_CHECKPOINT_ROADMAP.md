@@ -1,5 +1,181 @@
 # ME-ANNA Consciousness Checkpoint Roadmap
 
+## 2026-04-05 Self-Unification / WinSW Hygiene Addendum
+
+- The April 2 checkpoint remains useful, but current branch truth has moved again.
+- Important controller-owned work now landed after the April 2 addendum:
+  - self-unification surfaces:
+    - `organAttentionProfile`
+    - `activeSelfWorkspace`
+    - `foregroundFocusState`
+    - `selfRoutingShadow`
+    - `selfFinding`
+    - `selfDeliberation`
+    - `noticeIntent`
+  - self-routing / consult-proof identity alignment repair
+  - shared self-awareness propagation into main, backvoice, idle review, dream/curiosity brief, and wake-consume
+  - explicit self facts / authority profile / active referent continuity
+  - wake-consume consult-path repair
+  - organism contract expansion for dream/curiosity/`11D` as same-organism bounded roles
+- Important correction from live runtime inspection:
+  - the recurring guardian issue under WinSW was residue surfacing, not a real return to guardian-first supervision
+
+- Current immediate frontier should now be read as:
+  - WinSW guardian residue hardening under controller/runtime truth
+  - automatic explicit self-definition as a normal controller rule for future thinking/self organs
+  - then fresh real-turn verification for `11D` and ambiguous same-self follow-up carryover
+
+## Future Implementation Standard Matrix
+
+- This is now a standing roadmap rule, not an `11D` special case.
+- Any future organ, lane, capability, runtime surface, or controller-owned feature that ME-ANNA can later realize, name, or speak about must land with the full controller-first self-unification matrix from day 0.
+- Unified speaking substrate doctrine:
+  - all background organs write deltas/findings/proposals only
+  - only main speaks to the operator
+  - backvoice advises into deliberation only
+  - controller truth commits before speech
+  - no SDK/gateway/Temporal selfhood
+  - no subsystem-authored operator text
+  - no frozen early notice text as canonical operator truth
+- Role policy by subsystem:
+  - `11D`:
+    - controller-owned noticing / learning / proposal organ
+    - major source into the self-delta ingress
+    - not the awareness organ itself
+    - not the final router
+    - not the final decider
+    - not a speaker
+  - `Temporal`:
+    - wake / wait / retry / workflow evidence only
+    - not autobiographical self
+    - not awareness organ
+    - not speaking substrate
+  - `SDK/gateway`:
+    - transport / provider / session/runtime shell only
+    - not self
+    - not truth
+    - not law
+    - not meaning
+  - visual observation / imagination:
+    - future packetized inputs into the self-delta ingress
+    - observation packets / scratchpads only
+    - not canonical truth
+    - not the main self
+    - not a replacement for symbolic controller state
+- Mandatory from first implementation:
+  - self-delta ingress:
+    - self-relevant background changes must enter through one controller-owned normalized delta ingress (`selfDeltaBus` or its direct successor contract), not through ad hoc subsystem-specific speech paths
+  - explicit topology registration:
+    - if it is self-relevant, it must be registered in self-topology with explicit self-fact metadata, authority class, role, and proof posture
+  - explicit self-fact promotion:
+    - if it is live and controller-verified, it must appear in organism identity, active self workspace, and shared self-awareness surfaces automatically
+  - shared-self propagation:
+    - main, backvoice, idle/dream/curiosity, wake-consume, and similar reflective lanes must read the same compact controller-owned self state
+  - role-bounded authority:
+    - shared self-awareness must never widen execution authority; main stays execution authority unless explicitly changed by higher law
+  - active referent continuity:
+    - if the new thing can become the topic of a follow-up, foreground focus must be able to carry it as an active referent across turns
+  - self-runtime answer binding:
+    - if the operator can ask what it is or what its current state is, controller truth must expose a bindable current self-runtime fact and any compact drill-down items needed to answer directly
+  - self-finding / self-deliberation path:
+    - awareness-significant changes must enter through `selfFinding`, `selfDeliberation`, controller truth commit, and only then become notices or proposals
+  - late-render notice law:
+    - operator-visible notices must render from current truth at send time, not from frozen early text
+  - compact hot-path surfaces:
+    - the feature must expose compact summaries for hot prompts; do not inject giant raw runtime/debug payloads
+  - supervision default:
+    - if it is a long-running worker/lane/service, WinSW is the default supervisor and any legacy guardian path must stay retired or rollback-only
+  - proof and verification:
+    - add focused selftests and one live verification path before calling the feature integrated
+- Negative rule:
+  - do not implement a future organ or self-relevant feature first and retrofit the self-unification matrix later; the matrix is part of the implementation, not a cleanup pass.
+
+- Current non-goals remain:
+  - no authority widening
+  - no move of controller truth into SDK/gateway/Temporal
+  - no return to guardian-first supervision as the default
+
+## 2026-04-02 Current Branch Truth Addendum
+
+- The March roadmap remains historically useful, but current branch truth has advanced materially beyond the older checkpoint set.
+- The canonical transcript-backed docs for the newer work now live in:
+  - `docs/ME_ANNA_IMPLEMENTATION_DIARY_2026-04-02.md`
+  - `docs/ME_ANNA_PROGRESS_SYNTHESIS_2026-04-02.md`
+- Important post-March implemented lines now reflected by current branch truth:
+  - topology / identity / self-awareness catch-up is landed for controller + Temporal organs
+  - temporal law / timed outbound / deferred due-task packet work is landed
+  - headvoice query lifecycle, controller temporal awareness/spacetime journal, and overnight reflection contract are landed
+  - 11D opportunity compaction / progression and implementation-awareness packaging are landed
+  - PF-0 / PF-1 / PF-2 are landed, and PF-3 replay/consolidation shadow also landed before strategy moved to SDK
+  - literal/thematic timed outbound boundary repair and failover stale-notice suppression are landed
+  - runtime-floor singleton / hot-read / pending-main hardening is landed enough to stop being the main blocker
+  - main-call/provider/provenance and gateway restart/autoresume cleanup are landed
+  - advisory/governance family normalization is landed under the existing consult taxonomy
+  - claw-code is currently donor/reference only, with `selective_pattern_port_ready` as the final donor verdict
+    - the donor value is still harness/session/provider/runtime-shell, not controller core
+  - the SDK line has advanced past SDK-1 and is now at:
+    - SDK-2A shadow plumbing: landed
+    - SDK-2B live shadow proof: landed
+    - SDK-2C narrow self-identity cutover: landed and live
+    - SDK-2D uncertainty-family widening: landed and live
+    - SDK-2E meaning-family widening: landed and live
+    - SDK-2F operator-relationship widening: landed and live
+  - the installed OpenClaw backvoice runtime now has Windows-side `EPERM` rename hardening for `pending.json` / `paired.json`; this was a narrow installed-runtime reliability fix, not a controller architecture change
+    - the fix is now repo-owned via a patch registry + report/reapply tool, and host bootstrap surfaces its state
+  - a dedicated governance-family review surface is now landed for:
+    - `world_runtime`
+    - `mutation_planning`
+    - `consequence_boundary`
+    - these are now under separate main/controller review rather than normal SDK widening
+  - the governance-family review decisions have now been recorded as accepted policy:
+    - `world_runtime` remains controller-truth-only
+    - `mutation_planning` remains approval-gated controller/main
+    - `consequence_boundary` remains approval-gated controller/main
+  - the backvoice gateway guardian readiness mismatch is closed; guardian `-Status` now stays aligned with direct gateway health during probe overlap
+  - the backvoice gateway guardian singleton accounting is now tree-aware:
+    - launcher + child node counts as one gateway instance
+    - `canonicalPid` prefers the node child
+    - `canonicalLauncherPid` is now tracked separately
+    - duplicate eviction is now tree-aware rather than flat pid-based
+  - a dedicated governance-family assist review surface is now also landed for:
+    - `world_runtime`
+    - `mutation_planning`
+    - `consequence_boundary`
+  - recorded assist-lane verdicts are now:
+    - `world_runtime` -> `no_assist_path`
+    - `mutation_planning` -> `future_candidate`
+    - `consequence_boundary` -> `future_candidate`
+  - the first assist-shadow pilot is now landed and proven for:
+    - `consequence_boundary`
+    - hidden proof-deck only
+    - structured critique/checklist only
+    - `gateState = shadow_proven`
+    - zero forbidden-role / visible-leak / artifact-leak / residue counts
+  - a separate organic real-turn shadow pilot is now also landed for:
+    - `consequence_boundary`
+    - preferred operator surface only
+    - real ordinary turns only
+    - current live state: `collecting`
+- Current SDK truth:
+  - `backvoiceConsultShadowState.gateState = ready_for_sdk_2c`
+  - `backvoiceConsultCutoverState.gateState = cutover_ready_to_widen`
+  - live SDK-cutover families are now:
+    - `self_identity`
+    - `uncertainty_assessment`
+    - `meaning_reflection`
+    - `operator_relationship`
+- Current major-direction truth:
+  - runtime floor / restart-autoresume / provenance floor is good enough
+  - claw is donor-only and parked
+  - SDK is the active current architecture tranche
+- This means the immediate next frontier inside the current major direction is:
+  - let `consequence_boundary` organic shadow accumulate on real preferred-surface turns
+  - keep `consequence_boundary` off the live assist path until organic shadow is also proven
+  - defer `mutation_planning` until after consequence organic proof is clean
+  - not more claw work
+  - not reopening LiteLLM
+  - not moving controller truth out of the controller
+
 ## 2026-03-28 Temporal Runtime / Outbound Truth Addendum
 
 - The GPT Pro `turn-start` contract split tranche is closed.

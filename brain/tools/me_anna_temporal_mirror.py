@@ -101,6 +101,36 @@ def normalize_temporal_mirror_entry(value: Any) -> dict[str, Any]:
     return out
 
 
+def temporal_mirror_health_counts(entries: list[dict[str, Any]] | None) -> dict[str, int]:
+    normalized_entries = [item for item in (entries or []) if isinstance(item, dict)]
+    tracked = len(normalized_entries)
+    synced = len([item for item in normalized_entries if coerce_text(item.get("mirrorStatus")) == "synced"])
+    stale = len([item for item in normalized_entries if coerce_text(item.get("mirrorStatus")) == "stale"])
+    error = len([item for item in normalized_entries if coerce_text(item.get("mirrorStatus")) == "error"])
+    terminal = len([item for item in normalized_entries if coerce_text(item.get("mirrorStatus")) == "terminal"])
+    live = len([item for item in normalized_entries if coerce_text(item.get("mirrorStatus")) in {"planned", "synced"}])
+    return {
+        "trackedIntentCount": tracked,
+        "mirroredWorkflowCount": tracked,
+        "liveWorkflowCount": live,
+        "syncedWorkflowCount": synced,
+        "staleWorkflowCount": stale,
+        "errorWorkflowCount": error,
+        "terminalWorkflowCount": terminal,
+    }
+
+
+def build_temporal_mirror_summary(entries: list[dict[str, Any]] | None) -> str:
+    counts = temporal_mirror_health_counts(entries)
+    tracked = max(0, int(counts.get("trackedIntentCount") or 0))
+    if tracked <= 0:
+        return "Temporal mirror scaffold has not been synchronized yet."
+    return normalize_preview(
+        f"Temporal mirror scaffold tracks {tracked} operator-contact intent(s); live={max(0, int(counts.get('liveWorkflowCount') or 0))} / synced={max(0, int(counts.get('syncedWorkflowCount') or 0))} / stale={max(0, int(counts.get('staleWorkflowCount') or 0))} / error={max(0, int(counts.get('errorWorkflowCount') or 0))} / terminal={max(0, int(counts.get('terminalWorkflowCount') or 0))}.",
+        220,
+    )
+
+
 def default_temporal_mirror_state() -> dict[str, Any]:
     runtime_config = temporal_runtime.default_temporal_runtime_config()
     return {
@@ -112,6 +142,13 @@ def default_temporal_mirror_state() -> dict[str, Any]:
         "namespace": coerce_text(runtime_config.get("namespace")) or TEMPORAL_DEFAULT_NAMESPACE,
         "taskQueue": coerce_text(runtime_config.get("taskQueue")) or TEMPORAL_DEFAULT_TASK_QUEUE,
         "entries": [],
+        "trackedIntentCount": 0,
+        "mirroredWorkflowCount": 0,
+        "liveWorkflowCount": 0,
+        "syncedWorkflowCount": 0,
+        "staleWorkflowCount": 0,
+        "errorWorkflowCount": 0,
+        "terminalWorkflowCount": 0,
         "summary": "Temporal mirror scaffold has not been synchronized yet.",
         "runtimeConfigPath": str(temporal_runtime.TEMPORAL_RUNTIME_CONFIG_REL),
         "runtimeStatePath": str(temporal_runtime.TEMPORAL_RUNTIME_STATE_REL),
@@ -135,7 +172,9 @@ def normalize_temporal_mirror_state(value: Any) -> dict[str, Any]:
         for item in (out.get("entries") if isinstance(out.get("entries"), list) else [])
         if isinstance(item, dict)
     ]
-    out["summary"] = normalize_preview(out.get("summary"), 220)
+    counts = temporal_mirror_health_counts(out.get("entries") if isinstance(out.get("entries"), list) else [])
+    out.update(counts)
+    out["summary"] = build_temporal_mirror_summary(out.get("entries") if isinstance(out.get("entries"), list) else [])
     out["runtimeConfigPath"] = str(temporal_runtime.TEMPORAL_RUNTIME_CONFIG_REL)
     out["runtimeStatePath"] = str(temporal_runtime.TEMPORAL_RUNTIME_STATE_REL)
     out["statePath"] = str(TEMPORAL_MIRROR_STATE_REL)

@@ -124,7 +124,7 @@ def default_gateway_policy() -> dict[str, Any]:
         "bind": "loopback",
         "taskName": "OpenClaw Backvoice Gateway (fastlane)",
         "heartbeatIntervalSeconds": 10,
-        "clientProfile": "fastlane",
+        "clientProfile": "fastlane-backvoice",
         "sessionKey": "agent:backvoice:main",
         "auth": {
             "mode": "token",
@@ -171,6 +171,38 @@ def token_hash(token: str) -> str:
     import hashlib
 
     return hashlib.sha256(token.encode("utf-8", errors="replace")).hexdigest() if token else ""
+
+
+def client_runtime_root_for_profile(client_profile: str) -> pathlib.Path | None:
+    normalized = coerce_text(client_profile).lower()
+    if normalized == "fastlane-backvoice":
+        return pathlib.Path.home() / ".openclaw-fastlane-backvoice"
+    if normalized == "fastlane":
+        return pathlib.Path.home() / ".openclaw-fastlane"
+    return None
+
+
+def build_client_env(client_profile: str, env: dict[str, str] | None = None) -> dict[str, str]:
+    merged = dict(os.environ)
+    if isinstance(env, dict):
+        merged.update({str(key): str(value) for key, value in env.items()})
+    runtime_root = client_runtime_root_for_profile(client_profile)
+    if runtime_root is None:
+        return merged
+    home_root = pathlib.Path.home()
+    merged["OPENCLAW_HOME"] = str(home_root)
+    merged["HOME"] = str(home_root)
+    if os.name == "nt":
+        merged["USERPROFILE"] = str(home_root)
+        home_drive, home_path = os.path.splitdrive(str(home_root))
+        if home_drive:
+            merged["HOMEDRIVE"] = home_drive
+        if home_path:
+            merged["HOMEPATH"] = home_path
+    merged["OPENCLAW_STATE_DIR"] = str(runtime_root)
+    merged["OPENCLAW_CONFIG_PATH"] = str(runtime_root / "openclaw.json")
+    merged["OPENCLAW_PROFILE"] = coerce_text(client_profile)
+    return merged
 
 
 def gateway_task_name(workspace: pathlib.Path) -> str:
@@ -260,8 +292,10 @@ def run_openclaw_gateway_command(
     client_profile: str,
     args: list[str],
     timeout_seconds: int,
+    env: dict[str, str] | None = None,
 ) -> tuple[bool, int, str, str, int]:
     command = [*resolve_openclaw_invocation(), "--profile", client_profile, *args]
+    command_env = build_client_env(client_profile, env)
     started = time.perf_counter()
     try:
         proc = subprocess.Popen(
@@ -272,6 +306,7 @@ def run_openclaw_gateway_command(
             text=True,
             encoding="utf-8",
             errors="replace",
+            env=command_env,
             **windows_no_window_kwargs(),
         )
         stdout, stderr = proc.communicate(timeout=max(5, int(timeout_seconds or 30)))
@@ -398,7 +433,7 @@ def append_event(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, 
 def build_runtime_state(workspace: pathlib.Path) -> dict[str, Any]:
     base = default_state(workspace)
     policy = load_gateway_policy(workspace)
-    client_profile = coerce_text(policy.get("clientProfile")) or "fastlane"
+    client_profile = coerce_text(policy.get("clientProfile")) or "fastlane-backvoice"
     ok, _code, stdout, stderr, latency_ms = run_openclaw_gateway_command(
         workspace,
         client_profile=client_profile,
@@ -516,8 +551,11 @@ def call_gateway(
     *,
     timeout_seconds: int,
 ) -> tuple[dict[str, Any] | None, str, int]:
+    trace_context = payload.get("traceContext") if isinstance(payload.get("traceContext"), dict) else {}
     policy = load_gateway_policy(workspace)
-    client_profile = coerce_text(payload.get("clientProfile")) or coerce_text(policy.get("clientProfile")) or "fastlane"
+    client_profile = coerce_text(payload.get("clientProfile")) or coerce_text(policy.get("clientProfile"))
+    if not client_profile:
+        return None, "backvoice gateway client profile missing", 0
     request_id = coerce_text(payload.get("requestId"))
     request_kind = coerce_text(payload.get("requestKind")) or "backvoice_consult"
     advisory_prompt = coerce_text(payload.get("advisoryPrompt")) or coerce_text(payload.get("prompt"))
@@ -549,6 +587,7 @@ def call_gateway(
             json.dumps(params, ensure_ascii=True),
         ],
         timeout_seconds=max(20, int(timeout_seconds or 30) + 15),
+        env={**os.environ, **{k: v for k, v in {"TRACEPARENT": coerce_text(trace_context.get("traceparent")), "BAGGAGE": coerce_text(trace_context.get("baggage"))}.items() if v}},
     )
     parsed = parse_json_output(stdout)
     if not ok or not isinstance(parsed, dict):
@@ -612,6 +651,8 @@ def call_gateway(
         "causeClass": "" if advisory_text else "gateway_chat_send_failed",
         "artifactPaths": [],
         "requestId": request_id,
+        "traceId": coerce_text(trace_context.get("traceId")),
+        "traceparent": coerce_text(trace_context.get("traceparent")),
         "requestKind": request_kind,
         "thinkingLevel": thinking,
         "transportRef": "backvoice_gateway",

@@ -1,14 +1,14 @@
 {
   "available": true,
-  "latestCompressedAt": "2026-03-29T02:32:46Z",
-  "sourcePacketId": "fd44885a-d450-4c9c-a1c7-e43687f4f387",
+  "latestCompressedAt": "2026-03-30T12:53:05Z",
+  "sourcePacketId": "4136b76c-9579-4700-a0e2-9403667b399d",
   "targetPath": "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md",
   "status": "materialized",
   "sourceKind": "continuity_packet_v1",
-  "summary": "Compressed live continuity packet fd44885a-d45 into brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md.",
-  "lastRollupAt": "2026-03-29T02:32:46Z",
+  "summary": "Compressed live continuity packet 4136b76c-957 into brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md.",
+  "lastRollupAt": "2026-03-30T12:53:05Z",
   "rollupSaved": true,
-  "rollupPath": "C:\\OpenClaw Brain FastLane\\workspace\\memory\\session-rollups\\2026-03-29\\2026-03-29T02-32-46Z-session-rollup.md",
+  "rollupPath": "C:\\OpenClaw Brain FastLane\\workspace\\memory\\session-rollups\\2026-03-30\\2026-03-30T12-53-05Z-session-rollup.md",
   "subjectiveState": {
     "kind": "me_anna_subjective_state_v1",
     "available": true,
@@ -36,36 +36,36 @@
     ],
     "mainPerspective": {
       "lane": "main",
-      "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: who are you?",
-      "counterpartSummary": "Backvoice is available via codex as of 2026-03-29T02:31:37Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
+      "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think yo...",
+      "counterpartSummary": "Backvoice is available via codex as of 2026-03-30T12:38:32Z. Advisory only: keep the same conclusion. Escalate this to main as a bounded reminder, not as a private thought and not as urgent system risk. The content is...",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-29T02:32:46Z"
+      "updatedAt": "2026-03-30T12:53:04Z"
     },
     "backvoicePerspective": {
       "lane": "backvoice",
-      "summary": "Backvoice is available via codex as of 2026-03-29T02:31:37Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
-      "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: who are you?",
+      "summary": "Backvoice is available via codex as of 2026-03-30T12:38:32Z. Advisory only: keep the same conclusion. Escalate this to main as a bounded reminder, not as a private thought and not as urgent system risk. The content is...",
+      "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think yo...",
       "subjectiveAssessment": {},
       "reentryAssessment": {},
-      "updatedAt": "2026-03-29T02:32:46Z"
+      "updatedAt": "2026-03-30T12:53:04Z"
     },
     "counterpartPerspective": {
       "main": {
         "lane": "main",
-        "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: who are you?",
-        "counterpartSummary": "Backvoice is available via codex as of 2026-03-29T02:31:37Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
+        "summary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think yo...",
+        "counterpartSummary": "Backvoice is available via codex as of 2026-03-30T12:38:32Z. Advisory only: keep the same conclusion. Escalate this to main as a bounded reminder, not as a private thought and not as urgent system risk. The content is...",
         "subjectiveAssessment": {},
         "reentryAssessment": {},
-        "updatedAt": "2026-03-29T02:32:46Z"
+        "updatedAt": "2026-03-30T12:53:04Z"
       },
       "backvoice": {
         "lane": "backvoice",
-        "summary": "Backvoice is available via codex as of 2026-03-29T02:31:37Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
-        "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: who are you?",
+        "summary": "Backvoice is available via codex as of 2026-03-30T12:38:32Z. Advisory only: keep the same conclusion. Escalate this to main as a bounded reminder, not as a private thought and not as urgent system risk. The content is...",
+        "counterpartSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think yo...",
         "subjectiveAssessment": {},
         "reentryAssessment": {},
-        "updatedAt": "2026-03-29T02:32:46Z"
+        "updatedAt": "2026-03-30T12:53:04Z"
       }
     },
     "reentryState": {
@@ -87,7 +87,7 @@
     "selfNarrative": "I am continuous, both main and backvoice are presently available, and bounded execution remains with main.",
     "statePath": "brain\\_state\\lifecycle\\subjective-state.json",
     "eventsPath": "brain\\_state\\lifecycle\\subjective-state-events.jsonl",
-    "lastUpdatedAt": "2026-03-29T02:32:46Z"
+    "lastUpdatedAt": "2026-03-30T12:53:04Z"
   },
   "reentryState": {
     "status": "resolved",
@@ -104,10 +104,11 @@
     "summary": "Re-entry assessment auto-resolved after main resumed a healthy active turn with no outstanding assessment payload.",
     "resolvedAt": "2026-03-25T00:46:50Z"
   },
-  "activeConversationSummary": "focus shift -> approved external source expansion The outward-awareness organ is landed, but it still needs explicit approved-source population before non-local grounding becomes useful. | focus shift -> approved exte...",
+  "activeConversationSummary": "focus shift -> Backvoice is available via codex as of 2026-03-30T12:38:32Z. Advisory only: keep the same conclusion. Escalate this to main as a bounded reminder, not as a private thought and not as urgent system risk....",
   "conversationAnchors": {
     "activeSessionKeys": [
-      "agent:main:telegram:direct:685428367"
+      "agent:main:telegram:direct:685428367",
+      "agent:main:heartbeat-monitor"
     ],
     "transcriptPaths": [
       "brain\\_state\\body\\headvoice\\conversation_clean.md",
@@ -117,6 +118,6 @@
       "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md"
     ],
     "continuityFrontierPath": "brain\\nodes\\me-anna\\memory\\episodic\\live-continuity-frontier.md",
-    "expectedNextReplySummary": "answer the user directly"
+    "expectedNextReplySummary": "reply with the bounded outbound action status for oa-0cc9d144c545"
   }
 }

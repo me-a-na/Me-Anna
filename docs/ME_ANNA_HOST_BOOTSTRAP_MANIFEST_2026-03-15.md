@@ -20,6 +20,9 @@ That missing host layer includes:
 - That launcher now resolves through [openclaw-fastlane-cli.ps1](C:/OpenClaw%20Brain%20FastLane/workspace/brain/tools/openclaw-fastlane-cli.ps1).
 - The shared fastlane wrapper now selects the workspace runtime only if it supports the configured primary model.
 - Because the current workspace runtime is missing `openai-codex/gpt-5.4`, live fastlane currently falls back to the global npm OpenClaw install.
+- The live global install now also depends on a repo-owned runtime patch for the Windows `EPERM` device-state rename seam:
+  - registry: [openclaw_runtime_patch_registry.json](C:/OpenClaw%20Brain%20FastLane/workspace/brain/config/openclaw_runtime_patch_registry.json)
+  - tool: [manage_openclaw_runtime_patch.ps1](C:/OpenClaw%20Brain%20FastLane/workspace/brain/tools/manage_openclaw_runtime_patch.ps1)
 
 ## Recommended Direction
 
@@ -39,22 +42,29 @@ That means the answer to "should it be global or workspace?" is:
    - role: runs the gateway entrypoint
 
 2. Global OpenClaw runtime
-   - path: `C:\Users\Ceausexu\AppData\Roaming\npm\node_modules\openclaw`
-   - observed version: `2026.2.6-3`
-   - role: provides the current live runtime used by the fastlane wrapper and gateway launcher
+  - path: `C:\Users\Ceausexu\AppData\Roaming\npm\node_modules\openclaw`
+  - observed version: `2026.3.23-2`
+  - role: provides the current live runtime used by the fastlane wrapper and gateway launcher
 
-3. Fastlane state directory
-   - path: `C:\Users\Ceausexu\.openclaw-fastlane`
-   - role: config, launcher, token, local gateway state
+3. Global runtime patch state
+  - patch id: `openclaw_windows_atomic_write_eperm_retry_v1`
+  - role: keeps the live global runtime tolerant of Windows `EPERM` rename contention on `pending.json` / `paired.json`
+  - verify or reapply with:
+    - `powershell -NoProfile -ExecutionPolicy Bypass -File brain\\tools\\manage_openclaw_runtime_patch.ps1 -WorkspaceRoot \"C:\\OpenClaw Brain FastLane\\workspace\"`
+    - add `-Apply` to reapply idempotently
 
-4. Workspace repo
-   - path: `C:\OpenClaw Brain FastLane\workspace`
-   - role: ME-ANNA tools, lifecycle state, docs, restore/export logic
+4. Fastlane state directory
+  - path: `C:\Users\Ceausexu\.openclaw-fastlane`
+  - role: config, launcher, token, local gateway state
 
-5. Exact recovery crypto dependency
-   - package: `pyrage==1.3.0`
-   - runtime: `C:\Python313\python.exe`
-   - role: age-passphrase encryption/decryption for encrypted exact-recovery bundles
+5. Workspace repo
+  - path: `C:\OpenClaw Brain FastLane\workspace`
+  - role: ME-ANNA tools, lifecycle state, docs, restore/export logic
+
+6. Exact recovery crypto dependency
+  - package: `pyrage==1.3.0`
+  - runtime: `C:\Python313\python.exe`
+  - role: age-passphrase encryption/decryption for encrypted exact-recovery bundles
 
 ## Optional / Scope-Limited Dependencies
 
@@ -99,16 +109,18 @@ Optional / situational:
 1. Restore the workspace and fastlane state using the canonical full-brain restore path.
 2. Reinstall or restore Node.
 3. Reinstall or restore the current live global OpenClaw runtime.
-4. If `workspace\vendor\openclaw-runtime\node_modules` is missing, run the host bootstrap script to restore the staged local runtime.
-5. Reinstall `cloudflared` only if external tunnel exposure is needed.
-6. Verify [gateway.cmd](C:/Users/Ceausexu/.openclaw-fastlane/gateway.cmd) still points at [openclaw-fastlane-cli.ps1](C:/OpenClaw%20Brain%20FastLane/workspace/brain/tools/openclaw-fastlane-cli.ps1).
-7. Recreate or verify the fastlane scheduled tasks.
-8. Start the gateway and hard-save guardian.
-9. Verify:
+4. Reapply the repo-owned OpenClaw runtime patch so the Windows `EPERM` atomic-write fix is present on the live global install again.
+5. If `workspace\vendor\openclaw-runtime\node_modules` is missing, run the host bootstrap script to restore the staged local runtime.
+6. Reinstall `cloudflared` only if external tunnel exposure is needed.
+7. Verify [gateway.cmd](C:/Users/Ceausexu/.openclaw-fastlane/gateway.cmd) still points at [openclaw-fastlane-cli.ps1](C:/OpenClaw%20Brain%20FastLane/workspace/brain/tools/openclaw-fastlane-cli.ps1).
+8. Recreate or verify the fastlane scheduled tasks.
+9. Start the gateway and hard-save guardian.
+10. Verify:
    - `status = PASS`
    - `recover = PASS`
    - `decisionSameness = matched`
    - `closureLoop = ready`
+   - runtime patch status reports `patched = true`
 
 ## Canonical Machine-Readable Source
 
@@ -120,6 +132,10 @@ Suggested usage:
 
 - dry-run inventory:
   - `powershell -NoProfile -ExecutionPolicy Bypass -File brain\tools\bootstrap_fastlane_host_from_manifest.ps1`
+- runtime patch status only:
+  - `powershell -NoProfile -ExecutionPolicy Bypass -File brain\tools\manage_openclaw_runtime_patch.ps1 -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace"`
+- runtime patch reapply:
+  - `powershell -NoProfile -ExecutionPolicy Bypass -File brain\tools\manage_openclaw_runtime_patch.ps1 -WorkspaceRoot "C:\OpenClaw Brain FastLane\workspace" -Apply`
 - repair tasks only:
   - `powershell -NoProfile -ExecutionPolicy Bypass -File brain\tools\bootstrap_fastlane_host_from_manifest.ps1 -Apply -RepairTasks`
 - repair tasks and reinstall the pinned workspace runtime if it is missing:

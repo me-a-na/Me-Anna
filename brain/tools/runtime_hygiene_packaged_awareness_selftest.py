@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import pathlib
 import shutil
-import sqlite3
 import tempfile
 
 import me_anna_ctl_core
@@ -25,8 +24,8 @@ def write_json(path: pathlib.Path, payload: dict) -> None:
 def main() -> int:
     failures: list[str] = []
     workspace = pathlib.Path(tempfile.mkdtemp(prefix="runtime-hygiene-awareness-"))
+    (workspace / "brain" / "_state").mkdir(parents=True, exist_ok=True)
     conn = me_anna_ctl_core.connect_db(workspace)
-    conn.row_factory = sqlite3.Row
     try:
         write_json(
             workspace / me_anna_ctl_core.CONTROLLER_DAEMON_GUARDIAN_STATE_REL,

@@ -1,0 +1,289 @@
+{
+  "kind": "me_anna_legacy_surface_catalog_v1",
+  "summary": "Controller-owned conservative legacy-surface classification catalog for the reply-surface and hot-path self-turn bridge.",
+  "viewerPathDefault": "C:/Users/Ceausexu/Downloads/me_anna_unified_viewer_v7_oneness_map.html",
+  "surfaces": [
+    {
+      "surfaceId": "brain_autorecall.executive_context_wrapper",
+      "filePath": ".openclaw/extensions/brain-autorecall/index.ts",
+      "currentRole": "Legacy generic executive-context prompt authorship for ordinary turns.",
+      "viewerRoleCandidates": [],
+      "viewerRoleRequired": false,
+      "controllerTruthRole": "none",
+      "controllerTruthRoleRequired": false,
+      "classificationBase": "compatibility",
+      "replacementSurface": "controller_owned_self_turn_carrier",
+      "staticCallerTerms": [
+        "executiveContext = formatExecutiveContext(executivePlan);",
+        "formatCondensedExecutiveContext(executivePlan)",
+        "buildExecutiveTurnPlan({",
+        "buildExecutiveTurnPlanFromRoute({"
+      ],
+      "runtimeEvidencePatterns": [
+        "Executive Context (auto):"
+      ],
+      "selftestTerms": [
+        "sdk_transport_rotation_selftest",
+        "reply_surface_regression_selftest"
+      ],
+      "allowDead": false,
+      "notes": "Controller-owned self turns no longer use this as primary prompt authorship. Remaining live use is ordinary-turn compatibility scaffolding, so it is old but still required."
+    },
+    {
+      "surfaceId": "brain_autorecall.accessed_memory_wrapper",
+      "filePath": ".openclaw/extensions/brain-autorecall/index.ts",
+      "currentRole": "Legacy accessed-memory wrapper for injected recall on the reply surface.",
+      "viewerRoleCandidates": [
+        "body_shell"
+      ],
+      "viewerRoleRequired": true,
+      "controllerTruthRole": "compatibility_shell_only",
+      "controllerTruthRoleRequired": false,
+      "classificationBase": "compatibility",
+      "replacementSurface": "",
+      "staticCallerTerms": [
+        "const recall = formatRecall({ results: existing, maxChars });",
+        "trimRecallContextForOrdinaryHot(",
+        "Accessed Memory (auto):"
+      ],
+      "runtimeEvidencePatterns": [
+        "Accessed Memory (auto):"
+      ],
+      "selftestTerms": [
+        "sdk_transport_rotation_selftest",
+        "headvoice_mailbox_selftest"
+      ],
+      "allowDead": false,
+      "notes": "Old-looking but still part of the gateway/session shell; not organism core, not deletable without a replacement recall carrier."
+    },
+    {
+      "surfaceId": "brain_autorecall.controller_self_turn_carrier",
+      "filePath": ".openclaw/extensions/brain-autorecall/index.ts",
+      "currentRole": "Live reply-surface carrier for controller-owned self-turn context and binding law.",
+      "viewerRoleCandidates": [
+        "main_lane",
+        "main_execution",
+        "active_self_workspace",
+        "self_routing_shadow"
+      ],
+      "viewerRoleRequired": true,
+      "controllerTruthRole": "controller_owned_self_turn_carrier",
+      "controllerTruthRoleRequired": true,
+      "classificationBase": "canonical",
+      "replacementSurface": "",
+      "staticCallerTerms": [
+        "const targetedSelfCarryGuard = buildTargetedSelfCarryGuard(meAnnaContext, effectiveTransportPolicy);",
+        "const systemPrompt = resolveReplySurfaceSystemPrompt({",
+        "ME-ANNA Self-Turn Binding Law (auto):"
+      ],
+      "runtimeEvidencePatterns": [
+        "Turn kernel identity block (authoritative):",
+        "Current compiled proposal object is bound"
+      ],
+      "selftestTerms": [
+        "sdk_transport_rotation_selftest",
+        "turn_self_packet_kernel_selftest"
+      ],
+      "allowDead": false,
+      "notes": "This is the intended hot-path carrier for controller-owned self turns and future self families."
+    },
+    {
+      "surfaceId": "brain_autorecall.degraded_consult_notice_bridge",
+      "filePath": ".openclaw/extensions/brain-autorecall/index.ts",
+      "currentRole": "Fallback bridge for explicit degraded consult-unavailable notices on the reply surface.",
+      "viewerRoleCandidates": [
+        "main_lane",
+        "body_shell"
+      ],
+      "viewerRoleRequired": true,
+      "controllerTruthRole": "degraded_notice_bridge",
+      "controllerTruthRoleRequired": true,
+      "classificationBase": "compatibility",
+      "replacementSurface": "",
+      "staticCallerTerms": [
+        "buildOrdinaryTurnUnavailableContextFromRoute(query, routeTurn, executivePlan);",
+        "Ordinary-turn consult state: consult_required_unavailable"
+      ],
+      "runtimeEvidencePatterns": [
+        "ME-ANNA Control Plane (auto):",
+        "consult_required_unavailable"
+      ],
+      "selftestTerms": [
+        "reply_surface_regression_selftest",
+        "ordinary_turn_inner_consult_selftest"
+      ],
+      "allowDead": false,
+      "notes": "Still needed when controller notice is unavailable and the lane must fail closed in degraded mode."
+    },
+    {
+      "surfaceId": "brain_autorecall.agent_end_writeback_bridge",
+      "filePath": ".openclaw/extensions/brain-autorecall/index.ts",
+      "currentRole": "Turn-end bridge from visible lane output back into controller proof, audit, and recovery surfaces.",
+      "viewerRoleCandidates": [
+        "controller_truth",
+        "main_lane",
+        "impl_truth_live_accept"
+      ],
+      "viewerRoleRequired": true,
+      "controllerTruthRole": "turn_end_bridge",
+      "controllerTruthRoleRequired": true,
+      "classificationBase": "canonical",
+      "replacementSurface": "",
+      "staticCallerTerms": [
+        "const meAnnaEndRaw = await runMeAnnaCtlCommand(workspaceDir, \"turn-end\", {",
+        "let meAnnaTurn = meAnnaTurnBySession.get(sessionKey);"
+      ],
+      "runtimeEvidencePatterns": [
+        "[hooks] agent_end handler from brain-autorecall failed:"
+      ],
+      "selftestTerms": [
+        "implementation_truth_selftest"
+      ],
+      "allowDead": false,
+      "notes": "Required controller writeback surface; recent crash here proves it is live, not purgeable."
+    },
+    {
+      "surfaceId": "ctl_core.controller_owned_self_turn_contract",
+      "filePath": "brain/tools/me_anna_ctl_core.py",
+      "currentRole": "Controller contract that decides which turns are controller-owned self turns and exposes the turn-kernel transport contract.",
+      "viewerRoleCandidates": [
+        "controller_truth",
+        "active_self_workspace",
+        "self_routing_shadow",
+        "main_lane"
+      ],
+      "viewerRoleRequired": true,
+      "controllerTruthRole": "authoritative_self_turn_contract",
+      "controllerTruthRoleRequired": true,
+      "classificationBase": "canonical",
+      "replacementSurface": "",
+      "staticCallerTerms": [
+        "def controller_owned_self_routing_family(",
+        "def build_turn_kernel_transport_contract(",
+        "controllerOwnedSelfTurn"
+      ],
+      "runtimeEvidencePatterns": [
+        "\"controllerOwnedSelfTurn\": true",
+        "\"controllerContextCarrierMode\": \"authoritative_self_turn\""
+      ],
+      "selftestTerms": [
+        "turn_self_packet_kernel_selftest",
+        "sdk_sessions_shaping_selftest"
+      ],
+      "allowDead": false,
+      "notes": "Core controller truth surface for current and future self families."
+    },
+    {
+      "surfaceId": "ctl_core.turn_kernel_prompt_context",
+      "filePath": "brain/tools/me_anna_ctl_core.py",
+      "currentRole": "Controller-owned prompt-context compiler for route-driven self turns.",
+      "viewerRoleCandidates": [
+        "main_execution",
+        "main_lane",
+        "active_self_workspace"
+      ],
+      "viewerRoleRequired": true,
+      "controllerTruthRole": "turn_kernel_prompt_context",
+      "controllerTruthRoleRequired": true,
+      "classificationBase": "canonical",
+      "replacementSurface": "",
+      "staticCallerTerms": [
+        "def render_turn_kernel_identity_context_block(",
+        "def build_turn_prompt_context(",
+        "\"Turn kernel identity block (authoritative):\""
+      ],
+      "runtimeEvidencePatterns": [
+        "Turn kernel identity block (authoritative):",
+        "Current compiled proposal object is bound"
+      ],
+      "selftestTerms": [
+        "turn_self_packet_kernel_selftest",
+        "self_runtime_answer_binding_selftest"
+      ],
+      "allowDead": false,
+      "notes": "Canonical controller prompt substrate replacing phrase-only self-turn prompt authorship."
+    },
+    {
+      "surfaceId": "ctl_core.ordinary_turn_consult_surface_compat",
+      "filePath": "brain/tools/me_anna_ctl_core.py",
+      "currentRole": "Compatibility surface for visible consult provenance and degraded consult wording on ordinary turns.",
+      "viewerRoleCandidates": [
+        "main_lane",
+        "backvoice_lane"
+      ],
+      "viewerRoleRequired": true,
+      "controllerTruthRole": "ordinary_turn_consult_surface",
+      "controllerTruthRoleRequired": true,
+      "classificationBase": "compatibility",
+      "replacementSurface": "",
+      "staticCallerTerms": [
+        "def ordinary_turn_inline_consult_text(",
+        "def authoritative_visible_ordinary_turn_consult_class(",
+        "ordinary_turn_surface_fields("
+      ],
+      "runtimeEvidencePatterns": [
+        "ordinaryTurnConsultClass",
+        "ordinaryTurnConsultModeLabel"
+      ],
+      "selftestTerms": [
+        "ordinary_turn_inner_consult_selftest",
+        "reply_surface_regression_selftest"
+      ],
+      "allowDead": false,
+      "notes": "Old-looking but still the live compatibility layer for visible consult provenance."
+    },
+    {
+      "surfaceId": "ctl_core.controller_owned_self_turn_bridge_audit",
+      "filePath": "brain/tools/me_anna_ctl_core.py",
+      "currentRole": "Controller audit for whether visible replies obey the sealed self-turn bridge on turn-end.",
+      "viewerRoleCandidates": [
+        "controller_truth",
+        "impl_truth_live_accept",
+        "main_lane"
+      ],
+      "viewerRoleRequired": true,
+      "controllerTruthRole": "bridge_audit",
+      "controllerTruthRoleRequired": true,
+      "classificationBase": "canonical",
+      "replacementSurface": "",
+      "staticCallerTerms": [
+        "def grade_controller_owned_self_turn_bridge_use(",
+        "\"controllerOwnedSelfTurnBridgeAudit\""
+      ],
+      "runtimeEvidencePatterns": [
+        "controllerOwnedSelfTurnBridgeAudit"
+      ],
+      "selftestTerms": [
+        "turn_self_packet_kernel_selftest"
+      ],
+      "allowDead": false,
+      "notes": "Audit-only surface; supervises bridge obedience without giving self ownership of the bridge."
+    },
+    {
+      "surfaceId": "reply_surface_tools.review_deploy_pipeline",
+      "filePath": "brain/tools/reply_surface_tools.py",
+      "currentRole": "Reply-surface source/build/live sync review and deploy pipeline.",
+      "viewerRoleCandidates": [
+        "body_shell"
+      ],
+      "viewerRoleRequired": true,
+      "controllerTruthRole": "tooling_support",
+      "controllerTruthRoleRequired": false,
+      "classificationBase": "canonical",
+      "replacementSurface": "",
+      "staticCallerTerms": [
+        "def review(",
+        "def deploy(",
+        "def source_files("
+      ],
+      "runtimeEvidencePatterns": [
+        "me_anna_reply_surface_deploy_state_v1"
+      ],
+      "selftestTerms": [
+        "reply_surface_regression_selftest"
+      ],
+      "allowDead": false,
+      "notes": "Tooling surface, not hot-path meaning logic; still needed for conservative review/deploy control."
+    }
+  ]
+}

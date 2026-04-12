@@ -53,6 +53,8 @@ BODY_DB_TIMEOUT_SECONDS = 30
 BODY_DB_BUSY_TIMEOUT_MS = 30000
 OPERATOR_MESSAGE_DELIVERY_SWEEP_PLAN_ID = "operator_message_delivery_sweep"
 OPERATOR_MESSAGE_DELIVERY_SWEEP_PRIORITY = 127
+IDLE_DELIBERATION_REVIEW_SWEEP_PLAN_ID = "idle_deliberation_review_sweep"
+IDLE_DELIBERATION_REVIEW_SWEEP_PRIORITY = 127
 
 # Immutable constitution floors/caps (v1 hard safety kernel)
 MIN_HEARTBEAT_MINUTES = 30
@@ -106,6 +108,7 @@ LEGACY_KIND_ALIASES = {
     "check_fallback_rate": "gate_snapshot",
     "run_matrix_snapshot": "gate_snapshot",
     "distill_run_summary": "gate_snapshot",
+    "idle_main_review_sweep": "idle_deliberation_review_sweep",
 }
 
 DEFAULT_PLAN_DEFS = (
@@ -210,6 +213,22 @@ DEFAULT_PLAN_DEFS = (
             "mode": "read_only",
             "dispatchTimeoutSeconds": 180,
             "maxItems": 6,
+            "idleRetryMinutes": 15,
+            "busyRetryMinutes": 5,
+            "failureRetrySeconds": 30,
+        },
+        "status": "active",
+    },
+    {
+        "plan_id": IDLE_DELIBERATION_REVIEW_SWEEP_PLAN_ID,
+        "kind": "idle_deliberation_review_sweep",
+        "recurrence": "once",
+        "priority": IDLE_DELIBERATION_REVIEW_SWEEP_PRIORITY,
+        "payload": {
+            "v": 1,
+            "mode": "read_only",
+            "dispatchTimeoutSeconds": 180,
+            "maxItems": 1,
             "idleRetryMinutes": 15,
             "busyRetryMinutes": 5,
             "failureRetrySeconds": 30,
@@ -384,7 +403,7 @@ DEFAULT_CONSTITUTION_STATE = {
     "lastUpdatedAt": "",
 }
 
-RETIRED_PLAN_IDS: set[str] = set()
+RETIRED_PLAN_IDS: set[str] = {"idle_main_review_sweep"}
 EMERGENCY_PLAN_KINDS = {"integrity_check"}
 MUTATION_PLAN_KINDS = {"adopt_mutation"}
 EXPERIMENT_PLAN_KINDS = {"curiosity_experiment"}
@@ -396,6 +415,7 @@ BRAIN_BODY_PLAN_KINDS = {
     "internal_voice_tick",
     "overnight_reflection_tick",
     "temporal_intent_reconcile",
+    "idle_deliberation_review_sweep",
     "wake_queue_consume",
     "healing_cycle",
     "runtime_watch",
@@ -435,6 +455,7 @@ CHECKPOINT_OBJECTIVE_BY_KIND = {
     "overnight_reflection_tick": "Attempt one bounded sleep-safe reflection and write its artifact or bounded failure surface.",
     "temporal_intent_reconcile": "Wake on the earliest temporal intent, reconcile due future action, and deliver queued operator messages through the existing controller path.",
     "operator_message_delivery_sweep": "Deliver visible pending operator messages through the existing controller path when controller gates allow.",
+    "idle_deliberation_review_sweep": "Finish pending_backvoice and pending_main timed outbound review work through the existing controller idle-deliberation path.",
     "wake_queue_consume": "Consume at most one active wake request and dispatch at most one bounded backvoice consult.",
     "healing_cycle": "Classify lane health, queue or run one bounded heal-in-place action, and emit immediate healing notices through the existing operator path.",
     "runtime_watch": "Observe runtime/body health and write bounded sensor facts only.",
@@ -4344,6 +4365,20 @@ def learning_reconcile_gate(workspace: pathlib.Path) -> tuple[bool, dict[str, An
     ]
     if actionable:
         return True, reconcile_state, opportunity_state, f"actionable_progress:{','.join(sorted(set(actionable)))}"
+    urgent_outbound_miss = next(
+        (
+            item
+            for item in groups
+            if str(item.get("status") or "").strip() == "open"
+            and str(item.get("opportunityClass") or "").strip() == "outbound_action_miss"
+            and str(item.get("highestSeverity") or "").strip() == "high"
+            and parse_iso(item.get("lastOpenedAt")) is not None
+            and parse_iso(item.get("lastOpenedAt")) >= now_dt - timedelta(minutes=45)
+        ),
+        {},
+    )
+    if urgent_outbound_miss:
+        return True, reconcile_state, opportunity_state, f"fresh_outbound_action_miss:{str(urgent_outbound_miss.get('aggregateKey') or '')}"
     return False, reconcile_state, opportunity_state, "gated_no_actionable_11d_progress"
 
 
@@ -4376,6 +4411,20 @@ def run_controller_implementation_awareness_refresh(
 
 
 def run_controller_idle_deliberation_drain(
+    workspace: pathlib.Path,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    return me_anna_ctl_rpc.call_method_with_bootstrap(
+        workspace,
+        "idle.deliberation.drain",
+        payload,
+        timeout_seconds=max(10, int(timeout_seconds)),
+    )
+
+
+def run_controller_idle_main_review(
     workspace: pathlib.Path,
     payload: dict[str, Any],
     *,
@@ -4976,6 +5025,72 @@ def plan_operator_message_delivery_sweep(
     )
 
 
+def plan_idle_deliberation_review_sweep(
+    workspace: pathlib.Path,
+    plan: dict[str, Any],
+) -> dict[str, Any]:
+    payload = dict(plan.get("payload") or {})
+    timeout_seconds = max(10, safe_int(payload.get("dispatchTimeoutSeconds"), 180))
+    review_result = run_controller_idle_main_review(
+        workspace,
+        {
+            "maxItems": max(1, safe_int(payload.get("maxItems"), 1)),
+            "sourceRef": "body_v1.idle_deliberation_review_sweep",
+        },
+        timeout_seconds=timeout_seconds,
+    )
+    review_status = str(review_result.get("status") or "SKIP").upper()
+    processed = review_result.get("processed") if isinstance(review_result.get("processed"), list) else []
+    idle_state = review_result.get("idleDeliberation") if isinstance(review_result.get("idleDeliberation"), dict) else {}
+    pending_main_count = max(0, int(idle_state.get("pendingMainCount") or 0))
+    queued_message_count = len(
+        [
+            item
+            for item in processed
+            if isinstance(item, dict)
+            and isinstance(item.get("message"), dict)
+            and str(((item.get("message") or {}).get("messageId") or "")).strip()
+        ]
+    )
+    now_dt = now_utc()
+    if review_status == "FAIL":
+        next_due = to_iso(now_dt + timedelta(seconds=max(1, safe_int(payload.get("failureRetrySeconds"), 30))))
+    elif pending_main_count > 0 or processed:
+        next_due = to_iso(now_dt + timedelta(minutes=max(1, safe_int(payload.get("busyRetryMinutes"), 5))))
+    else:
+        next_due = to_iso(now_dt + timedelta(minutes=max(1, safe_int(payload.get("idleRetryMinutes"), 15))))
+
+    strong_signals: list[str] = []
+    if queued_message_count > 0:
+        strong_signals.append("idle_main_review_message_queued")
+    if processed:
+        strong_signals.append("idle_main_review_processed")
+    if review_status == "FAIL":
+        strong_signals.append("idle_main_review_failed")
+
+    return plan_result(
+        status="WARN" if review_status == "FAIL" else "PASS",
+        summary=str(review_result.get("reason") or "idle main review sweep completed"),
+        result={
+            "idleMainReview": review_result,
+            "nextEligibleAt": next_due,
+            "pendingMainCount": pending_main_count,
+            "queuedMessageCount": queued_message_count,
+        },
+        evidence=[{"type": "file", "path": path} for path in coerce_string_list(review_result.get("evidencePaths"), max_items=16)],
+        strong_signals=strong_signals,
+        plan_updates=[
+            {
+                "plan_id": IDLE_DELIBERATION_REVIEW_SWEEP_PLAN_ID,
+                "due_at": next_due,
+                "status": "active",
+                "recurrence": "once",
+                "priority": IDLE_DELIBERATION_REVIEW_SWEEP_PRIORITY,
+            }
+        ],
+    )
+
+
 def plan_curiosity_experiment(plan: dict[str, Any]) -> dict[str, Any]:
     payload = dict(plan.get("payload") or {})
     sandbox = str(payload.get("sandbox") or "read_only")
@@ -5348,6 +5463,8 @@ def execute_plan(
         result = plan_overnight_reflection_tick(workspace, db_path, plan, transition_signals, constitution)
     elif kind == "temporal_intent_reconcile":
         result = plan_temporal_intent_reconcile(workspace, plan)
+    elif kind == "idle_deliberation_review_sweep":
+        result = plan_idle_deliberation_review_sweep(workspace, plan)
     elif kind == "operator_message_delivery_sweep":
         result = plan_operator_message_delivery_sweep(workspace, plan)
     elif kind == "wake_queue_consume":

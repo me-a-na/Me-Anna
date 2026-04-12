@@ -1,34 +1,42 @@
 {
-  "kind": "headvoice_reply_v1",
-  "id": "hr_20260329T050542Z_4e8b43",
-  "created_at": "2026-03-29T05:05:42Z",
-  "reply_to": "hq_48f6f88e85",
-  "answer": [
-    "\u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authenticate.",
-    "Logs: openclaw logs --follow"
+  "kind": "headvoice_packet_v1",
+  "id": "hv_88151fc5d2fc",
+  "created_at": "2026-03-30T12:53:03Z",
+  "idle_minutes": 0,
+  "topic": "main_awareness-cycle",
+  "tone": "analytic_curiosity",
+  "internal_monologue": [
+    {
+      "q": "What emerged during main_awareness?",
+      "a": "I need your attention: Check-in: I have not heard from you in a while\nAdvisory only: keep the same conclusion. Escalate this to main as a bounded reminder, not as a private thought and not as urgent system risk. The content is specific, operator-facing, and time-bound, while current rec...\nNext: Inspect the latest recovery and runtime state now."
+    }
   ],
-  "recommendation": "Main decides now: accept / reject / defer.",
-  "confidence": 0.74,
-  "source": "body_v1.overnight_reflection_tick",
+  "proposals": [
+    {
+      "title": "Bypassed main: Check-in: I have not heard from you in a while",
+      "why": "I need your attention: Check-in: I have not heard from you in a while\nAdvisory only: keep the same conclusion. Escalate this to main as a bounded reminder, not as a private thought and not as urgent system risk. The content is specific, operator-facing, and time-bound, while current rec...\nNext: Inspect the latest recovery and runtime state now.",
+      "risk": "low",
+      "requires_user_ok": true,
+      "evidence_paths": [
+        ""
+      ],
+      "suggested_next_step": {
+        "kind": "review",
+        "summary": "Review the urgent bypass message that was sent."
+      }
+    }
+  ],
+  "question_for_main": "Review the urgent bypass message that was sent.",
+  "confidence": 0.95,
+  "max_roundtrip_budget": 2,
   "surface": "internal_voice",
   "thread_id": "internal_voice",
-  "requested_mode": "PLAN",
-  "effective_mode": "PLAN",
   "interaction_mode": "PLAN",
   "execution_authority": {
-    "kind": "headvoice_execution_authority_v1",
-    "surface": "internal_voice",
-    "thread_id": "internal_voice",
-    "interaction_mode": "PLAN",
     "execute_allowed": false,
     "allowed_execute_surfaces": [
       "main"
     ],
-    "enforcement": "audit",
-    "execute_request_detected": false
-  },
-  "context": {
-    "dispatch_id": "hd_20260329T050535Z_3cdbc6",
-    "distinct_context": true
+    "enforcement": "enforce"
   }
 }

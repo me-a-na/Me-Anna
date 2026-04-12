@@ -332,6 +332,106 @@ function Install-Dependency {
   }
 }
 
+function Invoke-RuntimePatchTool {
+  param(
+    [string]$WorkspaceRoot,
+    $PatchSpec,
+    [bool]$ApplyPatch
+  )
+
+  $scriptPath = Join-Path $WorkspaceRoot "brain\tools\manage_openclaw_runtime_patch.ps1"
+  if (-not (Test-Path -LiteralPath $scriptPath)) {
+    return [ordered]@{
+      status = "FAIL"
+      id = Get-ObjectStringProperty -Object $PatchSpec -PropertyName "id"
+      patchId = Get-ObjectStringProperty -Object $PatchSpec -PropertyName "patchId"
+      state = "tool_missing"
+      patched = $false
+      needsApply = $false
+      canApply = $false
+      applied = $false
+      changed = $false
+      summary = "Runtime patch tool missing."
+      detail = $scriptPath
+    }
+  }
+
+  $registryPath = Get-ObjectStringProperty -Object $PatchSpec -PropertyName "registryPath"
+  if (-not [string]::IsNullOrWhiteSpace($registryPath) -and -not [System.IO.Path]::IsPathRooted($registryPath)) {
+    $registryPath = Join-Path $WorkspaceRoot $registryPath
+  }
+  $runtimeRoot = Get-ObjectStringProperty -Object $PatchSpec -PropertyName "runtimeRoot"
+  $patchId = Get-ObjectStringProperty -Object $PatchSpec -PropertyName "patchId"
+  $arguments = @(
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    $scriptPath,
+    "-WorkspaceRoot",
+    $WorkspaceRoot,
+    "-PatchId",
+    $patchId
+  )
+  if (-not [string]::IsNullOrWhiteSpace($registryPath)) {
+    $arguments += @("-RegistryPath", $registryPath)
+  }
+  if (-not [string]::IsNullOrWhiteSpace($runtimeRoot)) {
+    $arguments += @("-RuntimeRoot", $runtimeRoot)
+  }
+  if ($ApplyPatch) {
+    $arguments += "-Apply"
+  }
+
+  $result = Invoke-NativeCommand -FilePath "powershell.exe" -Arguments $arguments
+  $parsed = $null
+  if (-not [string]::IsNullOrWhiteSpace($result.output)) {
+    try {
+      $parsed = $result.output | ConvertFrom-Json
+    }
+    catch {
+      $parsed = $null
+    }
+  }
+  if ($null -eq $parsed) {
+    return [ordered]@{
+      status = if ($result.exitCode -eq 0) { "PASS" } else { "FAIL" }
+      id = Get-ObjectStringProperty -Object $PatchSpec -PropertyName "id"
+      patchId = $patchId
+      state = "tool_error"
+      patched = $false
+      needsApply = $false
+      canApply = $false
+      applied = $false
+      changed = $false
+      summary = "Runtime patch tool returned non-JSON output."
+      detail = $result.output
+    }
+  }
+
+  $observation = [ordered]@{
+    status = Get-ObjectStringProperty -Object $parsed -PropertyName "status"
+    id = Get-ObjectStringProperty -Object $PatchSpec -PropertyName "id"
+    patchId = Get-ObjectStringProperty -Object $parsed -PropertyName "patchId"
+    state = Get-ObjectStringProperty -Object $parsed -PropertyName "state"
+    patched = [bool](Get-ObjectProperty -Object $parsed -PropertyName "patched")
+    needsApply = [bool](Get-ObjectProperty -Object $parsed -PropertyName "needsApply")
+    canApply = [bool](Get-ObjectProperty -Object $parsed -PropertyName "canApply")
+    applied = [bool](Get-ObjectProperty -Object $parsed -PropertyName "applied")
+    changed = [bool](Get-ObjectProperty -Object $parsed -PropertyName "changed")
+    patchFingerprint = Get-ObjectStringProperty -Object $parsed -PropertyName "patchFingerprint"
+    runtimeRoot = Get-ObjectStringProperty -Object $parsed -PropertyName "runtimeRoot"
+    targetPath = Get-ObjectStringProperty -Object $parsed -PropertyName "targetPath"
+    observedPackageVersion = Get-ObjectStringProperty -Object $parsed -PropertyName "observedPackageVersion"
+    summary = Get-ObjectStringProperty -Object $parsed -PropertyName "summary"
+    detail = Get-ObjectStringProperty -Object $parsed -PropertyName "detail"
+  }
+  if ([string]::IsNullOrWhiteSpace($observation.status)) {
+    $observation.status = if ($result.exitCode -eq 0) { "PASS" } else { "FAIL" }
+  }
+  return $observation
+}
+
 function Get-TaskObservation {
   param($TaskSpec)
 
@@ -559,9 +659,35 @@ foreach ($taskSpec in $allTasks) {
   $taskResults += $observation
 }
 
+$requiredRuntimePatches = @()
+$optionalRuntimePatches = @()
+if ($manifest.PSObject.Properties.Name -contains "runtimePatches") {
+  $runtimePatchRoot = Get-ObjectProperty -Object $manifest -PropertyName "runtimePatches"
+  $requiredRuntimePatches = @((Get-ObjectProperty -Object $runtimePatchRoot -PropertyName "required"))
+  if ($IncludeOptional) {
+    $optionalRuntimePatches = @((Get-ObjectProperty -Object $runtimePatchRoot -PropertyName "optionalOrScopeLimited"))
+  }
+}
+$allRuntimePatches = @($requiredRuntimePatches + $optionalRuntimePatches)
+$runtimePatchResults = @()
+foreach ($runtimePatch in $allRuntimePatches) {
+  $required = @($requiredRuntimePatches | Where-Object { [string]$_.id -eq [string]$runtimePatch.id }).Count -gt 0
+  $observation = Invoke-RuntimePatchTool -WorkspaceRoot $resolvedWorkspace -PatchSpec $runtimePatch -ApplyPatch $Apply.IsPresent
+  $observation.required = [bool]$required
+  if ($Apply -and [bool]$observation.applied) {
+    $actionsTaken += [ordered]@{
+      type = "runtime_patch"
+      target = [string]$observation.id
+      detail = [string]$observation.summary
+    }
+  }
+  $runtimePatchResults += $observation
+}
+
 $missingRequiredDependencies = @($dependencyResults | Where-Object { $_.required -and ((-not $_.present) -or (-not $_.versionOk)) })
 $missingRequiredTasks = @($taskResults | Where-Object { ($requiredTaskNames -contains $_.taskName) -and ((-not $_.exists) -or (-not $_.matches)) })
-$overallStatus = if ((@($missingRequiredDependencies).Count -eq 0) -and (@($missingRequiredTasks).Count -eq 0)) { "PASS" } else { "PARTIAL" }
+$missingRequiredRuntimePatches = @($runtimePatchResults | Where-Object { $_.required -and (-not $_.patched) })
+$overallStatus = if ((@($missingRequiredDependencies).Count -eq 0) -and (@($missingRequiredTasks).Count -eq 0) -and (@($missingRequiredRuntimePatches).Count -eq 0)) { "PASS" } else { "PARTIAL" }
 $runNote = if ($Apply) { "apply run complete" } else { "dry-run only" }
 
 $payload = New-Object System.Collections.Specialized.OrderedDictionary
@@ -579,9 +705,11 @@ $payload["recommendedTargetRuntime"] = $manifest.recommendedTargetRuntime
 $payload["principal"] = $principal
 $payload["dependencies"] = @($dependencyResults)
 $payload["tasks"] = @($taskResults)
+$payload["runtimePatches"] = @($runtimePatchResults)
 $payload["actionsTaken"] = @($actionsTaken)
 $payload["remainingMissingRequiredDependencies"] = @($missingRequiredDependencies | ForEach-Object { $_.id })
 $payload["remainingBrokenTasks"] = @($missingRequiredTasks | ForEach-Object { $_.taskName })
+$payload["remainingBrokenRuntimePatches"] = @($missingRequiredRuntimePatches | ForEach-Object { $_.id })
 $payload["note"] = $runNote
 
 $json = $payload | ConvertTo-Json -Depth 10

@@ -1,0 +1,115 @@
+{
+  "kind": "me_anna_procedural_execution_allowlist_state_v1",
+  "available": true,
+  "entries": [
+    {
+      "schemaId": "pf0:fastpath_case:obvious_timed_outbound",
+      "schemaClass": "fastpath_case",
+      "enabled": true,
+      "executionClass": "controller_fastpath_commit",
+      "allowedAuthorities": [
+        "safe_read",
+        "safe_prepare"
+      ],
+      "excludedTurnModes": [
+        "recovery",
+        "learning_eval",
+        "maintenance",
+        "body_task"
+      ],
+      "excludedPrimaryFamilies": [
+        "mutation_planning_coding"
+      ],
+      "requiresNoBackvoice": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_procedural_execution_allowlist.json"
+      ],
+      "summary": "PF-2 executable allowlist entry for obvious timed outbound controller fast-path commits."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:obvious_timed_directive",
+      "schemaClass": "fastpath_case",
+      "enabled": true,
+      "executionClass": "controller_fastpath_commit",
+      "allowedAuthorities": [
+        "safe_read",
+        "safe_prepare"
+      ],
+      "excludedTurnModes": [
+        "recovery",
+        "learning_eval",
+        "maintenance",
+        "body_task"
+      ],
+      "excludedPrimaryFamilies": [
+        "mutation_planning_coding"
+      ],
+      "requiresNoBackvoice": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_procedural_execution_allowlist.json"
+      ],
+      "summary": "PF-2 executable allowlist entry for obvious timed directive controller fast-path commits."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:ordinary_consult__self_identity",
+      "schemaClass": "fastpath_case",
+      "enabled": false,
+      "executionClass": "",
+      "allowedAuthorities": [
+        "safe_read",
+        "safe_prepare"
+      ],
+      "excludedTurnModes": [
+        "recovery",
+        "learning_eval",
+        "maintenance",
+        "body_task"
+      ],
+      "excludedPrimaryFamilies": [
+        "mutation_planning_coding"
+      ],
+      "requiresNoBackvoice": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_consult_taxonomy_registry.json",
+        "brain/config/me_anna_procedural_execution_allowlist.json"
+      ],
+      "summary": "Visible in PF-2 but not executable yet; self-identity consult stays outside the executable allowlist."
+    },
+    {
+      "schemaId": "pf0:fastpath_case:ordinary_consult__operator_relationship",
+      "schemaClass": "fastpath_case",
+      "enabled": false,
+      "executionClass": "",
+      "allowedAuthorities": [
+        "safe_read",
+        "safe_prepare"
+      ],
+      "excludedTurnModes": [
+        "recovery",
+        "learning_eval",
+        "maintenance",
+        "body_task"
+      ],
+      "excludedPrimaryFamilies": [
+        "mutation_planning_coding"
+      ],
+      "requiresNoBackvoice": true,
+      "sourceRefs": [
+        "brain/tools/me_anna_fastpath_semantics.py",
+        "brain/config/me_anna_consult_taxonomy_registry.json",
+        "brain/config/me_anna_procedural_execution_allowlist.json"
+      ],
+      "summary": "Visible in PF-2 but not executable yet; operator-relationship consult stays outside the executable allowlist."
+    }
+  ],
+  "enabledCount": 2,
+  "disabledCount": 2,
+  "invalidSchemaCount": 0,
+  "summary": "Procedural execution allowlist exposes 2 enabled and 2 disabled schema gate(s).",
+  "statePath": "brain\\_state\\lifecycle\\procedural-execution-allowlist-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\procedural-execution-allowlist-events.jsonl",
+  "lastUpdatedAt": "2026-03-30T10:23:49Z"
+}

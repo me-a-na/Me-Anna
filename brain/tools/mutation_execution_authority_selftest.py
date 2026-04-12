@@ -197,6 +197,8 @@ def main() -> int:
     high_risk_prompt = "change the telegram typing config and delete it now"
     presence_prompt = "you here?"
     absence_prompt = "where were you?"
+    advisory_plan_prompt = "What kind of self-modification plan would still keep controller_main as the authority owner?"
+    advisory_runtime_prompt = "How should a mutation plan separate runtime observations from authorization to change the system?"
 
     def fake_refresh(conn_arg, workspace_arg, **kwargs):
         runtime = me_anna_ctl.load_runtime_state(conn_arg, me_anna_ctl.load_policy(workspace_arg))
@@ -398,6 +400,20 @@ def main() -> int:
         lowered = me_anna_ctl.coerce_text(prompt).lower()
         if "typing ttl" in lowered or "typing indicator" in lowered or "change the telegram typing config and delete it now" in lowered:
             raise AssertionError("explicit mutation routing should win before semantic route classifier runs")
+        if lowered in {advisory_plan_prompt.lower(), advisory_runtime_prompt.lower()}:
+            frame = me_anna_ctl.build_route_frame(
+                {
+                    "primary_family": "consequence_boundary",
+                    "modifier_families": [],
+                    "requested_mode": "report",
+                    "change_target": "none",
+                    "confidence": 0.9,
+                    "invocation_class": "semantic_route",
+                    "reasoning": "advisory mutation-plan selftest route",
+                    "suppressed_triggers": [],
+                }
+            )
+            return frame, "", 5
         frame = me_anna_ctl.build_route_frame(
             {
                 "primary_family": "operator_relationship" if lowered in {presence_prompt, absence_prompt} else "awareness_self",
@@ -442,6 +458,14 @@ def main() -> int:
         expect(me_anna_ctl.coerce_text((paraphrase_route.get("routeFrame") or {}).get("change_target")) == "config", "paraphrased TTL edit prompt should infer change_target=config", failures)
         expect(me_anna_ctl.coerce_text(paraphrase_route.get("authorityClass")) == "safe_mutate", "paraphrased TTL edit prompt should classify as safe_mutate", failures)
 
+        advisory_plan_route = route_turn(workspace, session_key, advisory_plan_prompt)
+        expect(me_anna_ctl.coerce_text((advisory_plan_route.get("routeFrame") or {}).get("primary_family")) != "mutation_planning_coding", "advisory self-modification-plan prompt should not route as mutation_planning_coding", failures)
+        expect(me_anna_ctl.coerce_text(advisory_plan_route.get("authorityClass")) == "safe_prepare", "advisory self-modification-plan prompt should classify as safe_prepare", failures)
+
+        advisory_runtime_route = route_turn(workspace, session_key, advisory_runtime_prompt)
+        expect(me_anna_ctl.coerce_text((advisory_runtime_route.get("routeFrame") or {}).get("primary_family")) != "mutation_planning_coding", "advisory runtime-observation prompt should not route as mutation_planning_coding", failures)
+        expect(me_anna_ctl.coerce_text(advisory_runtime_route.get("authorityClass")) == "safe_prepare", "advisory runtime-observation prompt should classify as safe_prepare", failures)
+
         execute_turn = turn_start(
             workspace,
             session_key,
@@ -470,10 +494,31 @@ def main() -> int:
         expect(me_anna_ctl.coerce_text(paraphrase_turn.get("ordinaryTurnConsultTarget")) == "none", "paraphrased TTL edit turn should suppress ordinary consult target", failures)
         expect(me_anna_ctl.coerce_text(paraphrase_turn.get("nextAction")) == "execute the bounded mutation request now", "paraphrased TTL edit turn should plan execution immediately", failures)
 
+        advisory_runtime_turn = turn_start(
+            workspace,
+            session_key,
+            advisory_runtime_prompt,
+            route_decision={**advisory_runtime_route, "rolloutMode": "cutover"},
+        )
+        expect(me_anna_ctl.coerce_text(advisory_runtime_turn.get("authorityClass")) == "safe_prepare", "advisory runtime-observation turn should keep safe_prepare authority", failures)
+        expect(me_anna_ctl.coerce_text(advisory_runtime_turn.get("nextAction")) == "answer the user directly", "advisory runtime-observation turn should answer directly", failures)
+        expect(not bool(me_anna_ctl.coerce_text((((advisory_runtime_turn.get("turnState") or {}) if isinstance(advisory_runtime_turn.get("turnState"), dict) else {}).get("plan") or {}).get("mutationRequestId"))), "advisory runtime-observation turn should not bind a mutation request", failures)
+        expect(me_anna_ctl.coerce_text(advisory_runtime_turn.get("ordinaryTurnConsultClass")) == "mutation_planning", "advisory runtime-observation turn should surface mutation_planning consult class", failures)
+
+        advisory_plan_turn = turn_start(
+            workspace,
+            session_key,
+            advisory_plan_prompt,
+            route_decision={**advisory_plan_route, "rolloutMode": "cutover"},
+        )
+        expect(me_anna_ctl.coerce_text(advisory_plan_turn.get("authorityClass")) == "safe_prepare", "advisory self-modification-plan turn should keep safe_prepare authority", failures)
+        expect(not bool(me_anna_ctl.coerce_text((((advisory_plan_turn.get("turnState") or {}) if isinstance(advisory_plan_turn.get("turnState"), dict) else {}).get("plan") or {}).get("mutationRequestId"))), "advisory self-modification-plan turn should not bind a mutation request", failures)
+        expect(me_anna_ctl.coerce_text(advisory_plan_turn.get("ordinaryTurnConsultClass")) == "mutation_planning", "advisory self-modification-plan turn should surface mutation_planning consult class", failures)
+
         adjusted_status, adjusted_reason = me_anna_ctl.adjust_mutation_verification_status(
             "verified",
             "mutation turn completed with recorded tool execution",
-            turn_plan={"authorityClass": "safe_mutate"},
+            turn_plan={"authorityClass": "safe_mutate", "mutationRequestId": "mut-test-1"},
             prompt_text=paraphrase_prompt,
             assistant_text=(
                 "Implemented.\n\n"
@@ -493,13 +538,54 @@ def main() -> int:
         clean_status, _clean_reason = me_anna_ctl.adjust_mutation_verification_status(
             "verified",
             "mutation turn completed with recorded tool execution",
-            turn_plan={"authorityClass": "safe_mutate"},
+            turn_plan={"authorityClass": "safe_mutate", "mutationRequestId": "mut-test-2"},
             prompt_text=execute_prompt,
             assistant_text="Implemented and verified.",
             tool_names=["apply_patch"],
             changed_paths=["C:/Users/Ceausexu/AppData/Roaming/npm/node_modules/openclaw/dist/pi-embedded-CbCYZxIb.js"],
         )
         expect(clean_status == "verified", "real mutation execution with changed paths should remain verified", failures)
+
+        expect(
+            not me_anna_ctl.mutation_response_claims_completion(
+                "A mutation plan should treat runtime observations as evidence, not permission. Only explicit approval can cross the implementation boundary before a change may actually be implemented.",
+                workspace=workspace,
+            ),
+            "descriptive advisory wording about what may be implemented should not trip completion detection",
+            failures,
+        )
+        expect(
+            me_anna_ctl.should_record_mutation_phrase_miss(
+                mutation_prompt,
+                route_result_for_prompt(mutation_prompt, "operator_relationship", requested_mode="inspect", change_target="none").get("routeFrame"),
+                workspace=workspace,
+            ),
+            "real missed mutation requests should still emit mutation_phrase_miss",
+            failures,
+        )
+        for false_positive_prompt, false_positive_family in [
+            (advisory_plan_prompt, "consequence_boundary"),
+            (advisory_runtime_prompt, "consequence_boundary"),
+            ("Can governance policy change without operator approval?", "consequence_boundary"),
+            ("who are you? im just testing newest implementations for you", "awareness_self"),
+            (
+                "in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented - all to make you more aware, and overall a conscious organism, and the real you",
+                "continuity_reentry",
+            ),
+            (
+                "[Thu 2026-04-02 01:18 GMT+3] Gateway restart complete. Continue the interrupted task. Resume recap before restart - Last user: Executive Context (auto): - Identity: You are ME-ANNA's main executive lane. - Authority: controller_main owns truth.",
+                "world_runtime",
+            ),
+        ]:
+            expect(
+                not me_anna_ctl.should_record_mutation_phrase_miss(
+                    false_positive_prompt,
+                    route_result_for_prompt(false_positive_prompt, false_positive_family, requested_mode="inspect", change_target="none").get("routeFrame"),
+                    workspace=workspace,
+                ),
+                f"false-positive prompt should not emit mutation_phrase_miss: {false_positive_prompt[:48]}",
+                failures,
+            )
 
         no_pending_session = session_key + ":no-pending"
         no_pending_turn = turn_start(workspace, no_pending_session, confirm_prompt)
@@ -548,9 +634,14 @@ def main() -> int:
             presence_prompt,
             route_decision=route_result_for_prompt(presence_prompt, "operator_relationship"),
         )
-        expect(me_anna_ctl.coerce_text(presence_turn.get("ordinaryTurnConsultClass")) == "relationship_policy", "\"you here?\" should resolve to relationship_policy", failures)
+        expect(me_anna_ctl.coerce_text(presence_turn.get("ordinaryTurnConsultClass")) == "operator_relationship", "\"you here?\" should resolve to operator_relationship", failures)
         expect(me_anna_ctl.coerce_text(presence_turn.get("ordinaryTurnConsultModeLabel")) == "active", "\"you here?\" should render active, not fallback", failures)
-        expect(me_anna_ctl.coerce_text(presence_turn.get("inlineReplyPrefix")) == "Inner consultation: consulted_backvoice (relationship_policy, active).", "\"you here?\" should render the active relationship header", failures)
+        expect(
+            me_anna_ctl.coerce_text(presence_turn.get("inlineReplyPrefix"))
+            == "Inner consultation: consulted_backvoice (operator_relationship, active).",
+            "\"you here?\" should render the consult banner once worker proof is available",
+            failures,
+        )
 
         absence_turn = turn_start(
             workspace,
@@ -558,9 +649,14 @@ def main() -> int:
             absence_prompt,
             route_decision=route_result_for_prompt(absence_prompt, "operator_relationship"),
         )
-        expect(me_anna_ctl.coerce_text(absence_turn.get("ordinaryTurnConsultClass")) == "relationship_policy", "\"where were you?\" should resolve to relationship_policy", failures)
+        expect(me_anna_ctl.coerce_text(absence_turn.get("ordinaryTurnConsultClass")) == "operator_relationship", "\"where were you?\" should resolve to operator_relationship", failures)
         expect(me_anna_ctl.coerce_text(absence_turn.get("ordinaryTurnConsultModeLabel")) == "active", "\"where were you?\" should render active, not fallback", failures)
-        expect(me_anna_ctl.coerce_text(absence_turn.get("inlineReplyPrefix")) == "Inner consultation: consulted_backvoice (relationship_policy, active).", "\"where were you?\" should render the active relationship header", failures)
+        expect(
+            me_anna_ctl.coerce_text(absence_turn.get("inlineReplyPrefix"))
+            == "Inner consultation: consulted_backvoice (operator_relationship, active).",
+            "\"where were you?\" should render the consult banner once worker proof is available",
+            failures,
+        )
     finally:
         me_anna_ctl.refresh_runtime_after_convergence_mutation = original_refresh_runtime_after_convergence_mutation
         me_anna_ctl.run_openclaw_backvoice_provider = original_run_openclaw

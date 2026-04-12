@@ -21,8 +21,15 @@ $daemonScriptPath = Join-Path $WorkspaceRoot "brain\tools\me_anna_ctl_daemon.py"
 $guardianScriptPath = Join-Path $WorkspaceRoot "brain\tools\me_anna_ctl_daemon_guardian.ps1"
 $templatePath = Join-Path $WorkspaceRoot "brain\config\windows_task_templates\openclaw-controller-daemon-fastlane.task.xml"
 $logPath = Join-Path $stateDir "controller-daemon-guardian.log"
+$guardianCommonPath = Join-Path $PSScriptRoot "guardian_skeleton_common.ps1"
+$controllerPortStart = 18791
+$controllerPortEnd = 18810
 
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+if (-not (Test-Path -LiteralPath $guardianCommonPath)) {
+  throw "Guardian skeleton helper missing: $guardianCommonPath"
+}
+. $guardianCommonPath
 
 function Write-Log {
   param(
@@ -78,6 +85,101 @@ function Get-GuardianProcessAlive {
   }
   $items = Get-GuardianProcesses
   return [bool]($items | Where-Object { [int]$_.ProcessId -eq $ProcessId } | Select-Object -First 1)
+}
+
+function Add-DaemonCandidate {
+  param(
+    [Parameter(Mandatory = $true)]$Candidates,
+    [Parameter(Mandatory = $true)]$Seen,
+    [Parameter(Mandatory = $true)]$Process,
+    [int]$MatchedPort = 0,
+    [string]$Source = ""
+  )
+  $processIdValue = 0
+  try { $processIdValue = [int]$Process.ProcessId } catch { $processIdValue = 0 }
+  if ($processIdValue -le 0 -or $Seen.ContainsKey($processIdValue)) {
+    return
+  }
+  $Seen[$processIdValue] = $true
+  $Candidates.Add([pscustomobject]@{
+      ProcessId = $processIdValue
+      CreationDate = $Process.CreationDate
+      CommandLine = [string]$Process.CommandLine
+      MatchedPort = $MatchedPort
+      Source = $Source
+    }) | Out-Null
+}
+
+function Test-ControllerHealthPort {
+  param(
+    [int]$Port,
+    [string]$Token
+  )
+  if ($Port -lt $controllerPortStart -or $Port -gt $controllerPortEnd) {
+    return $false
+  }
+  if ([string]::IsNullOrWhiteSpace($Token)) {
+    return $true
+  }
+  try {
+    $headers = @{ Authorization = "Bearer $Token" }
+    $response = Invoke-RestMethod -Uri ("http://127.0.0.1:{0}/health" -f $Port) -Headers $headers -Method Get -TimeoutSec 2
+    return [bool]($response -and $response.controllerDaemonReady)
+  }
+  catch {
+    return $false
+  }
+}
+
+function Get-RunningDaemonCandidates {
+  param([string]$Token = "")
+  $candidates = New-Object 'System.Collections.Generic.List[object]'
+  $seen = @{}
+  foreach ($process in @(Get-RunningDaemonProcesses)) {
+    Add-DaemonCandidate -Candidates $candidates -Seen $seen -Process $process -Source "command_line_match"
+  }
+  $state = Read-JsonFile -Path $statePath
+  $statePid = 0
+  $statePort = 0
+  if ($state -and $state.PSObject.Properties.Name -contains "pid") {
+    try { $statePid = [int]$state.pid } catch { $statePid = 0 }
+  }
+  if ($state -and $state.PSObject.Properties.Name -contains "port") {
+    try { $statePort = [int]$state.port } catch { $statePort = 0 }
+  }
+  if ($statePid -gt 0) {
+    $stateProcess = Get-CimInstance Win32_Process -Filter ("ProcessId={0}" -f $statePid) -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($stateProcess) {
+      Add-DaemonCandidate -Candidates $candidates -Seen $seen -Process $stateProcess -MatchedPort $statePort -Source "state_pid"
+    }
+  }
+  $pythonProcesses = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+    Where-Object { ($_.Name -match '^python(w)?\.exe$') -and ([int]$_.ProcessId -gt 0) } |
+    Sort-Object CreationDate
+  foreach ($process in @($pythonProcesses)) {
+    $processIdValue = 0
+    try { $processIdValue = [int]$process.ProcessId } catch { $processIdValue = 0 }
+    if ($processIdValue -le 0 -or $seen.ContainsKey($processIdValue)) {
+      continue
+    }
+    $ports = @(
+      Get-NetTCPConnection -State Listen -OwningProcess $processIdValue -ErrorAction SilentlyContinue |
+        Where-Object { ([int]$_.LocalPort -ge $controllerPortStart) -and ([int]$_.LocalPort -le $controllerPortEnd) } |
+        Sort-Object LocalPort
+    )
+    foreach ($portBinding in $ports) {
+      $port = 0
+      try { $port = [int]$portBinding.LocalPort } catch { $port = 0 }
+      if ($port -le 0) {
+        continue
+      }
+      if (Test-ControllerHealthPort -Port $port -Token $Token) {
+        Add-DaemonCandidate -Candidates $candidates -Seen $seen -Process $process -MatchedPort $port -Source "health_port"
+        break
+      }
+    }
+  }
+  return @($candidates | Sort-Object CreationDate, ProcessId)
 }
 
 function Get-StartupMode {
@@ -137,11 +239,17 @@ function Write-GuardianState {
     [bool]$GuardianRunning,
     [string]$LastDecision,
     [int]$LastSpawnedDaemonPid,
-    [string]$Summary
+    [string]$Summary,
+    $Health = $null
   )
   $lockState = Get-LockState
   $nowIso = (Get-Date).ToUniversalTime().ToString("o")
   $previous = Read-JsonFile -Path $guardianStatePath
+  $canonicalPid = if ($Health -and $Health.PSObject.Properties.Name -contains "canonicalPid") { [int]$Health.canonicalPid } else { 0 }
+  $canonicalStartedAt = if ($Health -and $Health.PSObject.Properties.Name -contains "canonicalStartedAt") { [string]$Health.canonicalStartedAt } else { "" }
+  $canonicalSource = if ($Health -and $Health.PSObject.Properties.Name -contains "canonicalSource") { [string]$Health.canonicalSource } else { "" }
+  $duplicatePids = if ($Health -and $Health.PSObject.Properties.Name -contains "duplicatePids") { @($Health.duplicatePids) } else { @() }
+  $singletonState = if ($Health -and $Health.PSObject.Properties.Name -contains "singletonState") { [string]$Health.singletonState } else { "" }
   $state = [ordered]@{
     available = $true
     guardianPid = $PID
@@ -151,6 +259,13 @@ function Write-GuardianState {
     lastSpawnedDaemonPid = $LastSpawnedDaemonPid
     lockState = $lockState
     startupMode = Get-StartupMode
+    canonicalPid = $canonicalPid
+    canonicalStartedAt = $canonicalStartedAt
+    canonicalSource = $canonicalSource
+    duplicatePids = @($duplicatePids)
+    singletonState = $singletonState
+    lastSingletonDecision = $LastDecision
+    lastSingletonDecisionAt = $nowIso
     summary = $Summary
     statePath = "brain\\_state\\lifecycle\\controller-daemon-guardian-state.json"
     eventsPath = "brain\\_state\\lifecycle\\controller-daemon-guardian-events.jsonl"
@@ -168,67 +283,23 @@ function Write-GuardianState {
 }
 
 function Remove-GuardianLock {
-  if (-not (Test-Path -LiteralPath $guardianLockPath)) {
-    return
-  }
-  try {
-    $lockState = Read-JsonFile -Path $guardianLockPath
-    $lockPid = 0
-    if ($lockState -and $lockState.PSObject.Properties.Name -contains "pid") {
-      try { $lockPid = [int]$lockState.pid } catch { $lockPid = 0 }
-    }
-    if ($lockPid -gt 0 -and $lockPid -ne $PID -and (Get-GuardianProcessAlive -ProcessId $lockPid)) {
-      return
-    }
-    Remove-Item -LiteralPath $guardianLockPath -Force -ErrorAction Stop
-  }
-  catch {
-    return
-  }
+  [void](Remove-CanonicalGuardianLock -LockPath $guardianLockPath -CurrentPid $PID -IsPidAlive {
+      param($ProcessId)
+      if ($ProcessId -le 0) {
+        return $false
+      }
+      return Get-GuardianProcessAlive -ProcessId $ProcessId
+    })
 }
 
 function Acquire-GuardianLock {
-  $payload = [ordered]@{
-    pid = $PID
-    acquiredAt = (Get-Date).ToUniversalTime().ToString("o")
-    workspace = $WorkspaceRoot
-    taskName = $TaskName
-  }
-  $json = $payload | ConvertTo-Json -Depth 6
-  $encoding = [System.Text.Encoding]::UTF8
-  for ($attempt = 0; $attempt -lt 2; $attempt++) {
-    try {
-      $parent = Split-Path -Parent $guardianLockPath
-      if (-not [string]::IsNullOrWhiteSpace($parent)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
-      }
-      $stream = [System.IO.File]::Open($guardianLockPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
-      try {
-        $bytes = $encoding.GetBytes($json)
-        $stream.Write($bytes, 0, $bytes.Length)
-      }
-      finally {
-        $stream.Dispose()
-      }
-      return $true
-    }
-    catch [System.IO.IOException] {
-      $lockState = Read-JsonFile -Path $guardianLockPath
-      $lockPid = 0
-      if ($lockState -and $lockState.PSObject.Properties.Name -contains "pid") {
-        try { $lockPid = [int]$lockState.pid } catch { $lockPid = 0 }
-      }
-      if ($lockPid -gt 0 -and (Get-GuardianProcessAlive -ProcessId $lockPid)) {
-        return $false
-      }
-      Remove-GuardianLock
-      Start-Sleep -Milliseconds 150
-    }
-    catch {
+  return Acquire-CanonicalGuardianLock -LockPath $guardianLockPath -WorkspaceRoot $WorkspaceRoot -TaskName $TaskName -CurrentPid $PID -IsPidAlive {
+    param($ProcessId)
+    if ($ProcessId -le 0) {
       return $false
     }
+    return Get-GuardianProcessAlive -ProcessId $ProcessId
   }
-  return $false
 }
 
 function Test-DaemonHealthy {
@@ -249,11 +320,32 @@ function Test-DaemonHealthy {
   if ($daemonPid -gt 0) {
     $running = $null -ne (Get-Process -Id $daemonPid -ErrorAction SilentlyContinue)
   }
-  $daemonProcesses = Get-RunningDaemonProcesses
-  if (-not $running -and $daemonProcesses.Count -gt 0) {
+  $daemonProcesses = Get-RunningDaemonCandidates -Token $token
+  $canonical = $null
+  if ($daemonProcesses.Count -gt 0) {
+    if ($daemonPid -gt 0) {
+      $canonical = @($daemonProcesses | Where-Object { [int]$_.ProcessId -eq $daemonPid } | Select-Object -First 1)
+      if ($canonical.Count -gt 0) {
+        $canonical = $canonical[0]
+      }
+      else {
+        $canonical = $null
+      }
+    }
+    if ($null -eq $canonical) {
+      $canonical = $daemonProcesses[0]
+    }
     $running = $true
-    $daemonPid = [int]$daemonProcesses[0].ProcessId
+    $daemonPid = [int]$canonical.ProcessId
+    if ([int]$canonical.MatchedPort -gt 0) {
+      $port = [int]$canonical.MatchedPort
+    }
   }
+  $duplicatePids = @(
+    $daemonProcesses |
+      Where-Object { [int]$_.ProcessId -ne $daemonPid } |
+      ForEach-Object { [int]$_.ProcessId }
+  )
   $ready = $false
   if ($running -and $port -gt 0 -and -not [string]::IsNullOrWhiteSpace($token)) {
     try {
@@ -275,7 +367,48 @@ function Test-DaemonHealthy {
     port = $port
     state = $state
     runningDaemonCount = $daemonProcesses.Count
+    canonicalPid = $daemonPid
+    canonicalStartedAt = if ($canonical) { try { ([System.Management.ManagementDateTimeConverter]::ToDateTime([string]$canonical.CreationDate)).ToUniversalTime().ToString("o") } catch { "" } } else { "" }
+    canonicalSource = if ($canonical) { [string]$canonical.Source } else { "" }
+    duplicatePids = @($duplicatePids)
+    singletonState = if ($daemonProcesses.Count -gt 1) { "duplicate_detected" } elseif ($running) { "healthy" } else { "not_running" }
   }
+}
+
+function Stop-ExtraDaemonProcesses {
+  param(
+    [Parameter(Mandatory = $true)][int]$CanonicalPid,
+    [Parameter(Mandatory = $true)]$DuplicatePids
+  )
+  $stopped = @()
+  foreach ($duplicatePid in @($DuplicatePids)) {
+    $targetPid = [int]$duplicatePid
+    if ($targetPid -le 0 -or $targetPid -eq $CanonicalPid) {
+      continue
+    }
+    try {
+      Stop-Process -Id $targetPid -Force -ErrorAction Stop
+      $stopped += $targetPid
+      Write-Log -Level "WARN" -Message ("Stopped duplicate controller daemon pid {0} (canonical pid={1})" -f $targetPid, $CanonicalPid)
+    }
+    catch {
+      $stoppedByCim = $false
+      try {
+        $result = Get-CimInstance Win32_Process -Filter ("ProcessId={0}" -f $targetPid) -ErrorAction Stop | Invoke-CimMethod -MethodName Terminate -ErrorAction Stop
+        if ($result -and $result.PSObject.Properties.Name -contains "ReturnValue" -and [int]$result.ReturnValue -eq 0) {
+          $stoppedByCim = $true
+          $stopped += $targetPid
+          Write-Log -Level "WARN" -Message ("Stopped duplicate controller daemon pid {0} via Win32_Process.Terminate (canonical pid={1})" -f $targetPid, $CanonicalPid)
+        }
+      }
+      catch {
+      }
+      if (-not $stoppedByCim) {
+        Write-Log -Level "WARN" -Message ("Failed to stop duplicate controller daemon pid {0}: {1}" -f $targetPid, $_.Exception.Message)
+      }
+    }
+  }
+  return @($stopped)
 }
 
 function Get-RunningDaemonProcesses {
@@ -283,14 +416,18 @@ function Get-RunningDaemonProcesses {
   $items = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
     Where-Object {
       ($_.Name -match '^python(w)?\.exe$') -and
-      ($_.CommandLine -match $escapedScriptPath)
+      ([string]$_.CommandLine -match $escapedScriptPath)
     } |
     Sort-Object CreationDate
   return @($items)
 }
 
 function Start-DaemonProcess {
-  $existing = Get-RunningDaemonProcesses
+  $token = ""
+  if (Test-Path -LiteralPath $tokenPath) {
+    $token = [string](Get-Content -LiteralPath $tokenPath -Raw -Encoding UTF8).Trim()
+  }
+  $existing = Get-RunningDaemonCandidates -Token $token
   if ($existing.Count -gt 0) {
     $existingPid = [int]$existing[0].ProcessId
     Write-Log -Message ("Controller daemon already running as pid {0}; skipping duplicate start." -f $existingPid)
@@ -332,6 +469,17 @@ function Invoke-GuardianPass {
   $health = Test-DaemonHealthy
   $decision = "daemon_healthy_no_restart"
   $spawnedPid = 0
+  if ([int]($health.runningDaemonCount) -gt 1 -and [int]($health.canonicalPid) -gt 0) {
+    $stoppedPids = Stop-ExtraDaemonProcesses -CanonicalPid ([int]$health.canonicalPid) -DuplicatePids @($health.duplicatePids)
+    Start-Sleep -Milliseconds 500
+    $health = Test-DaemonHealthy
+    if (@($stoppedPids).Count -gt 0 -and [int]($health.runningDaemonCount) -le 1) {
+      $decision = "duplicate_daemons_evicted"
+    }
+    elseif ([int]($health.runningDaemonCount) -gt 1) {
+      $decision = "duplicate_daemons_unresolved"
+    }
+  }
   if (-not $health.running) {
     $spawnedPid = [int](Start-DaemonProcess)
     $decision = "spawned_daemon"
@@ -351,7 +499,7 @@ function Invoke-GuardianPass {
   else {
     "Controller daemon guardian is attempting daemon recovery."
   }
-  Write-GuardianState -GuardianRunning:$true -LastDecision $decision -LastSpawnedDaemonPid $spawnedPid -Summary $summary | Out-Null
+  Write-GuardianState -GuardianRunning:$true -LastDecision $decision -LastSpawnedDaemonPid $spawnedPid -Summary $summary -Health $health | Out-Null
   return $health
 }
 
@@ -396,7 +544,8 @@ if ($Status) {
   exit 0
 }
 
-if (-not (Acquire-GuardianLock)) {
+$lockHandle = Acquire-GuardianLock
+if (-not [bool]$lockHandle.acquired) {
   Write-Log -Message "Controller guardian singleton already active; exiting duplicate launch." -Level "WARN"
   if ($Once) {
     $health = Test-DaemonHealthy
@@ -405,7 +554,7 @@ if (-not (Acquire-GuardianLock)) {
       taskName = $TaskName
       health = $health
       skipped = $true
-      reason = "guardian_singleton_already_active"
+      reason = [string]$lockHandle.reason
       statePath = $statePath
     } | ConvertTo-Json -Depth 8)
   }
@@ -424,12 +573,12 @@ if ($Once) {
     exit 0
   }
   finally {
-    Remove-GuardianLock
+    Release-CanonicalGuardianLock -LockPath $guardianLockPath -Token ([string]$lockHandle.token)
   }
 }
 
 try {
-  Write-GuardianState -GuardianRunning:$true -LastDecision "guardian_started" -LastSpawnedDaemonPid 0 -Summary "Controller daemon guardian is running." | Out-Null
+  Write-GuardianState -GuardianRunning:$true -LastDecision "guardian_started" -LastSpawnedDaemonPid 0 -Summary "Controller daemon guardian is running." -Health (Test-DaemonHealthy) | Out-Null
   while ($true) {
     try {
       Invoke-GuardianPass | Out-Null
@@ -441,6 +590,6 @@ try {
   }
 }
 finally {
-  Write-GuardianState -GuardianRunning:$false -LastDecision "guardian_stopped" -LastSpawnedDaemonPid 0 -Summary "Controller daemon guardian is not currently running." | Out-Null
-  Remove-GuardianLock
+  Write-GuardianState -GuardianRunning:$false -LastDecision "guardian_stopped" -LastSpawnedDaemonPid 0 -Summary "Controller daemon guardian is not currently running." -Health (Test-DaemonHealthy) | Out-Null
+  Release-CanonicalGuardianLock -LockPath $guardianLockPath -Token ([string]$lockHandle.token)
 }

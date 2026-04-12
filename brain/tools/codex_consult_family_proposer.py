@@ -292,6 +292,7 @@ def main() -> int:
         workspace,
         {
             "requestId": request_id,
+            "clientProfile": "fastlane-backvoice",
             "requestKind": "consult_family_proposal",
             "prompt": coerce_text(payload.get("prompt_preview")),
             "advisoryPrompt": prompt,

@@ -119,6 +119,12 @@ def main() -> int:
     assert_true(isinstance(success, dict) and bool(success.get("available")), "worker should process and write a successful reply")
     waited = backvoice_worker.wait_for_reply(workspace, request["requestId"], timeout_seconds=2, policy=policy)
     assert_true(isinstance(waited, dict) and bool(waited.get("available")), "wait_for_reply should return the reply file")
+    archived_request_file = backvoice_worker.resolve_request_artifact_path(workspace, request["requestId"], policy)
+    assert_true(archived_request_file.exists(), "completed request should remain available via resolved request artifact path")
+    assert_true(archived_request_file.parent == backvoice_worker.terminal_request_dir(workspace, policy), "completed request should be retired into the terminal archive directory")
+    assert_true(not request_file.exists(), "completed request should no longer remain in the active queue directory")
+    terminal_files = list(backvoice_worker.terminal_request_dir(workspace, policy).glob("*.json"))
+    assert_true(len(terminal_files) >= 1, "terminal archive directory should contain retired request artifacts")
 
     state = backvoice_worker.build_runtime_state(workspace, policy)
     assert_true(bool(state.get("workerReady")), "worker state should be ready after a successful request")

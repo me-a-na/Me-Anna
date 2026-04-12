@@ -145,7 +145,7 @@ def resolve_openclaw_invocation(raw_cmd: str) -> list[str]:
     return [str(resolved_path)]
 
 
-def run_cmd(command: list[str], *, cwd: Path, timeout: int) -> dict[str, Any]:
+def run_cmd(command: list[str], *, cwd: Path, timeout: int, env: dict[str, str] | None = None) -> dict[str, Any]:
     try:
         completed = subprocess.run(
             command,
@@ -156,6 +156,7 @@ def run_cmd(command: list[str], *, cwd: Path, timeout: int) -> dict[str, Any]:
             errors="replace",
             timeout=max(1, int(timeout)),
             check=False,
+            env=env,
             **windows_no_window_kwargs(),
         )
         return {
@@ -441,7 +442,12 @@ def load_agents_by_id(*, openclaw_argv: list[str], profile: str, cwd: Path, time
         "list",
         "--json",
     ]
-    run = run_cmd(cmd, cwd=cwd, timeout=max(10, int(timeout)))
+    run = run_cmd(
+        cmd,
+        cwd=cwd,
+        timeout=max(10, int(timeout)),
+        env=backvoice_gateway.build_client_env(profile),
+    )
     if not run.get("ok"):
         err = (run.get("stderr") or run.get("stdout") or "agents list failed")[:500]
         return {}, err
@@ -573,6 +579,52 @@ def build_auth_split_status(
         "missingMainAgent": not has_main,
         "missingBackvoiceAgent": not has_back,
     }
+
+
+def build_cross_profile_auth_split_status(
+    *,
+    openclaw_argv: list[str],
+    main_profile: str,
+    backvoice_profile: str,
+    cwd: Path,
+    timeout: int,
+    main_agent: str,
+    backvoice_agent: str,
+    provider: str,
+) -> tuple[dict[str, Any], str]:
+    main_agents_by_id, main_error = load_agents_by_id(
+        openclaw_argv=openclaw_argv,
+        profile=main_profile,
+        cwd=cwd,
+        timeout=timeout,
+    )
+    if main_error:
+        return {}, f"main agents preflight failed: {main_error}"
+    if str(main_profile or "").strip().lower() == str(backvoice_profile or "").strip().lower():
+        merged_agents = dict(main_agents_by_id)
+    else:
+        backvoice_agents_by_id, backvoice_error = load_agents_by_id(
+            openclaw_argv=openclaw_argv,
+            profile=backvoice_profile,
+            cwd=cwd,
+            timeout=timeout,
+        )
+        if backvoice_error:
+            return {}, f"backvoice agents preflight failed: {backvoice_error}"
+        merged_agents = {}
+        if isinstance(main_agents_by_id.get(main_agent), dict):
+            merged_agents[main_agent] = main_agents_by_id[main_agent]
+        if isinstance(backvoice_agents_by_id.get(backvoice_agent), dict):
+            merged_agents[backvoice_agent] = backvoice_agents_by_id[backvoice_agent]
+    return (
+        build_auth_split_status(
+            agents_by_id=merged_agents,
+            main_agent=main_agent,
+            backvoice_agent=backvoice_agent,
+            provider=provider,
+        ),
+        "",
+    )
 
 
 def build_backvoice_prompt(*, mode: str, dispatch: dict[str, Any], source: str) -> str:
@@ -717,11 +769,15 @@ def main() -> int:
         print(json.dumps(out, ensure_ascii=True))
         return 2
 
-    agents_by_id, agents_error = load_agents_by_id(
+    auth_split, agents_error = build_cross_profile_auth_split_status(
         openclaw_argv=openclaw_argv,
-        profile=main_profile,
+        main_profile=main_profile,
+        backvoice_profile=backvoice_profile,
         cwd=workspace,
         timeout=max(10, int(args.tick_timeout)),
+        main_agent=main_agent,
+        backvoice_agent=backvoice_agent,
+        provider=str(policy_details.get("authProvider") or "openai-codex"),
     )
     if agents_error:
         out = {
@@ -740,12 +796,6 @@ def main() -> int:
         print(json.dumps(out, ensure_ascii=True))
         return 2
 
-    auth_split = build_auth_split_status(
-        agents_by_id=agents_by_id,
-        main_agent=main_agent,
-        backvoice_agent=backvoice_agent,
-        provider=str(policy_details.get("authProvider") or "openai-codex"),
-    )
     policy_details["authSplit"] = auth_split
 
     if bool(policy_details.get("requireSeparateAuthProfile", True)) and not bool(auth_split.get("ok")):
@@ -860,6 +910,7 @@ def main() -> int:
     user_preview = str(dispatch.get("userIntent") or dispatch.get("userPreview") or "").strip()
     gateway_payload = {
         "requestId": dispatch_id or f"hdr_{now_iso().replace(':', '').replace('-', '')}",
+        "clientProfile": str(args.backvoice_profile),
         "sessionId": str(args.session_id),
         "requestKind": "headvoice_query" if mode == "query" else "headvoice_unsolicited",
         "sessionKey": str(args.session_id),

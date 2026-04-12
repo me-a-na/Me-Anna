@@ -2,14 +2,14 @@
   "kind": "me_anna_operator_activity_state_v1",
   "available": true,
   "primarySource": "telegram",
-  "latestOperatorAt": "2026-03-29T04:21:32Z",
+  "latestOperatorAt": "2026-03-30T12:57:02Z",
   "latestBySource": {
-    "telegram": "2026-03-29T04:21:32Z",
-    "other_main": "2026-03-28T15:55:51Z"
+    "telegram": "2026-03-30T12:57:02Z",
+    "other_main": "2026-03-29T19:40:40Z"
   },
-  "idleMinutes": 171,
+  "idleMinutes": 125,
   "activityClass": "dormant",
-  "summary": "Operator activity is dormant; latest operator activity was at 2026-03-29T04:21:32Z with 171 idle minutes. Primary source is telegram.",
+  "summary": "Operator activity is dormant; latest operator activity was at 2026-03-30T12:57:02Z with 125 idle minutes. Primary source is telegram.",
   "statePath": "brain\\_state\\lifecycle\\operator-activity-state.json",
-  "lastUpdatedAt": "2026-03-29T07:13:21Z"
+  "lastUpdatedAt": "2026-03-30T15:02:57Z"
 }

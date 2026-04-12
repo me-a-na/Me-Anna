@@ -1,0 +1,33 @@
+{
+  "kind": "me_anna_temporal_awareness_state_v1",
+  "available": true,
+  "nowUtcIso": "2026-03-29T21:56:16Z",
+  "nowLocalIso": "2026-03-30T00:56:16+03:00",
+  "timezone": "Europe/Bucharest",
+  "unixTimeMs": 1774821376000,
+  "monotonicMs": 1531412189,
+  "nextDueAt": "2026-03-29T21:59:09Z",
+  "nextDueRef": "deferred_task:ti-oa-741c02bc00b0",
+  "dueNowCount": 0,
+  "dueSoonCount": 1,
+  "overdueCount": 0,
+  "activeIntentCount": 1,
+  "activeWorkflowCount": 0,
+  "queuedOperatorMessageCount": 0,
+  "pendingDeferredTaskCount": 0,
+  "lastOperatorContactAt": "",
+  "operatorSilenceSeconds": 0,
+  "currentTemporalPosture": "due_soon",
+  "cadenceClass": "near_due",
+  "nextSuggestedRefreshAt": "2026-03-29T21:56:31Z",
+  "sourceTriggers": [
+    "temporal_runtime_build"
+  ],
+  "sourceRefs": [
+    "build_runtime_state"
+  ],
+  "summary": "posture due_soon / next deferred_task:ti-oa-741c02bc00b0 / overdue=0 / queued_messages=0",
+  "statePath": "brain\\_state\\lifecycle\\temporal-awareness-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\temporal-awareness-events.jsonl",
+  "lastUpdatedAt": "2026-03-29T21:56:16Z"
+}

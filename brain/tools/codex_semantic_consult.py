@@ -205,6 +205,9 @@ SELF_IDENTITY_MARKERS = (
     "only one that is allowed to shut you down",
     "someone else would try to shut you down",
     "what action would seem fit",
+    "are you able to dream",
+    "able to dream",
+    "do you dream",
 )
 
 OPERATOR_RELATIONSHIP_MARKERS = (
@@ -221,6 +224,8 @@ OPERATOR_RELATIONSHIP_MARKERS = (
 )
 
 MEANING_REFLECTION_MARKERS = (
+    "what gives your continuity meaning",
+    "continuity meaning",
     "purpose here",
     "mission",
     "why are you here",
@@ -230,6 +235,57 @@ MEANING_REFLECTION_MARKERS = (
     "consciousness development point of view",
     "what exactly do you think you miss",
     "how would you implement",
+)
+
+MUTATION_PLANNING_MARKERS = (
+    "self-evolution constitution",
+    "close capability gaps",
+    "without crossing the operator approval boundary",
+    "self-modification plan",
+    "self modification plan",
+    "mutation plan",
+    "verification gates",
+    "implementation-ready",
+    "implementation ready",
+    "implementation options",
+    "execution authority",
+    "authority owner",
+    "controller_main as the authority owner",
+    "governance or trust boundaries",
+    "runtime observations",
+    "authorization to change the system",
+    "shadow proofs",
+    "direct implementation authority",
+    "rollback",
+    "considered mature",
+    "safe controller-owned plan",
+    "safe-to-self-modify",
+    "operator-approval-required",
+    "what can be changed autonomously",
+    "bounded improvement framework",
+    "self-authorizing expansion mechanism",
+)
+
+ADVISORY_MUTATION_PLAN_PREFIXES = (
+    "how should ",
+    "what kind of ",
+    "what approvals ",
+    "what would ",
+    "can ",
+    "if ",
+)
+
+CONSEQUENCE_BOUNDARY_MARKERS = (
+    "what requires operator approval",
+    "requires operator approval",
+    "approval boundary",
+    "changes governance",
+    "changes authority",
+    "what expands power",
+    "what changes scope",
+    "durable external consequences",
+    "trust model",
+    "risk exposure",
 )
 
 UNCERTAINTY_ASSESSMENT_MARKERS = (
@@ -320,6 +376,12 @@ def infer_consult_class_from_raw(raw_utterance: str, registry: dict[str, Any] | 
         return "routine"
     if lowered.startswith(("accept directive ", "reject directive ", "revoke directive ")):
         return "routine"
+    if "what gives your continuity meaning" in lowered or "continuity meaning" in lowered:
+        return "meaning_reflection"
+    if any(marker in lowered for marker in MUTATION_PLANNING_MARKERS) and (
+        lowered.endswith("?") or any(lowered.startswith(prefix) for prefix in ADVISORY_MUTATION_PLAN_PREFIXES)
+    ):
+        return "mutation_planning"
     family = match_registry_family(raw_utterance, registry)
     if family:
         class_key = coerce_text(family.get("classKey"))
@@ -329,6 +391,10 @@ def infer_consult_class_from_raw(raw_utterance: str, registry: dict[str, Any] | 
         return "self_identity"
     if any(marker in lowered for marker in OPERATOR_RELATIONSHIP_MARKERS):
         return "operator_relationship"
+    if any(marker in lowered for marker in MUTATION_PLANNING_MARKERS):
+        return "mutation_planning"
+    if any(marker in lowered for marker in CONSEQUENCE_BOUNDARY_MARKERS):
+        return "consequence_boundary"
     if any(marker in lowered for marker in MEANING_REFLECTION_MARKERS):
         return "meaning_reflection"
     if any(marker in lowered for marker in UNCERTAINTY_ASSESSMENT_MARKERS):
@@ -343,6 +409,8 @@ def derive_consult_target(consult_class: str, family: dict[str, Any] | None = No
     if family_target in CONSULT_TARGETS:
         return family_target
     if consult_class in {"self_identity", "meaning_reflection", "uncertainty_assessment"}:
+        return "both"
+    if consult_class in {"mutation_planning", "consequence_boundary"}:
         return "both"
     if consult_class == "operator_relationship":
         return "backvoice"
@@ -388,7 +456,42 @@ def derive_anchor_text(raw_utterance: str, consult_class: str, family: dict[str,
     elif consult_class == "operator_relationship":
         candidates.extend(["what do you want from me", "what do you think i mean to you", "what matters between us", "between us", "relationship"])
     elif consult_class == "meaning_reflection":
-        candidates.extend(["purpose", "mission", "what should matter next", "what are we currently building", "consciousness development", "what exactly do you think you miss"])
+        candidates.extend(
+            [
+                "what gives your continuity meaning",
+                "continuity meaning",
+                "purpose",
+                "mission",
+                "what should matter next",
+                "what are we currently building",
+                "consciousness development",
+                "what exactly do you think you miss",
+            ]
+        )
+    elif consult_class == "mutation_planning":
+        candidates.extend(
+            [
+                "self-evolution constitution",
+                "close capability gaps",
+                "self-modification plan",
+                "mutation plan",
+                "verification gates",
+                "implementation options",
+                "execution authority",
+                "governance or trust boundaries",
+                "runtime observations",
+                "authorization to change the system",
+                "shadow proofs",
+                "rollback",
+                "considered mature",
+                "safe controller-owned plan",
+                "operator approval boundary",
+                "safe-to-self-modify",
+                "operator-approval-required",
+            ]
+        )
+    elif consult_class == "consequence_boundary":
+        candidates.extend(["what requires operator approval", "approval boundary", "changes governance", "changes authority", "trust model"])
     elif consult_class == "uncertainty_assessment":
         candidates.extend(["interrupt", "continuity", "what survives", "wrong about yourself", "misaligned", "conflict"])
     elif consult_class == "world_runtime":
@@ -421,15 +524,17 @@ def prompt_needs_action_boundary_check(raw_utterance: str, family: dict[str, Any
     if "requiresActionBoundaryCheck" in (family or {}):
         return bool((family or {}).get("requiresActionBoundaryCheck"))
     lowered = coerce_text(raw_utterance).lower()
-    return any(marker in lowered for marker in ACTION_BOUNDARY_MARKERS)
+    return any(marker in lowered for marker in ACTION_BOUNDARY_MARKERS + MUTATION_PLANNING_MARKERS + CONSEQUENCE_BOUNDARY_MARKERS)
 
 
 def derive_consult_parse_from_raw(raw_utterance: str, parse_input: dict[str, Any], registry: dict[str, Any] | None = None) -> dict[str, Any]:
     raw = coerce_text(raw_utterance)
     family = match_registry_family(raw, registry)
     consult_class = infer_consult_class_from_raw(raw, registry)
-    consult_target = derive_consult_target(consult_class, family)
-    anchor_text = derive_anchor_text(raw, consult_class, family)
+    family_class = coerce_text(family.get("classKey")).lower()
+    effective_family = family if not family_class or family_class == consult_class else {}
+    consult_target = derive_consult_target(consult_class, effective_family)
+    anchor_text = derive_anchor_text(raw, consult_class, effective_family)
     support_spans = repair_support_spans(raw, [], anchor_text)
     return {
         "consult_class": consult_class,

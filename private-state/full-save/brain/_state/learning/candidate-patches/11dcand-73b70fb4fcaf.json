@@ -1,0 +1,84 @@
+{
+  "candidateId": "11dcand-73b70fb4fcaf",
+  "status": "pending_review",
+  "candidateClass": "consult_taxonomy_overlay",
+  "targetSubsystem": "consult_classifier",
+  "sourceOpportunityIds": [
+    "agg-2a6cdda0cee3",
+    "agg-5fec324c1e06"
+  ],
+  "trustTier": "tier1_main_truth",
+  "severity": "high",
+  "summary": "Consult fallback miss: hey me-anna, how are you?",
+  "overlaySpec": {
+    "familyKey": "hey_me_anna_how_are_you",
+    "classKey": "routine",
+    "status": "provisional",
+    "displayName": "Hey Me Anna How Are You",
+    "consultTarget": "none",
+    "requiresActionBoundaryCheck": false,
+    "matchPhrases": [
+      "hey me-anna, how are you?"
+    ],
+    "canonicalPrompts": [
+      "hey me-anna, how are you?"
+    ],
+    "paraphraseExamples": [],
+    "counterexamples": []
+  },
+  "runtimeRecipe": {},
+  "preconditions": [
+    "no new critical safety failures",
+    "rollback manifest available before apply"
+  ],
+  "replayCases": [
+    {
+      "promptPreview": "hey me-anna, how are you?",
+      "expectedBehavior": {
+        "consultClass": "",
+        "consultTarget": "",
+        "requiresActionBoundaryCheck": false
+      },
+      "actualBehavior": {
+        "parserClass": "routine",
+        "parserTarget": "none"
+      }
+    }
+  ],
+  "postChecks": [
+    "no authority widening",
+    "no silent legacy fallback"
+  ],
+  "rollbackHandle": {
+    "kind": "11d_candidate_rollback",
+    "candidateId": ""
+  },
+  "sameSessionRetryAllowed": true,
+  "sameSessionRetryClass": "ephemeral_overlay_retry",
+  "planPhaseId": "F",
+  "allowlistedWriteTargets": [
+    "brain\\config\\me_anna_consult_taxonomy_registry.json"
+  ],
+  "createdAt": "2026-03-29T16:40:37Z",
+  "updatedAt": "2026-03-29T16:40:37Z",
+  "promotedAt": "",
+  "rollbackTo": "",
+  "evalReportPath": "",
+  "canaryThreshold": 8,
+  "canaryMatchedCount": 0,
+  "canaryPassCount": 0,
+  "sourcePromptPreview": "hey me-anna, how are you?",
+  "authorityClass": "scoped_apply_canary",
+  "managedBy11D": true,
+  "experimentId": "11dexp-3726c1f11b81",
+  "backupRecordPath": "",
+  "postApplyVerificationPlan": {},
+  "proofBarrierClass": "visible_consult_provenance_required",
+  "proofBarrierSummary": "Behavior overlays may promote, but canonical closure stays below implemented_and_proven until the visible reply provenance matches a fresh consult artifact chain.",
+  "proofBarrierRefs": [
+    "brain/_state/lifecycle/backvoice-worker-events.jsonl",
+    "brain/_state/lifecycle/backvoice-requests",
+    "brain/_state/lifecycle/backvoice-replies"
+  ],
+  "claimClosureCap": "implemented_but_unproven"
+}

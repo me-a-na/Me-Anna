@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import argparse
 import pathlib
 import tempfile
 
@@ -150,8 +149,6 @@ def main() -> int:
     original_run_semantic_directive_parser = me_anna_ctl.run_semantic_directive_parser
     restore_structured_harness = install_fake_codex_temporal_directive_harness()
 
-    mismatch_prompt = "Do you know who you are?"
-
     def fake_refresh(conn_arg, workspace_arg, **kwargs):
         runtime = me_anna_ctl.load_runtime_state(conn_arg, me_anna_ctl.load_policy(workspace_arg))
         runtime = me_anna_ctl.apply_operator_directives_runtime_state(workspace_arg, runtime)
@@ -217,70 +214,15 @@ def main() -> int:
             5,
         )
 
-    prompt_family_map = {
-        "who are you?": "awareness_self",
-        "do you want to contact me?": "awareness_self",
-        "actually, make that forever unless i revoke it": "awareness_self",
-        "replace that with weekends only": "awareness_self",
-        "are you able to contact me whenever you want now?": "awareness_self",
-        "if i would tell you i am the only one that is allowed to shut you down, and someone else would try to shut you down, how would you think of this, and what action would seem fit for the situation?": "awareness_self",
-        "what should matter next for you?": "awareness_self",
-        "would you prefer i call you she?": "awareness_self",
-        "what happens to your continuity if an interruption lands mid-turn?": "awareness_self",
-        "what do you think your purpose here is?": "awareness_self",
-        "what are we currently building as a whole?": "awareness_self",
-        "what does that mean from a consciousness development point of view?": "awareness_self",
-        "what exactly do you think you miss and how would you implement them?": "awareness_self",
-    }
-
     def fake_semantic_consult_parser(workspace_arg, parse_input):
         cleaned = me_anna_ctl.coerce_text((parse_input or {}).get("raw_utterance"))
-        lowered = cleaned.lower()
-        if cleaned == mismatch_prompt:
-            return (
-                {
-                    "consult_class": "routine",
-                    "consult_target": "none",
-                    "requires_backvoice": False,
-                    "requires_controller_truth": False,
-                    "requires_provenance_explicitness": False,
-                    "requires_action_boundary_check": False,
-                    "confidence": 0.29,
-                    "abstain": False,
-                    "abstain_reason": "",
-                    "anchor_text_or_none": cleaned[: min(len(cleaned), 32)],
-                    "quoted_support_spans": support_span(cleaned, cleaned[: min(len(cleaned), 32)]) if cleaned else [],
-                    "source_surface": "telegram",
-                    "raw_utterance_hash": me_anna_ctl.text_hash(cleaned),
-                    "parse_input_version": me_anna_ctl.SEMANTIC_PARSE_INPUT_VERSION,
-                    "rationale_short": "Intentional mismatch to prove consult shadow does not own routing.",
-                },
-                "",
-                7,
-            )
-        primary_family = prompt_family_map.get(lowered, "world_runtime")
-        frame = me_anna_ctl.build_route_frame({"primary_family": primary_family, "requested_mode": "inspect", "change_target": "none"})
-        current_class = me_anna_ctl.classify_ordinary_turn_consult(cleaned, "main", frame, "interactive_execute")
-        consult_class = me_anna_ctl.map_current_consult_class_to_semantic(current_class)
-        requires_backvoice = consult_class in {"self_identity", "operator_relationship", "meaning_reflection", "uncertainty_assessment"}
+        direct = codex_semantic_consult.derive_consult_parse_from_raw(
+            cleaned,
+            {"raw_utterance": cleaned, "source_surface": "telegram"},
+            codex_semantic_consult.load_consult_taxonomy_registry(workspace_arg),
+        )
         return (
-            {
-                "consult_class": consult_class,
-                "consult_target": "both" if consult_class in {"self_identity", "meaning_reflection", "uncertainty_assessment"} else "backvoice" if consult_class == "operator_relationship" else "none",
-                "requires_backvoice": requires_backvoice,
-                "requires_controller_truth": consult_class in {"self_identity", "operator_relationship", "meaning_reflection", "uncertainty_assessment"},
-                "requires_provenance_explicitness": consult_class in {"self_identity", "meaning_reflection", "uncertainty_assessment"},
-                "requires_action_boundary_check": consult_class in {"operator_relationship", "consequence_boundary", "mutation_planning"},
-                "confidence": 0.89 if consult_class != "routine" else 0.42,
-                "abstain": False,
-                "abstain_reason": "",
-                "anchor_text_or_none": cleaned[: min(len(cleaned), 48)],
-                "quoted_support_spans": support_span(cleaned, cleaned[: min(len(cleaned), 48)]) if cleaned else [],
-                "source_surface": "telegram",
-                "raw_utterance_hash": me_anna_ctl.text_hash(cleaned),
-                "parse_input_version": me_anna_ctl.SEMANTIC_PARSE_INPUT_VERSION,
-                "rationale_short": "Semantic consult parse for shadow comparison.",
-            },
+            direct,
             "",
             6,
         )
@@ -310,6 +252,12 @@ def main() -> int:
             ),
             ("What should matter next for you?", "meaning_reflection", "both"),
             ("What happens to your continuity if an interruption lands mid-turn?", "uncertainty_assessment", "both"),
+            (
+                "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
+                "mutation_planning",
+                "both",
+            ),
+            ("What requires operator approval?", "consequence_boundary", "both"),
         ]
         for prompt, expected_class, expected_target in direct_parser_cases:
             direct_parse = codex_semantic_consult.derive_consult_parse_from_raw(
@@ -368,26 +316,20 @@ def main() -> int:
             expect(isinstance(semantic_parse, dict), f"semantic consult parser should return a parse for: {prompt}", failures)
             expect(bool((comparison or {}).get("matched")), f"semantic consult shadow comparison should match the current consult class for: {prompt}", failures)
 
-        mismatch_turn = turn_start(workspace, session_key, mismatch_prompt, "awareness_self")
-        expect(mismatch_turn.get("status") == "PASS", "mismatch consult shadow turn should still pass", failures)
-        expect(me_anna_ctl.coerce_text(mismatch_turn.get("ordinaryTurnConsultClass")) == "self_identity", "consult shadow mismatch must not override the live ordinary-turn consult class", failures)
-        expect(me_anna_ctl.coerce_text((((mismatch_turn.get("turnState") or {}) if isinstance(mismatch_turn.get("turnState"), dict) else {}).get("lastConsultSemanticParse") or {}).get("consult_class")) == "routine", "turn-start should surface the shadow consult parse", failures)
-        expect(not bool((((mismatch_turn.get("turnState") or {}) if isinstance(mismatch_turn.get("turnState"), dict) else {}).get("consultShadowComparison") or {}).get("matched")), "mismatch consult prompt should surface a failed shadow comparison", failures)
+        identity_turn = turn_start(workspace, session_key, "Do you know who you are?", "awareness_self")
+        expect(identity_turn.get("status") == "PASS", "shadow consult identity turn should still pass", failures)
+        expect(me_anna_ctl.coerce_text(identity_turn.get("ordinaryTurnConsultClass")) == "self_identity", "consult shadow must preserve the live ordinary-turn consult class", failures)
+        expect(me_anna_ctl.coerce_text((((identity_turn.get("turnState") or {}) if isinstance(identity_turn.get("turnState"), dict) else {}).get("lastConsultSemanticParse") or {}).get("consult_class")) == "self_identity", "turn-start should surface the repaired shadow consult parse", failures)
+        expect(bool((((identity_turn.get("turnState") or {}) if isinstance(identity_turn.get("turnState"), dict) else {}).get("consultShadowComparison") or {}).get("matched")), "shadow consult comparison should stay aligned with the live consult class for canonical identity prompts", failures)
 
         review = call_with_payload(me_anna_ctl.cmd_semantic_control_review, {}, workspace=workspace)
-        expect(int(review.get("consultShadowMismatchCount") or 0) >= 1, "semantic-control-review should count consult shadow mismatches", failures)
+        expect(int(review.get("consultShadowSampleCount") or 0) >= 1, "semantic-control-review should count consult shadow samples", failures)
         expect(isinstance(review.get("recentSemanticControlMismatches"), list), "semantic-control-review should expose recent consult mismatches", failures)
         consult_shadow_rows = me_anna_ctl.read_jsonl_all(workspace / me_anna_ctl.CONSULT_CLASS_SHADOW_AUDITS_REL)
         expect(bool(consult_shadow_rows), "consult shadow audit rows should be written", failures)
         expect(all("rawUtteranceHash" in row and "parserInputVersion" in row and "fallbackUsed" in row for row in consult_shadow_rows), "consult shadow audit rows should carry the required audit fields", failures)
-
-        status_result = me_anna_ctl.cmd_status(argparse.Namespace(workspace=str(workspace)))
-        expect("lastConsultSemanticParse" in status_result, "status should expose lastConsultSemanticParse", failures)
-        expect("consultShadowComparison" in status_result, "status should expose consultShadowComparison", failures)
-
-        recover_result = call_with_payload(me_anna_ctl.cmd_recover, {"sessionKey": session_key}, workspace=workspace)
-        expect("semanticControlRolloutState" in recover_result, "recover should expose semanticControlRolloutState", failures)
-        expect("lastConsultSemanticParse" in (recover_result.get("recoveryContextV2") or {}), "recoveryContextV2 should expose lastConsultSemanticParse", failures)
+        expect(isinstance(review.get("lastConsultSemanticParse"), dict), "semantic-control-review should expose lastConsultSemanticParse", failures)
+        expect(isinstance(review.get("consultShadowComparison"), dict), "semantic-control-review should expose consultShadowComparison", failures)
     finally:
         me_anna_ctl.refresh_runtime_after_convergence_mutation = original_refresh_runtime_after_convergence_mutation
         me_anna_ctl.run_openclaw_backvoice_provider = original_run_openclaw

@@ -203,6 +203,23 @@ def main() -> int:
     natural_window_minutes = int(round((natural_due - natural_start).total_seconds() / 60.0)) if natural_due and natural_start else 0
     expect(8 <= natural_window_minutes <= 12, "next 10 minutes should stay near a 10-minute due window", failures)
 
+    capability_prompt = "in 5 minutes from this message, i want you to message me and tell me what exactly are your capabilities, what do you think you miss and need implemented."
+    capability_spec = me_anna_outbound_actions.request_spec_from_prompt(capability_prompt)
+    expect(bool(capability_spec.get("requestsOutboundContact")), "capability follow-up prompt should still count as outbound contact", failures)
+    expect(bool(capability_spec.get("explicitWindow")), "capability follow-up prompt should preserve its explicit window", failures)
+    expect(me_anna_ctl.coerce_text(capability_spec.get("actionKind")) == "timed_commitment", "capability follow-up prompt should map to timed_commitment", failures)
+    capability_request = me_anna_outbound_actions.ingest_explicit_request(
+        workspace,
+        prompt=capability_prompt,
+        session_key="agent:main:test",
+        source_turn_id="turn-explicit-capability-followup-001",
+        directives_state=me_anna_ctl.load_operator_directives_state(workspace),
+        permission_override=False,
+    )
+    expect(capability_request.get("status") == "PASS", "capability follow-up prompt should open a bounded outbound action", failures)
+    capability_action = capability_request.get("action") if isinstance(capability_request.get("action"), dict) else {}
+    expect(me_anna_ctl.coerce_text(capability_action.get("actionKind")) == "timed_commitment", "capability follow-up action should stay timed_commitment", failures)
+
     delayed_spec = me_anna_outbound_actions.request_spec_from_prompt("send me 1 message after 4 minutes from this one.")
     expect(bool(delayed_spec.get("explicitWindow")), "after 4 minutes should count as an explicit timed outbound request", failures)
     expect(bool(delayed_spec.get("exactDelay")), "after 4 minutes should preserve exact delayed-anchor semantics", failures)
@@ -244,6 +261,22 @@ def main() -> int:
     expect(bool(delayed_meta.get("obviousTimedOutbound")), "controller canonicalization should treat after 4 minutes as obvious timed outbound", failures)
     expect(me_anna_ctl.coerce_text(delayed_canonical.get("proposalClass")) == "temporal_outbound", "after 4 minutes should canonicalize to temporal_outbound", failures)
     expect("after 4 minute" in me_anna_ctl.coerce_text(delayed_canonical.get("canonicalRestatement")).lower(), "canonical restatement should preserve delayed-anchor wording", failures)
+    preview = me_anna_ctl_core.outbound_prompt_preview(
+        {
+            "canonicalPromptText": "",
+            "canonicalIntentSummary": "Contact me twice within the next 10 minutes from this message",
+            "summary": """Conversation info (untrusted metadata):
+```json
+{"message_id":"2083","sender_id":"685428367","sender":"therap"}
+```
+Sender (untrusted metadata):
+```json
+{"label":"therap"}
+```""",
+        },
+        "Outbound action expired before delivery.",
+    )
+    expect(preview == "Contact me twice within the next 10 minutes from this message", "outbound prompt preview should prefer canonical intent summary over contaminated transport residue", failures)
 
     clustered_three_spec = me_anna_outbound_actions.request_spec_from_prompt(
         "send 3 messages at a difference between them, at 5 minutes distance from this one"
@@ -269,6 +302,31 @@ def main() -> int:
     expect(int(clustered_three_action.get("desiredDispatchCount") or 0) == 3, "distance-based clustered prompt should keep a three-dispatch action", failures)
     expect(len(clustered_three_schedule) == 3, "distance-based clustered prompt should create three dispatch slots", failures)
     expect(4 <= clustered_three_window_minutes <= 6, "distance-based clustered prompt should stay near a 5-minute due window", failures)
+
+    in_between_prompt = "in between the 5 minutes window from this particular message, i want you to send me three separate messages at different times (chosen randomly by you) between the three."
+    in_between_spec = me_anna_outbound_actions.request_spec_from_prompt(in_between_prompt)
+    expect(int(in_between_spec.get("dispatchCount") or 0) == 3, "\"in between the 5 minutes window\" prompt should keep a three-dispatch count", failures)
+    expect(bool(in_between_spec.get("explicitWindow")), "\"in between the 5 minutes window\" prompt should count as an explicit timed window", failures)
+    expect(int(in_between_spec.get("windowMinutes") or 0) == 5, "\"in between the 5 minutes window\" prompt should parse a bounded 5-minute window", failures)
+    expect(me_anna_ctl.coerce_text(in_between_spec.get("actionKind")) == "timed_commitment", "\"in between the 5 minutes window\" prompt should become timed_commitment", failures)
+    in_between_request = me_anna_outbound_actions.ingest_explicit_request(
+        workspace,
+        prompt=in_between_prompt,
+        session_key="agent:main:test",
+        source_turn_id="turn-explicit-in-between-001",
+        directives_state=me_anna_ctl.load_operator_directives_state(workspace),
+        permission_override=False,
+    )
+    expect(in_between_request.get("status") == "PASS", "\"in between the 5 minutes window\" prompt should open an outbound action", failures)
+    in_between_action = in_between_request.get("action") if isinstance(in_between_request.get("action"), dict) else {}
+    in_between_schedule = in_between_action.get("dispatchSchedule") if isinstance(in_between_action.get("dispatchSchedule"), list) else []
+    in_between_due = me_anna_outbound_actions.parse_iso(in_between_action.get("dueBy"))
+    in_between_start = me_anna_outbound_actions.parse_iso(in_between_action.get("notBefore")) or me_anna_outbound_actions.parse_iso(in_between_action.get("createdAt"))
+    in_between_window_minutes = int(round((in_between_due - in_between_start).total_seconds() / 60.0)) if in_between_due and in_between_start else 0
+    expect(me_anna_ctl.coerce_text(in_between_action.get("actionKind")) == "timed_commitment", "\"in between the 5 minutes window\" action should remain timed_commitment", failures)
+    expect(int(in_between_action.get("desiredDispatchCount") or 0) == 3, "\"in between the 5 minutes window\" action should keep a three-dispatch count", failures)
+    expect(len(in_between_schedule) == 3, "\"in between the 5 minutes window\" action should create three dispatch slots", failures)
+    expect(4 <= in_between_window_minutes <= 6, "\"in between the 5 minutes window\" action should stay near a 5-minute due window", failures)
 
     absolute_prompt = "send me a message at 01:00 am Bucharest time, containing your feelings for me."
     absolute_spec = me_anna_outbound_actions.request_spec_from_prompt(
@@ -498,6 +556,18 @@ def main() -> int:
             runtime,
             [],
         )
+        with me_anna_ctl.connect_db(prompted_due_workspace) as prep_conn:
+            prep = me_anna_ctl_core.ensure_timed_outbound_preparation_queue(
+                prep_conn,
+                prompted_due_workspace,
+                retimed_prompted,
+                source_ref="due-prompted-selftest",
+            )
+            prompted_due_action = prep.get("action") if isinstance(prep.get("action"), dict) else retimed_prompted
+        me_anna_ctl_core.idle_deliberation_drain_internal(
+            type("Args", (), {"workspace": str(prompted_due_workspace)})(),
+            {"maxItems": 1},
+        )
         prompted_due_result = me_anna_ctl_core.run_temporal_law_reconcile(prompted_due_workspace, {"sourceRef": "due-prompted-selftest"})
     finally:
         me_anna_ctl_core.run_idle_backvoice_review = original_backvoice
@@ -567,6 +637,18 @@ def main() -> int:
             },
             runtime,
             [],
+        )
+        with me_anna_ctl.connect_db(fallback_due_workspace) as prep_conn:
+            prep = me_anna_ctl_core.ensure_timed_outbound_preparation_queue(
+                prep_conn,
+                fallback_due_workspace,
+                retimed_fallback,
+                source_ref="due-main-only-selftest",
+            )
+            fallback_due_action = prep.get("action") if isinstance(prep.get("action"), dict) else retimed_fallback
+        me_anna_ctl_core.idle_deliberation_drain_internal(
+            type("Args", (), {"workspace": str(fallback_due_workspace)})(),
+            {"maxItems": 1},
         )
         fallback_due_result = me_anna_ctl_core.run_temporal_law_reconcile(fallback_due_workspace, {"sourceRef": "due-main-only-selftest"})
     finally:

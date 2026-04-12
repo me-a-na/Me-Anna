@@ -87,7 +87,7 @@ def main() -> int:
         assert_true(str(reply.get("thinkingLevel")) == "xhigh", "requested reasoning effort should be preserved on the reply")
         request_id = str(result["request"]["requestId"])
         request_payload = json.loads(
-            (workspace / "brain" / "_state" / "lifecycle" / "backvoice-requests" / f"{request_id}.json").read_text(encoding="utf-8")
+            backvoice_worker.resolve_request_artifact_path(workspace, request_id).read_text(encoding="utf-8")
         )
         reply_payload = json.loads(
             (workspace / "brain" / "_state" / "lifecycle" / "backvoice-replies" / f"{request_id}.json").read_text(encoding="utf-8")

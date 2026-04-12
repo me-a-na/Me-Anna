@@ -1,0 +1,16 @@
+{
+  "kind": "me_anna_11d_candidate_compaction_state_v1",
+  "available": true,
+  "lastCompactedAt": "2026-03-29T17:03:10Z",
+  "lastArchivePath": "",
+  "archivedCandidateCount": 0,
+  "keptCandidateCount": 8,
+  "totalCandidateCountBefore": 10,
+  "totalCandidateCountAfter": 8,
+  "archivedExperimentCount": 0,
+  "archivedReviewCount": 0,
+  "summary": "11D candidate compaction found no stale candidate backlog to archive.",
+  "statePath": "brain\\_state\\learning\\candidate-compaction-state.json",
+  "eventsPath": "brain\\_state\\learning\\candidate-compaction-events.jsonl",
+  "lastUpdatedAt": "2026-03-29T17:03:10Z"
+}

@@ -37,7 +37,7 @@
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -69,7 +69,7 @@
       "evidencePaths": [
         "brain\\tools\\codex_backvoice_query.py"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -103,7 +103,7 @@
         "brain\\tools\\headvoice_direct_query.py",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -129,7 +129,7 @@
       ],
       "summary": "Continuity spine preserves required-first sameness across turns.",
       "evidencePaths": [],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -159,7 +159,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -190,7 +190,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -224,7 +224,7 @@
         "brain\\_state\\lifecycle\\subjective-state.json",
         "brain\\_state\\lifecycle\\subjective-state-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -264,7 +264,7 @@
         "brain\\_state\\lifecycle\\architect-mind-events.jsonl",
         "docs\\ME_ANNA_ARCHITECT_TRAIT_MAP.md"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -294,7 +294,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -327,7 +327,7 @@
         "MEMORY.md",
         "memory/"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "mixed_masked"
     },
     {
@@ -359,7 +359,7 @@
       "evidencePaths": [
         "brain\\tools\\codex_idle_query.py"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -390,7 +390,7 @@
         "brain\\_state\\lifecycle\\gateway-lifecycle-events.jsonl",
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -404,29 +404,27 @@
       "scope": "internal",
       "defaultState": "active",
       "currentState": "active",
-      "health": "degraded",
+      "health": "healthy",
       "dependsOn": [
         "gateway_body"
       ],
       "capabilityIds": [
         "gateway_recovery"
       ],
-      "blockedBy": [
-        "guardian_supervisor_stale"
-      ],
+      "blockedBy": [],
       "canonicalRefs": [
         "brain/tools/process_gateway_restart_request.ps1",
         "brain/tools/gateway-handoff-visible.ps1",
         "brain/tools/gateway-port-guardian.ps1"
       ],
-      "summary": "Gateway port guardian startup is installed via scheduled_task, but no live watcher is visible Startup mode is scheduled_task.",
+      "summary": "Gateway port guardian is running Startup mode is scheduled_task.",
       "evidencePaths": [
         "brain/tools/process_gateway_restart_request.ps1",
         "brain/tools/gateway-handoff-visible.ps1",
         "brain/tools/gateway-port-guardian.ps1",
         "brain\\_state\\lifecycle\\gateway-port-guardian-state.json"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -459,7 +457,7 @@
         "brain\\_state\\lifecycle\\controller-daemon-state.json",
         "brain\\_state\\lifecycle\\controller-daemon-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -486,12 +484,12 @@
         "brain/tools/body_v1_tick_once.py",
         "brain/tools/body-loop-guardian.ps1"
       ],
-      "summary": "Body loop running under guardian Next due at 2026-03-29T02:18:15Z Startup mode is scheduled_task.",
+      "summary": "Body loop running under guardian Next due at 2026-03-30T12:12:29Z Startup mode is scheduled_task.",
       "evidencePaths": [
         "brain\\_state\\body\\body-loop-guardian-state.json",
         "brain\\_state\\body\\body-v1-loop.lock"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -518,12 +516,12 @@
         "brain/tools/me_anna_ctl.py#operator_reciprocity",
         "brain/_state/lifecycle/operator-reciprocity-state.json"
       ],
-      "summary": "Operator silence is prolonged; a bounded check-in is queued.",
+      "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / Repair followthrough is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85 / check-in cadence x1.00 / reply ...",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\operator-reciprocity-state.json",
         "brain\\_state\\lifecycle\\operator-reciprocity-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -554,7 +552,7 @@
         "brain\\_state\\brain.db",
         "brain/tools/me_anna_notify.py"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -585,7 +583,7 @@
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json",
         "brain/tools/me_anna_notify.py"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -616,7 +614,7 @@
       "evidencePaths": [
         "brain\\_state\\brain.db"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -643,7 +641,7 @@
       "evidencePaths": [
         "C:\\Users\\Ceausexu\\.openclaw-fastlane\\openclaw.json"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "token_presence_only"
     },
     {
@@ -674,7 +672,7 @@
         "brain\\config\\me_anna_temporal_runtime.json",
         "brain\\_state\\lifecycle\\temporal-runtime-state.json"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -706,7 +704,7 @@
         "brain\\_state\\lifecycle\\temporal-worker-state.json",
         "brain\\_state\\lifecycle\\temporal-worker-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     },
     {
@@ -734,12 +732,12 @@
         "brain/tools/me_anna_temporal_mirror.py",
         "brain/_state/lifecycle/temporal-mirror-state.json"
       ],
-      "summary": "Temporal mirror scaffold tracks 24 operator-contact intent(s).",
+      "summary": "Temporal mirror scaffold tracks 31 operator-contact intent(s).",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\temporal-mirror-state.json",
         "brain\\_state\\lifecycle\\temporal-mirror-events.jsonl"
       ],
-      "lastVerifiedAt": "2026-03-29T07:10:21Z",
+      "lastVerifiedAt": "2026-03-30T15:02:14Z",
       "secretPolicy": "none"
     }
   ],
@@ -912,10 +910,8 @@
       "providedBy": [
         "gateway_restart_supervisor"
       ],
-      "status": "blocked",
-      "blockedBy": [
-        "guardian_supervisor_stale"
-      ],
+      "status": "available",
+      "blockedBy": [],
       "nextUnlock": ""
     },
     {
@@ -1032,5 +1028,5 @@
   "registryPath": "brain\\config\\me_anna_self_topology_registry.json",
   "statePath": "brain\\_state\\lifecycle\\self-topology-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\self-topology-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T07:10:21Z"
+  "lastUpdatedAt": "2026-03-30T15:02:14Z"
 }

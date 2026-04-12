@@ -46,6 +46,10 @@ This workspace is the upgraded fastlane lane. Operate it as the primary executio
 - Keep short-lived notes in `brain/scratch/**`.
 - Keep `MEMORY.md` for curated long-term anchors.
 - If commands, gates, paths, or policy changes, update docs in the same session.
+- Treat documentation refresh as a hard tranche-close requirement:
+  - after every completed tranche, update the relevant checkpoint / roadmap / audit docs before calling the tranche closed
+  - at minimum, refresh the canonical progress surface and the implementation diary/ledger for the affected area, and either update or explicitly supersede stale checkpoint docs
+  - if the main roadmap or consciousness/audit framing changed, update `docs/ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md` and `docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md` in the same session
 - Never write directly to `brain/nodes/**` when the controller/plugin already owns durable promotion.
 
 ## External Actions

@@ -45,7 +45,7 @@
     "canActivate": false,
     "pendingOn": "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?",
     "summary": "The self-evolution constitution is installed, but the current runtime frontier still outranks activating it as the live next tranche.",
-    "lastEvaluatedAt": "2026-03-29T04:21:40Z"
+    "lastEvaluatedAt": "2026-03-30T12:57:09Z"
   },
   "policyRegistry": [
     {
@@ -161,5 +161,5 @@
   ],
   "summary": "Self-evolution constitution is installed but still queued. The self-evolution constitution is installed, but the current runtime frontier still outranks activating it as the live next tranche. Foundational WHAT coverage is explicit acros...",
   "statePath": "brain\\_state\\lifecycle\\self-evolution-constitution-state.json",
-  "lastUpdatedAt": "2026-03-29T04:21:40Z"
+  "lastUpdatedAt": "2026-03-30T12:57:09Z"
 }

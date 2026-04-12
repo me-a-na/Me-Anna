@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-03-29T02:32:47.417Z",
+  "updatedAt": "2026-03-30T12:57:16.231Z",
   "entries": {
     "brain/scratch/capture/51f954b3dc42.md": {
       "hits": 0,
@@ -1724,9 +1724,247 @@
       "lastAccessedAt": "2026-03-28T15:16:42.889Z",
       "archivedAt": "2026-03-28T15:16:42.889Z",
       "archivedTo": "brain/archive/scratch/capture/ce75b71a415a.md"
+    },
+    "brain/scratch/capture/35640f64a041.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.715Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.715Z",
+      "archivedAt": "2026-03-30T11:36:32.715Z",
+      "archivedTo": "brain/archive/scratch/capture/35640f64a041.md"
+    },
+    "brain/scratch/capture/4aa0729edf64.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.720Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.720Z",
+      "archivedAt": "2026-03-30T11:36:32.720Z",
+      "archivedTo": "brain/archive/scratch/capture/4aa0729edf64.md"
+    },
+    "brain/scratch/capture/52793ef62780.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.724Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.724Z",
+      "archivedAt": "2026-03-30T11:36:32.724Z",
+      "archivedTo": "brain/archive/scratch/capture/52793ef62780.md"
+    },
+    "brain/scratch/capture/6a7539c12c23.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.728Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.728Z",
+      "archivedAt": "2026-03-30T11:36:32.728Z",
+      "archivedTo": "brain/archive/scratch/capture/6a7539c12c23.md"
+    },
+    "brain/scratch/capture/a2e4b38b2da3.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.740Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.740Z",
+      "archivedAt": "2026-03-30T11:36:32.740Z",
+      "archivedTo": "brain/archive/scratch/capture/a2e4b38b2da3.md"
+    },
+    "brain/scratch/capture/a9e15e058e37.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.742Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.742Z",
+      "archivedAt": "2026-03-30T11:36:32.742Z",
+      "archivedTo": "brain/archive/scratch/capture/a9e15e058e37.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-0019b1fac0.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.774Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.774Z",
+      "archivedAt": "2026-03-30T11:36:32.774Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-0019b1fac0.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-07478037e4.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.775Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.775Z",
+      "archivedAt": "2026-03-30T11:36:32.775Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-07478037e4.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-0e9985d074.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.776Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.776Z",
+      "archivedAt": "2026-03-30T11:36:32.776Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-0e9985d074.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-0f6bb33f83.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.777Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.777Z",
+      "archivedAt": "2026-03-30T11:36:32.777Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-0f6bb33f83.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-328479e77b.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.779Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.779Z",
+      "archivedAt": "2026-03-30T11:36:32.779Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-328479e77b.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-3703abc9e9.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.780Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.780Z",
+      "archivedAt": "2026-03-30T11:36:32.780Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-3703abc9e9.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-4f869e0080.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.781Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.781Z",
+      "archivedAt": "2026-03-30T11:36:32.781Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-4f869e0080.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-589906789d.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.783Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.783Z",
+      "archivedAt": "2026-03-30T11:36:32.783Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-589906789d.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-58d6821c17.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.784Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.784Z",
+      "archivedAt": "2026-03-30T11:36:32.784Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-58d6821c17.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-6e2f84c2f0.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.786Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.786Z",
+      "archivedAt": "2026-03-30T11:36:32.786Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-6e2f84c2f0.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-71ae70b4fa.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.786Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.786Z",
+      "archivedAt": "2026-03-30T11:36:32.786Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-71ae70b4fa.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-815cdd6096.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.788Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.788Z",
+      "archivedAt": "2026-03-30T11:36:32.788Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-815cdd6096.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-8bfc639309.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.789Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.789Z",
+      "archivedAt": "2026-03-30T11:36:32.789Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-8bfc639309.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-91f400c504.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.790Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.790Z",
+      "archivedAt": "2026-03-30T11:36:32.790Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-91f400c504.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-93a290f7ba.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.791Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.791Z",
+      "archivedAt": "2026-03-30T11:36:32.791Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-93a290f7ba.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-93f4e1adde.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.792Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.792Z",
+      "archivedAt": "2026-03-30T11:36:32.792Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-93f4e1adde.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-9bf227eedf.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.793Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.793Z",
+      "archivedAt": "2026-03-30T11:36:32.793Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-9bf227eedf.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-b56790cb02.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.795Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.795Z",
+      "archivedAt": "2026-03-30T11:36:32.795Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-b56790cb02.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-c139ff4e00.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.796Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.796Z",
+      "archivedAt": "2026-03-30T11:36:32.796Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-c139ff4e00.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-ce6fb0104f.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T11:36:32.800Z",
+      "lastAccessedAt": "2026-03-30T11:36:32.800Z",
+      "archivedAt": "2026-03-30T11:36:32.800Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-ce6fb0104f.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-0f3de3f4a9.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T12:19:13.651Z",
+      "lastAccessedAt": "2026-03-30T12:19:13.651Z",
+      "archivedAt": "2026-03-30T12:19:13.651Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-0f3de3f4a9.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-487199ebaa.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T12:19:13.654Z",
+      "lastAccessedAt": "2026-03-30T12:19:13.654Z",
+      "archivedAt": "2026-03-30T12:19:13.654Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-487199ebaa.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-51dc7969c1.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T12:19:13.655Z",
+      "lastAccessedAt": "2026-03-30T12:19:13.655Z",
+      "archivedAt": "2026-03-30T12:19:13.655Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-51dc7969c1.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-53139258f3.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T12:19:13.656Z",
+      "lastAccessedAt": "2026-03-30T12:19:13.656Z",
+      "archivedAt": "2026-03-30T12:19:13.656Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-53139258f3.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-bb4c61979c.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T12:19:13.663Z",
+      "lastAccessedAt": "2026-03-30T12:19:13.663Z",
+      "archivedAt": "2026-03-30T12:19:13.663Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-bb4c61979c.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-c411150fe0.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T12:19:13.665Z",
+      "lastAccessedAt": "2026-03-30T12:19:13.665Z",
+      "archivedAt": "2026-03-30T12:19:13.665Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-c411150fe0.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-c8e0692bf6.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T12:19:13.668Z",
+      "lastAccessedAt": "2026-03-30T12:19:13.668Z",
+      "archivedAt": "2026-03-30T12:19:13.668Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-c8e0692bf6.md"
+    },
+    "brain/scratch/openclaw/learning/candidates/cand-874c41e7fa.md": {
+      "hits": 0,
+      "firstAccessedAt": "2026-03-30T12:49:44.277Z",
+      "lastAccessedAt": "2026-03-30T12:49:44.277Z",
+      "archivedAt": "2026-03-30T12:49:44.277Z",
+      "archivedTo": "brain/archive/scratch/openclaw/learning/candidates/cand-874c41e7fa.md"
     }
   },
   "gc": {
-    "lastRunAt": "2026-03-29T02:26:13.799Z"
+    "lastRunAt": "2026-03-30T12:49:44.281Z"
   }
 }

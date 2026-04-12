@@ -1,0 +1,37 @@
+{
+  "kind": "me_anna_hot_path_latency_state_v1",
+  "available": true,
+  "latestTurnId": "a77ad769-44a9-404b-bc09-49d01ac4c386",
+  "latestFastpathUsed": false,
+  "latestFastpathClass": "",
+  "latestParserProvenance": {
+    "route": "semantic_router",
+    "consult": "semantic_parser",
+    "directive": "not_required",
+    "futureActionProposal": "not_required",
+    "futureActionCritique": "not_required",
+    "commit": "skipped_no_commit",
+    "backvoice": "not_required"
+  },
+  "latestPhaseTimingsMs": {
+    "route": 10752,
+    "consultParse": 7810,
+    "directiveParse": 0,
+    "futureActionProposal": 0,
+    "futureActionCritique": 0,
+    "commit": 0,
+    "backvoice": 0,
+    "total": 20756
+  },
+  "latestTotalMs": 20756,
+  "recentCount": 10,
+  "recentP50Ms": 38327,
+  "recentP95Ms": 123440,
+  "hottestPhase": "consultParse",
+  "avoidedSubprocessCount": 0,
+  "latestAvoidedSubprocesses": [],
+  "summary": "latest=20756ms / p50=38327ms / p95=123440ms / hottest=consultParse / avoided=0",
+  "statePath": "brain\\_state\\lifecycle\\hot-path-latency-state.json",
+  "eventsPath": "brain\\_state\\lifecycle\\hot-path-latency-events.jsonl",
+  "lastUpdatedAt": "2026-03-30T12:57:10Z"
+}

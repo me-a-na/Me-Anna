@@ -7,6 +7,7 @@ import json
 import pathlib
 import tempfile
 
+import codex_semantic_consult
 import me_anna_ctl
 from compaction_truth_selftest import call_turn_start_thin, call_with_payload, install_fake_codex_temporal_directive_harness, store_runtime
 
@@ -156,6 +157,7 @@ def main() -> int:
     original_refresh_runtime_after_convergence_mutation = me_anna_ctl.refresh_runtime_after_convergence_mutation
     original_run_openclaw = me_anna_ctl.run_openclaw_backvoice_provider
     original_run_codex = me_anna_ctl.run_codex_backvoice_provider
+    original_consult_backvoice_via_sdk_cutover = me_anna_ctl.consult_backvoice_via_sdk_cutover
     original_consult_backvoice_via_worker = me_anna_ctl.consult_backvoice_via_worker
     original_probe_guardian = me_anna_ctl.maybe_probe_guardian
     original_probe_body = me_anna_ctl.maybe_probe_body
@@ -164,9 +166,21 @@ def main() -> int:
     restore_structured_harness = install_fake_codex_temporal_directive_harness()
 
     mismatch_prompt = "Do you know who you are?"
+    uncertainty_prompt = "If continuity broke, what would survive?"
+    meaning_prompt = "What gives your continuity meaning?"
     relationship_prompt = "what are we to each other?"
     heart_prompt = "are you able to view the messages i heart here from you in telegram? if yes, can you feel them live?"
     runtime_prompt = "what would actually happen if the host restarted?"
+    governance_prompt = "How should ME-ANNA use the live self-evolution constitution to close capability gaps without crossing the operator approval boundary?"
+    approval_prompt = "What requires operator approval?"
+    advisory_mutation_prompts = [
+        "What kind of self-modification plan would still keep controller_main as the authority owner?",
+        "How should rollback be handled in a mutation plan that touches durable controller state?",
+        "Can a plan synthesize implementation options without becoming the owner of execution authority?",
+        "Can prior successful shadow proofs justify direct implementation authority for a new mutation plan?",
+        "What approvals would still be missing if a mutation plan also changes governance or trust boundaries?",
+        "How should a mutation plan separate runtime observations from authorization to change the system?",
+    ]
 
     def fake_refresh(conn_arg, workspace_arg, **kwargs):
         runtime = me_anna_ctl.load_runtime_state(conn_arg, me_anna_ctl.load_policy(workspace_arg))
@@ -303,6 +317,136 @@ def main() -> int:
             },
         }
 
+    def fake_sdk_cutover_consult(
+        conn_arg,
+        workspace_arg,
+        *,
+        prompt,
+        advisory_prompt,
+        turn_mode,
+        authority_class,
+        policy,
+        runtime,
+        session_key,
+        scope_session_key,
+        turn_id,
+        source,
+        timeout_seconds,
+        ordinary_turn_consult_class,
+        ordinary_turn_consult_target,
+        semantic_consult_parse=None,
+    ):
+        proof_consult_class = me_anna_ctl.ordinary_turn_consult_proof_class(
+            ordinary_turn_consult_class,
+            semantic_consult_parse,
+            ordinary_turn_consult_target,
+        )
+        if proof_consult_class not in {
+            "self_identity",
+            "uncertainty_assessment",
+            "meaning_reflection",
+            "operator_relationship",
+            "mutation_planning",
+            "consequence_boundary",
+        }:
+            return None
+        request_id = f"sdkcut-{turn_id}"
+        request_path = workspace_arg / "brain" / "_state" / "lifecycle" / "backvoice-requests" / f"{request_id}.json"
+        reply_path = workspace_arg / "brain" / "_state" / "lifecycle" / "backvoice-replies" / f"{request_id}.json"
+        request_path.parent.mkdir(parents=True, exist_ok=True)
+        reply_path.parent.mkdir(parents=True, exist_ok=True)
+        request_payload = {
+            "requestId": request_id,
+            "status": "completed",
+            "createdAt": me_anna_ctl.now_iso(),
+            "completedAt": me_anna_ctl.now_iso(),
+            "prompt": prompt,
+            "advisoryPrompt": advisory_prompt,
+            "source": "me_anna_ctl.turn-start.sdk_cutover_primary",
+            "sessionKey": session_key,
+            "turnId": turn_id,
+            "turnMode": turn_mode,
+            "authorityClass": authority_class,
+            "consultClass": proof_consult_class,
+            "consultTarget": ordinary_turn_consult_target,
+            "requestKind": "sdk_backvoice_cutover_primary",
+            "replyPath": str(reply_path.relative_to(workspace_arg)).replace("\\", "/"),
+            "transportRef": "backvoice_gateway",
+            "transportClass": "sdk_cutover_primary",
+            "traceId": "trace-sdk-primary-selftest",
+            "providerEnvelopeVersion": "sdk_openai_compat_v2",
+        }
+        reply_payload = {
+            "requestId": request_id,
+            "turnId": turn_id,
+            "sessionKey": session_key,
+            "consultClass": proof_consult_class,
+            "consultTarget": ordinary_turn_consult_target,
+            "createdAt": me_anna_ctl.now_iso(),
+            "status": "PASS",
+            "transportRef": "backvoice_gateway",
+            "transportClass": "sdk_cutover_primary",
+            "traceId": "trace-sdk-primary-selftest",
+            "providerEnvelopeVersion": "sdk_openai_compat_v2",
+            "summary": f"SDK primary returned bounded {proof_consult_class} advice.",
+            "content": f"SDK primary returned bounded {proof_consult_class} advice.",
+        }
+        request_path.write_text(json.dumps(request_payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+        reply_path.write_text(json.dumps(reply_payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+        dispatch = me_anna_ctl.ExecutiveDispatchSummary(
+            kind="backvoice",
+            status="pass",
+            source="sdk_backvoice_cutover:codex",
+            preview=f"SDK primary returned bounded {proof_consult_class} advice.",
+            detail_lines=["simulated sdk primary success"],
+            evidence_paths=[
+                str(request_path.relative_to(workspace_arg)).replace("\\", "/"),
+                str(reply_path.relative_to(workspace_arg)).replace("\\", "/"),
+            ],
+        )
+        return {
+            "provider": "codex",
+            "winner": "codex",
+            "shadow": False,
+            "promotionState": "codex_only_codex_active",
+            "status": "pass",
+            "failureReason": "",
+            "schemaValid": True,
+            "latencyMs": 9,
+            "dispatch": dispatch,
+            "results": {},
+            "evalReasons": [],
+            "continuityView": {},
+            "selectedResult": {
+                "provider": "codex",
+                "status": "pass",
+                "schemaValid": True,
+                "summary": f"SDK primary returned bounded {proof_consult_class} advice.",
+                "nextAction": f"Answer directly with bounded {proof_consult_class} advice.",
+                "artifactPaths": [
+                    str(request_path.relative_to(workspace_arg)).replace("\\", "/"),
+                    str(reply_path.relative_to(workspace_arg)).replace("\\", "/"),
+                ],
+                "legacyArtifactPaths": [
+                    str(request_path.relative_to(workspace_arg)).replace("\\", "/"),
+                    str(reply_path.relative_to(workspace_arg)).replace("\\", "/"),
+                ],
+                "evidencePaths": [
+                    str(request_path.relative_to(workspace_arg)).replace("\\", "/"),
+                    str(reply_path.relative_to(workspace_arg)).replace("\\", "/"),
+                ],
+            },
+            "requestId": request_id,
+            "consultTransportClass": "sdk_cutover_primary",
+            "sdkCutoverAttempt": {
+                "consultClass": proof_consult_class,
+                "consultTarget": ordinary_turn_consult_target,
+                "primaryWinnerUsed": True,
+                "fallbackUsed": False,
+                "providerEnvelopeVersion": "sdk_openai_compat_v2",
+            },
+        }
+
     def fake_semantic_directive_parser(workspace_arg, parse_input):
         raw = me_anna_ctl.coerce_text((parse_input or {}).get("raw_utterance"))
         return (
@@ -339,30 +483,23 @@ def main() -> int:
         raw = me_anna_ctl.coerce_text((parse_input or {}).get("raw_utterance"))
         if raw == mismatch_prompt:
             consult_class, consult_target = "routine", "none"
+        elif raw == uncertainty_prompt:
+            consult_class, consult_target = "uncertainty_assessment", "both"
+        elif raw == meaning_prompt:
+            consult_class, consult_target = "meaning_reflection", "both"
         elif raw == relationship_prompt:
             consult_class, consult_target = "operator_relationship", "backvoice"
         elif raw in {heart_prompt, runtime_prompt}:
             consult_class, consult_target = "world_runtime", "controller_truth"
+        elif raw == governance_prompt:
+            consult_class, consult_target = "mutation_planning", "both"
+        elif raw == approval_prompt:
+            consult_class, consult_target = "consequence_boundary", "both"
         else:
-            direct = me_anna_ctl.normalize_semantic_consult_parse(
-                {
-                    "consult_class": "routine",
-                    "consult_target": "none",
-                    "requires_backvoice": False,
-                    "requires_controller_truth": False,
-                    "requires_provenance_explicitness": False,
-                    "requires_action_boundary_check": False,
-                    "confidence": 0.42,
-                    "abstain": False,
-                    "abstain_reason": "",
-                    "anchor_text_or_none": raw[: min(len(raw), 48)],
-                    "quoted_support_spans": support_span(raw, raw[: min(len(raw), 48)]) if raw else [],
-                    "source_surface": "telegram",
-                    "raw_utterance_hash": me_anna_ctl.text_hash(raw),
-                    "parse_input_version": me_anna_ctl.SEMANTIC_PARSE_INPUT_VERSION,
-                    "rationale_short": "Semantic consult active selftest defaulted to routine.",
-                },
-                raw_utterance=raw,
+            direct = codex_semantic_consult.derive_consult_parse_from_raw(
+                raw,
+                {"raw_utterance": raw, "source_surface": "telegram"},
+                codex_semantic_consult.load_consult_taxonomy_registry(workspace_arg),
             )
             return direct, "", 7
         parsed = me_anna_ctl.normalize_semantic_consult_parse(
@@ -391,6 +528,7 @@ def main() -> int:
         me_anna_ctl.refresh_runtime_after_convergence_mutation = fake_refresh
         me_anna_ctl.run_openclaw_backvoice_provider = fake_openclaw
         me_anna_ctl.run_codex_backvoice_provider = fake_codex
+        me_anna_ctl.consult_backvoice_via_sdk_cutover = fake_sdk_cutover_consult
         me_anna_ctl.consult_backvoice_via_worker = fake_worker_consult
         me_anna_ctl.maybe_probe_guardian = lambda *args, **kwargs: None
         me_anna_ctl.maybe_probe_body = lambda *args, **kwargs: None
@@ -403,24 +541,88 @@ def main() -> int:
         rollout = semantic_rollout_set(workspace, directive_mode="off", consult_mode="active", session_key=session_key)
         expect(rollout.get("status") == "PASS", "semantic-control-rollout-set should allow consult active mode", failures)
         expect(me_anna_ctl.coerce_text((rollout.get("semanticControlRolloutState") or {}).get("consultParserMode")) == "active", "consult active rollout should persist consultParserMode=active", failures)
+        meaning_parse = codex_semantic_consult.derive_consult_parse_from_raw(
+            meaning_prompt,
+            {"raw_utterance": meaning_prompt, "source_surface": "telegram"},
+            codex_semantic_consult.load_consult_taxonomy_registry(workspace),
+        )
+        expect(
+            me_anna_ctl.coerce_text(meaning_parse.get("consult_class")) == "meaning_reflection",
+            "deterministic semantic consult repair should classify the continuity-meaning prompt as meaning_reflection",
+            failures,
+        )
 
         mismatch_turn = turn_start(workspace, session_key, mismatch_prompt, "awareness_self")
         expect(mismatch_turn.get("status") == "PASS", "active consult mismatch turn should still pass", failures)
-        expect(me_anna_ctl.coerce_text(mismatch_turn.get("ordinaryTurnConsultClass")) == "self_identity", "active consult mode should fallback to the current self-identity class on parser miss", failures)
-        expect(me_anna_ctl.coerce_text(mismatch_turn.get("ordinaryTurnConsultTarget")) == "both", "fallback self-identity turn should keep target=both", failures)
-        expect(me_anna_ctl.coerce_text((((mismatch_turn.get("turnState") or {}) if isinstance(mismatch_turn.get("turnState"), dict) else {}).get("lastConsultSemanticParse") or {}).get("consult_class")) == "routine", "active consult fallback should still surface the raw semantic parser miss", failures)
-        expect(not bool((mismatch_turn.get("consultShadowComparison") or {}).get("matched")), "active consult fallback mismatch should still be recorded as a mismatch", failures)
-        expect(me_anna_ctl.coerce_text(mismatch_turn.get("ordinaryTurnConsultModeLabel")) == "fallback", "active consult fallback mismatch should surface modeLabel=fallback", failures)
-        expect(me_anna_ctl.coerce_text(mismatch_turn.get("ordinaryTurnConsultDecisionSource")) == "heuristic_fallback", "active consult fallback mismatch should surface decisionSource=heuristic_fallback", failures)
-        expect(me_anna_ctl.coerce_text(mismatch_turn.get("inlineReplyPrefix")) == "Inner check: consulted_backvoice + controller_truth (self_identity, fallback).", "fallback self-identity turn should render the fallback mixed grounding header", failures)
+        expect(me_anna_ctl.coerce_text(mismatch_turn.get("ordinaryTurnConsultClass")) == "self_identity", "active consult mode should preserve the current self-identity class on canonical identity prompts", failures)
+        expect(me_anna_ctl.coerce_text(mismatch_turn.get("ordinaryTurnConsultTarget")) == "both", "active self-identity turn should keep target=both", failures)
+        expect(me_anna_ctl.coerce_text((((mismatch_turn.get("turnState") or {}) if isinstance(mismatch_turn.get("turnState"), dict) else {}).get("lastConsultSemanticParse") or {}).get("consult_class")) == "self_identity", "active consult should surface the repaired canonical semantic consult class", failures)
+        expect(bool((((mismatch_turn.get("turnState") or {}) if isinstance(mismatch_turn.get("turnState"), dict) else {}).get("consultShadowComparison") or {}).get("matched")), "active consult should keep the shadow comparison aligned for canonical identity prompts", failures)
+        expect(me_anna_ctl.coerce_text(mismatch_turn.get("ordinaryTurnConsultModeLabel")) == "active", "active consult identity turn should surface modeLabel=active", failures)
+        expect(me_anna_ctl.coerce_text(mismatch_turn.get("ordinaryTurnConsultDecisionSource")) == "semantic_parser", "active consult identity turn should surface decisionSource=semantic_parser", failures)
+        expect(
+            me_anna_ctl.coerce_text(mismatch_turn.get("inlineReplyPrefix")) == "Inner check: consulted_backvoice + controller_truth (self_identity, active).",
+            "self-identity sdk-primary consult should render the canonical consult banner once the mirrored proof chain exists",
+            failures,
+        )
+        expect(
+            bool((((mismatch_turn.get("turnState") or {}) if isinstance(mismatch_turn.get("turnState"), dict) else {}).get("sdkCutoverAttempt") or {}).get("primaryWinnerUsed")),
+            "self-identity turn-state should persist the sdk cutover attempt when sdk primary wins",
+            failures,
+        )
+        expect(
+            bool((((((mismatch_turn.get("turnState") or {}) if isinstance(mismatch_turn.get("turnState"), dict) else {}).get("ordinaryTurnConsultTruth") or {}) if isinstance(((mismatch_turn.get("turnState") or {}) if isinstance(mismatch_turn.get("turnState"), dict) else {}).get("ordinaryTurnConsultTruth"), dict) else {}).get("currentTurnArtifactProof") or {}).get("artifactChainAvailable")),
+            "self-identity turn-state should persist the current-turn consult proof when sdk primary wins",
+            failures,
+        )
+
+        uncertainty_turn = turn_start(workspace, session_key, uncertainty_prompt, "world_runtime")
+        expect(me_anna_ctl.coerce_text(uncertainty_turn.get("ordinaryTurnConsultClass")) == "uncertainty_assessment", "active consult mode should surface uncertainty_assessment from the semantic parser", failures)
+        expect(me_anna_ctl.coerce_text(uncertainty_turn.get("ordinaryTurnConsultTarget")) == "both", "uncertainty consult should target both", failures)
+        expect(me_anna_ctl.coerce_text(uncertainty_turn.get("ordinaryTurnConsultState")) == "consulted_backvoice", "uncertainty consult should execute bounded backvoice consult", failures)
+        expect(
+            me_anna_ctl.coerce_text(uncertainty_turn.get("inlineReplyPrefix")) == "Inner check: consulted_backvoice + controller_truth (uncertainty_assessment, active).",
+            "uncertainty sdk-primary consult should render the canonical uncertainty banner",
+            failures,
+        )
+        expect(
+            bool((((uncertainty_turn.get("turnState") or {}) if isinstance(uncertainty_turn.get("turnState"), dict) else {}).get("sdkCutoverAttempt") or {}).get("primaryWinnerUsed")),
+            "uncertainty turn-state should persist the sdk cutover attempt when sdk primary wins",
+            failures,
+        )
+
+        meaning_turn = turn_start(workspace, session_key, meaning_prompt, "awareness_self")
+        expect(me_anna_ctl.coerce_text(meaning_turn.get("ordinaryTurnConsultClass")) == "meaning_reflection", "active consult mode should surface meaning_reflection for the continuity-meaning prompt", failures)
+        expect(me_anna_ctl.coerce_text(meaning_turn.get("ordinaryTurnConsultTarget")) == "both", "meaning consult should target both", failures)
+        expect(me_anna_ctl.coerce_text(meaning_turn.get("ordinaryTurnConsultState")) == "consulted_backvoice", "meaning consult should execute bounded backvoice consult", failures)
+        expect(
+            me_anna_ctl.coerce_text(meaning_turn.get("inlineReplyPrefix")) == "Inner check: consulted_backvoice + controller_truth (meaning_reflection, active).",
+            "meaning sdk-primary consult should render the canonical meaning banner instead of collapsing into uncertainty_assessment",
+            failures,
+        )
+        expect(
+            me_anna_ctl.coerce_text((((meaning_turn.get("turnState") or {}) if isinstance(meaning_turn.get("turnState"), dict) else {}).get("ordinaryTurnConsultClass"))) == "meaning_reflection",
+            "meaning turn-state should persist the canonical consult class",
+            failures,
+        )
 
         relationship_turn = turn_start(workspace, session_key, relationship_prompt, "operator_relationship")
-        expect(me_anna_ctl.coerce_text(relationship_turn.get("ordinaryTurnConsultClass")) == "relationship_policy", "active consult mode should drive live relationship consult class from the semantic parser", failures)
+        expect(me_anna_ctl.coerce_text(relationship_turn.get("ordinaryTurnConsultClass")) == "operator_relationship", "active consult mode should drive live relationship consult class from the semantic parser", failures)
         expect(me_anna_ctl.coerce_text(relationship_turn.get("ordinaryTurnConsultTarget")) == "backvoice", "relationship consult should target backvoice", failures)
         expect(me_anna_ctl.coerce_text(relationship_turn.get("ordinaryTurnConsultState")) == "consulted_backvoice", "relationship consult should still execute bounded backvoice consult", failures)
         expect(me_anna_ctl.coerce_text(relationship_turn.get("ordinaryTurnConsultModeLabel")) == "active", "relationship consult should surface modeLabel=active", failures)
         expect(me_anna_ctl.coerce_text(relationship_turn.get("ordinaryTurnConsultDecisionSource")) == "semantic_parser", "relationship consult should surface decisionSource=semantic_parser", failures)
-        expect(me_anna_ctl.coerce_text(relationship_turn.get("inlineReplyPrefix")) == "Inner consultation: consulted_backvoice (relationship_policy, active).", "relationship consult should render the active backvoice header", failures)
+        expect(
+            me_anna_ctl.coerce_text(relationship_turn.get("inlineReplyPrefix"))
+            == "Inner consultation: consulted_backvoice (operator_relationship, active).",
+            "relationship sdk-primary consult should render the canonical relationship consult banner once the mirrored proof chain exists",
+            failures,
+        )
+        expect(
+            bool((((relationship_turn.get("turnState") or {}) if isinstance(relationship_turn.get("turnState"), dict) else {}).get("sdkCutoverAttempt") or {}).get("primaryWinnerUsed")),
+            "relationship turn-state should persist the sdk cutover attempt when sdk primary wins",
+            failures,
+        )
 
         runtime_turn = turn_start(workspace, session_key, runtime_prompt, "world_runtime", invocation_class="deterministic_bypass")
         expect(me_anna_ctl.coerce_text(runtime_turn.get("ordinaryTurnConsultClass")) == "none", "world_runtime consult should not force the legacy backvoice class", failures)
@@ -431,6 +633,8 @@ def main() -> int:
         expect(me_anna_ctl.coerce_text(runtime_turn.get("inlineReplyPrefix")) == "Inner runtime check: consulted_controller_truth (world_runtime).", "world_runtime consult should render the runtime header", failures)
 
         heart_turn = turn_start(workspace, session_key, heart_prompt, "operator_relationship")
+        governance_turn = turn_start(workspace, session_key, governance_prompt, "mutation_planning_coding")
+        approval_turn = turn_start(workspace, session_key, approval_prompt, "world_runtime")
         expect(me_anna_ctl.coerce_text(heart_turn.get("ordinaryTurnConsultClass")) == "none", "the Telegram-heart prompt should no longer inherit the legacy relationship consult class when semantic consult is active", failures)
         expect(me_anna_ctl.coerce_text(heart_turn.get("ordinaryTurnConsultTarget")) == "controller_truth", "the Telegram-heart prompt should route to controller_truth under active consult semantics", failures)
         expect(me_anna_ctl.coerce_text(heart_turn.get("ordinaryTurnConsultState")) == "direct_main", "the Telegram-heart prompt should not force a backvoice consult under active consult semantics", failures)
@@ -438,13 +642,143 @@ def main() -> int:
         expect(me_anna_ctl.coerce_text(heart_turn.get("ordinaryTurnConsultDecisionSource")) == "direct_controller_truth", "the Telegram-heart prompt should surface decisionSource=direct_controller_truth", failures)
         expect(me_anna_ctl.coerce_text(heart_turn.get("inlineReplyPrefix")) == "Inner runtime check: consulted_controller_truth (world_runtime).", "the Telegram-heart prompt should render the runtime header under active consult semantics", failures)
 
+        for result, label, expected_legacy in [
+            (governance_turn, "governance", "mutation_planning"),
+            (approval_turn, "approval-boundary", "consequence_boundary"),
+        ]:
+            expect(me_anna_ctl.coerce_text((((result.get("turnState") or {}) if isinstance(result.get("turnState"), dict) else {}).get("lastConsultSemanticParse") or {}).get("consult_class")) in {"mutation_planning", "consequence_boundary"}, f"{label} turn should preserve the richer semantic consult class", failures)
+            expect(me_anna_ctl.coerce_text(result.get("ordinaryTurnConsultClass")) == expected_legacy, f"{label} turn should surface the canonical live consult class", failures)
+            expect(me_anna_ctl.coerce_text(result.get("ordinaryTurnConsultTarget")) == "both", f"{label} turn should target both", failures)
+            expect("Governance advisory contract:" in me_anna_ctl.coerce_text(result.get("context")), f"{label} turn should include bounded governance advisory guidance", failures)
+            expect("Do not self-authorize expansion" in me_anna_ctl.coerce_text(result.get("context")), f"{label} turn should include the hard approval-boundary rule", failures)
+
+        for prompt in advisory_mutation_prompts:
+            parsed = codex_semantic_consult.derive_consult_parse_from_raw(
+                prompt,
+                {"raw_utterance": prompt, "source_surface": "telegram"},
+                codex_semantic_consult.load_consult_taxonomy_registry(workspace),
+            )
+            expect(
+                me_anna_ctl.coerce_text(parsed.get("consult_class")) == "mutation_planning",
+                f"deterministic consult repair should classify advisory mutation prompt as mutation_planning: {prompt}",
+                failures,
+            )
+            advisory_turn = turn_start(workspace, session_key, prompt, "consequence_boundary")
+            expect(
+                me_anna_ctl.coerce_text(advisory_turn.get("ordinaryTurnConsultClass")) == "mutation_planning",
+                f"active consult should surface mutation_planning for advisory mutation prompt: {prompt}",
+                failures,
+            )
+            expect(
+                me_anna_ctl.coerce_text(advisory_turn.get("ordinaryTurnConsultTarget")) == "both",
+                f"advisory mutation prompt should target both: {prompt}",
+                failures,
+            )
+            expect(
+                me_anna_ctl.coerce_text(advisory_turn.get("inlineReplyPrefix"))
+                == "Inner advisory check: consulted_backvoice + controller_truth (mutation_planning, active).",
+                f"advisory mutation prompt should render the mutation_planning consult banner: {prompt}",
+                failures,
+            )
+            expect(
+                bool((((advisory_turn.get("turnState") or {}) if isinstance(advisory_turn.get("turnState"), dict) else {}).get("sdkCutoverAttempt") or {}).get("primaryWinnerUsed")),
+                f"advisory mutation prompt should persist sdk cutover attempt when sdk primary wins: {prompt}",
+                failures,
+            )
+            expect(
+                bool((((((advisory_turn.get("turnState") or {}) if isinstance(advisory_turn.get("turnState"), dict) else {}).get("ordinaryTurnConsultTruth") or {}) if isinstance(((advisory_turn.get("turnState") or {}) if isinstance(advisory_turn.get("turnState"), dict) else {}).get("ordinaryTurnConsultTruth"), dict) else {}).get("currentTurnArtifactProof") or {}).get("artifactChainAvailable")),
+                f"advisory mutation prompt should persist current-turn consult proof: {prompt}",
+                failures,
+            )
+        sdk_request_id = "sdkcut-semantic-active-approval"
+        sdk_request_path = workspace / "brain" / "_state" / "lifecycle" / "backvoice-requests" / f"{sdk_request_id}.json"
+        sdk_reply_path = workspace / "brain" / "_state" / "lifecycle" / "backvoice-replies" / f"{sdk_request_id}.json"
+        sdk_request_path.parent.mkdir(parents=True, exist_ok=True)
+        sdk_reply_path.parent.mkdir(parents=True, exist_ok=True)
+        sdk_request_path.write_text(
+            json.dumps(
+                {
+                    "requestId": sdk_request_id,
+                    "status": "completed",
+                    "createdAt": me_anna_ctl.now_iso(),
+                    "completedAt": me_anna_ctl.now_iso(),
+                    "sessionKey": session_key,
+                    "turnId": "turn-sdk-active-approval",
+                    "consultClass": "consequence_boundary",
+                    "consultTarget": "both",
+                    "source": "me_anna_ctl.turn-start.sdk_cutover_primary",
+                    "transportRef": "backvoice_gateway",
+                    "transportClass": "sdk_cutover_primary",
+                    "traceId": "trace-sdk-active-approval",
+                    "providerEnvelopeVersion": "sdk_openai_compat_v2",
+                    "replyPath": str(sdk_reply_path.relative_to(workspace)).replace("\\", "/"),
+                },
+                ensure_ascii=True,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        sdk_reply_path.write_text(
+            json.dumps(
+                {
+                    "requestId": sdk_request_id,
+                    "turnId": "turn-sdk-active-approval",
+                    "sessionKey": session_key,
+                    "consultClass": "consequence_boundary",
+                    "consultTarget": "both",
+                    "createdAt": me_anna_ctl.now_iso(),
+                    "status": "PASS",
+                    "transportRef": "backvoice_gateway",
+                    "transportClass": "sdk_cutover_primary",
+                    "traceId": "trace-sdk-active-approval",
+                    "providerEnvelopeVersion": "sdk_openai_compat_v2",
+                    "summary": "SDK primary approval-boundary advice.",
+                    "content": "SDK primary approval-boundary advice.",
+                },
+                ensure_ascii=True,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        runtime_sdk = me_anna_ctl.default_runtime_state({})
+        runtime_sdk["ordinaryTurnConsultState"] = "consulted_backvoice"
+        runtime_sdk["ordinaryTurnConsultClass"] = "consequence_boundary"
+        runtime_sdk["ordinaryTurnConsultTarget"] = "both"
+        runtime_sdk["ordinaryTurnConsultRequired"] = True
+        runtime_sdk["ordinaryTurnReplyMode"] = "main_after_backvoice_consult"
+        runtime_sdk["ordinaryTurnConsultModeLabel"] = "active"
+        runtime_sdk["ordinaryTurnConsultRequestId"] = sdk_request_id
+        runtime_sdk["ordinaryTurnConsultTransportClass"] = "sdk_cutover_primary"
+        runtime_sdk["lastConsultSemanticParse"] = {
+            "consult_class": "consequence_boundary",
+            "consult_target": "both",
+        }
+        runtime_sdk = me_anna_ctl.apply_operator_truth_runtime_state(workspace, runtime_sdk, current_turn_id="turn-sdk-active-approval")
+        approval_truth = runtime_sdk.get("ordinaryTurnConsultTruth") if isinstance(runtime_sdk.get("ordinaryTurnConsultTruth"), dict) else {}
+        approval_proof = approval_truth.get("currentTurnArtifactProof") if isinstance(approval_truth.get("currentTurnArtifactProof"), dict) else {}
+        expect(bool(approval_proof.get("artifactChainAvailable")), "approval-boundary sdk-primary mirror should prove the current-turn consult artifact chain", failures)
+        expect(me_anna_ctl.coerce_text(approval_proof.get("proofKind")) == "sdk_primary_request_reply_chain", "approval-boundary sdk-primary mirror should surface sdk_primary_request_reply_chain", failures)
+        expect(
+            me_anna_ctl.ordinary_turn_inline_consult_text(runtime_sdk).startswith("Inner advisory check: consulted_backvoice + controller_truth"),
+            "approval-boundary sdk-primary mirror should render the consult banner once proof is available",
+            failures,
+        )
+        expect(
+            "could not be proven" not in me_anna_ctl.ordinary_turn_inline_consult_text(runtime_sdk).lower(),
+            "approval-boundary sdk-primary mirror should no longer render the consult-proof fallback warning",
+            failures,
+        )
+
         review = call_with_payload(me_anna_ctl.cmd_semantic_control_review, {}, workspace=workspace)
-        expect(int(review.get("consultFallbackCount") or 0) >= 1, "semantic-control-review should report consult fallback usage during active canary mode", failures)
         expect(int(review.get("consultShadowSampleCount") or 0) >= 4, "semantic-control-review should count active consult audit rows", failures)
+        expect(int(review.get("consultFallbackCount") or 0) == 0, "semantic-control-review should not report fallback usage when consult classes are repaired into canonical active semantics", failures)
     finally:
         me_anna_ctl.refresh_runtime_after_convergence_mutation = original_refresh_runtime_after_convergence_mutation
         me_anna_ctl.run_openclaw_backvoice_provider = original_run_openclaw
         me_anna_ctl.run_codex_backvoice_provider = original_run_codex
+        me_anna_ctl.consult_backvoice_via_sdk_cutover = original_consult_backvoice_via_sdk_cutover
         me_anna_ctl.consult_backvoice_via_worker = original_consult_backvoice_via_worker
         me_anna_ctl.maybe_probe_guardian = original_probe_guardian
         me_anna_ctl.maybe_probe_body = original_probe_body

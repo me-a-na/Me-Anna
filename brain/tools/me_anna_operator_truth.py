@@ -39,6 +39,20 @@ def normalize_preview(value: Any, max_chars: int = 220) -> str:
     return text[: max_chars - 3] + "..."
 
 
+def canonicalize_consult_class(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return {
+        "relationship_policy": "operator_relationship",
+        "meaning_mission": "meaning_reflection",
+        "uncertainty_reflection": "uncertainty_assessment",
+    }.get(normalized, normalized)
+
+
+def normalize_consult_target(value: Any) -> str:
+    normalized = coerce_text(value).lower()
+    return normalized if normalized in {"none", "backvoice", "controller_truth", "both"} else "none"
+
+
 def parse_iso(value: Any) -> datetime | None:
     text = coerce_text(value)
     if not text:
@@ -355,12 +369,15 @@ def consult_proof_event(workspace: pathlib.Path, consult_class: str) -> dict[str
     )
 
 
-def consult_request_reply_refs(workspace: pathlib.Path, request_id: str) -> list[str]:
+def consult_request_reply_paths(workspace: pathlib.Path, request_id: str) -> tuple[pathlib.Path, pathlib.Path]:
+    return workspace / BACKVOICE_REQUESTS_REL / f"{request_id}.json", workspace / BACKVOICE_REPLIES_REL / f"{request_id}.json"
+
+
+def consult_request_reply_refs(workspace: pathlib.Path, request_id: str, *, include_worker_event: bool = True) -> list[str]:
     if not request_id:
-        return [str(BACKVOICE_WORKER_EVENTS_REL)]
-    request_path = workspace / BACKVOICE_REQUESTS_REL / f"{request_id}.json"
-    reply_path = workspace / BACKVOICE_REPLIES_REL / f"{request_id}.json"
-    refs = [str(BACKVOICE_WORKER_EVENTS_REL)]
+        return [str(BACKVOICE_WORKER_EVENTS_REL)] if include_worker_event else []
+    request_path, reply_path = consult_request_reply_paths(workspace, request_id)
+    refs = [str(BACKVOICE_WORKER_EVENTS_REL)] if include_worker_event else []
     if request_path.exists():
         refs.append(relpath(request_path, workspace))
     if reply_path.exists():
@@ -375,6 +392,8 @@ def current_turn_consult_artifact_proof(
     consult_class: str,
     consult_target: str,
     consult_state: str,
+    consult_request_id: str = "",
+    consult_transport_class: str = "none",
 ) -> dict[str, Any]:
     if not turn_id or consult_state != "consulted_backvoice" or not consult_class or consult_class == "none" or consult_target not in {"backvoice", "both"}:
         return {
@@ -385,26 +404,140 @@ def current_turn_consult_artifact_proof(
             "proofKind": "",
             "whyUnavailable": "no_current_turn_consult_artifact_chain",
         }
-    events = read_jsonl(workspace / BACKVOICE_WORKER_EVENTS_REL, limit=240)
-    reply_event = latest_matching(
-        events,
-        lambda item: coerce_text(item.get("eventType")) == "reply_written"
-        and coerce_text(item.get("status")) == "PASS"
-        and coerce_text(item.get("turnId")) == turn_id
-        and coerce_text(item.get("consultClass")) == consult_class,
-    )
-    request_id = coerce_text(reply_event.get("requestId"))
-    refs = consult_request_reply_refs(workspace, request_id) if request_id else []
+    normalized_transport_class = coerce_text(consult_transport_class).lower()
+    canonical_consult_class = canonicalize_consult_class(consult_class)
+    normalized_consult_target = normalize_consult_target(consult_target)
+    if normalized_transport_class != "sdk_cutover_primary":
+        events = read_jsonl(workspace / BACKVOICE_WORKER_EVENTS_REL, limit=240)
+        reply_event = latest_matching(
+            events,
+            lambda item: coerce_text(item.get("eventType")) == "reply_written"
+            and coerce_text(item.get("status")).upper() == "PASS"
+            and coerce_text(item.get("turnId")) == turn_id
+            and canonicalize_consult_class(item.get("consultClass")) == canonical_consult_class
+            and normalize_consult_target(item.get("consultTarget")) == normalized_consult_target,
+        )
+        request_id = coerce_text(reply_event.get("requestId"))
+        if reply_event and request_id:
+            return {
+                "artifactChainAvailable": True,
+                "turnId": turn_id,
+                "requestId": request_id,
+                "consultClass": consult_class,
+                "consultTarget": consult_target,
+                "lastProofAt": coerce_text(reply_event.get("createdAt")),
+                "proofKind": "fresh_request_reply_chain",
+                "proofRefs": consult_request_reply_refs(workspace, request_id),
+                "whyUnavailable": "",
+            }
+    if normalized_transport_class == "sdk_cutover_primary":
+        if not coerce_text(consult_request_id):
+            return {
+                "artifactChainAvailable": False,
+                "turnId": turn_id,
+                "requestId": "",
+                "consultClass": consult_class,
+                "consultTarget": consult_target,
+                "lastProofAt": "",
+                "proofKind": "",
+                "proofRefs": [],
+                "whyUnavailable": "missing_current_turn_request_id",
+            }
+        request_path, reply_path = consult_request_reply_paths(workspace, consult_request_id)
+        if not request_path.exists():
+            return {
+                "artifactChainAvailable": False,
+                "turnId": turn_id,
+                "requestId": consult_request_id,
+                "consultClass": consult_class,
+                "consultTarget": consult_target,
+                "lastProofAt": "",
+                "proofKind": "",
+                "proofRefs": [],
+                "whyUnavailable": "missing_request_artifact",
+            }
+        if not reply_path.exists():
+            return {
+                "artifactChainAvailable": False,
+                "turnId": turn_id,
+                "requestId": consult_request_id,
+                "consultClass": consult_class,
+                "consultTarget": consult_target,
+                "lastProofAt": "",
+                "proofKind": "",
+                "proofRefs": [relpath(request_path, workspace)],
+                "whyUnavailable": "missing_reply_artifact",
+            }
+        request_payload = read_json(request_path, {})
+        reply_payload = read_json(reply_path, {})
+        request_turn_id = coerce_text(request_payload.get("turnId"))
+        reply_turn_id = coerce_text(reply_payload.get("turnId"))
+        if request_turn_id != turn_id or reply_turn_id != turn_id:
+            return {
+                "artifactChainAvailable": False,
+                "turnId": turn_id,
+                "requestId": consult_request_id,
+                "consultClass": consult_class,
+                "consultTarget": consult_target,
+                "lastProofAt": coerce_text(reply_payload.get("createdAt")),
+                "proofKind": "",
+                "proofRefs": consult_request_reply_refs(workspace, consult_request_id, include_worker_event=False),
+                "whyUnavailable": "request_reply_turn_mismatch",
+            }
+        request_consult_class = canonicalize_consult_class(request_payload.get("consultClass"))
+        reply_consult_class = canonicalize_consult_class(reply_payload.get("consultClass"))
+        request_consult_target = normalize_consult_target(request_payload.get("consultTarget"))
+        reply_consult_target = normalize_consult_target(reply_payload.get("consultTarget"))
+        if (
+            request_consult_class != canonical_consult_class
+            or reply_consult_class != canonical_consult_class
+            or request_consult_target != normalized_consult_target
+            or reply_consult_target != normalized_consult_target
+        ):
+            return {
+                "artifactChainAvailable": False,
+                "turnId": turn_id,
+                "requestId": consult_request_id,
+                "consultClass": consult_class,
+                "consultTarget": consult_target,
+                "lastProofAt": coerce_text(reply_payload.get("createdAt")),
+                "proofKind": "",
+                "proofRefs": consult_request_reply_refs(workspace, consult_request_id, include_worker_event=False),
+                "whyUnavailable": "request_reply_consult_mismatch",
+            }
+        if coerce_text(reply_payload.get("status")).upper() != "PASS":
+            return {
+                "artifactChainAvailable": False,
+                "turnId": turn_id,
+                "requestId": consult_request_id,
+                "consultClass": consult_class,
+                "consultTarget": consult_target,
+                "lastProofAt": coerce_text(reply_payload.get("createdAt")),
+                "proofKind": "",
+                "proofRefs": consult_request_reply_refs(workspace, consult_request_id, include_worker_event=False),
+                "whyUnavailable": "reply_not_pass",
+            }
+        return {
+            "artifactChainAvailable": True,
+            "turnId": turn_id,
+            "requestId": consult_request_id,
+            "consultClass": consult_class,
+            "consultTarget": consult_target,
+            "lastProofAt": coerce_text(reply_payload.get("createdAt")) or coerce_text(request_payload.get("completedAt")) or coerce_text(request_payload.get("createdAt")),
+            "proofKind": "sdk_primary_request_reply_chain",
+            "proofRefs": consult_request_reply_refs(workspace, consult_request_id, include_worker_event=False),
+            "whyUnavailable": "",
+        }
     return {
-        "artifactChainAvailable": bool(reply_event and request_id),
+        "artifactChainAvailable": False,
         "turnId": turn_id,
-        "requestId": request_id,
+        "requestId": "",
         "consultClass": consult_class,
         "consultTarget": consult_target,
-        "lastProofAt": coerce_text(reply_event.get("createdAt")),
-        "proofKind": "fresh_request_reply_chain" if reply_event and request_id else "",
-        "proofRefs": refs,
-        "whyUnavailable": "" if reply_event and request_id else "no_fresh_turn_matched_request_reply_chain",
+        "lastProofAt": "",
+        "proofKind": "",
+        "proofRefs": [],
+        "whyUnavailable": "no_fresh_turn_matched_request_reply_chain",
     }
 
 
@@ -413,6 +546,8 @@ def ordinary_turn_consult_branches(workspace: pathlib.Path, *, runtime: dict[str
     consult_state = coerce_text(runtime_state.get("ordinaryTurnConsultState"))
     consult_class = coerce_text(runtime_state.get("ordinaryTurnConsultClass"))
     consult_target = coerce_text(runtime_state.get("ordinaryTurnConsultTarget"))
+    consult_request_id = coerce_text(runtime_state.get("ordinaryTurnConsultRequestId"))
+    consult_transport_class = coerce_text(runtime_state.get("ordinaryTurnConsultTransportClass"))
     effective_turn_id = current_turn_id or coerce_text(runtime_state.get("activeTurnId")) or coerce_text(((runtime_state.get("selfModel") or {}) if isinstance(runtime_state.get("selfModel"), dict) else {}).get("sourceRef"))
     current_turn_proof = current_turn_consult_artifact_proof(
         workspace,
@@ -420,6 +555,8 @@ def ordinary_turn_consult_branches(workspace: pathlib.Path, *, runtime: dict[str
         consult_class=consult_class,
         consult_target=consult_target,
         consult_state=consult_state,
+        consult_request_id=consult_request_id,
+        consult_transport_class=consult_transport_class,
     )
     branches: list[dict[str, Any]] = []
     class_map = [

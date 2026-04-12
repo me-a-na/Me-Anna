@@ -5,9 +5,9 @@
   "backvoiceCount": 1,
   "mainCount": 0,
   "latestRequest": {
-    "wakeId": "ca5032bf-edb9-4457-9bf6-e9d2429e0b6a",
+    "wakeId": "9eb950b5-17cf-4778-9583-a529b668f9f5",
     "targetLane": "backvoice",
-    "subjectKey": "consequence_blink:consequence_blink|consequence:2|delivery_state|2026-03-29T06:48:58Z",
+    "subjectKey": "consequence_blink:consequence_blink|consequence:2|delivery_state|2026-03-30T12:41:50Z",
     "reason": "external_consequence_attention",
     "sourceWatcherKind": "external_consequence_watch",
     "requestedReasoningEffort": "xhigh",
@@ -16,15 +16,15 @@
     "detail": {
       "activeCount": 2
     },
-    "createdAt": "2026-03-29T06:49:02Z",
-    "updatedAt": "2026-03-29T07:10:51Z",
+    "createdAt": "2026-03-30T12:41:55Z",
+    "updatedAt": "2026-03-30T15:02:18Z",
     "resolvedAt": ""
   },
   "activeRequests": [
     {
-      "wakeId": "ca5032bf-edb9-4457-9bf6-e9d2429e0b6a",
+      "wakeId": "9eb950b5-17cf-4778-9583-a529b668f9f5",
       "targetLane": "backvoice",
-      "subjectKey": "consequence_blink:consequence_blink|consequence:2|delivery_state|2026-03-29T06:48:58Z",
+      "subjectKey": "consequence_blink:consequence_blink|consequence:2|delivery_state|2026-03-30T12:41:50Z",
       "reason": "external_consequence_attention",
       "sourceWatcherKind": "external_consequence_watch",
       "requestedReasoningEffort": "xhigh",
@@ -33,12 +33,12 @@
       "detail": {
         "activeCount": 2
       },
-      "createdAt": "2026-03-29T06:49:02Z",
-      "updatedAt": "2026-03-29T07:10:51Z",
+      "createdAt": "2026-03-30T12:41:55Z",
+      "updatedAt": "2026-03-30T15:02:18Z",
       "resolvedAt": ""
     }
   ],
   "summary": "Wake queue has 1 active request(s): 1 backvoice, 0 main.",
   "statePath": "brain\\_state\\lifecycle\\wake-state.json",
-  "lastUpdatedAt": "2026-03-29T07:10:51Z"
+  "lastUpdatedAt": "2026-03-30T15:02:18Z"
 }

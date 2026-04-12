@@ -241,6 +241,161 @@ def main() -> int:
                 failures,
             )
 
+            second_record = me_anna_11d.record_opportunity(
+                workspace,
+                {
+                    "sourceLane": "main",
+                    "sessionKey": "agent:main:test",
+                    "turnId": "turn-awareness-11d-002",
+                    "opportunityClass": "mutation_phrase_miss",
+                    "targetSubsystem": "mutation_classifier",
+                    "candidateClass": "mutation_phrase_overlay",
+                    "rawPromptPreview": "How should a mutation plan separate runtime observations from authorization to change the system?",
+                    "expectedBehavior": {"primaryFamily": "mutation_planning_coding", "requestedMode": "implement", "changeTarget": "config"},
+                    "actualBehavior": {"primaryFamily": "consequence_boundary"},
+                    "evidenceRefs": ["brain/_state/router/turn-route-audits.jsonl"],
+                    "trustTier": "tier1_main_truth",
+                    "severity": "high",
+                    "retryEligible": False,
+                    "sameSessionRetryClass": "none",
+                    "sourceRef": "turn-awareness-11d-002",
+                    "summary": "mutation_phrase_miss on mutation_classifier: How should a mutation plan separate runtime observations from authorization to change the system?",
+                    "originClass": "operator",
+                    "visibilityClass": "operator_visible",
+                    "originRef": "real_operator_turn",
+                },
+            )
+            expect(bool(second_record.get("record")), "second 11D opportunity should be recorded for supersession coverage", failures)
+            second_candidates = me_anna_11d.synthesize_candidates(workspace)
+            second_candidate = next(
+                (
+                    item
+                    for item in second_candidates
+                    if str(item.get("candidateClass") or "") == "mutation_phrase_overlay"
+                    and "runtime observations" in str(item.get("sourcePromptPreview") or "")
+                ),
+                {},
+            )
+            expect(bool(second_candidate), "second 11D opportunity should synthesize a mutation_phrase_overlay candidate", failures)
+            me_anna_11d.write_reconcile_state(
+                workspace,
+                {
+                    "lastRunAt": "2026-03-30T00:10:00Z",
+                    "lastRunStatus": "PASS",
+                    "lastRunSummary": "11D reconcile synthesized one candidate.",
+                    "lastCandidateIds": [str(second_candidate.get("candidateId") or "")],
+                },
+            )
+            runtime = me_anna_ctl_core.apply_11d_runtime_state(workspace, runtime)
+            second_refresh = me_anna_ctl_core.refresh_implementation_awareness_state(
+                conn,
+                workspace,
+                runtime,
+                session_key="agent:main:test",
+                source_ref="implementation_awareness_selftest_second",
+                persist=True,
+                queue_reviews=True,
+            )
+            second_awareness = second_refresh.get("state") if isinstance(second_refresh.get("state"), dict) else {}
+            second_view = me_anna_ctl_core.implementation_awareness_state_view(second_awareness)
+            second_pending = next(
+                (
+                    item
+                    for item in (second_view.get("recentDeltas") or [])
+                    if isinstance(item, dict)
+                    and str(item.get("sourceRef") or "") == str(second_candidate.get("candidateId") or "")
+                    and str(item.get("reviewStatus") or "") == "pending_review"
+                ),
+                {},
+            )
+            expect(bool(second_pending), "second candidate should create a pending learning_notice before supersession", failures)
+
+            me_anna_11d.resolve_matching_opportunities(
+                workspace,
+                opportunity_class="mutation_phrase_miss",
+                target_subsystem="mutation_classifier",
+                prompt_preview="How should a mutation plan separate runtime observations from authorization to change the system?",
+                session_key="agent:main:test",
+                resolution_reason="superseded_by_repaired_turn",
+                resolved_by_turn_id="turn-repaired-awareness-002",
+                resolved_by_prompt_preview="How should a mutation plan separate runtime observations from authorization to change the system?",
+                resolution_summary="Repaired controller truth superseded the stale mutation_phrase_miss residue.",
+            )
+            me_anna_11d.supersede_candidates_for_prompt(
+                workspace,
+                prompt_preview="How should a mutation plan separate runtime observations from authorization to change the system?",
+                candidate_classes=["mutation_phrase_overlay"],
+                source_ref="turn-repaired-awareness-002",
+                summary="Superseded by repaired controller truth for the mutation-planning advisory prompt.",
+            )
+            runtime = me_anna_ctl_core.apply_11d_runtime_state(workspace, runtime)
+            superseded_refresh = me_anna_ctl_core.refresh_implementation_awareness_state(
+                conn,
+                workspace,
+                runtime,
+                session_key="agent:main:test",
+                source_ref="implementation_awareness_selftest_superseded",
+                persist=True,
+                queue_reviews=True,
+            )
+            superseded_state = superseded_refresh.get("state") if isinstance(superseded_refresh.get("state"), dict) else {}
+            superseded_view = me_anna_ctl_core.implementation_awareness_state_view(superseded_state)
+            superseded_delta = next(
+                (
+                    item
+                    for item in (superseded_view.get("recentDeltas") or [])
+                    if isinstance(item, dict)
+                    and str(item.get("sourceRef") or "") == str(second_candidate.get("candidateId") or "")
+                ),
+                {},
+            )
+            expect(str(superseded_delta.get("reviewStatus") or "") == "committed", "superseded learning notice should auto-commit instead of staying pending", failures)
+            expect(str(superseded_delta.get("deltaClass") or "") == "repair_verified", "superseded learning notice should convert into repair_verified awareness truth", failures)
+            queue_item_after_supersede = me_anna_ctl_core.fetch_idle_queue_item(
+                conn,
+                str(second_pending.get("reviewQueueId") or ""),
+            ) or {}
+            expect(str(queue_item_after_supersede.get("state") or "") == "resolved", "superseded awareness review queue item should move to the resolved terminal state", failures)
+
+            orphan_queue = me_anna_ctl_core.record_idle_queue_item(
+                conn,
+                {
+                    "reflectionId": "awdelta-missing-queue",
+                    "sessionKey": "agent:main:test",
+                    "mode": "implementation_awareness_review",
+                    "title": "Awareness delta: learning_notice",
+                    "summary": "Orphaned awareness queue item should be auto-closed.",
+                    "scratchPath": "",
+                    "packetId": "",
+                    "significance": 0.5,
+                    "surfaced": False,
+                    "originClass": "operator",
+                    "visibilityClass": "operator_visible",
+                    "originRef": "awdelta-missing-queue",
+                },
+                "important",
+                {
+                    "implementationAwarenessReview": True,
+                    "implementationAwarenessDeltaId": "awdelta-missing-queue",
+                    "awarenessSourceClass": "11d_candidate",
+                    "reasonClass": "learning_notice",
+                    "summary": "Orphaned awareness queue item should be auto-closed.",
+                },
+                [],
+            )
+            orphan_refresh = me_anna_ctl_core.refresh_implementation_awareness_state(
+                conn,
+                workspace,
+                runtime,
+                session_key="agent:main:test",
+                source_ref="implementation_awareness_orphan_queue",
+                persist=True,
+                queue_reviews=True,
+            )
+            expect(isinstance(orphan_refresh.get("state"), dict), "awareness refresh should still succeed with an orphan queue item present", failures)
+            orphan_queue_after = me_anna_ctl_core.fetch_idle_queue_item(conn, str(orphan_queue.get("queueId") or "")) or {}
+            expect(str(orphan_queue_after.get("state") or "") == "resolved", "orphan implementation awareness review queue items should auto-resolve when their delta is gone", failures)
+
             synthetic_refresh = me_anna_ctl_core.refresh_implementation_awareness_state(
                 conn,
                 workspace,

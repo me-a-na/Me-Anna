@@ -1,33 +1,33 @@
 {
   "kind": "me_anna_temporal_awareness_state_v1",
   "available": true,
-  "nowUtcIso": "2026-03-29T07:13:25Z",
-  "nowLocalIso": "2026-03-29T10:13:25+03:00",
+  "nowUtcIso": "2026-03-30T15:02:58Z",
+  "nowLocalIso": "2026-03-30T18:02:58+03:00",
   "timezone": "Europe/Bucharest",
-  "unixTimeMs": 1774768405000,
-  "monotonicMs": 1478441808,
-  "nextDueAt": "2026-03-29T04:08:00Z",
-  "nextDueRef": "outbound_action:oa-b5d57d94dc28:oa-1b8cc1c65a87-1",
-  "dueNowCount": 17,
+  "unixTimeMs": 1774882978000,
+  "monotonicMs": 1593013063,
+  "nextDueAt": "2026-03-30T15:02:58Z",
+  "nextDueRef": "deferred_task:ti-oa-long-silence-checkin",
+  "dueNowCount": 14,
   "dueSoonCount": 0,
   "overdueCount": 0,
-  "activeIntentCount": 20,
-  "activeWorkflowCount": 3,
-  "queuedOperatorMessageCount": 2,
-  "pendingDeferredTaskCount": 3,
-  "lastOperatorContactAt": "2026-03-29T04:21:25Z",
-  "operatorSilenceSeconds": 10320,
+  "activeIntentCount": 15,
+  "activeWorkflowCount": 0,
+  "queuedOperatorMessageCount": 1,
+  "pendingDeferredTaskCount": 6,
+  "lastOperatorContactAt": "2026-03-30T12:57:02Z",
+  "operatorSilenceSeconds": 7556,
   "currentTemporalPosture": "due_now",
   "cadenceClass": "immediate",
-  "nextSuggestedRefreshAt": "2026-03-29T07:13:30Z",
+  "nextSuggestedRefreshAt": "2026-03-30T15:03:03Z",
   "sourceTriggers": [
-    "temporal_reconcile"
+    "temporal_runtime_build"
   ],
   "sourceRefs": [
-    "oa-eb43d09ffde8"
+    "build_runtime_state"
   ],
-  "summary": "posture due_now / next outbound_action:oa-b5d57d94dc28:oa-1b8cc1c65a87-1 / overdue=0 / queued_messages=2",
+  "summary": "posture due_now / next deferred_task:ti-oa-long-silence-checkin / overdue=0 / queued_messages=1",
   "statePath": "brain\\_state\\lifecycle\\temporal-awareness-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\temporal-awareness-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T07:13:25Z"
+  "lastUpdatedAt": "2026-03-30T15:02:58Z"
 }

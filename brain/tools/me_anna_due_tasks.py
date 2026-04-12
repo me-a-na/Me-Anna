@@ -25,6 +25,7 @@ EXECUTOR_KEYS = {"operator_message_delivery", "directive_state_write"}
 DUE_TASK_STATES = {"pending", "scheduled", "executing", "completed", "clarification_sent", "failed", "cancelled", "superseded"}
 MESSAGE_CONTENT_DIRECTIVE_CLASSES = {
     "generic_followthrough_checkin",
+    "prompted_literal_message",
     "prompted_thematic_message",
     "prompted_declaration",
     "prompted_self_report",
@@ -143,8 +144,15 @@ def default_due_task_packet() -> dict[str, Any]:
         "executionMode": "present_main_realization",
         "executorKey": "operator_message_delivery",
         "originalPromptText": "",
+        "canonicalPromptText": "",
+        "rawTransportPrompt": "",
         "canonicalIntentSummary": "",
         "timezoneBasis": me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
+        "laneClass": "",
+        "supersessionKey": "",
+        "parallelGroupKey": "",
+        "sourceSurface": "",
+        "messageTimestamp": "",
         "sourceTurnId": "",
         "sourceDirectiveId": "",
         "originClass": "operator",
@@ -209,8 +217,22 @@ def normalize_due_task_packet(value: Any) -> dict[str, Any]:
         executor_key = "operator_message_delivery" if task_class == "operator_message_due_task" else "directive_state_write"
     out["executorKey"] = executor_key
     out["originalPromptText"] = normalize_preview(out.get("originalPromptText"), 800)
+    out["canonicalPromptText"] = normalize_preview(out.get("canonicalPromptText"), 800)
+    out["rawTransportPrompt"] = normalize_preview(out.get("rawTransportPrompt"), 800)
     out["canonicalIntentSummary"] = normalize_preview(out.get("canonicalIntentSummary"), 280)
     out["timezoneBasis"] = coerce_text(out.get("timezoneBasis")) or me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE
+    payload_obj = out.get("payload") if isinstance(out.get("payload"), dict) else {}
+    lane_class = coerce_text(out.get("laneClass"))
+    if not lane_class and task_class == "operator_message_due_task":
+        lane_class = me_anna_outbound_actions.outbound_lane_class_for_directive(
+            coerce_text((payload_obj if isinstance(payload_obj, dict) else {}).get("contentDirectiveClass")),
+            "timed_commitment",
+        )
+    out["laneClass"] = lane_class
+    out["supersessionKey"] = coerce_text(out.get("supersessionKey"))
+    out["parallelGroupKey"] = coerce_text(out.get("parallelGroupKey"))
+    out["sourceSurface"] = coerce_text(out.get("sourceSurface"))
+    out["messageTimestamp"] = coerce_text(out.get("messageTimestamp"))
     out["sourceTurnId"] = coerce_text(out.get("sourceTurnId"))
     out["sourceDirectiveId"] = coerce_text(out.get("sourceDirectiveId"))
     out["originClass"] = coerce_text(out.get("originClass")) or "operator"
@@ -229,7 +251,6 @@ def normalize_due_task_packet(value: Any) -> dict[str, Any]:
         seed = "|".join([task_class, out["originalPromptText"], out["canonicalIntentSummary"], out["sourceTurnId"], out["sourceDirectiveId"]])
         packet_id = f"ddt-{text_hash(seed)[:12]}" if seed else f"ddt-{uuid.uuid4().hex[:12]}"
     out["packetId"] = packet_id
-    payload_obj = out.get("payload") if isinstance(out.get("payload"), dict) else {}
     out["payload"] = _normalize_message_payload(payload_obj) if task_class == "operator_message_due_task" else _normalize_directive_payload(payload_obj)
     return out
 
@@ -253,8 +274,15 @@ def default_due_task_entry() -> dict[str, Any]:
         "summary": "",
         "payload": {},
         "originalPromptText": "",
+        "canonicalPromptText": "",
+        "rawTransportPrompt": "",
         "canonicalIntentSummary": "",
         "timezoneBasis": me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
+        "laneClass": "",
+        "supersessionKey": "",
+        "parallelGroupKey": "",
+        "sourceSurface": "",
+        "messageTimestamp": "",
         "sourceTurnId": "",
         "sourceDirectiveId": "",
         "originClass": "operator",
@@ -278,8 +306,15 @@ def normalize_due_task_entry(value: Any) -> dict[str, Any]:
             "executionMode": payload.get("executionMode"),
             "executorKey": payload.get("executorKey"),
             "originalPromptText": payload.get("originalPromptText"),
+            "canonicalPromptText": payload.get("canonicalPromptText"),
+            "rawTransportPrompt": payload.get("rawTransportPrompt"),
             "canonicalIntentSummary": payload.get("canonicalIntentSummary"),
             "timezoneBasis": payload.get("timezoneBasis"),
+            "laneClass": payload.get("laneClass"),
+            "supersessionKey": payload.get("supersessionKey"),
+            "parallelGroupKey": payload.get("parallelGroupKey"),
+            "sourceSurface": payload.get("sourceSurface"),
+            "messageTimestamp": payload.get("messageTimestamp"),
             "sourceTurnId": payload.get("sourceTurnId"),
             "sourceDirectiveId": payload.get("sourceDirectiveId"),
             "originClass": payload.get("originClass"),
@@ -303,8 +338,15 @@ def normalize_due_task_entry(value: Any) -> dict[str, Any]:
     out["executorKey"] = packet["executorKey"]
     out["payload"] = packet["payload"]
     out["originalPromptText"] = packet["originalPromptText"]
+    out["canonicalPromptText"] = packet["canonicalPromptText"]
+    out["rawTransportPrompt"] = packet["rawTransportPrompt"]
     out["canonicalIntentSummary"] = packet["canonicalIntentSummary"]
     out["timezoneBasis"] = packet["timezoneBasis"]
+    out["laneClass"] = packet["laneClass"]
+    out["supersessionKey"] = packet["supersessionKey"]
+    out["parallelGroupKey"] = packet["parallelGroupKey"]
+    out["sourceSurface"] = packet["sourceSurface"]
+    out["messageTimestamp"] = packet["messageTimestamp"]
     out["sourceTurnId"] = packet["sourceTurnId"]
     out["sourceDirectiveId"] = packet["sourceDirectiveId"]
     out["originClass"] = packet["originClass"]
@@ -490,8 +532,15 @@ def build_message_due_task_packet_from_action(action: dict[str, Any]) -> dict[st
             "executionMode": "present_main_realization",
             "executorKey": "operator_message_delivery",
             "originalPromptText": coerce_text(v1.get("originalPromptText")) or coerce_text(current.get("summary")),
+            "canonicalPromptText": coerce_text(v1.get("canonicalPromptText")) or coerce_text(current.get("canonicalPromptText")),
+            "rawTransportPrompt": coerce_text(v1.get("rawTransportPrompt")) or coerce_text(current.get("rawTransportPrompt")),
             "canonicalIntentSummary": coerce_text(v1.get("canonicalIntentSummary")) or coerce_text(current.get("summary")),
             "timezoneBasis": coerce_text(v1.get("timezoneBasis")) or me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
+            "laneClass": coerce_text(v1.get("laneClass")) or coerce_text(current.get("laneClass")),
+            "supersessionKey": coerce_text(v1.get("supersessionKey")) or coerce_text(current.get("supersessionKey")),
+            "parallelGroupKey": coerce_text(v1.get("parallelGroupKey")) or coerce_text(current.get("parallelGroupKey")),
+            "sourceSurface": coerce_text(v1.get("sourceSurface")) or coerce_text(current.get("sourceSurface")),
+            "messageTimestamp": coerce_text(v1.get("messageTimestamp")) or coerce_text(current.get("messageTimestamp")),
             "sourceTurnId": coerce_text(v1.get("sourceTurnId")) or coerce_text(current.get("sourceTurnId")),
             "sourceDirectiveId": coerce_text(v1.get("sourceDirectiveId")) or coerce_text(current.get("sourceDirectiveId")),
             "originClass": coerce_text(v1.get("originClass")) or coerce_text(current.get("originClass")) or "operator",

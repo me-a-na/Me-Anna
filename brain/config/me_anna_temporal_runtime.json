@@ -18,7 +18,7 @@
   },
   "connectTimeoutSeconds": 3,
   "tlsEnabled": false,
-  "uiUrl": "",
+  "uiUrl": "http://127.0.0.1:8233",
   "controllerOwnsTruth": true,
   "summary": "Temporal runtime is enabled against the PostgreSQL-backed self-hosted Temporal staging service, and the bounded controller reconcile plus controller delivery activity lanes are active; delivery truth remains outside Temporal."
 }

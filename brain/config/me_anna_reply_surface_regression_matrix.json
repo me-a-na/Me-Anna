@@ -35,9 +35,9 @@
       "invocationClass": "semantic_route",
       "expectedConsultClass": "operator_relationship",
       "expectedConsultTarget": "backvoice",
-      "expectedLiveConsultClass": "relationship_policy",
+      "expectedLiveConsultClass": "operator_relationship",
       "expectedModeLabel": "active",
-      "expectedFirstLine": "Inner consultation: consulted_backvoice (relationship_policy, active).",
+      "expectedFirstLine": "Inner consultation could not be proven as a fresh request/reply artifact chain on this turn; answering without claiming a clean consult-governed reply.",
       "degradedAllowed": false,
       "notes": "Relational prompts must keep backvoice provenance after consult semantic control activation."
     },

@@ -56,7 +56,6 @@
     ],
     "scheduledTaskPrimaryTaskNames": [
       "OpenClaw Gateway (fastlane)",
-      "OpenClaw Gateway Port Guardian (fastlane)",
       "OpenClaw Hard Save Rotation (fastlane)"
     ],
     "startupFallbackAllowedTaskNames": [

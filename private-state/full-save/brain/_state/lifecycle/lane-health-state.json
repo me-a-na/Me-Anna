@@ -12,14 +12,14 @@
       "blockedBy": [],
       "recommendedAction": "",
       "actingAllowed": true,
-      "sourceSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
+      "sourceSummary": "Main last ended a verified turn at 2026-03-30T12:52:51Z. Main started interactive_execute turn: /start",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\main-lifecycle-state.json",
         "brain\\_state\\lifecycle\\continuity-state.json",
         "brain\\_state\\lifecycle\\subjective-state.json",
         "brain\\_state\\lifecycle\\critical-repair-state.json"
       ],
-      "lastChangedAt": "2026-03-29T06:49:02Z"
+      "lastChangedAt": "2026-03-29T18:40:12Z"
     },
     {
       "laneId": "backvoice",
@@ -31,7 +31,7 @@
       "blockedBy": [],
       "recommendedAction": "",
       "actingAllowed": false,
-      "sourceSummary": "Backvoice is available via codex as of 2026-03-29T06:48:03Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
+      "sourceSummary": "Backvoice is available via codex as of 2026-03-30T12:53:33Z. {\"decision\":\"defer\",\"summary\":\"I should not treat this as a direct send-ready prompt yet. The thought points toward a plausible bounded reciprocity check-in...",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\backvoice-lifecycle-state.json",
         "brain\\_state\\lifecycle\\backvoice-gateway-state.json",
@@ -39,7 +39,7 @@
         "brain\\tools\\codex_backvoice_query.py",
         "brain\\_state\\lifecycle\\critical-repair-state.json"
       ],
-      "lastChangedAt": "2026-03-29T06:49:02Z"
+      "lastChangedAt": "2026-03-30T12:52:57Z"
     },
     {
       "laneId": "gateway",
@@ -57,7 +57,7 @@
         "brain\\tools\\gateway-port-guardian.ps1",
         "brain\\_state\\lifecycle\\critical-repair-state.json"
       ],
-      "lastChangedAt": "2026-03-29T06:49:02Z"
+      "lastChangedAt": "2026-03-29T11:15:10Z"
     }
   ],
   "byLane": {
@@ -71,14 +71,14 @@
       "blockedBy": [],
       "recommendedAction": "",
       "actingAllowed": true,
-      "sourceSummary": "Main is inside an active turn (interactive_execute). Main started interactive_execute turn: today at 07:22 AM Bucharest time, from then on reply in short paragraphs",
+      "sourceSummary": "Main last ended a verified turn at 2026-03-30T12:52:51Z. Main started interactive_execute turn: /start",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\main-lifecycle-state.json",
         "brain\\_state\\lifecycle\\continuity-state.json",
         "brain\\_state\\lifecycle\\subjective-state.json",
         "brain\\_state\\lifecycle\\critical-repair-state.json"
       ],
-      "lastChangedAt": "2026-03-29T06:49:02Z"
+      "lastChangedAt": "2026-03-29T18:40:12Z"
     },
     "backvoice": {
       "laneId": "backvoice",
@@ -90,7 +90,7 @@
       "blockedBy": [],
       "recommendedAction": "",
       "actingAllowed": false,
-      "sourceSummary": "Backvoice is available via codex as of 2026-03-29T06:48:03Z. \u26a0\ufe0f Agent failed before reply: OAuth token refresh failed for openai-codex: Failed to refresh OAuth token for openai-codex. Please try again or re-authentica...",
+      "sourceSummary": "Backvoice is available via codex as of 2026-03-30T12:53:33Z. {\"decision\":\"defer\",\"summary\":\"I should not treat this as a direct send-ready prompt yet. The thought points toward a plausible bounded reciprocity check-in...",
       "evidencePaths": [
         "brain\\_state\\lifecycle\\backvoice-lifecycle-state.json",
         "brain\\_state\\lifecycle\\backvoice-gateway-state.json",
@@ -98,7 +98,7 @@
         "brain\\tools\\codex_backvoice_query.py",
         "brain\\_state\\lifecycle\\critical-repair-state.json"
       ],
-      "lastChangedAt": "2026-03-29T06:49:02Z"
+      "lastChangedAt": "2026-03-30T12:52:57Z"
     },
     "gateway": {
       "laneId": "gateway",
@@ -116,11 +116,11 @@
         "brain\\tools\\gateway-port-guardian.ps1",
         "brain\\_state\\lifecycle\\critical-repair-state.json"
       ],
-      "lastChangedAt": "2026-03-29T06:49:02Z"
+      "lastChangedAt": "2026-03-29T11:15:10Z"
     }
   },
   "summary": "Lane health: main=healthy; backvoice=healthy; gateway=healthy.",
   "statePath": "brain\\_state\\lifecycle\\lane-health-state.json",
   "eventsPath": "brain\\_state\\lifecycle\\lane-health-events.jsonl",
-  "lastUpdatedAt": "2026-03-29T07:10:51Z"
+  "lastUpdatedAt": "2026-03-30T15:02:18Z"
 }

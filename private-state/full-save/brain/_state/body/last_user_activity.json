@@ -1,10 +1,10 @@
 {
   "kind": "headvoice_last_user_activity_v1",
-  "ts": "2026-03-18T22:15:42Z",
-  "epochMs": 1773872142414,
-  "sessionKey": "agent:main:main",
-  "sessionId": "a07e94b7-b92c-4312-81d9-e2ce06cf5f9c",
-  "messageId": "7b2cca99",
+  "ts": "2026-03-29T02:32:10Z",
+  "epochMs": 1774751530998,
+  "sessionKey": "agent:main:telegram:direct:685428367",
+  "sessionId": "703e3a27-48cc-428c-96d4-9b1ebffcfd07",
+  "messageId": "03825644",
   "source": "session-transcript-scan",
-  "updatedAt": "2026-03-18T22:27:42Z"
+  "updatedAt": "2026-03-30T09:33:27Z"
 }
