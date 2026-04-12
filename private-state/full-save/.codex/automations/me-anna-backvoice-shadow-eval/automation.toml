@@ -1,5 +1,0 @@
-name = "ME-ANNA Backvoice Eval"
-prompt = "Review ME-ANNA shadow backvoice performance in the workspace. Read current backvoice metrics from `python brain/tools/me_anna_ctl.py status` and, if needed, inspect recent `backvoice_runs` and `backvoice_evals` in `brain/_state/brain.db`. Summarize promotion state, qualified comparison progress toward 30, schema-valid rate, availability, latency, fallback behavior, and whether Codex is ready for promotion. Stay read-only and give one bounded next action."
-status = "PAUSED"
-rrule = "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA,SU;BYHOUR=9;BYMINUTE=20"
-cwds = ["C:\\OpenClaw Brain FastLane\\workspace"]

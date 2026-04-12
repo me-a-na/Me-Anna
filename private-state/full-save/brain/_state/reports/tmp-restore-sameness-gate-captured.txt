@@ -1,7 +1,0 @@
-python.exe : Traceback (most recent call last):
-At C:\OpenClaw Brain FastLane\workspace\brain\tools\restore_sameness_gate.ps1:36 char:12
-+     $raw = & python $ScriptPath @Arguments 2>&1
-+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 

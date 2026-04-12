@@ -1,9 +1,0 @@
-2026/03/19-16:52:15.936 45c0 Reusing MANIFEST C:\Users\Ceausexu\AppData\Local\Google\Chrome\User Data\Default\Local Storage\leveldb/MANIFEST-000001
-2026/03/19-16:52:15.941 45c0 Recovering log #13012
-2026/03/19-16:52:15.945 45c0 Reusing old log C:\Users\Ceausexu\AppData\Local\Google\Chrome\User Data\Default\Local Storage\leveldb/013012.log 
-2026/03/19-16:52:31.203 24cc Level-0 table #13016: started
-2026/03/19-16:52:31.213 24cc Level-0 table #13016: 447399 bytes OK
-2026/03/19-16:52:31.215 24cc Delete type=0 #13012
-2026/03/19-16:53:15.965 24cc Level-0 table #13018: started
-2026/03/19-16:53:15.974 24cc Level-0 table #13018: 440379 bytes OK
-2026/03/19-16:53:15.976 24cc Delete type=0 #13015

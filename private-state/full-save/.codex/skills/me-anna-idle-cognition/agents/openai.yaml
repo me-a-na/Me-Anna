@@ -1,4 +1,0 @@
-interface:
-  display_name: "ME-ANNA Idle Cognition"
-  short_description: "Read-only Codex dreamer and curiosity organ"
-  default_prompt: "Use $me-anna-idle-cognition to act as ME-ANNA's read-only idle cognition organ and return bounded dream or curiosity reflections only."

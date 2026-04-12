@@ -1,4 +1,0 @@
-Bypassed main: Check-in: I have not heard from you in a while
-I need your attention: Check-in: I have not heard from you in a while
-Advisory only: keep the same conclusion. Escalate this to main as a bounded reminder, not as a private thought and not as urgent system risk. The content is specific, operator-facing, and time-bound, while current rec...
-Next: Inspect the latest recovery and runtime state now.

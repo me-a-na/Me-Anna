@@ -1,5 +1,0 @@
-name = "ME-ANNA Runtime Health"
-prompt = "Check ME-ANNA runtime health in the workspace. Use `python brain/tools/me_anna_ctl.py status` and summarize authority class, verification state, open commitments, recovery posture, and current backvoice rollout state. Stay read-only. If anything is degraded, name the failing area and the next bounded remediation step."
-status = "ACTIVE"
-rrule = "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA,SU;BYHOUR=9;BYMINUTE=0"
-cwds = ["C:\\OpenClaw Brain FastLane\\workspace"]

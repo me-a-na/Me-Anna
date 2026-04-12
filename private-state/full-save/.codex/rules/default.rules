@@ -1,1 +1,0 @@
-prefix_rule(pattern=["C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "-Command", "corepack pnpm exec tsc --noEmit --pretty false --module esnext --target es2022 --moduleResolution bundler --lib es2022 --types node '..\\..\\.openclaw\\extensions\\brain-autorecall\\index.ts'"], decision="allow")

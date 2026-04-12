@@ -1,7 +1,0 @@
-{
-  "kind": "me_anna_router_rollout_state_v1",
-  "mode": "cutover",
-  "activatedAt": "2026-03-18T19:48:16Z",
-  "lastValidationAt": "2026-03-19T00:44:00+02:00",
-  "notes": "Cut over after Telegram continuity and mutation smokes passed; browser control-ui remains a separate input-surface bug."
-}
