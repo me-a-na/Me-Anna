@@ -394,6 +394,179 @@ def main() -> int:
     )
     assert_true(str(temporal_referent.get("activeReferentId")) == "temporal_orchestration", "temporal self-runtime prompt should override stale 11D carryover and bind Temporal")
     assert_true(str(temporal_referent.get("activeReferentKind")) == "organ", "temporal self-runtime prompt should bind a typed organ referent")
+    original_shadow_judge = me_anna_self_unification.run_self_routing_shadow_judge
+    try:
+        def fake_shadow_judge(workspace, parse_input):
+            prompt_text = str((parse_input or {}).get("prompt_text") or "").lower()
+            if prompt_text == "what should we fix next?":
+                return (
+                    {
+                        "interpretationFamily": "self_proposal_continuation",
+                        "reasoningSummary": "Active proposal carry is still in force, so the mixed planning prompt stays on proposal continuation.",
+                        "mismatchReasons": [],
+                        "confidence": 0.91,
+                        "deferToDirectTurn": False,
+                        "followupCarryAllowed": True,
+                    },
+                    "",
+                    0,
+                    False,
+                )
+            if prompt_text == "which of those should we fix next?":
+                return (
+                    {
+                        "interpretationFamily": "self_update_awareness",
+                        "reasoningSummary": "The follow-up refers back to the carried current self-update list.",
+                        "mismatchReasons": [],
+                        "confidence": 0.9,
+                        "deferToDirectTurn": False,
+                        "followupCarryAllowed": True,
+                    },
+                    "",
+                    0,
+                    False,
+                )
+            if prompt_text == "what is 2+2?":
+                return (
+                    {
+                        "interpretationFamily": "route_inherit",
+                        "reasoningSummary": "The prompt clearly shifts into a non-self task, so direct-turn should own it.",
+                        "mismatchReasons": [],
+                        "confidence": 0.9,
+                        "deferToDirectTurn": True,
+                        "followupCarryAllowed": False,
+                    },
+                    "",
+                    0,
+                    False,
+                )
+            return (
+                {
+                    "interpretationFamily": "self_runtime_introspection",
+                    "reasoningSummary": "The current turn is still about ME-ANNA's own live runtime state.",
+                    "mismatchReasons": ["self_runtime_introspection_should_not_reduce_to_turn_local_uncertainty"],
+                    "confidence": 0.94,
+                    "deferToDirectTurn": False,
+                    "followupCarryAllowed": True,
+                },
+                "",
+                0,
+                False,
+            )
+
+        me_anna_self_unification.run_self_routing_shadow_judge = fake_shadow_judge
+        judged_shadow_retry = me_anna_self_unification.build_self_routing_shadow(
+            "try again",
+            {"routeFrame": route_frame},
+            workspace_state,
+            carried_focus,
+            sample_identity(),
+            workspace=pathlib.Path(tempfile.mkdtemp(prefix="me_anna_self_routing_judged_")),
+            direct_turn_interpretation={
+                "interpretationClass": "ordinary_execute",
+                "mainDirectTurnClass": "ordinary_execute",
+                "clearWinner": False,
+                "needsClarification": False,
+                "fallbackUsed": True,
+            },
+        )
+        assert_true(judged_shadow_retry.get("interpretationFamily") == "self_runtime_introspection", "judge-backed shadow should keep runtime introspection instead of relying only on raw retry phrases")
+        assert_true(str(judged_shadow_retry.get("shadowDecisionSource") or "") == "judge", "judge-backed shadow should record the judge source")
+        judged_retry_referent = me_anna_self_unification.derive_active_referent(
+            "try again",
+            judged_shadow_retry,
+            workspace_state,
+            carried_focus,
+        )
+        assert_true(str(judged_retry_referent.get("activeReferentId")) == "11d_learning", "judge-backed runtime introspection should preserve the live 11D referent")
+
+        judged_proposal_reentry = me_anna_self_unification.build_self_routing_shadow(
+            "what should we fix next?",
+            {"routeFrame": route_frame},
+            workspace_state,
+            proposal_focus,
+            sample_identity(),
+            workspace=pathlib.Path(tempfile.mkdtemp(prefix="me_anna_self_routing_judged_")),
+            direct_turn_interpretation={
+                "interpretationClass": "advisory_plan",
+                "mainDirectTurnClass": "advisory_plan",
+                "clearWinner": True,
+                "needsClarification": False,
+                "fallbackUsed": False,
+            },
+        )
+        assert_true(judged_proposal_reentry.get("interpretationFamily") == "self_proposal_continuation", "mixed planning prompt should stay on proposal carry when that carry is active")
+        proposal_reentry_referent = me_anna_self_unification.derive_active_referent(
+            "what should we fix next?",
+            judged_proposal_reentry,
+            workspace_state,
+            proposal_focus,
+        )
+        assert_true(str(proposal_reentry_referent.get("activeReferentKind")) == "proposal", "mixed planning proposal re-entry should preserve proposal referent kind")
+        assert_true("proposal-memory-compression-upgrade" in str(proposal_reentry_referent.get("activeReferentId")), "mixed planning proposal re-entry should keep the current proposal referent")
+
+        update_focus = me_anna_self_unification.apply_active_referent_to_focus(
+            focus,
+            {
+                "activeReferentId": "self_update_current",
+                "activeReferentLabel": "self update",
+                "activeReferentClass": "self_update_awareness",
+                "activeReferentKind": "self_state",
+                "activeReferentSource": "followup_carryover",
+                "activeReferentConfidence": 0.9,
+                "carryUntil": "resolved_or_replaced",
+            },
+        )
+        judged_self_update_followup = me_anna_self_unification.build_self_routing_shadow(
+            "which of those should we fix next?",
+            {"routeFrame": route_frame},
+            workspace_state,
+            update_focus,
+            sample_identity(),
+            workspace=pathlib.Path(tempfile.mkdtemp(prefix="me_anna_self_routing_judged_")),
+            direct_turn_interpretation={
+                "interpretationClass": "advisory_plan",
+                "mainDirectTurnClass": "advisory_plan",
+                "clearWinner": True,
+                "needsClarification": False,
+                "fallbackUsed": False,
+            },
+        )
+        assert_true(judged_self_update_followup.get("interpretationFamily") == "self_update_awareness", "licensed mixed self-update follow-up should stay on self_update_awareness")
+        self_update_referent = me_anna_self_unification.derive_active_referent(
+            "which of those should we fix next?",
+            judged_self_update_followup,
+            workspace_state,
+            update_focus,
+        )
+        assert_true(str(self_update_referent.get("activeReferentId")) == "self_update_current", "licensed mixed self-update follow-up should preserve the current self-update referent")
+
+        judged_explicit_shift = me_anna_self_unification.build_self_routing_shadow(
+            "what is 2+2?",
+            {"routeFrame": route_frame},
+            workspace_state,
+            proposal_focus,
+            sample_identity(),
+            workspace=pathlib.Path(tempfile.mkdtemp(prefix="me_anna_self_routing_judged_")),
+            direct_turn_interpretation={
+                "interpretationClass": "ordinary_execute",
+                "mainDirectTurnClass": "ordinary_execute",
+                "clearWinner": True,
+                "needsClarification": False,
+                "fallbackUsed": False,
+            },
+        )
+        assert_true(judged_explicit_shift.get("interpretationFamily") == "route_inherit", "explicit non-self shift should defer instead of clinging to proposal carry")
+        assert_true(bool(judged_explicit_shift.get("deferToDirectTurn")), "explicit non-self shift should defer to direct-turn")
+        shifted_referent = me_anna_self_unification.derive_active_referent(
+            "what is 2+2?",
+            judged_explicit_shift,
+            workspace_state,
+            proposal_focus,
+        )
+        assert_true(not bool(shifted_referent), "explicit non-self shift should not reuse the stale proposal referent")
+    finally:
+        me_anna_self_unification.run_self_routing_shadow_judge = original_shadow_judge
     wrapped_retry_prompt = """Conversation info (untrusted metadata):
 ```json
 {"message_id":"2452","sender_id":"685428367","sender":"therap","timestamp":"Mon 2026-04-06 13:27 GMT+3"}

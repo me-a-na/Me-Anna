@@ -59,6 +59,45 @@ def main() -> int:
     expect(bool(selection.get("active")), "2 and 3 please should activate reply-choice continuity", failures)
     selected = selection.get("selectedOptions") if isinstance(selection.get("selectedOptions"), list) else []
     expect([int(item.get("optionNumber") or 0) for item in selected] == [2, 3], "reply-choice continuity should select options 2 and 3", failures)
+    explicit_option_selection = core.resolve_reply_choice_selection(
+        runtime,
+        "tell me more about option 2 from your previous answer",
+        session_key="agent:main:test-reply-choice",
+    )
+    explicit_selected = explicit_option_selection.get("selectedOptions") if isinstance(explicit_option_selection.get("selectedOptions"), list) else []
+    expect([int(item.get("optionNumber") or 0) for item in explicit_selected] == [2], "option 2 phrasing should still activate reply-choice continuity", failures)
+    point_selection = core.resolve_reply_choice_selection(
+        runtime,
+        "yes, do point 3 for me",
+        session_key="agent:main:test-reply-choice",
+    )
+    point_selected = point_selection.get("selectedOptions") if isinstance(point_selection.get("selectedOptions"), list) else []
+    expect([int(item.get("optionNumber") or 0) for item in point_selected] == [3], "point 3 phrasing should activate reply-choice continuity", failures)
+
+    bullet_runtime = sample_runtime()
+    bullet_runtime["assistantAnswerFrames"] = core.build_assistant_answer_frames_from_surface(
+        "\n".join(
+            [
+                "What I think I’m missing about you right now:",
+                "• What’s underneath the question.",
+                "• What happened just before this.",
+                "• What kind of answer you need.",
+                "• How direct I should be.",
+            ]
+        ),
+        [],
+        frame_scope="live_immediate",
+        source_turn_id="turn-bullets-1",
+        source_prompt_preview="what I think I’m missing about you right now",
+        source_turn_recency_rank=0,
+    )
+    bullet_selection = core.resolve_reply_choice_selection(
+        bullet_runtime,
+        "detail on third point you may be missing",
+        session_key="agent:main:test-reply-choice",
+    )
+    bullet_selected = bullet_selection.get("selectedOptions") if isinstance(bullet_selection.get("selectedOptions"), list) else []
+    expect([int(item.get("optionNumber") or 0) for item in bullet_selected] == [3], "bullet-based answer frames should activate continuity for third point followups", failures)
 
     runtime["replyChoiceSelection"] = selection
     facet_resolution = core.resolve_self_turn_facet_and_topic_anchor(runtime, consult_class_override="self_identity")
@@ -66,6 +105,37 @@ def main() -> int:
 
     answer_surface = core.resolve_controller_owned_self_answer_surface(runtime, consult_class_override="self_identity")
     expect(core.coerce_text(answer_surface.get("surfaceClass")) == "current_self_identity", "reply-choice follow-up should inherit the source self answer surface", failures)
+
+    original_reply_choice_judge = core.run_reply_choice_target_judge
+    try:
+        core.run_reply_choice_target_judge = lambda workspace, parse_input: (
+            core.normalize_reply_choice_target_resolution(
+                {
+                    "available": True,
+                    "resolutionClass": "preserve_source_surface",
+                    "targetLabel": "identity scales",
+                    "targetSummary": "identity scales",
+                    "confidence": 0.88,
+                    "rationaleShort": "Descriptive identity-scale choices should preserve the source self surface.",
+                    "judgedAt": core.now_iso(),
+                }
+            ),
+            "",
+            0,
+            False,
+        )
+        with tempfile.TemporaryDirectory(prefix="me-anna-reply-choice-judge-") as tmp:
+            resolved_selection, target_resolution = core.resolve_reply_choice_target_semantics(
+                pathlib.Path(tmp),
+                runtime,
+                selection,
+                "2 and 3 please",
+            )
+        resolved_target = resolved_selection.get("selectedTarget") if isinstance(resolved_selection.get("selectedTarget"), dict) else {}
+        expect(core.coerce_text(target_resolution.get("resolutionClass")) == "preserve_source_surface", "descriptive identity-scale choices should preserve source-surface continuity", failures)
+        expect(not core.coerce_text(resolved_target.get("targetId")), "descriptive identity-scale choices should not synthesize a proposal target", failures)
+    finally:
+        core.run_reply_choice_target_judge = original_reply_choice_judge
 
     lines = core.render_reply_choice_selection_context_lines(runtime)
     joined = "\n".join(lines)

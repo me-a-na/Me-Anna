@@ -12,6 +12,7 @@ import time
 
 import body_v1_tick_once as body
 import me_anna_ctl
+import me_anna_ctl_daemon
 import me_anna_ctl_rpc as rpc
 from compaction_truth_selftest import base_runtime, store_runtime
 
@@ -48,6 +49,8 @@ def main() -> int:
     shutil.copytree(source_workspace / "brain" / "config", workspace / "brain" / "config", dirs_exist_ok=True)
     conn = me_anna_ctl.connect_db(workspace)
     try:
+        expect(me_anna_ctl_daemon.resolve_rpc_lock_class("status.deep") == "maintenance", "status.deep should use the maintenance daemon lock class", failures)
+        expect(me_anna_ctl_daemon.resolve_rpc_lock_class("recover.deep") == "maintenance", "recover.deep should use the maintenance daemon lock class", failures)
         runtime = base_runtime(now_iso, session_key)
         runtime["continuityRequiredFirst"] = False
         runtime["continuityFallbackUsed"] = False
@@ -79,6 +82,13 @@ def main() -> int:
         expect(bool(status.get("controllerDaemonReady")), "status.get should include controllerDaemonReady", failures)
         expect(isinstance(status.get("controllerDaemonState"), dict), "status.get should include controllerDaemonState", failures)
         expect(isinstance(status.get("controllerProbeCacheState"), dict), "status.get should include controllerProbeCacheState", failures)
+        expect(str(status.get("controllerRpcLockClass") or "") == "hot_read", "status.get should use the hot_read daemon lock class", failures)
+
+        recover = rpc.call_method(workspace, "recover.get", {}, timeout_seconds=120)
+        expect(str(recover.get("status")) == "PASS", "recover.get should pass through daemon RPC", failures)
+        expect(bool(recover.get("controllerDaemonReady")), "recover.get should include controllerDaemonReady", failures)
+        expect(isinstance(recover.get("controllerDaemonState"), dict), "recover.get should include controllerDaemonState", failures)
+        expect(str(recover.get("controllerRpcLockClass") or "") == "hot_read", "recover.get should use the hot_read daemon lock class", failures)
 
         probe_refresh = rpc.call_method(workspace, "probe.refresh", {}, timeout_seconds=30)
         expect(str(probe_refresh.get("status")) == "PASS", "probe.refresh should pass through daemon RPC", failures)
@@ -92,6 +102,7 @@ def main() -> int:
         )
         expect(str(turn.get("status")) == "PASS", "turn.start should pass through daemon RPC", failures)
         expect(str(turn.get("controllerReplyOnly") or "").startswith("Accepted directive"), "daemon turn.start should preserve directive-accept short-circuit", failures)
+        expect(str(turn.get("controllerRpcLockClass") or "") == "turn_start", "turn.start should use the dedicated turn_start daemon lock class", failures)
 
         shim_proc = subprocess.run(
             [

@@ -7,7 +7,7 @@ import importlib
 import json
 import os
 import pathlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from me_anna_ctl_command_bridge import invoke_command
@@ -67,6 +67,19 @@ def _hot_state_is_fresh(state: dict[str, Any]) -> bool:
     return (datetime.now(timezone.utc) - snapshot_at).total_seconds() <= CONTROLLER_HOT_READ_STALE_SECONDS
 
 
+def _hot_state_metadata(state: dict[str, Any], *, freshness_state: str = "") -> dict[str, Any]:
+    item = dict(state if isinstance(state, dict) else {})
+    freshness = str(freshness_state or item.get("freshnessState") or "missing").strip() or "missing"
+    return {
+        "snapshotAt": str(item.get("snapshotAt") or "").strip(),
+        "freshnessState": freshness,
+        "refreshInProgress": bool(item.get("refreshInProgress")),
+        "lastRefreshCompletedAt": str(item.get("lastRefreshCompletedAt") or "").strip(),
+        "lastRefreshDurationMs": max(0, int(item.get("lastRefreshDurationMs") or 0)),
+        "lastRefreshFailureReason": str(item.get("lastRefreshFailureReason") or "").strip(),
+    }
+
+
 def _is_synthetic_session_key(value: Any) -> bool:
     normalized = str(value or "").strip()
     if not normalized:
@@ -95,32 +108,83 @@ def _process_alive(pid: int) -> bool:
         return False
 
 
-def _hot_state_requires_refresh(workspace: pathlib.Path, state: dict[str, Any]) -> bool:
+def _hot_state_invalidation_reason(workspace: pathlib.Path, state: dict[str, Any]) -> str:
     if not isinstance(state, dict):
-        return True
+        return "missing_view"
     latest_turn = state.get("latestTurn") if isinstance(state.get("latestTurn"), dict) else {}
     if _is_synthetic_session_key(latest_turn.get("sessionKey")):
-        return True
+        return "synthetic_latest_turn"
     hot_daemon = state.get("controllerDaemonState") if isinstance(state.get("controllerDaemonState"), dict) else {}
     try:
         hot_pid = int(hot_daemon.get("pid") or 0)
     except Exception:
         hot_pid = 0
-    observation = ctl_rpc.canonical_daemon_observation(pathlib.Path(workspace).resolve())
+    observation = ctl_rpc.hot_call_daemon_observation(pathlib.Path(workspace).resolve())
     current_state = observation.get("state") if isinstance(observation.get("state"), dict) else {}
     current_pid = int((current_state if isinstance(current_state, dict) else {}).get("pid") or 0)
     if current_pid > 0 and hot_pid != current_pid:
-        return True
-    if hot_pid > 0 and not _process_alive(hot_pid):
-        return True
+        return "daemon_pid_mismatch"
+    if hot_pid > 0 and not ctl_rpc.process_exists(hot_pid):
+        return "daemon_pid_not_running"
     if isinstance(observation.get("rogueInstances"), list) and observation.get("rogueInstances"):
-        return True
-    return False
+        return "rogue_instances_present"
+    return ""
+
+
+def _hot_state_requires_refresh(workspace: pathlib.Path, state: dict[str, Any]) -> bool:
+    return bool(_hot_state_invalidation_reason(workspace, state))
+
+
+def _serve_cached_hot_view(workspace: pathlib.Path, state: dict[str, Any], view: dict[str, Any], *, freshness_state: str) -> dict[str, Any]:
+    payload = _apply_canonical_daemon_state(workspace, view)
+    payload["hotReadState"] = _hot_state_metadata(state, freshness_state=freshness_state)
+    return payload
+
+
+def _bounded_hot_read_degraded_response(workspace: pathlib.Path, state: dict[str, Any], *, label: str, reason: str) -> dict[str, Any]:
+    summary = str((state if isinstance(state, dict) else {}).get("summary") or "").strip()
+    if summary:
+        response_reason = f"Controller hot-read {label} is serving degraded state. {reason} Last cached summary: {summary}"
+    else:
+        response_reason = f"Controller hot-read {label} is serving degraded state. {reason}"
+    return _apply_canonical_daemon_state(
+        workspace,
+        {
+            "status": "PASS",
+            "reason": response_reason,
+            "hotReadState": _hot_state_metadata(state, freshness_state=str((state if isinstance(state, dict) else {}).get("freshnessState") or "missing")),
+        },
+    )
+
+
+def maintain_hot_read_cache(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    resolved_workspace = pathlib.Path(workspace).resolve()
+    state = _load_core().load_controller_hot_read_state(resolved_workspace)
+    if bool(state.get("refreshInProgress")):
+        return {"status": "SKIP", "reason": "controller_hot_read_refresh_in_progress", "hotReadState": _hot_state_metadata(state)}
+    include_synthetic = bool((payload or {}).get("includeSynthetic")) if isinstance(payload, dict) else False
+    missing = not bool(state.get("available"))
+    stale = bool(state.get("available")) and not _hot_state_is_fresh(state)
+    invalid = False
+    if isinstance(state.get("statusView"), dict):
+        invalid = bool(_hot_state_invalidation_reason(resolved_workspace, state.get("statusView")))
+    if not missing and not stale and not invalid:
+        return {"status": "SKIP", "reason": "controller_hot_read_fresh", "hotReadState": _hot_state_metadata(state)}
+    refreshed = _load_core().refresh_controller_hot_read_state(
+        resolved_workspace,
+        include_synthetic=include_synthetic,
+        force=True,
+    )
+    return {
+        "status": "PASS" if bool(refreshed.get("available")) else "FAIL",
+        "reason": str(refreshed.get("summary") or "controller_hot_read_refresh_complete"),
+        "hotReadState": _hot_state_metadata(refreshed),
+    }
 
 
 def _apply_canonical_daemon_state(workspace: pathlib.Path, view: dict[str, Any]) -> dict[str, Any]:
     payload = dict(view if isinstance(view, dict) else {})
-    observation = ctl_rpc.canonical_daemon_observation(pathlib.Path(workspace).resolve())
+    observation = ctl_rpc.hot_call_daemon_observation(pathlib.Path(workspace).resolve())
     state = observation.get("state") if isinstance(observation.get("state"), dict) else {}
     rogue_instances = observation.get("rogueInstances") if isinstance(observation.get("rogueInstances"), list) else []
     if isinstance(state, dict) and state:
@@ -143,21 +207,34 @@ def status_get(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -
     resolved_workspace = pathlib.Path(workspace).resolve()
     state = _hot_read_state(resolved_workspace)
     view = state.get("statusView") if isinstance(state.get("statusView"), dict) else {}
-    if view and _hot_state_is_fresh(state) and not _hot_state_requires_refresh(resolved_workspace, view):
-        return _apply_canonical_daemon_state(resolved_workspace, view)
+    invalid_reason = _hot_state_invalidation_reason(resolved_workspace, view) if view else ""
+    if view and _hot_state_is_fresh(state) and not invalid_reason:
+        return _serve_cached_hot_view(resolved_workspace, state, view, freshness_state="fresh")
+    if view and not invalid_reason:
+        return _serve_cached_hot_view(resolved_workspace, state, view, freshness_state="stale")
+    if invalid_reason:
+        return _bounded_hot_read_degraded_response(
+            resolved_workspace,
+            state,
+            label="status",
+            reason=f"Cached view was invalidated ({invalid_reason}); maintenance refresh is required.",
+        )
+    return _bounded_hot_read_degraded_response(
+        resolved_workspace,
+        state,
+        label="status",
+        reason="No cached view is available yet; maintenance refresh is required.",
+    )
+
+
+def status_deep_get(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     core = _load_core()
     include_synthetic = bool((payload or {}).get("includeSynthetic")) if isinstance(payload, dict) else False
-    refreshed = core.refresh_controller_hot_read_state(
-        resolved_workspace,
-        include_synthetic=include_synthetic,
-        force=True,
-    )
-    refreshed_view = refreshed.get("statusView") if isinstance(refreshed.get("statusView"), dict) else {}
-    if refreshed_view:
-        return _apply_canonical_daemon_state(resolved_workspace, refreshed_view)
-    return _apply_canonical_daemon_state(
-        resolved_workspace,
-        core.build_controller_hot_status_response(resolved_workspace, include_synthetic=include_synthetic),
+    return invoke_command(
+        core.cmd_status_deep,
+        workspace,
+        payload,
+        args_overrides={"include_synthetic": include_synthetic},
     )
 
 
@@ -175,21 +252,34 @@ def recover_get(workspace: pathlib.Path, payload: dict[str, Any] | None = None) 
     resolved_workspace = pathlib.Path(workspace).resolve()
     state = _hot_read_state(resolved_workspace)
     view = state.get("recoverView") if isinstance(state.get("recoverView"), dict) else {}
-    if view and _hot_state_is_fresh(state) and not _hot_state_requires_refresh(resolved_workspace, view):
-        return _apply_canonical_daemon_state(resolved_workspace, view)
+    invalid_reason = _hot_state_invalidation_reason(resolved_workspace, view) if view else ""
+    if view and _hot_state_is_fresh(state) and not invalid_reason:
+        return _serve_cached_hot_view(resolved_workspace, state, view, freshness_state="fresh")
+    if view and not invalid_reason:
+        return _serve_cached_hot_view(resolved_workspace, state, view, freshness_state="stale")
+    if invalid_reason:
+        return _bounded_hot_read_degraded_response(
+            resolved_workspace,
+            state,
+            label="recover",
+            reason=f"Cached view was invalidated ({invalid_reason}); maintenance refresh is required.",
+        )
+    return _bounded_hot_read_degraded_response(
+        resolved_workspace,
+        state,
+        label="recover",
+        reason="No cached view is available yet; maintenance refresh is required.",
+    )
+
+
+def recover_deep_get(workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     core = _load_core()
     include_synthetic = bool((payload or {}).get("includeSynthetic")) if isinstance(payload, dict) else False
-    refreshed = core.refresh_controller_hot_read_state(
-        resolved_workspace,
-        include_synthetic=include_synthetic,
-        force=True,
-    )
-    refreshed_view = refreshed.get("recoverView") if isinstance(refreshed.get("recoverView"), dict) else {}
-    if refreshed_view:
-        return _apply_canonical_daemon_state(resolved_workspace, refreshed_view)
-    return _apply_canonical_daemon_state(
-        resolved_workspace,
-        core.build_controller_hot_recover_response(resolved_workspace, include_synthetic=include_synthetic),
+    return invoke_command(
+        core.cmd_recover_deep,
+        workspace,
+        payload,
+        args_overrides={"include_synthetic": include_synthetic},
     )
 
 

@@ -19,7 +19,12 @@ def main() -> int:
         {
             "model": "me-anna-main",
             "messages": [{"role": "user", "content": [{"type": "text", "text": "Hello from the SDK envelope."}]}],
-            "metadata": {"trace_id": "trace-1", "origin_class": "operator"},
+            "metadata": {
+                "trace_id": "trace-1",
+                "origin_class": "operator",
+                "thinking_level": "xhigh",
+                "request_kind": "turn_understanding_judge",
+            },
             "request_id": "req-valid",
         },
         aliases,
@@ -31,6 +36,10 @@ def main() -> int:
     expect(str(request.get("promptText") or "") == "Hello from the SDK envelope.", "structured text should normalize", failures)
     expect(str(metadata.get("origin_class") or "") == "synthetic_probe", "metadata should force synthetic_probe origin", failures)
     expect(str(metadata.get("visibility_class") or "") == "hidden_synthetic", "metadata should force hidden_synthetic visibility", failures)
+    expect(str(metadata.get("thinking_level") or "") == "xhigh", "metadata should preserve requested thinking level", failures)
+    expect(str(metadata.get("request_kind") or "") == "turn_understanding_judge", "metadata should preserve requested request kind", failures)
+    expect(str(request.get("thinkingLevel") or "") == "xhigh", "normalized request should surface thinking level", failures)
+    expect(str(request.get("requestKind") or "") == "turn_understanding_judge", "normalized request should surface request kind", failures)
     expect(str(request.get("providerEnvelopeVersion") or "") == sdk_envelope.PROVIDER_ENVELOPE_VERSION, "request should carry provider envelope version", failures)
 
     invalid_stream = sdk_envelope.normalize_chat_completion_request(

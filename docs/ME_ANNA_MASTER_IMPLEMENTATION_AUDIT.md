@@ -1,5 +1,75 @@
 # ME-ANNA Master Implementation Audit
 
+## 2026-04-14 Audit Rebase Addendum
+
+Current anchor:
+- `docs/ME_ANNA_CURRENT_BRANCH_TRUTH_2026-04-14.md`
+
+This audit should now be read in two layers:
+- historical proof context below
+- current engineering frontier in this addendum
+
+Current audit posture by family:
+- `open`
+  - gateway handoff sparsity / visible-answer obedience
+  - remaining judged semantic cleanup across recall-family intent / broader direct-turn fallback / `11D` expectation-notice rebase
+  - finish the rest of the general/front door beyond the semantic-family migration slice
+  - sovereign writer expansion beyond doctrine-first
+  - memory capture / governed-memory hygiene
+- `partial`
+  - hot self-turn branch collapse
+  - router-wide self-routing replacement
+  - packet-first authority enforcement across every late layer
+  - minimal graph / compiled proposal as the universal continuation substrate
+  - selfFinding / selfDeliberation ingress beyond the strongest `11D` path
+- `proof_pending`
+  - ambiguous same-self carryover
+  - sequential live Telegram proof after the full general/front door is finished
+  - richer `11D` drilldown / usefulness
+  - implementation-truth live acceptance
+  - final hot-path live self-turn proof
+
+Audit correction:
+- March and early-April proof packets remain historically useful
+- they are not the current frontier statement
+- the current branch should not be read as broadly blocker-free simply because the older packets stayed green
+
+Current audit reading:
+- broad floor work is materially landed
+- the remaining frontier is late-layer obedience, canonical ownership, continuity proof, memory hygiene, `11D` usefulness, and closure discipline
+- runtime-floor closures now materially landed and no longer first-ranked:
+  - default `status` / `recover` hot-read collapse
+  - WinSW gateway supervision closure
+  - live timed outbound proof
+  - live `healing-cycle` pass without the legacy visible launcher path
+- semantic-owner closures now landed enough to narrow the audit:
+  - judge-backed reply-choice target resolution
+  - judge-backed self-routing shadow family selection
+  - typed active referent / carryover coherence for content-gated follow-up chains
+  - content-gated proposal, 11D/runtime, and self-update follow-up chains are live-proven
+  - semantic-family front-door orchestration for the installed semantic judge families on the canonical live turn path:
+    - reply-choice target
+    - proposal continuation target
+    - bound-term container ownership
+    - operator reciprocity semantic resolution
+- semantic-ownership audit correction:
+  - route / consult / directive / direct-turn judges already exist as judge-backed precedent
+  - the remaining misses are now narrower:
+    - recall-family intent classification
+    - broader direct-turn fallback cleanup
+    - `11D` expectation / notice rebase onto final judged truth
+  - deterministic exceptions remain intentional:
+    - exact accept / reject phrase handlers
+    - pure policy / transport / supervision gates
+- current concrete semantic-ownership backlog:
+  1. recall-family intent classification
+  2. direct-turn fallback cleanup
+  3. `11D` expectation / notice rebase
+- broader current backlog after semantic-owner migration closure:
+  1. finish the rest of the general/front door beyond semantic-family migration
+  2. sequential live Telegram proof after that front door is fully finished
+  3. sovereign writer expansion beyond `self_doctrine_identity`
+
 ## 2026-04-05 Self-Unification / WinSW Hygiene Addendum
 
 - The April 2 audit addendum is no longer the full current branch truth.
@@ -18,12 +88,12 @@
   - wake-consume now uses the shared consult/self-awareness path
   - dream / curiosity / `11D` are explicitly represented as same-organism bounded roles
 
-- Important audit correction:
+- Historical audit correction at that point:
   - the recurring guardian issue observed after WinSW cutover was not a real rollback to guardian-first supervision
   - it was stale guardian residue being surfaced as if it were current supervision truth
   - therefore the next audit-relevant hardening target is runtime/status normalization of retired guardian state under WinSW
 
-- Current honest remaining proof boundary:
+- Historical honest remaining proof boundary at that point:
   - fresh real-turn proof is still needed for the latest ambiguous same-self follow-up carryover after the active-referent continuity changes
   - that is now a narrower boundary than the older quote-forensics / consult-mismatch failures
 

@@ -6,7 +6,8 @@ param(
   [string]$ServiceUser = "",
   [string]$ServicePassword = "",
   [string]$WinSWVersion = "v2.12.0",
-  [switch]$Force
+  [switch]$Force,
+  [switch]$SkipVisibleWindow
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,6 +29,9 @@ $gatewayTaskName = "OpenClaw Gateway (fastlane)"
 $guardianTaskName = "OpenClaw Gateway Port Guardian (fastlane)"
 $guardianScriptMarker = "gateway-port-guardian.ps1"
 $gatewayCmdPath = Join-Path ([System.Environment]::GetFolderPath('UserProfile')) ".openclaw-fastlane\gateway.cmd"
+if (-not [string]::IsNullOrWhiteSpace([string]$env:ME_ANNA_MAIN_GATEWAY_CMD_PATH)) {
+  $gatewayCmdPath = [string]$env:ME_ANNA_MAIN_GATEWAY_CMD_PATH
+}
 
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 New-Item -ItemType Directory -Path $winswRoot -Force | Out-Null
@@ -261,11 +265,28 @@ function Build-EnvXmlBlocks {
   if ($EnvironmentMap -isnot [System.Collections.IDictionary]) {
     return ""
   }
-  $skip = @("USERPROFILE", "HOME", "HOMEDRIVE", "HOMEPATH", "OPENCLAW_HOME")
+  $skip = @(
+    "USERPROFILE",
+    "HOME",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "OPENCLAW_HOME",
+    "OPENCLAW_WINDOWS_TASK_NAME",
+    "OPENCLAW_SERVICE_MARKER",
+    "OPENCLAW_SYSTEMD_UNIT",
+    "LAUNCH_JOB_LABEL",
+    "LAUNCH_JOB_NAME",
+    "XPC_SERVICE_NAME",
+    "OPENCLAW_LAUNCHD_LABEL",
+    "INVOCATION_ID",
+    "SYSTEMD_EXEC_PID",
+    "JOURNAL_STREAM"
+  )
   $blocks = New-Object System.Collections.Generic.List[string]
   foreach ($key in @($EnvironmentMap.Keys | Sort-Object)) {
     $name = [string]$key
-    if ([string]::IsNullOrWhiteSpace($name) -or $skip -contains $name) {
+    $nameUpper = $name.ToUpperInvariant()
+    if ([string]::IsNullOrWhiteSpace($name) -or $skip -contains $nameUpper) {
       continue
     }
     $value = [string]$EnvironmentMap[$key]
@@ -441,6 +462,9 @@ function Clear-MainGatewayGuardianResidue {
 }
 
 function Start-MainGatewayVisibleWindow {
+  if ($SkipVisibleWindow) {
+    return
+  }
   if (-not (Test-Path -LiteralPath $visibleWindowScriptPath)) {
     return
   }
@@ -651,7 +675,14 @@ switch ($Action) {
   }
   'start' {
     if (-not (Test-IsAdmin)) { throw "Administrator privileges are required to start the WinSW service." }
+    Stop-GuardianManagedMainGateway
+    if (-not (Wait-MainGatewayStopped -TimeoutSeconds 20)) {
+      throw "Legacy main gateway owners did not stop before WinSW service start."
+    }
     & $winswExePath start
+    if (-not (Wait-MainGatewayHealth -TimeoutSeconds 75)) {
+      throw "WinSW service started but main gateway did not become healthy."
+    }
     Retire-MainGatewayLegacyArtifacts | Out-Null
     Clear-MainGatewayGuardianResidue | Out-Null
     Start-MainGatewayVisibleWindow
@@ -667,7 +698,14 @@ switch ($Action) {
   'restart' {
     if (-not (Test-IsAdmin)) { throw "Administrator privileges are required to restart the WinSW service." }
     Render-WinSWConfig | Out-Null
+    Stop-GuardianManagedMainGateway
+    if (-not (Wait-MainGatewayStopped -TimeoutSeconds 20)) {
+      throw "Legacy main gateway owners did not stop before WinSW service restart."
+    }
     & $winswExePath restart
+    if (-not (Wait-MainGatewayHealth -TimeoutSeconds 75)) {
+      throw "WinSW service restarted but main gateway did not become healthy."
+    }
     Retire-MainGatewayLegacyArtifacts | Out-Null
     Clear-MainGatewayGuardianResidue | Out-Null
     Start-MainGatewayVisibleWindow

@@ -355,15 +355,10 @@ def main() -> int:
     context_sections = prompt_context.get("contextSections") if isinstance(prompt_context.get("contextSections"), list) else []
     route_section = next((item for item in context_sections if isinstance(item, dict) and me_anna_ctl.coerce_text(item.get("key")) == "route_driven"), {})
     route_compact = me_anna_ctl.coerce_text(route_section.get("compactText"))
-    assert_true("11D self-runtime fact is bound." in route_compact, "route-driven compact text should retain the current self-runtime fact")
-    assert_true("G1:" in route_compact, "route-driven compact text should retain structured 11D group identities")
-    assert_true("G4:" in route_compact, "route-driven compact text should preserve all four structured 11D group identities")
     lowered_compact = route_compact.lower()
-    assert_true("identity=i request operator approval for approved external source expansion" in lowered_compact, "route-driven compact text should preserve the full distinguishing identity for group 1")
-    assert_true("identity=i am requesting approval to advance the grounded sensor upgrade" in lowered_compact, "route-driven compact text should preserve the full distinguishing identity for group 2")
-    assert_true("identity=i request approval to advance memory-compression-upgrade" in lowered_compact, "route-driven compact text should preserve the full distinguishing identity for group 3")
-    assert_true("identity=dp you know what 11d is now?" in lowered_compact, "route-driven compact text should preserve the distinguishing identity for group 4")
-    assert_true("No generic uncertainty" in route_compact, "route-driven compact text should retain the no-uncertainty rule")
+    assert_true("self runtime report" in lowered_compact, "route-driven compact text should retain the contract-driven self-runtime scope")
+    assert_true("11d" in lowered_compact, "route-driven compact text should still point at the bound 11D subject")
+    assert_true("do not deny the bound fact" in lowered_compact, "route-driven compact text should retain the contract-driven no-denial rule")
     wrapped_retry_prompt = """Conversation info (untrusted metadata):
 ```json
 {"message_id":"2452","sender_id":"685428367","sender":"therap","timestamp":"Mon 2026-04-06 13:27 GMT+3"}
@@ -390,11 +385,9 @@ try again"""
     trimmed = me_anna_sdk_tool_trim.apply_controller_context_profile(context_sections, profile="ordinary_hot")
     trimmed_context = me_anna_ctl.coerce_text(trimmed.get("renderedContext"))
     lowered_trimmed = trimmed_context.lower()
-    assert_true("11d self-runtime fact is bound." in lowered_trimmed, "ordinary-hot controller trim should still retain the current self-runtime fact")
-    assert_true("g1:" in lowered_trimmed and "g4:" in lowered_trimmed, "ordinary-hot controller trim should still retain all structured 11D group identities")
-    assert_true("identity=i request operator approval for approved external source expansion" in lowered_trimmed, "ordinary-hot controller trim should preserve the full group 1 identity")
-    assert_true("identity=i am requesting approval to advance the grounded sensor upgrade" in lowered_trimmed, "ordinary-hot controller trim should preserve the full group 2 identity")
-    assert_true("identity=i request approval to advance memory-compression-upgrade" in lowered_trimmed, "ordinary-hot controller trim should preserve the full group 3 identity")
+    assert_true("self runtime report" in lowered_trimmed, "ordinary-hot controller trim should retain the contract-driven self-runtime scope")
+    assert_true("11d" in lowered_trimmed, "ordinary-hot controller trim should retain the bound 11D subject")
+    assert_true("do not deny the bound fact" in lowered_trimmed, "ordinary-hot controller trim should retain the contract-driven no-denial rule")
 
     prompt = me_anna_ctl.build_backvoice_advisory_prompt(
         "dp you know what 11d is now?",

@@ -73,6 +73,7 @@ def build_transport_session_policy(
     budget: dict[str, Any] | None,
     transport_evidence: dict[str, Any] | None,
     turn_kernel: dict[str, Any] | None = None,
+    main_visible_handoff: dict[str, Any] | None = None,
     config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     cfg = config if isinstance(config, dict) else sdk_registry.default_runtime_config()
@@ -173,6 +174,7 @@ def build_transport_session_policy(
         "selfAnswerSurfaceClass": sdk_registry.coerce_text(kernel.get("selfAnswerSurfaceClass")),
         "selfAnswerSurfaceId": sdk_registry.coerce_text(kernel.get("selfAnswerSurfaceId")),
         "selfAnswerSurfaceSummary": sdk_registry.coerce_text(kernel.get("selfAnswerSurfaceSummary")),
+        "mainVisibleHandoff": dict(main_visible_handoff) if isinstance(main_visible_handoff, dict) else {},
         "reason": reason,
         "transportSessionEvidence": evidence,
         "requestId": sdk_registry.coerce_text(request_id),

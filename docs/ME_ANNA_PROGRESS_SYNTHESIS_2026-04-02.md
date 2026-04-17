@@ -1,6 +1,66 @@
 # ME-ANNA Progress Synthesis
 Date: 2026-04-02
 
+## 2026-04-14 Current Truth Rebase Addendum
+
+Current anchor:
+- `docs/ME_ANNA_CURRENT_BRANCH_TRUTH_2026-04-14.md`
+
+What changed since April 5:
+- the broad floor wins stayed real
+- the active blocker stack moved forward
+- the current project reading is no longer "guardian residue hardening is next"
+- the active blockers are now:
+  - controller obedience to current truth across late layers
+  - gateway handoff sparsity / visible-answer obedience
+  - finish the rest of the general/front door beyond the semantic-family migration slice
+  - only then do the real sequential proof of that finished front door and doctrine persistence
+  - remaining semantic cleanup across recall-family intent / broader direct-turn fallback / `11D` expectation-notice rebase
+  - sovereign writer expansion beyond doctrine-first
+  - typed continuity proof across all supported families
+  - memory capture / recall hygiene
+  - bounded `11D` usefulness and ingress widening
+- landed runtime-floor closures now worth naming explicitly:
+  - default `status` / `recover` hot-read collapse
+  - WinSW gateway supervision closure
+  - live timed outbound proof
+  - live `healing-cycle` pass without the legacy visible launcher path
+- landed semantic-owner closures now worth naming explicitly:
+  - judge-backed reply-choice target resolution
+  - judge-backed self-routing shadow family selection
+  - typed active referent / carryover coherence for content-gated follow-up chains
+  - live content-gated proof for proposal, 11D/runtime, and self-update follow-up chains
+  - semantic-family front-door orchestration for the installed semantic judge families on the canonical live turn path:
+    - reply-choice target
+    - proposal continuation target
+    - bound-term container ownership
+    - operator reciprocity semantic resolution
+
+Historical corrected reading at that point:
+- convergence still beats "missing organs" as the main diagnosis
+- packet / seal / typed referent / minimal graph / compiled proposal is the strict order
+- broad runtime/topology/restore/continuity floor work should not be misreported as today's main blocker
+- the current honest boundary is narrower and more operational than the April 5 summary implied
+
+Current ranked next moves:
+1. finish the rest of the general/front door beyond semantic-family migration
+2. run the real sequential Telegram proof for that finished front door
+3. repair gateway handoff / visible-answer obedience
+4. finish recall-family classification
+5. finish broader direct-turn fallback cleanup
+6. rebase `11D` expectation / notice truth onto final judged controller truth
+7. expand sovereign writers beyond doctrine-first
+8. finish the truly-hot direct self branch
+9. prove typed referent carryover live across every supported family
+10. finish memory capture hygiene
+11. generalize notice and bridge-audit discipline
+12. widen bounded `11D` usefulness and selfFinding ingress
+
+Judge-backed semantic ownership correction:
+- the remaining continuity/proposal stack is not just "typed referent later"
+- several controller-owned semantic owners are still heuristic today
+- exact accept / reject phrase handlers and pure policy / supervision gates remain intentional deterministic exceptions
+
 ## 2026-04-05 Branch Truth Addendum
 
 The current branch has advanced again beyond the April 2 synthesis.
@@ -153,7 +213,7 @@ Landed:
 - queued legacy resume path removed from the live guardian flow
 
 Result:
-- runtime floor is materially closed enough to stop being the main blocker
+- at that checkpoint, runtime floor looked materially closed enough to stop being the main blocker
 - restart/autoresume is working cleanly on the real Telegram surface
 
 ### 8. Advisory / Governance Family Normalization

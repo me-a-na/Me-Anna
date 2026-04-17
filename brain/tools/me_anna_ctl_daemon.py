@@ -24,8 +24,11 @@ import me_anna_ctl_runtime
 import me_anna_ctl_temporal
 
 
-HOT_RPC_METHODS = {
+TURN_START_RPC_METHODS = {
     "turn.start",
+}
+
+HOT_READ_RPC_METHODS = {
     "turn.state.get",
     "debug.context.get",
     "status.get",
@@ -39,7 +42,12 @@ HOT_RPC_METHODS = {
 
 
 def resolve_rpc_lock_class(method: str) -> str:
-    return "hot" if me_anna_ctl_rpc.coerce_text(method) in HOT_RPC_METHODS else "maintenance"
+    normalized = me_anna_ctl_rpc.coerce_text(method)
+    if normalized in TURN_START_RPC_METHODS:
+        return "turn_start"
+    if normalized in HOT_READ_RPC_METHODS:
+        return "hot_read"
+    return "maintenance"
 
 
 def parse_args() -> argparse.Namespace:
@@ -86,7 +94,9 @@ class ControllerDaemon:
         self._stop = threading.Event()
         self._heartbeat_thread: threading.Thread | None = None
         self._probe_thread: threading.Thread | None = None
-        self._hot_handler_lock = threading.RLock()
+        self._maintenance_thread: threading.Thread | None = None
+        self._turn_start_handler_lock = threading.RLock()
+        self._hot_read_handler_lock = threading.RLock()
         self._maintenance_handler_lock = threading.RLock()
         self.handlers: dict[str, Callable[[pathlib.Path, dict[str, Any] | None], dict[str, Any]]] = {
             "turn.start": me_anna_ctl_intake.turn_start,
@@ -94,6 +104,8 @@ class ControllerDaemon:
             "debug.context.get": me_anna_ctl_runtime.debug_context_get,
             "status.get": me_anna_ctl_runtime.status_get,
             "recover.get": me_anna_ctl_runtime.recover_get,
+            "status.deep": me_anna_ctl_runtime.status_deep_get,
+            "recover.deep": me_anna_ctl_runtime.recover_deep_get,
             "recall.family.review": me_anna_ctl_runtime.recall_family_review,
             "temporal.awareness.review": me_anna_ctl_runtime.temporal_awareness_review,
             "spacetime.journal.review": me_anna_ctl_runtime.spacetime_journal_review,
@@ -117,8 +129,10 @@ class ControllerDaemon:
 
     def _lock_for_method(self, method: str) -> tuple[str, threading.RLock]:
         lock_class = resolve_rpc_lock_class(method)
-        if lock_class == "hot":
-            return lock_class, self._hot_handler_lock
+        if lock_class == "turn_start":
+            return lock_class, self._turn_start_handler_lock
+        if lock_class == "hot_read":
+            return lock_class, self._hot_read_handler_lock
         return lock_class, self._maintenance_handler_lock
 
     def _bootstrap_token(self) -> str:
@@ -257,6 +271,24 @@ class ControllerDaemon:
                 )
             self._stop.wait(1.0)
 
+    def _maintenance_loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                with self._maintenance_handler_lock:
+                    me_anna_ctl_runtime.maintain_hot_read_cache(self.workspace, {})
+            except Exception as exc:  # pragma: no cover - background guard
+                me_anna_ctl_rpc.append_event(
+                    self.workspace,
+                    {
+                        "eventType": "controller_hot_read_maintenance_failed",
+                        "summary": "Controller hot-read maintenance refresh failed.",
+                        "reason": str(exc),
+                        "port": self.port,
+                        "pid": __import__("os").getpid(),
+                    },
+                )
+            self._stop.wait(max(5.0, float(self.heartbeat_seconds)))
+
     def probe_refresh(self, workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         cache = self._refresh_probe_cache(force=True)
         result = {"status": "PASS", "reason": "controller_probe_cache_refreshed"}
@@ -388,6 +420,22 @@ class ControllerDaemon:
         )
         self._probe_thread = threading.Thread(target=self._probe_loop, name="me-anna-controller-probe-cache", daemon=True)
         self._probe_thread.start()
+        self._maintenance_thread = threading.Thread(target=self._maintenance_loop, name="me-anna-controller-maintenance", daemon=True)
+        self._maintenance_thread.start()
+        try:
+            with self._maintenance_handler_lock:
+                me_anna_ctl_runtime.maintain_hot_read_cache(self.workspace, {})
+        except Exception as exc:  # pragma: no cover - startup guard
+            me_anna_ctl_rpc.append_event(
+                self.workspace,
+                {
+                    "eventType": "controller_hot_read_startup_refresh_failed",
+                    "summary": "Controller hot-read startup refresh failed.",
+                    "reason": str(exc),
+                    "port": self.port,
+                    "pid": __import__("os").getpid(),
+                },
+            )
         self._write_state(ready=True)
 
     def serve(self) -> None:

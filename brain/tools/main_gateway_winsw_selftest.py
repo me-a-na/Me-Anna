@@ -30,6 +30,7 @@ def main() -> int:
     original_query_scheduled_task_details = me_anna_ctl_core.query_scheduled_task_details
     original_main_gateway_health_probe = me_anna_ctl_core.main_gateway_health_probe
     original_list_main_gateway_processes = me_anna_ctl_core.list_main_gateway_processes
+    original_list_winsw_service_wrapper_processes = me_anna_ctl_core.list_winsw_service_wrapper_processes
     original_gateway_loopback_reachable = me_anna_ctl_core.gateway_loopback_reachable
     original_main_gateway_cmd_path = me_anna_ctl_core.main_gateway_cmd_path
     try:
@@ -73,6 +74,7 @@ def main() -> int:
             "payload": {"ok": True},
             "reason": "",
         }
+        me_anna_ctl_core.list_winsw_service_wrapper_processes = lambda workspace_arg, winsw_exe: []
         me_anna_ctl_core.list_main_gateway_processes = lambda workspace_arg: [
             {
                 "processId": os.getpid(),
@@ -199,11 +201,85 @@ def main() -> int:
             "main gateway inventory should not advertise first-cutover mode after migration",
             failures,
         )
+
+        me_anna_ctl_core.main_gateway_winsw_config_path(workspace).write_text(
+            (
+                "<service>\n"
+                "  <executable>C:\\Program Files\\nodejs\\node.exe</executable>\n"
+                "  <arguments>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\dist\\index.js gateway --port 18790</arguments>\n"
+                "  <env name=\"OPENCLAW_WINDOWS_TASK_NAME\" value=\"OpenClaw Gateway (fastlane)\" />\n"
+                "  <env name=\"OPENCLAW_SERVICE_MARKER\" value=\"openclaw\" />\n"
+                "  <env name=\"OPENCLAW_SYSTEMD_UNIT\" value=\"openclaw-gateway-fastlane.service\" />\n"
+                "</service>\n"
+            ),
+            encoding="utf-8",
+        )
+        hinted_service_state = me_anna_ctl_core.build_main_gateway_service_state(workspace)
+        expect(
+            "main_gateway_service_legacy_supervisor_hints" in list(hinted_service_state.get("warnings") or []),
+            "main gateway service state should warn on legacy supervisor hints in WinSW XML",
+            failures,
+        )
+        expect(
+            not bool(hinted_service_state.get("compliant")),
+            "legacy supervisor hints must make main gateway WinSW state non-compliant",
+            failures,
+        )
+
+        me_anna_ctl_core.main_gateway_winsw_config_path(workspace).write_text(
+            (
+                "<service>\n"
+                "  <executable>C:\\Program Files\\nodejs\\node.exe</executable>\n"
+                "  <arguments>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\dist\\index.js gateway --port 18790</arguments>\n"
+                "</service>\n"
+            ),
+            encoding="utf-8",
+        )
+        me_anna_ctl_core.list_main_gateway_processes = lambda workspace_arg: [
+            {
+                "processId": 2100,
+                "parentProcessId": 0,
+                "name": "node.exe",
+                "commandLine": "node index.js gateway --port 18790",
+                "startedAt": me_anna_ctl_core.now_iso(),
+            },
+            {
+                "processId": 2200,
+                "parentProcessId": 0,
+                "name": "cmd.exe",
+                "commandLine": str(fake_gateway_cmd),
+                "startedAt": me_anna_ctl_core.now_iso(),
+            },
+            {
+                "processId": 2201,
+                "parentProcessId": 2200,
+                "name": "node.exe",
+                "commandLine": "node index.js gateway --port 18790",
+                "startedAt": me_anna_ctl_core.now_iso(),
+            },
+        ]
+        duplicated_service_state = me_anna_ctl_core.build_main_gateway_service_state(workspace)
+        expect(
+            "main_gateway_duplicate_live_owner" in list(duplicated_service_state.get("warnings") or []),
+            "main gateway service state should warn on duplicate live owners under WinSW",
+            failures,
+        )
+        expect(
+            not bool(duplicated_service_state.get("singleLiveOwner")),
+            "duplicate main gateway owners must clear singleLiveOwner",
+            failures,
+        )
+        expect(
+            not bool(duplicated_service_state.get("compliant")),
+            "duplicate main gateway owners must make WinSW state non-compliant",
+            failures,
+        )
     finally:
         me_anna_ctl_core.query_windows_service_details = original_query_windows_service_details
         me_anna_ctl_core.query_scheduled_task_details = original_query_scheduled_task_details
         me_anna_ctl_core.main_gateway_health_probe = original_main_gateway_health_probe
         me_anna_ctl_core.list_main_gateway_processes = original_list_main_gateway_processes
+        me_anna_ctl_core.list_winsw_service_wrapper_processes = original_list_winsw_service_wrapper_processes
         me_anna_ctl_core.gateway_loopback_reachable = original_gateway_loopback_reachable
         me_anna_ctl_core.main_gateway_cmd_path = original_main_gateway_cmd_path
         shutil.rmtree(workspace, ignore_errors=True)

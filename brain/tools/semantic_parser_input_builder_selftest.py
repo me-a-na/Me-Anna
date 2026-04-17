@@ -96,6 +96,7 @@ Sender (untrusted metadata):
 
     original_run_semantic_directive_parser = me_anna_ctl.run_semantic_directive_parser
     original_run_semantic_consult_parser = me_anna_ctl.run_semantic_consult_parser
+    original_build_local_consult_parse = me_anna_ctl.me_anna_fastpath_semantics.build_local_consult_parse
 
     seen_directive_input: dict = {}
     seen_consult_input: dict = {}
@@ -161,6 +162,7 @@ Sender (untrusted metadata):
     try:
         me_anna_ctl.run_semantic_directive_parser = fake_run_semantic_directive_parser
         me_anna_ctl.run_semantic_consult_parser = fake_run_semantic_consult_parser
+        me_anna_ctl.me_anna_fastpath_semantics.build_local_consult_parse = lambda *args, **kwargs: {}
 
         me_anna_ctl.resolve_semantic_directive_for_prompt(
             workspace,
@@ -185,6 +187,7 @@ Sender (untrusted metadata):
     finally:
         me_anna_ctl.run_semantic_directive_parser = original_run_semantic_directive_parser
         me_anna_ctl.run_semantic_consult_parser = original_run_semantic_consult_parser
+        me_anna_ctl.me_anna_fastpath_semantics.build_local_consult_parse = original_build_local_consult_parse
 
     expect(set(seen_directive_input.keys()) == ALLOWED_KEYS, "directive parser live call path must pass only allowed builder fields", failures)
     expect(set(seen_consult_input.keys()) == ALLOWED_KEYS, "consult parser live call path must pass only allowed builder fields", failures)

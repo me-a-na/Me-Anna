@@ -732,8 +732,8 @@ def main() -> int:
                 failures,
             )
 
-            status_result = me_anna_ctl.cmd_status(argparse.Namespace(workspace=str(workspace)))
-            recover_result = me_anna_ctl.cmd_recover(argparse.Namespace(workspace=str(workspace)))
+            status_result = me_anna_ctl.cmd_status_deep(argparse.Namespace(workspace=str(workspace)))
+            recover_result = me_anna_ctl.cmd_recover_deep(argparse.Namespace(workspace=str(workspace)))
             for result in (status_result, recover_result):
                 expect("compactionState" in result and isinstance(result.get("compactionState"), dict), "status/recover should expose compactionState", failures)
                 expect("compactionSummary" in result, "status/recover should expose compactionSummary", failures)

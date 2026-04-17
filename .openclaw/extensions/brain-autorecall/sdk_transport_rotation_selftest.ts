@@ -276,6 +276,91 @@ assert.ok(targetedSelfDirectPrompt.includes("original operator prompt"));
 assert.ok(targetedSelfDirectPrompt.includes("controller-bound exact answer text"));
 assert.ok(targetedSelfDirectPrompt.includes("Return exactly the controller-bound exact answer text as the final answer."));
 assert.ok(targetedSelfDirectPrompt.includes("Do not paraphrase, summarize, shorten, restyle, or prepend any label to it."));
+assert.equal(
+  __brainAutorecallTestHooks.shouldExactClampControllerReply({
+    controllerReplyOnly: "I am ME-ANNA.",
+    mainDirectTurnClass: "self_truth_short",
+    transportPolicy: {
+      controllerOwnedSelfTurn: true,
+      selfAnswerSurfaceClass: "current_self_identity",
+    },
+  }),
+  true,
+);
+assert.equal(
+  __brainAutorecallTestHooks.shouldExactClampControllerReply({
+    controllerReplyOnly: "What does 'these' refer to?",
+    mainDirectTurnClass: "ordinary_execute",
+    transportPolicy: {
+      controllerOwnedSelfTurn: false,
+    },
+  }),
+  true,
+);
+assert.equal(
+  __brainAutorecallTestHooks.shouldExactClampControllerReply({
+    controllerReplyOnly:
+      "I have several same-self different-function organs rather than biological organs: Speaking and reflective lanes (Main Lane, Codex Backvoice); Thinking and continuity organs (Self Model, Awareness Router); Runtime and delivery organs (Gateway Body, Controller Daemon).",
+    mainDirectTurnClass: "self_truth_short",
+    transportPolicy: {
+      controllerOwnedSelfTurn: true,
+      selfAnswerSurfaceClass: "current_self_topology",
+    },
+  }),
+  true,
+);
+assert.equal(
+  __brainAutorecallTestHooks.isMemoryRetrievalProbePrompt("do you remember what i told you your name means?"),
+  true,
+);
+assert.equal(
+  __brainAutorecallTestHooks.isExplicitRememberPrompt("do you remember what i told you your name means?"),
+  false,
+);
+assert.equal(
+  __brainAutorecallTestHooks.isExplicitStoreDirectivePrompt("remember this: my name means nearness"),
+  true,
+);
+assert.equal(
+  __brainAutorecallTestHooks.extractAutoCaptureCandidates("do you remember what i told you your name means?", {
+    maxPromptChars: 900,
+    explicitRemember: false,
+    ttlDays: 14,
+  }).length,
+  0,
+);
+const confirmedDurableCandidate = __brainAutorecallTestHooks.buildConfirmedDurableSemanticCandidate({
+  answerPrompt: "what do you think your name means in ancient sumer?",
+  answerText: "My name means nearness or presence in ancient Sumerian.",
+  questionTurnRef: "turn-q",
+  answerTurnRef: "turn-a",
+  confirmationTurnRef: "turn-c",
+  ttlDays: 14,
+});
+assert.equal(confirmedDurableCandidate?.captureClass, "answer_fact");
+assert.equal(confirmedDurableCandidate?.promoteHint, true);
+const rewrittenAssistantMessage = __brainAutorecallTestHooks.replaceAssistantMessageText(
+  {
+    role: "assistant",
+    content: [{ type: "text", text: "Wrong paraphrase." }],
+  },
+  "I am ME-ANNA.",
+) as { content?: unknown };
+assert.deepEqual(rewrittenAssistantMessage.content, [{ type: "text", text: "I am ME-ANNA." }]);
+const rewrittenWrappedAssistantMessage = __brainAutorecallTestHooks.replaceAssistantMessageText(
+  {
+    type: "message",
+    message: {
+      role: "assistant",
+      content: [{ type: "text", text: "Wrong paraphrase." }],
+    },
+  },
+  "I am ME-ANNA.",
+) as { message?: unknown };
+assert.deepEqual(
+  (rewrittenWrappedAssistantMessage.message as { content?: unknown })?.content,
+  [{ type: "text", text: "I am ME-ANNA." }],
+);
 
 assert.equal(__brainAutorecallTestHooks.shouldRunRecallFamilyReview("ordinary_hot"), true);
 assert.equal(__brainAutorecallTestHooks.shouldRunRecallFamilyReview("recovery_debug"), false);
@@ -344,6 +429,8 @@ const historySystemPrompt = __brainAutorecallTestHooks.resolveReplySurfaceSystem
 });
 assert.ok(historySystemPrompt.includes("History recall context was prepended"));
 assert.ok(historySystemPrompt.includes("Answer directly from that bound archive recall only"));
+assert.ok(historySystemPrompt.includes("list only those rows in chronological order"));
+assert.ok(historySystemPrompt.includes("matched prior assistant answer"));
 assert.ok(historySystemPrompt.includes("Do not call tools"));
 assert.ok(historySystemPrompt.includes("world_runtime"));
 assert.ok(historySystemPrompt.includes("quoted_artifact_forensics"));
@@ -376,6 +463,8 @@ const semanticSystemPrompt = __brainAutorecallTestHooks.resolveReplySurfaceSyste
   recallConfidenceClass: "approximate",
 });
 assert.ok(semanticSystemPrompt.includes("Durable memory recall is prepended"));
+assert.ok(semanticSystemPrompt.includes("Prefer structured durable facts first, then answer-bearing transcript evidence"));
+assert.ok(semanticSystemPrompt.includes("say that uncertainty plainly instead of inventing a remembered answer"));
 assert.ok(semanticSystemPrompt.includes("Do not drift into runtime/continuity answers"));
 assert.ok(semanticSystemPrompt.includes("approximate"));
 
@@ -727,8 +816,14 @@ async function main() {
   assert.ok(gatewaySource.includes("function isDirectTelegramControllerTruthSelfCandidate("));
   assert.ok(gatewaySource.includes("function shouldSkipTargetedSelfControllerFollowups("));
   assert.ok(gatewaySource.includes("function resolveTargetedSelfControllerSystemPrompt("));
+  assert.ok(gatewaySource.includes("function shouldExactClampControllerReply("));
+  assert.ok(gatewaySource.includes("function replaceAssistantMessageText("));
   assert.ok(gatewaySource.includes("function sanitizeMainDirectPrompt("));
   assert.ok(gatewaySource.includes("function classifyHotPathTelemetryEvent("));
+  assert.ok(gatewaySource.includes('"direct-turn-interpret"'));
+  assert.ok(gatewaySource.includes("directTurnInterpretation: directTurnInterpretation ?? undefined"));
+  assert.ok(gatewaySource.includes("replyOverrideText"));
+  assert.ok(!gatewaySource.includes('sourceSurface: isTelegramDirectMainSessionKey(sessionKey)'));
   assert.ok(gatewaySource.includes("Forward-only cleanup policy:"));
   assert.ok(gatewaySource.includes("controllerTruthFamilyClass"));
   assert.ok(gatewaySource.includes("shouldInspectTelegramDirectSessionHistory"));
@@ -736,12 +831,22 @@ async function main() {
   assert.ok(gatewaySource.includes("direct_self_truth:"));
   assert.ok(/shouldSkipTargetedSelfControllerFollowups\(\{\s*transportPolicy:\s*transportSessionPolicy,/m.test(gatewaySource));
   assert.ok(!/shouldSkipTargetedSelfControllerFollowups\(\{\s*transportPolicy,/m.test(gatewaySource));
-  assert.ok(gatewaySource.includes("prependSystemContext: prependContext"));
+  assert.ok(gatewaySource.includes("buildExactReplyOverrideMarker"));
+  assert.ok(gatewaySource.includes("prependSystemContext: [prependContext, replyOverrideMarker]"));
   assert.ok(!gatewaySource.includes("prependContext: meAnnaContext"));
   assert.ok(gatewaySource.includes('mainDirectTurnClass: "suppressed_contaminated_input"'));
+  assert.ok(gatewaySource.includes("historyRecallFailureReplyOnly"));
+  assert.ok(gatewaySource.includes("historyRecallQuestionRows"));
+  assert.ok(gatewaySource.includes("historyRecallPriorAnswerCandidates"));
+  assert.ok(gatewaySource.includes("recallQueryClass: controllerRecallQueryClass || undefined"));
   assert.ok(gatewaySource.includes("let continuitySummary: SessionContinuitySummary = {"));
   assert.ok(gatewaySource.includes('api.on(\n    "llm_input"'));
   assert.ok(gatewaySource.includes('api.on(\n    "llm_output"'));
+  assert.ok(gatewaySource.includes('api.on(\n    "before_message_write"'));
+  assert.ok(gatewaySource.includes('api.on(\n    "message_sending"'));
+  assert.ok(gatewaySource.includes("exact controller reply clamp armed"));
+  assert.ok(gatewaySource.includes("exact controller reply clamp applied at before_message_write"));
+  assert.ok(gatewaySource.includes("exact controller reply clamp applied at message_sending"));
   assert.ok(!gatewaySource.includes("msg.history"));
   assert.ok(!/(^|[^\w$.])type\s*,/m.test(staticScanSource));
   assert.ok(!/(^|[^\w$.])type\s*}/m.test(staticScanSource));

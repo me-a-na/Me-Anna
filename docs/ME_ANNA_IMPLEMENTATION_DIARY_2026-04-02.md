@@ -1,6 +1,77 @@
 # ME-ANNA Implementation Diary
 Date: 2026-04-02
 
+## 2026-04-14 Documentation Rebase Addendum
+
+Current anchor:
+- `docs/ME_ANNA_CURRENT_BRANCH_TRUTH_2026-04-14.md`
+
+This diary's April 5 addendum is no longer the live frontier statement.
+
+Current-open family ledger:
+- controller truth still needs broader downstream obedience
+- gateway handoff sparsity / visible-answer obedience remains open
+- typed continuity is no longer the broad open family it was before; the remaining continuity debt is honest proof boundaries for underspecified follow-ups plus ambiguous same-self carryover
+- installed semantic judge migration is now closed on the canonical live turn path; the remaining semantic-owner debt is recall intent / broader direct-turn fallback / `11D` expectation-notice rebase
+- the real next closure step is to finish the rest of the general/front door, then do live sequential proof, not another semantic-owner migration tranche
+- sovereign writer expansion remains open beyond doctrine-first
+- memory capture / recall hygiene remains open
+- `11D` usefulness and selfFinding ingress remain only partially closed
+- closure discipline remains a recurring engineering issue
+
+Fresh current-truth correction:
+- default `status` / `recover` hot-read collapse is landed
+- WinSW gateway supervision closure for main and backvoice is landed
+- live timed outbound proof is landed
+- live `healing-cycle` now passes without reopening the visible legacy main-gateway launcher path
+- judge-backed reply-choice target resolution is landed
+- judge-backed self-routing shadow family selection is landed
+- typed active referent / carryover coherence is landed for content-gated follow-up chains
+- content-gated proposal, 11D/runtime, and self-update follow-up chains are now live-proven
+- the general front door now governs the installed semantic judge families on the canonical live turn path:
+  - reply-choice target
+  - proposal continuation target
+  - bound-term container ownership
+  - operator reciprocity semantic resolution
+
+Current proof-boundary ledger:
+- ambiguous same-self carryover is still proof-pending
+- the full general/front door is still unfinished beyond the semantic-family migration slice
+- restart-persisted doctrine readback is still proof-pending
+- gateway / visible-answer obedience is now the lead proof boundary
+- content-gated follow-up chains are proven; structure-less follow-ups still require a licensed prior answer structure and are not closure proof by themselves
+- judge-backed semantic ownership is no longer the live-path migration problem; the narrower remaining proof debt is now in judged recall/direct-turn/11D expectation closure plus real-session proof
+- richer `11D` drilldown / latest-open-group usefulness is still proof-pending
+- implementation-truth live acceptance is still proof-pending
+- final hot-path self-turn proof and canonical turn-state projection/bundle agreement are still proof-pending
+
+Judge-backed semantic ownership ledger:
+- recall-family intent classification is still marker/date-regex based:
+  - `review_recall_family(...)`
+- direct-turn semantics are partly judge-backed already, but fallback still needs cleanup:
+  - `codex_direct_turn_semantic_judge.py`
+  - fallback / fuzzy-guardrail edges in `me_anna_ctl_core.py`
+- `11D` expectation / notice truth still needs rebase onto final judged controller truth
+- installed semantic judge families now governed through the front door on the live turn path:
+  - reply-choice target
+  - proposal continuation target
+  - bound-term container ownership
+  - operator reciprocity semantic resolution
+
+Current live evidence that exposed this ledger:
+- content-gated proposal follow-up now lands on the bound compiled proposal object
+- content-gated 11D/runtime follow-up now stays on `11d_learning`
+- content-gated self-update follow-up now stays on `current_self_update`
+
+Deterministic exceptions that should stay explicit:
+- exact accept / reject phrase handlers
+- pure policy / transport / supervision gates
+
+Documentation rule after the rebase:
+- do not treat broad floor wins as today's missing architecture
+- do not treat targeted-family progress as router-wide closure
+- do not upgrade proof-pending items to done without new live evidence
+
 ## 2026-04-05 Transcript Continuation Addendum
 
 This diary now needs one more current-branch addendum beyond the April 2 ledger.
@@ -31,7 +102,7 @@ Landed after the April 2 checkpoint set:
 - organism contract/topology expansion:
   - dream, curiosity, and `11D` are explicitly represented as same-organism bounded roles
 
-Current hardening direction identified in the later transcript:
+Historical hardening direction identified in that later transcript:
 - the recurring guardian problem under WinSW was not a real rollback to the old supervisor
 - it was stale guardian residue being surfaced as if it were current supervision truth
 - the next controller/runtime hardening tranche is therefore:
@@ -230,7 +301,7 @@ Landed:
 - controller singleton cleanup no longer depended only on `Stop-Process`; Windows termination fallback was added where required
 
 Current reading:
-- runtime floor is materially closed enough to stop being the main blocker
+- at that checkpoint, runtime floor looked materially closed enough to stop being the main blocker
 - hot path is bounded
 - singleton truth is much cleaner
 - this tranche did not reopen wider architecture

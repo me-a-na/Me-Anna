@@ -441,7 +441,7 @@ def main() -> int:
                 failures,
             )
 
-            status = me_anna_ctl_core.cmd_status(argparse.Namespace(workspace=str(workspace), include_synthetic=False))
+            status = me_anna_ctl_core.cmd_status_deep(argparse.Namespace(workspace=str(workspace), include_synthetic=False))
             expect(bool(str(status.get("implementationAwarenessSummary") or "")), "status should expose implementationAwarenessSummary", failures)
             expect(
                 bool(str(((status.get("latestAwarenessOperatorPreview") or {}) if isinstance(status.get("latestAwarenessOperatorPreview"), dict) else {}).get("message") or "")),
@@ -449,7 +449,7 @@ def main() -> int:
                 failures,
             )
             with with_stdin_text("{}"):
-                recover = me_anna_ctl_core.cmd_recover(argparse.Namespace(workspace=str(workspace), include_synthetic=False))
+                recover = me_anna_ctl_core.cmd_recover_deep(argparse.Namespace(workspace=str(workspace), include_synthetic=False))
             expect(bool(str(recover.get("implementationAwarenessSummary") or "")), "recover should expose implementationAwarenessSummary", failures)
             expect(
                 bool(str(((recover.get("latestAwarenessOperatorPreview") or {}) if isinstance(recover.get("latestAwarenessOperatorPreview"), dict) else {}).get("message") or "")),

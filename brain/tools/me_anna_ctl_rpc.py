@@ -47,6 +47,8 @@ HOT_COMMAND_METHODS: dict[str, str] = {
     "recall-family-review": "recall.family.review",
     "status": "status.get",
     "recover": "recover.get",
+    "status-deep": "status.deep",
+    "recover-deep": "recover.deep",
     "temporal-awareness-review": "temporal.awareness.review",
     "spacetime-journal-review": "spacetime.journal.review",
     "spacetime-journal-import": "spacetime.journal.import",
@@ -70,6 +72,7 @@ HOT_COMMANDS = set(HOT_COMMAND_METHODS.keys())
 HOT_COMMAND_TIMEOUT_SECONDS_DEFAULT = 30
 HOT_COMMAND_TIMEOUT_SECONDS_TURN_START = 900
 HOT_COMMAND_TIMEOUT_SECONDS_STATUS = 30
+HOT_COMMAND_TIMEOUT_SECONDS_STATUS_DEEP = 600
 HOT_COMMAND_TIMEOUT_SECONDS_11D_RECONCILE = 600
 
 
@@ -87,25 +90,31 @@ def hot_command_timeout_seconds(command: str) -> int:
         return HOT_COMMAND_TIMEOUT_SECONDS_11D_RECONCILE
     if normalized in {"status", "recover"}:
         return HOT_COMMAND_TIMEOUT_SECONDS_STATUS
+    if normalized in {"status-deep", "recover-deep"}:
+        return HOT_COMMAND_TIMEOUT_SECONDS_STATUS_DEEP
     return HOT_COMMAND_TIMEOUT_SECONDS_DEFAULT
 
 
 def local_hot_fallback(method: str, workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     normalized = coerce_text(method)
-    if normalized not in {"status.get", "recover.get"}:
+    if normalized not in {"status.get", "recover.get", "status.deep", "recover.deep"}:
         return {}
     import me_anna_ctl_runtime
 
     if normalized == "status.get":
         result = me_anna_ctl_runtime.status_get(workspace, payload if isinstance(payload, dict) else {})
-    else:
+    elif normalized == "recover.get":
         result = me_anna_ctl_runtime.recover_get(workspace, payload if isinstance(payload, dict) else {})
+    elif normalized == "status.deep":
+        result = me_anna_ctl_runtime.status_deep_get(workspace, payload if isinstance(payload, dict) else {})
+    else:
+        result = me_anna_ctl_runtime.recover_deep_get(workspace, payload if isinstance(payload, dict) else {})
     return result if isinstance(result, dict) else {}
 
 
 def should_use_local_hot_fallback(method: str, result: dict[str, Any] | None) -> bool:
     normalized = coerce_text(method)
-    if normalized not in {"status.get", "recover.get"}:
+    if normalized not in {"status.get", "recover.get", "status.deep", "recover.deep"}:
         return False
     reason = coerce_text((result or {}).get("reason"))
     if not reason:
@@ -549,6 +558,85 @@ def canonical_daemon_state(workspace: pathlib.Path) -> dict[str, Any]:
     return normalize_state(state)
 
 
+def observation_has_rogue_instances(observation: dict[str, Any] | None) -> bool:
+    if not isinstance(observation, dict):
+        return False
+    rogue_instances = observation.get("rogueInstances") if isinstance(observation.get("rogueInstances"), list) else []
+    if any(isinstance(item, dict) and max(0, int(item.get("pid") or 0)) > 0 for item in rogue_instances):
+        return True
+    service_state = observation.get("serviceState") if isinstance(observation.get("serviceState"), dict) else {}
+    rogue_pids = service_state.get("rogueDaemonPids") if isinstance(service_state.get("rogueDaemonPids"), list) else []
+    return any(max(0, int(item or 0)) > 0 for item in rogue_pids)
+
+
+def should_cleanup_rogue_local_daemons(
+    workspace: pathlib.Path,
+    observation: dict[str, Any] | None = None,
+) -> bool:
+    snapshot = observation if isinstance(observation, dict) else canonical_daemon_observation(workspace)
+    service_state = snapshot.get("serviceState") if isinstance(snapshot.get("serviceState"), dict) else {}
+    return workspace_is_service_managed(workspace, service_state) and observation_has_rogue_instances(snapshot)
+
+
+def lightweight_daemon_observation(
+    workspace: pathlib.Path,
+    *,
+    service_state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    observed_service_state = service_state if isinstance(service_state, dict) else controller_service_observation(workspace)
+    state = load_state(workspace)
+    service_managed = workspace_is_service_managed(workspace, observed_service_state)
+    normalized_state = normalize_state(
+        {
+            **state,
+            "serviceManagedWorkspace": service_managed,
+            "daemonOrigin": coerce_text(state.get("daemonOrigin")) or ("winsw_service_owned" if service_managed else ""),
+        }
+    )
+    canonical_instance = {
+        "pid": max(0, int(normalized_state.get("pid") or 0)),
+        "port": max(0, int(normalized_state.get("port") or 0)),
+        "origin": coerce_text(normalized_state.get("daemonOrigin")),
+        "ready": bool(normalized_state.get("ready")),
+        "name": "",
+        "commandLine": "",
+        "parentPid": 0,
+        "parentName": "",
+        "parentCommandLine": "",
+        "startedAt": coerce_text(normalized_state.get("startedAt")),
+    } if max(0, int(normalized_state.get("pid") or 0)) > 0 else {}
+    return {
+        "serviceState": observed_service_state,
+        "instances": [canonical_instance] if canonical_instance else [],
+        "canonicalInstance": canonical_instance,
+        "rogueInstances": [],
+        "state": normalized_state,
+    }
+
+
+def hot_call_daemon_observation(workspace: pathlib.Path) -> dict[str, Any]:
+    service_state = controller_service_observation(workspace)
+    state = load_state(workspace)
+    service_managed = workspace_is_service_managed(workspace, service_state)
+    state_pid = max(0, int(state.get("pid") or 0))
+    state_port = max(0, int(state.get("port") or 0))
+    if (
+        state_pid > 0
+        and state_port > 0
+        and bool(state.get("ready"))
+        and process_exists(state_pid)
+        and not observation_has_rogue_instances({"serviceState": service_state, "rogueInstances": [], "state": state})
+    ):
+        return lightweight_daemon_observation(workspace, service_state=service_state)
+    return canonical_daemon_observation(workspace)
+
+
+def observation_with_state(observation: dict[str, Any] | None, state: dict[str, Any] | None) -> dict[str, Any]:
+    snapshot = dict(observation if isinstance(observation, dict) else {})
+    snapshot["state"] = normalize_state(state if isinstance(state, dict) else snapshot.get("state"))
+    return snapshot
+
+
 def invoke_controller_winsw_action(
     workspace: pathlib.Path,
     action: str,
@@ -617,6 +705,8 @@ def cleanup_rogue_local_daemons(workspace: pathlib.Path) -> dict[str, Any]:
     canonical = observation.get("canonicalInstance") if isinstance(observation.get("canonicalInstance"), dict) else {}
     if not workspace_is_service_managed(workspace, service_state):
         return {"status": "SKIP", "reason": "non_service_managed_workspace"}
+    if not observation_has_rogue_instances(observation):
+        return {"status": "SKIP", "reason": "no_rogue_instances"}
     if not canonical or not bool(canonical.get("ready")):
         return {"status": "SKIP", "reason": "service_owned_daemon_not_ready"}
     invoke_controller_winsw_action(workspace, "cleanup", timeout_seconds=90)
@@ -953,7 +1043,7 @@ def call_method(
     *,
     timeout_seconds: int = 30,
 ) -> dict[str, Any]:
-    observation = canonical_daemon_observation(workspace)
+    observation = hot_call_daemon_observation(workspace)
     state = observation.get("state") if isinstance(observation.get("state"), dict) else canonical_daemon_state(workspace)
     token = load_token(workspace)
     if not bool(state.get("ready")) or not process_exists(int(state.get("pid") or 0)) or not port_open(coerce_text(state.get("host")) or CONTROLLER_DAEMON_HOST, int(state.get("port") or 0), timeout_seconds=0.5):
@@ -1000,7 +1090,12 @@ def call_method(
         parsed = {"status": "FAIL", "reason": "controller_daemon_invalid_output"}
     if isinstance(parsed, dict):
         parsed["controllerRpcLatencyMs"] = int((time.perf_counter() - started) * 1000)
-        if workspace_is_service_managed(workspace, observation.get("serviceState") if isinstance(observation.get("serviceState"), dict) else None):
+        response_state = parsed.get("controllerDaemonState") if isinstance(parsed.get("controllerDaemonState"), dict) else None
+        observation = observation_with_state(observation, response_state)
+        if should_cleanup_rogue_local_daemons(
+            workspace,
+            observation,
+        ):
             cleanup_rogue_local_daemons(workspace)
             observation = canonical_daemon_observation(workspace)
         return enrich_controller_result_with_canonical_state(workspace, parsed, observation=observation)
@@ -1076,7 +1171,18 @@ def start_daemon_process(workspace: pathlib.Path) -> dict[str, Any]:
 
 
 def daemon_ready_state(workspace: pathlib.Path) -> dict[str, Any] | None:
-    state = canonical_daemon_state(workspace)
+    state = load_state(workspace)
+    if (
+        bool(state.get("ready"))
+        and process_exists(int(state.get("pid") or 0))
+        and port_open(coerce_text(state.get("host")) or CONTROLLER_DAEMON_HOST, int(state.get("port") or 0), timeout_seconds=0.5)
+        and health_ping(workspace, state, timeout_seconds=1.5)
+    ):
+        return state
+    if int(state.get("pid") or 0) <= 0 and int(state.get("port") or 0) <= 0:
+        return None
+    observation = hot_call_daemon_observation(workspace)
+    state = observation.get("state") if isinstance(observation.get("state"), dict) else canonical_daemon_state(workspace)
     if (
         bool(state.get("ready"))
         and process_exists(int(state.get("pid") or 0))
@@ -1091,7 +1197,8 @@ def bootstrap_and_wait_ready(workspace: pathlib.Path, *, timeout_seconds: float 
     deadline = time.time() + max(3.0, float(timeout_seconds))
     ready_state = daemon_ready_state(workspace)
     if ready_state is not None:
-        if bool(ready_state.get("serviceManagedWorkspace")):
+        ready_observation = lightweight_daemon_observation(workspace)
+        if should_cleanup_rogue_local_daemons(workspace, ready_observation):
             cleanup_rogue_local_daemons(workspace)
         return {"status": "PASS", "state": ready_state}
     acquired, _lock_path = acquire_bootstrap_lock(workspace)
@@ -1121,7 +1228,8 @@ def bootstrap_and_wait_ready(workspace: pathlib.Path, *, timeout_seconds: float 
             while time.time() < deadline:
                 ready_state = daemon_ready_state(workspace)
                 if ready_state is not None:
-                    if bool(ready_state.get("serviceManagedWorkspace")):
+                    ready_observation = lightweight_daemon_observation(workspace)
+                    if should_cleanup_rogue_local_daemons(workspace, ready_observation):
                         cleanup_rogue_local_daemons(workspace)
                     return {"status": "PASS", "state": ready_state}
                 time.sleep(0.5)
@@ -1203,7 +1311,10 @@ def command_uses_payload(command: str) -> bool:
         "turn-state",
         "debug-context",
         "recall-family-review",
+        "status",
+        "status-deep",
         "recover",
+        "recover-deep",
         "temporal-awareness-review",
         "spacetime-journal-review",
         "spacetime-journal-import",

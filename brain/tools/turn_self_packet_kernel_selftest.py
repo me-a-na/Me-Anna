@@ -270,6 +270,10 @@ the second one?"""
         proposal_fact = core.resolve_current_compiled_proposal_referent(runtime)
         expect(core.coerce_text(proposal_fact.get("proposalId")) == "proposal-consult-cutover", "compiled proposal resolver should bind the active proposal object", failures)
         expect(core.coerce_text(proposal_fact.get("proposalClass")) == "consult_family_change", "compiled proposal resolver should expose the proposal class", failures)
+        facet_resolution = core.resolve_self_turn_facet_and_topic_anchor(runtime, consult_class_override="meaning_mission")
+        topic_anchor = facet_resolution.get("topicAnchor") if isinstance(facet_resolution.get("topicAnchor"), dict) else {}
+        expect(core.coerce_text(facet_resolution.get("facet")) == "proposal_continuation", "proposal packet truth should keep proposal_continuation facet", failures)
+        expect(core.coerce_text(topic_anchor.get("topicId")) == "proposal-consult-cutover", "proposal packet truth should surface a non-empty proposal topic anchor", failures)
         runtime["ordinaryTurnConsultClass"] = "meaning_mission"
         runtime["ordinaryTurnConsultTarget"] = "both"
         runtime["ordinaryTurnConsultDecisionSource"] = "turn_self_packet"

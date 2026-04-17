@@ -34,6 +34,18 @@ def main() -> int:
     expect(truth_only.get("recallQueryClass") == "controller_truth_only", "runtime self prompt should classify as controller_truth_only", failures)
     expect(not bool(truth_only.get("shouldBindRecall")), "controller truth only prompt should not request full recall binding", failures)
 
+    plain_name_meaning = me_anna_recall_family.review_recall_family(
+        prompt_text="do you know what your name means? what me-anna means?",
+        prompt_flags={},
+    )
+    expect(plain_name_meaning.get("recallQueryClass") == "none", "plain present-tense name-meaning prompt should not count as durable semantic recall by marker logic alone", failures)
+
+    explicit_taught_name = me_anna_recall_family.review_recall_family(
+        prompt_text="do you remember what I told you your name means?",
+        prompt_flags={},
+    )
+    expect(explicit_taught_name.get("recallQueryClass") == "durable_semantic", "explicit remembered/taught name-meaning prompt should stay durable_semantic", failures)
+
     none_case = me_anna_recall_family.review_recall_family(
         prompt_text="please write a concise reply",
         prompt_flags={},

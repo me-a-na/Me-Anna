@@ -1,0 +1,534 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="5600" height="3700" viewBox="0 0 5600 3700">
+  <defs>
+    <style>
+      .title { font: 700 40px Arial, sans-serif; fill: #111; }
+      .subtitle { font: 700 26px Arial, sans-serif; fill: #1a1a1a; }
+      .section { font: 700 22px Arial, sans-serif; fill: #202020; }
+      .label { font: 700 18px Arial, sans-serif; fill: #111; }
+      .text { font: 15px Arial, sans-serif; fill: #222; }
+      .small { font: 13px Arial, sans-serif; fill: #333; }
+      .tiny { font: 12px Arial, sans-serif; fill: #444; }
+      .group { fill: #fafafa; stroke: #666; stroke-width: 2.5; stroke-dasharray: 10 8; rx: 24; ry: 24; }
+      .box { fill: #fff; stroke: #111; stroke-width: 3; rx: 16; ry: 16; }
+      .ctl { fill: #eef5ff; stroke: #2455a6; stroke-width: 4; rx: 18; ry: 18; }
+      .judge { fill: #eefaf6; stroke: #1d8f68; stroke-width: 2.8; rx: 16; ry: 16; }
+      .state { fill: #f6f2ff; stroke: #6b4bb6; stroke-width: 2.4; rx: 14; ry: 14; }
+      .hub { fill: #f1ecff; stroke: #6b4bb6; stroke-width: 3; rx: 18; ry: 18; }
+      .carrier { fill: #fff8e1; stroke: #a97b00; stroke-width: 2.8; rx: 14; ry: 14; }
+      .main { fill: #eefbea; stroke: #2e7d32; stroke-width: 3; rx: 16; ry: 16; }
+      .audit { fill: #fff1f1; stroke: #b43a3a; stroke-width: 2.8; rx: 16; ry: 16; }
+      .solid { stroke: #222; stroke-width: 3; fill: none; marker-end: url(#arrowhead); }
+      .dashed { stroke: #2455a6; stroke-width: 2.6; stroke-dasharray: 10 7; fill: none; marker-end: url(#arrowheadBlue); }
+      .dotted { stroke: #6b4bb6; stroke-width: 2.4; stroke-dasharray: 3 7; fill: none; marker-end: url(#arrowheadPurple); }
+      .auditline { stroke: #b43a3a; stroke-width: 2.5; stroke-dasharray: 10 8; fill: none; marker-end: url(#arrowheadRed); }
+    </style>
+    <marker id="arrowhead" markerWidth="12" markerHeight="9" refX="10" refY="4.5" orient="auto">
+      <polygon points="0 0, 12 4.5, 0 9" fill="#222"/>
+    </marker>
+    <marker id="arrowheadBlue" markerWidth="12" markerHeight="9" refX="10" refY="4.5" orient="auto">
+      <polygon points="0 0, 12 4.5, 0 9" fill="#2455a6"/>
+    </marker>
+    <marker id="arrowheadPurple" markerWidth="12" markerHeight="9" refX="10" refY="4.5" orient="auto">
+      <polygon points="0 0, 12 4.5, 0 9" fill="#6b4bb6"/>
+    </marker>
+    <marker id="arrowheadRed" markerWidth="12" markerHeight="9" refX="10" refY="4.5" orient="auto">
+      <polygon points="0 0, 12 4.5, 0 9" fill="#b43a3a"/>
+    </marker>
+  </defs>
+
+  <text x="60" y="58" class="title">ME-ANNA CTL Reality Map</text>
+  <text x="60" y="96" class="text">Separated into real lanes: inbound transport, CTL turn-start, CTL-owned semantic judges, optional consult, Main reply execution, turn-end audit, and proactive 11D/operator delivery.</text>
+
+  <rect x="4200" y="36" width="1320" height="230" class="group"/>
+  <text x="4235" y="74" class="subtitle">Legend</text>
+  <line x1="4240" y1="118" x2="4340" y2="118" class="solid"/>
+  <text x="4370" y="124" class="text">actual runtime / transport / handoff flow</text>
+  <line x1="4240" y1="156" x2="4340" y2="156" class="dashed"/>
+  <text x="4370" y="162" class="text">CTL semantic delegation to bounded judges</text>
+  <line x1="4240" y1="194" x2="4340" y2="194" class="dotted"/>
+  <text x="4370" y="200" class="text">organism/runtime state feeding CTL</text>
+  <line x1="4240" y1="232" x2="4340" y2="232" class="auditline"/>
+  <text x="4370" y="238" class="text">turn-end audit, 11D, notice, proactive delivery</text>
+
+  <rect x="40" y="140" width="900" height="1050" class="group"/>
+  <text x="72" y="178" class="subtitle">1. External Inbound Transport</text>
+
+  <rect x="140" y="240" width="260" height="90" class="box"/>
+  <text x="270" y="276" text-anchor="middle" class="label">Operator / User</text>
+  <text x="270" y="302" text-anchor="middle" class="text">real human origin</text>
+
+  <rect x="140" y="400" width="260" height="90" class="box"/>
+  <text x="270" y="436" text-anchor="middle" class="label">Telegram / Web ingress</text>
+  <text x="270" y="462" text-anchor="middle" class="text">external surface</text>
+
+  <rect x="90" y="560" width="360" height="120" class="box"/>
+  <text x="270" y="600" text-anchor="middle" class="label">Main gateway / SDK session shell</text>
+  <text x="270" y="626" text-anchor="middle" class="small">main-gateway process</text>
+  <text x="270" y="648" text-anchor="middle" class="small">SDK session files, input filters, session keys</text>
+
+  <rect x="90" y="740" width="360" height="120" class="box"/>
+  <text x="270" y="780" text-anchor="middle" class="label">Turn-start call bundle</text>
+  <text x="270" y="806" text-anchor="middle" class="small">prompt, session key, transport evidence,</text>
+  <text x="270" y="828" text-anchor="middle" class="small">wrapped metadata, reply target, timestamps</text>
+
+  <text x="90" y="930" class="section">Reality</text>
+  <text x="90" y="962" class="text">The user does not physically talk to CTL directly.</text>
+  <text x="90" y="990" class="text">Normal ingress is User -&gt; Telegram/Web -&gt; main gateway/SDK -&gt; cmd_turn_start(...).</text>
+
+  <line x1="270" y1="330" x2="270" y2="400" class="solid"/>
+  <line x1="270" y1="490" x2="270" y2="560" class="solid"/>
+  <line x1="270" y1="680" x2="270" y2="740" class="solid"/>
+
+  <rect x="40" y="1260" width="900" height="2300" class="group"/>
+  <text x="72" y="1298" class="subtitle">2. Organism / Runtime State Feeding CTL</text>
+
+  <rect x="110" y="1360" width="760" height="120" class="hub"/>
+  <text x="490" y="1402" text-anchor="middle" class="label">Runtime and organism state loaded into CTL</text>
+  <text x="490" y="1428" text-anchor="middle" class="small">load_runtime_state(...), hot-read state, applied overlays, continuity/runtime traces</text>
+  <text x="490" y="1452" text-anchor="middle" class="small">not a speaker, but a controller input surface</text>
+
+  <rect x="110" y="1550" width="230" height="80" class="state"/>
+  <text x="225" y="1582" text-anchor="middle" class="text">Self Model</text>
+  <text x="225" y="1604" text-anchor="middle" class="tiny">identity summary</text>
+
+  <rect x="360" y="1550" width="230" height="80" class="state"/>
+  <text x="475" y="1582" text-anchor="middle" class="text">Continuity Spine</text>
+  <text x="475" y="1604" text-anchor="middle" class="tiny">same-session carry</text>
+
+  <rect x="610" y="1550" width="230" height="80" class="state"/>
+  <text x="725" y="1582" text-anchor="middle" class="text">Memory Spine</text>
+  <text x="725" y="1604" text-anchor="middle" class="tiny">durable memory surface</text>
+
+  <rect x="110" y="1665" width="230" height="80" class="state"/>
+  <text x="225" y="1697" text-anchor="middle" class="text">Subjective State Model</text>
+  <text x="225" y="1719" text-anchor="middle" class="tiny">felt posture / self-state</text>
+
+  <rect x="360" y="1665" width="230" height="80" class="state"/>
+  <text x="475" y="1697" text-anchor="middle" class="text">Awareness Router</text>
+  <text x="475" y="1719" text-anchor="middle" class="tiny">focus compression</text>
+
+  <rect x="610" y="1665" width="230" height="80" class="state"/>
+  <text x="725" y="1697" text-anchor="middle" class="text">Commitment Graph</text>
+  <text x="725" y="1719" text-anchor="middle" class="tiny">commitment evidence</text>
+
+  <rect x="110" y="1780" width="230" height="80" class="state"/>
+  <text x="225" y="1812" text-anchor="middle" class="text">Gateway Body</text>
+  <text x="225" y="1834" text-anchor="middle" class="tiny">delivery/runtime body</text>
+
+  <rect x="360" y="1780" width="230" height="80" class="state"/>
+  <text x="475" y="1812" text-anchor="middle" class="text">Body Loop</text>
+  <text x="475" y="1834" text-anchor="middle" class="tiny">ongoing loop state</text>
+
+  <rect x="610" y="1780" width="230" height="80" class="state"/>
+  <text x="725" y="1812" text-anchor="middle" class="text">Recovery Snapshotter</text>
+  <text x="725" y="1834" text-anchor="middle" class="tiny">recovery evidence</text>
+
+  <rect x="110" y="1895" width="230" height="80" class="state"/>
+  <text x="225" y="1927" text-anchor="middle" class="text">Operator Reciprocity</text>
+  <text x="225" y="1949" text-anchor="middle" class="tiny">relationship pressure</text>
+
+  <rect x="360" y="1895" width="230" height="80" class="state"/>
+  <text x="475" y="1927" text-anchor="middle" class="text">Temporal Runtime</text>
+  <text x="475" y="1949" text-anchor="middle" class="tiny">substrate evidence</text>
+
+  <rect x="610" y="1895" width="230" height="80" class="state"/>
+  <text x="725" y="1927" text-anchor="middle" class="text">Temporal Worker</text>
+  <text x="725" y="1949" text-anchor="middle" class="tiny">workflow evidence</text>
+
+  <rect x="110" y="2010" width="230" height="80" class="state"/>
+  <text x="225" y="2042" text-anchor="middle" class="text">Temporal Orchestration</text>
+  <text x="225" y="2064" text-anchor="middle" class="tiny">scheduling / orchestration</text>
+
+  <rect x="360" y="2010" width="230" height="80" class="state"/>
+  <text x="475" y="2042" text-anchor="middle" class="text">Backvoice Runtime</text>
+  <text x="475" y="2064" text-anchor="middle" class="tiny">provider / promotion state</text>
+
+  <rect x="610" y="2010" width="230" height="80" class="state"/>
+  <text x="725" y="2042" text-anchor="middle" class="text">Telegram Interrupt Channel</text>
+  <text x="725" y="2064" text-anchor="middle" class="tiny">interrupt availability</text>
+
+  <rect x="110" y="2125" width="230" height="80" class="state"/>
+  <text x="225" y="2157" text-anchor="middle" class="text">11D Learning State</text>
+  <text x="225" y="2179" text-anchor="middle" class="tiny">registry / candidate state</text>
+
+  <rect x="360" y="2125" width="230" height="80" class="state"/>
+  <text x="475" y="2157" text-anchor="middle" class="text">Semantic Control / Policy</text>
+  <text x="475" y="2179" text-anchor="middle" class="tiny">rollout / control flags</text>
+
+  <rect x="610" y="2125" width="230" height="80" class="state"/>
+  <text x="725" y="2157" text-anchor="middle" class="text">Operator Msg Delivery State</text>
+  <text x="725" y="2179" text-anchor="middle" class="tiny">autosweep / pending visible</text>
+
+  <path d="M 225 1550 V 1480" class="dotted"/>
+  <path d="M 475 1550 V 1480" class="dotted"/>
+  <path d="M 725 1550 V 1480" class="dotted"/>
+  <path d="M 225 1665 V 1480" class="dotted"/>
+  <path d="M 475 1665 V 1480" class="dotted"/>
+  <path d="M 725 1665 V 1480" class="dotted"/>
+  <path d="M 225 1780 V 1480" class="dotted"/>
+  <path d="M 475 1780 V 1480" class="dotted"/>
+  <path d="M 725 1780 V 1480" class="dotted"/>
+  <path d="M 225 1895 V 1480" class="dotted"/>
+  <path d="M 475 1895 V 1480" class="dotted"/>
+  <path d="M 725 1895 V 1480" class="dotted"/>
+  <path d="M 225 2010 V 1480" class="dotted"/>
+  <path d="M 475 2010 V 1480" class="dotted"/>
+  <path d="M 725 2010 V 1480" class="dotted"/>
+  <path d="M 225 2125 V 1480" class="dotted"/>
+  <path d="M 475 2125 V 1480" class="dotted"/>
+  <path d="M 725 2125 V 1480" class="dotted"/>
+
+  <rect x="980" y="140" width="2500" height="1650" class="ctl"/>
+  <text x="1018" y="178" class="subtitle">3. CTL Turn-Start Pipeline</text>
+
+  <rect x="1060" y="230" width="330" height="120" class="box"/>
+  <text x="1225" y="270" text-anchor="middle" class="label">Controller daemon entry</text>
+  <text x="1225" y="296" text-anchor="middle" class="small">WinSW-owned controller daemon</text>
+  <text x="1225" y="318" text-anchor="middle" class="small">cmd_turn_start(...)</text>
+
+  <rect x="1440" y="230" width="420" height="120" class="box"/>
+  <text x="1650" y="270" text-anchor="middle" class="label">Runtime / continuity / policy restore</text>
+  <text x="1650" y="296" text-anchor="middle" class="small">load_runtime_state(...)</text>
+  <text x="1650" y="318" text-anchor="middle" class="small">continuity packet, rollouts, operator directives</text>
+
+  <rect x="1910" y="230" width="420" height="120" class="box"/>
+  <text x="2120" y="270" text-anchor="middle" class="label">Seed parsers and obvious screens</text>
+  <text x="2120" y="296" text-anchor="middle" class="small">wrapped metadata, direct-turn seed,</text>
+  <text x="2120" y="318" text-anchor="middle" class="small">fastpath screens, consult seed</text>
+
+  <rect x="2390" y="220" width="980" height="140" class="box"/>
+  <text x="2880" y="264" text-anchor="middle" class="label">Route / consult / self-kernel arbitration</text>
+  <text x="2880" y="292" text-anchor="middle" class="small">resolve_direct_turn_semantic_interpretation(...)</text>
+  <text x="2880" y="314" text-anchor="middle" class="small">build_self_routing_shadow(...), build_turn_self_packet(...), consult target/requirement</text>
+
+  <rect x="1370" y="430" width="1600" height="190" class="ctl"/>
+  <text x="2170" y="476" text-anchor="middle" class="label">CTL general judge / final turn-truth commit</text>
+  <text x="2170" y="504" text-anchor="middle" class="text">receives bounded verdicts, ruminates, merges, and commits what the turn is about</text>
+  <text x="2170" y="530" text-anchor="middle" class="text">this is the sovereign controller layer, not another sub-judge</text>
+  <text x="2170" y="556" text-anchor="middle" class="small">the answer contract and visible handoff must come from here</text>
+
+  <rect x="1060" y="670" width="2280" height="580" class="group"/>
+  <text x="1094" y="708" class="section">Controller-owned committed truth carriers</text>
+
+  <rect x="1110" y="760" width="360" height="86" class="carrier"/>
+  <text x="1290" y="794" text-anchor="middle" class="text">ForegroundFocusState</text>
+  <text x="1290" y="818" text-anchor="middle" class="tiny">current foreground focus</text>
+
+  <rect x="1540" y="760" width="360" height="86" class="carrier"/>
+  <text x="1720" y="794" text-anchor="middle" class="text">ActiveSelfWorkspace</text>
+  <text x="1720" y="818" text-anchor="middle" class="tiny">live current self workspace</text>
+
+  <rect x="1970" y="760" width="360" height="86" class="carrier"/>
+  <text x="2150" y="794" text-anchor="middle" class="text">SelfRoutingShadow</text>
+  <text x="2150" y="818" text-anchor="middle" class="tiny">family / carry winner</text>
+
+  <rect x="2400" y="760" width="360" height="86" class="carrier"/>
+  <text x="2580" y="794" text-anchor="middle" class="text">Active referent / typed referent</text>
+  <text x="2580" y="818" text-anchor="middle" class="tiny">bound subject container</text>
+
+  <rect x="2830" y="760" width="360" height="86" class="carrier"/>
+  <text x="3010" y="794" text-anchor="middle" class="text">SelfTopicAnchor</text>
+  <text x="3010" y="818" text-anchor="middle" class="tiny">boundary / aspect / topic id</text>
+
+  <rect x="1110" y="900" width="360" height="86" class="carrier"/>
+  <text x="1290" y="934" text-anchor="middle" class="text">TurnSelfPacket</text>
+  <text x="1290" y="958" text-anchor="middle" class="tiny">self packet carrier</text>
+
+  <rect x="1540" y="900" width="360" height="86" class="carrier"/>
+  <text x="1720" y="934" text-anchor="middle" class="text">AuthoritySeal</text>
+  <text x="1720" y="958" text-anchor="middle" class="tiny">authority / consult bounds</text>
+
+  <rect x="1970" y="900" width="360" height="86" class="carrier"/>
+  <text x="2150" y="934" text-anchor="middle" class="text">OrdinaryTurnAnswerBinding</text>
+  <text x="2150" y="958" text-anchor="middle" class="tiny">bound current/historical facts</text>
+
+  <rect x="2400" y="900" width="360" height="86" class="carrier"/>
+  <text x="2580" y="934" text-anchor="middle" class="text">FinalAnswerObedienceContract</text>
+  <text x="2580" y="958" text-anchor="middle" class="tiny">subject, scope, forbidden drift</text>
+
+  <rect x="2830" y="900" width="360" height="86" class="carrier"/>
+  <text x="3010" y="934" text-anchor="middle" class="text">Turn kernel transport contract</text>
+  <text x="3010" y="958" text-anchor="middle" class="tiny">compact controller transport truth</text>
+
+  <rect x="1230" y="1280" width="800" height="150" class="box"/>
+  <text x="1630" y="1322" text-anchor="middle" class="label">Prompt-context build inside CTL</text>
+  <text x="1630" y="1348" text-anchor="middle" class="small">build_turn_prompt_context(...)</text>
+  <text x="1630" y="1370" text-anchor="middle" class="small">route-driven context, preferred current surface, compact contract lines</text>
+
+  <rect x="2080" y="1280" width="1120" height="150" class="box"/>
+  <text x="2640" y="1322" text-anchor="middle" class="label">Main handoff and transport policy</text>
+  <text x="2640" y="1348" text-anchor="middle" class="small">build_main_visible_handoff(...), build_turn_kernel_transport_contract(...)</text>
+  <text x="2640" y="1370" text-anchor="middle" class="small">mainVisibleHandoff, transportSessionPolicy, request attribution, call budget, final contract mirror</text>
+
+  <rect x="1570" y="1480" width="1350" height="110" class="box"/>
+  <text x="2245" y="1522" text-anchor="middle" class="label">Turn-start result returned to Main lane</text>
+  <text x="2245" y="1548" text-anchor="middle" class="small">context, plan, handoff, transport policy, or controllerReplyOnly if direct fastpath</text>
+
+  <path d="M 450 800 H 820 V 290 H 1060" class="solid"/>
+  <line x1="1390" y1="290" x2="1440" y2="290" class="solid"/>
+  <line x1="1860" y1="290" x2="1910" y2="290" class="solid"/>
+  <line x1="2330" y1="290" x2="2390" y2="290" class="solid"/>
+  <path d="M 2880 360 V 430" class="solid"/>
+  <path d="M 870 1420 H 1220 V 350" class="dotted"/>
+  <path d="M 870 1450 H 1500 V 620" class="dotted"/>
+  <path d="M 2170 620 V 760" class="solid"/>
+  <path d="M 2170 620 V 1280" class="solid"/>
+  <line x1="2030" y1="1355" x2="2080" y2="1355" class="solid"/>
+  <path d="M 2640 1430 V 1480" class="solid"/>
+
+  <rect x="3550" y="140" width="1950" height="1300" class="group"/>
+  <text x="3584" y="178" class="subtitle">4. CTL-Owned Semantic Judges + Backvoice Consult Lanes</text>
+  <text x="3584" y="208" class="text">These judges are controller-owned bounded workers. Backvoice is still live, but CTL remains the sovereign turn-truth owner.</text>
+
+  <rect x="3690" y="180" width="500" height="48" class="judge"/>
+  <text x="3940" y="210" text-anchor="middle" class="tiny">semantic delegation fanout from CTL</text>
+
+  <rect x="4300" y="650" width="500" height="48" class="judge"/>
+  <text x="4550" y="680" text-anchor="middle" class="tiny">bounded verdicts return to CTL</text>
+
+  <rect x="3660" y="250" width="360" height="100" class="judge"/>
+  <text x="3840" y="286" text-anchor="middle" class="label">Recall intent judge</text>
+  <text x="3840" y="312" text-anchor="middle" class="small">review_recall_family(...)</text>
+
+  <rect x="4090" y="250" width="360" height="100" class="judge"/>
+  <text x="4270" y="286" text-anchor="middle" class="label">Direct-turn semantic judge</text>
+  <text x="4270" y="312" text-anchor="middle" class="small">resolve_direct_turn_semantic_interpretation(...)</text>
+
+  <rect x="4520" y="250" width="360" height="100" class="judge"/>
+  <text x="4700" y="286" text-anchor="middle" class="label">Self-routing shadow judge</text>
+  <text x="4700" y="312" text-anchor="middle" class="small">carry / family arbitration</text>
+
+  <rect x="3660" y="400" width="360" height="100" class="judge"/>
+  <text x="3840" y="436" text-anchor="middle" class="label">Reply-choice target judge</text>
+  <text x="3840" y="462" text-anchor="middle" class="small">selected option meaning</text>
+
+  <rect x="4090" y="400" width="360" height="100" class="judge"/>
+  <text x="4270" y="436" text-anchor="middle" class="label">Proposal continuation judge</text>
+  <text x="4270" y="462" text-anchor="middle" class="small">proposal binding / carry target</text>
+
+  <rect x="4520" y="400" width="360" height="100" class="judge"/>
+  <text x="4700" y="436" text-anchor="middle" class="label">Bound-term container judge</text>
+  <text x="4700" y="462" text-anchor="middle" class="small">container ownership before drilldown</text>
+
+  <rect x="3880" y="550" width="420" height="100" class="judge"/>
+  <text x="4090" y="586" text-anchor="middle" class="label">Operator reciprocity judge</text>
+  <text x="4090" y="612" text-anchor="middle" class="small">reply-targeted reciprocity resolution</text>
+
+  <path d="M 2970 500 H 3500 V 204 H 3690" class="dashed"/>
+  <path d="M 4190 204 H 3840 V 250" class="dashed"/>
+  <path d="M 4190 204 H 4270 V 250" class="dashed"/>
+  <path d="M 4190 204 H 4700 V 250" class="dashed"/>
+  <path d="M 4190 204 H 3840 V 400" class="dashed"/>
+  <path d="M 4190 204 H 4270 V 400" class="dashed"/>
+  <path d="M 4190 204 H 4700 V 400" class="dashed"/>
+  <path d="M 4190 204 H 4090 V 550" class="dashed"/>
+
+  <path d="M 3840 350 V 650 H 4300" class="dashed"/>
+  <path d="M 4270 350 V 650 H 4300" class="dashed"/>
+  <path d="M 4700 350 V 650 H 4300" class="dashed"/>
+  <path d="M 3840 500 V 650 H 4300" class="dashed"/>
+  <path d="M 4270 500 V 650 H 4300" class="dashed"/>
+  <path d="M 4700 500 V 650 H 4300" class="dashed"/>
+  <path d="M 4090 650 H 4300" class="dashed"/>
+  <path d="M 4800 674 H 5200 V 520 H 2970" class="dashed"/>
+
+  <text x="3584" y="736" class="section">Backvoice consult reality</text>
+  <text x="3584" y="766" class="text">Primary live path: SDK backvoice lane. Worker/gateway/model chain below remains fallback/compatibility.</text>
+
+  <rect x="3660" y="770" width="320" height="100" class="box"/>
+  <text x="3820" y="806" text-anchor="middle" class="label">Consult gate / cutover policy</text>
+  <text x="3820" y="832" text-anchor="middle" class="small">ordinary-turn consult required?</text>
+
+  <rect x="4020" y="770" width="360" height="100" class="box"/>
+  <text x="4200" y="802" text-anchor="middle" class="label">SDK backvoice lane (primary)</text>
+  <text x="4200" y="826" text-anchor="middle" class="small">activePathRef:</text>
+  <text x="4200" y="846" text-anchor="middle" class="tiny">me_anna_sdk_gateway.call_backvoice_lane</text>
+
+  <rect x="4420" y="770" width="300" height="100" class="box"/>
+  <text x="4570" y="802" text-anchor="middle" class="label">Legacy fallback wrapper</text>
+  <text x="4570" y="826" text-anchor="middle" class="small">fallbackPathRef:</text>
+  <text x="4570" y="846" text-anchor="middle" class="tiny">consult_backvoice_via_worker</text>
+
+  <rect x="4760" y="770" width="300" height="100" class="box"/>
+  <text x="4910" y="806" text-anchor="middle" class="label">Backvoice worker service</text>
+  <text x="4910" y="832" text-anchor="middle" class="small">WinSW-owned fallback worker</text>
+
+  <rect x="4420" y="940" width="300" height="100" class="box"/>
+  <text x="4570" y="976" text-anchor="middle" class="label">Backvoice gateway service</text>
+  <text x="4570" y="1002" text-anchor="middle" class="small">transport shell for fallback consult</text>
+
+  <rect x="4760" y="940" width="300" height="100" class="box"/>
+  <text x="4910" y="970" text-anchor="middle" class="label">Frontier model provider /</text>
+  <text x="4910" y="992" text-anchor="middle" class="label">fallback consult result</text>
+  <text x="4910" y="1014" text-anchor="middle" class="small">bounded advisory result back to CTL</text>
+
+  <path d="M 3070 290 H 3500 V 820 H 3660" class="solid"/>
+  <line x1="3980" y1="820" x2="4020" y2="820" class="solid"/>
+  <line x1="4380" y1="820" x2="4420" y2="820" class="solid"/>
+  <line x1="4720" y1="820" x2="4760" y2="820" class="solid"/>
+  <path d="M 4910 870 V 940" class="solid"/>
+  <line x1="4720" y1="990" x2="4760" y2="990" class="solid"/>
+  <path d="M 5060 990 H 5250 V 520 H 2970" class="solid"/>
+
+  <rect x="980" y="1870" width="2500" height="1430" class="group"/>
+  <text x="1014" y="1908" class="subtitle">5. Main Visible Speaking Path</text>
+  <text x="1014" y="1938" class="text">Main is the only foreground speaker / executor. It either uses direct controller fastpath or an ordinary model-backed reply.</text>
+
+  <rect x="1090" y="1990" width="430" height="120" class="main"/>
+  <text x="1305" y="2030" text-anchor="middle" class="label">Turn-start result from CTL</text>
+  <text x="1305" y="2056" text-anchor="middle" class="small">context, plan, handoff, transport policy,</text>
+  <text x="1305" y="2078" text-anchor="middle" class="small">or controllerReplyOnly for direct fastpath</text>
+
+  <rect x="1090" y="2185" width="430" height="120" class="main"/>
+  <text x="1305" y="2225" text-anchor="middle" class="label">Direct controller reply fastpath</text>
+  <text x="1305" y="2251" text-anchor="middle" class="small">build_controller_direct_self_reply(...)</text>
+  <text x="1305" y="2273" text-anchor="middle" class="small">no main model call</text>
+
+  <rect x="1590" y="1990" width="430" height="120" class="main"/>
+  <text x="1805" y="2030" text-anchor="middle" class="label">Main gateway request assembly</text>
+  <text x="1805" y="2056" text-anchor="middle" class="small">same main gateway / SDK runtime</text>
+  <text x="1805" y="2078" text-anchor="middle" class="small">request attribution + budget + transport policy</text>
+
+  <rect x="2100" y="1990" width="520" height="120" class="main"/>
+  <text x="2360" y="2030" text-anchor="middle" class="label">Main model / provider execution</text>
+  <text x="2360" y="2056" text-anchor="middle" class="small">ordinary visible answer path</text>
+  <text x="2360" y="2078" text-anchor="middle" class="small">provider/model call through Main lane</text>
+
+  <rect x="2710" y="1990" width="560" height="120" class="main"/>
+  <text x="2990" y="2030" text-anchor="middle" class="label">Assistant text + send metadata</text>
+  <text x="2990" y="2056" text-anchor="middle" class="small">assistantText, timings, changedPaths,</text>
+  <text x="2990" y="2078" text-anchor="middle" class="small">mainVisibleHandoff echo, send timestamps</text>
+
+  <rect x="2100" y="2195" width="520" height="120" class="main"/>
+  <text x="2360" y="2235" text-anchor="middle" class="label">Gateway outbound visible send</text>
+  <text x="2360" y="2261" text-anchor="middle" class="small">ordinary reply or direct fastpath reply</text>
+  <text x="2360" y="2283" text-anchor="middle" class="small">same transport family back out</text>
+
+  <rect x="2710" y="2195" width="560" height="120" class="main"/>
+  <text x="2990" y="2235" text-anchor="middle" class="label">Telegram / Web visible reply</text>
+  <text x="2990" y="2261" text-anchor="middle" class="small">what the operator actually sees</text>
+
+  <rect x="2710" y="2385" width="560" height="90" class="main"/>
+  <text x="2990" y="2422" text-anchor="middle" class="label">Operator / User sees reply</text>
+
+  <rect x="1590" y="2535" width="980" height="130" class="main"/>
+  <text x="2080" y="2578" text-anchor="middle" class="label">cmd_turn_end payload</text>
+  <text x="2080" y="2604" text-anchor="middle" class="small">turnId + assistantText + send metadata + tool names + changedPaths</text>
+  <text x="2080" y="2628" text-anchor="middle" class="small">this is the separate turn-finalization stage, not part of cmd_turn_start(...)</text>
+
+  <line x1="1520" y1="2050" x2="1590" y2="2050" class="solid"/>
+  <path d="M 1305 2110 V 2185" class="solid"/>
+  <line x1="2020" y1="2050" x2="2100" y2="2050" class="solid"/>
+  <line x1="2620" y1="2050" x2="2710" y2="2050" class="solid"/>
+  <path d="M 1305 2305 H 2360 V 2195" class="solid"/>
+  <path d="M 2990 2110 H 2360 V 2195" class="solid"/>
+  <line x1="2620" y1="2255" x2="2710" y2="2255" class="solid"/>
+  <path d="M 2990 2315 V 2385" class="solid"/>
+  <path d="M 1305 2305 V 2600 H 1590" class="solid"/>
+  <path d="M 2990 2110 V 2600 H 2570" class="solid"/>
+
+  <rect x="3550" y="1500" width="1950" height="1750" class="group"/>
+  <text x="3584" y="1538" class="subtitle">6. Turn-End Audit, 11D, Notice, and Proactive Delivery</text>
+
+  <rect x="3670" y="1600" width="340" height="120" class="audit"/>
+  <text x="3840" y="1640" text-anchor="middle" class="label">cmd_turn_end(...)</text>
+  <text x="3840" y="1666" text-anchor="middle" class="small">separate post-reply finalizer</text>
+  <text x="3840" y="1688" text-anchor="middle" class="small">reads turnId and result bundle</text>
+
+  <rect x="4060" y="1600" width="620" height="120" class="audit"/>
+  <text x="4370" y="1640" text-anchor="middle" class="label">Turn bundle read + end-surface persistence</text>
+  <text x="4370" y="1666" text-anchor="middle" class="small">read_turn_state_bundle(...), reply-choice anchor, bound-term drilldown index</text>
+  <text x="4370" y="1688" text-anchor="middle" class="small">re-reads binding + final contract from persisted controller state</text>
+
+  <rect x="3670" y="1780" width="360" height="100" class="audit"/>
+  <text x="3850" y="1816" text-anchor="middle" class="label">Provenance answer audit</text>
+  <text x="3850" y="1842" text-anchor="middle" class="small">grade_provenance_answer_faithfulness(...)</text>
+
+  <rect x="4080" y="1780" width="360" height="100" class="audit"/>
+  <text x="4260" y="1816" text-anchor="middle" class="label">Self-runtime answer audit</text>
+  <text x="4260" y="1842" text-anchor="middle" class="small">grade_self_runtime_answer_binding_use(...)</text>
+
+  <rect x="4490" y="1780" width="360" height="100" class="audit"/>
+  <text x="4670" y="1816" text-anchor="middle" class="label">Controller-owned bridge audit</text>
+  <text x="4670" y="1842" text-anchor="middle" class="small">grade_controller_owned_self_turn_bridge_use(...)</text>
+
+  <rect x="4900" y="1780" width="360" height="100" class="audit"/>
+  <text x="5080" y="1816" text-anchor="middle" class="label">Final obedience verifier</text>
+  <text x="5080" y="1842" text-anchor="middle" class="small">grade_final_answer_obedience_contract(...)</text>
+
+  <rect x="3670" y="1960" width="500" height="120" class="audit"/>
+  <text x="3920" y="2000" text-anchor="middle" class="label">Opportunity recording</text>
+  <text x="3920" y="2026" text-anchor="middle" class="small">me_anna_11d.record_opportunity(...)</text>
+  <text x="3920" y="2048" text-anchor="middle" class="small">proof miss, drift, binding underuse, false completion</text>
+
+  <rect x="4210" y="1960" width="560" height="120" class="audit"/>
+  <text x="4490" y="2000" text-anchor="middle" class="label">Residue cleanup / repaired-family resolution</text>
+  <text x="4490" y="2026" text-anchor="middle" class="small">resolve_repaired_*_11d_residue(...)</text>
+  <text x="4490" y="2048" text-anchor="middle" class="small">supersede stale open groups when final judged truth now passes</text>
+
+  <rect x="4810" y="1960" width="580" height="120" class="audit"/>
+  <text x="5100" y="2000" text-anchor="middle" class="label">11D reconcile / candidate state</text>
+  <text x="5100" y="2026" text-anchor="middle" class="small">reconcile(...), canary/apply queues, promotion review state</text>
+  <text x="5100" y="2048" text-anchor="middle" class="small">future-turn learning input, not a foreground speaker</text>
+
+  <rect x="3670" y="2150" width="520" height="120" class="audit"/>
+  <text x="3930" y="2190" text-anchor="middle" class="label">Notice intents / proposal notices</text>
+  <text x="3930" y="2216" text-anchor="middle" class="small">emit_11d_operator_notice(...)</text>
+  <text x="3930" y="2238" text-anchor="middle" class="small">operator-visible 11D / approval / repair notices</text>
+
+  <rect x="4230" y="2150" width="520" height="120" class="audit"/>
+  <text x="4490" y="2190" text-anchor="middle" class="label">Operator message rows / recent messages</text>
+  <text x="4490" y="2216" text-anchor="middle" class="small">operator message records and queue state</text>
+  <text x="4490" y="2238" text-anchor="middle" class="small">separate from the ordinary reply send</text>
+
+  <rect x="4790" y="2150" width="600" height="120" class="audit"/>
+  <text x="5090" y="2190" text-anchor="middle" class="label">Operator message delivery autosweep</text>
+  <text x="5090" y="2216" text-anchor="middle" class="small">delivery gate, retries, processed/suppressed state</text>
+  <text x="5090" y="2238" text-anchor="middle" class="small">controller-owned proactive outbound channel handling</text>
+
+  <rect x="4230" y="2345" width="520" height="120" class="audit"/>
+  <text x="4490" y="2385" text-anchor="middle" class="label">Proactive gateway outbound</text>
+  <text x="4490" y="2411" text-anchor="middle" class="small">operator notice send path</text>
+
+  <rect x="4790" y="2345" width="600" height="120" class="audit"/>
+  <text x="5090" y="2385" text-anchor="middle" class="label">Telegram / Web proactive notice</text>
+  <text x="5090" y="2411" text-anchor="middle" class="small">what the operator sees outside the ordinary reply lane</text>
+
+  <rect x="4790" y="2525" width="600" height="90" class="audit"/>
+  <text x="5090" y="2562" text-anchor="middle" class="label">Operator / User receives notice</text>
+
+  <path d="M 2570 2600 H 3300 V 1660 H 3670" class="solid"/>
+  <line x1="4010" y1="1660" x2="4060" y2="1660" class="solid"/>
+  <path d="M 4370 1720 V 1780 H 3850" class="solid"/>
+  <path d="M 4370 1720 V 1780 H 4260" class="solid"/>
+  <path d="M 4370 1720 V 1780 H 4670" class="solid"/>
+  <path d="M 4370 1720 V 1780 H 5080" class="solid"/>
+  <path d="M 3850 1880 V 1960 H 3920" class="auditline"/>
+  <path d="M 4260 1880 V 1960 H 3920" class="auditline"/>
+  <path d="M 4670 1880 V 1960 H 3920" class="auditline"/>
+  <path d="M 5080 1880 V 1960 H 3920" class="auditline"/>
+  <path d="M 4370 1720 V 1960 H 4490" class="solid"/>
+  <line x1="4170" y1="2020" x2="4210" y2="2020" class="solid"/>
+  <line x1="4770" y1="2020" x2="4810" y2="2020" class="solid"/>
+  <path d="M 3920 2080 V 2140 H 5100 V 2080" class="auditline"/>
+  <path d="M 5100 2080 V 2150 H 3930" class="auditline"/>
+  <line x1="4190" y1="2210" x2="4230" y2="2210" class="auditline"/>
+  <line x1="4750" y1="2210" x2="4790" y2="2210" class="auditline"/>
+  <path d="M 5090 2270 V 2345 H 4490" class="auditline"/>
+  <line x1="4750" y1="2405" x2="4790" y2="2405" class="auditline"/>
+  <path d="M 5090 2465 V 2525" class="auditline"/>
+
+  <path d="M 2580 986 H 3400 V 1660 H 4370" class="auditline"/>
+  <path d="M 2580 986 H 3400 V 1830 H 5080" class="auditline"/>
+
+  <text x="1014" y="2840" class="section">Reading the actual flow</text>
+  <text x="1014" y="2874" class="text">Inbound: Operator/User -&gt; Telegram/Web -&gt; main gateway/SDK -&gt; cmd_turn_start(...).</text>
+  <text x="1014" y="2902" class="text">CTL: load runtime and continuity, seed semantic interpretation, ask bounded judges, optionally consult Backvoice, then commit turn truth.</text>
+  <text x="1014" y="2930" class="text">Main: either use direct controller fastpath or build an ordinary model-backed visible answer from CTL truth and contract.</text>
+  <text x="1014" y="2958" class="text">Turn end: cmd_turn_end(...) is separate. It audits the produced answer, records 11D opportunities, resolves residue, emits notices, and updates proactive delivery state.</text>
+  <text x="1014" y="2986" class="text">Ordinary visible replies and proactive 11D/operator notices are related but separate outbound paths.</text>
+
+  <text x="3550" y="2860" class="section">Honest boundary</text>
+  <text x="3550" y="2894" class="text">This is subsystem-accurate against the checked turn-start, consult, handoff, turn-end, 11D, and delivery paths.</text>
+  <text x="3550" y="2922" class="text">It is not a complete helper-by-helper call graph of every function inside me_anna_ctl_core.py.</text>
+</svg>

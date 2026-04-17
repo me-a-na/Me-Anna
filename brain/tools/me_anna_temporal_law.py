@@ -2326,7 +2326,13 @@ def update_temporal_intent(
     return updated
 
 
-def sync_outbound_action(workspace: pathlib.Path, action: dict[str, Any], *, source_ref: str) -> dict[str, Any]:
+def sync_outbound_action(
+    workspace: pathlib.Path,
+    action: dict[str, Any],
+    *,
+    source_ref: str,
+    conn: sqlite3.Connection | None = None,
+) -> dict[str, Any]:
     current_state = load_intent_state(workspace)
     existing = current_state.get("entries") if isinstance(current_state.get("entries"), list) else []
     intent = build_outbound_temporal_intent(action)
@@ -2371,7 +2377,36 @@ def sync_outbound_action(workspace: pathlib.Path, action: dict[str, Any], *, sou
         },
     )
     write_time_state(workspace, build_time_state())
-    sync_body_alarm(workspace)
+    alarm_result: dict[str, Any]
+    try:
+        alarm_result = sync_body_alarm_with_conn(conn, workspace) if conn is not None else sync_body_alarm(workspace)
+    except sqlite3.OperationalError as exc:
+        alarm_result = {
+            "status": "SKIP",
+            "reason": f"body_alarm_sync_skipped:{exc}",
+            "planId": TEMPORAL_RECONCILE_PLAN_ID,
+            "dueAt": "",
+        }
+    except Exception as exc:
+        alarm_result = {
+            "status": "SKIP",
+            "reason": f"body_alarm_sync_failed:{type(exc).__name__}:{exc}",
+            "planId": TEMPORAL_RECONCILE_PLAN_ID,
+            "dueAt": "",
+        }
+    if coerce_text(alarm_result.get("status")) != "PASS":
+        append_temporal_event(
+            workspace,
+            {
+                "temporalIntentId": coerce_text(intent.get("temporalIntentId")),
+                "eventKind": "intent_body_alarm_sync_skipped",
+                "detail": {
+                    "sourceRef": source_ref,
+                    "reason": coerce_text(alarm_result.get("reason")),
+                },
+                "summary": f"Body alarm sync was skipped for {coerce_text(intent.get('temporalIntentId'))}.",
+            },
+        )
     refreshed_intent = intent
     try:
         import me_anna_temporal_mirror as temporal_mirror

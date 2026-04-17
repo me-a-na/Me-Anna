@@ -488,11 +488,11 @@ def main() -> int:
         expect(me_anna_ctl.coerce_text(active_review.get("directiveSemanticParseSource")) in {"", "semantic_parser", "heuristic_fallback", "codex_structured_proposal"}, "semantic-control review should remain callable after active rollout", failures)
         expect(isinstance(active_review.get("recentSemanticControlMismatches"), list), "semantic-control review should expose recent mismatches", failures)
 
-        status_result = me_anna_ctl.cmd_status(argparse.Namespace(workspace=str(workspace)))
+        status_result = me_anna_ctl.cmd_status_deep(argparse.Namespace(workspace=str(workspace)))
         expect("semanticControlRolloutState" in status_result, "status should expose semanticControlRolloutState", failures)
         expect("lastDirectiveSemanticParse" in status_result, "status should expose lastDirectiveSemanticParse", failures)
 
-        recover_result = call_with_payload(me_anna_ctl.cmd_recover, {"sessionKey": session_key}, workspace=workspace)
+        recover_result = call_with_payload(me_anna_ctl.cmd_recover_deep, {"sessionKey": session_key}, workspace=workspace)
         expect("semanticControlRolloutState" in recover_result, "recover should expose semanticControlRolloutState", failures)
         expect("semanticControlRolloutState" in (recover_result.get("recoveryContextV2") or {}), "recoveryContextV2 should expose semantic control truth", failures)
     finally:

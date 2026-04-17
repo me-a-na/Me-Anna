@@ -245,12 +245,12 @@ def main() -> int:
             pending_question_directive = (((question_turn.get("turnState") or {}) if isinstance(question_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}) if isinstance((((question_turn.get("turnState") or {}) if isinstance(question_turn.get("turnState"), dict) else {}).get("pendingOperatorDirective") or {}), dict) else {}
             expect(not bool(me_anna_ctl.coerce_text(pending_question_directive.get("directiveId"))), "question-shaped contact prompt should not create a pending operator directive", failures)
 
-        status_result = me_anna_ctl.cmd_status(argparse.Namespace(workspace=str(workspace)))
+        status_result = me_anna_ctl.cmd_status_deep(argparse.Namespace(workspace=str(workspace)))
         expect("operatorDirectivesState" in status_result, "status should expose operatorDirectivesState", failures)
         expect("activeOperatorDirectives" in status_result, "status should expose activeOperatorDirectives", failures)
         expect("operatorDirectiveSummary" in status_result, "status should expose operatorDirectiveSummary", failures)
 
-        recover_result = call_with_payload(me_anna_ctl.cmd_recover, {"sessionKey": session_key}, workspace=workspace)
+        recover_result = call_with_payload(me_anna_ctl.cmd_recover_deep, {"sessionKey": session_key}, workspace=workspace)
         expect("operatorDirectivesState" in recover_result, "recover should expose operatorDirectivesState", failures)
         expect("operatorDirectiveSummary" in recover_result, "recover should expose operatorDirectiveSummary", failures)
         expect("recoveryContextV2" in recover_result, "recover should expose recoveryContextV2", failures)

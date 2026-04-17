@@ -223,7 +223,10 @@ def main() -> int:
     context_sections = prompt_context.get("contextSections") if isinstance(prompt_context.get("contextSections"), list) else []
     route_section = next((item for item in context_sections if isinstance(item, dict) and core.coerce_text(item.get("key")) == "route_driven"), {})
     route_compact = core.coerce_text(route_section.get("compactText"))
-    expect("Temporal self-runtime fact is bound." in route_compact, "route-driven compact text should name Temporal rather than hardcoding 11D", failures)
+    lowered_route_compact = route_compact.lower()
+    expect("self runtime report" in lowered_route_compact, "route-driven compact text should be contract-driven for self-runtime turns", failures)
+    expect("temporal" in lowered_route_compact, "route-driven compact text should name Temporal rather than hardcoding 11D", failures)
+    expect("do not deny the bound fact" in lowered_route_compact, "route-driven compact text should include the contract-driven no-denial rule", failures)
 
     if failures:
         raise SystemExit("FAIL temporal_self_runtime_introspection_selftest\n- " + "\n- ".join(failures))

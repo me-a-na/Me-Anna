@@ -18,8 +18,10 @@ _PARSE_JSON_STDIN_WRAPPED = False
 _ORIGINAL_PARSE_JSON_STDIN = None
 
 
-def workspace_args(workspace: pathlib.Path) -> argparse.Namespace:
-    return argparse.Namespace(workspace=str(pathlib.Path(workspace).resolve()))
+def workspace_args(workspace: pathlib.Path, **overrides: Any) -> argparse.Namespace:
+    payload = {"workspace": str(pathlib.Path(workspace).resolve())}
+    payload.update(overrides)
+    return argparse.Namespace(**payload)
 
 
 def _ensure_thread_safe_parse_json_stdin() -> None:
@@ -38,12 +40,18 @@ def _ensure_thread_safe_parse_json_stdin() -> None:
     _PARSE_JSON_STDIN_WRAPPED = True
 
 
-def invoke_command(func: CommandFn, workspace: pathlib.Path, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+def invoke_command(
+    func: CommandFn,
+    workspace: pathlib.Path,
+    payload: dict[str, Any] | None = None,
+    *,
+    args_overrides: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     _ensure_thread_safe_parse_json_stdin()
     previous_payload = getattr(_THREAD_LOCAL, "payload", _MISSING)
     _THREAD_LOCAL.payload = payload if isinstance(payload, dict) else {}
     try:
-        return func(workspace_args(workspace))
+        return func(workspace_args(workspace, **(args_overrides if isinstance(args_overrides, dict) else {})))
     finally:
         if previous_payload is _MISSING:
             try:

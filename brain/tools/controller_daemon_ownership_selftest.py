@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pathlib
 import tempfile
+import json
 
 import me_anna_ctl_rpc as rpc
 import me_anna_ctl_runtime as runtime
@@ -26,6 +27,11 @@ def main() -> int:
     original_controller_service_observation = rpc.controller_service_observation
     original_invoke_controller_winsw_action = rpc.invoke_controller_winsw_action
     original_cleanup_rogue_local_daemons = rpc.cleanup_rogue_local_daemons
+    original_hot_call_daemon_observation = rpc.hot_call_daemon_observation
+    original_load_token = rpc.load_token
+    original_process_exists = rpc.process_exists
+    original_port_open = rpc.port_open
+    original_urlopen = rpc.urllib.request.urlopen
     original_runtime_observation = runtime.ctl_rpc.canonical_daemon_observation
     original_runtime_process_alive = runtime._process_alive
 
@@ -50,10 +56,17 @@ def main() -> int:
         rpc.daemon_ready_state = lambda _workspace: dict(healthy_state)
         rpc.start_daemon_process = fail_start
         rpc.controller_service_observation = lambda _workspace: {"manager": "winsw_service", "serviceExists": True, "serviceStarted": True}
-        rpc.cleanup_rogue_local_daemons = lambda _workspace: {"status": "PASS", "killedPids": []}
+        cleanup_calls = {"count": 0}
+
+        def cleanup_probe(_workspace: pathlib.Path) -> dict:
+            cleanup_calls["count"] += 1
+            return {"status": "PASS", "killedPids": []}
+
+        rpc.cleanup_rogue_local_daemons = cleanup_probe
         boot = rpc.bootstrap_and_wait_ready(workspace, timeout_seconds=3)
         expect(str(boot.get("status")) == "PASS", "service-managed healthy bootstrap should pass", failures)
         expect(start_calls["count"] == 0, "service-managed healthy bootstrap must not spawn a local daemon", failures)
+        expect(cleanup_calls["count"] == 0, "service-managed healthy bootstrap should not clean up when no rogue daemon instances are present", failures)
 
         sequence = {"ready": 0, "winsw": 0, "start": 0}
 
@@ -75,10 +88,12 @@ def main() -> int:
         rpc.start_daemon_process = counted_start
         rpc.controller_service_observation = lambda _workspace: {"manager": "winsw_service", "serviceExists": True, "serviceStarted": False}
         rpc.invoke_controller_winsw_action = winsw_start
+        cleanup_calls["count"] = 0
         boot = rpc.bootstrap_and_wait_ready(workspace, timeout_seconds=3)
         expect(str(boot.get("status")) == "PASS", "service-managed stopped bootstrap should recover through WinSW", failures)
         expect(sequence["winsw"] == 1, "service-managed stopped bootstrap should use the WinSW helper once", failures)
         expect(sequence["start"] == 0, "service-managed stopped bootstrap must not spawn a local daemon", failures)
+        expect(cleanup_calls["count"] == 0, "service-managed stopped bootstrap should not clean up when no rogue daemon instances are present", failures)
 
         local_sequence = {"ready": False, "start": 0}
 
@@ -133,12 +148,78 @@ def main() -> int:
             },
         )
         expect(refresh_required, "hot-read validation should refresh when cached pid is not the canonical service-owned daemon", failures)
+
+        class FakeResponse:
+            def __init__(self, payload: dict) -> None:
+                self._payload = json.dumps(payload).encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def read(self) -> bytes:
+                return self._payload
+
+        clean_observation = {
+            "serviceState": {"manager": "winsw_service", "serviceExists": True, "serviceStarted": True, "rogueDaemonPids": []},
+            "state": {
+                "ready": True,
+                "host": "127.0.0.1",
+                "port": 18798,
+                "pid": 19112,
+                "daemonOrigin": "winsw_service_owned",
+                "serviceManagedWorkspace": True,
+                "ownershipWarnings": [],
+            },
+            "rogueInstances": [],
+        }
+        rpc.hot_call_daemon_observation = lambda _workspace: dict(clean_observation)
+        rpc.load_token = lambda _workspace: "token"
+        rpc.process_exists = lambda _pid: True
+        rpc.port_open = lambda _host, _port, timeout_seconds=0.5: True
+        rpc.urllib.request.urlopen = lambda request, timeout=0: FakeResponse(
+            {
+                "status": "PASS",
+                "reason": "ok",
+                "controllerDaemonState": clean_observation["state"],
+            }
+        )
+        cleanup_calls["count"] = 0
+        clean_call = rpc.call_method(workspace, "turn.start", {"prompt": "who are you?"}, timeout_seconds=10)
+        expect(str(clean_call.get("status")) == "PASS", "clean hot RPC should still pass", failures)
+        expect(cleanup_calls["count"] == 0, "clean service-managed hot RPC should not trigger rogue cleanup", failures)
+
+        rogue_observation = {
+            "serviceState": {"manager": "winsw_service", "serviceExists": True, "serviceStarted": True, "rogueDaemonPids": [9816]},
+            "state": {
+                "ready": True,
+                "host": "127.0.0.1",
+                "port": 18798,
+                "pid": 19112,
+                "daemonOrigin": "winsw_service_owned",
+                "serviceManagedWorkspace": True,
+                "ownershipWarnings": ["controller_daemon_rogue_local_processes_present"],
+            },
+            "rogueInstances": [{"pid": 9816, "origin": "bootstrap_local"}],
+        }
+        rpc.hot_call_daemon_observation = lambda _workspace: dict(rogue_observation)
+        cleanup_calls["count"] = 0
+        rogue_call = rpc.call_method(workspace, "turn.start", {"prompt": "who are you?"}, timeout_seconds=10)
+        expect(str(rogue_call.get("status")) == "PASS", "rogue hot RPC should still return the daemon response", failures)
+        expect(cleanup_calls["count"] == 1, "service-managed hot RPC should trigger cleanup when rogue daemon instances are present", failures)
     finally:
         rpc.daemon_ready_state = original_daemon_ready_state
         rpc.start_daemon_process = original_start_daemon_process
         rpc.controller_service_observation = original_controller_service_observation
         rpc.invoke_controller_winsw_action = original_invoke_controller_winsw_action
         rpc.cleanup_rogue_local_daemons = original_cleanup_rogue_local_daemons
+        rpc.hot_call_daemon_observation = original_hot_call_daemon_observation
+        rpc.load_token = original_load_token
+        rpc.process_exists = original_process_exists
+        rpc.port_open = original_port_open
+        rpc.urllib.request.urlopen = original_urlopen
         runtime.ctl_rpc.canonical_daemon_observation = original_runtime_observation
         runtime._process_alive = original_runtime_process_alive
 

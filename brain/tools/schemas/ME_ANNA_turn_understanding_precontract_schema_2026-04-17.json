@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://me-anna.local/schemas/turn-understanding-precontract.v1.schema.json",
+  "title": "TurnUnderstandingPrecontract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "turnId",
+    "precontractId",
+    "contextPackHash",
+    "observations",
+    "bindings",
+    "writerIntents",
+    "ambiguity",
+    "confidence",
+    "summary"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "string" },
+    "turnId": { "type": "string" },
+    "precontractId": { "type": "string" },
+    "contextPackHash": { "type": "string" },
+    "observations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "same_self_followup": { "$ref": "#/$defs/observation" },
+        "reply_choice_followup": { "$ref": "#/$defs/observation" },
+        "proposal_continuation": { "$ref": "#/$defs/observation" },
+        "proposal_boundary_drilldown": { "$ref": "#/$defs/observation" },
+        "bound_term_drilldown": { "$ref": "#/$defs/observation" },
+        "history_recall": { "$ref": "#/$defs/observation" },
+        "historical_plus_current_split": { "$ref": "#/$defs/observation" },
+        "self_identity": { "$ref": "#/$defs/observation" },
+        "self_purpose": { "$ref": "#/$defs/observation" },
+        "self_runtime_introspection": { "$ref": "#/$defs/observation" },
+        "self_topology": { "$ref": "#/$defs/observation" },
+        "self_update_awareness": { "$ref": "#/$defs/observation" },
+        "operator_relationship": { "$ref": "#/$defs/observation" },
+        "operator_reciprocity_resolution": { "$ref": "#/$defs/observation" },
+        "operator_doctrine_write": { "$ref": "#/$defs/observation" },
+        "operator_directive_write": { "$ref": "#/$defs/observation" },
+        "runtime_policy_write": { "$ref": "#/$defs/observation" },
+        "memory_write": { "$ref": "#/$defs/observation" },
+        "implementation_truth_acceptance": { "$ref": "#/$defs/observation" },
+        "ordinary_execute": { "$ref": "#/$defs/observation" },
+        "ambiguity_acknowledgement": { "$ref": "#/$defs/observation" }
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frameBinding",
+        "referentBinding",
+        "selfBinding",
+        "proposalBinding",
+        "historyBinding"
+      ],
+      "properties": {
+        "frameBinding": { "$ref": "#/$defs/frameBinding" },
+        "referentBinding": { "$ref": "#/$defs/referentBinding" },
+        "selfBinding": { "$ref": "#/$defs/selfBinding" },
+        "proposalBinding": { "$ref": "#/$defs/proposalBinding" },
+        "historyBinding": { "$ref": "#/$defs/historyBinding" }
+      }
+    },
+    "writerIntents": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/writerIntent" }
+    },
+    "ambiguity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ambiguityClass", "needsClarification", "summary"],
+      "properties": {
+        "ambiguityClass": {
+          "type": "string",
+          "enum": ["none", "low", "medium", "high", "irreducible"]
+        },
+        "needsClarification": { "type": "boolean" },
+        "summary": { "type": "string" }
+      }
+    },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "summary": { "type": "string" }
+  },
+  "$defs": {
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["present", "confidence", "summary"],
+      "properties": {
+        "present": { "type": "boolean" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "summary": { "type": "string" },
+        "primaryDomain": { "type": "string" },
+        "scopeFrame": { "type": "string" },
+        "timeFrame": { "type": "string" },
+        "frameSource": { "type": "string" },
+        "consultClass": { "type": "string" },
+        "consultTarget": { "type": "string" },
+        "requiredSubject": { "type": "string" },
+        "requiredSurfaceClass": { "type": "string" },
+        "requiredSurfaceId": { "type": "string" },
+        "scopeClass": { "type": "string" },
+        "mustStayAbout": { "type": "string" },
+        "requiredSections": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "forbiddenDriftClasses": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "frameBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frameId", "frameOriginScope", "frameKind", "itemOrdinal"],
+      "properties": {
+        "frameId": { "type": "string" },
+        "frameOriginScope": { "type": "string" },
+        "frameKind": { "type": "string" },
+        "itemOrdinal": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "referentBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["referentId", "referentKind", "referentLabel"],
+      "properties": {
+        "referentId": { "type": "string" },
+        "referentKind": { "type": "string" },
+        "referentLabel": { "type": "string" }
+      }
+    },
+    "selfBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["surfaceClass", "surfaceId", "facet"],
+      "properties": {
+        "surfaceClass": { "type": "string" },
+        "surfaceId": { "type": "string" },
+        "facet": { "type": "string" }
+      }
+    },
+    "proposalBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["proposalId", "proposalInstanceId", "boundaryId"],
+      "properties": {
+        "proposalId": { "type": "string" },
+        "proposalInstanceId": { "type": "string" },
+        "boundaryId": { "type": "string" }
+      }
+    },
+    "historyBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["historyMode", "historicalRequested", "currentRequested"],
+      "properties": {
+        "historyMode": { "type": "string" },
+        "historicalRequested": { "type": "boolean" },
+        "currentRequested": { "type": "boolean" }
+      }
+    },
+    "writerIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "writerKey",
+        "writeRequested",
+        "writeClass",
+        "normalizedPayloadSummary",
+        "immediateEligible",
+        "approvalRequired",
+        "canonicalTarget",
+        "provenanceRequired"
+      ],
+      "properties": {
+        "writerKey": { "type": "string" },
+        "writeRequested": { "type": "boolean" },
+        "writeClass": { "type": "string" },
+        "normalizedPayloadSummary": { "type": "string" },
+        "immediateEligible": { "type": "boolean" },
+        "approvalRequired": { "type": "boolean" },
+        "canonicalTarget": { "type": "string" },
+        "provenanceRequired": { "type": "boolean" }
+      }
+    }
+  }
+}

@@ -149,8 +149,12 @@ def call_main_lane(
     trace_id: str,
     *,
     synthetic_marker: str = "",
+    thinking_level: str = "",
+    request_kind: str = "",
 ) -> tuple[bool, dict[str, Any]]:
     timeout_seconds = max(20, int(config.get("requestTimeoutSeconds") or 150))
+    requested_thinking = coerce_text(thinking_level).lower() or "low"
+    requested_kind = coerce_text(request_kind) or coerce_text(synthetic_marker) or sdk_envelope.PROBE_FAMILIES["handshake"]
     envelope = sdk_envelope.build_hidden_probe_request(
         model_alias="me-anna-main",
         prompt_text=message,
@@ -158,6 +162,8 @@ def call_main_lane(
         request_id=request_id,
         trace_id=trace_id,
         synthetic_marker=coerce_text(synthetic_marker) or sdk_envelope.PROBE_FAMILIES["handshake"],
+        thinking_level=requested_thinking,
+        request_kind=requested_kind,
     )
     shell = sdk_session_shell.build_lane_session_shell(config, lane="main", request_id=request_id)
     requested_session_id = str(uuid.uuid4())
@@ -204,7 +210,7 @@ def call_main_lane(
             "--message",
             synthetic_message,
             "--thinking",
-            "low",
+            requested_thinking,
         ],
         cwd=str(workspace),
         capture_output=True,
@@ -280,8 +286,12 @@ def call_backvoice_lane(
     trace_id: str,
     *,
     synthetic_marker: str = "",
+    thinking_level: str = "",
+    request_kind: str = "",
 ) -> tuple[bool, dict[str, Any]]:
     timeout_seconds = max(20, int(config.get("requestTimeoutSeconds") or 150))
+    requested_thinking = coerce_text(thinking_level).lower() or "low"
+    requested_kind = coerce_text(request_kind) or coerce_text(synthetic_marker) or sdk_envelope.PROBE_FAMILIES["handshake"]
     envelope = sdk_envelope.build_hidden_probe_request(
         model_alias="me-anna-backvoice",
         prompt_text=message,
@@ -289,17 +299,19 @@ def call_backvoice_lane(
         request_id=request_id,
         trace_id=trace_id,
         synthetic_marker=coerce_text(synthetic_marker) or sdk_envelope.PROBE_FAMILIES["handshake"],
+        thinking_level=requested_thinking,
+        request_kind=requested_kind,
     )
     shell = sdk_session_shell.build_lane_session_shell(config, lane="backvoice", request_id=request_id)
     session_key = coerce_text(shell.get("sessionKey"))
     payload = {
         "requestId": request_id,
-        "requestKind": coerce_text(synthetic_marker) or sdk_envelope.PROBE_FAMILIES["handshake"],
+        "requestKind": requested_kind,
         "clientProfile": "fastlane-backvoice",
         "gatewaySessionKey": session_key,
         "prompt": sdk_envelope.extract_user_text(envelope.get("messages")),
         "advisoryPrompt": sdk_envelope.extract_user_text(envelope.get("messages")),
-        "thinkingLevel": "low",
+        "thinkingLevel": requested_thinking,
         "timeoutSeconds": timeout_seconds,
         "source": "me_anna_sdk_gateway",
         "structuredPayload": {"syntheticHidden": True, "providerEnvelopeVersion": sdk_envelope.PROVIDER_ENVELOPE_VERSION},
@@ -427,10 +439,30 @@ class SdkGatewayHandler(BaseHTTPRequestHandler):
         message = coerce_text(request.get("promptText"))
         metadata = request.get("metadata") if isinstance(request.get("metadata"), dict) else {}
         synthetic_marker = coerce_text(metadata.get("synthetic_marker"))
+        thinking_level = coerce_text(request.get("thinkingLevel")).lower()
+        request_kind = coerce_text(request.get("requestKind"))
         if lane == "main":
-            ok, result = call_main_lane(self.server.workspace, self.server.config, message, request_id, trace_id, synthetic_marker=synthetic_marker)
+            ok, result = call_main_lane(
+                self.server.workspace,
+                self.server.config,
+                message,
+                request_id,
+                trace_id,
+                synthetic_marker=synthetic_marker,
+                thinking_level=thinking_level,
+                request_kind=request_kind,
+            )
         else:
-            ok, result = call_backvoice_lane(self.server.workspace, self.server.config, message, request_id, trace_id, synthetic_marker=synthetic_marker)
+            ok, result = call_backvoice_lane(
+                self.server.workspace,
+                self.server.config,
+                message,
+                request_id,
+                trace_id,
+                synthetic_marker=synthetic_marker,
+                thinking_level=thinking_level,
+                request_kind=request_kind,
+            )
         if not ok:
             self._json(502, sdk_envelope.build_chat_completion_error(request=request, result=result))
             return

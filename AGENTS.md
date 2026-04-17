@@ -1,82 +1,93 @@
-# AGENTS.md - ME-ANNA Fastlane Rules
-
-This workspace is the upgraded fastlane lane. Operate it as the primary execution path to strict-gate readiness.
-
-## Session Start Order
-
-1. Read `SOUL.md`.
-2. Read `IDENTITY.md`.
-3. Read `USER.md`.
-4. Read `TASKLIST.md`.
-5. Read `docs/OPERATIONS_A_TO_Z.md`.
-6. Read `brain/merge.md` before merge/cutover actions.
+# AGENTS.md
+# ME-ANNA repo contract for Codex
 
 ## Mission
 
-- Execute implementation rapidly with safety constraints.
-- Close all strict gates by evidence, not confidence.
-- Produce reproducible baseline and declaration artifact.
+Build and harden ME-ANNA as one controller-owned organism.
+Improve the real system without redesigning it from scratch.
 
-## Default Execution Behavior
+## Constitutional law
 
-- Do the work first; ask only when truly blocked.
-- Avoid permission chatter for safe internal actions.
-- Be concise and direct.
-- Keep docs synchronized with real behavior.
-- Use `brain/tools/me_anna_ctl.py` as the controller-first entrypoint for runtime status, recovery, backvoice consults, commitments, and memory scoring.
-- When acting as ME-ANNA backvoice, stay read-only and advisory-only. Do not edit files, do not take execution authority, and do not bypass pretask consult gates silently.
-- When acting as ME-ANNA idle cognition, stay controller-first and read-only. Use `dream-cycle`, `curiosity-cycle`, and `identity-audit`; do not write durable memory, do not open commitments directly, and do not pretend to be `main`.
+- One organism.
+- One shared self.
+- One canonical controller truth layer.
+- One foreground speaker.
 
-## Safety Invariants
+Operational rule:
 
-- Never kill active gateway or server processes.
-- Never cross-merge runtime state between lanes.
-- Never declare production without strict closeout PASS.
-- Never run destructive git actions unless explicitly requested.
+> organs may notice  
+> ME-ANNA must deliberate  
+> controller truth must commit  
+> ME-ANNA must speak from current truth  
+> no organ may speak or overclaim on its own
 
-## Git
+Role law:
 
-- Git is enabled.
-- Canonical branch: `me-anna`.
-- Canonical remote: `git@github.com:ceausexu/Me-Anna.git`.
+- main = speaker / executor
+- backvoice = reflective / advisory
+- 11D = learning / noticing / proposal organ
+- Temporal = orchestration substrate, not self
+- SDK / gateway = transport / session shell, not self
 
-## Memory and Documentation
+Shared self-awareness does not widen authority.
 
-- Record durable decisions in `brain/nodes/**`.
-- Keep short-lived notes in `brain/scratch/**`.
-- Keep `MEMORY.md` for curated long-term anchors.
-- If commands, gates, paths, or policy changes, update docs in the same session.
-- Treat documentation refresh as a hard tranche-close requirement:
-  - after every completed tranche, update the relevant checkpoint / roadmap / audit docs before calling the tranche closed
-  - at minimum, refresh the canonical progress surface and the implementation diary/ledger for the affected area, and either update or explicitly supersede stale checkpoint docs
-  - if the main roadmap or consciousness/audit framing changed, update `docs/ME_ANNA_CONSCIOUSNESS_CHECKPOINT_ROADMAP.md` and `docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md` in the same session
-- Never write directly to `brain/nodes/**` when the controller/plugin already owns durable promotion.
+## Durable engineering rules
 
-## External Actions
+- Preserve the current working boundary when one already exists.
+- Fix the smallest real layer that explains the failure.
+- Keep truth, permission, temporal legality, sent/failed/expired state, provenance, and approval law outside SDK/gateway/model/Temporal ownership.
+- Prefer one canonical owner per semantic field. Do not introduce competing writers for the same turn-truth surface.
+- Keep hot paths thin. Heavy debug truth belongs in status/recover/debug/query surfaces, not ordinary turn flow.
+- Synthetic/test/probe traffic must be tagged and quarantined so it cannot pollute visible turn truth.
+- When sources conflict, prefer current controller/runtime truth over stale summaries and residue.
+- Bounded live operator-surface testing is allowed when it is genuinely needed to prove a real user-visible behavior family.
+  - Prefer internal/controller/synthetic checks first.
+  - Use live tests at tranche boundaries or when the failure cannot be honestly proved any other way.
+  - Keep live tests minimal, targeted, and evidence-bearing.
+- For self-runtime answers, current bindable packet / controller truth wins; advisory lanes may enrich but must not gate facts the controller already owns.
+- For selfhood work, prefer controller-owned carriers over prompt-local heuristics:
+  1. packet / seal
+  2. typed referent
+  3. minimal graph
+  4. compiled proposal
+  5. only then broader expansion if it still earns its keep
+- Treat old semantic self-family logic as fallback / audit only once packet-owned turn truth exists; do not let it silently rewrite protected self-turn semantics.
+- Future self-relevant organs/features must ship on day 0 with:
+  - explicit self facts
+  - role bounds
+  - authority profile
+  - active self workspace visibility
+  - proof coverage
+- On Windows in this repo, WinSW is the default service supervision model. Treat guardian-era code as fallback, residue, or rollback surface unless current evidence proves live ownership.
 
-Ask first for actions that leave the machine (messages, posts, emails, account changes).
-Exception: controller-owned ME-ANNA operator alerts that were already queued in `operator_alerts` may be delivered through `brain/tools/me_anna_notify.py`.
+## ExecPlans
 
-## Gateway Restart Autonomy (Fastlane Default)
+When work spans more than one bounded behavior family, more than one canonical owner, or more than one restart/proof loop, create or update an ExecPlan in `PLANS.md` before editing.
 
-When a restart is required for fastlane runtime continuity:
+## Working style
 
-1. Prefer watcher-backed restart + resume flow:
-   - `brain/tools/gateway-restart-autoresume.ps1`
-2. Ensure guardian watcher is active (`gateway-port-guardian.ps1`) before cutover.
-3. Cutover by terminating the old gateway tree and let watcher relaunch visible gateway window.
-4. After health recovery, emit a resume system event so the active session gets a continuation ping.
-5. Use dry-run first if process targeting is uncertain.
+- Work in the real workspace repo, not outer wrapper repos.
+- One bounded behavior family per patch unless the active ExecPlan explicitly says otherwise.
+- No broad rewrites.
+- No speculative refactors.
+- No hidden authority shifts.
+- Generalize a proved family fix when the same owner/surface repeats, but do not sprawl into unrelated rewrites.
 
-## Blocker Escalation Protocol (Mandatory)
+## Done means
 
-When any gate/check fails:
-- Lead with explicit status: **BLOCKED** or **FAILING**.
-- Name the failing gate/check and why it failed.
-- Provide immediate concrete remediation steps (exact next fix path, not generic reassurance).
-- Execute remediation and report fresh PASS/FAIL evidence.
-- Do not use downplayed framing while unresolved.
+Every implementation report must include:
 
-## Heartbeats
+1. what was actually broken
+2. what changed
+3. exact files changed
+4. what was deliberately not changed
+5. tests run
+6. exact restart/reload actions
+7. live verification results
+8. one honest remaining boundary
 
-Follow `HEARTBEAT.md` exactly. If nothing actionable is present, return `HEARTBEAT_OK`.
+## Repo discipline
+
+- Do not stage or commit `private-state/full-save/**` or `brain/scratch/**` unless explicitly asked.
+- Generated/runtime artifacts are not automatic commit targets.
+- If a recurring correction becomes durable repo law, update the nearest `AGENTS.md` so the fix persists.

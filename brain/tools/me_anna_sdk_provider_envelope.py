@@ -34,6 +34,8 @@ def build_probe_metadata(
     trace_id: str = "",
     synthetic_marker: str = "",
     turn_id: str = "",
+    thinking_level: str = "",
+    request_kind: str = "",
 ) -> dict[str, str]:
     normalized_request_id = coerce_text(request_id) or f"sdkgw_{uuid.uuid4().hex}"
     normalized_trace_id = coerce_text(trace_id) or uuid.uuid4().hex
@@ -46,6 +48,8 @@ def build_probe_metadata(
         "synthetic_marker": normalized_marker,
         "trace_id": normalized_trace_id,
         "lane": normalized_lane,
+        "thinking_level": coerce_text(thinking_level).lower(),
+        "request_kind": coerce_text(request_kind),
     }
 
 
@@ -57,6 +61,8 @@ def build_hidden_probe_request(
     request_id: str = "",
     trace_id: str = "",
     synthetic_marker: str = "",
+    thinking_level: str = "",
+    request_kind: str = "",
 ) -> dict[str, Any]:
     normalized_request_id = coerce_text(request_id) or f"sdkgw_{uuid.uuid4().hex}"
     metadata = build_probe_metadata(
@@ -64,6 +70,8 @@ def build_hidden_probe_request(
         request_id=normalized_request_id,
         trace_id=trace_id,
         synthetic_marker=synthetic_marker,
+        thinking_level=thinking_level,
+        request_kind=request_kind,
     )
     return {
         "model": coerce_text(model_alias),
@@ -110,6 +118,8 @@ def parse_request_metadata(body: dict[str, Any], headers: dict[str, Any] | None 
         "visibility_class": coerce_text(metadata.get("visibility_class")) or coerce_text(header_map.get("X-ME-ANNA-Visibility-Class")),
         "synthetic_marker": coerce_text(metadata.get("synthetic_marker")) or coerce_text(header_map.get("X-ME-ANNA-Synthetic")),
         "trace_id": coerce_text(metadata.get("trace_id")) or coerce_text(header_map.get("X-ME-ANNA-Trace-Id")),
+        "thinking_level": coerce_text(metadata.get("thinking_level")) or coerce_text(header_map.get("X-ME-ANNA-Thinking-Level")).lower(),
+        "request_kind": coerce_text(metadata.get("request_kind")) or coerce_text(header_map.get("X-ME-ANNA-Request-Kind")),
     }
 
 
@@ -152,6 +162,8 @@ def normalize_chat_completion_request(
         trace_id=coerce_text(raw_metadata.get("trace_id")),
         synthetic_marker=synthetic_marker,
         turn_id=coerce_text(raw_metadata.get("turn_id")),
+        thinking_level=coerce_text(raw_metadata.get("thinking_level")).lower(),
+        request_kind=coerce_text(raw_metadata.get("request_kind")),
     )
     return {
         "ok": True,
@@ -161,6 +173,8 @@ def normalize_chat_completion_request(
             "lane": lane,
             "modelAlias": model_alias,
             "promptText": prompt_text,
+            "thinkingLevel": coerce_text(metadata.get("thinking_level")).lower(),
+            "requestKind": coerce_text(metadata.get("request_kind")),
             "metadata": metadata,
             "providerEnvelopeVersion": PROVIDER_ENVELOPE_VERSION,
         },

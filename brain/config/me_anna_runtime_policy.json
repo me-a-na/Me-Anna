@@ -188,6 +188,48 @@
     "mcpDeferred": true,
     "mcpReopenRequires": "stable_backvoice_and_body_budget"
   },
+  "turnUnderstanding": {
+    "rolloutMode": "authoritative",
+    "authoritativeFamilies": [
+      "self_identity",
+      "self_purpose",
+      "proposal_continuation",
+      "reply_choice_followup",
+      "operator_doctrine_write",
+      "operator_directive_write",
+      "runtime_policy_write",
+      "memory_write",
+      "history_recall",
+      "ambiguity_acknowledgement"
+    ],
+    "failClosedFamilies": [
+      "self_identity",
+      "self_purpose",
+      "proposal_continuation",
+      "reply_choice_followup",
+      "operator_doctrine_write",
+      "operator_directive_write",
+      "runtime_policy_write",
+      "memory_write",
+      "history_recall",
+      "ambiguity_acknowledgement"
+    ],
+    "transport": {
+      "providerRef": "openai-codex",
+      "authProfileRef": "fastlane-backvoice",
+      "agentId": "backvoice",
+      "model": "openai-codex/gpt-5.4",
+      "reasoningEffort": "xhigh",
+      "timeoutSeconds": 90,
+      "transportMode": "sdk_chat_completions",
+      "sdkBaseUrl": "http://127.0.0.1:18890/v1",
+      "sdkHealthUrl": "http://127.0.0.1:18890/health",
+      "sdkModelAlias": "me-anna-backvoice",
+      "clientProfile": "fastlane-backvoice",
+      "fallbackMode": "backvoice_cli",
+      "apiBase": "https://api.openai.com/v1"
+    }
+  },
   "recovery": {
     "top_commitments": 5,
     "top_dispatches": 4,

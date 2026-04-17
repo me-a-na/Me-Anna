@@ -85,6 +85,10 @@ def _read_cli_payload(command: str, argv: list[str]) -> dict[str, Any]:
                 payload["turnId"] = str(argv[idx + 1] or "")
             idx += 2
             continue
+        if token == "--include-synthetic" and command in {"status", "recover", "status-deep", "recover-deep"}:
+            payload["includeSynthetic"] = True
+            idx += 1
+            continue
         idx += 1
     return payload
 
@@ -107,11 +111,28 @@ def _print_result(result: dict[str, Any]) -> int:
 def main() -> int:
     argv = sys.argv[1:]
     workspace, command = rpc.parse_workspace_and_command(argv)
-    if command in {"status", "recover"}:
+    if command in {"status", "recover", "status-deep", "recover-deep"}:
         payload = _read_command_payload(command, argv)
-        if command == "status":
+        deep_requested = command in {"status-deep", "recover-deep"}
+        if command == "status" and bool(payload.get("includeSynthetic")):
+            deep_requested = True
+        if command == "recover" and (
+            bool(payload.get("includeSynthetic")) or bool(str(payload.get("sessionKey") or "").strip())
+        ):
+            deep_requested = True
+        if command == "status" and not deep_requested:
             return _print_result(runtime.status_get(workspace, payload))
-        return _print_result(runtime.recover_get(workspace, payload))
+        if command == "recover" and not deep_requested:
+            return _print_result(runtime.recover_get(workspace, payload))
+        deep_command = "status-deep" if command.startswith("status") else "recover-deep"
+        method = rpc.HOT_COMMAND_METHODS[deep_command]
+        result = rpc.call_method_with_bootstrap(
+            workspace,
+            method,
+            payload,
+            timeout_seconds=rpc.hot_command_timeout_seconds(deep_command),
+        )
+        return _print_result(result)
     if command in rpc.HOT_COMMANDS:
         method = rpc.HOT_COMMAND_METHODS[command]
         payload = _read_command_payload(command, argv)

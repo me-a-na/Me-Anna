@@ -409,8 +409,8 @@ def main() -> int:
                 body_runtime_context=status_body,
             )
             me_anna_ctl.save_runtime_state(status_conn, status_runtime)
-            status_payload = me_anna_ctl.cmd_status(argparse.Namespace(workspace=str(status_workspace)))
-            recover_payload = me_anna_ctl.cmd_recover(argparse.Namespace(workspace=str(status_workspace)))
+            status_payload = me_anna_ctl.cmd_status_deep(argparse.Namespace(workspace=str(status_workspace)))
+            recover_payload = me_anna_ctl.cmd_recover_deep(argparse.Namespace(workspace=str(status_workspace)))
             for name, payload in [("status", status_payload), ("recover", recover_payload)]:
                 expect("operatorActivityState" in payload, f"{name} output missing operatorActivityState", failures)
                 expect("metabolismState" in payload, f"{name} output missing metabolismState", failures)

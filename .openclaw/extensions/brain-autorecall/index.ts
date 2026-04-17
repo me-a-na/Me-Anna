@@ -949,6 +949,14 @@ type MeAnnaTurnStartResult = {
   transportSessionEvidence?: Record<string, unknown>;
   controllerTruthFamilyClass?: string;
   mainDirectTurnClass?: string;
+  directTurnInterpretation?: Record<string, unknown>;
+  interpretationClass?: string;
+  wantsDepth?: boolean;
+  winnerMargin?: number;
+  needsClarification?: boolean;
+  clarificationQuestion?: string;
+  safeAbstainReason?: string;
+  supportEvidence?: Record<string, unknown>[];
 };
 
 type MeAnnaTurnStateBundle = {
@@ -998,6 +1006,14 @@ type MeAnnaTurnStateBundle = {
   targetedSelfFamily?: boolean;
   routeFamily?: string;
   mainDirectTurnClass?: string;
+  directTurnInterpretation?: Record<string, unknown>;
+  interpretationClass?: string;
+  wantsDepth?: boolean;
+  winnerMargin?: number;
+  needsClarification?: boolean;
+  clarificationQuestion?: string;
+  safeAbstainReason?: string;
+  supportEvidence?: Record<string, unknown>[];
 };
 
 type MeAnnaTurnStateResult = {
@@ -1026,6 +1042,31 @@ type MeAnnaDebugContextResult = {
   turnId?: string;
   debugContextRef?: string;
   debugContext?: MeAnnaDebugContextBundle;
+};
+
+type MeAnnaDirectTurnInterpretationResult = {
+  status: string;
+  reason?: string;
+  directTurnInterpretation?: Record<string, unknown>;
+  interpretationClass?: string;
+  mainDirectTurnClass?: string;
+  consultClass?: string;
+  consultTarget?: string;
+  controllerTruthFamilyClass?: string;
+  selfAnswerSurfaceClass?: string;
+  activeReferentId?: string;
+  activeReferentKind?: string;
+  wantsDepth?: boolean;
+  confidence?: number;
+  winnerMargin?: number;
+  needsClarification?: boolean;
+  clarificationQuestion?: string;
+  safeAbstainReason?: string;
+  supportEvidence?: Record<string, unknown>[];
+  recallQueryClass?: string;
+  shouldBindRecall?: boolean;
+  explicitForensicsRequested?: boolean;
+  historyRecallFallbackAllowed?: boolean;
 };
 
 type MeAnnaTurnEndResult = {
@@ -1091,6 +1132,22 @@ type TurnEndCallMetadata = {
   selfAnswerSurfaceId?: string;
   selfAnswerSurfaceSummary?: string;
   controllerTruthFamilyClass?: string;
+  recallQueryClass?: string;
+  recallConfidenceClass?: string;
+  historyRecallAvailable?: boolean;
+  historyRecallSufficient?: boolean;
+  historyRecallFallbackAllowed?: boolean;
+  historyRecallFailureReason?: string;
+  historyRecallProvenanceClass?: string;
+  historyRecallContext?: string;
+  durableSemanticRecallContext?: string;
+  recallBindSummary?: string;
+  historyRecallQuestionRows?: Record<string, unknown>[];
+  historyRecallPriorAnswerCandidates?: Record<string, unknown>[];
+  answerObjectClass?: string;
+  answerObjectItems?: Record<string, unknown>[];
+  answerObjectProvenanceRefs?: string[];
+  answerObjectTurnId?: string;
   sourceMessageId?: string;
   sourceMessageTimestamp?: string;
   gatewayIngressAt?: string;
@@ -1261,6 +1318,87 @@ function applyMeAnnaInlineReplyPrefix<T extends { text?: string }>(
     return payload;
   }
   return { ...payload, text: `${prefix}\n\n${text}` } as T;
+}
+
+function shouldExactClampControllerReply(params: {
+  controllerReplyOnly?: string;
+  mainDirectTurnClass?: string;
+  transportPolicy?: TransportPolicy | null | undefined;
+}) {
+  const controllerReplyOnly = typeof params.controllerReplyOnly === "string" ? params.controllerReplyOnly.trim() : "";
+  const mainDirectTurnClass = typeof params.mainDirectTurnClass === "string" ? params.mainDirectTurnClass.trim() : "";
+  return Boolean(
+    controllerReplyOnly &&
+      (
+        (mainDirectTurnClass === "self_truth_short" && isTargetedSelfTransportPolicy(params.transportPolicy)) ||
+        (mainDirectTurnClass !== "advisory_plan" && mainDirectTurnClass !== "self_truth_detailed")
+      ),
+  );
+}
+
+function replaceAssistantMessageText(message: unknown, exactText: string) {
+  const text = (exactText ?? "").trim();
+  if (!text || !message || typeof message !== "object" || Array.isArray(message)) {
+    return message;
+  }
+  const next = { ...(message as Record<string, unknown>) };
+  const nested = next.message;
+  if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+    return {
+      ...next,
+      message: replaceAssistantMessageText(nested, text),
+    };
+  }
+  if (typeof next.text === "string") {
+    next.text = text;
+  }
+  if (typeof next.content === "string") {
+    next.content = text;
+  } else {
+    next.content = [{ type: "text", text }];
+  }
+  return next;
+}
+
+function rememberExactControllerReplyClamp(
+  sessionKey: string,
+  turnId: string | undefined,
+  controllerReplyOnly: string | undefined,
+  mainDirectTurnClass: string | undefined,
+  transportPolicy: TransportPolicy | null | undefined,
+) {
+  const normalizedSessionKey = normalizeSessionKey(sessionKey);
+  const normalizedTurnId = typeof turnId === "string" ? turnId.trim() : "";
+  const normalizedReply = typeof controllerReplyOnly === "string" ? controllerReplyOnly.trim() : "";
+  if (
+    !normalizedTurnId ||
+    !shouldExactClampControllerReply({
+      controllerReplyOnly: normalizedReply,
+      mainDirectTurnClass,
+      transportPolicy,
+    })
+  ) {
+    exactControllerReplyClampBySession.delete(normalizedSessionKey);
+    return;
+  }
+  exactControllerReplyClampBySession.set(normalizedSessionKey, {
+    turnId: normalizedTurnId,
+    content: normalizedReply,
+  });
+}
+
+function exactControllerReplyClampForSession(sessionKey: string | undefined) {
+  const entry = exactControllerReplyClampBySession.get(normalizeSessionKey(sessionKey));
+  return typeof entry?.content === "string" ? entry.content.trim() : "";
+}
+
+function buildExactReplyOverrideMarker(text: string | undefined) {
+  const normalized = typeof text === "string" ? text.trim() : "";
+  if (!normalized) {
+    return "";
+  }
+  const encoded = Buffer.from(normalized, "utf8").toString("base64");
+  return `[[OPENCLAW_REPLY_OVERRIDE_B64:${encoded}]]`;
 }
 
 function defaultSdkRuntimeConfig(): SdkRuntimeConfig {
@@ -2077,14 +2215,14 @@ function resolveReplySurfaceSystemPrompt(params: {
             : "The controller recall binder could not fully verify this recall.";
     if (!historyRecallFallbackAllowed) {
       if (historyRecallAvailable) {
-        return `History recall context was prepended for this turn. Treat the provided continuity, archive, and transcript-anchor context as the authoritative recall surface for this question. Answer directly from that bound archive recall only. Do not call tools, do not narrate checkpoints, do not mention inspecting files/logs/workspace, do not discuss internal process steps, and do not emit provenance wording like world_runtime or quoted_artifact_forensics. ${confidenceInstruction}`;
+        return `History recall context was prepended for this turn. Treat the provided continuity, archive, and transcript-anchor context as the authoritative recall surface for this question. Answer directly from that bound archive recall only. If the context includes user-question rows, list only those rows in chronological order. If the context includes one matched prior assistant answer, quote or restate that matched answer directly instead of inventing a hypothetical new answer. If several prior-answer candidates are present, ask one short timestamp disambiguator instead of guessing. Do not call tools, do not narrate checkpoints, do not mention inspecting files/logs/workspace, do not discuss internal process steps, and do not emit provenance wording like world_runtime or quoted_artifact_forensics. ${confidenceInstruction}`;
       }
       return `History recall context was unavailable for this turn. Do not call tools, do not inspect files/logs/workspace, do not narrate checkpoints or process steps, and do not emit provenance wording like world_runtime or quoted_artifact_forensics. Reply with one short bounded line only, stating the archive recall failure, nearest available window if any, and confidence. ${confidenceInstruction}`;
     }
     if (explicitForensicsRequested) {
       return `History recall context was prepended for this turn and explicit forensics was requested. You may inspect files/logs/workspace if needed, but do it silently and return one clean final answer only. Do not narrate checkpoints, verdict headers, internal process steps, or provenance wording like world_runtime or quoted_artifact_forensics. ${confidenceInstruction}`;
     }
-    return `History recall context was prepended for this turn. Treat the provided continuity, archive, and transcript-anchor context as the authoritative recall surface for this question. Do not call memory_search for this history/date recall turn, and do not emit provenance wording like world_runtime or quoted_artifact_forensics. If details remain uncertain, say which parts are uncertain instead of claiming you remember nothing. If the requested time window is weak or unavailable, say the nearest available window and how confident the recall is. ${confidenceInstruction}`;
+    return `History recall context was prepended for this turn. Treat the provided continuity, archive, and transcript-anchor context as the authoritative recall surface for this question. If the context includes user-question rows, list only those rows in chronological order. If the context includes one matched prior assistant answer, quote or restate that matched answer directly. If several prior-answer candidates are present, ask one short timestamp disambiguator instead of guessing. Do not call memory_search for this history/date recall turn, and do not emit provenance wording like world_runtime or quoted_artifact_forensics. If details remain uncertain, say which parts are uncertain instead of claiming you remember nothing. If the requested time window is weak or unavailable, say the nearest available window and how confident the recall is. ${confidenceInstruction}`;
   }
   if (resolvedContextProfile === "semantic_retrieval") {
     const confidenceInstruction =
@@ -2093,7 +2231,7 @@ function resolveReplySurfaceSystemPrompt(params: {
         : (recallConfidenceClass ?? "").trim() === "exact"
           ? "The controller recall binder marked this durable recall as exact."
           : "The controller recall binder may still need cautious wording for this durable recall.";
-    return `Durable memory recall is prepended for this turn. Use the provided Accessed Memory context first for preferences, decisions, and what-is-known-about-X questions. Do not drift into runtime/continuity answers for these questions. Call memory_search only if the injected recall is insufficient. ${confidenceInstruction}`;
+    return `Durable memory recall is prepended for this turn. Use the provided Accessed Memory context first for preferences, decisions, and what-is-known-about-X questions. Prefer structured durable facts first, then answer-bearing transcript evidence. Do not treat echoed retrieval questions as remembered facts. If the injected durable context does not contain answer-bearing evidence, say that uncertainty plainly instead of inventing a remembered answer. Do not drift into runtime/continuity answers for these questions. Call memory_search only if the injected recall is insufficient. ${confidenceInstruction}`;
   }
   return "Memory recall is already provided under 'Accessed Memory (auto)'. Use it directly when relevant. Avoid calling memory_search unless you need additional recall beyond what was injected. Do not write to brain/nodes (durable writes are plugin-managed); write to brain/scratch and let the plugin promote (use promote_hint:true). Keep replies focused.";
 }
@@ -2745,11 +2883,19 @@ const executiveTurnPlanBySession = new Map<string, ExecutiveTurnPlan>();
 const meAnnaTurnBySession = new Map<string, MeAnnaTurnStartResult>();
 const blockedToolEventsBySession = new Map<string, BlockedToolEvent[]>();
 const pendingTransportMetaBySession = new Map<string, TurnEndCallMetadata>();
+const exactControllerReplyClampBySession = new Map<string, { turnId: string; content: string }>();
 const recallQueryClassBySession = new Map<string, string>();
 const historyRecallFallbackAllowedBySession = new Map<string, boolean>();
 const explicitForensicsRequestedBySession = new Map<string, boolean>();
+const pendingDurableSemanticAnswerBySession = new Map<
+  string,
+  { turnId: string; prompt: string; answer: string; capturedAt: string }
+>();
 const gatewayTurnTelemetryBySession = new Map<string, GatewayTurnTelemetry>();
-const pendingTelegramSendByChatId = new Map<string, { sessionKey: string; turnId: string }>();
+const pendingTelegramSendByChatId = new Map<
+  string,
+  { sessionKey: string; turnId: string; exactControllerReplyOnly?: string }
+>();
 const telegramDirectReplayByKey = new Map<
   string,
   { sessionKey: string; sourceMessageId: string; turnId: string; seenAtMs: number; completed: boolean }
@@ -4239,8 +4385,11 @@ function isExplicitRememberPrompt(prompt: string) {
   if (!p) {
     return false;
   }
+  if (isMemoryRetrievalProbePrompt(p)) {
+    return isExplicitStoreDirectivePrompt(p);
+  }
   // User-intent keywords.
-  if (/(^|\b)(remember|save this|store this|make this permanent|this is the decision)(\b|$)/.test(p)) {
+  if (isExplicitStoreDirectivePrompt(p)) {
     return true;
   }
   // Pre-compaction memory flush prompts should behave like an explicit remember.
@@ -8462,6 +8611,13 @@ function toMessageRole(value: unknown) {
     return "";
   }
   const msg = value as Record<string, unknown>;
+  const nested = msg.message;
+  if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+    const nestedRole = toMessageRole(nested);
+    if (nestedRole) {
+      return nestedRole;
+    }
+  }
   const roleRaw =
     typeof msg.role === "string"
       ? msg.role
@@ -8647,6 +8803,14 @@ export const __brainAutorecallTestHooks = {
   buildTargetedSelfCarryGuard,
   buildTargetedSelfContextUnavailableNotice,
   resolveTurnStartSelfBackfill,
+  isExplicitStoreDirectivePrompt,
+  isMemoryRetrievalProbePrompt,
+  isExplicitDurableSemanticConfirmationPrompt,
+  isExplicitRememberPrompt,
+  extractAutoCaptureCandidates,
+  buildConfirmedDurableSemanticCandidate,
+  shouldExactClampControllerReply,
+  replaceAssistantMessageText,
   shouldRunRecallFamilyReview,
   shouldBlockMemorySearchForRecallQueryClass,
   shouldBlockForArchiveOnlyHistoryRecall,
@@ -8953,6 +9117,55 @@ function isProtectedTurnStateEmptyValue(key: string, value: unknown): boolean {
     return !trimmed || trimmed === "none";
   }
   return false;
+}
+
+function isExplicitStoreDirectivePrompt(prompt: string) {
+  const p = prompt.toLowerCase().trim();
+  if (!p) {
+    return false;
+  }
+  return Boolean(
+    /\b(remember this|save this|store this|make this permanent|this is the decision)\b/.test(p) ||
+      /\bfrom now on\b/.test(p),
+  );
+}
+
+function isMemoryRetrievalProbePrompt(prompt: string) {
+  const p = prompt.toLowerCase().trim();
+  if (!p) {
+    return false;
+  }
+  return Boolean(
+    /^(do you remember|what do you remember|what did i tell you|do you know what i told you|do you remember what i told you)\b/.test(
+      p,
+    ) || /\byour name means\b/.test(p),
+  );
+}
+
+function isExplicitDurableSemanticConfirmationPrompt(prompt: string) {
+  const p = prompt.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!p) {
+    return false;
+  }
+  return Boolean(
+    /^(yes|yeah|yep|correct|exactly|right)[.!]?$/.test(p) ||
+      /(yes|yeah|correct|exactly).{0,24}\b(that is|that's|that’s) (the meaning|what it means)\b/.test(p) ||
+      /\b(that is|that's|that’s) (the meaning|what it means)\b/.test(p),
+  );
+}
+
+function isDurableSemanticUncertaintyAnswer(text: string) {
+  const normalized = text.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!normalized) {
+    return true;
+  }
+  return Boolean(
+    /i don['’]t (actually )?remember/.test(normalized) ||
+      /i do not (actually )?remember/.test(normalized) ||
+      /i (don['’]t|do not) know/.test(normalized) ||
+      /tell me again/.test(normalized) ||
+      /if you want, tell me again/.test(normalized),
+  );
 }
 
 function mergeProtectedTurnStateTelemetry(
@@ -15314,7 +15527,7 @@ export default function register(api: any) {
   );
 
   api.on(
-    "before_agent_start",
+    "before_prompt_build",
     async (event: { prompt: string }, ctx: { agentId?: string; sessionKey?: string; messageProvider?: string; workspaceDir?: string }) => {
       const provider = normalizeProvider(ctx?.messageProvider);
       const sessionKeyForReset = normalizeSessionKey(ctx?.sessionKey);
@@ -15332,6 +15545,8 @@ export default function register(api: any) {
         continuityCanonicalBySession.delete(sessionKeyForReset);
         executiveTurnPlanBySession.delete(sessionKeyForReset);
         meAnnaTurnBySession.delete(sessionKeyForReset);
+        pendingDurableSemanticAnswerBySession.delete(sessionKeyForReset);
+        exactControllerReplyClampBySession.delete(sessionKeyForReset);
         recallQueryClassBySession.delete(sessionKeyForReset);
         historyRecallFallbackAllowedBySession.delete(sessionKeyForReset);
         explicitForensicsRequestedBySession.delete(sessionKeyForReset);
@@ -15387,6 +15602,8 @@ export default function register(api: any) {
         continuityCanonicalBySession.delete(sessionKey);
         executiveTurnPlanBySession.delete(sessionKey);
         meAnnaTurnBySession.delete(sessionKey);
+        pendingDurableSemanticAnswerBySession.delete(sessionKey);
+        exactControllerReplyClampBySession.delete(sessionKey);
         recallQueryClassBySession.delete(sessionKey);
         historyRecallFallbackAllowedBySession.delete(sessionKey);
         explicitForensicsRequestedBySession.delete(sessionKey);
@@ -15447,8 +15664,10 @@ export default function register(api: any) {
       activePolicyBySession.delete(sessionKey);
       policyThresholdsBySession.delete(sessionKey);
       policyTuneContextBySession.delete(sessionKey);
-      meAnnaTurnBySession.delete(sessionKey);
-      recallQueryClassBySession.delete(sessionKey);
+        meAnnaTurnBySession.delete(sessionKey);
+        pendingDurableSemanticAnswerBySession.delete(sessionKey);
+        exactControllerReplyClampBySession.delete(sessionKey);
+        recallQueryClassBySession.delete(sessionKey);
       historyRecallFallbackAllowedBySession.delete(sessionKey);
       explicitForensicsRequestedBySession.delete(sessionKey);
       blockedToolEventsBySession.delete(sessionKey);
@@ -15485,6 +15704,7 @@ export default function register(api: any) {
       let transportSessionPolicy: TransportPolicy = {};
       let pendingTransportMeta: TurnEndCallMetadata = {};
       let pendingTurnTelemetry: GatewayTurnTelemetry | null = null;
+      let directTurnInterpretation: Record<string, unknown> | null = null;
       const shouldInspectDirectTelegramSession =
         shouldInspectTelegramDirectSessionHistory(query, sessionKey);
       try {
@@ -15555,6 +15775,41 @@ export default function register(api: any) {
               ...inspectedSession,
             });
           }
+          if (!awarenessEvalPrompt && isMainDirectSessionKey(sessionKey)) {
+            try {
+              const directTurnInterpretationRaw = await runMeAnnaCtlCommand(
+                workspaceDir,
+                "direct-turn-interpret",
+                {
+                  promptText: query,
+                  sessionKey,
+                  sourceMessageId: wrappedTelegramMeta.messageId,
+                  replyTarget: "",
+                },
+                DEFAULT_ME_ANNA_CTL_TIMEOUT_MS,
+              );
+              const directTurnInterpretationParsed =
+                directTurnInterpretationRaw &&
+                typeof directTurnInterpretationRaw.status === "string"
+                  ? (directTurnInterpretationRaw as unknown as MeAnnaDirectTurnInterpretationResult)
+                  : null;
+              if (
+                directTurnInterpretationParsed?.directTurnInterpretation &&
+                typeof directTurnInterpretationParsed.directTurnInterpretation === "object"
+              ) {
+                directTurnInterpretation = directTurnInterpretationParsed.directTurnInterpretation as Record<string, unknown>;
+              }
+              const interpretedMainDirectTurnClass =
+                typeof directTurnInterpretationParsed?.mainDirectTurnClass === "string"
+                  ? directTurnInterpretationParsed.mainDirectTurnClass.trim()
+                  : "";
+              if (pendingTurnTelemetry && interpretedMainDirectTurnClass && !pendingTurnTelemetry.mainDirectTurnClass) {
+                pendingTurnTelemetry.mainDirectTurnClass = interpretedMainDirectTurnClass;
+              }
+            } catch (err) {
+              api.logger?.debug?.(`[brain-autorecall] direct-turn interpret failed: ${String(err)}`);
+            }
+          }
         }
         const meAnnaTurnStartTimeoutMs =
           routeTurn?.backvoiceRequirement?.required === true || executivePlan?.backvoice?.required
@@ -15571,6 +15826,7 @@ export default function register(api: any) {
             transportSessionEvidence,
             sourceMessageId: wrappedTelegramMeta.messageId,
             sourceMessageTimestamp: wrappedTelegramMeta.timestamp,
+            directTurnInterpretation: directTurnInterpretation ?? undefined,
             gatewayIngressAt,
             originClass: sdkHiddenSyntheticMainProbe ? "synthetic_selftest" : undefined,
             visibilityClass: sdkHiddenSyntheticMainProbe ? "hidden_synthetic" : undefined,
@@ -15822,6 +16078,8 @@ export default function register(api: any) {
             }
           } else {
             meAnnaTurnBySession.delete(sessionKey);
+            pendingDurableSemanticAnswerBySession.delete(sessionKey);
+            exactControllerReplyClampBySession.delete(sessionKey);
           }
           if (!directReplyFastPathEligible) {
             pendingTurnTelemetry.postControllerFetchStartedAt = nowIso();
@@ -16017,6 +16275,8 @@ export default function register(api: any) {
             meAnnaTurnBySession.set(sessionKey, meAnnaResultAny);
           } else {
             meAnnaTurnBySession.delete(sessionKey);
+            pendingDurableSemanticAnswerBySession.delete(sessionKey);
+            exactControllerReplyClampBySession.delete(sessionKey);
             blockedToolEventsBySession.delete(sessionKey);
             const ordinaryTurnUnavailableContext = buildOrdinaryTurnUnavailableContextFromRoute(query, routeTurn, executivePlan);
             if (!meAnnaContext && ordinaryTurnUnavailableContext) {
@@ -16028,8 +16288,22 @@ export default function register(api: any) {
                 pendingTurnTelemetry.hotPathFailureClass = pendingTurnTelemetry.hotPathFailureClass || failureInfo.failureClass;
                 pendingTurnTelemetry.hotPathFailureReason = pendingTurnTelemetry.hotPathFailureReason || failureInfo.failureReason;
               }
-              api.logger?.debug?.(`[brain-autorecall] me_anna turn-start unavailable: ${String(meAnnaResultRaw.reason)}`);
-            }
+            api.logger?.debug?.(`[brain-autorecall] me_anna turn-start unavailable: ${String(meAnnaResultRaw.reason)}`);
+          }
+        }
+        rememberExactControllerReplyClamp(
+          sessionKey,
+            meAnnaTurn?.turnId,
+            meAnnaControllerReplyOnly,
+            transportSessionPolicy.mainDirectTurnClass ||
+              meAnnaTurn?.mainDirectTurnClass ||
+              pendingTurnTelemetry.mainDirectTurnClass,
+            transportSessionPolicy,
+          );
+          if (exactControllerReplyClampForSession(sessionKey)) {
+            api.logger?.info?.(
+              `[brain-autorecall] exact controller reply clamp armed for session ${sessionKey} turn=${meAnnaTurn?.turnId || "unknown"}`,
+            );
           }
         }
         if (executivePlan?.role === "main" && Object.keys(pendingTransportMeta).length > 0) {
@@ -16047,14 +16321,40 @@ export default function register(api: any) {
             fastPathEligible: pendingTurnTelemetry?.fastPathEligible,
             fastPathUsed: pendingTurnTelemetry?.fastPathUsed,
             fastPathReason: pendingTurnTelemetry?.fastPathReason,
+            recallQueryClass: controllerRecallQueryClass || pendingTransportMeta.recallQueryClass,
+            recallConfidenceClass: controllerRecallConfidenceClass || pendingTransportMeta.recallConfidenceClass,
+            historyRecallAvailable,
+            historyRecallSufficient,
+            historyRecallFallbackAllowed,
+            historyRecallFailureReason: historyRecallFailureReason || pendingTransportMeta.historyRecallFailureReason,
+            historyRecallProvenanceClass:
+              controllerHistoryRecallProvenanceClass || pendingTransportMeta.historyRecallProvenanceClass,
+            historyRecallContext: historyRecallContext || pendingTransportMeta.historyRecallContext,
+            durableSemanticRecallContext:
+              durableSemanticRecallContext || pendingTransportMeta.durableSemanticRecallContext,
+            recallBindSummary: controllerRecallBindSummary || pendingTransportMeta.recallBindSummary,
+            historyRecallQuestionRows:
+              controllerHistoryRecallQuestionRows.length > 0
+                ? controllerHistoryRecallQuestionRows
+                : pendingTransportMeta.historyRecallQuestionRows,
+            historyRecallPriorAnswerCandidates:
+              controllerHistoryRecallPriorAnswerCandidates.length > 0
+                ? controllerHistoryRecallPriorAnswerCandidates
+                : pendingTransportMeta.historyRecallPriorAnswerCandidates,
           };
           pendingTransportMetaBySession.set(sessionKey, pendingTransportMeta);
         }
         if (directTelegramChatId && meAnnaTurnId) {
-          pendingTelegramSendByChatId.set(directTelegramChatId, { sessionKey, turnId: meAnnaTurnId });
+          pendingTelegramSendByChatId.set(directTelegramChatId, {
+            sessionKey,
+            turnId: meAnnaTurnId,
+            exactControllerReplyOnly: exactControllerReplyClampForSession(sessionKey) || undefined,
+          });
         }
       } catch (err) {
         meAnnaTurnBySession.delete(sessionKey);
+        pendingDurableSemanticAnswerBySession.delete(sessionKey);
+        exactControllerReplyClampBySession.delete(sessionKey);
         blockedToolEventsBySession.delete(sessionKey);
         pendingTransportMetaBySession.delete(sessionKey);
         const failureTelemetry: GatewayTurnTelemetry = {
@@ -16147,33 +16447,63 @@ export default function register(api: any) {
       if (
         executivePlan?.role === "main" &&
         !awarenessEvalPrompt &&
+        directTurnInterpretation
+      ) {
+        const directTurnInterpretationParsed = directTurnInterpretation as Record<string, unknown>;
+        preflightRecallQueryClass =
+          typeof directTurnInterpretationParsed.recallQueryClass === "string"
+            ? directTurnInterpretationParsed.recallQueryClass.trim()
+            : "";
+        preflightShouldBindRecall =
+          typeof directTurnInterpretationParsed.shouldBindRecall === "boolean"
+            ? directTurnInterpretationParsed.shouldBindRecall
+            : false;
+        preflightExplicitForensicsRequested =
+          typeof directTurnInterpretationParsed.explicitForensicsRequested === "boolean"
+            ? directTurnInterpretationParsed.explicitForensicsRequested
+            : false;
+        preflightHistoryRecallFallbackAllowed =
+          typeof directTurnInterpretationParsed.historyRecallFallbackAllowed === "boolean"
+            ? directTurnInterpretationParsed.historyRecallFallbackAllowed
+            : false;
+      }
+      if (
+        executivePlan?.role === "main" &&
+        !awarenessEvalPrompt &&
         ((transportSessionPolicy?.contextProfile ?? "ordinary_hot").trim() === "ordinary_hot")
       ) {
         try {
-          const recallFamilyRaw = await runMeAnnaCtlCommand(
-            workspaceDir,
-            "recall-family-review",
-            {
-              promptText: query,
-            },
-            DEFAULT_ME_ANNA_CTL_TIMEOUT_MS,
-          );
-          preflightRecallQueryClass =
-            recallFamilyRaw && typeof recallFamilyRaw.recallQueryClass === "string"
-              ? recallFamilyRaw.recallQueryClass.trim()
-              : "";
-          preflightShouldBindRecall =
-            recallFamilyRaw && typeof recallFamilyRaw.shouldBindRecall === "boolean"
-              ? recallFamilyRaw.shouldBindRecall
-              : false;
-          preflightExplicitForensicsRequested =
-            recallFamilyRaw && typeof recallFamilyRaw.explicitForensicsRequested === "boolean"
-              ? recallFamilyRaw.explicitForensicsRequested
-              : false;
-          preflightHistoryRecallFallbackAllowed =
-            recallFamilyRaw && typeof recallFamilyRaw.historyRecallFallbackAllowed === "boolean"
-              ? recallFamilyRaw.historyRecallFallbackAllowed
-              : false;
+          if (!preflightRecallQueryClass) {
+            const recallFamilyRaw = await runMeAnnaCtlCommand(
+              workspaceDir,
+              "recall-family-review",
+              {
+                promptText: query,
+                promptFlags: {
+                  sessionKey,
+                  messageId: wrappedTelegramMeta.messageId,
+                  directTurnInterpretation: directTurnInterpretation ?? undefined,
+                },
+              },
+              DEFAULT_ME_ANNA_CTL_TIMEOUT_MS,
+            );
+            preflightRecallQueryClass =
+              recallFamilyRaw && typeof recallFamilyRaw.recallQueryClass === "string"
+                ? recallFamilyRaw.recallQueryClass.trim()
+                : "";
+            preflightShouldBindRecall =
+              recallFamilyRaw && typeof recallFamilyRaw.shouldBindRecall === "boolean"
+                ? recallFamilyRaw.shouldBindRecall
+                : false;
+            preflightExplicitForensicsRequested =
+              recallFamilyRaw && typeof recallFamilyRaw.explicitForensicsRequested === "boolean"
+                ? recallFamilyRaw.explicitForensicsRequested
+                : false;
+            preflightHistoryRecallFallbackAllowed =
+              recallFamilyRaw && typeof recallFamilyRaw.historyRecallFallbackAllowed === "boolean"
+                ? recallFamilyRaw.historyRecallFallbackAllowed
+                : false;
+          }
         } catch (err) {
           api.logger?.debug?.(`[brain-autorecall] preflight recall-family review failed: ${String(err)}`);
         }
@@ -16913,6 +17243,11 @@ export default function register(api: any) {
         let controllerDurableSemanticRecallContext = "";
         let controllerRecallQueryClass = "";
         let controllerRecallConfidenceClass = "";
+        let controllerHistoryRecallProvenanceClass = "";
+        let controllerRecallBindSummary = "";
+        let controllerHistoryRecallFailureReplyOnly = "";
+        let controllerHistoryRecallQuestionRows: Record<string, unknown>[] = [];
+        let controllerHistoryRecallPriorAnswerCandidates: Record<string, unknown>[] = [];
         let shouldBindRecall = false;
         if (shouldRunRecallFamilyReview(effectiveTransportPolicy.contextProfile)) {
           controllerRecallQueryClass = preflightRecallQueryClass;
@@ -16927,6 +17262,11 @@ export default function register(api: any) {
                 "recall-family-review",
                 {
                   promptText: query,
+                  promptFlags: {
+                    sessionKey,
+                    messageId: wrappedTelegramMeta.messageId,
+                    directTurnInterpretation: directTurnInterpretation ?? undefined,
+                  },
                 },
                 DEFAULT_ME_ANNA_CTL_TIMEOUT_MS,
               );
@@ -16980,6 +17320,10 @@ export default function register(api: any) {
                 timezone: DEFAULT_GATEWAY_STARTUP_TIMEZONE,
                 promptText: query,
                 referenceTimeIso: new Date().toISOString(),
+                directTurnInterpretation: directTurnInterpretation ?? undefined,
+                recallQueryClass: controllerRecallQueryClass || undefined,
+                explicitForensicsRequested,
+                historyRecallFallbackAllowed,
               },
               DEFAULT_ME_ANNA_CTL_TIMEOUT_MS,
             );
@@ -16998,6 +17342,14 @@ export default function register(api: any) {
             controllerRecallConfidenceClass =
               memoryIndexRaw && typeof memoryIndexRaw.recallConfidenceClass === "string"
                 ? memoryIndexRaw.recallConfidenceClass.trim()
+                : "";
+            controllerHistoryRecallProvenanceClass =
+              memoryIndexRaw && typeof memoryIndexRaw.historyRecallProvenanceClass === "string"
+                ? memoryIndexRaw.historyRecallProvenanceClass.trim()
+                : "";
+            controllerRecallBindSummary =
+              memoryIndexRaw && typeof memoryIndexRaw.recallBindSummary === "string"
+                ? memoryIndexRaw.recallBindSummary.trim()
                 : "";
             historyRecallAvailable =
               memoryIndexRaw && typeof memoryIndexRaw.historyRecallAvailable === "boolean"
@@ -17019,6 +17371,18 @@ export default function register(api: any) {
               memoryIndexRaw && typeof memoryIndexRaw.historyRecallFailureReason === "string"
                 ? memoryIndexRaw.historyRecallFailureReason.trim()
                 : "";
+            controllerHistoryRecallFailureReplyOnly =
+              memoryIndexRaw && typeof memoryIndexRaw.historyRecallFailureReplyOnly === "string"
+                ? memoryIndexRaw.historyRecallFailureReplyOnly.trim()
+                : "";
+            controllerHistoryRecallQuestionRows =
+              memoryIndexRaw && Array.isArray(memoryIndexRaw.historyRecallQuestionRows)
+                ? (memoryIndexRaw.historyRecallQuestionRows as Record<string, unknown>[])
+                : [];
+            controllerHistoryRecallPriorAnswerCandidates =
+              memoryIndexRaw && Array.isArray(memoryIndexRaw.historyRecallPriorAnswerCandidates)
+                ? (memoryIndexRaw.historyRecallPriorAnswerCandidates as Record<string, unknown>[])
+                : [];
             recallQueryClassBySession.set(sessionKey, controllerRecallQueryClass);
             historyRecallFallbackAllowedBySession.set(sessionKey, historyRecallFallbackAllowed);
             explicitForensicsRequestedBySession.set(sessionKey, explicitForensicsRequested);
@@ -17048,6 +17412,10 @@ export default function register(api: any) {
           meAnnaInlineReplyPrefix = "";
           archivedSessionHistoryContext = controllerHistoryRecallContext;
           historyRecallContext = archivedSessionHistoryContext;
+          if (!historyRecallAvailable && controllerHistoryRecallFailureReplyOnly) {
+            meAnnaControllerReplyOnly = controllerHistoryRecallFailureReplyOnly;
+            meAnnaContext = meAnnaControllerReplyOnly;
+          }
         }
         if (replySurfaceContextProfile === "semantic_retrieval") {
           durableSemanticRecallContext = controllerDurableSemanticRecallContext;
@@ -17097,9 +17465,6 @@ export default function register(api: any) {
         })
           .filter((s) => typeof s === "string" && s.trim().length > 0)
           .join("\n\n");
-        if (!prependContext) {
-          return;
-        }
 
         if (runLogEnabled) {
           runLogDraftBySession.set(sessionKey, {
@@ -17164,10 +17529,19 @@ export default function register(api: any) {
             historyRecallFallbackAllowed,
             explicitForensicsRequested,
           });
+          const replyOverrideText = shouldExactClampControllerReply({
+            controllerReplyOnly: meAnnaControllerReplyOnly,
+            mainDirectTurnClass: replySurfaceTransportPolicy.mainDirectTurnClass,
+            transportPolicy: replySurfaceTransportPolicy,
+          })
+            ? meAnnaControllerReplyOnly
+            : undefined;
+          const replyOverrideMarker = buildExactReplyOverrideMarker(replyOverrideText);
 
           return {
-            prependSystemContext: prependContext,
+            prependSystemContext: [prependContext, replyOverrideMarker].filter((item) => typeof item === "string" && item.trim()).join("\n\n"),
             systemPrompt,
+            replyOverrideText,
             forcedFirstReplyLine: meAnnaControllerReplyOnly ? undefined : meAnnaInlineReplyPrefix || undefined,
           };
         } catch (err) {
@@ -17183,8 +17557,16 @@ export default function register(api: any) {
           }
           api.logger?.debug?.(`[brain-autorecall] reply-surface augmentation failed: ${String(err)}`);
           await markGatewayPromptReady();
+          const replyOverrideText = shouldExactClampControllerReply({
+            controllerReplyOnly: meAnnaControllerReplyOnly,
+            mainDirectTurnClass: replySurfaceTransportPolicy.mainDirectTurnClass,
+            transportPolicy: replySurfaceTransportPolicy,
+          })
+            ? meAnnaControllerReplyOnly
+            : undefined;
+          const replyOverrideMarker = buildExactReplyOverrideMarker(replyOverrideText);
           return {
-            prependSystemContext: meAnnaContext,
+            prependSystemContext: [meAnnaContext, replyOverrideMarker].filter((item) => typeof item === "string" && item.trim()).join("\n\n"),
             systemPrompt: resolveReplySurfaceSystemPrompt({
               meAnnaControllerReplyOnly,
               meAnnaInlineReplyPrefix,
@@ -17197,6 +17579,7 @@ export default function register(api: any) {
               historyRecallFallbackAllowed,
               explicitForensicsRequested,
             }),
+            replyOverrideText,
             forcedFirstReplyLine: meAnnaControllerReplyOnly ? undefined : meAnnaInlineReplyPrefix || undefined,
           };
         }
@@ -17389,16 +17772,58 @@ export default function register(api: any) {
         recallQueryClass: "",
         recallConfidenceClass: "",
       });
+      const replyOverrideText = shouldExactClampControllerReply({
+        controllerReplyOnly: meAnnaControllerReplyOnly,
+        mainDirectTurnClass: effectiveTransportPolicy.mainDirectTurnClass,
+        transportPolicy: effectiveTransportPolicy,
+      })
+        ? meAnnaControllerReplyOnly
+        : undefined;
+      const replyOverrideMarker = buildExactReplyOverrideMarker(replyOverrideText);
 
       await markGatewayPromptReady();
 
       return {
-        prependSystemContext: prependContext,
+        prependSystemContext: [prependContext, replyOverrideMarker].filter((item) => typeof item === "string" && item.trim()).join("\n\n"),
         systemPrompt,
+        replyOverrideText,
         forcedFirstReplyLine: meAnnaControllerReplyOnly ? undefined : meAnnaInlineReplyPrefix || undefined,
       };
     },
     { priority: 100 },
+  );
+
+  api.on(
+    "before_message_write",
+    (
+      event: { message?: unknown },
+      ctx: {
+        sessionKey?: string;
+        agentId?: string;
+      },
+    ) => {
+      if ((ctx?.agentId ?? "main") !== "main") {
+        return;
+      }
+      const sessionKey = normalizeSessionKey(ctx?.sessionKey);
+      if (!isMainDirectSessionKey(sessionKey)) {
+        return;
+      }
+      if (toMessageRole(event?.message) !== "assistant") {
+        return;
+      }
+      const exactReply = exactControllerReplyClampForSession(sessionKey);
+      if (!exactReply) {
+        return;
+      }
+      api.logger?.info?.(
+        `[brain-autorecall] exact controller reply clamp applied at before_message_write for session ${sessionKey}`,
+      );
+      return {
+        message: replaceAssistantMessageText(event?.message, exactReply),
+      };
+    },
+    { priority: 300 },
   );
 
   api.on(
@@ -17486,6 +17911,38 @@ export default function register(api: any) {
 
   api.on(
     "message_sending",
+    (
+      event: { to?: string; content?: string },
+      ctx: { channelId?: string; accountId?: string; conversationId?: string },
+    ) => {
+      const channelId = normalizeProvider(ctx?.channelId);
+      if (channelId !== "telegram") {
+        return;
+      }
+      const rawTarget = typeof event?.to === "string" ? event.to.trim() : "";
+      const normalizedTarget = rawTarget.replace(/^telegram:/i, "").trim();
+      const pending = pendingTelegramSendByChatId.get(normalizedTarget);
+      if (!pending?.sessionKey) {
+        return;
+      }
+      const exactReply =
+        (typeof pending.exactControllerReplyOnly === "string" ? pending.exactControllerReplyOnly.trim() : "") ||
+        exactControllerReplyClampForSession(pending.sessionKey);
+      if (!exactReply) {
+        return;
+      }
+      api.logger?.info?.(
+        `[brain-autorecall] exact controller reply clamp applied at message_sending for session ${pending.sessionKey} chat=${normalizedTarget}`,
+      );
+      return {
+        content: exactReply,
+      };
+    },
+    { priority: 300 },
+  );
+
+  api.on(
+    "message_sending",
     async (
       event: { to?: string },
       ctx: { channelId?: string; accountId?: string; conversationId?: string },
@@ -17535,6 +17992,7 @@ export default function register(api: any) {
           gatewayTurnTelemetryBySession.set(pending.sessionKey, patch);
           await patchTurnTelemetry(resolveWorkspaceDir(api, undefined), pending.turnId, patch);
           pendingTelegramSendByChatId.delete(normalizedTarget);
+          exactControllerReplyClampBySession.delete(pending.sessionKey);
         }
       }
       const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
@@ -17661,8 +18119,12 @@ export default function register(api: any) {
       lastPromptBySession.delete(sessionKey);
       const directTelegramChatId = directTelegramChatIdFromSessionKey(sessionKey);
       const replyCommittedAt = nowIso();
-      const latestAssistantMessage = extractLatestMessageObject(Array.isArray(event?.messages) ? event.messages : [], ["assistant"]);
-      const latestAssistantText = extractLatestMessageText(Array.isArray(event?.messages) ? event.messages : [], ["assistant"]);
+      const exactControllerReplyClamp = exactControllerReplyClampForSession(sessionKey);
+      const latestAssistantMessageRaw = extractLatestMessageObject(Array.isArray(event?.messages) ? event.messages : [], ["assistant"]);
+      const latestAssistantMessage = exactControllerReplyClamp
+        ? replaceAssistantMessageText(latestAssistantMessageRaw, exactControllerReplyClamp)
+        : latestAssistantMessageRaw;
+      const latestAssistantText = exactControllerReplyClamp || extractLatestMessageText(Array.isArray(event?.messages) ? event.messages : [], ["assistant"]);
       const latestTurnTelemetry = gatewayTurnTelemetryBySession.get(sessionKey) ?? {};
       const finalReplyVisible = Boolean(
         stripReplyScaffoldingFromText(latestAssistantText).trim() &&
@@ -17724,6 +18186,7 @@ export default function register(api: any) {
           pendingTelegramSendByChatId.set(directTelegramChatId, {
             sessionKey,
             turnId: meAnnaTurn.turnId,
+            exactControllerReplyOnly: exactControllerReplyClampForSession(sessionKey) || undefined,
           });
         }
         try {
@@ -17800,6 +18263,40 @@ export default function register(api: any) {
       const gcArchived: Array<{ from: string; to: string }> = [];
       let autoCaptureCandidatesCount = 0;
       const autoCaptureCreated: string[] = [];
+      const currentMainDirectTurnClass = firstNonEmptyTrimmedString(
+        meAnnaTurnEnd?.mainDirectTurnClass,
+        meAnnaTurn?.mainDirectTurnClass,
+        latestTurnTelemetry.mainDirectTurnClass,
+        pendingTransportMeta.mainDirectTurnClass,
+      );
+      const cleanedAssistantAnswerForCapture = stripReplyScaffoldingFromText(latestAssistantText).trim();
+      const pendingDurableSemantic = pendingDurableSemanticAnswerBySession.get(sessionKey) ?? null;
+      const shouldCaptureConfirmedDurableSemantic =
+        Boolean(pendingDurableSemantic) &&
+        (isExplicitDurableSemanticConfirmationPrompt(prompt) || isExplicitStoreDirectivePrompt(prompt));
+      if (shouldCaptureConfirmedDurableSemantic && pendingDurableSemantic) {
+        try {
+          const candidate = buildConfirmedDurableSemanticCandidate({
+            answerPrompt: pendingDurableSemantic.prompt,
+            answerText: pendingDurableSemantic.answer,
+            questionTurnRef: pendingDurableSemantic.turnId,
+            answerTurnRef: pendingDurableSemantic.turnId,
+            confirmationTurnRef: meAnnaTurn?.turnId || "",
+            ttlDays: DEFAULT_AUTOCAPTURE_TTL_DAYS,
+          });
+          if (candidate) {
+            const rel = await upsertAutoCaptureScratchNode(workspaceDir, candidate);
+            if (rel) {
+              wroteScratchSet.add(rel);
+              dirtyForIndex.add(rel);
+              autoCaptureCreated.push(rel);
+              autoCaptureCandidatesCount += 1;
+            }
+          }
+        } catch (err) {
+          api.logger?.debug?.(`[brain-autorecall] durable semantic confirmation capture failed: ${String(err)}`);
+        }
+      }
       const ingestionEnabled =
         typeof rawCfg.ingestionEnabled === "boolean" ? rawCfg.ingestionEnabled : DEFAULT_INGESTION_ENABLED;
       const autoTuneEnabled =
@@ -17815,6 +18312,23 @@ export default function register(api: any) {
       const sqliteStateMirrorJsonWrites = resolveSqliteStateMirrorJsonWrites(rawCfg);
       const sqliteStateReadFallbackToJson = resolveSqliteStateReadFallbackToJson(rawCfg);
       const sqliteStateWriteFallbackToJsonOnError = resolveSqliteStateWriteFallbackToJsonOnError(rawCfg);
+      if (
+        currentMainDirectTurnClass === "durable_semantic" &&
+        cleanedAssistantAnswerForCapture &&
+        !isDurableSemanticUncertaintyAnswer(cleanedAssistantAnswerForCapture)
+      ) {
+        pendingDurableSemanticAnswerBySession.set(sessionKey, {
+          turnId: meAnnaTurn?.turnId || "",
+          prompt,
+          answer: cleanedAssistantAnswerForCapture,
+          capturedAt: nowIso(),
+        });
+      } else if (shouldCaptureConfirmedDurableSemantic || prompt.trim()) {
+        pendingDurableSemanticAnswerBySession.delete(sessionKey);
+      }
+      if (!directTelegramChatId) {
+        exactControllerReplyClampBySession.delete(sessionKey);
+      }
       let errorLearningSummary = {
         eventsCount: 0,
         touchedCount: 0,
@@ -17949,6 +18463,8 @@ export default function register(api: any) {
         continuityCanonicalBySession.delete(sessionKey);
         executiveTurnPlanBySession.delete(sessionKey);
         meAnnaTurnBySession.delete(sessionKey);
+        pendingDurableSemanticAnswerBySession.delete(sessionKey);
+        exactControllerReplyClampBySession.delete(sessionKey);
         blockedToolEventsBySession.delete(sessionKey);
         return;
       }
@@ -18820,6 +19336,7 @@ export default function register(api: any) {
       continuityCanonicalBySession.delete(sessionKey);
       executiveTurnPlanBySession.delete(sessionKey);
       meAnnaTurnBySession.delete(sessionKey);
+      exactControllerReplyClampBySession.delete(sessionKey);
       blockedToolEventsBySession.delete(sessionKey);
     },
     { priority: 50 },
@@ -18829,9 +19346,11 @@ export default function register(api: any) {
 // --- Auto-capture (scratch-first learning) ---
 
 type AutoCaptureKind = "Preference" | "Decision" | "Fact";
+type AutoCaptureClass = "preference_rule" | "decision_rule" | "answer_fact";
 
 type AutoCaptureCandidate = {
   kind: AutoCaptureKind;
+  captureClass: AutoCaptureClass;
   title: string;
   content: string;
   tags: string[];
@@ -18839,6 +19358,11 @@ type AutoCaptureCandidate = {
   ttlDays: number;
   promoteHint: boolean;
   confidence: number;
+  questionTurnRef?: string;
+  answerTurnRef?: string;
+  confirmationTurnRef?: string;
+  sourcePrompt?: string;
+  sourceAnswer?: string;
 };
 
 function isMaintenancePromptForCapture(prompt: string) {
@@ -19083,13 +19607,16 @@ function extractAutoCaptureCandidates(
   if (!cleaned || isTrivialPrompt(cleaned) || looksSensitiveForCapture(cleaned)) {
     return [];
   }
+  if (isMemoryRetrievalProbePrompt(cleaned) && !isExplicitStoreDirectivePrompt(cleaned)) {
+    return [];
+  }
   // Skip pure questions (unless user explicitly asked to remember/store).
   if (!opts.explicitRemember && cleaned.endsWith("?") && /^(what|why|how|when|where|who)\b/i.test(cleaned)) {
     return [];
   }
 
   const durabilitySignal =
-    /\b(always|never|don't|do not|must|should|prefer|instead|from now on|remember|save this|store this|decision)\b/i.test(
+    /\b(always|never|don't|do not|must|should|prefer|instead|from now on|save this|store this|decision|remember this)\b/i.test(
       cleaned,
     );
   if (!durabilitySignal && !opts.explicitRemember) {
@@ -19106,7 +19633,7 @@ function extractAutoCaptureCandidates(
     let kind: AutoCaptureKind = "Fact";
     let promoteHint = false;
 
-    if (/\b(remember|save this|store this|make this permanent|this is the decision)\b/.test(sl)) {
+    if (/\b(remember this|save this|store this|make this permanent|this is the decision)\b/.test(sl)) {
       score += 4;
       kind = "Decision";
       promoteHint = true;
@@ -19174,6 +19701,7 @@ function extractAutoCaptureCandidates(
 
     const cand: AutoCaptureCandidate = {
       kind,
+      captureClass: kind === "Preference" ? "preference_rule" : kind === "Decision" ? "decision_rule" : "answer_fact",
       title,
       content: titleBase,
       tags: ["capture", kind.toLowerCase(), ...tagMatches],
@@ -19189,6 +19717,40 @@ function extractAutoCaptureCandidates(
   }
 
   return best ? [best.cand] : [];
+}
+
+function buildConfirmedDurableSemanticCandidate(params: {
+  answerPrompt: string;
+  answerText: string;
+  questionTurnRef: string;
+  answerTurnRef: string;
+  confirmationTurnRef: string;
+  ttlDays: number;
+}): AutoCaptureCandidate | null {
+  const answerText = stripReplyScaffoldingFromText(params.answerText ?? "").trim();
+  if (!answerText || isDurableSemanticUncertaintyAnswer(answerText)) {
+    return null;
+  }
+  const promptText = sanitizePromptForCapture(params.answerPrompt ?? "", 220);
+  const title = /name means/i.test(promptText)
+    ? "Fact: confirmed meaning of ME-ANNA's name"
+    : `Fact: confirmed durable semantic answer${promptText ? ` for ${promptText}` : ""}`;
+  return {
+    kind: "Fact",
+    captureClass: "answer_fact",
+    title,
+    content: answerText,
+    tags: ["capture", "fact", "durable_semantic", "confirmed_answer"],
+    scope: "general",
+    ttlDays: Math.max(1, Math.min(365, Math.trunc(params.ttlDays))),
+    promoteHint: true,
+    confidence: 0.92,
+    questionTurnRef: params.questionTurnRef,
+    answerTurnRef: params.answerTurnRef,
+    confirmationTurnRef: params.confirmationTurnRef,
+    sourcePrompt: promptText,
+    sourceAnswer: answerText,
+  };
 }
 
 function yamlQuote(value: string) {
@@ -19238,6 +19800,7 @@ async function upsertAutoCaptureScratchNode(workspaceDir: string, cand: AutoCapt
     `id: capture/${hash}`,
     `title: ${yamlQuote(cand.title)}`,
     `kind: ${cand.kind}`,
+    `capture_class: ${cand.captureClass}`,
     "status: active",
     `scope: ${cand.scope}`,
     `tags: [${tags.join(", ")}]`,
@@ -19247,11 +19810,16 @@ async function upsertAutoCaptureScratchNode(workspaceDir: string, cand: AutoCapt
     `promote_hint: ${promoteHint}`,
     `confidence: ${cand.confidence}`,
     "sources: [auto]",
+    `question_turn_ref: ${yamlQuote(cand.questionTurnRef ?? "")}`,
+    `answer_turn_ref: ${yamlQuote(cand.answerTurnRef ?? "")}`,
+    `confirmation_turn_ref: ${yamlQuote(cand.confirmationTurnRef ?? "")}`,
     "---",
     "",
     `# ${cand.title}`,
     "",
     cand.content,
+    cand.sourcePrompt ? `Question prompt: ${cand.sourcePrompt}` : "",
+    cand.sourceAnswer ? `Answer text: ${cand.sourceAnswer}` : "",
     "",
   ].join("\n");
 

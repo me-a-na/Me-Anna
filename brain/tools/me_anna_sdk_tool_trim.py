@@ -29,7 +29,9 @@ def apply_controller_context_profile(
         text = coerce_text(item.get("text"))
         compact = coerce_text(item.get("compactText")) or text
         next_text = text
-        if bucket == "tool_output" and compact:
+        if bucket == "handoff" and compact:
+            next_text = compact
+        elif bucket == "tool_output" and compact:
             next_text = compact
         elif len(text) > 1200 and compact:
             next_text = compact

@@ -7,9 +7,16 @@ import json
 import hashlib
 import pathlib
 import re
+import subprocess
+import sys
+import tempfile
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any
+
+import codex_cli_common
+import me_anna_reasoning_tiers
 
 
 ORGAN_ATTENTION_PROFILE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "organ-attention-profile.json"
@@ -38,6 +45,14 @@ SELF_ROUTING_FAMILIES = (
     "same_self_followup",
     "route_inherit",
 )
+SELF_ROUTING_SHADOW_DECISION_SOURCES = (
+    "none",
+    "judge",
+    "heuristic_fallback",
+    "direct_turn_guard",
+    "front_door_guard",
+)
+SELF_ROUTING_SHADOW_JUDGE_SCRIPT = pathlib.Path(__file__).resolve().with_name("codex_self_routing_shadow_judge.py")
 THINKING_ORGAN_CLASSES = {
     "cognitive_lane",
     "reflective_lane",
@@ -1225,10 +1240,23 @@ def default_self_routing_shadow_state() -> dict[str, Any]:
         "noticeHandlingDecision": "",
         "reasoningSummary": "",
         "mismatchReasons": [],
+        "shadowDecisionSource": "none",
+        "decisionConfidence": 0.0,
+        "fallbackUsed": False,
+        "deferToDirectTurn": False,
+        "followupCarryAllowed": False,
+        "winningOwner": "",
+        "decisionStage": "",
+        "directTurnDeferredClass": "",
         "summary": "",
         "statePath": str(SELF_ROUTING_SHADOW_STATE_REL).replace("\\", "/"),
         "lastUpdatedAt": "",
     }
+
+
+def normalize_self_routing_shadow_decision_source(value: Any) -> str:
+    normalized = coerce_text(value).lower() or "none"
+    return normalized if normalized in SELF_ROUTING_SHADOW_DECISION_SOURCES else "none"
 
 
 def normalize_self_routing_shadow_state(value: Any) -> dict[str, Any]:
@@ -1251,9 +1279,83 @@ def normalize_self_routing_shadow_state(value: Any) -> dict[str, Any]:
         "noticeHandlingDecision": coerce_text(payload.get("noticeHandlingDecision")),
         "reasoningSummary": normalize_preview(payload.get("reasoningSummary"), 220),
         "mismatchReasons": dedupe_strings(payload.get("mismatchReasons"), max_items=8),
+        "shadowDecisionSource": normalize_self_routing_shadow_decision_source(payload.get("shadowDecisionSource")),
+        "decisionConfidence": round(max(0.0, min(1.0, float(payload.get("decisionConfidence") or 0.0))), 4),
+        "fallbackUsed": bool(payload.get("fallbackUsed")),
+        "deferToDirectTurn": bool(payload.get("deferToDirectTurn")),
+        "followupCarryAllowed": bool(payload.get("followupCarryAllowed")),
+        "winningOwner": coerce_text(payload.get("winningOwner")),
+        "decisionStage": coerce_text(payload.get("decisionStage")),
+        "directTurnDeferredClass": coerce_text(payload.get("directTurnDeferredClass")),
         "summary": normalize_preview(payload.get("summary"), 220),
         "statePath": coerce_text(payload.get("statePath")) or str(SELF_ROUTING_SHADOW_STATE_REL).replace("\\", "/"),
         "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
+    }
+
+
+def normalize_self_routing_shadow_family(value: Any) -> str:
+    normalized = coerce_text(value)
+    return normalized if normalized in SELF_ROUTING_FAMILIES else "route_inherit"
+
+
+def normalize_self_routing_shadow_judge_decision(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "interpretationFamily": normalize_self_routing_shadow_family(payload.get("interpretationFamily")),
+        "reasoningSummary": normalize_preview(payload.get("reasoningSummary"), 220),
+        "mismatchReasons": dedupe_strings(payload.get("mismatchReasons"), max_items=8),
+        "confidence": round(max(0.0, min(1.0, float(payload.get("confidence") or 0.0))), 4),
+        "deferToDirectTurn": bool(payload.get("deferToDirectTurn")),
+        "followupCarryAllowed": bool(payload.get("followupCarryAllowed")),
+    }
+
+
+def normalize_shadow_direct_turn_summary(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    clear_winner = bool(payload.get("clearWinner"))
+    interpretation_class = coerce_text(payload.get("interpretationClass")).lower()
+    needs_clarification = bool(payload.get("needsClarification")) or interpretation_class == "needs_clarification"
+    return {
+        "interpretationClass": interpretation_class,
+        "mainDirectTurnClass": coerce_text(payload.get("mainDirectTurnClass")).lower(),
+        "controllerTruthFamilyClass": coerce_text(payload.get("controllerTruthFamilyClass")).lower(),
+        "selfAnswerSurfaceClass": coerce_text(payload.get("selfAnswerSurfaceClass")).lower(),
+        "activeReferentId": coerce_text(payload.get("activeReferentId")),
+        "activeReferentKind": coerce_text(payload.get("activeReferentKind")),
+        "clearWinner": clear_winner and not needs_clarification and interpretation_class not in {"", "needs_clarification", "safe_abstain"},
+        "needsClarification": needs_clarification,
+        "fallbackUsed": bool(payload.get("fallbackUsed")),
+    }
+
+
+def strong_explicit_direct_turn_target_for_shadow(value: Any) -> bool:
+    item = normalize_shadow_direct_turn_summary(value)
+    if not bool(item.get("clearWinner")):
+        return False
+    interpretation_class = coerce_text(item.get("interpretationClass"))
+    if interpretation_class in {
+        "",
+        "ordinary_execute",
+        "needs_clarification",
+        "history_archive",
+        "durable_semantic",
+        "provenance_audit",
+        "safe_abstain",
+    }:
+        return False
+    if coerce_text(item.get("controllerTruthFamilyClass")):
+        return True
+    surface_class = coerce_text(item.get("selfAnswerSurfaceClass"))
+    if surface_class and surface_class != "none":
+        return True
+    return interpretation_class in {
+        "self_identity",
+        "self_runtime",
+        "self_topology",
+        "mission_posture",
+        "operator_relationship",
+        "uncertainty_posture",
+        "self_update",
     }
 
 
@@ -1310,7 +1412,9 @@ def _proposal_object_by_prompt(
     active_self_workspace: dict[str, Any] | None,
     *,
     preferred_ids: list[str] | None = None,
+    proposal_continuation_resolution: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    _ = prompt_lower
     preferred = dedupe_strings(preferred_ids or [], max_items=8)
     objects = _proposal_objects(active_self_workspace)
     if preferred:
@@ -1327,19 +1431,32 @@ def _proposal_object_by_prompt(
             )
             if any(value in preferred for value in values if value):
                 return item
+    resolution = proposal_continuation_resolution if isinstance(proposal_continuation_resolution, dict) else {}
+    resolution_class = coerce_text(resolution.get("resolutionClass")).lower()
+    if resolution_class not in {"bind_compiled_proposal", "preserve_active_proposal"}:
+        return {}
+    desired = dedupe_strings(
+        [
+            resolution.get("matchedProposalId"),
+            resolution.get("matchedProposalInstanceId"),
+            *preferred,
+        ],
+        max_items=8,
+    )
+    if not desired:
+        return {}
     for item in objects:
         if not isinstance(item, dict):
             continue
-        values = [
-            ordinary_turn_prompt_text(item.get("proposalId")).lower(),
-            ordinary_turn_prompt_text(item.get("proposalInstanceId")).lower(),
-            ordinary_turn_prompt_text(item.get("gapId")).lower(),
-            ordinary_turn_prompt_text(item.get("title")).lower(),
-            ordinary_turn_prompt_text(item.get("operatorVisibleSummary")).lower(),
-            ordinary_turn_prompt_text(item.get("boundedIntent")).lower(),
-            ordinary_turn_prompt_text(item.get("expectedBenefit")).lower(),
-        ]
-        if any(value and value in prompt_lower for value in values):
+        values = dedupe_strings(
+            [
+                item.get("proposalId"),
+                item.get("proposalInstanceId"),
+                item.get("gapId"),
+            ],
+            max_items=6,
+        )
+        if any(value in desired for value in values if value):
             return item
     return {}
 
@@ -1535,6 +1652,8 @@ def derive_active_referent(
     shadow_state: dict[str, Any] | None,
     active_self_workspace: dict[str, Any] | None,
     previous_focus: dict[str, Any] | None,
+    reply_choice_selection: dict[str, Any] | None = None,
+    proposal_continuation_resolution: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     prompt_text = ordinary_turn_prompt_text(prompt)
     prompt_lower = prompt_text.lower()
@@ -1556,7 +1675,16 @@ def derive_active_referent(
     previous_linked_findings = dedupe_strings(previous.get("linkedFindingIds"), max_items=8)
     previous_handoff_policy = coerce_text(previous.get("handoffPolicy"))
     previous_override_rules = dedupe_strings(previous.get("overrideRules"), max_items=8)
+    reply_choice = reply_choice_selection if isinstance(reply_choice_selection, dict) else {}
+    selected_target = reply_choice.get("selectedTarget") if isinstance(reply_choice.get("selectedTarget"), dict) else {}
+    proposal_resolution = proposal_continuation_resolution if isinstance(proposal_continuation_resolution, dict) else {}
     indexed_followup = _prompt_is_indexed_followup(prompt_lower)
+    followup_carry_allowed = bool(shadow.get("followupCarryAllowed")) or family in {
+        "self_proposal_continuation",
+        "self_runtime_introspection",
+        "self_update_awareness",
+        "same_self_followup",
+    }
 
     if _prompt_targets_temporal_self_runtime(prompt_lower):
         referent_id = "temporal_orchestration"
@@ -1604,11 +1732,37 @@ def derive_active_referent(
             "handoffPolicy": "follow_until_resolved_or_replaced",
             "overrideRules": ["self_runtime_has_priority_over_stale_carryover"],
         }
+    if coerce_text(selected_target.get("targetClass")) == "proposal_continuation":
+        target_id = coerce_text(selected_target.get("targetId"))
+        if target_id:
+            target_source = coerce_text(selected_target.get("targetSource")) or "reply_choice_ephemeral"
+            target_override_rules = ["reply_choice_selected_target_has_priority_over_stale_carryover"]
+            if target_source == "compiled_proposal_match":
+                target_override_rules.append("compiled_proposal_has_priority_over_frontier_summary")
+            return {
+                "activeReferentId": target_id,
+                "activeReferentLabel": coerce_text(selected_target.get("targetLabel")) or target_id,
+                "activeReferentClass": "proposal_continuation",
+                "activeReferentSource": target_source,
+                "activeReferentKind": "proposal",
+                "activeReferentOriginLane": "main",
+                "activeReferentOriginTurnId": coerce_text(reply_choice.get("sourceTurnId")),
+                "activeReferentOriginObjectId": target_id,
+                "activeReferentConfidence": 0.92 if target_source == "compiled_proposal_match" else 0.82,
+                "activeReferentLastRefreshAt": current_timestamp,
+                "carryUntil": "resolved_or_replaced",
+                "linkedBoundaryIds": dedupe_strings(selected_target.get("linkedBoundaryIds"), max_items=8),
+                "linkedProposalIds": dedupe_strings([target_id, *dedupe_strings(selected_target.get("linkedProposalIds"), max_items=8)], max_items=8),
+                "linkedFindingIds": dedupe_strings(selected_target.get("linkedFindingIds"), max_items=8),
+                "handoffPolicy": "follow_until_resolved_or_replaced",
+                "overrideRules": target_override_rules,
+            }
     if family == "self_proposal_continuation":
         item = _proposal_object_by_prompt(
             prompt_lower,
             workspace,
             preferred_ids=previous_linked_proposals if previous_referent_kind == "proposal" or previous_referent_class == "proposal_continuation" else [],
+            proposal_continuation_resolution=proposal_resolution,
         )
         if item:
             return {
@@ -1649,7 +1803,12 @@ def derive_active_referent(
                 "overrideRules": previous_override_rules or ["proposal_object_has_priority_over_phrase_match"],
             }
         if indexed_followup and previous_referent_id and (previous_referent_kind == "proposal" or previous_referent_class == "proposal_continuation" or previous_linked_proposals):
-            resolved = _proposal_object_by_prompt(prompt_lower, workspace, preferred_ids=previous_linked_proposals or [previous_referent_id])
+            resolved = _proposal_object_by_prompt(
+                prompt_lower,
+                workspace,
+                preferred_ids=previous_linked_proposals or [previous_referent_id],
+                proposal_continuation_resolution=proposal_resolution,
+            )
             resolved_id = coerce_text(resolved.get("proposalId")) or coerce_text(resolved.get("proposalInstanceId")) or coerce_text(resolved.get("gapId")) or previous_referent_id
             resolved_label = coerce_text(resolved.get("title")) or coerce_text(resolved.get("proposalClass")) or previous_referent_label
             return {
@@ -1680,9 +1839,14 @@ def derive_active_referent(
         "what did you mean there?",
         "what did you mean there",
     }
-    if ambiguous_followup and previous_referent_id:
+    if followup_carry_allowed and ambiguous_followup and previous_referent_id:
         if previous_referent_kind == "proposal" or previous_referent_class == "proposal_continuation" or previous_linked_proposals:
-            resolved = _proposal_object_by_prompt(prompt_lower, workspace, preferred_ids=previous_linked_proposals or [previous_referent_id])
+            resolved = _proposal_object_by_prompt(
+                prompt_lower,
+                workspace,
+                preferred_ids=previous_linked_proposals or [previous_referent_id],
+                proposal_continuation_resolution=proposal_resolution,
+            )
             resolved_id = coerce_text(resolved.get("proposalId")) or coerce_text(resolved.get("proposalInstanceId")) or coerce_text(resolved.get("gapId")) or previous_referent_id
             resolved_label = coerce_text(resolved.get("title")) or coerce_text(resolved.get("proposalClass")) or previous_referent_label
             return {
@@ -1721,7 +1885,7 @@ def derive_active_referent(
             "handoffPolicy": previous_handoff_policy or "follow_until_resolved_or_replaced",
             "overrideRules": previous_override_rules,
         }
-    if _prompt_targets_active_11d_drilldown(prompt_lower) and previous_referent_id:
+    if followup_carry_allowed and _prompt_targets_active_11d_drilldown(prompt_lower) and previous_referent_id:
         if previous_referent_id == "11d_learning" or previous_referent_class == "self_runtime_introspection" or "11d" in previous_referent_label.lower():
             return {
                 "activeReferentId": previous_referent_id,
@@ -1741,9 +1905,14 @@ def derive_active_referent(
                 "handoffPolicy": previous_handoff_policy or "follow_until_resolved_or_replaced",
                 "overrideRules": previous_override_rules or ["typed_referent_has_priority_over_phrase_guess"],
             }
-    if _prompt_is_retry_followup(prompt_lower) and previous_referent_id:
+    if followup_carry_allowed and _prompt_is_retry_followup(prompt_lower) and previous_referent_id:
         if previous_referent_kind == "proposal" or previous_referent_class == "proposal_continuation" or previous_linked_proposals:
-            resolved = _proposal_object_by_prompt(prompt_lower, workspace, preferred_ids=previous_linked_proposals or [previous_referent_id])
+            resolved = _proposal_object_by_prompt(
+                prompt_lower,
+                workspace,
+                preferred_ids=previous_linked_proposals or [previous_referent_id],
+                proposal_continuation_resolution=proposal_resolution,
+            )
             resolved_id = coerce_text(resolved.get("proposalId")) or coerce_text(resolved.get("proposalInstanceId")) or coerce_text(resolved.get("gapId")) or previous_referent_id
             resolved_label = coerce_text(resolved.get("title")) or coerce_text(resolved.get("proposalClass")) or previous_referent_label
             return {
@@ -1801,6 +1970,8 @@ def derive_active_referent(
             "handoffPolicy": previous_handoff_policy or "follow_until_resolved_or_replaced",
             "overrideRules": previous_override_rules or ["typed_referent_has_priority_over_phrase_guess"],
         }
+    if family == "route_inherit" and not followup_carry_allowed and coerce_text(previous.get("activeReferentSource")) != "prompt_explicit":
+        return {}
     return {
         "activeReferentId": previous_referent_id,
         "activeReferentLabel": previous_referent_label,
@@ -1961,32 +2132,42 @@ def _prompt_is_retry_followup(prompt_lower: str) -> bool:
     }
 
 
-def build_self_routing_shadow(
-    prompt: str,
-    route_result: dict[str, Any] | None,
+def _prompt_is_mixed_planning_followup(prompt_lower: str) -> bool:
+    normalized = " ".join(coerce_text(prompt_lower).lower().split())
+    if not normalized:
+        return False
+    return normalized in {
+        "what should we fix next?",
+        "what should we fix next",
+        "what should we do next?",
+        "what should we do next",
+        "what's next?",
+        "what's next",
+        "whats next?",
+        "whats next",
+        "which of those should we fix next?",
+        "which of those should we fix next",
+        "which of those should we do next?",
+        "which of those should we do next",
+        "which should we fix next?",
+        "which should we fix next",
+        "which should we do next?",
+        "which should we do next",
+    }
+
+
+def build_self_routing_shadow_prefilter_signals(
+    prompt_text: str,
     active_self_workspace: dict[str, Any] | None,
     foreground_focus_state: dict[str, Any] | None,
-    organism_identity: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    route = route_result if isinstance(route_result, dict) else {}
     workspace = active_self_workspace if isinstance(active_self_workspace, dict) else {}
     focus = foreground_focus_state if isinstance(foreground_focus_state, dict) else {}
-    identity = organism_identity if isinstance(organism_identity, dict) else {}
-    prompt_text = ordinary_turn_prompt_text(prompt)
-    prompt_lower = prompt_text.lower()
-    route_frame = route.get("routeFrame") if isinstance(route.get("routeFrame"), dict) else {}
-    route_primary = coerce_text(route_frame.get("primary_family") or route_frame.get("primaryFamily")).lower() or coerce_text(route.get("primaryFamily")).lower()
-    mismatch_reasons: list[str] = []
-    interpretation_family = "route_inherit"
-    answer_stance = "route_inherit"
-    consult_need = "inherit"
-    consult_target = "inherit"
-    self_knowledge_scope = "route_scoped"
-    notice_handling = "render_from_current_truth"
+    prompt_lower = ordinary_turn_prompt_text(prompt_text).lower()
     active_referent_id = coerce_text(focus.get("activeReferentId"))
     active_referent_label = coerce_text(focus.get("activeReferentLabel")).lower()
     active_referent_class = coerce_text(focus.get("activeReferentClass"))
-
+    active_referent_kind = coerce_text(focus.get("activeReferentKind"))
     proposal_aliases = _proposal_aliases(workspace)
     proposal_question = (
         ("what do you mean by" in prompt_lower or "what did you mean by" in prompt_lower or "what can you tell me about what you said here" in prompt_lower)
@@ -2014,6 +2195,7 @@ def build_self_routing_shadow(
     )
     runtime_value_drilldown_question = _prompt_targets_active_11d_drilldown(prompt_lower)
     retry_followup = _prompt_is_retry_followup(prompt_lower)
+    mixed_planning_followup = _prompt_is_mixed_planning_followup(prompt_lower)
     indexed_followup = _prompt_is_indexed_followup(prompt_lower)
     ambiguous_followup = prompt_lower in {
         "how about now, do you know?",
@@ -2025,13 +2207,23 @@ def build_self_routing_shadow(
         "what did you mean there?",
         "what did you mean there",
     }
+    same_self_followup = (
+        "what did you mean by what you just said" in prompt_lower
+        or "that is you" in prompt_lower
+        or "that was you" in prompt_lower
+        or "is that you" in prompt_lower
+        or "you said that" in prompt_lower
+        or ("what did you mean" in prompt_lower and bool(active_referent_id))
+    )
     if ambiguous_followup and active_referent_id:
         if active_referent_class in {"self_runtime_introspection", "same_self_followup"} or "11d" in active_referent_label:
             runtime_introspection_question = True
         elif active_referent_class == "proposal_continuation":
             proposal_question = True
+        elif active_referent_class == "self_update_awareness":
+            self_update_question = True
     if indexed_followup and active_referent_id:
-        if active_referent_class == "proposal_continuation" or coerce_text(focus.get("activeReferentKind")) == "proposal":
+        if active_referent_class == "proposal_continuation" or active_referent_kind == "proposal":
             proposal_question = True
         elif active_referent_class in {"self_runtime_introspection", "same_self_followup"} or "11d" in active_referent_label:
             runtime_introspection_question = True
@@ -2047,53 +2239,54 @@ def build_self_routing_shadow(
     if runtime_value_drilldown_question and active_referent_id:
         if active_referent_id == "11d_learning" or active_referent_class == "self_runtime_introspection" or "11d" in active_referent_label:
             runtime_introspection_question = True
+    return {
+        "promptLower": prompt_lower,
+        "proposalQuestion": proposal_question,
+        "selfUpdateQuestion": self_update_question,
+        "temporalRuntimeQuestion": temporal_runtime_question,
+        "runtimeIntrospectionQuestion": runtime_introspection_question,
+        "runtimeValueDrilldownQuestion": runtime_value_drilldown_question,
+        "retryFollowup": retry_followup,
+        "mixedPlanningFollowup": mixed_planning_followup,
+        "indexedFollowup": indexed_followup,
+        "ambiguousFollowup": ambiguous_followup,
+        "sameSelfFollowup": same_self_followup,
+        "proposalAliasMatched": bool(proposal_aliases and _contains_any(prompt_lower, proposal_aliases)),
+        "activeReferentId": active_referent_id,
+        "activeReferentLabel": active_referent_label,
+        "activeReferentClass": active_referent_class,
+        "activeReferentKind": active_referent_kind,
+    }
 
-    if proposal_question:
+
+def derive_self_routing_shadow_fallback_decision(
+    prompt_text: str,
+    route_primary: str,
+    active_self_workspace: dict[str, Any] | None,
+    foreground_focus_state: dict[str, Any] | None,
+) -> dict[str, Any]:
+    focus = foreground_focus_state if isinstance(foreground_focus_state, dict) else {}
+    signals = build_self_routing_shadow_prefilter_signals(prompt_text, active_self_workspace, foreground_focus_state)
+    mismatch_reasons: list[str] = []
+    interpretation_family = "route_inherit"
+    if bool(signals.get("proposalQuestion")):
         interpretation_family = "self_proposal_continuation"
-        answer_stance = "me_anna_first_person_proposal_continuation"
-        consult_need = "required"
-        consult_target = "both" if "codex_backvoice" in dedupe_strings(identity.get("primaryReflectiveOrganIds"), max_items=4) else "controller_truth"
-        self_knowledge_scope = "live_self_workspace_and_proposal_truth"
-        notice_handling = "absorb_as_same_self_context"
         if route_primary in {"continuity_reentry", "world_runtime"}:
             mismatch_reasons.append("proposal_followup_should_not_reduce_to_quote_forensics_or_runtime")
-    elif self_update_question:
+    elif bool(signals.get("selfUpdateQuestion")):
         interpretation_family = "self_update_awareness"
-        answer_stance = "me_anna_first_person_self_update_awareness"
-        consult_need = "required"
-        consult_target = "both" if "codex_backvoice" in dedupe_strings(identity.get("primaryReflectiveOrganIds"), max_items=4) else "controller_truth"
-        self_knowledge_scope = "live_self_workspace_and_recent_self_deltas"
-        notice_handling = "absorb_as_same_self_context"
         if route_primary in {"continuity_reentry", "world_runtime"}:
             mismatch_reasons.append("self_update_awareness_should_not_reduce_to_generic_runtime_or_reentry")
-    elif runtime_introspection_question:
+    elif bool(signals.get("runtimeIntrospectionQuestion")):
         interpretation_family = "self_runtime_introspection"
-        answer_stance = "me_anna_first_person_runtime_introspection"
-        consult_need = "required"
-        consult_target = "both" if "codex_backvoice" in dedupe_strings(identity.get("primaryReflectiveOrganIds"), max_items=4) else "controller_truth"
-        self_knowledge_scope = "live_self_workspace_and_topology_truth"
-        notice_handling = "absorb_as_same_self_context"
-        if temporal_runtime_question and route_primary == "world_runtime":
+        if bool(signals.get("temporalRuntimeQuestion")) and route_primary == "world_runtime":
             mismatch_reasons.append("temporal_self_runtime_introspection_should_not_reduce_to_generic_world_runtime")
         elif route_primary == "continuity_reentry":
             mismatch_reasons.append("self_runtime_introspection_should_not_reduce_to_turn_local_uncertainty")
-    elif (
-        "what did you mean by what you just said" in prompt_lower
-        or "that is you" in prompt_lower
-        or "that was you" in prompt_lower
-        or "is that you" in prompt_lower
-        or "you said that" in prompt_lower
-        or ("what did you mean" in prompt_lower and active_referent_id)
-    ):
+    elif bool(signals.get("sameSelfFollowup")):
         interpretation_family = "same_self_followup"
-        answer_stance = "me_anna_first_person_same_self_followup"
-        consult_need = "required"
-        consult_target = "both"
-        self_knowledge_scope = "live_self_workspace_and_current_truth"
-        notice_handling = "absorb_as_same_self_context"
         if route_primary == "continuity_reentry":
             mismatch_reasons.append("same_self_followup_should_continue_selfhood_not_only_reentry")
-
     reasoning = normalize_preview(
         " ".join(
             [
@@ -2108,7 +2301,7 @@ def build_self_routing_shadow(
                     else ""
                 ),
                 (
-                    "The prompt is asking about ME-ANNA's own internal runtime/organ state and should answer from live self-runtime truth."
+                    "The prompt is asking about ME-ANNA's own internal runtime or organ state and should answer from live self-runtime truth."
                     if interpretation_family == "self_runtime_introspection"
                     else ""
                 ),
@@ -2127,28 +2320,570 @@ def build_self_routing_shadow(
         or "No self-routing override was required; inherit the current route.",
         220,
     )
+    return normalize_self_routing_shadow_judge_decision(
+        {
+            "interpretationFamily": interpretation_family,
+            "reasoningSummary": reasoning,
+            "mismatchReasons": mismatch_reasons,
+            "confidence": 0.72 if interpretation_family != "route_inherit" else 0.0,
+            "deferToDirectTurn": False,
+            "followupCarryAllowed": interpretation_family != "route_inherit",
+        }
+    )
+
+
+def normalize_shadow_carry_context_summary(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    topic = payload.get("selfTopicAnchor") if isinstance(payload.get("selfTopicAnchor"), dict) else {}
+    return {
+        "available": bool(payload.get("available")),
+        "eligible": bool(payload.get("eligible")),
+        "carryFamily": normalize_self_routing_shadow_family(payload.get("carryFamily")),
+        "activeReferentId": coerce_text(payload.get("activeReferentId")),
+        "activeReferentLabel": normalize_preview(payload.get("activeReferentLabel"), 180),
+        "activeReferentClass": coerce_text(payload.get("activeReferentClass")),
+        "activeReferentKind": coerce_text(payload.get("activeReferentKind")),
+        "linkedBoundaryIds": dedupe_strings(payload.get("linkedBoundaryIds"), max_items=6),
+        "linkedProposalIds": dedupe_strings(payload.get("linkedProposalIds"), max_items=6),
+        "selfTurnFacet": coerce_text(payload.get("selfTurnFacet")),
+        "selfAnswerSurfaceClass": coerce_text(payload.get("selfAnswerSurfaceClass")),
+        "selfTopicAnchor": {
+            "topicId": coerce_text(topic.get("topicId")),
+            "topicClass": coerce_text(topic.get("topicClass")),
+            "surfaceClass": coerce_text(topic.get("surfaceClass")),
+            "summary": normalize_preview(topic.get("summary"), 220),
+        },
+        "followupCarryAllowed": bool(payload.get("followupCarryAllowed")),
+        "explicitDirectTurnOwned": bool(payload.get("explicitDirectTurnOwned")),
+    }
+
+
+def normalize_shadow_proposal_resolution_summary(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "available": bool(payload.get("available")),
+        "resolutionClass": coerce_text(payload.get("resolutionClass")),
+        "matchedProposalId": coerce_text(payload.get("matchedProposalId")),
+        "matchedProposalInstanceId": coerce_text(payload.get("matchedProposalInstanceId")),
+        "targetLabel": normalize_preview(payload.get("targetLabel"), 180),
+        "targetSummary": normalize_preview(payload.get("targetSummary"), 220),
+        "confidence": round(max(0.0, min(1.0, float(payload.get("confidence") or 0.0))), 4),
+        "fallbackUsed": bool(payload.get("fallbackUsed")),
+    }
+
+
+def _proposal_object_from_ids(
+    active_self_workspace: dict[str, Any] | None,
+    ids: list[str] | None,
+) -> dict[str, Any]:
+    desired = dedupe_strings(ids or [], max_items=8)
+    if not desired:
+        return {}
+    for item in _proposal_objects(active_self_workspace):
+        if not isinstance(item, dict):
+            continue
+        values = dedupe_strings(
+            [
+                item.get("proposalId"),
+                item.get("proposalInstanceId"),
+                item.get("gapId"),
+            ],
+            max_items=6,
+        )
+        if any(value in desired for value in values if value):
+            return item
+    return {}
+
+
+def _self_routing_shadow_current_proposal_summary(
+    active_self_workspace: dict[str, Any] | None,
+    foreground_focus_state: dict[str, Any] | None,
+    carry_context: dict[str, Any] | None,
+    proposal_continuation_resolution: dict[str, Any] | None,
+) -> dict[str, Any]:
+    focus = foreground_focus_state if isinstance(foreground_focus_state, dict) else {}
+    carry = normalize_shadow_carry_context_summary(carry_context)
+    resolution = normalize_shadow_proposal_resolution_summary(proposal_continuation_resolution)
+    desired_ids = dedupe_strings(
+        [
+            carry.get("activeReferentId"),
+            *dedupe_strings(carry.get("linkedProposalIds"), max_items=6),
+            focus.get("activeReferentId"),
+            *dedupe_strings(focus.get("linkedProposalIds"), max_items=6),
+            resolution.get("matchedProposalId"),
+            resolution.get("matchedProposalInstanceId"),
+        ],
+        max_items=12,
+    )
+    item = _proposal_object_from_ids(active_self_workspace, desired_ids)
+    if not item:
+        return {
+            "proposalId": "",
+            "proposalInstanceId": "",
+            "gapId": "",
+            "title": "",
+            "summary": "",
+            "approvalBoundary": "",
+        }
+    return {
+        "proposalId": coerce_text(item.get("proposalId")),
+        "proposalInstanceId": coerce_text(item.get("proposalInstanceId")),
+        "gapId": coerce_text(item.get("gapId")),
+        "title": normalize_preview(item.get("title"), 180),
+        "summary": normalize_preview(item.get("operatorVisibleSummary") or item.get("boundedIntent") or item.get("summary"), 220),
+        "approvalBoundary": coerce_text(item.get("approvalBoundary")),
+    }
+
+
+def self_routing_shadow_family_contract(
+    interpretation_family: str,
+    organism_identity: dict[str, Any] | None,
+) -> dict[str, str]:
+    family = normalize_self_routing_shadow_family(interpretation_family)
+    identity = organism_identity if isinstance(organism_identity, dict) else {}
+    reflective_organs = dedupe_strings(identity.get("primaryReflectiveOrganIds"), max_items=4)
+    reflective_target = "both" if "codex_backvoice" in reflective_organs else "controller_truth"
+    if family == "self_proposal_continuation":
+        return {
+            "answerStance": "me_anna_first_person_proposal_continuation",
+            "consultNeed": "required",
+            "consultTarget": reflective_target,
+            "selfKnowledgeAccessScope": "live_self_workspace_and_proposal_truth",
+            "noticeHandlingDecision": "absorb_as_same_self_context",
+        }
+    if family == "self_runtime_introspection":
+        return {
+            "answerStance": "me_anna_first_person_runtime_introspection",
+            "consultNeed": "required",
+            "consultTarget": reflective_target,
+            "selfKnowledgeAccessScope": "live_self_workspace_and_topology_truth",
+            "noticeHandlingDecision": "absorb_as_same_self_context",
+        }
+    if family == "self_update_awareness":
+        return {
+            "answerStance": "me_anna_first_person_self_update_awareness",
+            "consultNeed": "required",
+            "consultTarget": reflective_target,
+            "selfKnowledgeAccessScope": "live_self_workspace_and_recent_self_deltas",
+            "noticeHandlingDecision": "absorb_as_same_self_context",
+        }
+    if family == "same_self_followup":
+        return {
+            "answerStance": "me_anna_first_person_same_self_followup",
+            "consultNeed": "required",
+            "consultTarget": "both",
+            "selfKnowledgeAccessScope": "live_self_workspace_and_current_truth",
+            "noticeHandlingDecision": "absorb_as_same_self_context",
+        }
+    return {
+        "answerStance": "route_inherit",
+        "consultNeed": "inherit",
+        "consultTarget": "inherit",
+        "selfKnowledgeAccessScope": "route_scoped",
+        "noticeHandlingDecision": "render_from_current_truth",
+    }
+
+
+def build_self_routing_shadow_state_from_decision(
+    *,
+    prompt_text: str,
+    wrapped_prompt: str,
+    focus_state: dict[str, Any] | None,
+    organism_identity: dict[str, Any] | None,
+    decision: dict[str, Any] | None,
+    decision_source: str,
+    fallback_used: bool,
+    winning_owner: str = "",
+    decision_stage: str = "",
+    direct_turn_deferred_class: str = "",
+) -> dict[str, Any]:
+    focus = focus_state if isinstance(focus_state, dict) else {}
+    resolved = normalize_self_routing_shadow_judge_decision(decision)
+    family = normalize_self_routing_shadow_family(resolved.get("interpretationFamily"))
+    followup_carry_allowed = bool(resolved.get("followupCarryAllowed")) or family != "route_inherit"
+    contract = self_routing_shadow_family_contract(family, organism_identity)
+    reasoning = coerce_text(resolved.get("reasoningSummary"))
+    if not reasoning:
+        reasoning = derive_self_routing_shadow_fallback_decision(prompt_text, "", {}, focus).get("reasoningSummary", "")
     summary = normalize_preview(
-        f"Self-routing shadow prefers {interpretation_family.replace('_', ' ')} with {self_knowledge_scope.replace('_', ' ')} access.",
+        "Self-routing shadow deferred to a stronger explicit direct-turn target."
+        if bool(resolved.get("deferToDirectTurn"))
+        else f"Self-routing shadow prefers {family.replace('_', ' ')} with {coerce_text(contract.get('selfKnowledgeAccessScope')).replace('_', ' ')} access.",
         220,
     )
     return normalize_self_routing_shadow_state(
         {
             "available": True,
             "promptHash": "",
-            "promptPreview": prompt_text,
-            "wrappedPromptPreview": normalize_preview(prompt, 220),
-            "interpretationFamily": interpretation_family,
-            "answerStance": answer_stance,
-            "consultNeed": consult_need,
-            "consultTarget": consult_target,
-            "selfKnowledgeAccessScope": self_knowledge_scope,
+            "promptPreview": ordinary_turn_prompt_text(prompt_text),
+            "wrappedPromptPreview": normalize_preview(wrapped_prompt, 220),
+            "interpretationFamily": family,
+            "answerStance": contract.get("answerStance"),
+            "consultNeed": contract.get("consultNeed"),
+            "consultTarget": contract.get("consultTarget"),
+            "selfKnowledgeAccessScope": contract.get("selfKnowledgeAccessScope"),
             "interruptDecision": "absorb_silent",
-            "noticeHandlingDecision": notice_handling,
+            "noticeHandlingDecision": contract.get("noticeHandlingDecision"),
             "reasoningSummary": reasoning,
-            "mismatchReasons": mismatch_reasons,
+            "mismatchReasons": resolved.get("mismatchReasons"),
+            "shadowDecisionSource": decision_source,
+            "decisionConfidence": resolved.get("confidence"),
+            "fallbackUsed": fallback_used,
+            "deferToDirectTurn": bool(resolved.get("deferToDirectTurn")),
+            "followupCarryAllowed": followup_carry_allowed,
+            "winningOwner": coerce_text(winning_owner) or ("direct_turn" if bool(resolved.get("deferToDirectTurn")) else "self_routing_shadow"),
+            "decisionStage": coerce_text(decision_stage)
+            or (
+                "hard_direct_turn_guard"
+                if decision_source == "direct_turn_guard"
+                else "heuristic_fallback"
+                if fallback_used
+                else "carry_aware_shadow_judge"
+            ),
+            "directTurnDeferredClass": coerce_text(direct_turn_deferred_class),
             "summary": summary,
             "lastUpdatedAt": now_iso(),
         }
+    )
+
+
+def _self_routing_shadow_workspace_summary(active_self_workspace: dict[str, Any] | None) -> dict[str, Any]:
+    workspace = active_self_workspace if isinstance(active_self_workspace, dict) else {}
+    proposals: list[dict[str, Any]] = []
+    for item in _proposal_objects(workspace)[:8]:
+        proposals.append(
+            {
+                "proposalId": coerce_text(item.get("proposalId")),
+                "proposalInstanceId": coerce_text(item.get("proposalInstanceId")),
+                "gapId": coerce_text(item.get("gapId")),
+                "title": normalize_preview(item.get("title"), 180),
+                "summary": normalize_preview(item.get("operatorVisibleSummary") or item.get("boundedIntent") or item.get("summary"), 220),
+            }
+        )
+    return {
+        "summary": normalize_preview(workspace.get("summary"), 220),
+        "proposalFrontier": proposals,
+    }
+
+
+def build_self_routing_shadow_judge_input(
+    prompt_text: str,
+    route_result: dict[str, Any] | None,
+    active_self_workspace: dict[str, Any] | None,
+    foreground_focus_state: dict[str, Any] | None,
+    organism_identity: dict[str, Any] | None,
+    *,
+    direct_turn_interpretation: dict[str, Any] | None = None,
+    self_topic_anchor: dict[str, Any] | None = None,
+    reply_choice_selection: dict[str, Any] | None = None,
+    bound_term_match: dict[str, Any] | None = None,
+    carry_context: dict[str, Any] | None = None,
+    proposal_continuation_resolution: dict[str, Any] | None = None,
+    front_door_routing: dict[str, Any] | None = None,
+    ingress_understanding: dict[str, Any] | None = None,
+    recent_context_referent_resolution: dict[str, Any] | None = None,
+    operator_sovereignty_decision: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    route = route_result if isinstance(route_result, dict) else {}
+    focus = foreground_focus_state if isinstance(foreground_focus_state, dict) else {}
+    identity = organism_identity if isinstance(organism_identity, dict) else {}
+    topic = self_topic_anchor if isinstance(self_topic_anchor, dict) else {}
+    reply_choice = reply_choice_selection if isinstance(reply_choice_selection, dict) else {}
+    bound_term = bound_term_match if isinstance(bound_term_match, dict) else {}
+    carry = normalize_shadow_carry_context_summary(carry_context)
+    proposal_resolution = normalize_shadow_proposal_resolution_summary(proposal_continuation_resolution)
+    route_frame = route.get("routeFrame") if isinstance(route.get("routeFrame"), dict) else {}
+    route_primary = coerce_text(route_frame.get("primary_family") or route_frame.get("primaryFamily")).lower() or coerce_text(route.get("primaryFamily")).lower()
+    signals = build_self_routing_shadow_prefilter_signals(prompt_text, active_self_workspace, foreground_focus_state)
+    return {
+        "prompt_text": ordinary_turn_prompt_text(prompt_text),
+        "route_primary_family": route_primary,
+        "direct_turn": normalize_shadow_direct_turn_summary(direct_turn_interpretation),
+        "front_door_routing": {
+            "primaryPathClass": coerce_text(((front_door_routing or {}) if isinstance(front_door_routing, dict) else {}).get("primaryPathClass")),
+            "requiredJudges": dedupe_strings(((front_door_routing or {}) if isinstance(front_door_routing, dict) else {}).get("requiredJudges"), max_items=8),
+            "requiredWriter": coerce_text(((front_door_routing or {}) if isinstance(front_door_routing, dict) else {}).get("requiredWriter")),
+            "suppressedLegacyFamilies": dedupe_strings(((front_door_routing or {}) if isinstance(front_door_routing, dict) else {}).get("suppressedLegacyFamilies"), max_items=8),
+            "summary": normalize_preview(((front_door_routing or {}) if isinstance(front_door_routing, dict) else {}).get("summary"), 220),
+        },
+        "ingress_understanding": {
+            "summary": normalize_preview(((ingress_understanding or {}) if isinstance(ingress_understanding, dict) else {}).get("summary"), 220),
+            "acts": [
+                {
+                    "actClass": coerce_text(item.get("actClass") or item.get("act_class")),
+                    "targetDomain": coerce_text(item.get("targetDomain") or item.get("target_domain")),
+                    "referentNeed": coerce_text(item.get("referentNeed") or item.get("referent_need")),
+                    "operatorOverrideRequested": bool(item.get("operatorOverrideRequested") or item.get("operator_override_requested")),
+                }
+                for item in ((((ingress_understanding or {}) if isinstance(ingress_understanding, dict) else {}).get("acts")) if isinstance((((ingress_understanding or {}) if isinstance(ingress_understanding, dict) else {}).get("acts")), list) else [])[:4]
+                if isinstance(item, dict)
+            ],
+        },
+        "recent_context_referent_resolution": {
+            "chosenReferent": (
+                ((((recent_context_referent_resolution or {}) if isinstance(recent_context_referent_resolution, dict) else {}).get("chosenReferent")))
+                if isinstance((((recent_context_referent_resolution or {}) if isinstance(recent_context_referent_resolution, dict) else {}).get("chosenReferent")), dict)
+                else {}
+            ),
+            "confidence": float(((recent_context_referent_resolution or {}) if isinstance(recent_context_referent_resolution, dict) else {}).get("confidence") or 0.0),
+            "ambiguityFlag": bool(((recent_context_referent_resolution or {}) if isinstance(recent_context_referent_resolution, dict) else {}).get("ambiguityFlag")),
+            "rationaleShort": normalize_preview(((recent_context_referent_resolution or {}) if isinstance(recent_context_referent_resolution, dict) else {}).get("rationaleShort"), 220),
+        },
+        "operator_sovereignty_decision": {
+            "summary": normalize_preview(((operator_sovereignty_decision or {}) if isinstance(operator_sovereignty_decision, dict) else {}).get("summary"), 220),
+            "operatorOverrideContract": (
+                ((((operator_sovereignty_decision or {}) if isinstance(operator_sovereignty_decision, dict) else {}).get("operatorOverrideContract")))
+                if isinstance((((operator_sovereignty_decision or {}) if isinstance(operator_sovereignty_decision, dict) else {}).get("operatorOverrideContract")), dict)
+                else {}
+            ),
+        },
+        "previous_focus": {
+            "activeReferentId": coerce_text(focus.get("activeReferentId")),
+            "activeReferentLabel": normalize_preview(focus.get("activeReferentLabel"), 180),
+            "activeReferentClass": coerce_text(focus.get("activeReferentClass")),
+            "activeReferentKind": coerce_text(focus.get("activeReferentKind")),
+            "linkedBoundaryIds": dedupe_strings(focus.get("linkedBoundaryIds"), max_items=6),
+            "linkedProposalIds": dedupe_strings(focus.get("linkedProposalIds"), max_items=6),
+            "summary": normalize_preview(focus.get("summary"), 220),
+        },
+        "self_topic_anchor": {
+            "topicId": coerce_text(topic.get("topicId")),
+            "topicClass": coerce_text(topic.get("topicClass")),
+            "surfaceClass": coerce_text(topic.get("surfaceClass")),
+            "summary": normalize_preview(topic.get("summary"), 220),
+        },
+        "carry_context": carry,
+        "proposal_continuation_resolution": proposal_resolution,
+        "current_bound_proposal": _self_routing_shadow_current_proposal_summary(
+            active_self_workspace,
+            foreground_focus_state,
+            carry,
+            proposal_resolution,
+        ),
+        "active_self_workspace": _self_routing_shadow_workspace_summary(active_self_workspace),
+        "organism_identity": {
+            "sameSelfStatus": coerce_text(identity.get("sameSelfStatus")),
+            "primaryReflectiveOrganIds": dedupe_strings(identity.get("primaryReflectiveOrganIds"), max_items=4),
+            "summary": normalize_preview(identity.get("summary"), 220),
+        },
+        "reply_choice": {
+            "active": bool(reply_choice.get("active")),
+            "selectedTargetClass": coerce_text(((reply_choice.get("selectedTarget") or {}) if isinstance(reply_choice.get("selectedTarget"), dict) else {}).get("targetClass")),
+            "summary": normalize_preview(reply_choice.get("summary"), 220),
+        },
+        "bound_term": {
+            "active": bool(bound_term.get("active")),
+            "needsClarification": bool(bound_term.get("needsClarification")),
+            "matchedToken": normalize_preview(bound_term.get("matchedToken"), 120),
+            "summary": normalize_preview(bound_term.get("summary"), 220),
+        },
+        "prefilter_signals": {
+            key: value
+            for key, value in signals.items()
+            if key
+            in {
+                "proposalQuestion",
+                "selfUpdateQuestion",
+                "temporalRuntimeQuestion",
+                "runtimeIntrospectionQuestion",
+                "runtimeValueDrilldownQuestion",
+                "retryFollowup",
+                "mixedPlanningFollowup",
+                "indexedFollowup",
+                "ambiguousFollowup",
+                "sameSelfFollowup",
+                "proposalAliasMatched",
+            }
+        },
+    }
+
+
+def run_self_routing_shadow_judge(
+    workspace: pathlib.Path,
+    parse_input: dict[str, Any],
+) -> tuple[dict[str, Any], str, int, bool]:
+    script = SELF_ROUTING_SHADOW_JUDGE_SCRIPT
+    if not script.exists():
+        return {}, f"missing {script.name}", 0, True
+    with tempfile.TemporaryDirectory(prefix="self-routing-shadow-input-") as tmp_dir_raw:
+        tmp_dir = pathlib.Path(tmp_dir_raw)
+        input_path = tmp_dir / "self_routing_shadow.input.json"
+        input_path.write_text(json.dumps(parse_input, ensure_ascii=True), encoding="utf-8")
+        command = [
+            sys.executable,
+            str(script),
+            "--workspace",
+            str(workspace),
+            "--input-json",
+            str(input_path),
+        ]
+        started = time.perf_counter()
+        try:
+            proc = subprocess.run(
+                command,
+                cwd=str(workspace),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=120,
+                check=False,
+                **codex_cli_common.windows_no_window_kwargs(),
+            )
+        except subprocess.TimeoutExpired as exc:
+            proc = subprocess.CompletedProcess(
+                command,
+                -1,
+                str(exc.stdout or ""),
+                f"timeout: {exc}",
+            )
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        if proc.returncode != 0:
+            return {}, coerce_text(proc.stderr) or "self-routing shadow judge failed", latency_ms, True
+        try:
+            payload = json.loads(coerce_text(proc.stdout))
+        except Exception as exc:
+            return {}, f"self-routing shadow judge output parse failed: {exc}", latency_ms, True
+        if not isinstance(payload, dict):
+            return {}, "self-routing shadow judge returned non-object payload", latency_ms, True
+        decision = normalize_self_routing_shadow_judge_decision(payload.get("selfRoutingShadowDecision"))
+        if not coerce_text(decision.get("interpretationFamily")):
+            return {}, "self-routing shadow judge produced empty decision", latency_ms, True
+        return decision, coerce_text(payload.get("reason")), latency_ms, bool(payload.get("fallbackUsed"))
+
+
+def build_self_routing_shadow(
+    prompt: str,
+    route_result: dict[str, Any] | None,
+    active_self_workspace: dict[str, Any] | None,
+    foreground_focus_state: dict[str, Any] | None,
+    organism_identity: dict[str, Any] | None,
+    *,
+    workspace: pathlib.Path | None = None,
+    direct_turn_interpretation: dict[str, Any] | None = None,
+    self_topic_anchor: dict[str, Any] | None = None,
+    reply_choice_selection: dict[str, Any] | None = None,
+    bound_term_match: dict[str, Any] | None = None,
+    self_turn_carry_context: dict[str, Any] | None = None,
+    proposal_continuation_resolution: dict[str, Any] | None = None,
+    front_door_routing: dict[str, Any] | None = None,
+    ingress_understanding: dict[str, Any] | None = None,
+    recent_context_referent_resolution: dict[str, Any] | None = None,
+    operator_sovereignty_decision: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    route = route_result if isinstance(route_result, dict) else {}
+    workspace_state = active_self_workspace if isinstance(active_self_workspace, dict) else {}
+    focus = foreground_focus_state if isinstance(foreground_focus_state, dict) else {}
+    identity = organism_identity if isinstance(organism_identity, dict) else {}
+    prompt_text = ordinary_turn_prompt_text(prompt)
+    route_frame = route.get("routeFrame") if isinstance(route.get("routeFrame"), dict) else {}
+    route_primary = coerce_text(route_frame.get("primary_family") or route_frame.get("primaryFamily")).lower() or coerce_text(route.get("primaryFamily")).lower()
+    front_door_primary = coerce_text(((front_door_routing or {}) if isinstance(front_door_routing, dict) else {}).get("primaryPathClass"))
+    recent_context_chosen = (
+        ((((recent_context_referent_resolution or {}) if isinstance(recent_context_referent_resolution, dict) else {}).get("chosenReferent")))
+        if isinstance((((recent_context_referent_resolution or {}) if isinstance(recent_context_referent_resolution, dict) else {}).get("chosenReferent")), dict)
+        else {}
+    )
+    if front_door_primary == "recent_context_callback" and coerce_text(recent_context_chosen.get("referentClass")) in {"assistant_list_item", "assistant_answer_object_item", "prior_turn_subject"}:
+        return build_self_routing_shadow_state_from_decision(
+            prompt_text=prompt_text,
+            wrapped_prompt=prompt,
+            focus_state=focus,
+            organism_identity=identity,
+            decision={
+                "interpretationFamily": "route_inherit",
+                "reasoningSummary": "Front-door recent-context callback is the primary owner for this turn, so self-routing shadow should not seize it through carry inference.",
+                "mismatchReasons": [],
+                "confidence": max(0.88, float(((recent_context_referent_resolution or {}) if isinstance(recent_context_referent_resolution, dict) else {}).get("confidence") or 0.0)),
+                "deferToDirectTurn": False,
+                "followupCarryAllowed": False,
+            },
+            decision_source="front_door_guard",
+            fallback_used=False,
+            winning_owner="front_door_routing",
+            decision_stage="front_door_guard",
+        )
+    fallback_decision = derive_self_routing_shadow_fallback_decision(
+        prompt_text,
+        route_primary,
+        workspace_state,
+        focus,
+    )
+    if workspace is None:
+        return build_self_routing_shadow_state_from_decision(
+            prompt_text=prompt_text,
+            wrapped_prompt=prompt,
+            focus_state=focus,
+            organism_identity=identity,
+            decision=fallback_decision,
+            decision_source="heuristic_fallback",
+            fallback_used=True,
+            winning_owner="self_routing_shadow",
+            decision_stage="heuristic_fallback",
+        )
+    direct_turn_summary = normalize_shadow_direct_turn_summary(direct_turn_interpretation)
+    if strong_explicit_direct_turn_target_for_shadow(direct_turn_summary):
+        return build_self_routing_shadow_state_from_decision(
+            prompt_text=prompt_text,
+            wrapped_prompt=prompt,
+            focus_state=focus,
+            organism_identity=identity,
+            decision={
+                "interpretationFamily": "route_inherit",
+                "reasoningSummary": "A stronger explicit direct-turn target already owns this turn, so self-routing shadow should defer instead of inheriting stale carryover.",
+                "mismatchReasons": [],
+                "confidence": max(0.9, float(direct_turn_summary.get("clearWinner") or 0.0)),
+                "deferToDirectTurn": True,
+                "followupCarryAllowed": False,
+            },
+            decision_source="direct_turn_guard",
+            fallback_used=False,
+            winning_owner="direct_turn",
+            decision_stage="hard_direct_turn_guard",
+            direct_turn_deferred_class=coerce_text(direct_turn_summary.get("interpretationClass")),
+        )
+    judge_input = build_self_routing_shadow_judge_input(
+        prompt_text,
+        route_result,
+        workspace_state,
+        focus,
+        identity,
+        direct_turn_interpretation=direct_turn_summary,
+        self_topic_anchor=self_topic_anchor,
+        reply_choice_selection=reply_choice_selection,
+        bound_term_match=bound_term_match,
+        carry_context=self_turn_carry_context,
+        proposal_continuation_resolution=proposal_continuation_resolution,
+        front_door_routing=front_door_routing,
+        ingress_understanding=ingress_understanding,
+        recent_context_referent_resolution=recent_context_referent_resolution,
+        operator_sovereignty_decision=operator_sovereignty_decision,
+    )
+    judged_decision, reason, _latency_ms, fallback_used = run_self_routing_shadow_judge(workspace, judge_input)
+    if not judged_decision:
+        decision = dict(fallback_decision)
+        decision_source = "heuristic_fallback"
+        fallback_used = True
+    else:
+        decision = dict(normalize_self_routing_shadow_judge_decision(judged_decision))
+        if not coerce_text(decision.get("reasoningSummary")):
+            decision["reasoningSummary"] = normalize_preview(reason or fallback_decision.get("reasoningSummary"), 220)
+        if not decision.get("mismatchReasons") and coerce_text(decision.get("interpretationFamily")) == coerce_text(fallback_decision.get("interpretationFamily")):
+            decision["mismatchReasons"] = fallback_decision.get("mismatchReasons")
+        if coerce_text(decision.get("interpretationFamily")) != "route_inherit":
+            decision["followupCarryAllowed"] = True
+        decision_source = "judge"
+    return build_self_routing_shadow_state_from_decision(
+        prompt_text=prompt_text,
+        wrapped_prompt=prompt,
+        focus_state=focus,
+        organism_identity=identity,
+        decision=decision,
+        decision_source=decision_source,
+        fallback_used=bool(fallback_used),
+        winning_owner="direct_turn" if bool(decision.get("deferToDirectTurn")) else "self_routing_shadow",
+        decision_stage="heuristic_fallback" if decision_source == "heuristic_fallback" else "carry_aware_shadow_judge",
+        direct_turn_deferred_class=coerce_text(direct_turn_summary.get("interpretationClass")) if bool(decision.get("deferToDirectTurn")) else "",
     )
 
 

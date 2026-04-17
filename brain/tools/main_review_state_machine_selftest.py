@@ -294,8 +294,8 @@ def status_recover_projection(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     seed_runtime(conn, queued_approval=queued_approval, queued_checkin=queued_checkin)
     return (
-        ctl.cmd_status(argparse.Namespace(workspace=str(workspace))),
-        ctl.cmd_recover(argparse.Namespace(workspace=str(workspace))),
+        ctl.cmd_status_deep(argparse.Namespace(workspace=str(workspace))),
+        ctl.cmd_recover_deep(argparse.Namespace(workspace=str(workspace))),
     )
 
 

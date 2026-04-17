@@ -101,6 +101,7 @@ def main() -> int:
             "scheduledTaskEnabled": False,
             "guardianTaskEnabled": False,
             "guardianTaskExists": True,
+            "singleLiveOwner": True,
             "warnings": [],
             "summary": "Main gateway service is installed under WinSW and running.",
             "compliant": True,
@@ -136,6 +137,7 @@ def main() -> int:
             "scheduledTaskEnabled": False,
             "guardianTaskEnabled": True,
             "guardianTaskExists": True,
+            "singleLiveOwner": False,
             "warnings": ["main_gateway_guardian_task_still_enabled", "main_gateway_guardian_still_running"],
             "summary": "Main gateway service is installed under WinSW and running. Active service warnings: main gateway guardian task still enabled, main gateway guardian still running.",
             "compliant": False,
@@ -155,6 +157,45 @@ def main() -> int:
         }
         result_guardian_fail = me_anna_ctl.cmd_normalize_gateway_supervision(type("Args", (), {"workspace": str(workspace)})())
         expect(result_guardian_fail.get("status") == "FAIL", "running WinSW guardian residue must not be accepted as done", failures)
+
+        me_anna_ctl.build_gateway_service_state = lambda _workspace: {
+            "kind": "me_anna_gateway_service_state_v1",
+            "manager": "winsw_service",
+            "serviceExists": True,
+            "serviceStarted": True,
+            "serviceState": "Running",
+            "servicePath": "C:\\fake\\MEAnnaMainGateway.exe",
+            "serviceUser": ".\\Ceausexu",
+            "winswExeExists": True,
+            "winswConfigExists": True,
+            "serviceDirectLaunchConfigured": True,
+            "scheduledTaskEnabled": False,
+            "guardianTaskEnabled": False,
+            "guardianTaskExists": True,
+            "singleLiveOwner": False,
+            "warnings": ["main_gateway_duplicate_live_owner", "main_gateway_service_legacy_supervisor_hints"],
+            "summary": "Main gateway service is installed under WinSW and running. Active service warnings: main gateway duplicate live owner, main gateway service legacy supervisor hints.",
+            "compliant": False,
+        }
+        me_anna_ctl.run_gateway_port_guardian_supervision_action = lambda _workspace, **kwargs: {
+            "status": "PASS",
+            "reason": "main gateway cleanup ran but duplicate ownership remained",
+            "guardianState": {
+                "available": True,
+                "running": False,
+                "stale": False,
+                "startupMode": "winsw_service",
+                "summary": "Main gateway guardian is retired under WinSW supervision.",
+            },
+            "serviceState": me_anna_ctl.build_gateway_service_state(_workspace),
+            "evidencePaths": [str(me_anna_ctl.GUARDIAN_STATE_REL), str(me_anna_ctl.GATEWAY_SERVICE_STATE_REL)],
+        }
+        result_duplicate_fail = me_anna_ctl.cmd_normalize_gateway_supervision(type("Args", (), {"workspace": str(workspace)})())
+        expect(
+            result_duplicate_fail.get("status") == "FAIL",
+            "normalization must fail when duplicate owners or legacy supervisor hints remain",
+            failures,
+        )
     finally:
         me_anna_ctl.gateway_service_launcher_path = original_launcher_path
         me_anna_ctl.query_scheduled_task_details = original_query_task

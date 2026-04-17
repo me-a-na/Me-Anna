@@ -78,6 +78,27 @@ def main() -> int:
             + "\n",
             encoding="utf-8",
         )
+        bad_capture_node = workspace / "brain" / "nodes" / "capture" / "65f53f44bac1.md"
+        bad_capture_node.parent.mkdir(parents=True, exist_ok=True)
+        bad_capture_node.write_text(
+            "\n".join(
+                [
+                    "---",
+                    "id: capture/65f53f44bac1",
+                    'title: "Decision: do you remember what i told you your name means?"',
+                    "kind: Decision",
+                    "capture_class: decision_rule",
+                    "created_at: 2026-04-13T07:43:00Z",
+                    "---",
+                    "",
+                    "# Decision: do you remember what i told you your name means?",
+                    "",
+                    "do you remember what i told you your name means?",
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
 
         openclaw_state_dir = workspace / "_test_openclaw"
         sessions_dir = openclaw_state_dir / "agents" / "main" / "sessions"
@@ -88,6 +109,28 @@ def main() -> int:
             [
                 ("2026-04-09T20:25:00Z", "user", "what do you remember from yesterday?"),
                 ("2026-04-09T20:25:10Z", "assistant", "I remember we were discussing continuity and recall."),
+            ],
+        )
+        durable_semantic_archive_file = sessions_dir / "durable-semantic-archive.jsonl"
+        write_session_file(
+            durable_semantic_archive_file,
+            [
+                ("2026-04-10T20:25:00Z", "user", "do you remember what i told you your name means?"),
+                ("2026-04-10T20:25:10Z", "assistant", "Your name means nearness or presence in ancient Sumerian."),
+            ],
+        )
+        today_history_file = sessions_dir / "today-history.jsonl"
+        write_session_file(
+            today_history_file,
+            [
+                ("2026-04-10T09:00:00Z", "user", "who are you?"),
+                ("2026-04-10T09:00:10Z", "assistant", "I am ME-ANNA."),
+                ("2026-04-10T12:00:00Z", "user", "what organs do you have?"),
+                (
+                    "2026-04-10T12:00:10Z",
+                    "assistant",
+                    "I have several same-self different-function organs rather than biological organs: Speaking and reflective lanes (Main Lane, Codex Backvoice); Thinking and continuity organs (Self Model, Awareness Router); Runtime and delivery organs (Gateway Body, Controller Daemon). They are parts of one shared ME-ANNA self, not separate selves.",
+                ),
             ],
         )
         write_session_file(
@@ -116,6 +159,18 @@ def main() -> int:
                         "transportSessionId": "archive",
                         "sessionFile": str(archive_file),
                         "archivedAt": "2026-04-09T20:00:00Z",
+                    },
+                    {
+                        "sessionKey": "agent:main:telegram:direct:685428367",
+                        "transportSessionId": "durable-semantic-archive",
+                        "sessionFile": str(durable_semantic_archive_file),
+                        "archivedAt": "2026-04-10T20:30:00Z",
+                    },
+                    {
+                        "sessionKey": "agent:main:telegram:direct:685428367",
+                        "transportSessionId": "today-history",
+                        "sessionFile": str(today_history_file),
+                        "archivedAt": "2026-04-10T12:30:00Z",
                     }
                 ]
             },
@@ -286,6 +341,84 @@ def main() -> int:
         durable_context = str(semantic_state.get("durableSemanticRecallContext") or "")
         expect("Durable Semantic Recall (auto):" in durable_context, "durable semantic prompt should emit a semantic recall block", failures)
         expect("better-sounding voice" in durable_context.lower(), "durable semantic prompt should surface a relevant durable preference", failures)
+
+        name_meaning_state = idx.refresh_memory_index_state(
+            workspace,
+            session_key="agent:main:telegram:direct:685428367",
+            timezone_name="Europe/Bucharest",
+            openclaw_state_dir=openclaw_state_dir,
+            openclaw_config_path=config_path,
+            prompt_text="do you remember what i told you your name means?",
+            reference_time_iso="2026-04-13T08:10:00Z",
+            reference_time_source="runtime.timeState",
+        )
+        excluded_candidates = (
+            name_meaning_state.get("durableSemanticExcludedCandidates")
+            if isinstance(name_meaning_state.get("durableSemanticExcludedCandidates"), list)
+            else []
+        )
+        transcript_evidence = (
+            name_meaning_state.get("durableSemanticTranscriptEvidence")
+            if isinstance(name_meaning_state.get("durableSemanticTranscriptEvidence"), list)
+            else []
+        )
+        durable_name_context = str(name_meaning_state.get("durableSemanticRecallContext") or "")
+        expect(name_meaning_state.get("recallQueryClass") == "durable_semantic", "name meaning prompt should stay on durable_semantic", failures)
+        expect(any("65f53f44bac1" in str(item.get("path") or "") for item in excluded_candidates if isinstance(item, dict)), "question-echo capture node should be excluded from durable semantic candidates", failures)
+        expect(any("question_echo_capture" == str(item.get("reason") or "") for item in excluded_candidates if isinstance(item, dict)), "excluded durable semantic node should carry an explicit question-echo reason", failures)
+        expect(len(transcript_evidence) >= 1, "answer-bearing transcript evidence should surface for name meaning recall", failures)
+        expect("Transcript evidence @" in durable_name_context, "durable semantic recall context should include transcript evidence when available", failures)
+        expect("Your name means nearness or presence in ancient Sumerian." in durable_name_context, "transcript evidence should include the answer-bearing name meaning text", failures)
+        expect("\"Decision: do you remember what i told you your name means?\"" not in durable_name_context, "question-echo capture should not appear in durable semantic recall context", failures)
+
+        today_history_state = idx.refresh_memory_index_state(
+            workspace,
+            session_key="agent:main:telegram:direct:685428367",
+            timezone_name="Europe/Bucharest",
+            openclaw_state_dir=openclaw_state_dir,
+            openclaw_config_path=config_path,
+            prompt_text="what questions did i ask you so far today?",
+            reference_time_iso="2026-04-10T20:00:00Z",
+            reference_time_source="runtime.timeState",
+            explicit_recall_query_class="history_archive",
+        )
+        question_rows = (
+            today_history_state.get("historyRecallQuestionRows")
+            if isinstance(today_history_state.get("historyRecallQuestionRows"), list)
+            else []
+        )
+        today_history_context = str(today_history_state.get("historyRecallContext") or "")
+        expect(today_history_state.get("recallQueryClass") == "history_archive", "today question list should stay on history_archive", failures)
+        expect(today_history_state.get("timeWindowClass") == "today", "today question list should resolve the today window", failures)
+        expect(today_history_state.get("historyRecallAvailable") is True, "today question list should mark history recall available", failures)
+        expect(any("who are you?" == str(item.get("text") or "") for item in question_rows if isinstance(item, dict)), "today question rows should include who are you?", failures)
+        expect(any("what organs do you have?" == str(item.get("text") or "") for item in question_rows if isinstance(item, dict)), "today question rows should include what organs do you have?", failures)
+        expect("If the operator asks what they asked" in today_history_context, "history recall context should instruct question-row rendering for today question list", failures)
+        expect(today_history_state.get("historyRecallFailureReplyOnly") == "", "available history recall should not emit a fallback reply-only failure line", failures)
+
+        prior_answer_state = idx.refresh_memory_index_state(
+            workspace,
+            session_key="agent:main:telegram:direct:685428367",
+            timezone_name="Europe/Bucharest",
+            openclaw_state_dir=openclaw_state_dir,
+            openclaw_config_path=config_path,
+            prompt_text='what answer did you give before when i asked you "what organs do you have"?',
+            reference_time_iso="2026-04-10T20:00:00Z",
+            reference_time_source="runtime.timeState",
+            explicit_recall_query_class="history_archive",
+        )
+        prior_answer_candidates = (
+            prior_answer_state.get("historyRecallPriorAnswerCandidates")
+            if isinstance(prior_answer_state.get("historyRecallPriorAnswerCandidates"), list)
+            else []
+        )
+        prior_answer_context = str(prior_answer_state.get("historyRecallContext") or "")
+        expect(prior_answer_state.get("recallQueryClass") == "history_archive", "prior-answer recall should stay on history_archive", failures)
+        expect(len(prior_answer_candidates) >= 1, "prior-answer recall should surface at least one matched assistant answer candidate", failures)
+        expect(any("what organs do you have?" in str(item.get("question") or "") for item in prior_answer_candidates if isinstance(item, dict)), "prior-answer recall should match the organ question anchor", failures)
+        expect(any("same-self different-function organs" in str(item.get("answer") or "") for item in prior_answer_candidates if isinstance(item, dict)), "prior-answer recall should surface the matched prior assistant answer", failures)
+        expect("Matched prior assistant answer" in prior_answer_context or "Prior assistant answer candidates:" in prior_answer_context, "history recall context should include prior-answer guidance", failures)
+        expect("..." not in str((prior_answer_candidates[0] if prior_answer_candidates and isinstance(prior_answer_candidates[0], dict) else {}).get("answer") or ""), "prior-answer recall candidate should not be preview-truncated in test fixtures", failures)
 
         controller_truth_state = idx.refresh_memory_index_state(
             workspace,

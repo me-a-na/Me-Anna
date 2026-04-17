@@ -1,0 +1,859 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://me-anna.local/schemas/turn-understanding-contract.v3.schema.json",
+  "title": "TurnUnderstandingContract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "turnId",
+    "contractId",
+    "contextPackHash",
+    "committedAt",
+    "confidence",
+    "ambiguityClass",
+    "needsClarification",
+    "summary",
+    "primaryDomain",
+    "semanticFamily",
+    "acts",
+    "scopeFrame",
+    "timeFrame",
+    "frameSource",
+    "chosenFrameId",
+    "chosenFrameOriginScope",
+    "chosenFrameKind",
+    "chosenItemOrdinal",
+    "chosenReferent",
+    "selfBinding",
+    "missionBinding",
+    "doctrineBinding",
+    "consultPlan",
+    "writerIntents",
+    "authorityBoundary",
+    "answerSeed",
+    "evidenceRequests"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string"
+    },
+    "turnId": {
+      "type": "string"
+    },
+    "contractId": {
+      "type": "string"
+    },
+    "contextPackHash": {
+      "type": "string"
+    },
+    "draftHash": {
+      "type": "string"
+    },
+    "committedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "ambiguityClass": {
+      "type": "string",
+      "enum": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "irreducible"
+      ]
+    },
+    "needsClarification": {
+      "type": "boolean"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "primaryDomain": {
+      "type": "string",
+      "enum": [
+        "self",
+        "mission",
+        "doctrine",
+        "proposal",
+        "runtime",
+        "memory",
+        "history",
+        "relationship",
+        "directive",
+        "policy",
+        "implementation_truth",
+        "reciprocity",
+        "mixed",
+        "other"
+      ]
+    },
+    "semanticFamily": {
+      "type": "string",
+      "enum": [
+        "self_identity",
+        "self_purpose",
+        "self_runtime_introspection",
+        "self_topology",
+        "self_update_awareness",
+        "same_self_followup",
+        "proposal_continuation",
+        "proposal_boundary_drilldown",
+        "reply_choice_followup",
+        "bound_term_drilldown",
+        "operator_doctrine_write",
+        "operator_directive_write",
+        "runtime_policy_write",
+        "memory_write",
+        "history_recall",
+        "historical_plus_current_split",
+        "ambiguity_acknowledgement",
+        "operator_relationship",
+        "operator_reciprocity_resolution",
+        "implementation_truth_acceptance",
+        "ordinary_execute",
+        "other"
+      ]
+    },
+    "acts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actType",
+          "priority",
+          "clauseText",
+          "requestedOutcome"
+        ],
+        "properties": {
+          "actType": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "followup",
+              "clarify",
+              "challenge",
+              "compare",
+              "drilldown",
+              "write_doctrine",
+              "write_directive",
+              "write_runtime_policy",
+              "write_memory",
+              "accept_implementation_truth",
+              "approve_proposal",
+              "reject_proposal",
+              "request_plan",
+              "request_explanation"
+            ]
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "clauseText": {
+            "type": "string"
+          },
+          "clauseSpan": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "requestedOutcome": {
+            "type": "string"
+          },
+          "writerCandidate": {
+            "type": "string"
+          },
+          "requiresSeparateHandling": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "scopeFrame": {
+      "type": "string",
+      "enum": [
+        "current_self_runtime",
+        "current_self_topology",
+        "current_self_identity",
+        "current_mission_purpose",
+        "current_self_update",
+        "current_proposal_object",
+        "current_proposal_boundary",
+        "current_doctrine_registry",
+        "current_runtime_policy",
+        "current_memory_write_request",
+        "history_archive",
+        "history_plus_current",
+        "recent_answer_frame",
+        "ambiguous_reference",
+        "unbound_fail_closed"
+      ]
+    },
+    "timeFrame": {
+      "type": "string",
+      "enum": [
+        "current",
+        "recent_context",
+        "historical",
+        "mixed_history_current",
+        "future_policy",
+        "timeless_doctrine"
+      ]
+    },
+    "frameSource": {
+      "type": "string",
+      "enum": [
+        "raw_turn_only",
+        "recent_answer_frame",
+        "active_referent",
+        "minimal_graph",
+        "controller_doctrine",
+        "controller_runtime_state",
+        "history_archive",
+        "mixed"
+      ]
+    },
+    "chosenFrameId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Exact frame object chosen from assistantAnswerFrames[] or another explicit frame source."
+    },
+    "chosenFrameOriginScope": {
+      "$ref": "#/$defs/frameOriginScope",
+      "description": "Origin / precedence scope for the selected frame, such as live_immediate, quoted_embedded, or older_carry."
+    },
+    "chosenFrameKind": {
+      "$ref": "#/$defs/frameKind",
+      "description": "Structural kind for the selected frame, such as numbered_list, bullet_list, or quoted_anchor."
+    },
+    "chosenItemOrdinal": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "Exact selected item index inside the chosen frame when one exists."
+    },
+    "chosenReferent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "referentId",
+        "referentKind",
+        "referentLabel",
+        "resolutionClass",
+        "resolutionSource",
+        "confidence",
+        "carryForward"
+      ],
+      "properties": {
+        "referentId": {
+          "type": "string"
+        },
+        "referentKind": {
+          "type": "string",
+          "enum": [
+            "organ",
+            "proposal",
+            "finding",
+            "deliberation",
+            "notice_intent",
+            "boundary",
+            "commitment",
+            "implementation_truth",
+            "runtime_incident",
+            "answer_frame_item",
+            "doctrine_statement",
+            "directive",
+            "policy",
+            "memory_statement",
+            "history_event",
+            "none"
+          ]
+        },
+        "referentLabel": {
+          "type": "string"
+        },
+        "resolutionClass": {
+          "type": "string",
+          "enum": [
+            "explicit_direct_target",
+            "recent_answer_frame",
+            "active_referent_carry",
+            "graph_neighbor_resolution",
+            "controller_doctrine_resolution",
+            "history_binding",
+            "mixed_resolution",
+            "none"
+          ]
+        },
+        "resolutionSource": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "carryForward": {
+          "type": "boolean"
+        },
+        "sourceTurnId": {
+          "type": "string"
+        },
+        "sourceObjectId": {
+          "type": "string"
+        }
+      }
+    },
+    "candidateReferents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/referentCandidate"
+      }
+    },
+    "selfBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isAboutSelf",
+        "selfAspect",
+        "requiredSelfFacts",
+        "requiredRoleView",
+        "sameSelfExpected"
+      ],
+      "properties": {
+        "isAboutSelf": {
+          "type": "boolean"
+        },
+        "selfAspect": {
+          "type": "string",
+          "enum": [
+            "identity",
+            "purpose",
+            "runtime",
+            "topology",
+            "update",
+            "uncertainty",
+            "relationship",
+            "none"
+          ]
+        },
+        "requiredSelfFacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requiredRoleView": {
+          "type": "string"
+        },
+        "sameSelfExpected": {
+          "type": "boolean"
+        }
+      }
+    },
+    "missionBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isMissionBound",
+        "missionSurface",
+        "purposeSurface",
+        "mustAnswerFromMissionTruth",
+        "genericMissionFallbackForbidden"
+      ],
+      "properties": {
+        "isMissionBound": {
+          "type": "boolean"
+        },
+        "missionSurface": {
+          "type": "string"
+        },
+        "purposeSurface": {
+          "type": "string"
+        },
+        "mustAnswerFromMissionTruth": {
+          "type": "boolean"
+        },
+        "genericMissionFallbackForbidden": {
+          "type": "boolean"
+        }
+      }
+    },
+    "doctrineBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isDoctrineTurn",
+        "doctrineSurface",
+        "doctrineWriteRequested",
+        "writeClass",
+        "quotedTextIsDoctrine",
+        "hypotheticalIsDoctrine"
+      ],
+      "properties": {
+        "isDoctrineTurn": {
+          "type": "boolean"
+        },
+        "doctrineSurface": {
+          "type": "string"
+        },
+        "doctrineWriteRequested": {
+          "type": "boolean"
+        },
+        "writeClass": {
+          "type": "string"
+        },
+        "quotedTextIsDoctrine": {
+          "type": "boolean"
+        },
+        "hypotheticalIsDoctrine": {
+          "type": "boolean"
+        }
+      }
+    },
+    "consultPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "consultNeeded",
+        "consultClass",
+        "consultTarget",
+        "consultReason",
+        "consultOptional",
+        "packetWinsEligible",
+        "fallbackPolicy",
+        "genericFallbackForbidden"
+      ],
+      "properties": {
+        "consultNeeded": {
+          "type": "boolean"
+        },
+        "consultClass": {
+          "type": "string",
+          "enum": [
+            "none",
+            "advisory",
+            "self_runtime",
+            "governance_review",
+            "history_binding",
+            "proposal_review",
+            "relationship_check"
+          ]
+        },
+        "consultTarget": {
+          "type": "string"
+        },
+        "consultReason": {
+          "type": "string"
+        },
+        "consultOptional": {
+          "type": "boolean"
+        },
+        "packetWinsEligible": {
+          "type": "boolean"
+        },
+        "fallbackPolicy": {
+          "type": "string",
+          "enum": [
+            "answer_from_controller_truth",
+            "fail_closed_honestly",
+            "clarify_then_retry",
+            "consult_required_no_answer"
+          ]
+        },
+        "genericFallbackForbidden": {
+          "type": "boolean"
+        }
+      }
+    },
+    "writerIntents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "writerKey",
+          "writeRequested",
+          "writeClass",
+          "immediateEligible",
+          "approvalRequired",
+          "canonicalTarget",
+          "provenanceRequired"
+        ],
+        "properties": {
+          "writerKey": {
+            "type": "string",
+            "enum": [
+              "self_doctrine_identity",
+              "operator_directive",
+              "runtime_policy",
+              "memory_write",
+              "implementation_truth",
+              "none"
+            ]
+          },
+          "writeRequested": {
+            "type": "boolean"
+          },
+          "writeClass": {
+            "type": "string"
+          },
+          "normalizedPayloadSummary": {
+            "type": "string"
+          },
+          "immediateEligible": {
+            "type": "boolean"
+          },
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "canonicalTarget": {
+            "type": "string"
+          },
+          "provenanceRequired": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "authorityBoundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authorityClass",
+        "approvalGateState",
+        "renderPermissionClass",
+        "writePermissionClass",
+        "executionPermissionClass",
+        "mustNotSelfAuthorize",
+        "stopReasons"
+      ],
+      "properties": {
+        "authorityClass": {
+          "type": "string",
+          "enum": [
+            "read_only",
+            "bounded_write",
+            "approval_gated_write",
+            "proposal_only",
+            "fail_closed"
+          ]
+        },
+        "approvalGateState": {
+          "type": "string"
+        },
+        "renderPermissionClass": {
+          "type": "string"
+        },
+        "writePermissionClass": {
+          "type": "string"
+        },
+        "executionPermissionClass": {
+          "type": "string"
+        },
+        "mustNotSelfAuthorize": {
+          "type": "boolean"
+        },
+        "stopReasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "answerSeed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requiredSubject",
+        "requiredSurfaceClass",
+        "requiredSurfaceId",
+        "requiredFrameId",
+        "requiredFrameOriginScope",
+        "requiredFrameKind",
+        "requiredItemOrdinal",
+        "mustPreserveFrameBinding",
+        "scopeClass",
+        "mustStayAbout",
+        "mustUseCurrentTruth",
+        "requiredSections",
+        "forbiddenDriftClasses",
+        "explicitShiftRule",
+        "styleGuardrails",
+        "failClosedNotice"
+      ],
+      "properties": {
+        "requiredSubject": {
+          "type": "string"
+        },
+        "requiredSurfaceClass": {
+          "type": "string"
+        },
+        "requiredSurfaceId": {
+          "type": "string"
+        },
+        "requiredFrameId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Exact frame object the visible answer must obey when frame-bound; null otherwise."
+        },
+        "requiredFrameOriginScope": {
+          "$ref": "#/$defs/frameOriginScope",
+          "description": "Origin / precedence scope the visible answer must obey when frame-bound."
+        },
+        "requiredFrameKind": {
+          "$ref": "#/$defs/frameKind",
+          "description": "Structural frame kind the visible answer must obey when frame-bound."
+        },
+        "requiredItemOrdinal": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Exact selected item ordinal the visible answer must stay bound to when one exists."
+        },
+        "mustPreserveFrameBinding": {
+          "type": "boolean",
+          "description": "True when answer shaping must preserve the chosen frame and exact item binding unless an explicit shift rule is validated."
+        },
+        "scopeClass": {
+          "type": "string"
+        },
+        "mustStayAbout": {
+          "type": "string"
+        },
+        "mustUseCurrentTruth": {
+          "type": "boolean"
+        },
+        "requiredSections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "forbiddenDriftClasses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "generic_assistant_boilerplate",
+              "generic_identity_fallback",
+              "generic_planning_drift",
+              "proposal_leak",
+              "self_update_leak",
+              "history_only_substitution",
+              "provider_persona",
+              "false_absence",
+              "world_runtime_fallback",
+              "cross_container_rebind",
+              "fake_precision"
+            ]
+          }
+        },
+        "explicitShiftRule": {
+          "type": "string"
+        },
+        "styleGuardrails": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "failClosedNotice": {
+          "type": "string"
+        }
+      }
+    },
+    "evidenceRequests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidenceRequest"
+      }
+    }
+  },
+  "$defs": {
+    "referentCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "referentId",
+        "referentKind",
+        "referentLabel",
+        "resolutionClass",
+        "confidence"
+      ],
+      "properties": {
+        "referentId": {
+          "type": "string"
+        },
+        "referentKind": {
+          "type": "string"
+        },
+        "referentLabel": {
+          "type": "string"
+        },
+        "resolutionClass": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "evidenceRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestType",
+        "requestedBy",
+        "reason",
+        "requiredForCommit",
+        "resolutionStatus"
+      ],
+      "properties": {
+        "requestType": {
+          "type": "string",
+          "enum": [
+            "recent_context_referent",
+            "reply_choice_target",
+            "proposal_continuation_target",
+            "bound_term_container",
+            "history_recall",
+            "operator_reciprocity_resolution",
+            "self_routing_shadow",
+            "direct_turn_semantic",
+            "writer_payload_normalization"
+          ]
+        },
+        "requestedBy": {
+          "type": "string",
+          "enum": [
+            "draft_judge",
+            "reducer",
+            "validator"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "requiredForCommit": {
+          "type": "boolean"
+        },
+        "resolutionStatus": {
+          "type": "string",
+          "enum": [
+            "requested",
+            "satisfied",
+            "waived",
+            "unresolved"
+          ]
+        }
+      }
+    },
+    "frameOriginScope": {
+      "type": "string",
+      "enum": [
+        "none",
+        "live_immediate",
+        "quoted_embedded",
+        "older_carry",
+        "history_excerpt",
+        "object_projection",
+        "other"
+      ],
+      "description": "Frame origin / precedence scope. This governs frame preference order and is distinct from frame kind."
+    },
+    "frameKind": {
+      "type": "string",
+      "enum": [
+        "none",
+        "assistant_answer_frame",
+        "numbered_list",
+        "bullet_list",
+        "quoted_anchor",
+        "proposal_list",
+        "self_update_list",
+        "runtime_topology_list",
+        "history_excerpt",
+        "other"
+      ],
+      "description": "Structural frame kind. This describes what the frame is, not where its precedence came from."
+    },
+    "turnUnderstandingRolloutMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rolloutMode",
+        "familyAllowlistMatch",
+        "fallbackUsed",
+        "fallbackReason",
+        "auditSeverity",
+        "authoritativeSource"
+      ],
+      "properties": {
+        "rolloutMode": {
+          "type": "string",
+          "enum": [
+            "shadow",
+            "authoritative",
+            "fail_closed"
+          ]
+        },
+        "familyAllowlistMatch": {
+          "type": "boolean"
+        },
+        "fallbackUsed": {
+          "type": "boolean"
+        },
+        "fallbackReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "auditSeverity": {
+          "type": "string",
+          "enum": [
+            "info",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "authoritativeSource": {
+          "type": "string",
+          "enum": [
+            "shadow_contract_only",
+            "understanding_contract",
+            "legacy_fallback",
+            "fail_closed_block"
+          ]
+        }
+      },
+      "description": "Companion rollout metadata. This is not a second semantic contract type."
+    }
+  }
+}

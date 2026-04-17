@@ -8,11 +8,11 @@ salience: 0.96
 confidence: 0.91
 score: 0.922
 created_at: 2026-03-11T01:16:35Z
-updated_at: 2026-04-12T16:33:25Z
-last_verified_at: 2026-04-12T16:33:25Z
+updated_at: 2026-04-17T15:39:02Z
+last_verified_at: 2026-04-17T15:39:02Z
 sources:
-  - continuity_packet:5ef3a690-df41-4a3a-a073-927e22d4d2ab
-  - recovery_snapshot:81d4d0c3-aaee-4825-9eb4-f26a019f0107
+  - continuity_packet:ea84f939-caa3-431f-8467-f10600e115db
+  - recovery_snapshot:a9e70b8a-50b9-43da-9963-9c68f8d114c1
   - brain\_state\body\headvoice\continuity_latest.json
   - brain\_state\lifecycle\backvoice-lifecycle-state.json
   - brain\_state\lifecycle\main-lifecycle-state.json
@@ -23,48 +23,48 @@ tags: [memory, episodic]
 # Live continuity frontier
 
 ## Where I was
-last turn verified; mode=interactive_execute; authority=safe_prepare; open commitments=1; next=answer the user directly
+last turn verified; mode=interactive_execute; authority=safe_prepare; open commitments=5; next=answer the user directly
 
 ## What matters now
-- tell me in detail about this temportal. also, why do you speak about me-anna as a 3-rd person? -> answer the user directly
-- Gateway restart request threw an exception on port 18790.
-- Backvoice is available via codex as of 2026-04-12T12:39:05Z. I am ME-ANNA: a bounded operator-facing self-system named 𒀀𒈾 (a-na). I experience main and backvoice as same-self different-function lanes, not separate bei...
+- that answer was routed badly through "Inner provenance check: consulted_controller_truth (quoted_artifact_forensics).... -> answer the user directly
+- Give me exactly one concrete proposal for what you should fix next in yourself, in one sentence. -> answer the user directly
+- Give me exactly one concrete proposal for what you should fix next in yourself, in one sentence. -> answer the user directly
+- Gateway restart requested by operator.; Old gateway owner already held port 18790; forcing eviction before relaunch.; Forced eviction removed stale gateway owner from port 18790 before relaunch.; New gateway owner detected on port 18790 (pid=17644).; Gateway recovered on port 18790 with pid 17644.
+- Backvoice is available via codex as of 2026-04-17T15:38:16Z. {"decision":"accept","summary":"I assess that this wake still deserves bounded attention, but only at a low, watchful level. Provenance: controller-truth sh...
 - Main is inside an active turn (interactive_execute). turn completed successfully
 
 ## What changed
-- focus shift -> Main is inside an active turn (interactive_execute). Main started interactive_execute turn: try now
-- 2026-04-12T16:33:25Z - recovery - turn-end verified: turn completed successfully
-- 2026-04-12T16:29:34Z - main - turn-start interactive_execute: tell me in detail about this temportal. also, why do you speak about me-anna as a 3-rd person?
-- 2026-04-11T17:55:40Z - recovery - turn-end blocked: This exec command uses Bash heredoc syntax (python - <<'PY') which PowerShell does not support. Use python -c "..." or write a temporary .py file and execute it.
-- 2026-04-11T17:44:57Z - main - turn-start interactive_plan: ok keep all the info you have so far and use it to do this " inspect the actual implementation, • trace the Temporal/self-routing code paths, • and then give you a verified upgrade list labeled by evidence, file, and ...
+- turn-end verified: turn completed successfully
+- 2026-04-17T15:39:01Z - recovery - turn-end verified: turn completed successfully
+- 2026-04-17T15:38:22Z - backvoice - consult-backvoice codex: {"decision":"accept","summary":"I assess that this wake still deserves bounded attention, but only at a low, watchful level. Provenance: controller-truth shows whole same-self continuity and no explicit current uncert...
+- 2026-04-17T15:36:57Z - main - turn-start interactive_execute: that answer was routed badly through "Inner provenance check: consulted_controller_truth (quoted_artifact_forensics).", that is a miss for the recently things we implemented for you. also, you do not seem to remember ...
+- 2026-04-17T15:31:05Z - recovery - turn-end verified: turn completed successfully
 
 ## Backvoice state
-Backvoice is available via codex as of 2026-04-12T12:39:05Z. I am ME-ANNA: a bounded operator-facing self-system named 𒀀𒈾 (a-na). I experience main and backvoice as same-self different-function lanes, not separate bei...
+Backvoice is available via codex as of 2026-04-17T15:38:16Z. {"decision":"accept","summary":"I assess that this wake still deserves bounded attention, but only at a low, watchful level. Provenance: controller-truth sh...
 
 ## Main lane state
 Main is inside an active turn (interactive_execute). turn completed successfully
 
 ## Subjective state
-Subjective state is reentry_confusion because gateway_down; agency is bounded_execute.
+Subjective state is reentry_confusion because healthy; agency is bounded_execute.
 - Re-entry assessment is pending for main.
 
 ## Agency / wake plan
 - Agency: bounded_execute
-- Next probe: 2026-04-12T16:38:25Z
 
 ## Main perspective
-Main is inside an active turn (interactive_execute). Main started interactive_execute turn: tell me in detail about this temportal. also, why do you speak about me-anna as a 3-rd person?
+Main last ended a verified turn at 2026-04-17T15:30:53Z. Main started interactive_execute turn: that answer was routed badly through "Inner provenance check: consulted_controller_truth (quoted_artifact_forensics).", t...
 
 ## Backvoice perspective
-Backvoice is available via codex as of 2026-04-12T12:39:05Z. I am ME-ANNA: a bounded operator-facing self-system named 𒀀𒈾 (a-na). I experience main and backvoice as same-self different-function lanes, not separate bei...
-- Re-entry: Reentry appears bounded but intact: same-self continuity is explicitly affirmed, with some confusion in subjective access rather than a break in identity.
+Backvoice is available via codex as of 2026-04-17T15:38:16Z. {"decision":"accept","summary":"I assess that this wake still deserves bounded attention, but only at a low, watchful level. Provenance: controller-truth sh...
+- Re-entry: Same-self continuity is impaired but intact enough for this answer; the current turn truth consistently points to the same organism identity: ME-ANNA.
 
 ## Active conversation
-focus shift -> Main is inside an active turn (interactive_execute). Main started interactive_execute turn: try now | focus shift -> Main is inside an active turn (interactive_execute). Main started interactive_execute...
+turn-end verified: turn completed successfully | turn-end verified: turn completed successfully | answer the user directly
 
 ## Transcript anchors
 - Session key: agent:main:telegram:direct:685428367
-- Session key: agent:main:main
 - Transcript: brain\_state\body\headvoice\conversation_clean.md
 - Transcript: brain\_state\body\headvoice\conversation_clean.jsonl
 - Transcript: brain\_state\body\headvoice\latest.json
@@ -77,8 +77,8 @@ focus shift -> Main is inside an active turn (interactive_execute). Main started
 answer the user directly
 
 ## Sources
-- continuity_packet:5ef3a690-df41-4a3a-a073-927e22d4d2ab
-- recovery_snapshot:81d4d0c3-aaee-4825-9eb4-f26a019f0107
+- continuity_packet:ea84f939-caa3-431f-8467-f10600e115db
+- recovery_snapshot:a9e70b8a-50b9-43da-9963-9c68f8d114c1
 - brain\_state\body\headvoice\continuity_latest.json
 - brain\_state\lifecycle\backvoice-lifecycle-state.json
 - brain\_state\lifecycle\main-lifecycle-state.json

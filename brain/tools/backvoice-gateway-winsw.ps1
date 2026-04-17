@@ -247,11 +247,28 @@ function Build-EnvXmlBlocks {
   if ($EnvironmentMap -isnot [System.Collections.IDictionary]) {
     return ""
   }
-  $skip = @("USERPROFILE", "HOME", "HOMEDRIVE", "HOMEPATH", "OPENCLAW_HOME")
+  $skip = @(
+    "USERPROFILE",
+    "HOME",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "OPENCLAW_HOME",
+    "OPENCLAW_WINDOWS_TASK_NAME",
+    "OPENCLAW_SERVICE_MARKER",
+    "OPENCLAW_SYSTEMD_UNIT",
+    "LAUNCH_JOB_LABEL",
+    "LAUNCH_JOB_NAME",
+    "XPC_SERVICE_NAME",
+    "OPENCLAW_LAUNCHD_LABEL",
+    "INVOCATION_ID",
+    "SYSTEMD_EXEC_PID",
+    "JOURNAL_STREAM"
+  )
   $blocks = New-Object System.Collections.Generic.List[string]
   foreach ($key in @($EnvironmentMap.Keys | Sort-Object)) {
     $name = [string]$key
-    if ([string]::IsNullOrWhiteSpace($name) -or $skip -contains $name) {
+    $nameUpper = $name.ToUpperInvariant()
+    if ([string]::IsNullOrWhiteSpace($name) -or $skip -contains $nameUpper) {
       continue
     }
     $value = [string]$EnvironmentMap[$key]
@@ -370,6 +387,53 @@ function Get-RunningGatewayProcesses {
     } |
     Sort-Object CreationDate
   return @($items)
+}
+
+function Get-GatewayServiceWrapperProcesses {
+  $winswExe = $winswExePath.ToLower().Replace('/','\')
+  $wrapperName = ([System.IO.Path]::GetFileName($winswExePath)).ToLower()
+  $items = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+    Where-Object {
+      $name = ([string]$_.Name).ToLower()
+      $cmd = ([string]$_.CommandLine).ToLower().Replace('/','\')
+      ($name -eq $wrapperName) -or ($winswExe -and $cmd.Contains($winswExe))
+    } |
+    Sort-Object CreationDate
+  return @($items)
+}
+
+function Stop-OrphanedBackvoiceGatewayOwners {
+  $gatewayProcesses = @(Get-RunningGatewayProcesses)
+  $launcherPids = @(
+    $gatewayProcesses |
+      Where-Object { [string]$_.Name -eq 'cmd.exe' } |
+      ForEach-Object { [int]$_.ProcessId } |
+      Where-Object { $_ -gt 0 }
+  )
+  foreach ($launcherPid in $launcherPids) {
+    try { & taskkill /PID $launcherPid /T /F | Out-Null } catch {}
+    try { Stop-Process -Id $launcherPid -Force -ErrorAction SilentlyContinue } catch {}
+  }
+  if ($launcherPids.Count -gt 0) {
+    Start-Sleep -Milliseconds 400
+  }
+  $wrapperPids = @(
+    Get-GatewayServiceWrapperProcesses |
+      ForEach-Object { [int]$_.ProcessId } |
+      Where-Object { $_ -gt 0 }
+  )
+  if ($wrapperPids.Count -le 0) {
+    return
+  }
+  $orphanNodes = @(
+    Get-RunningGatewayProcesses |
+      Where-Object {
+        ([string]$_.Name -eq 'node.exe') -and ($wrapperPids -notcontains [int]$_.ParentProcessId)
+      }
+  )
+  foreach ($proc in $orphanNodes) {
+    try { Stop-Process -Id ([int]$proc.ProcessId) -Force -ErrorAction SilentlyContinue } catch {}
+  }
 }
 
 function Get-GatewayHealthSnapshot {
@@ -536,6 +600,7 @@ function Retire-GatewayLegacyArtifacts {
   if ($guardianPid -gt 0) {
     try { Stop-Process -Id $guardianPid -Force -ErrorAction SilentlyContinue } catch {}
   }
+  Stop-OrphanedBackvoiceGatewayOwners
   return $true
 }
 

@@ -36,6 +36,26 @@ def normalize_preview(value: Any, max_chars: int = 220) -> str:
     return f"{text[: max(1, max_chars - 3)].rstrip()}..."
 
 
+def normalize_visible_reply_text(value: Any) -> str:
+    text = str(value or "")
+    if not text:
+        return ""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.split("\n")]
+    out: list[str] = []
+    previous_blank = False
+    for line in lines:
+        if not line:
+            if previous_blank:
+                continue
+            out.append("")
+            previous_blank = True
+            continue
+        out.append(line)
+        previous_blank = False
+    return "\n".join(out).strip()
+
+
 def read_json(path: pathlib.Path, default: Any) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -113,6 +133,13 @@ def normalize_relative_window(
             "timeWindowClass": "last_week",
             "normalizedTimeWindow": "last_week",
             "requestedDates": [str(item) for item in last_week_dates],
+        }
+    if "today" in lowered or "so far today" in lowered:
+        target = now_local_dt.date()
+        return {
+            "timeWindowClass": "today",
+            "normalizedTimeWindow": str(target),
+            "requestedDates": [str(target)],
         }
     if "yesterday" in lowered:
         target = now_local_dt.date() - timedelta(days=1)
@@ -459,12 +486,12 @@ def compact_transcript_text(role: str, text: str) -> str:
         )
         filtered = [line for line in lines if not any(line.startswith(prefix) for prefix in noise_prefixes)]
         if filtered:
-            return normalize_preview(filtered[-1], 160)
-        return normalize_preview(lines[-1], 160)
+            return normalize_visible_reply_text(filtered[-1])
+        return normalize_visible_reply_text(lines[-1])
     filtered = [line for line in lines if not line.startswith("textSignature")]
     if filtered and filtered[0].lower().startswith("inner "):
         filtered = filtered[1:] or filtered
-    return normalize_preview(" ".join(filtered[:4]), 200)
+    return normalize_visible_reply_text("\n".join(filtered))
 
 
 def extract_transcript_turns(session_file: pathlib.Path, max_turns: int = 12) -> list[dict[str, Any]]:
@@ -546,6 +573,175 @@ def extract_frontier_excerpt(workspace: pathlib.Path) -> dict[str, list[str]]:
     return sections
 
 
+def _normalized_history_match_text(value: Any) -> str:
+    text = me_anna_recall_family.normalized_recall_prompt_text(coerce_text(value)).lower()
+    text = re.sub(r"[\"'`“”‘’]+", " ", text)
+    text = re.sub(r"[^a-z0-9\s:?-]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def history_prompt_requests_question_list(prompt_text: str) -> bool:
+    prompt = _normalized_history_match_text(prompt_text)
+    if not prompt:
+        return False
+    return bool(
+        (re.search(r"\b(what|which)\s+questions\b", prompt) and re.search(r"\b(ask|asked)\b", prompt))
+        or "what did i ask" in prompt
+    )
+
+
+def history_prompt_requests_prior_answer(prompt_text: str) -> bool:
+    prompt = _normalized_history_match_text(prompt_text)
+    if not prompt:
+        return False
+    return bool(
+        "what answer did you give" in prompt
+        or "what did you answer" in prompt
+        or ("what did you say" in prompt and "when i asked" in prompt)
+        or ("what was your answer" in prompt and "when i asked" in prompt)
+    )
+
+
+def extract_history_prompt_anchors(prompt_text: str) -> list[str]:
+    prompt = me_anna_recall_family.normalized_recall_prompt_text(prompt_text)
+    anchors: list[str] = []
+    for quoted in re.findall(r"[\"“”'‘’]([^\"“”'‘’]{1,220})[\"“”'‘’]", prompt):
+        normalized = _normalized_history_match_text(quoted)
+        if normalized:
+            anchors.append(normalized)
+    for pattern in (
+        r"(?i)\bwhen i asked you\s+(.+?)(?:\?|$)",
+        r"(?i)\bwhen i asked\s+(.+?)(?:\?|$)",
+    ):
+        match = re.search(pattern, prompt)
+        if not match:
+            continue
+        normalized = _normalized_history_match_text(match.group(1))
+        if normalized:
+            anchors.append(normalized)
+    deduped: list[str] = []
+    seen: set[str] = set()
+    for item in anchors:
+        if item in seen:
+            continue
+        seen.add(item)
+        deduped.append(item)
+    return deduped[:6]
+
+
+def history_recall_question_rows(
+    *,
+    history_window: dict[str, Any] | None,
+    timezone_name: str,
+    max_items: int = 16,
+) -> list[dict[str, Any]]:
+    selected_window = history_window if isinstance(history_window, dict) else {}
+    summaries = selected_window.get("summaries") if isinstance(selected_window.get("summaries"), list) else []
+    out: list[dict[str, Any]] = []
+    for summary in sorted(
+        [item for item in summaries if isinstance(item, dict)],
+        key=lambda item: coerce_text(item.get("firstTurnAt")) or coerce_text(item.get("latestTurnAt")),
+    ):
+        turns = summary.get("turns") if isinstance(summary.get("turns"), list) else []
+        for turn in turns:
+            if not isinstance(turn, dict) or coerce_text(turn.get("role")).lower() != "user":
+                continue
+            text = coerce_text(turn.get("text"))
+            if not text:
+                continue
+            out.append(
+                {
+                    "sessionFile": coerce_text(summary.get("sessionFile")),
+                    "at": coerce_text(turn.get("at")),
+                    "atLocal": format_iso_in_timezone(coerce_text(turn.get("at")), timezone_name)
+                    if coerce_text(turn.get("at"))
+                    else "",
+                    "text": normalize_visible_reply_text(text),
+                }
+            )
+            if len(out) >= max_items:
+                return out
+    return out
+
+
+def history_recall_prior_answer_candidates(
+    *,
+    prompt_text: str,
+    history_window: dict[str, Any] | None,
+    timezone_name: str,
+    max_items: int = 6,
+) -> list[dict[str, Any]]:
+    selected_window = history_window if isinstance(history_window, dict) else {}
+    summaries = selected_window.get("summaries") if isinstance(selected_window.get("summaries"), list) else []
+    anchors = extract_history_prompt_anchors(prompt_text)
+    if not anchors:
+        return []
+    current_prompt_normalized = _normalized_history_match_text(prompt_text)
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    exact_out: list[dict[str, Any]] = []
+    exact_seen: set[str] = set()
+    for summary in sorted(
+        [item for item in summaries if isinstance(item, dict)],
+        key=lambda item: coerce_text(item.get("latestTurnAt")),
+        reverse=True,
+    ):
+        turns = summary.get("turns") if isinstance(summary.get("turns"), list) else []
+        for idx_turn, turn in enumerate(turns):
+            if not isinstance(turn, dict) or coerce_text(turn.get("role")).lower() != "user":
+                continue
+            question_text = coerce_text(turn.get("text"))
+            normalized_question = _normalized_history_match_text(question_text)
+            if not normalized_question:
+                continue
+            if normalized_question == current_prompt_normalized:
+                continue
+            exact_anchor_match = any(normalized_question == anchor for anchor in anchors)
+            fuzzy_anchor_match = any(anchor in normalized_question for anchor in anchors)
+            if not exact_anchor_match and not fuzzy_anchor_match:
+                continue
+            answer_turn = next(
+                (
+                    follow
+                    for follow in turns[idx_turn + 1 : idx_turn + 4]
+                    if isinstance(follow, dict) and coerce_text(follow.get("role")).lower() == "assistant" and coerce_text(follow.get("text"))
+                ),
+                {},
+            )
+            answer_text = coerce_text(answer_turn.get("text"))
+            if not answer_text:
+                continue
+            key = f"{coerce_text(answer_turn.get('at'))}|{_normalized_history_match_text(answer_text)}"
+            candidate = {
+                "sessionFile": coerce_text(summary.get("sessionFile")),
+                "questionAt": coerce_text(turn.get("at")),
+                "questionAtLocal": format_iso_in_timezone(coerce_text(turn.get("at")), timezone_name)
+                if coerce_text(turn.get("at"))
+                else "",
+                "answerAt": coerce_text(answer_turn.get("at")),
+                "answerAtLocal": format_iso_in_timezone(coerce_text(answer_turn.get("at")), timezone_name)
+                if coerce_text(answer_turn.get("at"))
+                else "",
+                "question": normalize_visible_reply_text(question_text),
+                "answer": normalize_visible_reply_text(answer_text),
+            }
+            if exact_anchor_match:
+                if key in exact_seen:
+                    continue
+                exact_seen.add(key)
+                exact_out.append(candidate)
+                if len(exact_out) >= max_items:
+                    return exact_out
+                continue
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(candidate)
+            if len(out) >= max_items:
+                break
+    return exact_out if exact_out else out
+
+
 def build_episodic_summaries(
     *,
     workspace: pathlib.Path,
@@ -607,6 +803,7 @@ def select_exact_or_nearest_window(
     grouped_by_date: dict[str, list[dict[str, Any]]],
     candidate_dates: list[date],
     time_window_class: str,
+    max_summaries: int = 4,
 ) -> dict[str, Any]:
     exact_dates = [str(item) for item in candidate_dates]
     exact_items = [summary for day in exact_dates for summary in grouped_by_date.get(day, [])]
@@ -618,7 +815,7 @@ def select_exact_or_nearest_window(
             "requestedDates": exact_dates,
             "selectedDate": coerce_text(exact_items[0].get("localDate")),
             "approximate": False,
-            "summaries": exact_items[:4],
+            "summaries": exact_items[: max(1, int(max_summaries))],
         }
     available_dates: list[date] = []
     for key in grouped_by_date:
@@ -645,7 +842,7 @@ def select_exact_or_nearest_window(
         "requestedDates": exact_dates,
         "selectedDate": str(nearest),
         "approximate": True,
-        "summaries": nearest_items[:4],
+        "summaries": nearest_items[: max(1, int(max_summaries))],
     }
 
 
@@ -664,6 +861,7 @@ def build_episodic_windows(
     earlier_this_week_dates = [week_start + timedelta(days=offset) for offset in range(max(0, (now_local - week_start).days - 2))]
     requested = requested_window if isinstance(requested_window, dict) else {}
     windows = {
+        "today": select_exact_or_nearest_window(grouped_by_date=grouped, candidate_dates=[now_local], time_window_class="today", max_summaries=12),
         "yesterday": select_exact_or_nearest_window(grouped_by_date=grouped, candidate_dates=[now_local - timedelta(days=1)], time_window_class="yesterday"),
         "two_days_ago": select_exact_or_nearest_window(grouped_by_date=grouped, candidate_dates=[now_local - timedelta(days=2)], time_window_class="two_days_ago"),
         "earlier_this_week": select_exact_or_nearest_window(
@@ -682,7 +880,7 @@ def build_episodic_windows(
             "requestedDates": [],
             "selectedDate": coerce_text(summaries[0].get("localDate")) if summaries else "",
             "approximate": False,
-            "summaries": summaries[:4],
+            "summaries": summaries[:12],
         },
     }
     normalized_dates = []
@@ -696,6 +894,7 @@ def build_episodic_windows(
             grouped_by_date=grouped,
             candidate_dates=normalized_dates,
             time_window_class=coerce_text(requested.get("timeWindowClass")) or "normalized_request",
+            max_summaries=12 if coerce_text(requested.get("timeWindowClass")) in {"today", "recent_history_unspecified"} else 4,
         )
         windows["normalized_request"]["normalizedTimeWindow"] = coerce_text(requested.get("normalizedTimeWindow"))
     else:
@@ -709,6 +908,38 @@ def build_episodic_windows(
             "normalizedTimeWindow": coerce_text(requested.get("normalizedTimeWindow")),
         }
     return windows
+
+
+def resolve_selected_history_window(
+    episodic_windows: dict[str, dict[str, Any]] | None,
+    *,
+    time_window_class: str,
+) -> dict[str, Any]:
+    windows = episodic_windows if isinstance(episodic_windows, dict) else {}
+    normalized_request = windows.get("normalized_request") if isinstance(windows.get("normalized_request"), dict) else {}
+    normalized_requested_dates = (
+        normalized_request.get("requestedDates") if isinstance(normalized_request.get("requestedDates"), list) else []
+    )
+    normalized_summaries = normalized_request.get("summaries") if isinstance(normalized_request.get("summaries"), list) else []
+    if (
+        normalized_request
+        and coerce_text(normalized_request.get("windowClass")) == coerce_text(time_window_class)
+        and (
+            normalized_summaries
+            or normalized_requested_dates
+            or coerce_text(normalized_request.get("normalizedTimeWindow"))
+        )
+    ):
+        return normalized_request
+    selected = (
+        windows.get(coerce_text(time_window_class))
+        if isinstance(windows.get(coerce_text(time_window_class)), dict)
+        else {}
+    )
+    if selected:
+        return selected
+    fallback = windows.get("recent_history_unspecified") if isinstance(windows.get("recent_history_unspecified"), dict) else {}
+    return fallback
 
 
 def extract_oldest_episodic_memory(summaries: list[dict[str, Any]], timezone_name: str) -> dict[str, Any]:
@@ -949,6 +1180,7 @@ def recall_bind_summary(
     normalized_time_window: str,
     history_window: dict[str, Any] | None,
     durable_candidates: list[dict[str, Any]],
+    durable_transcript_evidence: list[dict[str, Any]] | None = None,
 ) -> str:
     if recall_query_class == "controller_truth_only":
         return "Recall binder deferred to controller truth only."
@@ -965,8 +1197,89 @@ def recall_bind_summary(
     if recall_query_class == "durable_semantic":
         if durable_candidates:
             return f"Recall binder selected durable semantic evidence from {len(durable_candidates[:4])} durable memory candidate(s)."
+        if durable_transcript_evidence:
+            return f"Recall binder selected answer-bearing transcript evidence from {len((durable_transcript_evidence or [])[:4])} recent dialogue item(s)."
         return "Recall binder could not bind durable semantic evidence."
     return "Recall binder was not used."
+
+
+def _normalized_durable_text(value: Any) -> str:
+    return " ".join(coerce_text(value).lower().split())
+
+
+def _normalized_durable_probe_title(value: Any) -> str:
+    normalized = _normalized_durable_text(value).strip().strip("\"'`")
+    normalized = re.sub(r"^[#>\-\s]+", "", normalized)
+    normalized = re.sub(r"^(preference|decision|fact):\s*", "", normalized, flags=re.I)
+    return normalized.strip().strip("\"'`")
+
+
+def _durable_semantic_probe_like_text(text: str) -> bool:
+    normalized = _normalized_durable_probe_title(text)
+    if not normalized:
+        return False
+    return bool(
+        normalized.endswith("?")
+        and (
+            normalized.startswith("do you remember")
+            or normalized.startswith("what do you remember")
+            or normalized.startswith("what did i tell you")
+            or normalized.startswith("do you know what i told you")
+        )
+    )
+
+
+def _durable_semantic_answer_bearing_text(text: str, *, prompt_text: str = "") -> bool:
+    normalized = _normalized_durable_text(text)
+    prompt_normalized = _normalized_durable_text(prompt_text)
+    if not normalized:
+        return False
+    if prompt_normalized and normalized == prompt_normalized:
+        return False
+    if _durable_semantic_probe_like_text(normalized):
+        return False
+    if any(
+        marker in normalized
+        for marker in (
+            "i don't actually remember",
+            "i dont actually remember",
+            "i don't remember",
+            "i dont remember",
+            "i do not remember",
+            "tell me again",
+            "if you want, tell me again",
+        )
+    ):
+        return False
+    return True
+
+
+def durable_semantic_candidate_exclusion_reason(
+    *,
+    prompt_text: str,
+    path: pathlib.Path,
+    frontmatter: dict[str, Any],
+    title: str,
+    body_preview: str,
+) -> str:
+    normalized_prompt = _normalized_durable_text(prompt_text)
+    normalized_title = _normalized_durable_probe_title(title)
+    normalized_body = _normalized_durable_text(body_preview)
+    lowered_path = str(path).lower()
+    capture_class = coerce_text(frontmatter.get("capture_class")).lower()
+    if capture_class == "retrieval_probe":
+        return "capture_class_retrieval_probe"
+    if "capture" in lowered_path and normalized_prompt:
+        if (
+            normalized_title == normalized_prompt
+            or normalized_prompt in normalized_title
+            or normalized_body == normalized_prompt
+            or normalized_body.startswith(normalized_prompt)
+        ):
+            return "question_echo_capture"
+        if _durable_semantic_probe_like_text(normalized_title) and not _durable_semantic_answer_bearing_text(body_preview, prompt_text=prompt_text):
+            return "probe_like_capture"
+    return ""
 
 
 def durable_semantic_candidates(
@@ -974,13 +1287,14 @@ def durable_semantic_candidates(
     *,
     prompt_text: str,
     max_items: int = 6,
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     root = workspace / "brain" / "nodes"
     if not root.exists():
-        return []
+        return [], []
     tokens = [token for token in re.split(r"[^a-z0-9]+", coerce_text(prompt_text).lower()) if len(token) >= 3]
     query_family = durable_semantic_query_family(prompt_text)
     candidates: list[tuple[float, dict[str, Any]]] = []
+    excluded: list[dict[str, Any]] = []
     for path in root.rglob("*"):
         if not path.is_file():
             continue
@@ -992,6 +1306,24 @@ def durable_semantic_candidates(
         frontmatter, body = parse_frontmatter(raw)
         title = coerce_text(frontmatter.get("title")) or path.stem
         body_preview = normalize_preview(" ".join(line.strip() for line in body.splitlines()[:8]), 320)
+        capture_class = coerce_text(frontmatter.get("capture_class")).lower()
+        exclusion_reason = durable_semantic_candidate_exclusion_reason(
+            prompt_text=prompt_text,
+            path=path,
+            frontmatter=frontmatter,
+            title=title,
+            body_preview=body_preview,
+        )
+        if exclusion_reason:
+            excluded.append(
+                {
+                    "path": str(path),
+                    "title": title,
+                    "summary": body_preview,
+                    "reason": exclusion_reason,
+                }
+            )
+            continue
         searchable = " ".join([lowered_path, title.lower(), body_preview.lower()])
         top, second = durable_candidate_namespace(path, root)
         score = 0.0
@@ -1003,6 +1335,8 @@ def durable_semantic_candidates(
         score += durable_namespace_boost(query_family, top, second, lowered_path, searchable)
         if "preference" in lowered_path or "decision" in lowered_path:
             score += 0.5
+        if capture_class == "answer_fact":
+            score += 2.0
         if score <= 0:
             continue
         candidates.append(
@@ -1016,23 +1350,99 @@ def durable_semantic_candidates(
             )
         )
     candidates.sort(key=lambda item: (-item[0], item[1]["path"]))
-    return [item for _score, item in candidates[: max(1, int(max_items))]]
+    excluded_reason_priority = {
+        "question_echo_capture": 0,
+        "capture_class_retrieval_probe": 1,
+        "probe_like_capture": 2,
+    }
+    excluded.sort(key=lambda item: (excluded_reason_priority.get(coerce_text(item.get("reason")), 9), coerce_text(item.get("path"))))
+    return [item for _score, item in candidates[: max(1, int(max_items))]], excluded[: max(24, int(max_items) * 4)]
+
+
+def durable_semantic_transcript_evidence(
+    *,
+    prompt_text: str,
+    history_window: dict[str, Any] | None,
+    fallback_summaries: list[dict[str, Any]] | None = None,
+    max_items: int = 4,
+) -> list[dict[str, Any]]:
+    selected_window = history_window if isinstance(history_window, dict) else {}
+    summaries = (
+        selected_window.get("summaries")
+        if isinstance(selected_window.get("summaries"), list) and selected_window.get("summaries")
+        else fallback_summaries
+        if isinstance(fallback_summaries, list)
+        else []
+    )
+    prompt_tokens = {
+        token
+        for token in re.split(r"[^a-z0-9]+", _normalized_durable_text(prompt_text))
+        if len(token) >= 3
+    }
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for summary in summaries:
+        if not isinstance(summary, dict):
+            continue
+        turns = summary.get("turns") if isinstance(summary.get("turns"), list) else []
+        for idx_turn, turn in enumerate(turns):
+            if not isinstance(turn, dict) or coerce_text(turn.get("role")).lower() != "user":
+                continue
+            user_text = coerce_text(turn.get("text"))
+            user_tokens = {
+                token
+                for token in re.split(r"[^a-z0-9]+", _normalized_durable_text(user_text))
+                if len(token) >= 3
+            }
+            overlap = len(prompt_tokens.intersection(user_tokens))
+            if overlap < min(2, max(1, len(prompt_tokens))):
+                continue
+            for follow in turns[idx_turn + 1 : idx_turn + 3]:
+                if not isinstance(follow, dict) or coerce_text(follow.get("role")).lower() != "assistant":
+                    continue
+                answer_text = coerce_text(follow.get("text"))
+                if not _durable_semantic_answer_bearing_text(answer_text, prompt_text=prompt_text):
+                    continue
+                key = _normalized_durable_text(answer_text)
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append(
+                    {
+                        "sessionFile": coerce_text(summary.get("sessionFile")),
+                        "latestTurnAt": coerce_text(summary.get("latestTurnAt")),
+                        "latestTurnAtLocal": coerce_text(summary.get("latestTurnAtLocal")),
+                        "question": user_text,
+                        "answer": answer_text,
+                        "summary": normalize_preview(answer_text, 220),
+                    }
+                )
+                break
+            if len(out) >= max_items:
+                return out
+    return out
 
 
 def render_durable_semantic_recall_context(
     *,
     prompt_text: str,
     candidates: list[dict[str, Any]],
+    transcript_evidence: list[dict[str, Any]] | None = None,
     recall_query_class: str,
 ) -> str:
     if recall_query_class != "durable_semantic":
         return ""
-    if not candidates:
+    transcript_items = transcript_evidence if isinstance(transcript_evidence, list) else []
+    if not candidates and not transcript_items:
         return ""
     lines = ["Durable Semantic Recall (auto):", f"- Query intent: {normalize_preview(prompt_text, 180)}"]
     for item in candidates[:4]:
         lines.append(
             f"- {normalize_preview(item.get('title'), 120)} :: {normalize_preview(item.get('summary'), 220)}"
+        )
+    for item in transcript_items[:4]:
+        lines.append(
+            f"- Transcript evidence @ {normalize_preview(item.get('latestTurnAtLocal') or item.get('latestTurnAt'), 60)} :: {normalize_preview(item.get('summary'), 220)}"
         )
     lines.append("- Use this durable memory context first for preferences, decisions, and what-is-known-about-X questions.")
     return "\n".join(lines)
@@ -1048,9 +1458,14 @@ def render_history_recall_context(
     episodic_summaries: list[dict[str, Any]],
     episodic_windows: dict[str, dict[str, Any]],
     oldest_available_memory: dict[str, Any],
+    history_question_rows: list[dict[str, Any]] | None = None,
+    history_prior_answer_candidates: list[dict[str, Any]] | None = None,
+    prompt_text: str = "",
 ) -> str:
     if memory_query_class != "history_archive":
         return ""
+    question_rows = history_question_rows if isinstance(history_question_rows, list) else []
+    prior_answer_candidates = history_prior_answer_candidates if isinstance(history_prior_answer_candidates, list) else []
     frontier = extract_frontier_excerpt(workspace)
     lines: list[str] = ["History Recall (auto):"]
     lines.append(f"- Requested window: {time_window_class or 'recent_history_unspecified'}")
@@ -1070,7 +1485,7 @@ def render_history_recall_context(
         else:
             lines.append("- Oldest available surfaced memory: unavailable.")
     else:
-        selected_window = episodic_windows.get("normalized_request") if isinstance(episodic_windows.get("normalized_request"), dict) and coerce_text((episodic_windows.get("normalized_request") or {}).get("windowClass")) == time_window_class else episodic_windows.get(time_window_class) if isinstance(episodic_windows.get(time_window_class), dict) else episodic_windows.get("recent_history_unspecified", {})
+        selected_window = resolve_selected_history_window(episodic_windows, time_window_class=time_window_class)
         if selected_window:
             status = coerce_text(selected_window.get("status")) or "unavailable"
             selected_date = coerce_text(selected_window.get("selectedDate"))
@@ -1086,6 +1501,34 @@ def render_history_recall_context(
                 preview = coerce_text(summary.get("transcriptPreview"))
                 if preview:
                     lines.append(f"- {source_kind} @ {when}: {preview}")
+    if question_rows:
+        lines.append("- User question rows in scope:")
+        for item in question_rows[:10]:
+            if not isinstance(item, dict):
+                continue
+            lines.append(
+                f"  - {coerce_text(item.get('atLocal')) or coerce_text(item.get('at'))}: {coerce_text(item.get('text'))}"
+            )
+        if history_prompt_requests_question_list(prompt_text):
+            lines.append("- If the operator asks what they asked, list only these user-question rows in chronological order.")
+    if prior_answer_candidates:
+        if len(prior_answer_candidates) == 1:
+            item = prior_answer_candidates[0] if isinstance(prior_answer_candidates[0], dict) else {}
+            lines.append(
+                f"- Matched prior assistant answer @ {coerce_text(item.get('answerAtLocal')) or coerce_text(item.get('answerAt'))}: {coerce_text(item.get('answer'))}"
+            )
+            lines.append("- If the operator asks what you answered before, answer from that matched prior assistant answer only.")
+        else:
+            lines.append("- Prior assistant answer candidates:")
+            for item in prior_answer_candidates[:4]:
+                if not isinstance(item, dict):
+                    continue
+                lines.append(
+                    f"  - {coerce_text(item.get('answerAtLocal')) or coerce_text(item.get('answerAt'))} :: Q={coerce_text(item.get('question'))} / A={coerce_text(item.get('answer'))}"
+                )
+            lines.append("- If the operator asks what you answered before, do not invent one answer; ask which timestamp they mean.")
+    elif history_prompt_requests_prior_answer(prompt_text):
+        lines.append("- No matched prior assistant answer candidate was found inside the bound archive window.")
     if episodic_summaries and time_window_class != "oldest_available":
         lines.append(f"- Total episodic summaries considered: {len(episodic_summaries)}")
     lines.append(f"- Session key: {session_key}")
@@ -1103,14 +1546,26 @@ def refresh_memory_index_state(
     prompt_text: str = "",
     reference_time_iso: str = "",
     reference_time_source: str = "",
+    explicit_recall_query_class: str = "",
+    explicit_forensics_requested: bool | None = None,
+    explicit_history_recall_fallback_allowed: bool | None = None,
 ) -> dict[str, Any]:
     state_dir = openclaw_state_dir if isinstance(openclaw_state_dir, pathlib.Path) else pathlib.Path.home() / ".openclaw-fastlane"
     normalized_prompt_text = me_anna_recall_family.normalized_recall_prompt_text(prompt_text)
     memory_cfg = load_openclaw_memory_config(openclaw_config_path=openclaw_config_path)
     backend = retrieval_backend_status(memory_cfg)
     memory_query = me_anna_recall_family.review_recall_family(prompt_text=normalized_prompt_text, prompt_flags={})
-    recall_query_class = coerce_text(memory_query.get("memoryQueryClass")) or "none"
-    explicit_forensics_requested = bool(memory_query.get("explicitForensicsRequested"))
+    override_recall_query_class = coerce_text(explicit_recall_query_class).lower()
+    recall_query_class = (
+        override_recall_query_class
+        if override_recall_query_class in {"history_archive", "durable_semantic", "controller_truth_only"}
+        else coerce_text(memory_query.get("memoryQueryClass")) or "none"
+    )
+    explicit_forensics_requested_value = (
+        bool(explicit_forensics_requested)
+        if explicit_forensics_requested is not None
+        else bool(memory_query.get("explicitForensicsRequested"))
+    )
     effective_timezone = coerce_text(timezone_name) or "Europe/Bucharest"
     effective_reference_time = coerce_text(reference_time_iso) or now_iso()
     effective_reference_source = coerce_text(reference_time_source) or ("caller.referenceTimeIso" if coerce_text(reference_time_iso) else "local_clock")
@@ -1142,22 +1597,33 @@ def refresh_memory_index_state(
         summaries=episodic_summaries,
         timezone_name=effective_timezone,
     )
-    durable_candidates = durable_semantic_candidates(
+    durable_candidates, durable_excluded_candidates = durable_semantic_candidates(
         workspace,
         prompt_text=normalized_prompt_text,
+    )
+    selected_history_window = resolve_selected_history_window(
+        episodic_windows,
+        time_window_class=coerce_text(normalized_window.get("timeWindowClass")),
+    )
+    history_question_rows = history_recall_question_rows(
+        history_window=selected_history_window if isinstance(selected_history_window, dict) else {},
+        timezone_name=effective_timezone,
+    )
+    history_prior_answer_candidates = history_recall_prior_answer_candidates(
+        prompt_text=normalized_prompt_text,
+        history_window=selected_history_window if isinstance(selected_history_window, dict) else {},
+        timezone_name=effective_timezone,
+    )
+    durable_transcript_evidence = durable_semantic_transcript_evidence(
+        prompt_text=normalized_prompt_text,
+        history_window=selected_history_window if isinstance(selected_history_window, dict) else {},
+        fallback_summaries=episodic_summaries,
     )
     durable_semantic_recall_context = render_durable_semantic_recall_context(
         prompt_text=normalized_prompt_text,
         candidates=durable_candidates,
+        transcript_evidence=durable_transcript_evidence,
         recall_query_class=recall_query_class,
-    )
-    selected_history_window = (
-        episodic_windows.get("normalized_request")
-        if isinstance(episodic_windows.get("normalized_request"), dict)
-        and coerce_text((episodic_windows.get("normalized_request") or {}).get("windowClass")) == coerce_text(normalized_window.get("timeWindowClass"))
-        else episodic_windows.get(coerce_text(normalized_window.get("timeWindowClass")))
-        if isinstance(episodic_windows.get(coerce_text(normalized_window.get("timeWindowClass"))), dict)
-        else episodic_windows.get("recent_history_unspecified")
     )
     if recall_query_class == "history_archive":
         if coerce_text(normalized_window.get("timeWindowClass")) == "oldest_available":
@@ -1166,7 +1632,7 @@ def refresh_memory_index_state(
             selected_status = coerce_text((selected_history_window or {}).get("status"))
             recall_confidence_class = "exact" if selected_status == "exact" else "nearest_available" if selected_status == "approximate" else "unavailable"
     elif recall_query_class == "durable_semantic":
-        recall_confidence_class = "approximate" if durable_candidates else "unavailable"
+        recall_confidence_class = "approximate" if durable_candidates or durable_transcript_evidence else "unavailable"
     else:
         recall_confidence_class = "unavailable"
     recall_used = recall_used_organs(
@@ -1199,6 +1665,7 @@ def refresh_memory_index_state(
         normalized_time_window=coerce_text(normalized_window.get("normalizedTimeWindow")),
         history_window=selected_history_window if isinstance(selected_history_window, dict) else {},
         durable_candidates=durable_candidates,
+        durable_transcript_evidence=durable_transcript_evidence,
     )
     write_json(
         workspace / MEMORY_EPISODIC_SUMMARIES_REL,
@@ -1211,7 +1678,7 @@ def refresh_memory_index_state(
             "oldestAvailableMemory": oldest_available_memory,
             "recallQueryClass": recall_query_class,
             "recallConfidenceClass": recall_confidence_class,
-            "explicitForensicsRequested": explicit_forensics_requested,
+            "explicitForensicsRequested": explicit_forensics_requested_value,
             "recallTimeAnchorIso": effective_reference_time,
             "recallTimeAnchorSource": effective_reference_source,
             "updatedAt": now_iso(),
@@ -1232,7 +1699,23 @@ def refresh_memory_index_state(
         history_recall_sufficient = history_recall_available
         history_recall_failure_reason = "" if history_recall_available else "controller_archive_recall_unavailable"
         history_recall_provenance_class = "history_archive_recall"
-    history_recall_fallback_allowed = bool(memory_query.get("historyRecallFallbackAllowed")) if recall_query_class == "history_archive" else False
+    history_recall_fallback_allowed = (
+        bool(explicit_history_recall_fallback_allowed)
+        if explicit_history_recall_fallback_allowed is not None and recall_query_class == "history_archive"
+        else bool(memory_query.get("historyRecallFallbackAllowed")) if recall_query_class == "history_archive"
+        else False
+    )
+    history_recall_failure_reply_only = ""
+    if recall_query_class == "history_archive" and not history_recall_available:
+        nearest_available = coerce_text(history_selected_window.get("selectedDate"))
+        if nearest_available and coerce_text(history_selected_window.get("status")) == "approximate":
+            history_recall_failure_reply_only = normalize_visible_reply_text(
+                f"I cannot answer that reliably from the requested archive window. The nearest available date I have is {nearest_available}, and this recall is {recall_confidence_class or 'unavailable'}.",
+            )
+        else:
+            history_recall_failure_reply_only = normalize_visible_reply_text(
+                f"I cannot answer that reliably from the available archive evidence right now. Confidence is {recall_confidence_class or 'unavailable'}.",
+            )
     state = {
         "kind": "me_anna_memory_index_state_v1",
         "available": True,
@@ -1268,12 +1751,13 @@ def refresh_memory_index_state(
         "recallUsedOrgans": recall_used,
         "recallEvidencePack": recall_evidence,
         "recallBindSummary": bind_summary,
-        "explicitForensicsRequested": explicit_forensics_requested,
+        "explicitForensicsRequested": explicit_forensics_requested_value,
         "historyRecallAvailable": history_recall_available,
         "historyRecallSufficient": history_recall_sufficient,
         "historyRecallFallbackAllowed": history_recall_fallback_allowed,
         "historyRecallFailureReason": history_recall_failure_reason,
         "historyRecallProvenanceClass": history_recall_provenance_class,
+        "historyRecallFailureReplyOnly": history_recall_failure_reply_only,
         "timeWindowClass": coerce_text(normalized_window.get("timeWindowClass")) or coerce_text(memory_query.get("timeWindowClass")),
         "normalizedTimeWindow": coerce_text(normalized_window.get("normalizedTimeWindow")),
         "recallTimeAnchorIso": effective_reference_time,
@@ -1281,7 +1765,11 @@ def refresh_memory_index_state(
         "recallTimezone": effective_timezone,
         "queryNamespaces": [
             coerce_text(item)
-            for item in (memory_query.get("queryNamespaces") if isinstance(memory_query.get("queryNamespaces"), list) else [])
+            for item in (
+                memory_query.get("queryNamespaces")
+                if isinstance(memory_query.get("queryNamespaces"), list) and coerce_text(memory_query.get("memoryQueryClass")) == recall_query_class
+                else me_anna_recall_family._query_namespaces(recall_query_class)
+            )
             if coerce_text(item)
         ],
         "sessionKey": session_key,
@@ -1289,7 +1777,11 @@ def refresh_memory_index_state(
         "episodicWindows": episodic_windows,
         "oldestAvailableMemory": oldest_available_memory,
         "durableSemanticCandidates": durable_candidates,
+        "durableSemanticExcludedCandidates": durable_excluded_candidates,
+        "durableSemanticTranscriptEvidence": durable_transcript_evidence,
         "durableSemanticRecallContext": durable_semantic_recall_context,
+        "historyRecallQuestionRows": history_question_rows,
+        "historyRecallPriorAnswerCandidates": history_prior_answer_candidates,
         "episodicSummariesPath": str(workspace / MEMORY_EPISODIC_SUMMARIES_REL),
         "statePath": str(workspace / MEMORY_INDEX_STATE_REL),
         "updatedAt": now_iso(),
@@ -1307,6 +1799,9 @@ def refresh_memory_index_state(
         episodic_summaries=episodic_summaries,
         episodic_windows=episodic_windows,
         oldest_available_memory=oldest_available_memory,
+        history_question_rows=history_question_rows,
+        history_prior_answer_candidates=history_prior_answer_candidates,
+        prompt_text=normalized_prompt_text,
     )
     state["recallConfidenceClass"] = recall_confidence_class
     if recall_query_class == "history_archive" and not history_recall_available:

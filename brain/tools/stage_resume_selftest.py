@@ -447,8 +447,8 @@ def main() -> int:
             finally:
                 restore_stage_resume_patches(originals)
 
-            status_result = me_anna_ctl.cmd_status(argparse.Namespace(workspace=str(workspace)))
-            recover_result = me_anna_ctl.cmd_recover(argparse.Namespace(workspace=str(workspace)))
+            status_result = me_anna_ctl.cmd_status_deep(argparse.Namespace(workspace=str(workspace)))
+            recover_result = me_anna_ctl.cmd_recover_deep(argparse.Namespace(workspace=str(workspace)))
             for result in (status_result, recover_result):
                 expect("stageResumeState" in result and isinstance(result.get("stageResumeState"), dict), "status/recover should expose stageResumeState", failures)
                 expect("stageResumeSummary" in result, "status/recover should expose stageResumeSummary", failures)

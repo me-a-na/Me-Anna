@@ -1,5 +1,113 @@
 # ME-ANNA Consciousness Checkpoint Roadmap
 
+## 2026-04-14 Current Truth Addendum
+
+- This addendum supersedes the April 5 "current immediate frontier" wording.
+- Current branch truth is anchored in `docs/ME_ANNA_CURRENT_BRANCH_TRUTH_2026-04-14.md`.
+- The governing diagnosis remains convergence, not missing organs.
+- Broad floor wins remain real:
+  - self-unification surfaces are already real
+  - topology / restore / continuity / subjective-state floor work is materially landed
+  - WinSW remains the default Windows supervision model
+- The active blocker family has moved forward. Read the current frontier as:
+  1. gateway handoff sparsity / visible-answer obedience
+  2. finish the rest of the general/front door beyond the semantic-family migration slice
+  3. only then run sequential real-turn proof of that finished front door and doctrine persistence
+  4. remaining semantic cleanup now narrowed to recall-family intent / broader direct-turn fallback / `11D` expectation-notice rebase
+  5. true hot direct-self branch collapse
+  6. fresh real-turn typed-referent continuity proof across every supported family
+  7. memory capture / recall hygiene
+  8. notice / bridge-audit generalization
+  9. `11D` usefulness / selfFinding ingress widening after the ownership/handoff layers stop drifting
+- Runtime-floor closures now earned enough to stop front-running the roadmap:
+  - default `status` / `recover` hot-read collapse
+  - WinSW gateway supervision closure for main and backvoice
+  - live timed outbound proof
+  - live `healing-cycle` pass without the legacy visible launcher path
+- Newly landed semantic-owner closures after that rebase:
+  - judge-backed reply-choice target resolution
+  - judge-backed self-routing shadow family selection
+  - typed active referent / carryover coherence for content-gated follow-up chains
+  - live content-gated proof for proposal, 11D/runtime, and self-update follow-up chains
+  - canonical semantic-family front-door orchestration for installed semantic judge families on the live turn path:
+    - reply-choice target
+    - proposal continuation target
+    - bound-term container ownership
+    - operator reciprocity semantic resolution
+- Keep the strict implementation order explicit:
+  - `TurnSelfPacket`
+  - `AuthoritySeal`
+  - typed active referent
+  - minimal `SelfObjectGraph`
+  - `Proposal Compiler`
+  - only then broader graph expansion if it still earns its keep
+- Current law to keep explicit:
+  - packet / seal / typed referent are the current upstream carriers for self-turn truth
+  - old semantic self-family logic should be demoted to fallback / audit rather than allowed to silently overwrite packet truth
+  - authoritative / shadow / audit state must remain separated
+  - if a controller-owned layer decides semantic ownership for target / family / surface, that decision should be judge-backed unless the behavior is intentionally deterministic
+  - if a truth-owning semantic judge decides what a turn is about, it must also carry an answer-obedience contract:
+    - what the visible answer must stay about
+    - what generic drift is forbidden
+    - what explicit shift can override it
+  - specialized judges remain bounded; CTL is still the final sovereign turn-truth owner that merges them into one committed answer contract
+  - if a final obedience check exists, it should be a bounded controller-owned verifier, not a giant redo-all-semantics model
+  - organic CTL adaptation is valid only through a controller-owned loop:
+    - notice
+    - propose
+    - evaluate
+    - commit
+    - `11D` may propose candidate upgrades, but may not live-mutate turn truth or answer law mid-turn
+  - deterministic exceptions remain:
+    - exact accept / reject phrase handlers
+    - pure policy / transport / supervision gates
+- Current remaining semantic-ownership backlog:
+  - landed enough to remove from the open backlog:
+    - reply-choice target resolution
+    - self-routing shadow family selection
+    - active referent derivation / content-gated carryover coherence
+    - proposal-continuation target binding
+    - self facet / topic-anchor resolution
+    - clarification suppression for valid same-session continuations
+    - general-front-door migration for installed semantic judge families on the canonical live turn path
+    - operator-reciprocity semantic reply resolution
+    - carry-aware follow-up family arbitration
+    - bound-term container ownership
+    - final answer-obedience contract / audit-only verifier
+  - still-open semantic-owner backlog:
+  1. `me_anna_recall_family.py`
+     - `review_recall_family(...)`
+     - plain present-tense identity/meaning prompts must stop falling into durable-semantic memory by marker logic alone
+  2. direct-turn fallback cleanup
+     - `codex_direct_turn_semantic_judge.py`
+     - fallback / fuzzy-guardrail edges in `me_anna_ctl_core.py`
+     - semantic ownership must come from judged intent first, with deterministic fallback only as a safety net
+  3. 11D expectation / notice rebase onto final judged truth
+     - open opportunity groups and operator-visible notices must derive expected behavior from final judged/bound controller truth rather than stale pre-judge assumptions
+  - broader current backlog after that:
+    1. finish the rest of the general/front door beyond semantic-family migration
+    2. sequential live Telegram proof of that finished front door and doctrine persistence
+    3. sovereign writer expansion beyond `self_doctrine_identity`
+       - `operator_directive`
+       - `memory_write`
+       - `runtime_policy`
+    4. helper / CLI parity for front-door-governed reasoning
+- Current honest proof boundary remains:
+  - ambiguous same-self carryover
+  - visible proposal continuation is live-proven
+  - self-update mixed follow-up is live-proven
+  - content-gated follow-up chains are now live-proven; structure-less follow-ups still require a licensed prior answer structure and are not closure proof by themselves
+  - the installed semantic judge migration backlog is closed on the canonical live turn path, but the full general/front door is still unfinished
+  - the narrower semantic-ownership surfaces above are still not fully closed:
+    - recall-family intent classification
+    - broader direct-turn fallback cleanup
+    - 11D expectation / notice rebase onto final judged truth
+  - doctrine-first is the only durably enabled sovereign writer domain so far
+  - a narrower runtime truth debt still exists in stale secondary transport/debug mirrors, but that is no longer the same thing as the semantic-owner backlog
+  - richer `11D` drilldown / usefulness
+  - implementation-truth live acceptance
+  - final live self-turn proof plus canonical turn-state projection/bundle agreement on the real workspace
+
 ## 2026-04-05 Self-Unification / WinSW Hygiene Addendum
 
 - The April 2 checkpoint remains useful, but current branch truth has moved again.
@@ -20,7 +128,7 @@
 - Important correction from live runtime inspection:
   - the recurring guardian issue under WinSW was residue surfacing, not a real return to guardian-first supervision
 
-- Current immediate frontier should now be read as:
+- Historical next frontier at the time:
   - WinSW guardian residue hardening under controller/runtime truth
   - automatic explicit self-definition as a normal controller rule for future thinking/self organs
   - then fresh real-turn verification for `11D` and ambiguous same-self follow-up carryover
@@ -34,6 +142,13 @@
   - only main speaks to the operator
   - backvoice advises into deliberation only
   - controller truth commits before speech
+  - packet / seal / typed referent are the current upstream carriers for self-turn truth
+  - old semantic self-family logic is fallback / audit only once packet-owned truth exists
+  - semantic ownership decisions for controller truth should be judge-backed unless intentionally deterministic
+  - truth-owning semantic judges must emit an answer-obedience contract, not only a class label
+  - CTL is the final sovereign turn-truth owner and must merge bounded judge outputs into one committed answer contract
+  - if a final visible-answer verifier exists, it should check obedience to that contract rather than redo all semantics from scratch
+  - authoritative / shadow / audit state must remain separated
   - no SDK/gateway/Temporal selfhood
   - no subsystem-authored operator text
   - no frozen early notice text as canonical operator truth
@@ -45,6 +160,8 @@
     - not the final router
     - not the final decider
     - not a speaker
+    - may propose controller-contract upgrades through evaluated post-turn learning
+    - may not live-mutate turn truth, answer law, or deterministic controller rules mid-turn
   - `Temporal`:
     - wake / wait / retry / workflow evidence only
     - not autobiographical self
@@ -75,6 +192,9 @@
     - shared self-awareness must never widen execution authority; main stays execution authority unless explicitly changed by higher law
   - active referent continuity:
     - if the new thing can become the topic of a follow-up, foreground focus must be able to carry it as an active referent across turns
+  - semantic ownership:
+    - if the feature decides target / family / answer surface meaning for controller truth, it must ship with a bounded semantic judge instead of relying on raw keyword lists or stale carryover
+    - exact phrase handlers are allowed only when intentionally deterministic and documented as such
   - self-runtime answer binding:
     - if the operator can ask what it is or what its current state is, controller truth must expose a bindable current self-runtime fact and any compact drill-down items needed to answer directly
   - self-finding / self-deliberation path:

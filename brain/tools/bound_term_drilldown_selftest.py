@@ -221,6 +221,138 @@ def topology_turn_bundle(session_key: str, turn_id: str) -> dict:
     }
 
 
+def self_update_boundary_bundle(session_key: str, turn_id: str) -> dict:
+    boundary = "explicit_external_source_approval_required_before_non_local_world_sensing"
+    return {
+        "turnId": turn_id,
+        "sessionKey": session_key,
+        "reason": "what changed in you in detail?",
+        "ordinaryTurnConsultClass": "self_update",
+        "ordinaryTurnConsultTarget": "both",
+        "selfTurnFacet": "self_update",
+        "selfAnswerSurfaceClass": "current_self_update",
+        "selfAnswerSurfaceId": "self_update_current",
+        "selfAnswerSurfaceSummary": f"Current self-update says the approval boundary {boundary} is currently satisfied with no active violations.",
+        "selfTopicAnchor": {
+            "topicId": "self_update_current",
+            "topicClass": "self_update",
+            "topicLabel": "current self update",
+            "facet": "self_update",
+            "surfaceClass": "current_self_update",
+            "sourceTurnId": turn_id,
+            "truthRefs": ["brain/_state/lifecycle/self-update-acceptance-state.json"],
+            "summary": f"Current self-update says the approval boundary {boundary} is currently satisfied with no active violations.",
+        },
+        "turnSelfPacket": {
+            "packetHash": "packet-self-update-1",
+            "routeFamily": "awareness_self",
+            "consultClass": "self_update",
+            "consultTarget": "both",
+            "typedActiveReferent": {
+                "referentId": "self_update_current",
+                "referentLabel": "current self update",
+                "referentClass": "self_update_awareness",
+                "referentKind": "finding",
+                "originObjectId": "self_update_current",
+            },
+        },
+        "ordinaryTurnAnswerBinding": {
+            "answerBindingClass": "runtime_answer_binding",
+            "answerBindingMode": "current_self_update",
+            "boundCurrentFacts": [
+                {
+                    "factType": "self_update_fact",
+                    "entityId": "self_update_current",
+                    "entityLabel": "current self update",
+                    "summary": f"Current self-update says the approval boundary {boundary} is currently satisfied with no active violations.",
+                    "factValueSummary": f"approval boundary {boundary} is satisfied / no active violations / current truth remains bound",
+                    "factItems": [
+                        {
+                            "label": "approval boundary",
+                            "canonicalPromptIdentity": boundary,
+                            "summary": f"approval boundary {boundary} is satisfied",
+                        }
+                    ],
+                }
+            ],
+        },
+    }
+
+
+def contested_proposal_runtime(session_key: str, stale_index: dict) -> dict:
+    proposal = {
+        "proposalId": "proposal-approved-external-source-expansion-cd93ae2960be",
+        "proposalInstanceId": "proposal-approved-external-source-expansion-cd93ae2960be",
+        "gapId": "approved-external-source-expansion",
+        "proposalClass": "approved_external_source_expansion",
+        "title": "approved external source expansion",
+        "operatorVisibleSummary": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
+        "boundedIntent": "Seed outward awareness with one tightly scoped approved external source instead of widening uncontrolled sensing.",
+        "expectedBenefit": "Increase grounded awareness without uncontrolled sensing.",
+        "approvalBoundary": "explicit_external_source_approval_required_before_non_local_world_sensing",
+    }
+    return core.ensure_runtime_defaults(
+        {
+            "boundTermDrilldownIndex": stale_index,
+            "proposalContinuationResolution": {
+                "available": True,
+                "resolutionClass": "preserve_active_proposal",
+                "matchedProposalId": proposal["proposalId"],
+                "matchedProposalInstanceId": proposal["proposalInstanceId"],
+                "targetLabel": proposal["title"],
+                "targetSummary": proposal["operatorVisibleSummary"],
+                "confidence": 0.92,
+                "rationaleShort": "The active proposal should remain bound by id.",
+            },
+            "selfRoutingShadow": {"interpretationFamily": "self_proposal_continuation", "followupCarryAllowed": True},
+            "foregroundFocusState": {
+                "activeReferentId": proposal["proposalId"],
+                "activeReferentLabel": proposal["title"],
+                "activeReferentClass": "proposal_continuation",
+                "activeReferentKind": "proposal",
+                "activeReferentOriginObjectId": proposal["proposalId"],
+                "linkedProposalIds": [proposal["proposalId"]],
+                "summary": "Foreground focus remains on the active proposal.",
+            },
+            "activeSelfWorkspace": {"proposalFrontier": [proposal]},
+            "proposalCompilerState": {"proposals": [proposal]},
+            "selfTurnCarryContext": {
+                "eligible": True,
+                "carryFamily": "self_proposal_continuation",
+                "selfAnswerSurfaceClass": "current_proposal_object",
+                "selfTurnFacet": "proposal_continuation",
+                "selfTopicAnchor": {
+                    "topicId": proposal["proposalId"],
+                    "topicClass": "proposal",
+                    "topicLabel": proposal["title"],
+                    "facet": "proposal_continuation",
+                    "surfaceClass": "current_proposal_object",
+                    "sourceTurnId": "turn-proposal-anchor",
+                    "summary": proposal["operatorVisibleSummary"],
+                },
+            },
+            "turnSelfPacket": {
+                "turnId": "turn-proposal-contested",
+                "packetHash": "packet-proposal-contested",
+                "routeFamily": "awareness_self",
+                "consultClass": "meaning_mission",
+                "consultTarget": "both",
+                "typedActiveReferent": {
+                    "referentId": proposal["proposalId"],
+                    "referentLabel": proposal["title"],
+                    "referentClass": "proposal_continuation",
+                    "referentKind": "proposal",
+                    "source": "compiled_proposal_match",
+                    "originObjectId": proposal["proposalId"],
+                    "linkedProposalIds": [proposal["proposalId"]],
+                },
+            },
+            "ordinaryTurnConsultClass": "meaning_mission",
+            "ordinaryTurnConsultTarget": "both",
+        }
+    )
+
+
 def main() -> int:
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="me-anna-bound-term-") as tmp:
@@ -245,6 +377,7 @@ def main() -> int:
                 session_key=session_key,
                 current_turn_id="turn-followup-temporal",
             )
+            restored["selfRoutingShadow"] = {"interpretationFamily": "self_runtime_introspection", "followupCarryAllowed": True}
             temporal_match = core.resolve_bound_term_drilldown_match(
                 restored,
                 "what do you mean by due_now?",
@@ -355,6 +488,15 @@ def main() -> int:
             )
             expect(bool(proposal_match.get("active")), "proposal approval-boundary drilldown should stay on current_proposal_object", failures)
             expect(core.coerce_text(proposal_match.get("sourceSelfAnswerSurfaceClass")) == "current_proposal_object", "proposal term drilldown should stay on proposal surface", failures)
+            proposal_runtime["boundTermDrilldownMatch"] = proposal_match
+            proposal_facet_resolution = core.resolve_self_turn_facet_and_topic_anchor(
+                proposal_runtime,
+                consult_class_override="meaning_mission",
+            )
+            proposal_anchor = proposal_facet_resolution.get("topicAnchor") if isinstance(proposal_facet_resolution.get("topicAnchor"), dict) else {}
+            expect(core.coerce_text(proposal_facet_resolution.get("facet")) == "proposal_continuation", "proposal approval-boundary drilldown should keep proposal_continuation facet", failures)
+            expect(core.coerce_text(proposal_anchor.get("topicClass")) == "proposal_boundary", "proposal approval-boundary drilldown should upgrade to a proposal-boundary anchor", failures)
+            expect(core.coerce_text(proposal_anchor.get("topicId")) == "research_only_requires_explicit_approval_for_live_memory_pipeline_change", "proposal approval-boundary drilldown should anchor to the approval-boundary identity", failures)
 
             topology_bundle = topology_turn_bundle(session_key, "turn-topology-1")
             topology_index = core.build_bound_term_drilldown_index_from_turn_state(
@@ -388,6 +530,116 @@ def main() -> int:
             )
             expect(bool(dream_match.get("active")), "dream mode drilldown should stay on current_self_topology", failures)
             expect(core.coerce_text(dream_match.get("sourceSelfAnswerSurfaceClass")) == "current_self_topology", "dream mode drilldown should stay on topology surface", failures)
+
+            self_update_bundle = self_update_boundary_bundle(session_key, "turn-self-update-1")
+            self_update_index = core.build_bound_term_drilldown_index_from_turn_state(
+                self_update_bundle,
+                session_key=session_key,
+                turn_id="turn-self-update-1",
+            )
+            self_update_runtime = core.ensure_runtime_defaults(
+                {
+                    "boundTermDrilldownIndex": self_update_index,
+                    "selfRoutingShadow": {"interpretationFamily": "self_update_awareness", "followupCarryAllowed": True},
+                    "turnSelfPacket": self_update_bundle["turnSelfPacket"],
+                    "ordinaryTurnAnswerBinding": self_update_bundle["ordinaryTurnAnswerBinding"],
+                    "ordinaryTurnConsultClass": "self_update",
+                    "ordinaryTurnConsultTarget": "both",
+                    "selfTopicAnchor": self_update_bundle["selfTopicAnchor"],
+                    "selfTurnFacet": self_update_bundle["selfTurnFacet"],
+                    "selfAnswerSurfaceClass": self_update_bundle["selfAnswerSurfaceClass"],
+                    "selfAnswerSurfaceId": self_update_bundle["selfAnswerSurfaceId"],
+                }
+            )
+            self_update_match = core.resolve_bound_term_drilldown_match(
+                self_update_runtime,
+                "what do you mean by explicit_external_source_approval_required_before_non_local_world_sensing?",
+                session_key=session_key,
+            )
+            expect(bool(self_update_match.get("active")) or bool(self_update_match.get("needsClarification")), "self-update drilldown should stay inside the current self-update container even if the repeated phrase needs scoped clarification", failures)
+            expect(core.coerce_text(self_update_match.get("sourceSelfAnswerSurfaceClass")) == "current_self_update", "self-update drilldown should stay on current_self_update", failures)
+            expect(core.coerce_text((self_update_match.get("containerResolution") or {}).get("containerSurfaceClass")) == "current_self_update", "self-update container resolution should keep the current self-update surface", failures)
+
+            contested_runtime = contested_proposal_runtime(session_key, self_update_index)
+            original_bound_term_judge = core.run_bound_term_container_judge
+            try:
+                core.run_bound_term_container_judge = lambda _workspace, _parse_input: (
+                    core.normalize_bound_term_container_resolution(
+                        {
+                            "available": True,
+                            "resolutionClass": "preserve_active_owner",
+                            "containerSurfaceClass": "current_proposal_object",
+                            "containerSurfaceId": "proposal-approved-external-source-expansion-cd93ae2960be",
+                            "containerFacet": "proposal_continuation",
+                            "matchedTerm": "approval boundary explicit_external_source_approval_required_before_non_local_world_sensing",
+                            "confidence": 0.95,
+                            "rationaleShort": "The prompt explicitly targets the active proposal boundary, so the stale self-update echo must not steal the turn.",
+                            "winningOwner": "active_owner",
+                            "judgeUsed": True,
+                            "fallbackUsed": False,
+                        }
+                    ),
+                    "",
+                    0,
+                    False,
+                )
+                contested_match = core.resolve_bound_term_drilldown_match(
+                    contested_runtime,
+                    "on the currently active proposal proposal-approved-external-source-expansion-cd93ae2960be, what does the approval boundary explicit_external_source_approval_required_before_non_local_world_sensing mean?",
+                    session_key=session_key,
+                )
+            finally:
+                core.run_bound_term_container_judge = original_bound_term_judge
+            expect(bool(contested_match.get("active")), "proposal-boundary drilldown should stay active after judged container preservation", failures)
+            expect(core.coerce_text(contested_match.get("sourceSelfAnswerSurfaceClass")) == "current_proposal_object", "proposal-boundary drilldown should stay on current_proposal_object even when stale self-update text also contains the boundary phrase", failures)
+            expect(core.coerce_text((contested_match.get("containerResolution") or {}).get("containerSurfaceClass")) == "current_proposal_object", "container resolution should record the proposal surface as the winner", failures)
+            contested_runtime["boundTermDrilldownMatch"] = contested_match
+            contested_facet_resolution = core.resolve_self_turn_facet_and_topic_anchor(
+                contested_runtime,
+                consult_class_override="meaning_mission",
+            )
+            contested_anchor = contested_facet_resolution.get("topicAnchor") if isinstance(contested_facet_resolution.get("topicAnchor"), dict) else {}
+            expect(core.coerce_text(contested_facet_resolution.get("facet")) == "proposal_continuation", "judged proposal-boundary drilldown should keep proposal_continuation facet", failures)
+            expect(core.coerce_text(contested_anchor.get("topicClass")) == "proposal_boundary", "judged proposal-boundary drilldown should keep a proposal-boundary anchor", failures)
+            expect(core.coerce_text(contested_anchor.get("topicId")) == "explicit_external_source_approval_required_before_non_local_world_sensing", "judged proposal-boundary drilldown should preserve the approval-boundary identity", failures)
+
+            fallback_runtime = contested_proposal_runtime(session_key, self_update_index)
+            original_bound_term_judge = core.run_bound_term_container_judge
+            try:
+                core.run_bound_term_container_judge = lambda _workspace, _parse_input: ({}, "judge unavailable", 0, True)
+                fallback_match = core.resolve_bound_term_drilldown_match(
+                    fallback_runtime,
+                    "on the currently active proposal proposal-approved-external-source-expansion-cd93ae2960be, what does the approval boundary explicit_external_source_approval_required_before_non_local_world_sensing mean?",
+                    session_key=session_key,
+                )
+            finally:
+                core.run_bound_term_container_judge = original_bound_term_judge
+            expect(bool(fallback_match.get("active")), "judge-unavailable fallback should still preserve the stronger active proposal owner when deterministic proposal facts already contain the boundary phrase", failures)
+            expect(core.coerce_text(fallback_match.get("sourceSelfAnswerSurfaceClass")) == "current_proposal_object", "judge-unavailable fallback should not jump to stale self-update surface", failures)
+            expect(bool((fallback_match.get("containerResolution") or {}).get("fallbackUsed")), "judge-unavailable fallback should mark the container resolution as fallbackUsed", failures)
+
+            explicit_shift_runtime = core.ensure_runtime_defaults(
+                {
+                    "boundTermDrilldownIndex": self_update_index,
+                    "directTurnInterpretation": {
+                        "interpretationClass": "history_archive",
+                        "controllerTruthFamilyClass": "history_archive",
+                        "selfAnswerSurfaceClass": "none",
+                        "activeReferentId": "history_archive",
+                        "activeReferentKind": "archive",
+                        "clearWinner": True,
+                        "needsClarification": False,
+                        "safeAbstainReason": "",
+                    },
+                }
+            )
+            explicit_shift_match = core.resolve_bound_term_drilldown_match(
+                explicit_shift_runtime,
+                "what do you mean by explicit_external_source_approval_required_before_non_local_world_sensing?",
+                session_key=session_key,
+            )
+            expect(not bool(explicit_shift_match.get("active")), "explicit non-self direct-turn winner should block bound-term activation", failures)
+            expect(core.coerce_text((explicit_shift_match.get("containerResolution") or {}).get("resolutionClass")) == "no_bound_term_override", "explicit non-self direct-turn winner should return no_bound_term_override", failures)
 
             ambiguous_runtime = core.ensure_runtime_defaults(
                 {

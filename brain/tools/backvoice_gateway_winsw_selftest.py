@@ -29,6 +29,8 @@ def main() -> int:
     original_query_windows_service_details = me_anna_ctl_core.query_windows_service_details
     original_query_scheduled_task_details = me_anna_ctl_core.query_scheduled_task_details
     original_build_gateway_runtime_state = me_anna_ctl_core.backvoice_gateway.build_runtime_state
+    original_list_backvoice_gateway_processes = me_anna_ctl_core.list_backvoice_gateway_processes
+    original_list_winsw_service_wrapper_processes = me_anna_ctl_core.list_winsw_service_wrapper_processes
     try:
         write_json(
             workspace / me_anna_ctl_core.BACKVOICE_WORKER_POLICY_REL,
@@ -104,6 +106,16 @@ def main() -> int:
             "pid": os.getpid(),
             "summary": "Backvoice gateway is ready.",
         }
+        me_anna_ctl_core.list_backvoice_gateway_processes = lambda workspace_arg: [
+            {
+                "processId": os.getpid(),
+                "parentProcessId": 0,
+                "name": "node.exe",
+                "commandLine": "node index.js gateway --port 18789",
+                "startedAt": me_anna_ctl_core.now_iso(),
+            }
+        ]
+        me_anna_ctl_core.list_winsw_service_wrapper_processes = lambda workspace_arg, winsw_exe: []
         me_anna_ctl_core.query_windows_service_details = lambda workspace_arg, service_name: {
             "name": service_name,
             "state": "Running",
@@ -157,10 +169,85 @@ def main() -> int:
             "backvoice gateway inventory should not advertise first-cutover mode after migration",
             failures,
         )
+
+        me_anna_ctl_core.backvoice_gateway_winsw_config_path(workspace).write_text(
+            (
+                "<service>\n"
+                "  <executable>C:\\Program Files\\nodejs\\node.exe</executable>\n"
+                "  <arguments>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\dist\\index.js gateway --port 18789</arguments>\n"
+                "  <env name=\"OPENCLAW_WINDOWS_TASK_NAME\" value=\"OpenClaw Backvoice Gateway (fastlane)\" />\n"
+                "  <env name=\"OPENCLAW_SERVICE_MARKER\" value=\"openclaw\" />\n"
+                "  <env name=\"OPENCLAW_SYSTEMD_UNIT\" value=\"openclaw-backvoice-gateway-fastlane.service\" />\n"
+                "</service>\n"
+            ),
+            encoding="utf-8",
+        )
+        hinted_service_state = me_anna_ctl_core.build_backvoice_gateway_service_state(workspace)
+        expect(
+            "backvoice_gateway_service_legacy_supervisor_hints" in list(hinted_service_state.get("warnings") or []),
+            "backvoice gateway service state should warn on legacy supervisor hints in WinSW XML",
+            failures,
+        )
+        expect(
+            not bool(hinted_service_state.get("compliant")),
+            "legacy supervisor hints must make backvoice gateway WinSW state non-compliant",
+            failures,
+        )
+
+        me_anna_ctl_core.backvoice_gateway_winsw_config_path(workspace).write_text(
+            (
+                "<service>\n"
+                "  <executable>C:\\Program Files\\nodejs\\node.exe</executable>\n"
+                "  <arguments>C:\\Users\\Ceausexu\\AppData\\Roaming\\npm\\node_modules\\openclaw\\dist\\index.js gateway --port 18789</arguments>\n"
+                "</service>\n"
+            ),
+            encoding="utf-8",
+        )
+        me_anna_ctl_core.list_backvoice_gateway_processes = lambda workspace_arg: [
+            {
+                "processId": 3100,
+                "parentProcessId": 0,
+                "name": "node.exe",
+                "commandLine": "node index.js gateway --port 18789",
+                "startedAt": me_anna_ctl_core.now_iso(),
+            },
+            {
+                "processId": 3200,
+                "parentProcessId": 0,
+                "name": "cmd.exe",
+                "commandLine": "cmd.exe /c backvoice gateway.cmd",
+                "startedAt": me_anna_ctl_core.now_iso(),
+            },
+            {
+                "processId": 3201,
+                "parentProcessId": 3200,
+                "name": "node.exe",
+                "commandLine": "node index.js gateway --port 18789",
+                "startedAt": me_anna_ctl_core.now_iso(),
+            },
+        ]
+        duplicated_service_state = me_anna_ctl_core.build_backvoice_gateway_service_state(workspace)
+        expect(
+            "backvoice_gateway_duplicate_live_owner" in list(duplicated_service_state.get("warnings") or []),
+            "backvoice gateway service state should warn on duplicate live owners under WinSW",
+            failures,
+        )
+        expect(
+            not bool(duplicated_service_state.get("singleLiveOwner")),
+            "duplicate backvoice gateway owners must clear singleLiveOwner",
+            failures,
+        )
+        expect(
+            not bool(duplicated_service_state.get("compliant")),
+            "duplicate backvoice gateway owners must make WinSW state non-compliant",
+            failures,
+        )
     finally:
         me_anna_ctl_core.query_windows_service_details = original_query_windows_service_details
         me_anna_ctl_core.query_scheduled_task_details = original_query_scheduled_task_details
         me_anna_ctl_core.backvoice_gateway.build_runtime_state = original_build_gateway_runtime_state
+        me_anna_ctl_core.list_backvoice_gateway_processes = original_list_backvoice_gateway_processes
+        me_anna_ctl_core.list_winsw_service_wrapper_processes = original_list_winsw_service_wrapper_processes
         shutil.rmtree(workspace, ignore_errors=True)
 
     if failures:
