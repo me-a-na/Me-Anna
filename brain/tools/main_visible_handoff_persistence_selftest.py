@@ -113,6 +113,11 @@ def main() -> int:
     expect(core.coerce_text(persisted.get("selfAnswerSurfaceClass")) == "current_proposal_object", "handoff should persist proposal answer surface", failures)
     expect(core.coerce_text(persisted.get("activeReferentId")) == "proposal-approved-external-source-expansion-cd93ae2960be", "handoff should persist active proposal referent", failures)
     expect("route_driven" in (persisted.get("selectedSlices") or []), "handoff should persist selected context slices", failures)
+    visible_seal = persisted.get("visibleOrganismSeal") if isinstance(persisted.get("visibleOrganismSeal"), dict) else {}
+    expect(bool(visible_seal.get("available")), "handoff should persist a visible organism seal", failures)
+    expect(core.coerce_text(visible_seal.get("speakerId")) == "me_anna", "visible organism seal should bind speakerId=me_anna", failures)
+    expect(core.coerce_text(visible_seal.get("requiredRoleView")) == "foreground_speaker", "visible organism seal should require foreground_speaker", failures)
+    expect("prompt_echo" in core.dedupe_strings(visible_seal.get("forbiddenSpeakerDriftClasses"), max_items=16), "visible organism seal should forbid prompt_echo drift", failures)
     if failures:
         raise SystemExit("FAIL main_visible_handoff_persistence_selftest\n- " + "\n- ".join(failures))
     print("PASS main_visible_handoff_persistence_selftest")

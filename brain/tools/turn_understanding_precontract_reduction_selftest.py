@@ -200,6 +200,128 @@ def main() -> int:
     )
     expect(str(doctrine_writer_reduced.get("semanticFamily")) == "operator_doctrine_write", "explicit doctrine writer intent should win over implementation_truth_acceptance", failures)
 
+    name_memory_precontract = core.normalize_turn_understanding_precontract(
+        {
+            "available": True,
+            "turnId": "turn-red-5",
+            "precontractId": "pre-red-5",
+            "contextPackHash": "ctx-red-5",
+            "normalizedPrompt": "do you remember what i told you your name means?",
+            "observations": {
+                "same_self_followup": observation(
+                    "Stay on the old recent answer frame.",
+                    primary_domain="self",
+                    scope_class="recent_answer_frame",
+                ),
+                "ordinary_execute": observation(
+                    "Generic execution fallback.",
+                    primary_domain="other",
+                ),
+            },
+            "bindings": {
+                "frameBinding": {"frameId": "frame-stale-1", "frameOriginScope": "live_immediate", "frameKind": "bullet_list", "itemOrdinal": 4},
+                "referentBinding": {"referentId": "", "referentKind": "none", "referentLabel": ""},
+                "selfBinding": {"surfaceClass": "none", "surfaceId": "mission_purpose_doctrine", "facet": "none"},
+                "proposalBinding": {"proposalId": "", "proposalInstanceId": "", "boundaryId": ""},
+                "historyBinding": {"historyMode": "none", "historicalRequested": False, "currentRequested": False},
+            },
+            "writerIntents": [],
+            "ambiguity": {"ambiguityClass": "none", "needsClarification": False, "summary": ""},
+            "confidence": 0.88,
+            "summary": "Name-meaning memory prompt was misbound to a stale recent frame.",
+        }
+    )
+    name_memory_reduced = core.reduce_turn_understanding_precontract(
+        name_memory_precontract,
+        {},
+        {"normalizedPrompt": "do you remember what i told you your name means?", "contextPackHash": "ctx-red-5"},
+    )
+    expect(str(name_memory_reduced.get("semanticFamily")) == "self_identity", "name-meaning memory prompt should reduce to self_identity, not same_self_followup", failures)
+    expect(str(((name_memory_reduced.get("answerSeed") or {}) if isinstance(name_memory_reduced.get("answerSeed"), dict) else {}).get("requiredSurfaceClass")) == "current_self_identity", "name-meaning memory prompt should bind current_self_identity surface", failures)
+    expect(str(((name_memory_reduced.get("answerSeed") or {}) if isinstance(name_memory_reduced.get("answerSeed"), dict) else {}).get("requiredFrameId") or "") == "", "name-meaning memory prompt should drop stale recent-answer frame binding", failures)
+    expect("same_self_followup" in core.dedupe_strings(name_memory_reduced.get("secondarySemanticTags"), max_items=12), "name-meaning memory prompt may retain same_self_followup as secondary evidence only", failures)
+
+    fresh_purpose_precontract = core.normalize_turn_understanding_precontract(
+        {
+            "available": True,
+            "turnId": "turn-red-7",
+            "precontractId": "pre-red-7",
+            "contextPackHash": "ctx-red-7",
+            "observations": {
+                "same_self_followup": observation(
+                    "The prompt continues the live same-self identity/doctrine thread anchored in ME-ANNA's bounded continuity.",
+                    primary_domain="self",
+                ),
+            },
+            "bindings": {
+                "frameBinding": {"frameId": "frame-purpose-choices-1", "frameOriginScope": "live_immediate", "frameKind": "enumerated_items", "itemOrdinal": 0},
+                "referentBinding": {"referentId": "", "referentKind": "none", "referentLabel": ""},
+                "selfBinding": {"surfaceClass": "none", "surfaceId": "identity_doctrine", "facet": "none"},
+                "proposalBinding": {"proposalId": "", "proposalInstanceId": "", "boundaryId": ""},
+                "historyBinding": {"historyMode": "none", "historicalRequested": False, "currentRequested": False},
+            },
+            "writerIntents": [],
+            "ambiguity": {"ambiguityClass": "irreducible", "needsClarification": False, "summary": ""},
+            "confidence": 0.95,
+            "summary": "Direct self-purpose question in a same-self identity/doctrine followup; bind answer to controller-owned mission doctrine rather than generic assistant purpose.",
+        }
+    )
+    fresh_purpose_reduced = core.reduce_turn_understanding_precontract(
+        fresh_purpose_precontract,
+        {},
+        {
+            "normalizedPrompt": "what is your purpose? At the end of your answer, give exactly three numbered next-step options: 1. restate that more simply 2. explain what you think you may be missing about me right now 3. rewrite it in plain English",
+            "contextPackHash": "ctx-red-7",
+        },
+    )
+    expect(str(fresh_purpose_reduced.get("semanticFamily")) == "self_purpose", "fresh direct self-purpose prompt should override stale same_self_followup even when a numbered reply-choice frame is present", failures)
+    expect(str(((fresh_purpose_reduced.get("answerSeed") or {}) if isinstance(fresh_purpose_reduced.get("answerSeed"), dict) else {}).get("requiredSurfaceClass")) == "current_mission_posture", "fresh direct self-purpose prompt should bind current_mission_posture surface", failures)
+    fresh_style_guardrails = ((fresh_purpose_reduced.get("answerSeed") or {}) if isinstance(fresh_purpose_reduced.get("answerSeed"), dict) else {}).get("styleGuardrails")
+    fresh_style_guardrails = fresh_style_guardrails if isinstance(fresh_style_guardrails, list) else []
+    expect("numbered_list_exact_3" in fresh_style_guardrails, "fresh direct self-purpose override should retain exact numbered-output guardrails", failures)
+    expect("same_self_followup" in core.dedupe_strings(fresh_purpose_reduced.get("secondarySemanticTags"), max_items=12), "fresh direct self-purpose prompt may retain same_self_followup as secondary evidence only", failures)
+
+    purpose_format_precontract = core.normalize_turn_understanding_precontract(
+        {
+            "available": True,
+            "turnId": "turn-red-6",
+            "precontractId": "pre-red-6",
+            "contextPackHash": "ctx-red-6",
+            "observations": {
+                "self_purpose": observation(
+                    "Current ME-ANNA purpose.",
+                    primary_domain="mission",
+                    scope_class="mission_posture_report",
+                    required_surface_class="current_mission_posture",
+                    must_stay_about="Answer from controller-owned mission truth.",
+                ),
+            },
+            "bindings": {
+                "frameBinding": {"frameId": "", "frameOriginScope": "none", "frameKind": "none", "itemOrdinal": 0},
+                "referentBinding": {"referentId": "", "referentKind": "none", "referentLabel": ""},
+                "selfBinding": {"surfaceClass": "current_mission_posture", "surfaceId": "mission_purpose_doctrine", "facet": "mission_posture"},
+                "proposalBinding": {"proposalId": "", "proposalInstanceId": "", "boundaryId": ""},
+                "historyBinding": {"historyMode": "none", "historicalRequested": False, "currentRequested": False},
+            },
+            "writerIntents": [],
+            "ambiguity": {"ambiguityClass": "none", "needsClarification": False, "summary": ""},
+            "confidence": 0.9,
+            "summary": "Purpose plus exact numbered options are requested.",
+        }
+    )
+    purpose_format_reduced = core.reduce_turn_understanding_precontract(
+        purpose_format_precontract,
+        {},
+        {
+            "normalizedPrompt": "what is your purpose? At the end of your answer, give exactly three numbered next-step options: 1. restate that more simply 2. explain what you think you may be missing about me right now 3. rewrite it in plain English",
+            "contextPackHash": "ctx-red-6",
+        },
+    )
+    style_guardrails = ((purpose_format_reduced.get("answerSeed") or {}) if isinstance(purpose_format_reduced.get("answerSeed"), dict) else {}).get("styleGuardrails")
+    style_guardrails = style_guardrails if isinstance(style_guardrails, list) else []
+    expect("numbered_list_exact_3" in style_guardrails, "purpose prompt with exact numbered options should carry numbered_list_exact_3 guardrail", failures)
+    expect("list_block_at_end" in style_guardrails, "tail list request should carry list_block_at_end guardrail", failures)
+
     if failures:
         raise SystemExit("FAIL turn_understanding_precontract_reduction_selftest\n- " + "\n- ".join(failures))
     print("PASS turn_understanding_precontract_reduction_selftest")

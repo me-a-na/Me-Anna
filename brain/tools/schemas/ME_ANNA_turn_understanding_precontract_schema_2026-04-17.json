@@ -26,6 +26,13 @@
       "additionalProperties": false,
       "properties": {
         "same_self_followup": { "$ref": "#/$defs/observation" },
+        "self_name": { "$ref": "#/$defs/observation" },
+        "self_full_name": { "$ref": "#/$defs/observation" },
+        "self_doctrine_meaning": { "$ref": "#/$defs/observation" },
+        "memory_readback": { "$ref": "#/$defs/observation" },
+        "previous_answer_audit": { "$ref": "#/$defs/observation" },
+        "quote_proof_request": { "$ref": "#/$defs/observation" },
+        "repair_notice_explanation": { "$ref": "#/$defs/observation" },
         "reply_choice_followup": { "$ref": "#/$defs/observation" },
         "proposal_continuation": { "$ref": "#/$defs/observation" },
         "proposal_boundary_drilldown": { "$ref": "#/$defs/observation" },

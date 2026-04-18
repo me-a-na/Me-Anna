@@ -14,6 +14,7 @@ import tempfile
 
 import me_anna_11d
 import me_anna_ctl_core
+import me_anna_internal_events
 
 
 def expect(condition: bool, message: str, failures: list[str]) -> None:
@@ -204,12 +205,23 @@ def main() -> int:
                 visibility_class="operator_visible",
                 origin_ref="real_operator_turn",
             )
+            internal_state = me_anna_internal_events.load_state(workspace)
             recent_messages = me_anna_ctl_core.recent_operator_messages(conn, limit=4, include_synthetic=False)
             recent = recent_messages.get("recent") if isinstance(recent_messages.get("recent"), list) else []
             emitted = next((item for item in recent if str(item.get("messageId") or "") == str(notice.get("messageId") or "")), {})
             expect(
-                str(emitted.get("message") or "") == str(pending_surface.get("message") or ""),
-                "11D operator notices should use the packaged operator surface message instead of the raw internal summary",
+                str(notice.get("deliveryStatus") or "") == "suppressed",
+                "11D operator notices should be suppressed into internal events by default",
+                failures,
+            )
+            expect(
+                not bool(emitted),
+                "suppressed 11D operator notices should not create recent operator-message rows",
+                failures,
+            )
+            expect(
+                str(notice.get("internalEventId") or "") == str(internal_state.get("latestEventId") or ""),
+                "suppressed 11D operator notices should record an internal event id",
                 failures,
             )
             review_output = me_anna_ctl_core.cmd_11d_review(argparse.Namespace(workspace=str(workspace)))

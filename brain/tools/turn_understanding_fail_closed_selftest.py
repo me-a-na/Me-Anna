@@ -127,6 +127,53 @@ def main() -> int:
         failures,
     )
 
+    identity_fallback_contract = core.normalize_turn_understanding_contract(
+        {
+            "available": True,
+            "turnId": "turn-identity-fallback-1",
+            "contractId": "contract-identity-fallback-1",
+            "semanticFamily": "self_identity",
+            "answerSeed": {
+                "requiredSubject": "ME-ANNA name meaning readback",
+                "requiredSurfaceClass": "current_self_identity",
+                "requiredSurfaceId": "me_anna_identity_current",
+                "scopeClass": "self_identity_report",
+                "mustStayAbout": "Answer from controller-owned identity/doctrine readback.",
+                "mustUseCurrentTruth": True,
+                "forbiddenDriftClasses": ["provider_persona"],
+                "failClosedNotice": "Answer from controller-owned identity truth.",
+            },
+        }
+    )
+    identity_fallback_rollout = core.normalize_turn_understanding_rollout_config(
+        {
+            "rolloutMode": "authoritative",
+            "authoritativeFamilies": ["self_identity"],
+            "failClosedFamilies": ["self_identity"],
+        }
+    )
+    identity_fallback_decision = core.turn_understanding_fail_closed_decision(
+        identity_fallback_contract,
+        identity_fallback_rollout,
+        {"valid": True, "summary": "ok"},
+        {
+            "judgeSucceeded": False,
+            "fallbackUsed": True,
+            "failureClass": "judge_process_failed",
+            "reason": "turn understanding judge fell back to heuristic draft",
+        },
+    )
+    expect(
+        not bool(identity_fallback_decision.get("failClosed")),
+        "controller-owned self-identity deterministic fallback should be allowed to stand instead of fail-closing",
+        failures,
+    )
+    expect(
+        bool(identity_fallback_decision.get("fallbackAuthoritativeAllowed")),
+        "identity fallback should mark fallbackAuthoritativeAllowed",
+        failures,
+    )
+
     if failures:
         raise SystemExit("FAIL turn_understanding_fail_closed_selftest\n- " + "\n- ".join(failures))
     print("PASS turn_understanding_fail_closed_selftest")

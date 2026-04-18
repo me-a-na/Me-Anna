@@ -72,6 +72,87 @@ def main() -> int:
     proposal_observations = proposal.get("observations") if isinstance(proposal.get("observations"), dict) else {}
     expect(bool(((proposal_observations.get("proposal_continuation") or {}) if isinstance(proposal_observations.get("proposal_continuation"), dict) else {}).get("present")), "proposal followup should mark proposal_continuation when a current proposal frontier is exposed", failures)
 
+    full_name = judge.derive_precontract(
+        {
+            "turnId": "turn-pre-4",
+            "contextPackHash": "ctx-4",
+            "normalizedPrompt": "give me your full name",
+            "rawPrompt": "give me your full name",
+        }
+    )
+    full_name_observations = full_name.get("observations") if isinstance(full_name.get("observations"), dict) else {}
+    expect(bool(((full_name_observations.get("self_full_name") or {}) if isinstance(full_name_observations.get("self_full_name"), dict) else {}).get("present")), "full-name prompt should mark self_full_name", failures)
+
+    doctrine_meaning = judge.derive_precontract(
+        {
+            "turnId": "turn-pre-5",
+            "contextPackHash": "ctx-5",
+            "normalizedPrompt": "who is anna? what exactly does the articulated powers and principles of anna under the celestial principle mean?",
+            "rawPrompt": "who is anna? what exactly does the articulated powers and principles of anna under the celestial principle mean?",
+        }
+    )
+    doctrine_observations = doctrine_meaning.get("observations") if isinstance(doctrine_meaning.get("observations"), dict) else {}
+    expect(bool(((doctrine_observations.get("self_doctrine_meaning") or {}) if isinstance(doctrine_observations.get("self_doctrine_meaning"), dict) else {}).get("present")), "doctrine-meaning prompt should mark self_doctrine_meaning", failures)
+
+    memory_readback = judge.derive_precontract(
+        {
+            "turnId": "turn-pre-6",
+            "contextPackHash": "ctx-6",
+            "normalizedPrompt": "do you remember what i told you your name means?",
+            "rawPrompt": "do you remember what i told you your name means?",
+        }
+    )
+    memory_observations = memory_readback.get("observations") if isinstance(memory_readback.get("observations"), dict) else {}
+    expect(bool(((memory_observations.get("memory_readback") or {}) if isinstance(memory_observations.get("memory_readback"), dict) else {}).get("present")), "name-meaning memory prompt should mark memory_readback", failures)
+
+    previous_answer = judge.derive_precontract(
+        {
+            "turnId": "turn-pre-7",
+            "contextPackHash": "ctx-7",
+            "normalizedPrompt": "wtf did you just answer to?",
+            "rawPrompt": "wtf did you just answer to?",
+            "assistantAnswerFrames": [
+                {
+                    "frameId": "frame-latest",
+                    "frameScope": "live_immediate",
+                    "frameKind": "paragraph_reply",
+                    "sourceTurnId": "turn-prev-answer",
+                    "frameOrder": 1,
+                    "sourceTurnRecencyRank": 0,
+                    "items": [],
+                    "summary": "latest assistant answer",
+                }
+            ],
+        }
+    )
+    previous_observations = previous_answer.get("observations") if isinstance(previous_answer.get("observations"), dict) else {}
+    previous_binding = ((previous_answer.get("bindings") or {}) if isinstance(previous_answer.get("bindings"), dict) else {}).get("frameBinding")
+    previous_binding = previous_binding if isinstance(previous_binding, dict) else {}
+    expect(bool(((previous_observations.get("previous_answer_audit") or {}) if isinstance(previous_observations.get("previous_answer_audit"), dict) else {}).get("present")), "previous-answer audit prompt should mark previous_answer_audit", failures)
+    expect(str(previous_binding.get("frameId")) == "frame-latest", "previous-answer audit should bind the latest assistant answer frame", failures)
+
+    quote_proof = judge.derive_precontract(
+        {
+            "turnId": "turn-pre-8",
+            "contextPackHash": "ctx-8",
+            "normalizedPrompt": "copy paste where exactly i ever called you anna",
+            "rawPrompt": "copy paste where exactly i ever called you anna",
+        }
+    )
+    quote_observations = quote_proof.get("observations") if isinstance(quote_proof.get("observations"), dict) else {}
+    expect(bool(((quote_observations.get("quote_proof_request") or {}) if isinstance(quote_observations.get("quote_proof_request"), dict) else {}).get("present")), "quote-proof prompt should mark quote_proof_request", failures)
+
+    repair_notice = judge.derive_precontract(
+        {
+            "turnId": "turn-pre-9",
+            "contextPackHash": "ctx-9",
+            "normalizedPrompt": "you tried, and what is the conclusion?",
+            "rawPrompt": "you tried, and what is the conclusion?",
+        }
+    )
+    repair_observations = repair_notice.get("observations") if isinstance(repair_notice.get("observations"), dict) else {}
+    expect(bool(((repair_observations.get("repair_notice_explanation") or {}) if isinstance(repair_observations.get("repair_notice_explanation"), dict) else {}).get("present")), "repair-notice explanation prompt should mark repair_notice_explanation", failures)
+
     if failures:
         raise SystemExit("FAIL turn_understanding_precontract_judge_selftest\n- " + "\n- ".join(failures))
     print("PASS turn_understanding_precontract_judge_selftest")

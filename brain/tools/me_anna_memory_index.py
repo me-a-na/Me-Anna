@@ -469,6 +469,34 @@ def collect_session_file_candidates(
     return rows[: max(1, int(max_files))]
 
 
+def session_file_matches_history_scope(
+    session_file: pathlib.Path,
+    *,
+    session_key: str,
+) -> bool:
+    normalized_session_key = coerce_text(session_key)
+    if not normalized_session_key or not session_file.exists():
+        return True
+    if normalized_session_key.startswith("agent:main:telegram:direct:"):
+        expected_sender_id = normalized_session_key.rsplit(":", 1)[-1]
+        stem = session_file.stem.lower()
+        if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", stem):
+            return False
+        try:
+            raw = session_file.read_text(encoding="utf-8")
+        except Exception:
+            return False
+        lowered = raw.lower()
+        if "openclaw-control-ui" in lowered:
+            return False
+        if "\"session: agent:main:main" in lowered or "session: agent:main:main" in lowered:
+            return False
+        if expected_sender_id and expected_sender_id not in raw:
+            return False
+        return True
+    return True
+
+
 def compact_transcript_text(role: str, text: str) -> str:
     lines = [line.strip() for line in str(text or "").replace("\r", "").split("\n") if line.strip()]
     if not lines:
@@ -629,6 +657,26 @@ def extract_history_prompt_anchors(prompt_text: str) -> list[str]:
     return deduped[:6]
 
 
+def history_row_source_turn_id(
+    *,
+    session_file: str,
+    turn: dict[str, Any] | None,
+    role: str,
+) -> str:
+    item = turn if isinstance(turn, dict) else {}
+    explicit = (
+        coerce_text(item.get("turnId"))
+        or coerce_text(item.get("messageId"))
+        or coerce_text(item.get("id"))
+    )
+    if explicit:
+        return explicit
+    timestamp = coerce_text(item.get("at")) or coerce_text(item.get("timestamp"))
+    if session_file or timestamp or role:
+        return f"{session_file}|{timestamp}|{role}"
+    return ""
+
+
 def history_recall_question_rows(
     *,
     history_window: dict[str, Any] | None,
@@ -657,6 +705,19 @@ def history_recall_question_rows(
                     if coerce_text(turn.get("at"))
                     else "",
                     "text": normalize_visible_reply_text(text),
+                    "sourceClass": "operator_message",
+                    "sourceSpeakerRole": "operator",
+                    "sourceTurnId": history_row_source_turn_id(
+                        session_file=coerce_text(summary.get("sessionFile")),
+                        turn=turn,
+                        role="user",
+                    ),
+                    "sourceSurface": "archive_session",
+                    "sourceTimestamp": coerce_text(turn.get("at")),
+                    "sourceTextPreview": normalize_preview(text, 220),
+                    "claimType": "operator_question",
+                    "claimPolarity": "asked",
+                    "evidenceStrength": 1.0,
                 }
             )
             if len(out) >= max_items:
@@ -724,6 +785,19 @@ def history_recall_prior_answer_candidates(
                 else "",
                 "question": normalize_visible_reply_text(question_text),
                 "answer": normalize_visible_reply_text(answer_text),
+                "sourceClass": "assistant_message",
+                "sourceSpeakerRole": "assistant",
+                "sourceTurnId": history_row_source_turn_id(
+                    session_file=coerce_text(summary.get("sessionFile")),
+                    turn=answer_turn,
+                    role="assistant",
+                ),
+                "sourceSurface": "archive_session",
+                "sourceTimestamp": coerce_text(answer_turn.get("at")),
+                "sourceTextPreview": normalize_preview(answer_text, 220),
+                "claimType": "assistant_answer",
+                "claimPolarity": "asserted",
+                "evidenceStrength": 1.0 if exact_anchor_match else 0.75,
             }
             if exact_anchor_match:
                 if key in exact_seen:
@@ -759,6 +833,8 @@ def build_episodic_summaries(
         max_files=max_files,
     ):
         session_file = pathlib.Path(coerce_text(item.get("sessionFile")))
+        if not session_file_matches_history_scope(session_file, session_key=session_key):
+            continue
         turns = extract_transcript_turns(session_file, max_turns=max_turns)
         if not is_operator_visible_history_candidate(turns):
             continue
@@ -1415,6 +1491,19 @@ def durable_semantic_transcript_evidence(
                         "question": user_text,
                         "answer": answer_text,
                         "summary": normalize_preview(answer_text, 220),
+                        "sourceClass": "assistant_message",
+                        "sourceSpeakerRole": "assistant",
+                        "sourceTurnId": history_row_source_turn_id(
+                            session_file=coerce_text(summary.get("sessionFile")),
+                            turn=follow,
+                            role="assistant",
+                        ),
+                        "sourceSurface": "archive_session",
+                        "sourceTimestamp": coerce_text(follow.get("at")),
+                        "sourceTextPreview": normalize_preview(answer_text, 220),
+                        "claimType": "assistant_answer",
+                        "claimPolarity": "asserted",
+                        "evidenceStrength": round(min(1.0, max(0.5, overlap / max(1, len(prompt_tokens)))), 4),
                     }
                 )
                 break

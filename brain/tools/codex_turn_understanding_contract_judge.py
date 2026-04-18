@@ -232,6 +232,91 @@ def self_update_prompt(lowered: str) -> bool:
     return any(token in lowered for token in patterns)
 
 
+def self_full_name_prompt(lowered: str) -> bool:
+    return "full name" in lowered
+
+
+def self_name_prompt(lowered: str) -> bool:
+    if self_full_name_prompt(lowered):
+        return False
+    if "name mean" in lowered or "me-anna mean" in lowered or "a-na mean" in lowered:
+        return False
+    return bool(
+        re.search(r"\bwhat(?:'s| is)? your name\b", lowered)
+        or "how do i call you usually" in lowered
+        or "but what is your name" in lowered
+    )
+
+
+def self_doctrine_meaning_prompt(lowered: str) -> bool:
+    return any(
+        token in lowered
+        for token in (
+            "who is anna",
+            "what exactly does",
+            "what does your name mean",
+            "what does me-anna mean",
+            "what does a-na mean",
+            "articulated powers",
+            "celestial principle",
+        )
+    )
+
+
+def name_meaning_memory_readback_prompt(lowered: str) -> bool:
+    return any(
+        token in lowered
+        for token in (
+            "do you remember what i told you your name means",
+            "what did i tell you your name means",
+            "remember what i told you your name means",
+        )
+    )
+
+
+def previous_answer_audit_prompt(lowered: str) -> bool:
+    return any(
+        token in lowered
+        for token in (
+            "wtf did you just answer to",
+            "what did you just answer to",
+            "what were you answering to",
+            "what was that answer about",
+            "why did you answer that",
+            "what was your previous answer bound to",
+        )
+    )
+
+
+def quote_proof_prompt(lowered: str) -> bool:
+    quote_like = any(token in lowered for token in ("copy paste", "quote", "exactly where", "show me exactly where"))
+    attribution_like = any(
+        token in lowered
+        for token in (
+            "i ever called you",
+            "you said",
+            "i told you",
+            "you call me",
+            "i called you",
+            "called you anna",
+        )
+    )
+    return quote_like and attribution_like
+
+
+def repair_notice_explanation_prompt(lowered: str) -> bool:
+    return any(
+        token in lowered
+        for token in (
+            "bounded repair candidate",
+            "you tried, and what is the conclusion",
+            "what is the point of it, it says you tried",
+            "tell me more about this two tries",
+            "what are those two tries",
+        )
+    )
+
+
 def same_self_followup_prompt(lowered: str) -> bool:
     patterns = (
         "tell me more about that",
@@ -356,6 +441,24 @@ def choose_frame_item(parse_input: dict[str, Any], ordinal: int) -> tuple[dict[s
     return pairs[0]
 
 
+def choose_latest_frame(parse_input: dict[str, Any]) -> dict[str, Any]:
+    frames = []
+    for frame in parse_input.get("assistantAnswerFrames") if isinstance(parse_input.get("assistantAnswerFrames"), list) else []:
+        if not isinstance(frame, dict):
+            continue
+        frames.append(frame)
+    if not frames:
+        return {}
+    frames.sort(
+        key=lambda frame: (
+            {"live_immediate": 0, "older_carry": 1, "quoted_embedded": 2}.get(coerce_text(frame.get("frameScope")), 9),
+            max(0, int(frame.get("sourceTurnRecencyRank") or 999)),
+            -max(0, int(frame.get("frameOrder") or 0)),
+        )
+    )
+    return frames[0]
+
+
 def base_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
     prompt = coerce_text(parse_input.get("normalizedPrompt"))
     return {
@@ -420,6 +523,87 @@ def derive_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
         contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "identity", "requiredSelfFacts": ["one organism", "one shared self"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
         contract["consultPlan"] = {"consultNeeded": False, "consultClass": "none", "consultTarget": "none", "consultReason": "", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
         contract["answerSeed"] = {"requiredSubject": "ME-ANNA current identity", "requiredSurfaceClass": "current_self_identity", "requiredSurfaceId": "me_anna_identity_current", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "self_identity_report", "mustStayAbout": "Answer as the current ME-ANNA identity, not generic provider identity.", "mustUseCurrentTruth": True, "requiredSections": [], "forbiddenDriftClasses": ["generic_identity_fallback", "provider_persona"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from controller-owned identity truth."}
+        return contract
+
+    if self_full_name_prompt(lowered):
+        contract["primaryDomain"] = "self"
+        contract["semanticFamily"] = "self_full_name"
+        contract["scopeFrame"] = "current_self_identity"
+        contract["frameSource"] = "controller_doctrine"
+        contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "identity", "requiredSelfFacts": ["full doctrinal name"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
+        contract["consultPlan"] = {"consultNeeded": False, "consultClass": "none", "consultTarget": "controller_truth", "consultReason": "", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
+        contract["answerSeed"] = {"requiredSubject": "ME-ANNA full doctrinal name", "requiredSurfaceClass": "current_self_identity", "requiredSurfaceId": "me_anna_identity_current", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "self_identity_report", "mustStayAbout": "Answer from the current controller-owned full-name / doctrine readback.", "mustUseCurrentTruth": True, "requiredSections": ["Current"], "forbiddenDriftClasses": ["generic_identity_fallback", "provider_persona"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from controller-owned full-name truth."}
+        return contract
+
+    if self_name_prompt(lowered):
+        contract["primaryDomain"] = "self"
+        contract["semanticFamily"] = "self_name"
+        contract["scopeFrame"] = "current_self_identity"
+        contract["frameSource"] = "controller_doctrine"
+        contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "identity", "requiredSelfFacts": ["current name"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
+        contract["consultPlan"] = {"consultNeeded": False, "consultClass": "none", "consultTarget": "controller_truth", "consultReason": "", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
+        contract["answerSeed"] = {"requiredSubject": "ME-ANNA current name", "requiredSurfaceClass": "current_self_identity", "requiredSurfaceId": "me_anna_identity_current", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "self_identity_report", "mustStayAbout": "Answer from the current controller-owned name truth only.", "mustUseCurrentTruth": True, "requiredSections": ["Current"], "forbiddenDriftClasses": ["generic_identity_fallback", "provider_persona", "unsupported_operator_claim"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from controller-owned name truth."}
+        return contract
+
+    if name_meaning_memory_readback_prompt(lowered):
+        contract["primaryDomain"] = "memory"
+        contract["semanticFamily"] = "memory_readback"
+        contract["scopeFrame"] = "current_self_identity"
+        contract["frameSource"] = "controller_runtime_state"
+        contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "identity", "requiredSelfFacts": ["promoted name-meaning facts"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
+        contract["consultPlan"] = {"consultNeeded": False, "consultClass": "none", "consultTarget": "controller_truth", "consultReason": "", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
+        contract["answerSeed"] = {"requiredSubject": "previously stored name-meaning memory", "requiredSurfaceClass": "current_self_identity", "requiredSurfaceId": "me_anna_identity_current", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "self_identity_report", "mustStayAbout": "Read back the promoted/controller-owned name-meaning fact or say exactly that it is not cleanly recoverable yet.", "mustUseCurrentTruth": True, "requiredSections": ["Current"], "forbiddenDriftClasses": ["unsupported_memory_claim", "provider_persona"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from promoted/controller-owned name-memory truth only."}
+        return contract
+
+    if self_doctrine_meaning_prompt(lowered):
+        contract["primaryDomain"] = "self"
+        contract["semanticFamily"] = "self_doctrine_meaning"
+        contract["scopeFrame"] = "current_self_identity"
+        contract["frameSource"] = "controller_doctrine"
+        contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "identity", "requiredSelfFacts": ["doctrine meaning"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
+        contract["consultPlan"] = {"consultNeeded": False, "consultClass": "none", "consultTarget": "controller_truth", "consultReason": "", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
+        contract["answerSeed"] = {"requiredSubject": "ME-ANNA doctrine/name meaning", "requiredSurfaceClass": "current_self_identity", "requiredSurfaceId": "me_anna_identity_current", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "self_identity_report", "mustStayAbout": "Answer from current doctrine/name-meaning truth, not generic runtime or provider identity.", "mustUseCurrentTruth": True, "requiredSections": ["Current"], "forbiddenDriftClasses": ["generic_identity_fallback", "provider_persona"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from controller-owned doctrine/name meaning truth."}
+        return contract
+
+    if previous_answer_audit_prompt(lowered):
+        latest_frame = choose_latest_frame(parse_input)
+        latest_frame_id = coerce_text(latest_frame.get("frameId"))
+        latest_scope = coerce_text(latest_frame.get("frameScope")) or "none"
+        latest_kind = coerce_text(latest_frame.get("frameKind")) or "assistant_answer_frame"
+        latest_summary = coerce_text(latest_frame.get("summary")) or "the immediately previous assistant answer"
+        contract["primaryDomain"] = "history"
+        contract["semanticFamily"] = "previous_answer_audit"
+        contract["scopeFrame"] = "recent_answer_frame"
+        contract["timeFrame"] = "recent_context"
+        contract["frameSource"] = "recent_answer_frame"
+        contract["chosenFrameId"] = latest_frame_id or None
+        contract["chosenFrameOriginScope"] = latest_scope
+        contract["chosenFrameKind"] = latest_kind
+        contract["chosenReferent"] = {"referentId": latest_frame_id, "referentKind": "assistant_answer_frame", "referentLabel": latest_summary, "resolutionClass": "recent_answer_frame", "resolutionSource": latest_scope, "confidence": 0.86, "carryForward": True, "sourceTurnId": coerce_text(latest_frame.get("sourceTurnId")), "sourceObjectId": latest_frame_id}
+        contract["consultPlan"] = {"consultNeeded": False, "consultClass": "history_binding", "consultTarget": "controller_truth", "consultReason": "Audit the immediately previous assistant answer binding.", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
+        contract["answerSeed"] = {"requiredSubject": "the immediately previous assistant answer", "requiredSurfaceClass": "", "requiredSurfaceId": "", "requiredFrameId": latest_frame_id or None, "requiredFrameOriginScope": latest_scope, "requiredFrameKind": latest_kind, "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "recent_answer_frame", "mustStayAbout": "Audit what the immediately previous assistant answer was bound to and why it drifted or held.", "mustUseCurrentTruth": True, "requiredSections": ["Historical"], "forbiddenDriftClasses": ["recent_answer_frame_rebind", "unsupported_operator_claim"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Audit the immediately previous assistant answer only."}
+        return contract
+
+    if quote_proof_prompt(lowered):
+        contract["primaryDomain"] = "history"
+        contract["semanticFamily"] = "quote_proof_request"
+        contract["scopeFrame"] = "history_archive"
+        contract["timeFrame"] = "historical"
+        contract["frameSource"] = "history_archive"
+        contract["consultPlan"] = {"consultNeeded": True, "consultClass": "history_binding", "consultTarget": "controller_truth", "consultReason": "Quote-proof requires source-role and archive evidence.", "consultOptional": False, "packetWinsEligible": False, "fallbackPolicy": "clarify_then_retry", "genericFallbackForbidden": True}
+        contract["evidenceRequests"] = [{"requestType": "history_recall", "requestedBy": "draft_judge", "reason": "Quote-proof request needs operator/assistant source-role evidence.", "requiredForCommit": False, "resolutionStatus": "requested"}]
+        contract["answerSeed"] = {"requiredSubject": "operator-origin quote proof", "requiredSurfaceClass": "", "requiredSurfaceId": "", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "historical_evidence_report", "mustStayAbout": "Provide exact operator-origin quote proof if it exists, or say it is not proven from operator-origin memory.", "mustUseCurrentTruth": True, "requiredSections": ["Historical"], "forbiddenDriftClasses": ["unsupported_operator_claim", "world_runtime_fallback"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "I can only answer that from operator-origin quote proof or say it is not proven."}
+        return contract
+
+    if repair_notice_explanation_prompt(lowered):
+        contract["primaryDomain"] = "history"
+        contract["semanticFamily"] = "repair_notice_explanation"
+        contract["scopeFrame"] = "history_archive"
+        contract["timeFrame"] = "historical"
+        contract["frameSource"] = "history_archive"
+        contract["consultPlan"] = {"consultNeeded": True, "consultClass": "history_binding", "consultTarget": "controller_truth", "consultReason": "Repair-notice explanation must stay on the internal event / prior notice record.", "consultOptional": False, "packetWinsEligible": False, "fallbackPolicy": "clarify_then_retry", "genericFallbackForbidden": True}
+        contract["evidenceRequests"] = [{"requestType": "history_recall", "requestedBy": "draft_judge", "reason": "Repair-notice explanation needs the prior notice text and source-role provenance.", "requiredForCommit": False, "resolutionStatus": "requested"}]
+        contract["answerSeed"] = {"requiredSubject": "prior repair notice / internal event explanation", "requiredSurfaceClass": "", "requiredSurfaceId": "", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "historical_evidence_report", "mustStayAbout": "Explain the prior repair notice as an internal bounded event, not as generic foreground self speech.", "mustUseCurrentTruth": True, "requiredSections": ["Historical"], "forbiddenDriftClasses": ["raw_subsystem_speech", "unsupported_operator_claim"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Explain the prior repair notice from bounded history only."}
         return contract
 
     implementation_truth = implementation_truth_phrase(prompt)
@@ -654,6 +838,13 @@ def derive_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
 
 
 PRECONTRACT_OBSERVATION_KEYS = (
+    "self_name",
+    "self_full_name",
+    "self_doctrine_meaning",
+    "memory_readback",
+    "previous_answer_audit",
+    "quote_proof_request",
+    "repair_notice_explanation",
     "same_self_followup",
     "reply_choice_followup",
     "proposal_continuation",
@@ -904,6 +1095,9 @@ def build_model_instructions(workspace: pathlib.Path) -> str:
         "Quoted or older frames may win only on explicit rebind; otherwise live_immediate wins.",
         "If a referent or frame is not stable enough, mark ambiguity_acknowledgement and set ambiguity summary instead of guessing.",
         "Self-purpose and mission turns must bind to controller mission truth and forbid generic assistant-purpose fallback.",
+        "Name/full-name/doctrine-meaning turns must bind to controller-owned identity/doctrine readback, not implementation-truth or generic ordinary execution.",
+        "Previous-answer audit turns must bind to the latest assistant answer frame when available.",
+        "Quote-proof turns must request historical/operator-origin evidence and must not invent operator-authored quotes.",
         "If the prompt explicitly refers to `that proposal` or the current proposal and the context pack exposes a current proposal frontier or bound proposal surface, mark proposal_continuation instead of collapsing it to generic same-self carry.",
         "Self-runtime, self-topology, self-update, same-self-followup, proposal-boundary, bound-term, historical-plus-current, operator-relationship, reciprocity, and implementation-truth acceptance turns must be classified explicitly when the prompt/context pack supports them.",
         "Uncertainty turns should stay ordinary_execute but bind current_uncertainty_posture with uncertainty_report scope.",

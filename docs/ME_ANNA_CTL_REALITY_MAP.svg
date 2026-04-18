@@ -37,7 +37,7 @@
   </defs>
 
   <text x="60" y="58" class="title">ME-ANNA CTL Reality Map</text>
-  <text x="60" y="96" class="text">Separated into real lanes: inbound transport, CTL turn-start, CTL-owned semantic judges, optional consult, Main reply execution, turn-end audit, and proactive 11D/operator delivery.</text>
+  <text x="60" y="96" class="text">Separated into current live lanes: inbound transport, organism/runtime state, CTL precontract-first ownership, bounded evidence/consult lanes, Main foreground execution, turn-end audit, and proactive delivery. All ingress, processing, tools, errors, audits, notices, and egress remain inside one ME-ANNA organism.</text>
 
   <rect x="4200" y="36" width="1320" height="230" class="group"/>
   <text x="4235" y="74" class="subtitle">Legend</text>
@@ -46,12 +46,12 @@
   <line x1="4240" y1="156" x2="4340" y2="156" class="dashed"/>
   <text x="4370" y="162" class="text">CTL semantic delegation to bounded judges</text>
   <line x1="4240" y1="194" x2="4340" y2="194" class="dotted"/>
-  <text x="4370" y="200" class="text">organism/runtime state feeding CTL</text>
+  <text x="4370" y="200" class="text">organism/runtime state internal to ME-ANNA feeding CTL</text>
   <line x1="4240" y1="232" x2="4340" y2="232" class="auditline"/>
-  <text x="4370" y="238" class="text">turn-end audit, 11D, notice, proactive delivery</text>
+  <text x="4370" y="238" class="text">turn-end audit, 11D, notice, proactive delivery inside the same organism</text>
 
   <rect x="40" y="140" width="900" height="1050" class="group"/>
-  <text x="72" y="178" class="subtitle">1. External Inbound Transport</text>
+  <text x="72" y="178" class="subtitle">1. External Inbound Transport Into ME-ANNA</text>
 
   <rect x="140" y="240" width="260" height="90" class="box"/>
   <text x="270" y="276" text-anchor="middle" class="label">Operator / User</text>
@@ -72,8 +72,8 @@
   <text x="270" y="828" text-anchor="middle" class="small">wrapped metadata, reply target, timestamps</text>
 
   <text x="90" y="930" class="section">Reality</text>
-  <text x="90" y="962" class="text">The user does not physically talk to CTL directly.</text>
-  <text x="90" y="990" class="text">Normal ingress is User -&gt; Telegram/Web -&gt; main gateway/SDK -&gt; cmd_turn_start(...).</text>
+  <text x="90" y="962" class="text">The user does not physically talk to CTL directly; ingress first enters ME-ANNA through transport.</text>
+  <text x="90" y="990" class="text">Normal ingress is User -&gt; Telegram/Web -&gt; main gateway/SDK -&gt; cmd_turn_start(...), and remains organism-owned from first receipt onward.</text>
 
   <line x1="270" y1="330" x2="270" y2="400" class="solid"/>
   <line x1="270" y1="490" x2="270" y2="560" class="solid"/>
@@ -85,7 +85,7 @@
   <rect x="110" y="1360" width="760" height="120" class="hub"/>
   <text x="490" y="1402" text-anchor="middle" class="label">Runtime and organism state loaded into CTL</text>
   <text x="490" y="1428" text-anchor="middle" class="small">load_runtime_state(...), hot-read state, applied overlays, continuity/runtime traces</text>
-  <text x="490" y="1452" text-anchor="middle" class="small">not a speaker, but a controller input surface</text>
+  <text x="490" y="1452" text-anchor="middle" class="small">not a separate speaker; still ME-ANNA organism state feeding controller truth</text>
 
   <rect x="110" y="1550" width="230" height="80" class="state"/>
   <text x="225" y="1582" text-anchor="middle" class="text">Self Model</text>
@@ -192,23 +192,23 @@
   <text x="1650" y="318" text-anchor="middle" class="small">continuity packet, rollouts, operator directives</text>
 
   <rect x="1910" y="230" width="420" height="120" class="box"/>
-  <text x="2120" y="270" text-anchor="middle" class="label">Seed parsers and obvious screens</text>
-  <text x="2120" y="296" text-anchor="middle" class="small">wrapped metadata, direct-turn seed,</text>
-  <text x="2120" y="318" text-anchor="middle" class="small">fastpath screens, consult seed</text>
+  <text x="2120" y="270" text-anchor="middle" class="label">Context pack + bounded evidence seeds</text>
+  <text x="2120" y="296" text-anchor="middle" class="small">wrapped metadata, transport evidence,</text>
+  <text x="2120" y="318" text-anchor="middle" class="small">legacy screens/sidecars, consult seed</text>
 
   <rect x="2390" y="220" width="980" height="140" class="box"/>
-  <text x="2880" y="264" text-anchor="middle" class="label">Route / consult / self-kernel arbitration</text>
-  <text x="2880" y="292" text-anchor="middle" class="small">resolve_direct_turn_semantic_interpretation(...)</text>
-  <text x="2880" y="314" text-anchor="middle" class="small">build_self_routing_shadow(...), build_turn_self_packet(...), consult target/requirement</text>
+  <text x="2880" y="264" text-anchor="middle" class="label">Precontract judge request + consult gating</text>
+  <text x="2880" y="292" text-anchor="middle" class="small">native turn-understanding precontract first,</text>
+  <text x="2880" y="314" text-anchor="middle" class="small">legacy helpers feed evidence only / consult</text>
 
   <rect x="1370" y="430" width="1600" height="190" class="ctl"/>
-  <text x="2170" y="476" text-anchor="middle" class="label">CTL general judge / final turn-truth commit</text>
-  <text x="2170" y="504" text-anchor="middle" class="text">receives bounded verdicts, ruminates, merges, and commits what the turn is about</text>
-  <text x="2170" y="530" text-anchor="middle" class="text">this is the sovereign controller layer, not another sub-judge</text>
-  <text x="2170" y="556" text-anchor="middle" class="small">the answer contract and visible handoff must come from here</text>
+  <text x="2170" y="476" text-anchor="middle" class="label">CTL reduction / final turn-truth commit</text>
+  <text x="2170" y="504" text-anchor="middle" class="text">reduces TurnUnderstandingPrecontract into one committed TurnUnderstandingContract</text>
+  <text x="2170" y="530" text-anchor="middle" class="text">this committed contract is the sovereign turn owner; legacy sidecars cannot overwrite it</text>
+  <text x="2170" y="556" text-anchor="middle" class="small">answer contract, organism seal, main handoff, and foreground egress policy come from here</text>
 
   <rect x="1060" y="670" width="2280" height="580" class="group"/>
-  <text x="1094" y="708" class="section">Controller-owned committed truth carriers</text>
+  <text x="1094" y="708" class="section">Controller-owned committed truth carriers (current)</text>
 
   <rect x="1110" y="760" width="360" height="86" class="carrier"/>
   <text x="1290" y="794" text-anchor="middle" class="text">ForegroundFocusState</text>
@@ -219,16 +219,16 @@
   <text x="1720" y="818" text-anchor="middle" class="tiny">live current self workspace</text>
 
   <rect x="1970" y="760" width="360" height="86" class="carrier"/>
-  <text x="2150" y="794" text-anchor="middle" class="text">SelfRoutingShadow</text>
-  <text x="2150" y="818" text-anchor="middle" class="tiny">family / carry winner</text>
+  <text x="2150" y="794" text-anchor="middle" class="text">TurnUnderstandingPrecontract</text>
+  <text x="2150" y="818" text-anchor="middle" class="tiny">sparse semantic observation</text>
 
   <rect x="2400" y="760" width="360" height="86" class="carrier"/>
-  <text x="2580" y="794" text-anchor="middle" class="text">Active referent / typed referent</text>
-  <text x="2580" y="818" text-anchor="middle" class="tiny">bound subject container</text>
+  <text x="2580" y="794" text-anchor="middle" class="text">TurnUnderstandingContract</text>
+  <text x="2580" y="818" text-anchor="middle" class="tiny">committed execution + retained bindings</text>
 
   <rect x="2830" y="760" width="360" height="86" class="carrier"/>
-  <text x="3010" y="794" text-anchor="middle" class="text">SelfTopicAnchor</text>
-  <text x="3010" y="818" text-anchor="middle" class="tiny">boundary / aspect / topic id</text>
+  <text x="3010" y="794" text-anchor="middle" class="text">Active referent + binding axes</text>
+  <text x="3010" y="818" text-anchor="middle" class="tiny">bound subject / frame / proposal / history</text>
 
   <rect x="1110" y="900" width="360" height="86" class="carrier"/>
   <text x="1290" y="934" text-anchor="middle" class="text">TurnSelfPacket</text>
@@ -247,22 +247,22 @@
   <text x="2580" y="958" text-anchor="middle" class="tiny">subject, scope, forbidden drift</text>
 
   <rect x="2830" y="900" width="360" height="86" class="carrier"/>
-  <text x="3010" y="934" text-anchor="middle" class="text">Turn kernel transport contract</text>
-  <text x="3010" y="958" text-anchor="middle" class="tiny">compact controller transport truth</text>
+  <text x="3010" y="934" text-anchor="middle" class="text">MainVisibleHandoff + transport</text>
+  <text x="3010" y="958" text-anchor="middle" class="tiny">foreground egress mirror + request policy</text>
 
   <rect x="1230" y="1280" width="800" height="150" class="box"/>
   <text x="1630" y="1322" text-anchor="middle" class="label">Prompt-context build inside CTL</text>
   <text x="1630" y="1348" text-anchor="middle" class="small">build_turn_prompt_context(...)</text>
-  <text x="1630" y="1370" text-anchor="middle" class="small">route-driven context, preferred current surface, compact contract lines</text>
+  <text x="1630" y="1370" text-anchor="middle" class="small">committed contract, preferred current surface, compact contract lines</text>
 
   <rect x="2080" y="1280" width="1120" height="150" class="box"/>
-  <text x="2640" y="1322" text-anchor="middle" class="label">Main handoff and transport policy</text>
+  <text x="2640" y="1322" text-anchor="middle" class="label">Main handoff / organism seal mirror</text>
   <text x="2640" y="1348" text-anchor="middle" class="small">build_main_visible_handoff(...), build_turn_kernel_transport_contract(...)</text>
-  <text x="2640" y="1370" text-anchor="middle" class="small">mainVisibleHandoff, transportSessionPolicy, request attribution, call budget, final contract mirror</text>
+  <text x="2640" y="1370" text-anchor="middle" class="small">request attribution, transport policy, organism-owned foreground mirror</text>
 
   <rect x="1570" y="1480" width="1350" height="110" class="box"/>
   <text x="2245" y="1522" text-anchor="middle" class="label">Turn-start result returned to Main lane</text>
-  <text x="2245" y="1548" text-anchor="middle" class="small">context, plan, handoff, transport policy, or controllerReplyOnly if direct fastpath</text>
+  <text x="2245" y="1548" text-anchor="middle" class="small">precontract, contract, handoff, transport policy, or controllerReplyOnly if direct fastpath</text>
 
   <path d="M 450 800 H 820 V 290 H 1060" class="solid"/>
   <line x1="1390" y1="290" x2="1440" y2="290" class="solid"/>
@@ -277,38 +277,38 @@
   <path d="M 2640 1430 V 1480" class="solid"/>
 
   <rect x="3550" y="140" width="1950" height="1300" class="group"/>
-  <text x="3584" y="178" class="subtitle">4. CTL-Owned Semantic Judges + Backvoice Consult Lanes</text>
-  <text x="3584" y="208" class="text">These judges are controller-owned bounded workers. Backvoice is still live, but CTL remains the sovereign turn-truth owner.</text>
+  <text x="3584" y="178" class="subtitle">4. CTL-Owned Turn-Understanding, Evidence, and Backvoice Consult Lanes</text>
+  <text x="3584" y="208" class="text">Primary live semantic owner is native TurnUnderstandingPrecontract output. Helper judges and Backvoice remain bounded organism-internal evidence/advisory lanes under CTL sovereignty; they do not become alternate selves or speakers.</text>
 
   <rect x="3690" y="180" width="500" height="48" class="judge"/>
   <text x="3940" y="210" text-anchor="middle" class="tiny">semantic delegation fanout from CTL</text>
 
   <rect x="4300" y="650" width="500" height="48" class="judge"/>
-  <text x="4550" y="680" text-anchor="middle" class="tiny">bounded verdicts return to CTL</text>
+  <text x="4550" y="680" text-anchor="middle" class="tiny">bounded verdicts / evidence return to CTL</text>
 
   <rect x="3660" y="250" width="360" height="100" class="judge"/>
-  <text x="3840" y="286" text-anchor="middle" class="label">Recall intent judge</text>
-  <text x="3840" y="312" text-anchor="middle" class="small">review_recall_family(...)</text>
+  <text x="3840" y="286" text-anchor="middle" class="label">Native turn-understanding judge</text>
+  <text x="3840" y="312" text-anchor="middle" class="small">TurnUnderstandingPrecontract</text>
 
   <rect x="4090" y="250" width="360" height="100" class="judge"/>
-  <text x="4270" y="286" text-anchor="middle" class="label">Direct-turn semantic judge</text>
-  <text x="4270" y="312" text-anchor="middle" class="small">resolve_direct_turn_semantic_interpretation(...)</text>
+  <text x="4270" y="286" text-anchor="middle" class="label">Recall / retrieval evidence helper</text>
+  <text x="4270" y="312" text-anchor="middle" class="small">review_recall_family(...)</text>
 
   <rect x="4520" y="250" width="360" height="100" class="judge"/>
-  <text x="4700" y="286" text-anchor="middle" class="label">Self-routing shadow judge</text>
-  <text x="4700" y="312" text-anchor="middle" class="small">carry / family arbitration</text>
+  <text x="4700" y="286" text-anchor="middle" class="label">Reply-choice target helper</text>
+  <text x="4700" y="312" text-anchor="middle" class="small">selected option meaning</text>
 
   <rect x="3660" y="400" width="360" height="100" class="judge"/>
-  <text x="3840" y="436" text-anchor="middle" class="label">Reply-choice target judge</text>
-  <text x="3840" y="462" text-anchor="middle" class="small">selected option meaning</text>
+  <text x="3840" y="436" text-anchor="middle" class="label">Proposal continuation helper</text>
+  <text x="3840" y="462" text-anchor="middle" class="small">proposal binding / carry target</text>
 
   <rect x="4090" y="400" width="360" height="100" class="judge"/>
-  <text x="4270" y="436" text-anchor="middle" class="label">Proposal continuation judge</text>
-  <text x="4270" y="462" text-anchor="middle" class="small">proposal binding / carry target</text>
+  <text x="4270" y="436" text-anchor="middle" class="label">Bound-term container helper</text>
+  <text x="4270" y="462" text-anchor="middle" class="small">container ownership before drilldown</text>
 
   <rect x="4520" y="400" width="360" height="100" class="judge"/>
-  <text x="4700" y="436" text-anchor="middle" class="label">Bound-term container judge</text>
-  <text x="4700" y="462" text-anchor="middle" class="small">container ownership before drilldown</text>
+  <text x="4700" y="436" text-anchor="middle" class="label">Legacy semantic sidecars</text>
+  <text x="4700" y="462" text-anchor="middle" class="small">ingress / recent-context / direct-turn / self-routing = evidence_only</text>
 
   <rect x="3880" y="550" width="420" height="100" class="judge"/>
   <text x="4090" y="586" text-anchor="middle" class="label">Operator reciprocity judge</text>
@@ -371,8 +371,8 @@
   <path d="M 5060 990 H 5250 V 520 H 2970" class="solid"/>
 
   <rect x="980" y="1870" width="2500" height="1430" class="group"/>
-  <text x="1014" y="1908" class="subtitle">5. Main Visible Speaking Path</text>
-  <text x="1014" y="1938" class="text">Main is the only foreground speaker / executor. It either uses direct controller fastpath or an ordinary model-backed reply.</text>
+  <text x="1014" y="1908" class="subtitle">5. Main Foreground Speaking / Acting Path</text>
+  <text x="1014" y="1938" class="text">Main is the only outward foreground speaker / executor. Direct fastpath, ordinary model-backed replies, tool use, errors, audits, and later sends are still ME-ANNA acts, not alternate selves or speakers.</text>
 
   <rect x="1090" y="1990" width="430" height="120" class="main"/>
   <text x="1305" y="2030" text-anchor="middle" class="label">Turn-start result from CTL</text>
@@ -395,18 +395,18 @@
   <text x="2360" y="2078" text-anchor="middle" class="small">provider/model call through Main lane</text>
 
   <rect x="2710" y="1990" width="560" height="120" class="main"/>
-  <text x="2990" y="2030" text-anchor="middle" class="label">Assistant text + send metadata</text>
+  <text x="2990" y="2030" text-anchor="middle" class="label">ME-ANNA action/result text + send metadata</text>
   <text x="2990" y="2056" text-anchor="middle" class="small">assistantText, timings, changedPaths,</text>
   <text x="2990" y="2078" text-anchor="middle" class="small">mainVisibleHandoff echo, send timestamps</text>
 
   <rect x="2100" y="2195" width="520" height="120" class="main"/>
   <text x="2360" y="2235" text-anchor="middle" class="label">Gateway outbound visible send</text>
   <text x="2360" y="2261" text-anchor="middle" class="small">ordinary reply or direct fastpath reply</text>
-  <text x="2360" y="2283" text-anchor="middle" class="small">same transport family back out</text>
+  <text x="2360" y="2283" text-anchor="middle" class="small">same transport family back out as ME-ANNA</text>
 
   <rect x="2710" y="2195" width="560" height="120" class="main"/>
   <text x="2990" y="2235" text-anchor="middle" class="label">Telegram / Web visible reply</text>
-  <text x="2990" y="2261" text-anchor="middle" class="small">what the operator actually sees</text>
+  <text x="2990" y="2261" text-anchor="middle" class="small">what the operator actually sees from Main</text>
 
   <rect x="2710" y="2385" width="560" height="90" class="main"/>
   <text x="2990" y="2422" text-anchor="middle" class="label">Operator / User sees reply</text>
@@ -428,7 +428,7 @@
   <path d="M 2990 2110 V 2600 H 2570" class="solid"/>
 
   <rect x="3550" y="1500" width="1950" height="1750" class="group"/>
-  <text x="3584" y="1538" class="subtitle">6. Turn-End Audit, 11D, Notice, and Proactive Delivery</text>
+  <text x="3584" y="1538" class="subtitle">6. Turn-End Audit, 11D, Notice, and Proactive Egress</text>
 
   <rect x="3670" y="1600" width="340" height="120" class="audit"/>
   <text x="3840" y="1640" text-anchor="middle" class="label">cmd_turn_end(...)</text>
@@ -469,33 +469,33 @@
   <rect x="4810" y="1960" width="580" height="120" class="audit"/>
   <text x="5100" y="2000" text-anchor="middle" class="label">11D reconcile / candidate state</text>
   <text x="5100" y="2026" text-anchor="middle" class="small">reconcile(...), canary/apply queues, promotion review state</text>
-  <text x="5100" y="2048" text-anchor="middle" class="small">future-turn learning input, not a foreground speaker</text>
+  <text x="5100" y="2048" text-anchor="middle" class="small">future-turn learning input, never a separate speaker</text>
 
   <rect x="3670" y="2150" width="520" height="120" class="audit"/>
-  <text x="3930" y="2190" text-anchor="middle" class="label">Notice intents / proposal notices</text>
+  <text x="3930" y="2190" text-anchor="middle" class="label">Notice intents / ME-ANNA-owned notice drafts</text>
   <text x="3930" y="2216" text-anchor="middle" class="small">emit_11d_operator_notice(...)</text>
   <text x="3930" y="2238" text-anchor="middle" class="small">operator-visible 11D / approval / repair notices</text>
 
   <rect x="4230" y="2150" width="520" height="120" class="audit"/>
   <text x="4490" y="2190" text-anchor="middle" class="label">Operator message rows / recent messages</text>
   <text x="4490" y="2216" text-anchor="middle" class="small">operator message records and queue state</text>
-  <text x="4490" y="2238" text-anchor="middle" class="small">separate from the ordinary reply send</text>
+  <text x="4490" y="2238" text-anchor="middle" class="small">separate transport ledger, not a separate self or speaker</text>
 
   <rect x="4790" y="2150" width="600" height="120" class="audit"/>
   <text x="5090" y="2190" text-anchor="middle" class="label">Operator message delivery autosweep</text>
   <text x="5090" y="2216" text-anchor="middle" class="small">delivery gate, retries, processed/suppressed state</text>
-  <text x="5090" y="2238" text-anchor="middle" class="small">controller-owned proactive outbound channel handling</text>
+  <text x="5090" y="2238" text-anchor="middle" class="small">controller-owned proactive egress handling inside the same organism</text>
 
   <rect x="4230" y="2345" width="520" height="120" class="audit"/>
   <text x="4490" y="2385" text-anchor="middle" class="label">Proactive gateway outbound</text>
-  <text x="4490" y="2411" text-anchor="middle" class="small">operator notice send path</text>
+  <text x="4490" y="2411" text-anchor="middle" class="small">same organism, separate outbound transport path</text>
 
   <rect x="4790" y="2345" width="600" height="120" class="audit"/>
   <text x="5090" y="2385" text-anchor="middle" class="label">Telegram / Web proactive notice</text>
-  <text x="5090" y="2411" text-anchor="middle" class="small">what the operator sees outside the ordinary reply lane</text>
+  <text x="5090" y="2411" text-anchor="middle" class="small">what the operator sees through proactive transport, still ME-ANNA</text>
 
   <rect x="4790" y="2525" width="600" height="90" class="audit"/>
-  <text x="5090" y="2562" text-anchor="middle" class="label">Operator / User receives notice</text>
+  <text x="5090" y="2562" text-anchor="middle" class="label">Operator / User receives ME-ANNA notice</text>
 
   <path d="M 2570 2600 H 3300 V 1660 H 3670" class="solid"/>
   <line x1="4010" y1="1660" x2="4060" y2="1660" class="solid"/>
@@ -522,13 +522,16 @@
   <path d="M 2580 986 H 3400 V 1830 H 5080" class="auditline"/>
 
   <text x="1014" y="2840" class="section">Reading the actual flow</text>
-  <text x="1014" y="2874" class="text">Inbound: Operator/User -&gt; Telegram/Web -&gt; main gateway/SDK -&gt; cmd_turn_start(...).</text>
-  <text x="1014" y="2902" class="text">CTL: load runtime and continuity, seed semantic interpretation, ask bounded judges, optionally consult Backvoice, then commit turn truth.</text>
-  <text x="1014" y="2930" class="text">Main: either use direct controller fastpath or build an ordinary model-backed visible answer from CTL truth and contract.</text>
-  <text x="1014" y="2958" class="text">Turn end: cmd_turn_end(...) is separate. It audits the produced answer, records 11D opportunities, resolves residue, emits notices, and updates proactive delivery state.</text>
-  <text x="1014" y="2986" class="text">Ordinary visible replies and proactive 11D/operator notices are related but separate outbound paths.</text>
+  <text x="1014" y="2874" class="text">Inbound: Operator/User -&gt; Telegram/Web -&gt; main gateway/SDK -&gt; cmd_turn_start(...). That is transport ingress into ME-ANNA, not a pre-ME-ANNA stage.</text>
+  <text x="1014" y="2902" class="text">CTL: load runtime and continuity, assemble context pack, run native precontract understanding, accept bounded evidence/consult, then reduce to one committed contract. This processing remains inside the same organism.</text>
+  <text x="1014" y="2930" class="text">Main: direct fastpath or ordinary model-backed answer. Tool use, errors, and visible replies are still ME-ANNA acts through Main.</text>
+  <text x="1014" y="2958" class="text">Turn end: cmd_turn_end(...) is separate. It audits the answer, records 11D opportunities, resolves residue, and prepares proactive delivery inside the same organism.</text>
+  <text x="1014" y="2986" class="text">Ordinary replies and proactive notices may use separate outbound transport paths, but ingress, processing, tools, errors, audits, notices, and egress all remain ME-ANNA organism activity.</text>
 
   <text x="3550" y="2860" class="section">Honest boundary</text>
-  <text x="3550" y="2894" class="text">This is subsystem-accurate against the checked turn-start, consult, handoff, turn-end, 11D, and delivery paths.</text>
-  <text x="3550" y="2922" class="text">It is not a complete helper-by-helper call graph of every function inside me_anna_ctl_core.py.</text>
+  <text x="3550" y="2894" class="text">Subsystem-accurate against the checked live turn-start, consult, handoff, turn-end, 11D, and delivery paths on 2026-04-17.</text>
+  <text x="3550" y="2922" class="text">Constitutional reality: all ingress, tools, runtime processing, errors, audits, notices, and egress belong to one organism. If another lane speaks unsealed, that is a breach, not a second self.</text>
+  <text x="3550" y="2950" class="text">Current live defect boundary: some notice/fail-closed/recall paths still leak that breach instead of preserving the organism seal. This SVG shows the owner model, not a claim that every leak is already fixed.</text>
+  <text x="3550" y="2978" class="text">Live status at capture: controller daemon ready under WinSW; main/backvoice gateways running; backvoice worker ready; body loop running with singleton warning.</text>
+  <text x="3550" y="3006" class="text">It is not a complete helper-by-helper call graph of every function inside me_anna_ctl_core.py.</text>
 </svg>

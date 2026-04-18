@@ -9,6 +9,7 @@ import shutil
 import tempfile
 
 import me_anna_ctl_core
+import me_anna_internal_events
 
 
 def expect(condition: bool, message: str, failures: list[str]) -> None:
@@ -101,6 +102,7 @@ def main() -> int:
             operator_surface=operator_surface,
             awareness_source_class="11d_candidate",
         )
+        internal_state = me_anna_internal_events.load_state(workspace)
         queue_item = {
             "queueId": "q-awareness-proof",
             "reflectionId": "ref-awareness-proof",
@@ -143,11 +145,11 @@ def main() -> int:
         rows = recent.get("recent") if isinstance(recent.get("recent"), list) else []
         direct_row = next((item for item in rows if str(item.get("messageId") or "") == str(direct_notice.get("messageId") or "")), {})
         awareness_row = next((item for item in rows if str(item.get("messageId") or "") == str(awareness_message.get("messageId") or "")), {})
-        expect(str(direct_row.get("message") or "") == operator_surface["message"], "direct 11D notice should use packaged operator-surface message", failures)
-        expect(bool(direct_row.get("operatorSurfaceUsed")), "direct 11D notice should mark operatorSurfaceUsed", failures)
-        expect(str(direct_row.get("operatorSurfaceSource") or "") == operator_surface["packagingSource"], "direct 11D notice should expose packaging source", failures)
-        expect(str(direct_row.get("operatorSurfaceVoiceClass") or "") == operator_surface["voiceClass"], "direct 11D notice should expose packaging voice class", failures)
-        expect(str(direct_row.get("awarenessSourceClass") or "") == "11d_candidate", "direct 11D notice should expose awareness source class", failures)
+        expect(str(direct_notice.get("deliveryStatus") or "") == "suppressed", "direct 11D notice should be suppressed into an internal event", failures)
+        expect(not bool(direct_row), "suppressed 11D notice should not create an operator message row", failures)
+        expect(str(direct_notice.get("internalEventId") or "") == str(internal_state.get("latestEventId") or ""), "suppressed 11D notice should record the latest internal event", failures)
+        expect(str(((internal_state.get("latestEvent") or {}) if isinstance(internal_state.get("latestEvent"), dict) else {}).get("eventClass") or "") == "repair_candidate_notice", "internal event should use repair_candidate_notice class", failures)
+        expect(not bool((((internal_state.get("latestEvent") or {}) if isinstance(internal_state.get("latestEvent"), dict) else {}).get("operatorVisible"))), "internal repair event should not be operator visible", failures)
         expect(bool(awareness_row.get("operatorSurfaceUsed")), "awareness review operator message should mark operatorSurfaceUsed", failures)
         expect(str(awareness_row.get("implementationAwarenessDeltaId") or "") == "awdelta-proof", "awareness review operator message should expose implementation awareness delta id", failures)
         expect(str(awareness_row.get("awarenessSourceClass") or "") == "implementation_truth", "awareness review operator message should expose awareness source class", failures)

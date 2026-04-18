@@ -31,10 +31,13 @@ DEFAULT_SDK_HEALTH_URL = "http://127.0.0.1:18890/health"
 DEFAULT_SDK_MODEL_ALIAS = "me-anna-backvoice"
 DEFAULT_CLIENT_PROFILE = "fastlane-backvoice"
 DEFAULT_FALLBACK_MODE = "backvoice_cli"
+DEFAULT_GATEWAY_RESPONSES_URL = "http://127.0.0.1:18789/v1/responses"
+LEGACY_CLI_SAFE_PROMPT_CHARS = 8000
 DEFAULT_SYNTHETIC_MARKER = "turn_understanding_judge"
 DEFAULT_REQUEST_KIND = "turn_understanding_judge"
 SUPPORTED_REASONING_EFFORTS = {"minimal", "low", "medium", "high", "xhigh"}
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
+WORKSPACE_ROOT = pathlib.Path(__file__).resolve().parents[2]
 CANONICAL_SHAPE_GUIDE = (
     'Use the canonical v3 object shape only. '
     'primaryDomain must be one of: self, mission, doctrine, proposal, runtime, memory, history, relationship, directive, policy, implementation_truth, reciprocity, mixed, other. '
@@ -102,6 +105,9 @@ def default_transport_config() -> dict[str, Any]:
         "sdkModelAlias": DEFAULT_SDK_MODEL_ALIAS,
         "clientProfile": DEFAULT_CLIENT_PROFILE,
         "fallbackMode": DEFAULT_FALLBACK_MODE,
+        "gatewayResponsesUrl": DEFAULT_GATEWAY_RESPONSES_URL,
+        "gatewayToken": "",
+        "workspaceRoot": str(WORKSPACE_ROOT),
         "apiBase": "https://api.openai.com/v1",
         "runtimeRoot": "",
     }
@@ -114,6 +120,7 @@ def normalize_transport_config(value: Any) -> dict[str, Any]:
         effort = DEFAULT_REASONING_EFFORT
     sdk_base_url = coerce_text(payload.get("sdkBaseUrl")).rstrip("/")
     sdk_health_url = coerce_text(payload.get("sdkHealthUrl")).rstrip("/")
+    gateway_responses_url = coerce_text(payload.get("gatewayResponsesUrl")).rstrip("/")
     api_base = coerce_text(payload.get("apiBase")).rstrip("/")
     return {
         "providerRef": coerce_text(payload.get("providerRef")) or DEFAULT_PROVIDER_REF,
@@ -128,9 +135,19 @@ def normalize_transport_config(value: Any) -> dict[str, Any]:
         "sdkModelAlias": coerce_text(payload.get("sdkModelAlias")) or DEFAULT_SDK_MODEL_ALIAS,
         "clientProfile": coerce_text(payload.get("clientProfile")) or DEFAULT_CLIENT_PROFILE,
         "fallbackMode": coerce_text(payload.get("fallbackMode")).lower() or DEFAULT_FALLBACK_MODE,
+        "gatewayResponsesUrl": gateway_responses_url or DEFAULT_GATEWAY_RESPONSES_URL,
+        "gatewayToken": coerce_text(payload.get("gatewayToken")),
+        "workspaceRoot": coerce_text(payload.get("workspaceRoot")) or str(WORKSPACE_ROOT),
         "apiBase": api_base or "https://api.openai.com/v1",
         "runtimeRoot": coerce_text(payload.get("runtimeRoot")),
     }
+
+
+def workspace_root_for_transport(config: dict[str, Any]) -> pathlib.Path:
+    explicit = coerce_text(config.get("workspaceRoot"))
+    if explicit:
+        return pathlib.Path(explicit).expanduser()
+    return WORKSPACE_ROOT
 
 
 def runtime_root_for_transport(config: dict[str, Any]) -> pathlib.Path | None:
@@ -153,6 +170,24 @@ def auth_profiles_path_for_transport(config: dict[str, Any]) -> pathlib.Path | N
     if agent_dir is None:
         return None
     return agent_dir / "auth-profiles.json"
+
+
+def gateway_responses_url_for_transport(config: dict[str, Any]) -> str:
+    explicit = coerce_text(config.get("gatewayResponsesUrl")).rstrip("/")
+    if explicit:
+        return explicit
+    workspace = workspace_root_for_transport(config)
+    policy = backvoice_gateway.load_gateway_policy(workspace)
+    host = coerce_text(policy.get("host")) or "127.0.0.1"
+    port = max(1, coerce_int(policy.get("port"), 18789))
+    return f"http://{host}:{port}/v1/responses"
+
+
+def gateway_token_for_transport(config: dict[str, Any]) -> str:
+    explicit = coerce_text(config.get("gatewayToken"))
+    if explicit:
+        return explicit
+    return backvoice_gateway.gateway_token(workspace_root_for_transport(config))
 
 
 def load_json(path: pathlib.Path) -> dict[str, Any]:
@@ -418,10 +453,17 @@ def canonical_semantic_family(value: Any) -> str:
     raw = coerce_text(value).lower()
     allowed = {
         "self_identity",
+        "self_name",
+        "self_full_name",
+        "self_doctrine_meaning",
         "self_purpose",
         "self_runtime_introspection",
         "self_topology",
         "self_update_awareness",
+        "memory_readback",
+        "previous_answer_audit",
+        "quote_proof_request",
+        "repair_notice_explanation",
         "same_self_followup",
         "proposal_continuation",
         "proposal_boundary_drilldown",
@@ -699,11 +741,11 @@ def canonical_runtime_surface_class(value: Any, semantic_family: Any) -> str:
     if "current_turn" in raw or "whole_turn" in raw:
         if family == "self_purpose":
             return "current_mission_posture"
-        if family == "self_identity":
+        if family in {"self_identity", "self_name", "self_full_name", "self_doctrine_meaning"}:
             return "current_self_identity"
         if family == "proposal_continuation":
             return "current_proposal_object"
-        if family == "history_recall":
+        if family in {"history_recall", "quote_proof_request", "repair_notice_explanation"}:
             return "history_archive"
         if family == "operator_doctrine_write":
             return "current_doctrine_registry"
@@ -715,7 +757,7 @@ def canonical_runtime_surface_class(value: Any, semantic_family: Any) -> str:
             return "current_operator_relationship"
     if "mission" in raw or family == "self_purpose":
         return "current_mission_posture"
-    if "identity" in raw or family == "self_identity":
+    if "identity" in raw or family in {"self_identity", "self_name", "self_full_name", "self_doctrine_meaning"}:
         return "current_self_identity"
     if "topology" in raw:
         return "current_self_topology"
@@ -1440,6 +1482,77 @@ def parse_json_output(raw: str) -> dict[str, Any] | None:
     return backvoice_gateway.parse_json_output(raw)
 
 
+def extract_openresponses_text(payload: dict[str, Any]) -> str:
+    direct = coerce_text(payload.get("output_text"))
+    if direct:
+        return direct
+    parts: list[str] = []
+    output_items = payload.get("output") if isinstance(payload.get("output"), list) else []
+    for item in output_items:
+        if not isinstance(item, dict):
+            continue
+        item_text = coerce_text(item.get("text"))
+        if item_text:
+            parts.append(item_text)
+        content = item.get("content") if isinstance(item.get("content"), list) else []
+        for part in content:
+            if not isinstance(part, dict):
+                continue
+            part_type = coerce_text(part.get("type")).lower()
+            text = coerce_text(part.get("text")) or coerce_text(part.get("content")) or coerce_text(part.get("value"))
+            if part_type in {"output_text", "text"} and text:
+                parts.append(text)
+    return "\n".join(part for part in parts if part).strip()
+
+
+def tool_use_from_openresponses_payload(payload: dict[str, Any]) -> tuple[bool, list[str]]:
+    output_items = payload.get("output") if isinstance(payload.get("output"), list) else []
+    tool_names: list[str] = []
+    seen: set[str] = set()
+    observed = False
+    for item in output_items:
+        if not isinstance(item, dict):
+            continue
+        item_type = coerce_text(item.get("type")).lower()
+        if item_type in {"function_call", "tool_call"}:
+            observed = True
+            name = coerce_text(item.get("name")) or coerce_text(item.get("call_id")) or item_type
+            if name and name not in seen:
+                seen.add(name)
+                tool_names.append(name)
+        content = item.get("content") if isinstance(item.get("content"), list) else []
+        for part in content:
+            if not isinstance(part, dict):
+                continue
+            part_type = coerce_text(part.get("type")).lower()
+            if part_type in {"function_call", "tool_call"}:
+                observed = True
+                name = coerce_text(part.get("name")) or coerce_text(part.get("call_id")) or part_type
+                if name and name not in seen:
+                    seen.add(name)
+                    tool_names.append(name)
+    return observed, tool_names
+
+
+def attach_primary_failure(result: dict[str, Any], primary: dict[str, Any]) -> dict[str, Any]:
+    payload = dict(result) if isinstance(result, dict) else {}
+    transport = payload.get("transport") if isinstance(payload.get("transport"), dict) else {}
+    transport["primaryFailureClass"] = coerce_text(primary.get("failureClass"))
+    transport["primaryFailureReason"] = coerce_text(primary.get("reason"))
+    payload["transport"] = transport
+    return payload
+
+
+def hidden_judge_prompt_text(request_body: dict[str, Any]) -> str:
+    messages = request_body.get("messages") if isinstance(request_body.get("messages"), list) else []
+    first = messages[0] if messages and isinstance(messages[0], dict) else {}
+    return coerce_text(first.get("content"))
+
+
+def legacy_cli_safe_for_prompt(request_body: dict[str, Any]) -> bool:
+    return len(hidden_judge_prompt_text(request_body)) <= LEGACY_CLI_SAFE_PROMPT_CHARS
+
+
 def resolve_cli_session_key(
     *,
     before_index: dict[str, Any],
@@ -1473,6 +1586,125 @@ def transcript_path_for_session(
         return session_file
     fallback = state_root / "agents" / agent_id / "sessions" / f"{session_id}.jsonl"
     return fallback if fallback.exists() else None
+
+
+def request_via_backvoice_gateway_rpc(
+    *,
+    instructions: str,
+    context_pack: dict[str, Any],
+    schema: dict[str, Any],
+    transport_config: dict[str, Any],
+    sdk_failure: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    config = normalize_transport_config(transport_config)
+    metadata = resolve_auth_profile_metadata(config)
+    request_body = build_request_body(
+        instructions=instructions,
+        context_pack=context_pack,
+        schema=schema,
+        transport_config=config,
+    )
+    runtime_root = runtime_root_for_transport(config)
+    workspace = workspace_root_for_transport(config)
+    if runtime_root is None:
+        return {
+            "ok": False,
+            "failureClass": "backvoice_gateway_runtime_unresolved",
+            "reason": "backvoice gateway fallback runtime root could not be resolved",
+            "latencyMs": 0,
+            "transport": {
+                **metadata,
+                "transportMode": coerce_text(config.get("transportMode")) or DEFAULT_TRANSPORT_MODE,
+                "pathUsed": "backvoice_gateway_rpc",
+                "sdkHealthy": False,
+                "toolUseObserved": False,
+            },
+            "requestBody": request_body,
+        }
+    request_id = coerce_text(request_body.get("request_id")) or uuid.uuid4().hex
+    agent_id = coerce_text(config.get("agentId")) or DEFAULT_AGENT_ID
+    shell = sdk_session_shell.build_lane_session_shell(config, lane="backvoice", request_id=request_id)
+    session_key = coerce_text(shell.get("sessionKey"))
+    payload = {
+        "requestId": request_id,
+        "requestKind": DEFAULT_REQUEST_KIND,
+        "clientProfile": coerce_text(config.get("clientProfile")) or DEFAULT_CLIENT_PROFILE,
+        "gatewaySessionKey": session_key,
+        "prompt": hidden_judge_prompt_text(request_body),
+        "advisoryPrompt": hidden_judge_prompt_text(request_body),
+        "thinkingLevel": coerce_text(config.get("reasoningEffort")) or DEFAULT_REASONING_EFFORT,
+        "timeoutSeconds": max(20, coerce_int(config.get("timeoutSeconds"), DEFAULT_TIMEOUT_SECONDS)),
+        "source": "turn_understanding_openai_transport",
+        "structuredPayload": {"syntheticHidden": True, "providerEnvelopeVersion": "sdk_openai_compat_v2"},
+        "traceContext": {"traceId": uuid.uuid4().hex},
+    }
+    reply, gateway_error, latency_ms = backvoice_gateway.call_gateway(
+        workspace,
+        payload,
+        timeout_seconds=max(20, coerce_int(config.get("timeoutSeconds"), DEFAULT_TIMEOUT_SECONDS)),
+    )
+    cleanup = sdk_session_shell.cleanup_session(
+        sdk_session_shell.build_cleanup_plan(
+            config,
+            lane="backvoice",
+            session_key=session_key,
+        )
+    )
+    if not isinstance(reply, dict):
+        return {
+            "ok": False,
+            "failureClass": "backvoice_gateway_failed",
+            "reason": normalize_preview(gateway_error or "backvoice gateway fallback failed", 320),
+            "latencyMs": max(0, latency_ms),
+            "transport": {
+                **metadata,
+                "transportMode": coerce_text(config.get("transportMode")) or DEFAULT_TRANSPORT_MODE,
+                "pathUsed": "backvoice_gateway_rpc",
+                "sdkHealthy": bool(((sdk_failure or {}).get("transport") or {}).get("sdkHealthy")) if isinstance((sdk_failure or {}).get("transport"), dict) else False,
+                "toolUseObserved": False,
+                "cleanupObserved": bool(cleanup.get("cleanupObserved")),
+                "sessionResidueObserved": bool(cleanup.get("sessionResidueObserved")),
+            },
+            "requestBody": request_body,
+        }
+    tool_names = [coerce_text(value) for value in (reply.get("visibleTools") if isinstance(reply.get("visibleTools"), list) else []) if coerce_text(value)]
+    tool_use_observed = bool(tool_names)
+    if tool_use_observed:
+        return {
+            "ok": False,
+            "failureClass": "unexpected_tool_use",
+            "reason": f"hidden judge triggered tool use: {', '.join(tool_names) or 'unknown tool'}",
+            "latencyMs": latency_ms,
+            "transport": {
+                **metadata,
+                "transportMode": coerce_text(config.get("transportMode")) or DEFAULT_TRANSPORT_MODE,
+                "pathUsed": "backvoice_gateway_rpc",
+                "sdkHealthy": bool(((sdk_failure or {}).get("transport") or {}).get("sdkHealthy")) if isinstance((sdk_failure or {}).get("transport"), dict) else False,
+                "toolUseObserved": True,
+                "toolNames": tool_names,
+                "cleanupObserved": bool(cleanup.get("cleanupObserved")),
+                "sessionResidueObserved": bool(cleanup.get("sessionResidueObserved")),
+            },
+            "requestBody": request_body,
+            "responsePayload": reply,
+        }
+    assistant_text = coerce_text(reply.get("advisoryText"))
+    return parse_contract_text(
+        config=config,
+        metadata=metadata,
+        schema=schema,
+        request_body=request_body,
+        response_payload=reply,
+        raw_text=assistant_text,
+        latency_ms=latency_ms,
+        path_used="backvoice_gateway_rpc",
+        sdk_healthy=bool(((sdk_failure or {}).get("transport") or {}).get("sdkHealthy")) if isinstance((sdk_failure or {}).get("transport"), dict) else False,
+        tool_use_observed=False,
+        tool_names=[],
+        cleanup_observed=bool(cleanup.get("cleanupObserved")),
+        session_residue_observed=bool(cleanup.get("sessionResidueObserved")),
+        context_pack=context_pack,
+    )
 
 
 def request_via_backvoice_cli(
@@ -1515,32 +1747,59 @@ def request_via_backvoice_cli(
     agent_id = coerce_text(config.get("agentId")) or DEFAULT_AGENT_ID
     before_index = sdk_session_shell.load_session_index(state_root, agent_id)
     started = time.perf_counter()
-    proc = subprocess.run(
-        [
-            *invocation,
-            "--profile",
-            coerce_text(config.get("clientProfile")) or DEFAULT_CLIENT_PROFILE,
-            "agent",
-            "--agent",
-            agent_id,
-            "--json",
-            "--session-id",
-            requested_session_id,
-            "--message",
-            coerce_text(((request_body.get("messages") or [{}])[0] if isinstance(request_body.get("messages"), list) else {}).get("content")),
-            "--thinking",
-            coerce_text(config.get("reasoningEffort")) or DEFAULT_REASONING_EFFORT,
-        ],
-        cwd=str(REPO_ROOT),
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=max(20, coerce_int(config.get("timeoutSeconds"), DEFAULT_TIMEOUT_SECONDS) + 30),
-        check=False,
-        env=env,
-        **backvoice_gateway.windows_no_window_kwargs(),
-    )
+    try:
+        proc = subprocess.run(
+            [
+                *invocation,
+                "--profile",
+                coerce_text(config.get("clientProfile")) or DEFAULT_CLIENT_PROFILE,
+                "agent",
+                "--agent",
+                agent_id,
+                "--json",
+                "--session-id",
+                requested_session_id,
+                "--message",
+                hidden_judge_prompt_text(request_body),
+                "--thinking",
+                coerce_text(config.get("reasoningEffort")) or DEFAULT_REASONING_EFFORT,
+            ],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=max(20, coerce_int(config.get("timeoutSeconds"), DEFAULT_TIMEOUT_SECONDS) + 30),
+            check=False,
+            env=env,
+            **backvoice_gateway.windows_no_window_kwargs(),
+        )
+    except Exception as exc:
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        cleanup = sdk_session_shell.cleanup_session(
+            {
+                "stateRoot": str(state_root),
+                "agentId": agent_id,
+                "sessionKey": "",
+                "sessionId": requested_session_id,
+            }
+        )
+        return {
+            "ok": False,
+            "failureClass": "cli_failed",
+            "reason": normalize_preview(str(exc), 320),
+            "latencyMs": latency_ms,
+            "transport": {
+                **metadata,
+                "transportMode": coerce_text(config.get("transportMode")) or DEFAULT_TRANSPORT_MODE,
+                "pathUsed": "backvoice_cli",
+                "sdkHealthy": bool(((sdk_failure or {}).get("transport") or {}).get("sdkHealthy")) if isinstance((sdk_failure or {}).get("transport"), dict) else False,
+                "toolUseObserved": False,
+                "cleanupObserved": bool(cleanup.get("cleanupObserved")),
+                "sessionResidueObserved": bool(cleanup.get("sessionResidueObserved")),
+            },
+            "requestBody": request_body,
+        }
     latency_ms = int((time.perf_counter() - started) * 1000)
     raw_output = coerce_text(proc.stdout or proc.stderr)
     parsed = parse_json_output(raw_output)
@@ -1641,23 +1900,34 @@ def request_structured_contract(
     )
     if bool(primary.get("ok")):
         return primary
-    if coerce_text(config.get("fallbackMode")) != DEFAULT_FALLBACK_MODE:
+    fallback_mode = coerce_text(config.get("fallbackMode")).lower()
+    if fallback_mode not in {DEFAULT_FALLBACK_MODE, "gateway_http_responses"}:
         return primary
-    fallback = request_via_backvoice_cli(
-        instructions=instructions,
-        context_pack=context_pack,
-        schema=schema,
-        transport_config=config,
-        sdk_failure=primary,
-    )
+    if fallback_mode == "gateway_http_responses":
+        fallback = request_via_backvoice_gateway_http(
+            instructions=instructions,
+            context_pack=context_pack,
+            schema=schema,
+            transport_config=config,
+            sdk_failure=primary,
+        )
+    else:
+        fallback = request_via_backvoice_gateway_rpc(
+            instructions=instructions,
+            context_pack=context_pack,
+            schema=schema,
+            transport_config=config,
+            sdk_failure=primary,
+        )
     if bool(fallback.get("ok")):
-        transport = fallback.get("transport") if isinstance(fallback.get("transport"), dict) else {}
-        transport["primaryFailureClass"] = coerce_text(primary.get("failureClass"))
-        transport["primaryFailureReason"] = coerce_text(primary.get("reason"))
-        fallback["transport"] = transport
-        return fallback
-    fallback_transport = fallback.get("transport") if isinstance(fallback.get("transport"), dict) else {}
-    fallback_transport["primaryFailureClass"] = coerce_text(primary.get("failureClass"))
-    fallback_transport["primaryFailureReason"] = coerce_text(primary.get("reason"))
-    fallback["transport"] = fallback_transport
-    return fallback
+        return attach_primary_failure(fallback, primary)
+    if legacy_cli_safe_for_prompt(fallback.get("requestBody") if isinstance(fallback.get("requestBody"), dict) else {}):
+        legacy = request_via_backvoice_cli(
+            instructions=instructions,
+            context_pack=context_pack,
+            schema=schema,
+            transport_config=config,
+            sdk_failure=primary,
+        )
+        return attach_primary_failure(legacy, primary)
+    return attach_primary_failure(fallback, primary)

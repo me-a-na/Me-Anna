@@ -97,6 +97,14 @@ def main() -> int:
         mutated_bundle["replyChoiceSelection"] = {"selectedReplyId": "choice-2"}
         mutated_bundle["boundTermDrilldownMatch"] = {"termId": "term-2"}
         mutated_bundle["sdkCutoverAttempt"] = {"status": "shadow"}
+        mutated_bundle["assistantText"] = "Visible final answer with numbered options."
+        mutated_bundle["directReplyText"] = "stale direct reply"
+        mutated_bundle["finalAnswerObedienceAudit"] = {
+            "available": True,
+            "applicable": True,
+            "status": "PASS",
+            "reason": "final visible answer obeyed the contract",
+        }
         persisted_mutation = me_anna_ctl_core.persist_canonical_turn_state_bundle(
             conn,
             workspace,
@@ -137,6 +145,17 @@ def main() -> int:
             isinstance(persisted_mutation.get("turnPlan"), dict)
             and str((persisted_mutation.get("turnPlan") or {}).get("nextAction") or "") == "reply with bounded answer only",
             "projection helper should preserve the canonical nextAction under bundle-only mutations",
+            failures,
+        )
+        expect(
+            me_anna_ctl_core.extract_assistant_text_from_turn_state_bundle(hydrated_bundle) == "Visible final answer with numbered options.",
+            "recent turn extraction should prefer the persisted visible assistantText over stale directReplyText",
+            failures,
+        )
+        expect(
+            isinstance(hydrated_bundle.get("finalAnswerObedienceAudit"), dict)
+            and str((hydrated_bundle.get("finalAnswerObedienceAudit") or {}).get("status") or "") == "PASS",
+            "persisted bundle should preserve an already-computed finalAnswerObedienceAudit instead of recomputing from stale direct reply text",
             failures,
         )
     finally:

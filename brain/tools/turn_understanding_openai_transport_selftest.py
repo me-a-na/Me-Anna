@@ -38,9 +38,13 @@ def main() -> int:
     tmp = tempfile.mkdtemp(prefix="me-anna-turn-understanding-transport-")
     original_urlopen = transport.urllib.request.urlopen
     original_subprocess_run = transport.subprocess.run
+    original_call_gateway = transport.backvoice_gateway.call_gateway
     try:
         runtime_root = pathlib.Path(tmp) / "runtime"
+        workspace_root = pathlib.Path(tmp) / "workspace"
         (runtime_root / "agents" / "backvoice" / "agent").mkdir(parents=True, exist_ok=True)
+        (workspace_root / "brain" / "config").mkdir(parents=True, exist_ok=True)
+        (workspace_root / "brain" / "_state" / "lifecycle").mkdir(parents=True, exist_ok=True)
         config = transport.normalize_transport_config(
             {
                 "providerRef": "openai-codex",
@@ -55,6 +59,9 @@ def main() -> int:
                 "sdkHealthUrl": "http://127.0.0.1:18890/health",
                 "sdkModelAlias": "me-anna-backvoice",
                 "fallbackMode": "backvoice_cli",
+                "gatewayResponsesUrl": "http://127.0.0.1:18789/v1/responses",
+                "gatewayToken": "test-token",
+                "workspaceRoot": str(workspace_root),
                 "runtimeRoot": str(runtime_root),
             }
         )
@@ -273,7 +280,21 @@ def main() -> int:
         def urlopen_sdk_down(request, timeout=0):
             if request.full_url.endswith("/health"):
                 raise urllib.error.URLError("connection refused")
-            raise AssertionError("chat/completions should not be called when health fails")
+            if request.full_url.endswith("/v1/responses"):
+                return FakeResponse(
+                    200,
+                    {
+                        "output": [
+                            {
+                                "type": "message",
+                                "content": [
+                                    {"type": "output_text", "text": "{\"schemaVersion\":\"v3\"}"},
+                                ],
+                            }
+                        ]
+                    },
+                )
+            raise AssertionError("unexpected URL during SDK-down fallback test")
 
         def cli_success(command, cwd=None, capture_output=None, text=None, encoding=None, errors=None, timeout=None, check=None, env=None, **kwargs):
             session_id = command[command.index("--session-id") + 1]
@@ -321,33 +342,62 @@ def main() -> int:
         import subprocess
 
         transport.urllib.request.urlopen = urlopen_sdk_down
-        transport.subprocess.run = cli_success
+        transport.backvoice_gateway.call_gateway = lambda workspace, payload, timeout_seconds: (
+            {
+                "available": True,
+                "advisoryText": "{\"schemaVersion\":\"v3\"}",
+                "visibleTools": [],
+            },
+            "",
+            42,
+        )
+        transport.subprocess.run = lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("CLI fallback should not run when gateway RPC fallback succeeds"))
         fallback = transport.request_structured_contract(
             instructions="Return contract JSON.",
             context_pack={"turnId": "turn-5", "normalizedPrompt": "who are you?"},
             schema=schema,
             transport_config=config,
         )
-        expect(bool(fallback.get("ok")), "CLI fallback should succeed when SDK health fails", failures)
-        expect(str(((fallback.get("transport") or {}) if isinstance(fallback.get("transport"), dict) else {}).get("pathUsed")) == "backvoice_cli", "CLI fallback should report backvoice_cli path", failures)
-        expect(bool(((fallback.get("transport") or {}) if isinstance(fallback.get("transport"), dict) else {}).get("cleanupObserved")), "CLI fallback should preserve hidden-session cleanup", failures)
-        expect(not bool(((fallback.get("transport") or {}) if isinstance(fallback.get("transport"), dict) else {}).get("sessionResidueObserved")), "CLI fallback should leave no session residue", failures)
+        expect(bool(fallback.get("ok")), "gateway RPC fallback should succeed when SDK health fails", failures)
+        expect(str(((fallback.get("transport") or {}) if isinstance(fallback.get("transport"), dict) else {}).get("pathUsed")) == "backvoice_gateway_rpc", "gateway RPC fallback should report backvoice_gateway_rpc path", failures)
+        expect(bool(((fallback.get("transport") or {}) if isinstance(fallback.get("transport"), dict) else {}).get("cleanupObserved")), "gateway RPC fallback should preserve hidden-session cleanup", failures)
+        expect(not bool(((fallback.get("transport") or {}) if isinstance(fallback.get("transport"), dict) else {}).get("sessionResidueObserved")), "gateway RPC fallback should leave no session residue", failures)
+        expect(str(((fallback.get("transport") or {}) if isinstance(fallback.get("transport"), dict) else {}).get("primaryFailureClass")) == "sdk_unavailable", "gateway RPC fallback should preserve primary SDK failure class", failures)
 
-        def cli_failure(command, cwd=None, capture_output=None, text=None, encoding=None, errors=None, timeout=None, check=None, env=None, **kwargs):
-            return subprocess.CompletedProcess(command, 2, "", "cli failed")
+        def urlopen_sdk_down_gateway_invalid(request, timeout=0):
+            if request.full_url.endswith("/health"):
+                raise urllib.error.URLError("connection refused")
+            raise AssertionError("unexpected URL during HTTP-invalid fallback test")
 
-        transport.subprocess.run = cli_failure
-        failed_cli = transport.request_structured_contract(
+        transport.urllib.request.urlopen = urlopen_sdk_down_gateway_invalid
+        transport.backvoice_gateway.call_gateway = lambda workspace, payload, timeout_seconds: (None, "gateway rpc unavailable", 17)
+        transport.subprocess.run = cli_success
+        legacy_fallback = transport.request_structured_contract(
             instructions="Return contract JSON.",
             context_pack={"turnId": "turn-6", "normalizedPrompt": "who are you?"},
             schema=schema,
             transport_config=config,
         )
-        expect(not bool(failed_cli.get("ok")), "CLI fallback failure should fail transport", failures)
-        expect(str(failed_cli.get("failureClass")) == "cli_failed", "CLI fallback failure should classify as cli_failed", failures)
+        expect(bool(legacy_fallback.get("ok")), "legacy CLI fallback should still succeed for short prompts when gateway HTTP fallback is unavailable", failures)
+        expect(str(((legacy_fallback.get("transport") or {}) if isinstance(legacy_fallback.get("transport"), dict) else {}).get("pathUsed")) == "backvoice_cli", "legacy fallback should still report backvoice_cli path for short prompts", failures)
+        expect(str(((legacy_fallback.get("transport") or {}) if isinstance(legacy_fallback.get("transport"), dict) else {}).get("primaryFailureClass")) == "sdk_unavailable", "legacy CLI fallback should preserve primary SDK failure class", failures)
+
+        transport.subprocess.run = lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("CLI fallback should be skipped for long hidden-judge prompts"))
+        transport.backvoice_gateway.call_gateway = lambda workspace, payload, timeout_seconds: (None, "gateway rpc unavailable", 17)
+        failed_gateway_only = transport.request_structured_contract(
+            instructions="Return contract JSON.",
+            context_pack={"turnId": "turn-7", "normalizedPrompt": ("who are you? " * 1200).strip()},
+            schema=schema,
+            transport_config=config,
+        )
+        expect(not bool(failed_gateway_only.get("ok")), "long-prompt gateway fallback failure should fail transport without crashing", failures)
+        expect(str(failed_gateway_only.get("failureClass")) == "backvoice_gateway_failed", "long-prompt gateway fallback failure should surface the gateway RPC error", failures)
+        expect(str(((failed_gateway_only.get("transport") or {}) if isinstance(failed_gateway_only.get("transport"), dict) else {}).get("pathUsed")) == "backvoice_gateway_rpc", "long-prompt guarded failure should stay on backvoice_gateway_rpc path", failures)
+        expect(str(((failed_gateway_only.get("transport") or {}) if isinstance(failed_gateway_only.get("transport"), dict) else {}).get("primaryFailureClass")) == "sdk_unavailable", "long-prompt guarded failure should preserve primary SDK failure class", failures)
     finally:
         transport.urllib.request.urlopen = original_urlopen
         transport.subprocess.run = original_subprocess_run
+        transport.backvoice_gateway.call_gateway = original_call_gateway
         shutil.rmtree(tmp, ignore_errors=True)
 
     if failures:

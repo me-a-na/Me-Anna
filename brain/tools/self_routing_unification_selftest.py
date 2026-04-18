@@ -719,8 +719,9 @@ try again"""
             candidate_id="11dcand-test",
         ),
     )
-    assert_true(render.get("truthStatus") == "rolled_back", "rolled-back candidate should render as rolled_back truth")
-    assert_true("rolled back" in str(render.get("message") or "").lower(), "rolled-back repair notice should explicitly say rolled back")
+    assert_true(render.get("truthStatus") == "rolled_back", "rolled-back candidate should preserve rolled_back truth status")
+    assert_true(render.get("renderDisposition") == "withdraw", "rolled-back repair notice should now be withdrawn from ordinary foreground surfacing")
+    assert_true("internal notice:" in str(render.get("message") or "").lower(), "rolled-back repair notice should now be explicitly internal when rendered for review")
 
     proposal_render = me_anna_self_unification.render_notice_intent(
         root,

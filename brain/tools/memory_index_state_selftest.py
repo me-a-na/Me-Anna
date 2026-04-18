@@ -370,6 +370,8 @@ def main() -> int:
         expect("Transcript evidence @" in durable_name_context, "durable semantic recall context should include transcript evidence when available", failures)
         expect("Your name means nearness or presence in ancient Sumerian." in durable_name_context, "transcript evidence should include the answer-bearing name meaning text", failures)
         expect("\"Decision: do you remember what i told you your name means?\"" not in durable_name_context, "question-echo capture should not appear in durable semantic recall context", failures)
+        expect(all(str(item.get("sourceSpeakerRole") or "") == "assistant" for item in transcript_evidence if isinstance(item, dict)), "transcript evidence should carry assistant sourceSpeakerRole", failures)
+        expect(all(str(item.get("sourceClass") or "") == "assistant_message" for item in transcript_evidence if isinstance(item, dict)), "transcript evidence should carry assistant_message sourceClass", failures)
 
         today_history_state = idx.refresh_memory_index_state(
             workspace,
@@ -395,6 +397,8 @@ def main() -> int:
         expect(any("what organs do you have?" == str(item.get("text") or "") for item in question_rows if isinstance(item, dict)), "today question rows should include what organs do you have?", failures)
         expect("If the operator asks what they asked" in today_history_context, "history recall context should instruct question-row rendering for today question list", failures)
         expect(today_history_state.get("historyRecallFailureReplyOnly") == "", "available history recall should not emit a fallback reply-only failure line", failures)
+        expect(all(str(item.get("sourceSpeakerRole") or "") == "operator" for item in question_rows if isinstance(item, dict)), "history question rows should carry operator sourceSpeakerRole", failures)
+        expect(all(str(item.get("sourceClass") or "") == "operator_message" for item in question_rows if isinstance(item, dict)), "history question rows should carry operator_message sourceClass", failures)
 
         prior_answer_state = idx.refresh_memory_index_state(
             workspace,
@@ -419,6 +423,8 @@ def main() -> int:
         expect(any("same-self different-function organs" in str(item.get("answer") or "") for item in prior_answer_candidates if isinstance(item, dict)), "prior-answer recall should surface the matched prior assistant answer", failures)
         expect("Matched prior assistant answer" in prior_answer_context or "Prior assistant answer candidates:" in prior_answer_context, "history recall context should include prior-answer guidance", failures)
         expect("..." not in str((prior_answer_candidates[0] if prior_answer_candidates and isinstance(prior_answer_candidates[0], dict) else {}).get("answer") or ""), "prior-answer recall candidate should not be preview-truncated in test fixtures", failures)
+        expect(all(str(item.get("sourceSpeakerRole") or "") == "assistant" for item in prior_answer_candidates if isinstance(item, dict)), "prior-answer candidates should carry assistant sourceSpeakerRole", failures)
+        expect(all(str(item.get("sourceClass") or "") == "assistant_message" for item in prior_answer_candidates if isinstance(item, dict)), "prior-answer candidates should carry assistant_message sourceClass", failures)
 
         controller_truth_state = idx.refresh_memory_index_state(
             workspace,

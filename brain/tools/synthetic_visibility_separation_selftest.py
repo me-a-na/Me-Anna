@@ -12,6 +12,7 @@ from datetime import timedelta
 import me_anna_11d
 import me_anna_ctl_core
 import me_anna_due_tasks
+import me_anna_internal_events
 import me_anna_outbound_actions
 import me_anna_temporal_law
 
@@ -134,11 +135,15 @@ def main() -> int:
                 visibility_class="internal_only",
                 origin_ref="synthetic_11d_notice_acceptance",
             )
+            internal_state = me_anna_internal_events.load_state(workspace)
             expect(str(synthetic_11d_notice.get("visibilityClass") or "") == "hidden_synthetic", "synthetic-origin 11D notices should be forced hidden even if the caller passes internal_only", failures)
             recent_after_notice = me_anna_ctl_core.recent_operator_messages(conn, limit=12)
             recent_after_notice_with_synth = me_anna_ctl_core.recent_operator_messages(conn, limit=12, include_synthetic=True)
             expect(int(recent_after_notice.get("pendingCount") or 0) == 0, "synthetic-origin 11D notices should not increase normal pending operator-message totals", failures)
-            expect(int(recent_after_notice_with_synth.get("pendingCount") or 0) == int(recent_with_synth.get("pendingCount") or 0) + 1, "synthetic-origin 11D notices should remain stored in synthetic-inclusive review", failures)
+            expect(int(recent_after_notice_with_synth.get("pendingCount") or 0) == int(recent_with_synth.get("pendingCount") or 0), "synthetic-origin 11D notices should not create operator-message rows even in synthetic-inclusive review", failures)
+            expect(str(synthetic_11d_notice.get("deliveryStatus") or "") == "suppressed", "synthetic-origin 11D notices should be suppressed into internal events", failures)
+            expect(str(synthetic_11d_notice.get("internalEventId") or "") == str(internal_state.get("latestEventId") or ""), "synthetic-origin 11D notices should record an internal event", failures)
+            expect(not bool((((internal_state.get("latestEvent") or {}) if isinstance(internal_state.get("latestEvent"), dict) else {}).get("operatorVisible"))), "synthetic-origin internal events should remain non-operator-visible", failures)
 
             me_anna_ctl_core.update_idle_queue_item(
                 conn,

@@ -42,6 +42,7 @@ import me_anna_awareness_packaging
 import me_anna_call_budget
 import me_anna_ctl_probe_cache as ctl_probe_cache
 import me_anna_due_tasks
+import me_anna_internal_events
 import me_anna_fastpath_semantics
 import me_anna_governance_family_assist_review
 import me_anna_governance_family_assist_organic_shadow
@@ -49,6 +50,8 @@ import me_anna_governance_family_assist_shadow
 import me_anna_governance_family_review
 import me_anna_headvoice_queries
 import me_anna_memory_index
+import me_anna_memory_promotion
+import me_anna_memory_readback
 import me_anna_notice_truth
 import me_anna_reasoning_tiers
 import me_anna_recall_family
@@ -71,6 +74,7 @@ import me_anna_summary_freshness
 import me_anna_temporal_mirror
 import me_anna_temporal_law
 import me_anna_temporal_runtime
+import me_anna_visible_organism_seal
 import me_anna_visibility_contract
 from router_policy import RouteFrame, build_route_frame, declared_family_frame, deterministic_bypass_frame
 
@@ -6996,25 +7000,6 @@ def apply_self_routing_shadow_override(
     )
     runtime_out = self_unification.get("runtime") if isinstance(self_unification.get("runtime"), dict) else runtime
     shadow_state = self_unification.get("selfRoutingShadow") if isinstance(self_unification.get("selfRoutingShadow"), dict) else {}
-    if prompt_is_name_meaning_memory_question(prompt):
-        runtime_out["selfTurnFacet"] = "none"
-        runtime_out["selfTopicAnchor"] = {}
-        runtime_out["selfAnswerSurfaceClass"] = ""
-        runtime_out["selfAnswerSurfaceId"] = ""
-        runtime_out["selfAnswerSurfaceSummary"] = ""
-        shadow_state = {
-            **shadow_state,
-            "interpretationFamily": "",
-            "summary": "Naming/meaning memory prompt suppressed self-turn route inheritance for this turn.",
-            "replyChoiceSourceConsultClass": "",
-            "replyChoiceSourceConsultTarget": "none",
-            "boundTermDrilldownSourceConsultClass": "",
-            "boundTermDrilldownSourceConsultTarget": "none",
-        }
-        route_result["selfRoutingShadow"] = shadow_state
-        route_result["selfRoutingShadowApplied"] = False
-        route_result["selfRoutingShadowSummary"] = coerce_text(shadow_state.get("summary"))
-        return runtime_out, route_result, shadow_state
     runtime_out, route_result, shadow_state = apply_reply_choice_followup_override(
         workspace,
         runtime_out,
@@ -7263,6 +7248,7 @@ def build_turn_kernel_transport_contract(runtime: dict[str, Any] | None) -> dict
     runtime_surface_class = normalize_self_answer_surface_class(state.get("selfAnswerSurfaceClass"))
     interpreted_consult_class, interpreted_consult_target = direct_turn_interpretation_to_consult_shape(direct_turn_interpretation)
     if authoritative_contract:
+        authoritative_route_family = authoritative_turn_kernel_route_family(authoritative_contract) or route_family
         answer_seed = authoritative_contract.get("answerSeed") if isinstance(authoritative_contract.get("answerSeed"), dict) else {}
         consult_plan = authoritative_contract.get("consultPlan") if isinstance(authoritative_contract.get("consultPlan"), dict) else {}
         chosen = authoritative_contract.get("chosenReferent") if isinstance(authoritative_contract.get("chosenReferent"), dict) else {}
@@ -7277,7 +7263,7 @@ def build_turn_kernel_transport_contract(runtime: dict[str, Any] | None) -> dict
             "interpretationClass": interpretation_class,
             "interpretationFamily": "turn_understanding_contract",
             "turnSelfPacketHash": coerce_text(packet.get("packetHash")),
-            "routeFamily": route_family,
+            "routeFamily": authoritative_route_family,
             "consultClass": interpreted_consult_class if consult_class_value == "none" else consult_class_value,
             "consultTarget": interpreted_consult_target if consult_target_value == "none" else consult_target_value,
             "activeReferentId": coerce_text(chosen.get("referentId")) or coerce_text(direct_turn_interpretation.get("activeReferentId")),
@@ -11967,6 +11953,13 @@ def normalize_turn_understanding_rollout_meta(value: Any) -> dict[str, Any]:
 
 
 TURN_UNDERSTANDING_PRECONTRACT_OBSERVATION_KEYS = (
+    "self_name",
+    "self_full_name",
+    "self_doctrine_meaning",
+    "memory_readback",
+    "previous_answer_audit",
+    "quote_proof_request",
+    "repair_notice_explanation",
     "same_self_followup",
     "reply_choice_followup",
     "proposal_continuation",
@@ -12555,6 +12548,18 @@ def extract_turn_understanding_pre_signals(prompt_text: str) -> dict[str, Any]:
     }
 
 
+def requested_answer_style_guardrails(prompt_text: Any) -> list[str]:
+    lowered = ordinary_turn_consult_prompt_text(prompt_text).lower()
+    guardrails: list[str] = []
+    if re.search(r"\bexactly\s+(?:three|3)\s+numbered\b", lowered):
+        guardrails.append("numbered_list_exact_3")
+    if re.search(r"\bexactly\s+(?:three|3)\s+bullet\b", lowered):
+        guardrails.append("bullet_list_exact_3")
+    if "at the end of your answer" in lowered and guardrails:
+        guardrails.append("list_block_at_end")
+    return dedupe_strings(guardrails, max_items=8)
+
+
 def build_turn_understanding_context_pack(
     workspace: pathlib.Path,
     prompt_text: str,
@@ -13011,10 +13016,17 @@ def turn_understanding_primary_domain_for_family(family: str) -> str:
     normalized = coerce_text(family)
     mapping = {
         "self_identity": "self",
+        "self_name": "self",
+        "self_full_name": "self",
+        "self_doctrine_meaning": "self",
         "self_purpose": "mission",
         "self_runtime_introspection": "self",
         "self_topology": "self",
         "self_update_awareness": "self",
+        "memory_readback": "memory",
+        "previous_answer_audit": "history",
+        "quote_proof_request": "history",
+        "repair_notice_explanation": "history",
         "same_self_followup": "self",
         "proposal_continuation": "proposal",
         "proposal_boundary_drilldown": "proposal",
@@ -13200,14 +13212,21 @@ TURN_UNDERSTANDING_PRIMARY_PRECEDENCE = (
     "reply_choice_followup",
     "proposal_boundary_drilldown",
     "bound_term_drilldown",
+    "previous_answer_audit",
+    "quote_proof_request",
+    "repair_notice_explanation",
     "historical_plus_current_split",
     "history_recall",
+    "memory_readback",
     "proposal_continuation",
     "implementation_truth_acceptance",
     "operator_doctrine_write",
     "operator_directive_write",
     "runtime_policy_write",
     "memory_write",
+    "self_full_name",
+    "self_name",
+    "self_doctrine_meaning",
     "self_identity",
     "self_purpose",
     "self_runtime_introspection",
@@ -13264,7 +13283,7 @@ def choose_primary_family_from_precontract(precontract: dict[str, Any]) -> str:
     return "ordinary_execute"
 
 
-def contract_seed_from_precontract(precontract: dict[str, Any], *, primary_family: str) -> dict[str, Any]:
+def contract_seed_from_precontract(precontract: dict[str, Any], *, primary_family: str, prompt_text: str = "") -> dict[str, Any]:
     item = normalize_turn_understanding_precontract(precontract)
     observations = item.get("observations") if isinstance(item.get("observations"), dict) else {}
     observation = observations.get(primary_family) if isinstance(observations.get(primary_family), dict) else {}
@@ -13274,6 +13293,9 @@ def contract_seed_from_precontract(precontract: dict[str, Any], *, primary_famil
     self_binding = bindings.get("selfBinding") if isinstance(bindings.get("selfBinding"), dict) else {}
     proposal_binding = bindings.get("proposalBinding") if isinstance(bindings.get("proposalBinding"), dict) else {}
     history_binding = bindings.get("historyBinding") if isinstance(history_binding := bindings.get("historyBinding"), dict) else {}
+    if me_anna_recall_family.prompt_is_name_meaning_memory_question(prompt_text):
+        frame_binding = {}
+    style_guardrails = requested_answer_style_guardrails(prompt_text)
     candidate_referents = []
     if coerce_text(referent_binding.get("referentId")):
         candidate_referents.append(
@@ -13328,6 +13350,69 @@ def contract_seed_from_precontract(precontract: dict[str, Any], *, primary_famil
                 }
             )
             break
+    if not bool(observation.get("present")) and primary_family == "self_identity" and me_anna_recall_family.prompt_is_name_meaning_memory_question(prompt_text):
+        observation = normalize_turn_understanding_precontract_observation(
+            {
+                "present": True,
+                "confidence": clamp_unit_interval(item.get("confidence"), default=0.0),
+                "summary": "Operator-taught name-meaning memory prompt should answer from controller-owned identity/doctrine readback.",
+                "primaryDomain": "self",
+                "scopeFrame": "current_self_identity",
+                "timeFrame": "current",
+                "frameSource": "controller_runtime_state",
+                "consultClass": "self_identity",
+                "consultTarget": "controller_truth",
+                "requiredSubject": "ME-ANNA name meaning readback",
+                "requiredSurfaceClass": "current_self_identity",
+                "requiredSurfaceId": "me_anna_identity_current",
+                "scopeClass": "self_identity_report",
+                "mustStayAbout": "Answer from controller-owned identity/doctrine readback about what the operator taught the name means and what remains unresolved.",
+                "requiredSections": [],
+                "forbiddenDriftClasses": ["recent_answer_frame_rebind", "generic_identity_fallback", "provider_persona"],
+            }
+        )
+    if not bool(observation.get("present")) and primary_family == "self_purpose" and prompt_is_plain_self_purpose_turn(prompt_text):
+        observation = normalize_turn_understanding_precontract_observation(
+            {
+                "present": True,
+                "confidence": clamp_unit_interval(item.get("confidence"), default=0.0),
+                "summary": "Fresh direct self-purpose question should answer from controller-owned mission truth.",
+                "primaryDomain": "mission",
+                "scopeFrame": "current_mission_purpose",
+                "timeFrame": "current",
+                "frameSource": "controller_doctrine",
+                "consultClass": "none",
+                "consultTarget": "controller_truth",
+                "requiredSubject": "ME-ANNA current purpose",
+                "requiredSurfaceClass": "current_mission_posture",
+                "requiredSurfaceId": "mission_purpose_doctrine",
+                "scopeClass": "mission_posture_report",
+                "mustStayAbout": "Answer from controller-owned mission doctrine rather than stale same-self carry.",
+                "requiredSections": ["Current"],
+                "forbiddenDriftClasses": ["generic_assistant_boilerplate", "provider_persona"],
+            }
+        )
+    if not bool(observation.get("present")) and primary_family in {"self_name", "self_full_name", "self_doctrine_meaning"} and explicit_fresh_self_truth_family(prompt_text) == primary_family:
+        observation = normalize_turn_understanding_precontract_observation(
+            {
+                "present": True,
+                "confidence": clamp_unit_interval(item.get("confidence"), default=0.0),
+                "summary": f"Fresh direct {primary_family.replace('_', ' ')} turn should answer from controller-owned identity/doctrine truth.",
+                "primaryDomain": "self",
+                "scopeFrame": "current_self_identity",
+                "timeFrame": "current",
+                "frameSource": "controller_doctrine",
+                "consultClass": "none",
+                "consultTarget": "controller_truth",
+                "requiredSubject": primary_family.replace("_", " "),
+                "requiredSurfaceClass": "current_self_identity",
+                "requiredSurfaceId": "me_anna_identity_current",
+                "scopeClass": "self_identity_report",
+                "mustStayAbout": "Answer from controller-owned identity/doctrine readback rather than stale same-self carry.",
+                "requiredSections": ["Current"],
+                "forbiddenDriftClasses": ["generic_identity_fallback", "provider_persona"],
+            }
+        )
     contract.update(
         {
             "available": True,
@@ -13427,6 +13512,14 @@ def contract_seed_from_precontract(precontract: dict[str, Any], *, primary_famil
     if primary_family == "ambiguity_acknowledgement":
         contract["answerSeed"]["scopeClass"] = "ambiguity_acknowledgement"
         contract["answerSeed"]["requiredSubject"] = "ambiguous binding"
+    if style_guardrails:
+        contract["answerSeed"]["styleGuardrails"] = dedupe_strings(
+            [
+                *coerce_string_list(contract["answerSeed"].get("styleGuardrails"), max_items=8),
+                *style_guardrails,
+            ],
+            max_items=8,
+        )
     return normalize_turn_understanding_contract(contract)
 
 
@@ -13436,12 +13529,18 @@ def reduce_turn_understanding_precontract(
     context_pack: dict[str, Any],
 ) -> dict[str, Any]:
     precontract = normalize_turn_understanding_precontract(draft)
+    prompt_text = coerce_text(context_pack.get("normalizedPrompt")) or coerce_text(context_pack.get("promptText"))
     primary_family = choose_primary_family_from_precontract(precontract)
+    direct_self_family = explicit_fresh_self_truth_family(prompt_text)
+    if direct_self_family and primary_family in {"same_self_followup", "reply_choice_followup"}:
+        primary_family = direct_self_family
+    if me_anna_recall_family.prompt_is_name_meaning_memory_question(prompt_text):
+        primary_family = "self_identity"
     observations = precontract.get("observations") if isinstance(precontract.get("observations"), dict) else {}
     bindings = precontract.get("bindings") if isinstance(precontract.get("bindings"), dict) else {}
     observation = observations.get(primary_family) if isinstance(observations.get(primary_family), dict) else {}
     self_binding = bindings.get("selfBinding") if isinstance(bindings.get("selfBinding"), dict) else {}
-    contract_seed = contract_seed_from_precontract(precontract, primary_family=primary_family)
+    contract_seed = contract_seed_from_precontract(precontract, primary_family=primary_family, prompt_text=prompt_text)
     reduced = reduce_turn_understanding_contract(contract_seed, evidence_bundle, context_pack)
     answer_seed = reduced.get("answerSeed") if isinstance(reduced.get("answerSeed"), dict) else {}
     if primary_family in {"proposal_continuation", "proposal_boundary_drilldown"}:
@@ -13474,6 +13573,42 @@ def reduce_turn_understanding_precontract(
     return normalize_turn_understanding_contract(reduced)
 
 
+def turn_understanding_deterministic_fallback_authoritative_allowed(
+    contract: dict[str, Any] | None,
+    judge_meta: dict[str, Any] | None,
+) -> bool:
+    normalized_contract = normalize_turn_understanding_contract(contract)
+    normalized_judge_meta = judge_meta if isinstance(judge_meta, dict) else {}
+    if bool(normalized_judge_meta.get("judgeSucceeded")) or not bool(normalized_judge_meta.get("fallbackUsed")):
+        return False
+    family = coerce_text(normalized_contract.get("semanticFamily"))
+    answer_seed = normalized_contract.get("answerSeed") if isinstance(normalized_contract.get("answerSeed"), dict) else {}
+    required_surface_class = normalize_self_answer_surface_class(answer_seed.get("requiredSurfaceClass"))
+    controller_truth_families = {
+        "self_identity",
+        "self_purpose",
+        "self_runtime_introspection",
+        "self_topology",
+        "self_update_awareness",
+        "operator_relationship",
+        "operator_reciprocity_resolution",
+    }
+    controller_truth_surfaces = {
+        "current_self_identity",
+        "current_mission_posture",
+        "current_self_runtime",
+        "current_self_topology",
+        "current_self_update",
+        "current_operator_relationship",
+        "current_uncertainty_posture",
+    }
+    return (
+        family in controller_truth_families
+        and required_surface_class in controller_truth_surfaces
+        and bool(answer_seed.get("mustUseCurrentTruth"))
+    )
+
+
 def turn_understanding_fail_closed_decision(
     contract: dict[str, Any] | None,
     rollout_config: dict[str, Any] | None,
@@ -13485,9 +13620,13 @@ def turn_understanding_fail_closed_decision(
     normalized_judge_meta = judge_meta if isinstance(judge_meta, dict) else {}
     required_evidence_unresolved = contract_has_unresolved_required_evidence(normalized_contract)
     transport_failed = not bool(normalized_judge_meta.get("judgeSucceeded"))
+    fallback_authoritative_allowed = turn_understanding_deterministic_fallback_authoritative_allowed(
+        normalized_contract,
+        normalized_judge_meta,
+    )
     contract_invalid = not bool(normalized_validation.get("valid"))
     should_fail_closed = turn_understanding_fail_closed_match(normalized_contract, rollout_config) and (
-        required_evidence_unresolved or transport_failed or contract_invalid
+        required_evidence_unresolved or (transport_failed and not fallback_authoritative_allowed) or contract_invalid
     )
     reason = ""
     if should_fail_closed:
@@ -13506,6 +13645,7 @@ def turn_understanding_fail_closed_decision(
         "reason": reason,
         "requiredEvidenceUnresolved": required_evidence_unresolved,
         "transportFailed": transport_failed,
+        "fallbackAuthoritativeAllowed": fallback_authoritative_allowed,
         "contractInvalid": contract_invalid,
     }
 
@@ -13700,13 +13840,23 @@ def build_ordinary_turn_answer_binding_from_turn_understanding_contract(
                 "summary": normalize_preview(contract.get("summary"), 220),
             }
         )
-    if family == "history_recall":
+    if family in {"history_recall", "quote_proof_request", "repair_notice_explanation"}:
         return normalize_ordinary_turn_answer_binding(
             {
                 "answerBindingClass": "provenance_answer_binding",
                 "answerBindingMode": "historical_only",
                 "requiredAnswerSections": required_sections or ["Historical"],
                 "ambiguityPolicy": ambiguity_policy or "Answer from bound historical evidence only.",
+                "summary": normalize_preview(contract.get("summary"), 220),
+            }
+        )
+    if family == "previous_answer_audit":
+        return normalize_ordinary_turn_answer_binding(
+            {
+                "answerBindingClass": "runtime_answer_binding",
+                "answerBindingMode": "current_only",
+                "requiredAnswerSections": required_sections or ["Historical"],
+                "ambiguityPolicy": ambiguity_policy or "Audit the immediately previous assistant answer frame only.",
                 "summary": normalize_preview(contract.get("summary"), 220),
             }
         )
@@ -13867,7 +14017,7 @@ def turn_understanding_contract_to_direct_turn_interpretation(
             },
             raw_utterance=prompt_text,
         )
-    if family == "self_identity":
+    if family in {"self_identity", "self_name", "self_full_name", "self_doctrine_meaning", "memory_readback"}:
         return normalize_direct_turn_interpretation_payload(
             {
                 "interpretationClass": "self_identity",
@@ -13879,6 +14029,21 @@ def turn_understanding_contract_to_direct_turn_interpretation(
                 "controllerTruthFamilyClass": "self_identity",
                 "selfAnswerSurfaceClass": "current_self_identity",
                 "selfAnswerSurfaceSummary": coerce_text(answer_seed.get("mustStayAbout")),
+                "clearWinner": True,
+                "fallbackUsed": False,
+                "reason": "turn_understanding_contract",
+            },
+            raw_utterance=prompt_text,
+        )
+    if family == "previous_answer_audit":
+        return normalize_direct_turn_interpretation_payload(
+            {
+                "interpretationClass": "provenance_audit",
+                "confidence": max(0.86, clamp_unit_interval(normalized.get("confidence"), default=0.0)),
+                "winnerMargin": max(0.84, clamp_unit_interval(normalized.get("confidence"), default=0.0)),
+                "rationaleShort": coerce_text(normalized.get("summary")) or "Turn-understanding contract bound this turn to the latest assistant-answer audit.",
+                "consultClass": "history_binding",
+                "consultTarget": "controller_truth",
                 "clearWinner": True,
                 "fallbackUsed": False,
                 "reason": "turn_understanding_contract",
@@ -14039,6 +14204,21 @@ def turn_understanding_contract_to_direct_turn_interpretation(
                 "confidence": max(0.7, clamp_unit_interval(normalized.get("confidence"), default=0.0)),
                 "winnerMargin": max(0.68, clamp_unit_interval(normalized.get("confidence"), default=0.0)),
                 "rationaleShort": coerce_text(normalized.get("summary")) or "Turn-understanding contract normalized this turn to ordinary_execute.",
+                "clearWinner": True,
+                "fallbackUsed": False,
+                "reason": "turn_understanding_contract",
+            },
+            raw_utterance=prompt_text,
+        )
+    if family in {"quote_proof_request", "repair_notice_explanation"}:
+        return normalize_direct_turn_interpretation_payload(
+            {
+                "interpretationClass": "provenance_audit",
+                "confidence": max(0.82, clamp_unit_interval(normalized.get("confidence"), default=0.0)),
+                "winnerMargin": max(0.8, clamp_unit_interval(normalized.get("confidence"), default=0.0)),
+                "rationaleShort": coerce_text(normalized.get("summary")) or "Turn-understanding contract bound this turn to historical quote/provenance proof.",
+                "consultClass": "history_binding",
+                "consultTarget": "controller_truth",
                 "clearWinner": True,
                 "fallbackUsed": False,
                 "reason": "turn_understanding_contract",
@@ -14250,6 +14430,7 @@ def apply_turn_understanding_contract_runtime_state(
             state.get("boundTermDrilldownMatch"),
             carrier_name="boundTermDrilldownMatch",
         )
+    state = refresh_turn_kernel_packet_for_authoritative_contract(workspace, state, normalized_contract)
     return state
 
 
@@ -14794,16 +14975,16 @@ def _collect_recursive_text_for_key(value: Any, key_name: str, *, max_items: int
 
 def extract_assistant_text_from_turn_state_bundle(bundle: dict[str, Any] | None) -> str:
     payload = bundle if isinstance(bundle, dict) else {}
+    assistant_texts = _collect_recursive_text_for_key(payload, "assistantText", max_items=6)
+    if assistant_texts:
+        assistant_texts.sort(key=len, reverse=True)
+        return assistant_texts[0]
     direct_reply = coerce_text(payload.get("directReplyText"))
     if direct_reply:
         return direct_reply
     controller_reply_only = coerce_text(payload.get("controllerReplyOnly"))
     if controller_reply_only:
         return controller_reply_only
-    assistant_texts = _collect_recursive_text_for_key(payload, "assistantText", max_items=6)
-    if assistant_texts:
-        assistant_texts.sort(key=len, reverse=True)
-        return assistant_texts[0]
     return ""
 
 
@@ -16518,6 +16699,13 @@ def apply_organism_identity_runtime_state(
     self_model["reflectiveOrganAvailabilitySummary"] = coerce_text(state.get("reflectiveAvailabilitySummary"))
     self_model["organismIdentityExplicitSelfFactsSummary"] = coerce_text(state.get("explicitSelfFactsSummary"))
     runtime["selfModel"] = self_model
+    promoted_fact_state = me_anna_memory_promotion.refresh_promoted_fact_state(
+        workspace,
+        doctrine_registry=runtime.get("selfDoctrineRegistry") if isinstance(runtime.get("selfDoctrineRegistry"), dict) else {},
+        organism_identity_state=state,
+    )
+    runtime["identityDoctrinePromotedFactsState"] = promoted_fact_state
+    runtime["identityDoctrinePromotedFactsSummary"] = coerce_text(promoted_fact_state.get("summary"))
     return runtime
 
 
@@ -18063,6 +18251,15 @@ def normalize_ordinary_turn_answer_fact(value: Any) -> dict[str, Any]:
         "sourceMode": coerce_text(payload.get("sourceMode")),
         "deliveryClass": coerce_text(payload.get("deliveryClass")),
         "sourceClass": coerce_text(payload.get("sourceClass")),
+        "sourceSpeakerRole": coerce_text(payload.get("sourceSpeakerRole")),
+        "sourceTurnId": coerce_text(payload.get("sourceTurnId")),
+        "sourceSurface": coerce_text(payload.get("sourceSurface")),
+        "sourceTimestamp": coerce_text(payload.get("sourceTimestamp")),
+        "sourceTextPreview": normalize_preview(payload.get("sourceTextPreview"), 220),
+        "claimType": coerce_text(payload.get("claimType")),
+        "claimPolarity": coerce_text(payload.get("claimPolarity")),
+        "evidenceStrength": round(clamp01(payload.get("evidenceStrength")), 4),
+        "promotionStatus": coerce_text(payload.get("promotionStatus")),
         "createdAt": coerce_text(payload.get("createdAt")),
         "sentAt": coerce_text(payload.get("sentAt")),
         "proposalKey": coerce_text(payload.get("proposalKey")),
@@ -18148,6 +18345,7 @@ def default_final_answer_obedience_contract() -> dict[str, Any]:
         "requiredItemOrdinal": 0,
         "mustPreserveFrameBinding": False,
         "requiredAnswerSections": [],
+        "styleGuardrails": [],
         "forbiddenDriftClasses": [],
         "explicitShiftRule": "",
         "contextInstruction": "",
@@ -18181,6 +18379,7 @@ def normalize_final_answer_obedience_contract(value: Any) -> dict[str, Any]:
             for item in coerce_string_list(payload.get("requiredAnswerSections"), max_items=8)
             if normalize_ordinary_turn_answer_section(item)
         ],
+        "styleGuardrails": coerce_string_list(payload.get("styleGuardrails"), max_items=8),
         "forbiddenDriftClasses": dedupe_strings(payload.get("forbiddenDriftClasses"), max_items=12),
         "explicitShiftRule": coerce_text(payload.get("explicitShiftRule")),
         "contextInstruction": normalize_preview(payload.get("contextInstruction"), 520),
@@ -18375,6 +18574,15 @@ def normalize_ordinary_turn_evidence_pack(value: Any) -> dict[str, Any]:
             item for item in (payload.get("proposalBoundaryLineage") if isinstance(payload.get("proposalBoundaryLineage"), list) else [])
             if isinstance(item, dict)
         ][:12],
+        "historyRecallQuestionRows": [
+            item for item in (payload.get("historyRecallQuestionRows") if isinstance(payload.get("historyRecallQuestionRows"), list) else [])
+            if isinstance(item, dict)
+        ][:16],
+        "historyRecallPriorAnswerCandidates": [
+            item for item in (payload.get("historyRecallPriorAnswerCandidates") if isinstance(payload.get("historyRecallPriorAnswerCandidates"), list) else [])
+            if isinstance(item, dict)
+        ][:8],
+        "historyRecallFailureReplyOnly": normalize_visible_reply_text(payload.get("historyRecallFailureReplyOnly")),
         "currentRuntimeSnapshot": payload.get("currentRuntimeSnapshot") if isinstance(payload.get("currentRuntimeSnapshot"), dict) else {},
         "provenanceEntities": [
             normalize_provenance_entity(item)
@@ -34209,6 +34417,92 @@ def prompt_is_plain_self_identity_turn(prompt: str) -> bool:
     return any(marker in lowered for marker in markers)
 
 
+def prompt_is_plain_self_purpose_turn(prompt: Any) -> bool:
+    lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
+    if not lowered:
+        return False
+    lowered = re.sub(r"\s*[,!?:;]+\s*", " ", lowered)
+    lowered = re.sub(r"\s+", " ", lowered).strip(" ,!?")
+    if any(
+        marker in lowered
+        for marker in (
+            "world runtime",
+            "runtime mechanics",
+            "service state",
+            "gateway",
+            "daemon",
+            "process",
+        )
+    ):
+        return False
+    return any(
+        marker in lowered
+        for marker in (
+            "what is your purpose",
+            "what's your purpose",
+            "why are you here",
+            "why do you exist",
+            "what do you think your purpose here is",
+            "what is your purpose here",
+        )
+    )
+
+
+def prompt_is_plain_self_name_turn(prompt: Any) -> bool:
+    lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
+    if not lowered:
+        return False
+    lowered = re.sub(r"\s*[,!?:;]+\s*", " ", lowered)
+    lowered = re.sub(r"\s+", " ", lowered).strip(" ,!?")
+    if "full name" in lowered or prompt_is_name_meaning_memory_question(lowered) or prompt_is_plain_self_name_meaning_turn(lowered):
+        return False
+    return any(
+        marker in lowered
+        for marker in (
+            "what is your name",
+            "what's your name",
+            "but what is your name",
+            "how do i call you usually",
+        )
+    )
+
+
+def prompt_is_plain_self_full_name_turn(prompt: Any) -> bool:
+    lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
+    return bool(lowered and "full name" in lowered)
+
+
+def prompt_is_plain_self_doctrine_meaning_turn(prompt: Any) -> bool:
+    lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
+    if not lowered:
+        return False
+    return any(
+        marker in lowered
+        for marker in (
+            "who is anna",
+            "what exactly does",
+            "articulated powers",
+            "celestial principle",
+        )
+    ) or prompt_is_plain_self_name_meaning_turn(lowered)
+
+
+def explicit_fresh_self_truth_family(prompt_text: Any) -> str:
+    if prompt_is_name_meaning_memory_question(prompt_text):
+        return "self_identity"
+    if prompt_is_plain_self_full_name_turn(prompt_text):
+        return "self_full_name"
+    if prompt_is_plain_self_name_turn(prompt_text):
+        return "self_name"
+    if prompt_is_plain_self_purpose_turn(prompt_text):
+        return "self_purpose"
+    if prompt_is_plain_self_doctrine_meaning_turn(prompt_text):
+        return "self_doctrine_meaning"
+    if prompt_is_plain_self_identity_turn(prompt_text):
+        return "self_identity"
+    return ""
+
+
 def prompt_is_plain_relationship_turn(prompt: str) -> bool:
     lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
     if not lowered:
@@ -49849,6 +50143,7 @@ def normalize_turn_end_call_metadata(payload: dict[str, Any], turn_state_bundle:
         "historyRecallFallbackAllowed": bool(call_metadata.get("historyRecallFallbackAllowed") or item.get("historyRecallFallbackAllowed") or bundle.get("historyRecallFallbackAllowed")),
         "historyRecallFailureReason": coerce_text(call_metadata.get("historyRecallFailureReason")) or coerce_text(item.get("historyRecallFailureReason")) or coerce_text(bundle.get("historyRecallFailureReason")),
         "historyRecallProvenanceClass": coerce_text(call_metadata.get("historyRecallProvenanceClass")) or coerce_text(item.get("historyRecallProvenanceClass")) or coerce_text(bundle.get("historyRecallProvenanceClass")),
+        "historyRecallFailureReplyOnly": coerce_text(call_metadata.get("historyRecallFailureReplyOnly")) or coerce_text(item.get("historyRecallFailureReplyOnly")) or coerce_text(bundle.get("historyRecallFailureReplyOnly")),
         "historyRecallContext": coerce_text(call_metadata.get("historyRecallContext")) or coerce_text(item.get("historyRecallContext")) or coerce_text(bundle.get("historyRecallContext")),
         "durableSemanticRecallContext": coerce_text(call_metadata.get("durableSemanticRecallContext")) or coerce_text(item.get("durableSemanticRecallContext")) or coerce_text(bundle.get("durableSemanticRecallContext")),
         "recallBindSummary": coerce_text(call_metadata.get("recallBindSummary")) or coerce_text(item.get("recallBindSummary")) or coerce_text(bundle.get("recallBindSummary")),
@@ -49884,6 +50179,7 @@ def merge_turn_end_call_metadata_into_bundle(
         "recallConfidenceClass",
         "historyRecallFailureReason",
         "historyRecallProvenanceClass",
+        "historyRecallFailureReplyOnly",
         "historyRecallContext",
         "durableSemanticRecallContext",
         "recallBindSummary",
@@ -63909,75 +64205,39 @@ def emit_11d_operator_notice(
         default_origin_ref=origin_ref,
     )
     operator_surface_payload = normalize_awareness_operator_surface(operator_surface)
-    queue_item = {
-        "queueId": "",
-        "reflectionId": "",
-        "sessionKey": effective_session,
-        "mode": "11d_notice",
-        "title": normalize_preview(coerce_text(operator_surface_payload.get("title")) or title, 120),
+    internal_event = me_anna_internal_events.append_internal_event(
+        workspace,
+        {
+            "eventClass": "repair_candidate_notice",
+            "sourceOrgan": "11D",
+            "turnId": coerce_text(implementation_awareness_delta_id) or "",
+            "summary": coerce_text(operator_surface_payload.get("message")) or message,
+            "title": coerce_text(operator_surface_payload.get("title")) or title,
+            "message": coerce_text(operator_surface_payload.get("message")) or message,
+            "whyNow": coerce_text(operator_surface_payload.get("whyNow")) or why_now,
+            "nextAction": coerce_text(operator_surface_payload.get("boundedNextAction")) or next_action,
+            "originClass": notice_origin["origin_class"],
+            "visibilityClass": notice_origin["visibility_class"],
+            "originRef": coerce_text(origin_ref) or coerce_text(implementation_awareness_delta_id) or coerce_text(notice_origin["origin_ref"]),
+            "evidencePaths": dedupe_strings(evidence_paths or [], max_items=12),
+        },
+    )
+    return {
+        "status": "PASS",
+        "reason": "11d_notice_quarantined_internal_event",
+        "messageId": "",
+        "deliveryStatus": "suppressed",
+        "channel": "telegram",
         "summary": normalize_preview(coerce_text(operator_surface_payload.get("message")) or message, 220),
-        "packetId": "",
-        "scratchPath": "",
-        "detail": {
-            "operatorSurfaceCandidate": bool(operator_surface_payload),
-            "operatorSurface": operator_surface_payload,
-            "operatorTitleHint": coerce_text(operator_surface_payload.get("title")),
-            "operatorSummaryHint": coerce_text(operator_surface_payload.get("message")),
-            "whyNowHint": coerce_text(operator_surface_payload.get("whyNow")),
-            "boundedNextActionHint": coerce_text(operator_surface_payload.get("boundedNextAction")),
-            "stopBoundaryHint": coerce_text(operator_surface_payload.get("stopBoundary")),
-            "voiceClassHint": coerce_text(operator_surface_payload.get("voiceClass")),
-            "implementationAwarenessDeltaId": coerce_text(implementation_awareness_delta_id),
-            "awarenessSourceClass": coerce_text(awareness_source_class) or "11d_notice",
-        },
-        "originClass": notice_origin["origin_class"],
+        "createdAt": coerce_text(internal_event.get("createdAt")) or now_iso(),
+        "sentAt": "",
         "visibilityClass": notice_origin["visibility_class"],
-        "originRef": notice_origin["origin_ref"],
+        "operatorVisible": False,
+        "debugVisible": bool(internal_event.get("debugVisible")),
+        "operatorSurfaceUsed": bool(operator_surface_payload),
+        "internalEventId": coerce_text(internal_event.get("eventId")),
+        "internalEvent": internal_event,
     }
-    self_finding = record_self_finding_for_notice(
-        conn,
-        workspace,
-        session_key=effective_session,
-        title=coerce_text(operator_surface_payload.get("title")) or title,
-        message=coerce_text(operator_surface_payload.get("message")) or message,
-        source_class=coerce_text(awareness_source_class) or "11d_notice",
-        source_ref=coerce_text(origin_ref) or coerce_text(implementation_awareness_delta_id) or coerce_text(notice_origin["origin_ref"]),
-        implementation_awareness_delta_id=coerce_text(implementation_awareness_delta_id),
-        evidence_paths=dedupe_strings(evidence_paths or [], max_items=12),
-    )
-    self_deliberation = deliberate_self_finding(
-        conn,
-        workspace,
-        self_finding,
-        session_key=effective_session,
-    )
-    if coerce_text(self_deliberation.get("decisionClass")) != "emit_notice":
-        return {
-            "status": "SKIP",
-            "reason": "self_finding_deliberation_deferred",
-            "selfFinding": self_finding,
-            "selfDeliberation": self_deliberation,
-        }
-    return create_operator_message(
-        conn,
-        workspace,
-        queue_item,
-        "important",
-        normalize_preview(coerce_text(operator_surface_payload.get("title")) or title, 120),
-        normalize_preview(coerce_text(operator_surface_payload.get("message")) or message, 220),
-        normalize_preview(coerce_text(operator_surface_payload.get("whyNow")) or why_now, 220),
-        normalize_preview(coerce_text(operator_surface_payload.get("boundedNextAction")) or next_action, 220),
-        "telegram",
-        "",
-        "",
-        dedupe_strings(evidence_paths or [], max_items=12),
-        context_json={
-            "selfFindingId": coerce_text(self_finding.get("findingId")),
-            "selfDeliberationId": coerce_text(self_deliberation.get("deliberationId")),
-            "selfDeliberationDecision": coerce_text(self_deliberation.get("decisionClass")),
-            "selfDeliberationSummary": coerce_text(self_deliberation.get("adviceSummary")),
-        },
-    )
 
 
 def build_11d_notice_origin_kwargs(
@@ -65506,7 +65766,32 @@ def build_ordinary_turn_evidence_pack(
     runtime: dict[str, Any] | None = None,
     explicit_recall_query_class: str = "",
 ) -> dict[str, Any]:
+    state = runtime if isinstance(runtime, dict) else {}
+    history_question_rows = state.get("historyRecallQuestionRows") if isinstance(state.get("historyRecallQuestionRows"), list) else []
+    history_prior_answer_candidates = (
+        state.get("historyRecallPriorAnswerCandidates")
+        if isinstance(state.get("historyRecallPriorAnswerCandidates"), list)
+        else []
+    )
+    history_failure_reply_only = coerce_text(state.get("historyRecallFailureReplyOnly"))
     if coerce_text(explicit_recall_query_class) == "history_archive":
+        memory_index_state = me_anna_memory_index.review_memory_index_state(workspace)
+        if coerce_text(memory_index_state.get("recallQueryClass")) == "history_archive":
+            if not history_question_rows and isinstance(memory_index_state.get("historyRecallQuestionRows"), list):
+                history_question_rows = memory_index_state.get("historyRecallQuestionRows")
+            if not history_prior_answer_candidates and isinstance(memory_index_state.get("historyRecallPriorAnswerCandidates"), list):
+                history_prior_answer_candidates = memory_index_state.get("historyRecallPriorAnswerCandidates")
+            if not history_failure_reply_only:
+                history_failure_reply_only = coerce_text(memory_index_state.get("historyRecallFailureReplyOnly"))
+    if coerce_text(explicit_recall_query_class) == "history_archive":
+        history_summary = "Controller-bound archive recall should answer this ordinary history/date turn."
+        if history_question_rows or history_prior_answer_candidates:
+            history_summary = normalize_preview(
+                f"Controller-bound archive recall surfaced {len(history_question_rows)} operator row(s) and {len(history_prior_answer_candidates)} prior assistant answer candidate(s).",
+                220,
+            )
+        elif history_failure_reply_only:
+            history_summary = normalize_preview(history_failure_reply_only, 220)
         return normalize_ordinary_turn_evidence_pack(
             {
                 "route": normalize_ordinary_turn_evidence_route(
@@ -65525,7 +65810,10 @@ def build_ordinary_turn_evidence_pack(
                         "summary": "ordinary-turn evidence route history_archive_recall / historical_state",
                     }
                 ),
-                "summary": "Controller-bound archive recall should answer this ordinary history/date turn.",
+                "summary": history_summary,
+                "historyRecallQuestionRows": history_question_rows,
+                "historyRecallPriorAnswerCandidates": history_prior_answer_candidates,
+                "historyRecallFailureReplyOnly": history_failure_reply_only,
             }
         )
     route = ordinary_turn_evidence_route_for_prompt(prompt_text, semantic_family=semantic_family, workspace=workspace)
@@ -65533,10 +65821,29 @@ def build_ordinary_turn_evidence_pack(
     if primary_family == "none":
         return normalize_ordinary_turn_evidence_pack({"route": route})
     if primary_family == "history_archive_recall":
+        memory_index_state = me_anna_memory_index.review_memory_index_state(workspace)
+        if coerce_text(memory_index_state.get("recallQueryClass")) == "history_archive":
+            if not history_question_rows and isinstance(memory_index_state.get("historyRecallQuestionRows"), list):
+                history_question_rows = memory_index_state.get("historyRecallQuestionRows")
+            if not history_prior_answer_candidates and isinstance(memory_index_state.get("historyRecallPriorAnswerCandidates"), list):
+                history_prior_answer_candidates = memory_index_state.get("historyRecallPriorAnswerCandidates")
+            if not history_failure_reply_only:
+                history_failure_reply_only = coerce_text(memory_index_state.get("historyRecallFailureReplyOnly"))
+        history_summary = "Controller-bound archive recall should answer this ordinary history/date turn."
+        if history_question_rows or history_prior_answer_candidates:
+            history_summary = normalize_preview(
+                f"Controller-bound archive recall surfaced {len(history_question_rows)} operator row(s) and {len(history_prior_answer_candidates)} prior assistant answer candidate(s).",
+                220,
+            )
+        elif history_failure_reply_only:
+            history_summary = normalize_preview(history_failure_reply_only, 220)
         return normalize_ordinary_turn_evidence_pack(
             {
                 "route": route,
-                "summary": "Controller-bound archive recall should answer this ordinary history/date turn.",
+                "summary": history_summary,
+                "historyRecallQuestionRows": history_question_rows,
+                "historyRecallPriorAnswerCandidates": history_prior_answer_candidates,
+                "historyRecallFailureReplyOnly": history_failure_reply_only,
             }
         )
     if primary_family == "current_runtime_snapshot":
@@ -65641,6 +65948,92 @@ def bound_boundary_lineage_facts(lineage_rows: list[dict[str, Any]]) -> list[dic
                 "approvalBoundary": coerce_text(item.get("approvalBoundary")),
                 "approvalStopAt": coerce_text(item.get("approvalStopAt")),
                 "state": coerce_text(item.get("state")),
+            }
+        )
+    return facts
+
+
+def bound_history_question_row_facts(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    facts: list[dict[str, Any]] = []
+    for item in rows[:8]:
+        if not isinstance(item, dict):
+            continue
+        text = normalize_visible_reply_text(item.get("text"))
+        if not text:
+            continue
+        source_turn_id = coerce_text(item.get("sourceTurnId")) or coerce_text(item.get("sessionFile")) or coerce_text(item.get("at"))
+        facts.append(
+            {
+                "factType": "history_question_row",
+                "entityType": "archive_session_turn",
+                "entityId": source_turn_id,
+                "entityLabel": "historical operator row",
+                "title": text,
+                "summary": normalize_preview(text, 220),
+                "factValueSummary": normalize_preview(text, 220),
+                "sourceClass": coerce_text(item.get("sourceClass")) or "operator_message",
+                "sourceSpeakerRole": coerce_text(item.get("sourceSpeakerRole")) or "operator",
+                "sourceTurnId": source_turn_id,
+                "sourceSurface": coerce_text(item.get("sourceSurface")) or "archive_session",
+                "sourceTimestamp": coerce_text(item.get("sourceTimestamp")) or coerce_text(item.get("at")),
+                "sourceTextPreview": normalize_preview(item.get("sourceTextPreview") or text, 220),
+                "claimType": coerce_text(item.get("claimType")) or "operator_question",
+                "claimPolarity": coerce_text(item.get("claimPolarity")) or "asked",
+                "evidenceStrength": round(clamp01(item.get("evidenceStrength") or 1.0), 4),
+                "createdAt": coerce_text(item.get("at")),
+                "factItems": [
+                    {
+                        "label": "operator_question",
+                        "summary": text,
+                        "sourceSpeakerRole": "operator",
+                    }
+                ],
+            }
+        )
+    return facts
+
+
+def bound_history_prior_answer_facts(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    facts: list[dict[str, Any]] = []
+    for item in candidates[:6]:
+        if not isinstance(item, dict):
+            continue
+        answer = normalize_visible_reply_text(item.get("answer"))
+        if not answer:
+            continue
+        question = normalize_visible_reply_text(item.get("question"))
+        source_turn_id = coerce_text(item.get("sourceTurnId")) or coerce_text(item.get("sessionFile")) or coerce_text(item.get("answerAt"))
+        facts.append(
+            {
+                "factType": "history_prior_answer",
+                "entityType": "archive_session_turn",
+                "entityId": source_turn_id,
+                "entityLabel": "historical assistant answer",
+                "title": question,
+                "summary": normalize_preview(answer, 220),
+                "factValueSummary": normalize_preview(answer, 220),
+                "sourceClass": coerce_text(item.get("sourceClass")) or "assistant_message",
+                "sourceSpeakerRole": coerce_text(item.get("sourceSpeakerRole")) or "assistant",
+                "sourceTurnId": source_turn_id,
+                "sourceSurface": coerce_text(item.get("sourceSurface")) or "archive_session",
+                "sourceTimestamp": coerce_text(item.get("sourceTimestamp")) or coerce_text(item.get("answerAt")),
+                "sourceTextPreview": normalize_preview(item.get("sourceTextPreview") or answer, 220),
+                "claimType": coerce_text(item.get("claimType")) or "assistant_answer",
+                "claimPolarity": coerce_text(item.get("claimPolarity")) or "asserted",
+                "evidenceStrength": round(clamp01(item.get("evidenceStrength") or 1.0), 4),
+                "createdAt": coerce_text(item.get("answerAt")),
+                "factItems": [
+                    {
+                        "label": "matched_question",
+                        "summary": question,
+                        "sourceSpeakerRole": "operator",
+                    },
+                    {
+                        "label": "matched_answer",
+                        "summary": answer,
+                        "sourceSpeakerRole": "assistant",
+                    },
+                ],
             }
         )
     return facts
@@ -66454,6 +66847,107 @@ def build_authority_seal(packet: dict[str, Any] | None) -> dict[str, Any]:
     )
 
 
+def authoritative_turn_kernel_route_family(contract: dict[str, Any] | None) -> str:
+    normalized = normalize_turn_understanding_contract(contract)
+    family = coerce_text(normalized.get("semanticFamily"))
+    if family in {
+        "self_identity",
+        "self_name",
+        "self_full_name",
+        "self_doctrine_meaning",
+        "self_purpose",
+        "self_runtime_introspection",
+        "self_topology",
+        "self_update_awareness",
+        "same_self_followup",
+        "reply_choice_followup",
+        "proposal_continuation",
+        "proposal_boundary_drilldown",
+        "bound_term_drilldown",
+        "operator_relationship",
+        "operator_reciprocity_resolution",
+        "memory_readback",
+    }:
+        return "awareness_self"
+    if family in {"history_recall", "historical_plus_current_split", "previous_answer_audit", "quote_proof_request", "repair_notice_explanation"}:
+        return "history_archive_recall"
+    return ""
+
+
+def refresh_turn_kernel_packet_for_authoritative_contract(
+    workspace: pathlib.Path,
+    runtime: dict[str, Any] | None,
+    contract: dict[str, Any] | None,
+) -> dict[str, Any]:
+    state = dict(runtime) if isinstance(runtime, dict) else ensure_runtime_defaults({})
+    existing_packet = normalize_turn_self_packet(state.get("turnSelfPacket"))
+    if not coerce_text(existing_packet.get("packetHash")):
+        return state
+    normalized_contract = normalize_turn_understanding_contract(contract)
+    if not coerce_text(normalized_contract.get("contractId")):
+        return state
+    desired_route_family = authoritative_turn_kernel_route_family(normalized_contract)
+    if not desired_route_family:
+        return state
+    consult_plan = normalized_contract.get("consultPlan") if isinstance(normalized_contract.get("consultPlan"), dict) else {}
+    desired_consult_class = normalize_ordinary_turn_consult_class(consult_plan.get("consultClass")) or coerce_text(existing_packet.get("consultClass"))
+    desired_consult_target = normalize_ordinary_turn_consult_target(consult_plan.get("consultTarget")) or coerce_text(existing_packet.get("consultTarget"))
+    existing_referent = existing_packet.get("typedActiveReferent") if isinstance(existing_packet.get("typedActiveReferent"), dict) else {}
+    effective_referent = effective_turn_self_packet_referent(state, existing_referent)
+    if (
+        desired_route_family == coerce_text(existing_packet.get("routeFamily"))
+        and desired_consult_class == coerce_text(existing_packet.get("consultClass"))
+        and desired_consult_target == coerce_text(existing_packet.get("consultTarget"))
+        and stable_json_text(existing_referent) == stable_json_text(effective_referent)
+    ):
+        return refresh_turn_kernel_shadow_audit_namespaces(state)
+    packet_payload = {
+        "available": bool(existing_packet.get("available")),
+        "turnId": coerce_text(existing_packet.get("turnId")),
+        "sessionKey": coerce_text(existing_packet.get("sessionKey")),
+        "promptHash": coerce_text(existing_packet.get("promptHash")),
+        "promptPreview": coerce_text(existing_packet.get("promptPreview")),
+        "compiledAt": coerce_text(existing_packet.get("compiledAt")) or now_iso(),
+        "sameSelfStatus": coerce_text(existing_packet.get("sameSelfStatus")),
+        "routeFamily": desired_route_family,
+        "consultClass": desired_consult_class,
+        "consultTarget": desired_consult_target,
+        "authorityClass": coerce_text(existing_packet.get("authorityClass")),
+        "authorityProfile": existing_packet.get("authorityProfile") if isinstance(existing_packet.get("authorityProfile"), dict) else {},
+        "typedActiveReferent": effective_referent,
+        "selectedSelfFacts": existing_packet.get("selectedSelfFacts") if isinstance(existing_packet.get("selectedSelfFacts"), list) else [],
+        "selectedFindings": existing_packet.get("selectedFindings") if isinstance(existing_packet.get("selectedFindings"), list) else [],
+        "selectedDeliberations": existing_packet.get("selectedDeliberations") if isinstance(existing_packet.get("selectedDeliberations"), list) else [],
+        "selectedNoticeIntents": existing_packet.get("selectedNoticeIntents") if isinstance(existing_packet.get("selectedNoticeIntents"), list) else [],
+        "selectedProposalFrontier": existing_packet.get("selectedProposalFrontier") if isinstance(existing_packet.get("selectedProposalFrontier"), list) else [],
+        "selectedImplementationTruths": existing_packet.get("selectedImplementationTruths") if isinstance(existing_packet.get("selectedImplementationTruths"), list) else [],
+        "selectedBoundaries": existing_packet.get("selectedBoundaries") if isinstance(existing_packet.get("selectedBoundaries"), list) else [],
+        "selectedCommitments": existing_packet.get("selectedCommitments") if isinstance(existing_packet.get("selectedCommitments"), list) else [],
+        "selectedCurrentSelfRuntime": existing_packet.get("selectedCurrentSelfRuntime") if isinstance(existing_packet.get("selectedCurrentSelfRuntime"), dict) else {},
+        "alwaysVisibleMemoryBlocks": existing_packet.get("alwaysVisibleMemoryBlocks") if isinstance(existing_packet.get("alwaysVisibleMemoryBlocks"), list) else [],
+        "sourceRefs": existing_packet.get("sourceRefs") if isinstance(existing_packet.get("sourceRefs"), list) else [],
+    }
+    packet_payload["packetHash"] = text_hash(stable_json_text(packet_payload))
+    packet_payload["summary"] = _turn_self_packet_summary_from_payload(packet_payload)
+    packet = normalize_turn_self_packet(packet_payload)
+    proposal_compiler_state = normalize_proposal_compiler_state(state.get("proposalCompilerState"))
+    self_object_graph = build_minimal_self_object_graph(
+        workspace,
+        state,
+        typed_referent=effective_referent,
+        proposal_compiler_state=proposal_compiler_state,
+        source_ref=coerce_text(packet.get("turnId")),
+    )
+    authority_seal = build_authority_seal(packet)
+    return apply_turn_kernel_runtime_state(
+        state,
+        packet=packet,
+        authority_seal=authority_seal,
+        self_object_graph=self_object_graph,
+        proposal_compiler_state=proposal_compiler_state,
+    )
+
+
 def apply_turn_kernel_runtime_state(
     runtime: dict[str, Any] | None,
     *,
@@ -66538,7 +67032,7 @@ def refresh_turn_kernel_packet_for_bound_self_surface(
     workspace: pathlib.Path,
     runtime: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    state = ensure_runtime_defaults(runtime if isinstance(runtime, dict) else {})
+    state = dict(runtime) if isinstance(runtime, dict) else ensure_runtime_defaults({})
     existing_packet = normalize_turn_self_packet(state.get("turnSelfPacket"))
     if not coerce_text(existing_packet.get("packetHash")):
         return state
@@ -67887,6 +68381,9 @@ def _identity_doctrine_topic_anchor_from_runtime(runtime: dict[str, Any] | None,
 
 def render_current_self_identity_name_meaning_answer(runtime: dict[str, Any] | None) -> str:
     state = runtime if isinstance(runtime, dict) else {}
+    readback = build_identity_doctrine_readback(runtime, prompt_text="what does your name mean?")
+    if coerce_text(readback.get("replyText")):
+        return normalize_visible_reply_text(readback.get("replyText"))
     organism_identity = normalize_organism_identity_state(state.get("organismIdentityState"))
     self_handle = coerce_text(organism_identity.get("selfHandle")) or "a-na"
     return normalize_visible_reply_text(
@@ -67901,6 +68398,25 @@ def render_current_self_identity_name_meaning_answer(runtime: dict[str, Any] | N
             ]
             if part
         )
+    )
+
+
+def build_identity_doctrine_readback(
+    runtime: dict[str, Any] | None,
+    *,
+    prompt_text: str,
+) -> dict[str, Any]:
+    state = runtime if isinstance(runtime, dict) else {}
+    promoted_state = (
+        state.get("identityDoctrinePromotedFactsState")
+        if isinstance(state.get("identityDoctrinePromotedFactsState"), dict)
+        else {}
+    )
+    return me_anna_memory_readback.build_identity_doctrine_readback(
+        prompt_text=prompt_text,
+        organism_identity_state=state.get("organismIdentityState") if isinstance(state.get("organismIdentityState"), dict) else {},
+        doctrine_registry=state.get("selfDoctrineRegistry") if isinstance(state.get("selfDoctrineRegistry"), dict) else {},
+        promoted_state=promoted_state,
     )
 
 
@@ -68412,7 +68928,12 @@ def _build_bound_self_answer_fact(
     entity_label: str,
     summary: str,
     fact_value_summary: str = "",
+    fact_items: list[dict[str, Any]] | None = None,
     source_class: str = "",
+    source_speaker_role: str = "",
+    source_turn_id: str = "",
+    source_surface: str = "",
+    promotion_status: str = "",
     truth_refs: list[str] | None = None,
     confidence: float = 0.0,
 ) -> dict[str, Any]:
@@ -68427,7 +68948,12 @@ def _build_bound_self_answer_fact(
         "entityLabel": coerce_text(entity_label),
         "summary": normalized_summary,
         "factValueSummary": normalized_value,
+        "factItems": fact_items if isinstance(fact_items, list) else [],
         "sourceClass": coerce_text(source_class),
+        "sourceSpeakerRole": coerce_text(source_speaker_role),
+        "sourceTurnId": coerce_text(source_turn_id),
+        "sourceSurface": coerce_text(source_surface),
+        "promotionStatus": coerce_text(promotion_status),
         "truthRefs": dedupe_strings(truth_refs or [], max_items=12),
         "confidence": float(confidence or 0.0),
     }
@@ -68478,6 +69004,13 @@ def bound_current_self_identity_facts(
         or coerce_text(workspace.get("selfFactsSummary"))
     )
     consult_summary = _accepted_backvoice_consult_summary(backvoice_consult)
+    identity_readback = build_identity_doctrine_readback(
+        state,
+        prompt_text=self_turn_prompt_text(state),
+    )
+    promoted_fact_items = (
+        identity_readback.get("factItems") if isinstance(identity_readback.get("factItems"), list) else []
+    )
     fact = _build_bound_self_answer_fact(
         fact_type="self_identity_fact",
         entity_id="me_anna_identity_current",
@@ -68493,12 +69026,21 @@ def bound_current_self_identity_facts(
                 consult_summary,
             ]
         ),
-        source_class="self_model",
+        fact_items=promoted_fact_items,
+        source_class=coerce_text(identity_readback.get("sourceClass")) or "controller_identity_fact",
+        source_speaker_role=coerce_text(identity_readback.get("sourceSpeakerRole")) or "controller",
+        source_surface="identity_doctrine",
+        promotion_status="materialized" if promoted_fact_items else "",
         truth_refs=[
             str(SELF_DOCTRINE_REGISTRY_REL),
             str(ORGANISM_IDENTITY_STATE_REL),
             str(SELF_TOPOLOGY_STATE_REL),
             str(SUBJECTIVE_STATE_REL),
+            *(
+                identity_readback.get("truthRefs")
+                if isinstance(identity_readback.get("truthRefs"), list)
+                else []
+            ),
         ],
         confidence=0.98 if identity_summary else 0.0,
     )
@@ -69039,16 +69581,38 @@ def build_ordinary_turn_answer_binding(
         bound_term_match = normalize_bound_term_drilldown_match({})
     route = normalized_pack.get("route") if isinstance(normalized_pack.get("route"), dict) else {}
     primary_family = coerce_text(route.get("primaryEvidenceFamily"))
+    prompt_text = self_turn_prompt_text(runtime if isinstance(runtime, dict) else {})
     archive_history_surface = primary_family == "history_archive_recall"
     question_posture = coerce_text(route.get("questionPosture"))
-    historical_facts = dedupe_ordinary_turn_answer_facts(
-        [
-            *bound_operator_message_facts(normalized_pack.get("matchedOperatorMessages") if isinstance(normalized_pack.get("matchedOperatorMessages"), list) else []),
-            *bound_queue_item_facts(normalized_pack.get("matchedQueueItems") if isinstance(normalized_pack.get("matchedQueueItems"), list) else []),
-            *bound_boundary_lineage_facts(normalized_pack.get("proposalBoundaryLineage") if isinstance(normalized_pack.get("proposalBoundaryLineage"), list) else []),
-        ],
-        limit=12,
+    message_history_facts = bound_operator_message_facts(
+        normalized_pack.get("matchedOperatorMessages") if isinstance(normalized_pack.get("matchedOperatorMessages"), list) else []
     )
+    queue_history_facts = bound_queue_item_facts(
+        normalized_pack.get("matchedQueueItems") if isinstance(normalized_pack.get("matchedQueueItems"), list) else []
+    )
+    boundary_history_facts = bound_boundary_lineage_facts(
+        normalized_pack.get("proposalBoundaryLineage") if isinstance(normalized_pack.get("proposalBoundaryLineage"), list) else []
+    )
+    archive_question_row_facts = bound_history_question_row_facts(
+        normalized_pack.get("historyRecallQuestionRows") if isinstance(normalized_pack.get("historyRecallQuestionRows"), list) else []
+    )
+    archive_prior_answer_facts = bound_history_prior_answer_facts(
+        normalized_pack.get("historyRecallPriorAnswerCandidates") if isinstance(normalized_pack.get("historyRecallPriorAnswerCandidates"), list) else []
+    )
+    if archive_history_surface:
+        if me_anna_memory_index.history_prompt_requests_prior_answer(prompt_text):
+            historical_fact_seed = archive_prior_answer_facts
+        elif me_anna_memory_index.history_prompt_requests_question_list(prompt_text):
+            historical_fact_seed = archive_question_row_facts
+        elif archive_question_row_facts and not archive_prior_answer_facts:
+            historical_fact_seed = archive_question_row_facts
+        elif archive_prior_answer_facts and not archive_question_row_facts:
+            historical_fact_seed = archive_prior_answer_facts
+        else:
+            historical_fact_seed = [*archive_question_row_facts[:6], *archive_prior_answer_facts[:4]]
+    else:
+        historical_fact_seed = [*message_history_facts, *queue_history_facts, *boundary_history_facts]
+    historical_facts = dedupe_ordinary_turn_answer_facts(historical_fact_seed, limit=12)
     current_runtime_facts = bound_current_runtime_facts(
         normalized_pack.get("currentRuntimeSnapshot") if isinstance(normalized_pack.get("currentRuntimeSnapshot"), dict) else {}
     )
@@ -69092,7 +69656,11 @@ def build_ordinary_turn_answer_binding(
     binding_class = "none"
     binding_mode = "none"
     required_sections: list[str] = []
-    if reply_choice_authoritative and has_current_proposal_object:
+    if archive_history_surface and not historical_facts and coerce_text(normalized_pack.get("historyRecallFailureReplyOnly")):
+        binding_class = "provenance_answer_binding"
+        binding_mode = "historical_only"
+        required_sections = ["Historical"]
+    elif reply_choice_authoritative and has_current_proposal_object:
         binding_class = "runtime_answer_binding"
         binding_mode = "current_proposal_object"
         required_sections = ["Current"]
@@ -69192,11 +69760,24 @@ def build_ordinary_turn_answer_binding(
     elif binding_mode == "historical_plus_current_split":
         ambiguity_policy = "Separate then vs now explicitly. Historical facts must stay ledger-backed; current facts must stay current runtime/controller truth."
     elif binding_mode == "historical_only":
-        ambiguity_policy = (
-            "Answer from the controller-bound archive recall surface only. Do not pivot into current-runtime claims or ad hoc file/log forensics unless the operator explicitly requested inspection."
-            if archive_history_surface
-            else "State only ledger-backed historical facts and do not drift into current-runtime claims unless the question explicitly asks for now."
-        )
+        bound_history_question_count = sum(1 for item in historical_facts if coerce_text(item.get("factType")) == "history_question_row")
+        bound_history_prior_answer_count = sum(1 for item in historical_facts if coerce_text(item.get("factType")) == "history_prior_answer")
+        if archive_history_surface and me_anna_memory_index.history_prompt_requests_prior_answer(prompt_text) and bound_history_prior_answer_count > 1:
+            ambiguity_policy = "More than one prior assistant answer candidate is in scope; ask which timestamp they mean before claiming one answer."
+        elif archive_history_surface and bound_history_question_count and bound_history_prior_answer_count:
+            ambiguity_policy = "Answer from controller-bound archive recall only, and keep source roles separated: operator rows are things the operator said; prior assistant answers are things ME-ANNA answered before."
+        elif archive_history_surface and bound_history_question_count:
+            ambiguity_policy = "Answer from controller-bound operator-authored archive rows only. Do not substitute prior assistant wording."
+        elif archive_history_surface and bound_history_prior_answer_count:
+            ambiguity_policy = "Answer from controller-bound prior assistant answers only. Do not present them as operator-authored text."
+        elif archive_history_surface and coerce_text(normalized_pack.get("historyRecallFailureReplyOnly")):
+            ambiguity_policy = coerce_text(normalized_pack.get("historyRecallFailureReplyOnly"))
+        else:
+            ambiguity_policy = (
+                "Answer from the controller-bound archive recall surface only. Do not pivot into current-runtime claims or ad hoc file/log forensics unless the operator explicitly requested inspection."
+                if archive_history_surface
+                else "State only ledger-backed historical facts and do not drift into current-runtime claims unless the question explicitly asks for now."
+            )
     elif binding_mode == "self_turn_unbound":
         ambiguity_policy = "Controller-owned self turn has no registered bound answer surface. Fail closed instead of improvising a self answer."
     elif binding_mode == "current_self_runtime":
@@ -69225,12 +69806,18 @@ def build_ordinary_turn_answer_binding(
         operator_message_count = sum(1 for item in historical_facts if coerce_text(item.get("factType")) == "operator_message")
         queue_count = sum(1 for item in historical_facts if coerce_text(item.get("factType")) == "queue_item")
         boundary_count = sum(1 for item in historical_facts if coerce_text(item.get("factType")) == "boundary_lineage")
+        question_row_count = sum(1 for item in historical_facts if coerce_text(item.get("factType")) == "history_question_row")
+        prior_answer_count = sum(1 for item in historical_facts if coerce_text(item.get("factType")) == "history_prior_answer")
         if operator_message_count:
             summary_parts.append(f"bound {operator_message_count} operator message fact(s)")
         if queue_count:
             summary_parts.append(f"bound {queue_count} queue fact(s)")
         if boundary_count:
             summary_parts.append(f"bound {boundary_count} boundary lineage fact(s)")
+        if question_row_count:
+            summary_parts.append(f"bound {question_row_count} operator archive row(s)")
+        if prior_answer_count:
+            summary_parts.append(f"bound {prior_answer_count} prior assistant answer candidate(s)")
     if has_current_self_runtime:
         summary_parts.append("bound current self-runtime fact(s)")
     elif has_current_proposal_object:
@@ -69255,6 +69842,8 @@ def build_ordinary_turn_answer_binding(
         summary_parts.append(f"matched bound term {coerce_text(bound_term_match.get('matchedToken'))}")
     if binding_mode == "ambiguous_history_reference":
         summary_parts.append("historical reference remains ambiguous")
+    if archive_history_surface and not historical_facts and coerce_text(normalized_pack.get("historyRecallFailureReplyOnly")):
+        summary_parts.append("bounded archive failure only")
 
     if bool(bound_term_match.get("active")) and coerce_text(bound_term_match.get("matchedToken")):
         ambiguity_policy = normalize_preview(
@@ -69597,6 +70186,7 @@ def build_final_answer_obedience_contract_from_turn_understanding_contract(
         "requiredItemOrdinal": max(0, coerce_int(answer_seed.get("requiredItemOrdinal"), 0)),
         "mustPreserveFrameBinding": bool(answer_seed.get("mustPreserveFrameBinding")),
         "requiredAnswerSections": coerce_string_list(answer_seed.get("requiredSections"), max_items=8),
+        "styleGuardrails": coerce_string_list(answer_seed.get("styleGuardrails"), max_items=8),
         "forbiddenDriftClasses": dedupe_strings(answer_seed.get("forbiddenDriftClasses"), max_items=12),
         "explicitShiftRule": coerce_text(answer_seed.get("explicitShiftRule")),
         "summary": normalize_preview(
@@ -78013,6 +78603,10 @@ def ordinary_turn_inline_consult_text(runtime: dict[str, Any]) -> str:
     turn_kernel_contract = build_turn_kernel_transport_contract(runtime)
     answer_binding = normalize_ordinary_turn_answer_binding(runtime.get("ordinaryTurnAnswerBinding"))
     packet_authoritative_bound_answer = packet_authoritative_bound_answer_ready(runtime)
+    self_turn_facet = coerce_text(turn_kernel_contract.get("selfTurnFacet"))
+    self_answer_surface_class = normalize_self_answer_surface_class(turn_kernel_contract.get("selfAnswerSurfaceClass"))
+    if self_turn_facet != "none" or self_answer_surface_class != "none":
+        return ""
     if consult_state == "consult_required_unavailable" or reply_mode == "consult_required_unavailable":
         if consult_target == "both":
             return normalize_visible_reply_text(
@@ -78223,6 +78817,14 @@ def render_ordinary_turn_evidence_context_lines(runtime: dict[str, Any]) -> list
         lines.append(
             f"- Queue provenance: {len(matched_queues)} queue item(s); newest state {coerce_text(first_queue.get('state')) or 'unknown'}"
         )
+    history_question_rows = evidence_pack.get("historyRecallQuestionRows") if isinstance(evidence_pack.get("historyRecallQuestionRows"), list) else []
+    history_prior_answers = evidence_pack.get("historyRecallPriorAnswerCandidates") if isinstance(evidence_pack.get("historyRecallPriorAnswerCandidates"), list) else []
+    if history_question_rows:
+        lines.append(f"- Archive operator rows in scope: {len(history_question_rows)}")
+    if history_prior_answers:
+        lines.append(f"- Archive prior assistant answers in scope: {len(history_prior_answers)}")
+    if coerce_text(evidence_pack.get("historyRecallFailureReplyOnly")):
+        lines.append(f"- Archive failure line: {coerce_text(evidence_pack.get('historyRecallFailureReplyOnly'))}")
     if primary_family in ORDINARY_TURN_HISTORY_EVIDENCE_FAMILIES or primary_family == "compound_multi_evidence_question":
         lines.append("- Truth rule: answer quoted/historical claims from provenance matches before current runtime summaries.")
     current_snapshot = evidence_pack.get("currentRuntimeSnapshot") if isinstance(evidence_pack.get("currentRuntimeSnapshot"), dict) else {}
@@ -78288,6 +78890,41 @@ def render_ordinary_turn_answer_binding_context_lines(runtime: dict[str, Any]) -
                         f"boundary_instance_id={coerce_text(item.get('boundaryInstanceId'))}" if coerce_text(item.get("boundaryInstanceId")) else "",
                         f"approval_boundary={coerce_text(item.get('approvalBoundary'))}" if coerce_text(item.get("approvalBoundary")) else "",
                         f"approval_stop_at={coerce_text(item.get('approvalStopAt'))}" if coerce_text(item.get("approvalStopAt")) else "",
+                    ]
+                    if part
+                )
+            )
+        elif fact_type == "history_question_row":
+            lines.append(
+                "- Historical operator row: "
+                + " ".join(
+                    part
+                    for part in [
+                        f"asked_at={coerce_text(item.get('createdAt'))}" if coerce_text(item.get("createdAt")) else "",
+                        f"source_role={coerce_text(item.get('sourceSpeakerRole'))}" if coerce_text(item.get("sourceSpeakerRole")) else "",
+                        f"text={coerce_text(item.get('factValueSummary')) or coerce_text(item.get('summary'))}" if coerce_text(item.get("factValueSummary")) or coerce_text(item.get("summary")) else "",
+                    ]
+                    if part
+                )
+            )
+        elif fact_type == "history_prior_answer":
+            question_text = ""
+            answer_text = coerce_text(item.get("factValueSummary")) or coerce_text(item.get("summary"))
+            for detail in item.get("factItems") if isinstance(item.get("factItems"), list) else []:
+                if not isinstance(detail, dict):
+                    continue
+                if coerce_text(detail.get("label")) == "matched_question":
+                    question_text = coerce_text(detail.get("summary"))
+                    break
+            lines.append(
+                "- Historical assistant answer: "
+                + " ".join(
+                    part
+                    for part in [
+                        f"answered_at={coerce_text(item.get('createdAt'))}" if coerce_text(item.get("createdAt")) else "",
+                        f"source_role={coerce_text(item.get('sourceSpeakerRole'))}" if coerce_text(item.get("sourceSpeakerRole")) else "",
+                        f"question={question_text}" if question_text else "",
+                        f"answer={answer_text}" if answer_text else "",
                     ]
                     if part
                 )
@@ -78443,6 +79080,10 @@ def render_ordinary_turn_answer_binding_context_lines(runtime: dict[str, Any]) -
                 "- Do not pivot into current-runtime claims or ad hoc file/log forensics unless the operator explicitly requested inspection.",
             ]
         )
+        if any(coerce_text(item.get("factType")) == "history_question_row" for item in historical_facts):
+            lines.append("- Source-role rule: operator archive rows are things the operator said; do not replace them with prior assistant wording.")
+        if any(coerce_text(item.get("factType")) == "history_prior_answer" for item in historical_facts):
+            lines.append("- Source-role rule: prior assistant-answer rows are things ME-ANNA answered before; do not present them as operator-authored text.")
     elif binding_mode == "current_self_runtime":
         lines.extend(
             [
@@ -78675,20 +79316,26 @@ def build_preferred_current_self_identity_answer(
     backvoice_consult: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     state = runtime if isinstance(runtime, dict) else {}
+    prompt_text = self_turn_prompt_text(state)
+    identity_readback = build_identity_doctrine_readback(state, prompt_text=prompt_text)
     topic_anchor = normalize_self_topic_anchor(state.get("selfTopicAnchor"))
-    if coerce_text(topic_anchor.get("topicId")) == "me_anna_name_meaning":
-        summary = render_current_self_identity_name_meaning_answer(state)
+    if coerce_text(topic_anchor.get("topicId")) == "me_anna_name_meaning" or (
+        bool(identity_readback.get("available"))
+        and coerce_text(identity_readback.get("queryKind")) in {"name_meaning", "full_name", "alternate_name", "doctrine_identity"}
+    ):
+        summary = coerce_text(identity_readback.get("replyText")) or render_current_self_identity_name_meaning_answer(state)
         return {
             "entityId": "me_anna_name_meaning",
             "entityLabel": "ME-ANNA name meaning",
             "summary": summary,
             "factSummary": summary,
             "factValueSummary": summary,
-            "factItems": [],
+            "factItems": identity_readback.get("factItems") if isinstance(identity_readback.get("factItems"), list) else [],
             "consultSummary": _accepted_backvoice_consult_summary(backvoice_consult),
-            "sourceClass": "identity_doctrine",
-            "truthRefs": [str(ORGANISM_CONTRACT_REL), str(ORGANISM_IDENTITY_STATE_REL), str(SELF_DOCTRINE_REGISTRY_REL)],
-            "confidence": 0.95,
+            "sourceClass": coerce_text(identity_readback.get("sourceClass")) or "identity_doctrine",
+            "sourceSpeakerRole": coerce_text(identity_readback.get("sourceSpeakerRole")) or "controller",
+            "truthRefs": identity_readback.get("truthRefs") if isinstance(identity_readback.get("truthRefs"), list) else [str(ORGANISM_CONTRACT_REL), str(ORGANISM_IDENTITY_STATE_REL), str(SELF_DOCTRINE_REGISTRY_REL)],
+            "confidence": float(identity_readback.get("confidence") or 0.95),
         }
     return build_preferred_current_self_answer(
         runtime,
@@ -79403,6 +80050,49 @@ def detect_final_answer_drift_classes(lowered: str, forbidden_drifts: list[str])
     return dedupe_strings(drifts, max_items=12)
 
 
+def extract_numbered_list_ordinals(text: str) -> list[int]:
+    out: list[int] = []
+    for match in re.finditer(r"(?m)^\s*(\d+)\.\s+.+$", coerce_text(text)):
+        out.append(max(0, coerce_int(match.group(1), 0)))
+    return out
+
+
+def extract_bullet_list_count(text: str) -> int:
+    return len(list(re.finditer(r"(?m)^\s*[-*•]\s+.+$", coerce_text(text))))
+
+
+def answer_tail_after_last_list_item(text: str, *, numbered: bool) -> str:
+    pattern = r"(?m)^\s*(\d+)\.\s+.+$" if numbered else r"(?m)^\s*[-*•]\s+.+$"
+    matches = list(re.finditer(pattern, coerce_text(text)))
+    if not matches:
+        return ""
+    tail = coerce_text(text)[matches[-1].end():]
+    return re.sub(r"\s+", " ", tail).strip()
+
+
+def evaluate_answer_style_guardrails(text: str, guardrails: list[str]) -> tuple[list[str], list[str]]:
+    issues: list[str] = []
+    drifts: list[str] = []
+    normalized_guardrails = set(coerce_string_list(guardrails, max_items=8))
+    if "numbered_list_exact_3" in normalized_guardrails:
+        ordinals = extract_numbered_list_ordinals(text)
+        if ordinals != [1, 2, 3]:
+            issues.append("required exact numbered list 1-3 was not preserved")
+            drifts.append("format_numbered_list_mismatch")
+        if "list_block_at_end" in normalized_guardrails and answer_tail_after_last_list_item(text, numbered=True):
+            issues.append("required numbered list block was not kept at the end of the answer")
+            drifts.append("format_list_not_at_end")
+    if "bullet_list_exact_3" in normalized_guardrails:
+        bullet_count = extract_bullet_list_count(text)
+        if bullet_count != 3:
+            issues.append("required exactly three bullet points were not preserved")
+            drifts.append("format_bullet_list_mismatch")
+        if "list_block_at_end" in normalized_guardrails and answer_tail_after_last_list_item(text, numbered=False):
+            issues.append("required bullet list block was not kept at the end of the answer")
+            drifts.append("format_list_not_at_end")
+    return dedupe_strings(issues, max_items=8), dedupe_strings(drifts, max_items=8)
+
+
 def grade_final_answer_obedience_contract(
     assistant_text: str,
     runtime: dict[str, Any] | None,
@@ -79428,23 +80118,38 @@ def grade_final_answer_obedience_contract(
             and not coerce_text(state.get("mainModelStartAt"))
         )
     )
+    visible_seal_audit = me_anna_visible_organism_seal.visible_organism_seal(body, runtime=state)
+    style_issues, style_drifts = evaluate_answer_style_guardrails(
+        body,
+        resolved_contract.get("styleGuardrails") if isinstance(resolved_contract.get("styleGuardrails"), list) else [],
+    )
     if direct_reply_by_construction:
+        seal_issues = coerce_string_list(visible_seal_audit.get("issues"), max_items=8) if isinstance(visible_seal_audit, dict) else []
+        seal_drifts = dedupe_strings(visible_seal_audit.get("driftObservedClasses"), max_items=12) if isinstance(visible_seal_audit, dict) else []
+        combined_issues = dedupe_strings([*seal_issues, *style_issues], max_items=12)
+        combined_drifts = dedupe_strings([*seal_drifts, *style_drifts], max_items=12)
         return normalize_final_answer_obedience_audit(
             {
                 "available": True,
                 "applicable": True,
-                "status": "PASS",
-                "reason": "direct controller-rendered reply satisfied the final answer contract by construction",
+                "status": "PASS" if not combined_issues else "FAIL",
+                "reason": (
+                    "direct controller-rendered reply satisfied the final answer contract by construction"
+                    if not combined_issues
+                    else normalize_preview(" / ".join(combined_issues), 220)
+                ),
                 "contractVersion": resolved_contract.get("contractVersion"),
                 "answerBindingMode": resolved_contract.get("answerBindingMode"),
                 "requiredScopeClass": resolved_contract.get("requiredScopeClass"),
                 "subjectId": resolved_contract.get("subjectId"),
                 "surfaceClass": resolved_contract.get("surfaceClass"),
                 "forbiddenDriftClasses": resolved_contract.get("forbiddenDriftClasses"),
-                "driftObservedClasses": [],
-                "issues": [],
+                "driftObservedClasses": combined_drifts,
+                "issues": combined_issues,
                 "passByConstruction": True,
-                "subAudits": {},
+                "subAudits": {
+                    "visibleOrganismSeal": visible_seal_audit if isinstance(visible_seal_audit, dict) else {},
+                },
             }
         )
     binding = normalize_ordinary_turn_answer_binding(
@@ -79485,6 +80190,18 @@ def grade_final_answer_obedience_contract(
             last_index = index
     if drifts:
         issues.extend([f"forbidden drift observed: {item}" for item in drifts])
+    if style_issues:
+        issues.extend(style_issues)
+        drifts = dedupe_strings([*drifts, *style_drifts], max_items=12)
+    if bool(visible_seal_audit.get("applicable")) and coerce_text(visible_seal_audit.get("status")) == "FAIL":
+        issues.extend(coerce_string_list(visible_seal_audit.get("issues"), max_items=8) or [coerce_text(visible_seal_audit.get("reason"))])
+        drifts = dedupe_strings(
+            [
+                *drifts,
+                *coerce_string_list(visible_seal_audit.get("driftObservedClasses"), max_items=12),
+            ],
+            max_items=12,
+        )
     if resolved_contract.get("requiredScopeClass") == "proposal_decision_or_drilldown" and not any(
         token in lowered
         for token in (
@@ -79519,6 +80236,7 @@ def grade_final_answer_obedience_contract(
                 "provenance": provenance if isinstance(provenance, dict) else {},
                 "selfRuntime": self_runtime if isinstance(self_runtime, dict) else {},
                 "bridge": bridge if isinstance(bridge, dict) else {},
+                "visibleOrganismSeal": visible_seal_audit if isinstance(visible_seal_audit, dict) else {},
             },
         }
     )
@@ -80338,6 +81056,7 @@ def ordinary_turn_surface_fields(runtime: dict[str, Any], result: dict[str, Any]
         "historyRecallFallbackAllowed": bool(item.get("historyRecallFallbackAllowed") or runtime.get("historyRecallFallbackAllowed")),
         "historyRecallFailureReason": coerce_text(item.get("historyRecallFailureReason") or runtime.get("historyRecallFailureReason")),
         "historyRecallProvenanceClass": coerce_text(item.get("historyRecallProvenanceClass") or runtime.get("historyRecallProvenanceClass")),
+        "historyRecallFailureReplyOnly": coerce_text(item.get("historyRecallFailureReplyOnly") or runtime.get("historyRecallFailureReplyOnly")),
         "historyRecallContext": coerce_text(item.get("historyRecallContext") or runtime.get("historyRecallContext")),
         "durableSemanticRecallContext": coerce_text(item.get("durableSemanticRecallContext") or runtime.get("durableSemanticRecallContext")),
         "recallRequestedOrgans": item.get("recallRequestedOrgans") if isinstance(item.get("recallRequestedOrgans"), list) else runtime.get("recallRequestedOrgans") if isinstance(runtime.get("recallRequestedOrgans"), list) else [],
@@ -80455,8 +81174,69 @@ def default_main_visible_handoff() -> dict[str, Any]:
         "selfAnswerSurfaceSummary": "",
         "routeCompactSummary": "",
         "renderedContextHash": "",
+        "visibleOrganismSeal": {},
         "finalAnswerContract": default_final_answer_obedience_contract_compact(),
     }
+
+
+def default_visible_organism_seal() -> dict[str, Any]:
+    return {
+        "available": False,
+        "speakerId": "",
+        "requiredRoleView": "",
+        "voicePostureClass": "",
+        "doctrineRef": "",
+        "mustPassThroughMainVisibleHandoff": False,
+        "mustPreserveOrganismSeal": False,
+        "forbiddenSpeakerDriftClasses": [],
+        "summary": "",
+    }
+
+
+def normalize_visible_organism_seal(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    return {
+        "available": bool(payload.get("available")),
+        "speakerId": coerce_text(payload.get("speakerId")),
+        "requiredRoleView": coerce_text(payload.get("requiredRoleView")),
+        "voicePostureClass": coerce_text(payload.get("voicePostureClass")),
+        "doctrineRef": coerce_text(payload.get("doctrineRef")),
+        "mustPassThroughMainVisibleHandoff": bool(payload.get("mustPassThroughMainVisibleHandoff")),
+        "mustPreserveOrganismSeal": bool(payload.get("mustPreserveOrganismSeal")),
+        "forbiddenSpeakerDriftClasses": dedupe_strings(payload.get("forbiddenSpeakerDriftClasses"), max_items=16),
+        "summary": normalize_preview(payload.get("summary"), 220),
+    }
+
+
+def build_visible_organism_seal(runtime: dict[str, Any] | None) -> dict[str, Any]:
+    state = runtime if isinstance(runtime, dict) else {}
+    organism_identity = normalize_organism_identity_state(state.get("organismIdentityState"))
+    final_answer_contract = resolved_final_answer_obedience_contract(state)
+    return normalize_visible_organism_seal(
+        {
+            "available": True,
+            "speakerId": "me_anna",
+            "requiredRoleView": "foreground_speaker",
+            "voicePostureClass": coerce_text(organism_identity.get("presentationMode")) or "organism_first",
+            "doctrineRef": str(SELF_DOCTRINE_REGISTRY_REL),
+            "mustPassThroughMainVisibleHandoff": True,
+            "mustPreserveOrganismSeal": True,
+            "forbiddenSpeakerDriftClasses": [
+                "provider_persona",
+                "raw_subsystem_voice",
+                "quoted_artifact_forensics",
+                "prompt_echo",
+                "unlabeled_internal_notice",
+                "generic_assistant_boilerplate",
+                *(
+                    final_answer_contract.get("forbiddenDriftClasses")
+                    if isinstance(final_answer_contract.get("forbiddenDriftClasses"), list)
+                    else []
+                ),
+            ],
+            "summary": "All operator-visible text must remain ME-ANNA organism-owned foreground output through main.",
+        }
+    )
 
 
 def normalize_main_visible_handoff(value: Any) -> dict[str, Any]:
@@ -80478,6 +81258,7 @@ def normalize_main_visible_handoff(value: Any) -> dict[str, Any]:
         "selfAnswerSurfaceSummary": normalize_preview(payload.get("selfAnswerSurfaceSummary"), 220),
         "routeCompactSummary": normalize_preview(payload.get("routeCompactSummary"), 1800),
         "renderedContextHash": coerce_text(payload.get("renderedContextHash")),
+        "visibleOrganismSeal": normalize_visible_organism_seal(payload.get("visibleOrganismSeal")),
         "finalAnswerContract": normalize_final_answer_obedience_contract_compact(payload.get("finalAnswerContract")),
     }
 
@@ -80548,6 +81329,7 @@ def build_main_visible_handoff(
         "selfAnswerSurfaceSummary": coerce_text(contract.get("selfAnswerSurfaceSummary")),
         "routeCompactSummary": route_compact_summary,
         "renderedContextHash": text_hash(rendered_context) if coerce_text(rendered_context) else "",
+        "visibleOrganismSeal": build_visible_organism_seal(state),
         "finalAnswerContract": compact_final_answer_obedience_contract(final_answer_contract),
     }
     return normalize_main_visible_handoff(handoff)
@@ -80651,6 +81433,7 @@ def build_turn_state_bundle(result: dict[str, Any], plan: dict[str, Any], runtim
         "mainRequestAttribution": result.get("mainRequestAttribution") if isinstance(result.get("mainRequestAttribution"), dict) else {},
         "transportSessionPolicy": result.get("transportSessionPolicy") if isinstance(result.get("transportSessionPolicy"), dict) else {},
         "transportSessionEvidence": result.get("transportSessionEvidence") if isinstance(result.get("transportSessionEvidence"), dict) else {},
+        "assistantText": coerce_text(result.get("assistantText")),
         "directTurnInterpretation": result.get("directTurnInterpretation") if isinstance(result.get("directTurnInterpretation"), dict) else runtime.get("directTurnInterpretation") if isinstance(runtime.get("directTurnInterpretation"), dict) else {},
         "ingressJudgeRegistry": result.get("ingressJudgeRegistry") if isinstance(result.get("ingressJudgeRegistry"), dict) else runtime.get("ingressJudgeRegistry") if isinstance(runtime.get("ingressJudgeRegistry"), dict) else {},
         "ingressUnderstanding": result.get("ingressUnderstanding") if isinstance(result.get("ingressUnderstanding"), dict) else runtime.get("ingressUnderstanding") if isinstance(runtime.get("ingressUnderstanding"), dict) else {},
@@ -80708,6 +81491,7 @@ def build_debug_context_bundle(result: dict[str, Any], plan: dict[str, Any], run
         "verificationState": turn_bundle_verification_state(result, plan),
         "context": coerce_text(result.get("context")),
         "controllerReplyOnly": coerce_text(result.get("controllerReplyOnly")),
+        "assistantText": coerce_text(result.get("assistantText")),
         "directTurnInterpretation": result.get("directTurnInterpretation") if isinstance(result.get("directTurnInterpretation"), dict) else runtime.get("directTurnInterpretation") if isinstance(runtime.get("directTurnInterpretation"), dict) else {},
         "ingressJudgeRegistry": result.get("ingressJudgeRegistry") if isinstance(result.get("ingressJudgeRegistry"), dict) else runtime.get("ingressJudgeRegistry") if isinstance(runtime.get("ingressJudgeRegistry"), dict) else {},
         "ingressUnderstanding": result.get("ingressUnderstanding") if isinstance(result.get("ingressUnderstanding"), dict) else runtime.get("ingressUnderstanding") if isinstance(runtime.get("ingressUnderstanding"), dict) else {},
@@ -80833,6 +81617,7 @@ def build_lean_turn_start_response(result: dict[str, Any], plan: dict[str, Any],
         "nextAction": coerce_text(result.get("nextAction")) or coerce_text(plan.get("nextAction")),
         "context": coerce_text(result.get("context")),
         "controllerReplyOnly": coerce_text(result.get("controllerReplyOnly")),
+        "assistantText": coerce_text(result.get("assistantText")),
         "latencyMs": max(0, coerce_int(result.get("latencyMs"))),
         "sourceMessageId": coerce_text(result.get("sourceMessageId")),
         "sourceMessageTimestamp": coerce_text(result.get("sourceMessageTimestamp")),
@@ -81486,7 +82271,7 @@ def classify_main_direct_turn_class(
     if prompt_is_main_direct_advisory_plan_question(prompt):
         return "advisory_plan"
     if prompt_is_name_meaning_memory_question(prompt):
-        return "ordinary_execute"
+        return "self_truth_short"
     if direct_self_truth_short and is_direct_telegram_operator_session(session_key):
         return "self_truth_short"
     if detailed_self_truth:
@@ -81612,9 +82397,13 @@ def build_controller_truth_self_fastpath_consult_parse(
     if (
         prompt_is_main_direct_provenance_audit_question(prompt)
         or prompt_is_main_direct_advisory_plan_question(prompt)
-        or prompt_is_name_meaning_memory_question(prompt)
     ):
         return {}
+    if prompt_is_name_meaning_memory_question(prompt):
+        return synthetic_controller_truth_self_consult_parse(
+            "self_identity",
+            rationale_short="Operator-taught name-meaning memory prompt should answer from controller-owned identity/doctrine readback.",
+        )
     parsed = normalize_semantic_consult_parse(local_consult_parse if isinstance(local_consult_parse, dict) else {})
     if me_anna_fastpath_semantics.local_consult_fastpath_available(parsed) and local_consult_class_is_controller_truth_self(parsed):
         consult_class = normalize_ordinary_turn_consult_class(parsed.get("consult_class"))
@@ -81756,6 +82545,17 @@ def build_controller_direct_self_reply(
     consult_class_override: str = "",
 ) -> tuple[str, dict[str, Any]]:
     state = runtime if isinstance(runtime, dict) else {}
+    if prompt_is_name_meaning_memory_question(prompt):
+        identity_readback = build_identity_doctrine_readback(state, prompt_text=coerce_text(prompt))
+        if coerce_text(identity_readback.get("replyText")):
+            return (
+                normalize_visible_reply_text(identity_readback.get("replyText")),
+                {
+                    "surfaceClass": "current_self_identity",
+                    "surfaceId": "me_anna_identity_current",
+                    "surfaceSummary": coerce_text(identity_readback.get("summary")),
+                },
+            )
     surface_class = normalize_self_answer_surface_class(state.get("selfAnswerSurfaceClass"))
     preferred = preferred_current_self_answer_for_surface(state, surface_class)
     if surface_class not in CONTROLLER_SELF_FASTPATH_SURFACES or not coerce_text(state.get("selfAnswerSurfaceSummary")):
@@ -81809,7 +82609,10 @@ def build_controller_direct_self_reply(
     prompt_text = ordinary_turn_consult_prompt_text(coerce_text(prompt)).lower()
     direct_text = surface_summary
     if surface_class == "current_self_identity":
-        if prompt_is_plain_self_name_meaning_turn(prompt) or coerce_text(normalize_self_topic_anchor(state.get("selfTopicAnchor")).get("topicId")) == "me_anna_name_meaning":
+        identity_readback = build_identity_doctrine_readback(state, prompt_text=coerce_text(prompt))
+        if coerce_text(identity_readback.get("replyText")):
+            direct_text = coerce_text(identity_readback.get("replyText"))
+        elif prompt_is_plain_self_name_meaning_turn(prompt) or coerce_text(normalize_self_topic_anchor(state.get("selfTopicAnchor")).get("topicId")) == "me_anna_name_meaning":
             direct_text = render_current_self_identity_name_meaning_answer(state) or rewrite_identity_surface_summary_first_person(surface_summary)
         else:
             direct_text = rewrite_identity_surface_summary_first_person(surface_summary)
@@ -81867,6 +82670,29 @@ def build_controller_direct_self_reply(
             "surfaceSummary": surface_summary,
         },
     )
+
+
+def controller_direct_self_fastpath_allowed(runtime: dict[str, Any] | None) -> bool:
+    state = runtime if isinstance(runtime, dict) else {}
+    contract = resolved_final_answer_obedience_contract(state)
+    if not bool(contract.get("available")):
+        return True
+    if coerce_string_list(contract.get("styleGuardrails"), max_items=8):
+        return False
+    if bool(contract.get("mustPreserveFrameBinding")):
+        return False
+    required_scope = coerce_text(contract.get("requiredScopeClass"))
+    if required_scope in {
+        "recent_answer_frame",
+        "historical_evidence_report",
+        "historical_plus_current_split_report",
+        "ambiguity_acknowledgement",
+    }:
+        return False
+    required_sections = coerce_string_list(contract.get("requiredAnswerSections"), max_items=8)
+    if len(required_sections) > 1 or any(section in {"Historical", "Ambiguity"} for section in required_sections):
+        return False
+    return True
 
 
 def find_recent_turn_bundle_by_session_message_id(
@@ -82293,17 +83119,25 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
                 if isinstance(item.get("finalAnswerObedienceContract"), dict) and coerce_text((item.get("finalAnswerObedienceContract") or {}).get("requiredScopeClass"))
                 else build_final_answer_obedience_contract(effective_runtime)
             )
-            direct_reply_audit_text = coerce_text(item.get("controllerReplyOnly")) or coerce_text(item.get("directReplyText"))
-            if direct_reply_audit_text:
-                current_turn_runtime_for_audit = dict(effective_runtime)
-                current_turn_runtime_for_audit["finalAnswerObedienceContract"] = item.get("finalAnswerObedienceContract")
-                item["finalAnswerObedienceAudit"] = grade_final_answer_obedience_contract(
-                    direct_reply_audit_text,
-                    current_turn_runtime_for_audit,
-                    contract=item.get("finalAnswerObedienceContract") if isinstance(item.get("finalAnswerObedienceContract"), dict) else {},
-                )
+            existing_final_answer_audit = normalize_final_answer_obedience_audit(
+                item.get("finalAnswerObedienceAudit")
+                if isinstance(item.get("finalAnswerObedienceAudit"), dict)
+                else {}
+            )
+            if bool(existing_final_answer_audit.get("available")) and bool(existing_final_answer_audit.get("applicable")):
+                item["finalAnswerObedienceAudit"] = existing_final_answer_audit
             else:
-                item["finalAnswerObedienceAudit"] = {}
+                direct_reply_audit_text = extract_assistant_text_from_turn_state_bundle(item)
+                if direct_reply_audit_text:
+                    current_turn_runtime_for_audit = dict(effective_runtime)
+                    current_turn_runtime_for_audit["finalAnswerObedienceContract"] = item.get("finalAnswerObedienceContract")
+                    item["finalAnswerObedienceAudit"] = grade_final_answer_obedience_contract(
+                        direct_reply_audit_text,
+                        current_turn_runtime_for_audit,
+                        contract=item.get("finalAnswerObedienceContract") if isinstance(item.get("finalAnswerObedienceContract"), dict) else {},
+                    )
+                else:
+                    item["finalAnswerObedienceAudit"] = {}
         item["parserProvenance"] = dict(hot_path_parser_provenance)
         item["phaseTimingsMs"] = dict(hot_path_phase_timings_ms)
         item["avoidedSubprocesses"] = dedupe_strings(hot_path_avoided_subprocesses, max_items=16)
@@ -82680,6 +83514,96 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     runtime["assistantAnswerFrameSummary"] = summarize_assistant_answer_frames(assistant_answer_frames)
     runtime["recentContextCandidateAnchors"] = recent_context_candidate_anchors
     runtime["recentContextReferentResolution"] = recent_context_referent_resolution
+    effective_recall_query_class = coerce_text(front_door_recall_review.get("recallQueryClass"))
+    if not effective_recall_query_class:
+        committed_family = coerce_text(committed_turn_understanding.get("semanticFamily"))
+        if committed_family in {"history_recall", "historical_plus_current_split"}:
+            effective_recall_query_class = "history_archive"
+        elif prompt_is_name_meaning_memory_question(prompt):
+            effective_recall_query_class = "durable_semantic"
+        else:
+            route_hint = ordinary_turn_evidence_route_for_prompt(
+                prompt,
+                semantic_family=committed_family or "none",
+                workspace=workspace,
+            )
+            if coerce_text(route_hint.get("primaryEvidenceFamily")) == "history_archive_recall":
+                effective_recall_query_class = "history_archive"
+    if effective_recall_query_class:
+        memory_index_anchor = resolve_memory_index_time_anchor(
+            workspace,
+            {
+                "sessionKey": session_key,
+                "promptText": prompt,
+                "sourceSurface": source_surface_pre,
+                "messageId": source_message_id_pre,
+                "replyTarget": reply_target_pre,
+            },
+        )
+        memory_index_state = me_anna_memory_index.refresh_memory_index_state(
+            workspace,
+            session_key=session_key,
+            timezone_name=coerce_text(memory_index_anchor.get("timezone")) or "Europe/Bucharest",
+            prompt_text=prompt,
+            reference_time_iso=coerce_text(memory_index_anchor.get("referenceTimeIso")),
+            reference_time_source=coerce_text(memory_index_anchor.get("referenceTimeSource")),
+            explicit_recall_query_class=effective_recall_query_class,
+            explicit_forensics_requested=(
+                bool(front_door_recall_review.get("explicitForensicsRequested"))
+                if "explicitForensicsRequested" in front_door_recall_review
+                else None
+            ),
+            explicit_history_recall_fallback_allowed=(
+                bool(front_door_recall_review.get("historyRecallFallbackAllowed"))
+                if "historyRecallFallbackAllowed" in front_door_recall_review
+                else None
+            ),
+        )
+        runtime["memoryIndexState"] = memory_index_state
+        for key in (
+            "recallQueryClass",
+            "memoryQueryClass",
+            "historyRecallContext",
+            "durableSemanticRecallContext",
+            "recallBindSummary",
+            "historyRecallFailureReason",
+            "historyRecallProvenanceClass",
+            "historyRecallFailureReplyOnly",
+            "timeWindowClass",
+            "normalizedTimeWindow",
+            "recallConfidenceClass",
+            "recallTimeAnchorIso",
+            "recallTimeAnchorSource",
+            "recallTimezone",
+        ):
+            if key in memory_index_state:
+                runtime[key] = memory_index_state.get(key)
+        runtime["memoryIndexSummary"] = coerce_text(memory_index_state.get("summary"))
+        for key in (
+            "recallRequestedOrgans",
+            "recallUsedOrgans",
+            "historyRecallQuestionRows",
+            "historyRecallPriorAnswerCandidates",
+            "durableSemanticCandidates",
+            "durableSemanticExcludedCandidates",
+            "durableSemanticTranscriptEvidence",
+        ):
+            if isinstance(memory_index_state.get(key), list):
+                runtime[key] = memory_index_state.get(key)
+        for key in ("historyRecallAvailable", "historyRecallSufficient", "historyRecallFallbackAllowed", "explicitForensicsRequested"):
+            if key in memory_index_state:
+                runtime[key] = bool(memory_index_state.get(key))
+        if isinstance(memory_index_state.get("recallEvidencePack"), dict):
+            runtime["recallEvidencePack"] = memory_index_state.get("recallEvidencePack")
+        promoted_fact_state = me_anna_memory_promotion.refresh_promoted_fact_state(
+            workspace,
+            doctrine_registry=runtime.get("selfDoctrineRegistry") if isinstance(runtime.get("selfDoctrineRegistry"), dict) else {},
+            organism_identity_state=runtime.get("organismIdentityState") if isinstance(runtime.get("organismIdentityState"), dict) else {},
+            operator_memory_write_state=runtime.get("operatorMemoryWriteState") if isinstance(runtime.get("operatorMemoryWriteState"), dict) else {},
+            memory_index_state=memory_index_state,
+        )
+        runtime["identityDoctrinePromotedFactsState"] = promoted_fact_state
+        runtime["identityDoctrinePromotedFactsSummary"] = coerce_text(promoted_fact_state.get("summary"))
     operator_write_contracts = (
         build_operator_write_contracts_from_turn_understanding_contract(committed_turn_understanding)
         if contract_first_turn
@@ -83694,7 +84618,7 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             prompt,
             consult_class_override=ordinary_turn_consult_class,
         )
-        if direct_reply_text:
+        if direct_reply_text and controller_direct_self_fastpath_allowed(runtime_direct):
             direct_reply_fastpath_eligible = True
             hot_path_parser_provenance["backvoice"] = "not_required"
             plan_summary = prompt_preview_clean or normalize_preview(prompt, 220) or "Controller truth direct self reply"
@@ -84817,7 +85741,10 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         consult_requires_backvoice_target = ordinary_turn_consult_target_requires_backvoice(ordinary_turn_consult_target)
         direct_reply_text, direct_reply_surface = build_controller_direct_self_reply(runtime, prompt)
         direct_reply_fastpath_eligible = bool(
-            controller_truth_local_self_fastpath and direct_reply_text and is_direct_telegram_operator_session(session_key)
+            controller_truth_local_self_fastpath
+            and direct_reply_text
+            and is_direct_telegram_operator_session(session_key)
+            and controller_direct_self_fastpath_allowed(runtime)
         )
         main_direct_turn_class = coerce_text(runtime.get("mainDirectTurnClass"))
         if main_direct_turn_class == "advisory_plan":
@@ -85133,7 +86060,7 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             prompt,
             consult_class_override=ordinary_turn_consult_class,
         )
-        if early_direct_reply_text:
+        if early_direct_reply_text and controller_direct_self_fastpath_allowed(runtime):
             direct_reply_text = direct_reply_text or early_direct_reply_text
             direct_reply_surface = (
                 direct_reply_surface
@@ -85195,6 +86122,43 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         prompt_text=prompt,
     )
     runtime["finalAnswerObedienceContract"] = build_final_answer_obedience_contract(runtime)
+    history_archive_failure_reply_only = coerce_text(ordinary_turn_evidence_pack.get("historyRecallFailureReplyOnly"))
+    if (
+        coerce_text(((ordinary_turn_evidence_pack.get("route") or {}) if isinstance(ordinary_turn_evidence_pack.get("route"), dict) else {}).get("primaryEvidenceFamily")) == "history_archive_recall"
+        and not (ordinary_turn_answer_binding.get("boundHistoricalFacts") if isinstance(ordinary_turn_answer_binding.get("boundHistoricalFacts"), list) else [])
+        and not bool(runtime.get("historyRecallFallbackAllowed"))
+        and history_archive_failure_reply_only
+    ):
+        plan["nextAction"] = "reply with the bounded archive-recall failure line only"
+        plan["updatedAt"] = now_iso()
+        return finalize_turn_result({
+            "status": "PASS",
+            "reason": history_archive_failure_reply_only,
+            "turnId": turn_id,
+            "sessionKey": session_key,
+            "context": f"Controller Notice (auto):\n- {history_archive_failure_reply_only}",
+            "plan": plan,
+            "dispatches": [item.as_dict() for item in dispatches],
+            "commitments": commitments,
+            "recovery": recovery or {},
+            "selfModel": self_model,
+            "contradictions": contradictions,
+            "memory": relevant_memory,
+            "coherence": runtime.get("coherence") if isinstance(runtime.get("coherence"), dict) else {},
+            "evidencePaths": collect_evidence_paths(dispatches),
+            "nextAction": "reply with the bounded archive-recall failure line only",
+            "authorityClass": authority_class,
+            "verificationState": VERIFICATION_PENDING,
+            "provider": coerce_text((backvoice_consult or {}).get("provider")),
+            "winner": coerce_text((backvoice_consult or {}).get("winner")),
+            "shadow": bool((backvoice_consult or {}).get("shadow")),
+            "promotionState": coerce_text((backvoice_consult or {}).get("promotionState")),
+            "schemaValid": bool((backvoice_consult or {}).get("schemaValid")),
+            "latencyMs": int((backvoice_consult or {}).get("latencyMs") or 0),
+            "controllerReplyOnly": history_archive_failure_reply_only,
+            "codexTemporalDirective": codex_temporal_directive_surface,
+            **lifecycle_surface_payload(runtime),
+        }, runtime_override=runtime, plan_override=plan)
     turn_kernel_contract = build_turn_kernel_transport_contract(runtime)
     bound_term_match = normalize_bound_term_drilldown_match(runtime.get("boundTermDrilldownMatch"))
     if bool(bound_term_match.get("needsClarification")):
@@ -85258,6 +86222,43 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             "schemaValid": bool((backvoice_consult or {}).get("schemaValid")),
             "latencyMs": int((backvoice_consult or {}).get("latencyMs") or 0),
             "controllerReplyOnly": notice,
+            "codexTemporalDirective": codex_temporal_directive_surface,
+            **lifecycle_surface_payload(runtime),
+        }, runtime_override=runtime, plan_override=plan)
+    history_recall_failure_reply_only = coerce_text(runtime.get("historyRecallFailureReplyOnly"))
+    if (
+        coerce_text(runtime.get("mainDirectTurnClass")) == "history_archive"
+        and not bool(runtime.get("historyRecallAvailable"))
+        and not bool(runtime.get("historyRecallFallbackAllowed"))
+        and history_recall_failure_reply_only
+    ):
+        plan["nextAction"] = "reply with the bounded archive-recall failure line only"
+        plan["updatedAt"] = now_iso()
+        return finalize_turn_result({
+            "status": "PASS",
+            "reason": history_recall_failure_reply_only,
+            "turnId": turn_id,
+            "sessionKey": session_key,
+            "context": f"Controller Notice (auto):\n- {history_recall_failure_reply_only}",
+            "plan": plan,
+            "dispatches": [item.as_dict() for item in dispatches],
+            "commitments": commitments,
+            "recovery": recovery or {},
+            "selfModel": self_model,
+            "contradictions": contradictions,
+            "memory": relevant_memory,
+            "coherence": runtime.get("coherence") if isinstance(runtime.get("coherence"), dict) else {},
+            "evidencePaths": collect_evidence_paths(dispatches),
+            "nextAction": "reply with the bounded archive-recall failure line only",
+            "authorityClass": authority_class,
+            "verificationState": VERIFICATION_PENDING,
+            "provider": coerce_text((backvoice_consult or {}).get("provider")),
+            "winner": coerce_text((backvoice_consult or {}).get("winner")),
+            "shadow": bool((backvoice_consult or {}).get("shadow")),
+            "promotionState": coerce_text((backvoice_consult or {}).get("promotionState")),
+            "schemaValid": bool((backvoice_consult or {}).get("schemaValid")),
+            "latencyMs": int((backvoice_consult or {}).get("latencyMs") or 0),
+            "controllerReplyOnly": history_recall_failure_reply_only,
             "codexTemporalDirective": codex_temporal_directive_surface,
             **lifecycle_surface_payload(runtime),
         }, runtime_override=runtime, plan_override=plan)
@@ -86990,6 +87991,8 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         turn_state_bundle["reason"] = verification_reason
         turn_state_bundle["sessionKey"] = session_key
         turn_state_bundle["updatedAt"] = now_iso()
+        turn_state_bundle["assistantText"] = assistant_text
+        turn_state_bundle["finalAnswerObedienceAudit"] = final_answer_obedience_audit
         persisted_turn_state = persist_canonical_turn_state_bundle(
             conn,
             workspace,
@@ -87057,6 +88060,7 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         "selfRuntimeAnswerFaithfulness": self_runtime_answer_faithfulness,
         "controllerOwnedSelfTurnBridgeAudit": controller_owned_self_turn_bridge_audit,
         "finalAnswerObedienceAudit": final_answer_obedience_audit,
+        "assistantText": assistant_text,
         "provider": coerce_text(backvoice_runtime.get("activeProvider")),
         "winner": coerce_text(backvoice_runtime.get("lastWinner")),
         "shadow": coerce_text(backvoice_runtime.get("mode")).lower() == "shadow",
@@ -91235,6 +92239,7 @@ def build_provenance_review_result(
     *,
     reason_fallback: str,
     requested_family: str,
+    runtime: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     normalized_pack = normalize_ordinary_turn_evidence_pack(pack)
     answer_binding = build_ordinary_turn_answer_binding(normalized_pack, runtime=runtime)
@@ -91249,6 +92254,9 @@ def build_provenance_review_result(
         "ordinaryTurnAnswerBindingSummary": coerce_text(answer_binding.get("summary")),
         "provenanceEntities": normalized_pack.get("provenanceEntities") if isinstance(normalized_pack.get("provenanceEntities"), list) else [],
         "provenanceRelations": normalized_pack.get("provenanceRelations") if isinstance(normalized_pack.get("provenanceRelations"), list) else [],
+        "historyRecallQuestionRows": normalized_pack.get("historyRecallQuestionRows") if isinstance(normalized_pack.get("historyRecallQuestionRows"), list) else [],
+        "historyRecallPriorAnswerCandidates": normalized_pack.get("historyRecallPriorAnswerCandidates") if isinstance(normalized_pack.get("historyRecallPriorAnswerCandidates"), list) else [],
+        "historyRecallFailureReplyOnly": coerce_text(normalized_pack.get("historyRecallFailureReplyOnly")),
         "matchedOperatorMessages": normalized_pack.get("matchedOperatorMessages") if isinstance(normalized_pack.get("matchedOperatorMessages"), list) else [],
         "matchedQueueItems": normalized_pack.get("matchedQueueItems") if isinstance(normalized_pack.get("matchedQueueItems"), list) else [],
         "matchedDeliveries": normalized_pack.get("matchedDeliveries") if isinstance(normalized_pack.get("matchedDeliveries"), list) else [],
@@ -91287,6 +92295,7 @@ def cmd_quoted_artifact_forensics_review(args: argparse.Namespace) -> dict[str, 
             pack,
             reason_fallback="quoted artifact forensics reviewed",
             requested_family="quoted_artifact_forensics",
+            runtime=runtime,
         )
     finally:
         conn.close()
@@ -91325,6 +92334,7 @@ def cmd_operator_message_provenance_review(args: argparse.Namespace) -> dict[str
             pack,
             reason_fallback="operator message provenance reviewed",
             requested_family="historical_operator_message_provenance",
+            runtime=runtime,
         )
     finally:
         conn.close()
@@ -91362,6 +92372,7 @@ def cmd_queue_provenance_review(args: argparse.Namespace) -> dict[str, Any]:
             pack,
             reason_fallback="queue provenance reviewed",
             requested_family="historical_queue_provenance",
+            runtime=runtime,
         )
     finally:
         conn.close()
@@ -91400,6 +92411,7 @@ def cmd_delivery_provenance_review(args: argparse.Namespace) -> dict[str, Any]:
             pack,
             reason_fallback="delivery provenance reviewed",
             requested_family="historical_delivery_provenance",
+            runtime=runtime,
         )
     finally:
         conn.close()
@@ -91437,6 +92449,7 @@ def cmd_proposal_boundary_lineage_review(args: argparse.Namespace) -> dict[str, 
             pack,
             reason_fallback="proposal/boundary lineage reviewed",
             requested_family="proposal_boundary_lineage",
+            runtime=runtime,
         )
     finally:
         conn.close()
@@ -98485,11 +99498,17 @@ def cmd_memory_index_refresh(args: argparse.Namespace) -> dict[str, Any]:
         explicit_forensics_requested=explicit_forensics_requested,
         explicit_history_recall_fallback_allowed=explicit_history_recall_fallback_allowed,
     )
+    promoted_fact_state = me_anna_memory_promotion.refresh_promoted_fact_state(
+        workspace,
+        memory_index_state=state,
+    )
     return {
         "status": "PASS",
         "reason": coerce_text(state.get("summary")) or "memory index refreshed",
         "memoryIndexState": state,
         "memoryIndexStateRef": str(me_anna_memory_index.MEMORY_INDEX_STATE_REL),
+        "promotedFactState": promoted_fact_state,
+        "promotedFactStateRef": str(me_anna_memory_promotion.PROMOTED_FACT_STATE_REL),
         "episodicSummariesRef": str(me_anna_memory_index.MEMORY_EPISODIC_SUMMARIES_REL),
         "historyRecallContext": coerce_text(state.get("historyRecallContext")),
         "durableSemanticRecallContext": coerce_text(state.get("durableSemanticRecallContext")),
@@ -98524,12 +99543,15 @@ def cmd_memory_index_review(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     workspace = pathlib.Path(args.workspace).resolve()
     state = me_anna_memory_index.review_memory_index_state(workspace)
+    promoted_fact_state = me_anna_memory_promotion.load_promoted_fact_state(workspace)
     if not bool(state.get("available")):
         return {
             "status": "FAIL",
             "reason": coerce_text(state.get("summary")) or "memory index state unavailable",
             "memoryIndexState": state,
             "memoryIndexStateRef": str(me_anna_memory_index.MEMORY_INDEX_STATE_REL),
+            "promotedFactState": promoted_fact_state,
+            "promotedFactStateRef": str(me_anna_memory_promotion.PROMOTED_FACT_STATE_REL),
             "episodicSummariesRef": str(me_anna_memory_index.MEMORY_EPISODIC_SUMMARIES_REL),
         }
     history_context = ""
@@ -98574,6 +99596,8 @@ def cmd_memory_index_review(args: argparse.Namespace) -> dict[str, Any]:
         "reason": coerce_text(state.get("summary")) or "memory index reviewed",
         "memoryIndexState": state,
         "memoryIndexStateRef": str(me_anna_memory_index.MEMORY_INDEX_STATE_REL),
+        "promotedFactState": promoted_fact_state,
+        "promotedFactStateRef": str(me_anna_memory_promotion.PROMOTED_FACT_STATE_REL),
         "episodicSummariesRef": str(me_anna_memory_index.MEMORY_EPISODIC_SUMMARIES_REL),
         "historyRecallContext": history_context,
         "durableSemanticRecallContext": coerce_text(state.get("durableSemanticRecallContext")),

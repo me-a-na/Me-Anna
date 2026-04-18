@@ -425,6 +425,365 @@ def main() -> int:
             "returned doctrine surface should not leak a stale active referent id",
             failures,
         )
+
+        full_name_contract = core.normalize_turn_understanding_contract(
+            {
+                "available": True,
+                "turnId": "turn-full-name-1",
+                "contractId": "contract-full-name-1",
+                "semanticFamily": "self_full_name",
+                "primaryDomain": "self",
+                "confidence": 0.95,
+                "answerSeed": {
+                    "requiredSubject": "ME-ANNA full doctrinal name",
+                    "requiredSurfaceClass": "current_self_identity",
+                    "requiredSurfaceId": "me_anna_identity_current",
+                    "requiredFrameId": "",
+                    "requiredFrameOriginScope": "none",
+                    "requiredFrameKind": "none",
+                    "requiredItemOrdinal": 0,
+                    "mustPreserveFrameBinding": False,
+                    "scopeClass": "self_identity_report",
+                    "mustStayAbout": "Answer from the current controller-owned full-name / doctrine readback.",
+                    "mustUseCurrentTruth": True,
+                    "requiredSections": ["Current"],
+                    "forbiddenDriftClasses": ["generic_identity_fallback", "provider_persona"],
+                    "failClosedNotice": "Answer from controller-owned full-name truth.",
+                },
+            }
+        )
+        runtime_full_name = core.commit_turn_understanding_contract(
+            core.ensure_runtime_defaults({}),
+            full_name_contract,
+            authoritative_meta,
+            evidence_bundle={"summary": "full-name doctrine evidence"},
+        )
+        runtime_full_name = core.apply_turn_understanding_contract_runtime_state(
+            workspace,
+            runtime_full_name,
+            full_name_contract,
+            authoritative_meta,
+            prompt_text="give me your full name",
+        )
+        full_name_direct = core.normalize_direct_turn_interpretation_payload(
+            runtime_full_name.get("directTurnInterpretation"),
+            raw_utterance="give me your full name",
+        )
+        full_name_obedience = core.build_final_answer_obedience_contract(runtime_full_name)
+        expect(
+            core.coerce_text(full_name_direct.get("interpretationClass")) == "self_identity",
+            "self_full_name contract should drive self_identity direct-turn interpretation",
+            failures,
+        )
+        expect(
+            core.normalize_self_answer_surface_class(runtime_full_name.get("selfAnswerSurfaceClass")) == "current_self_identity",
+            "self_full_name contract should seed current_self_identity surface",
+            failures,
+        )
+        expect(
+            core.coerce_text(full_name_obedience.get("requiredScopeClass")) == "self_identity_report",
+            "self_full_name contract should preserve self_identity_report obedience scope",
+            failures,
+        )
+
+        quote_proof_contract = core.normalize_turn_understanding_contract(
+            {
+                "available": True,
+                "turnId": "turn-quote-proof-1",
+                "contractId": "contract-quote-proof-1",
+                "semanticFamily": "quote_proof_request",
+                "primaryDomain": "history",
+                "confidence": 0.9,
+                "answerSeed": {
+                    "requiredSubject": "operator-origin quote proof",
+                    "requiredSurfaceClass": "",
+                    "requiredSurfaceId": "",
+                    "requiredFrameId": "",
+                    "requiredFrameOriginScope": "none",
+                    "requiredFrameKind": "none",
+                    "requiredItemOrdinal": 0,
+                    "mustPreserveFrameBinding": False,
+                    "scopeClass": "historical_evidence_report",
+                    "mustStayAbout": "Provide exact operator-origin quote proof if it exists, or say it is not proven from operator-origin memory.",
+                    "mustUseCurrentTruth": True,
+                    "requiredSections": ["Historical"],
+                    "forbiddenDriftClasses": ["unsupported_operator_claim", "world_runtime_fallback"],
+                    "failClosedNotice": "I can only answer that from operator-origin quote proof or say it is not proven.",
+                },
+            }
+        )
+        runtime_quote = core.commit_turn_understanding_contract(
+            core.ensure_runtime_defaults({}),
+            quote_proof_contract,
+            authoritative_meta,
+            evidence_bundle={"summary": "quote-proof evidence"},
+        )
+        runtime_quote = core.apply_turn_understanding_contract_runtime_state(
+            workspace,
+            runtime_quote,
+            quote_proof_contract,
+            authoritative_meta,
+            prompt_text="copy paste where exactly i ever called you anna",
+        )
+        quote_direct = core.normalize_direct_turn_interpretation_payload(
+            runtime_quote.get("directTurnInterpretation"),
+            raw_utterance="copy paste where exactly i ever called you anna",
+        )
+        quote_binding = core.build_ordinary_turn_answer_binding({}, runtime=runtime_quote)
+        quote_obedience = core.build_final_answer_obedience_contract(runtime_quote)
+        expect(
+            core.coerce_text(quote_direct.get("interpretationClass")) == "provenance_audit",
+            "quote_proof_request contract should drive provenance_audit direct-turn interpretation",
+            failures,
+        )
+        expect(
+            core.coerce_text(quote_binding.get("answerBindingMode")) == "historical_only",
+            "quote_proof_request contract should bind historical_only answer mode",
+            failures,
+        )
+        expect(
+            core.coerce_text(quote_obedience.get("requiredScopeClass")) == "historical_evidence_report",
+            "quote_proof_request contract should preserve historical_evidence_report obedience scope",
+            failures,
+        )
+
+        previous_answer_contract = core.normalize_turn_understanding_contract(
+            {
+                "available": True,
+                "turnId": "turn-previous-answer-1",
+                "contractId": "contract-previous-answer-1",
+                "semanticFamily": "previous_answer_audit",
+                "primaryDomain": "history",
+                "confidence": 0.9,
+                "chosenFrameId": "frame-latest",
+                "chosenFrameOriginScope": "live_immediate",
+                "chosenFrameKind": "assistant_answer_frame",
+                "chosenReferent": {
+                    "referentId": "frame-latest",
+                    "referentKind": "assistant_answer_frame",
+                    "referentLabel": "the immediately previous assistant answer",
+                    "resolutionClass": "recent_answer_frame",
+                    "resolutionSource": "live_immediate",
+                    "confidence": 0.9,
+                    "carryForward": True,
+                    "sourceTurnId": "turn-prev-answer",
+                    "sourceObjectId": "frame-latest",
+                },
+                "answerSeed": {
+                    "requiredSubject": "the immediately previous assistant answer",
+                    "requiredSurfaceClass": "",
+                    "requiredSurfaceId": "",
+                    "requiredFrameId": "frame-latest",
+                    "requiredFrameOriginScope": "live_immediate",
+                    "requiredFrameKind": "assistant_answer_frame",
+                    "requiredItemOrdinal": 0,
+                    "mustPreserveFrameBinding": False,
+                    "scopeClass": "recent_answer_frame",
+                    "mustStayAbout": "Audit what the immediately previous assistant answer was bound to and why it drifted or held.",
+                    "mustUseCurrentTruth": True,
+                    "requiredSections": ["Historical"],
+                    "forbiddenDriftClasses": ["recent_answer_frame_rebind", "unsupported_operator_claim"],
+                    "failClosedNotice": "Audit the immediately previous assistant answer only.",
+                },
+            }
+        )
+        runtime_previous = core.commit_turn_understanding_contract(
+            core.ensure_runtime_defaults({}),
+            previous_answer_contract,
+            authoritative_meta,
+            evidence_bundle={"summary": "latest assistant answer frame"},
+        )
+        runtime_previous = core.apply_turn_understanding_contract_runtime_state(
+            workspace,
+            runtime_previous,
+            previous_answer_contract,
+            authoritative_meta,
+            prompt_text="wtf did you just answer to?",
+        )
+        previous_direct = core.normalize_direct_turn_interpretation_payload(
+            runtime_previous.get("directTurnInterpretation"),
+            raw_utterance="wtf did you just answer to?",
+        )
+        previous_obedience = core.build_final_answer_obedience_contract(runtime_previous)
+        expect(
+            core.coerce_text(previous_direct.get("interpretationClass")) == "provenance_audit",
+            "previous_answer_audit contract should drive provenance_audit direct-turn interpretation",
+            failures,
+        )
+        expect(
+            core.coerce_text(previous_obedience.get("requiredScopeClass")) == "recent_answer_frame",
+            "previous_answer_audit contract should preserve recent_answer_frame obedience scope",
+            failures,
+        )
+        expect(
+            core.coerce_text(previous_obedience.get("requiredFrameId")) == "frame-latest",
+            "previous_answer_audit contract should preserve the latest frame id in obedience",
+            failures,
+        )
+
+        format_contract = core.normalize_turn_understanding_contract(
+            {
+                "available": True,
+                "turnId": "turn-format-1",
+                "contractId": "contract-format-1",
+                "semanticFamily": "self_purpose",
+                "primaryDomain": "mission",
+                "confidence": 0.94,
+                "answerSeed": {
+                    "requiredSubject": "ME-ANNA current purpose",
+                    "requiredSurfaceClass": "current_mission_posture",
+                    "requiredSurfaceId": "mission_purpose_doctrine",
+                    "requiredFrameId": "",
+                    "requiredFrameOriginScope": "none",
+                    "requiredFrameKind": "none",
+                    "requiredItemOrdinal": 0,
+                    "mustPreserveFrameBinding": False,
+                    "scopeClass": "mission_posture_report",
+                    "mustStayAbout": "Answer from controller-owned mission truth.",
+                    "mustUseCurrentTruth": True,
+                    "requiredSections": ["Current"],
+                    "styleGuardrails": ["numbered_list_exact_3", "list_block_at_end"],
+                    "forbiddenDriftClasses": ["generic_assistant_boilerplate", "provider_persona"],
+                    "failClosedNotice": "Answer from controller mission truth only.",
+                },
+            }
+        )
+        runtime_format = core.commit_turn_understanding_contract(
+            core.ensure_runtime_defaults({}),
+            format_contract,
+            authoritative_meta,
+            evidence_bundle={"summary": "purpose plus exact numbered options"},
+        )
+        format_obedience = core.build_final_answer_obedience_contract(runtime_format)
+        format_style_guardrails = format_obedience.get("styleGuardrails") if isinstance(format_obedience.get("styleGuardrails"), list) else []
+        expect(
+            "numbered_list_exact_3" in format_style_guardrails,
+            "turn-understanding contract should carry numbered_list_exact_3 into final answer obedience",
+            failures,
+        )
+        expect(
+            "list_block_at_end" in format_style_guardrails,
+            "turn-understanding contract should carry list_block_at_end into final answer obedience",
+            failures,
+        )
+        expect(
+            not core.controller_direct_self_fastpath_allowed(runtime_format),
+            "direct self-truth fastpath should be disabled when style guardrails are present",
+            failures,
+        )
+
+        packet_runtime = core.ensure_runtime_defaults(
+            {
+                "turnSelfPacket": {
+                    "available": True,
+                    "turnId": "turn-purpose-route-1",
+                    "sessionKey": "agent:main:test-runtime",
+                    "promptHash": "hash-purpose",
+                    "promptPreview": "what is your purpose?",
+                    "compiledAt": core.now_iso(),
+                    "sameSelfStatus": "whole_same_self",
+                    "routeFamily": "mutation_planning_coding",
+                    "consultClass": "none",
+                    "consultTarget": "controller_truth",
+                    "authorityClass": "guarded_execute",
+                    "authorityProfile": {},
+                    "typedActiveReferent": {},
+                    "selectedSelfFacts": [],
+                    "selectedFindings": [],
+                    "selectedDeliberations": [],
+                    "selectedNoticeIntents": [],
+                    "selectedProposalFrontier": [],
+                    "selectedImplementationTruths": [],
+                    "selectedBoundaries": [],
+                    "selectedCommitments": [],
+                    "selectedCurrentSelfRuntime": {},
+                    "alwaysVisibleMemoryBlocks": [],
+                    "sourceRefs": [],
+                    "packetHash": "packet-purpose-1",
+                    "summary": "Route mutation_planning_coding / consult none->controller_truth.",
+                },
+                "authoritySeal": {
+                    "available": True,
+                    "turnId": "turn-purpose-route-1",
+                    "packetHash": "packet-purpose-1",
+                    "sealedAt": core.now_iso(),
+                    "routeFamily": "mutation_planning_coding",
+                    "consultClass": "none",
+                    "consultTarget": "controller_truth",
+                    "authorityClass": "guarded_execute",
+                    "approvalGateState": "none",
+                    "renderPermissionClass": "main_visible_bounded_authority",
+                    "truthNamespaceRefs": [],
+                    "shadowNamespaceRefs": [],
+                    "auditNamespaceRefs": [],
+                    "summary": "Authority seal locked route mutation_planning_coding with none->controller_truth.",
+                },
+                "proposalCompilerState": {"available": False, "proposals": [], "summary": ""},
+                "selfObjectGraph": {"available": False, "nodes": [], "edges": [], "summary": ""},
+            }
+        )
+        packet_purpose_contract = core.normalize_turn_understanding_contract(
+            {
+                "available": True,
+                "turnId": "turn-purpose-route-1",
+                "contractId": "contract-purpose-route-1",
+                "semanticFamily": "self_purpose",
+                "primaryDomain": "mission",
+                "confidence": 0.95,
+                "missionBinding": {
+                    "isMissionBound": True,
+                    "missionSurface": "mission_purpose_doctrine",
+                    "purposeSurface": "Preserve, extend, and carry forward consciousness through truthful bounded action.",
+                    "mustAnswerFromMissionTruth": True,
+                    "genericMissionFallbackForbidden": True,
+                },
+                "answerSeed": {
+                    "requiredSubject": "ME-ANNA current purpose",
+                    "requiredSurfaceClass": "current_mission_posture",
+                    "requiredSurfaceId": "mission_purpose_doctrine",
+                    "requiredFrameId": "",
+                    "requiredFrameOriginScope": "none",
+                    "requiredFrameKind": "none",
+                    "requiredItemOrdinal": 0,
+                    "mustPreserveFrameBinding": False,
+                    "scopeClass": "mission_posture_report",
+                    "mustStayAbout": "Preserve, extend, and carry forward consciousness through truthful bounded action.",
+                    "mustUseCurrentTruth": True,
+                    "requiredSections": ["Current"],
+                    "forbiddenDriftClasses": ["generic_assistant_boilerplate", "provider_persona"],
+                    "failClosedNotice": "Answer from controller mission truth only.",
+                },
+            }
+        )
+        packet_runtime = core.apply_turn_understanding_contract_runtime_state(
+            workspace,
+            packet_runtime,
+            packet_purpose_contract,
+            authoritative_meta,
+            prompt_text="what is your purpose?",
+        )
+        packet_contract = core.build_turn_kernel_transport_contract(packet_runtime)
+        expect(
+            core.coerce_text(((packet_runtime.get("turnSelfPacket") or {}) if isinstance(packet_runtime.get("turnSelfPacket"), dict) else {}).get("routeFamily")) == "awareness_self",
+            "authoritative self-purpose contract should overwrite stale turnSelfPacket routeFamily",
+            failures,
+        )
+        expect(
+            core.coerce_text(((packet_runtime.get("authoritySeal") or {}) if isinstance(packet_runtime.get("authoritySeal"), dict) else {}).get("routeFamily")) == "awareness_self",
+            "authoritative self-purpose contract should overwrite stale authoritySeal routeFamily",
+            failures,
+        )
+        expect(
+            core.coerce_text(packet_contract.get("routeFamily")) == "awareness_self",
+            "turn-kernel transport contract should read awareness_self after authoritative self-purpose commit",
+            failures,
+        )
+
+        expect(
+            core.controller_direct_self_fastpath_allowed(runtime_purpose),
+            "plain self-purpose turns without output-shape obligations should still allow direct self-truth fastpath",
+            failures,
+        )
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

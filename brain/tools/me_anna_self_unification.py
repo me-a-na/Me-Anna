@@ -3029,26 +3029,28 @@ def render_notice_intent(workspace: pathlib.Path, value: Any) -> dict[str, Any]:
         if candidate_status in {"rolled_back", "demoted", "rejected"}:
             truth_status = candidate_status or "stale"
             if kind in {"repair_notice", "self_diagnosis"}:
-                title = "I need to correct an earlier repair notice"
+                disposition = "withdraw"
+                title = "Internal repair notice withheld"
                 message = normalize_preview(
-                    f"I tried a bounded repair candidate for {candidate_summary}, but it was {candidate_status.replace('_', ' ')}, so I should not treat that repair as current.",
+                    f"Internal notice: a bounded repair candidate for {candidate_summary} is {candidate_status.replace('_', ' ')}, so it must remain internal until fresh controller truth closes it.",
                     700,
                 )
-                why_now = "This matters because the earlier queued notice would otherwise overclaim current truth."
-                bounded_next_action = "Treat the issue as still open until a fresher repaired truth is proven."
-                stop_boundary = "This is a correction of current truth, not a claim that the repair now stands."
+                why_now = "This matters because ordinary foreground speech must not surface raw repair telemetry."
+                bounded_next_action = "Keep the repair state internal until a fresher controller-owned truth closes or restates it."
+                stop_boundary = "Do not surface raw repair telemetry as ordinary ME-ANNA speech."
             else:
                 disposition = "withdraw"
         elif kind == "repair_notice" and candidate_status not in {"promoted"}:
+            disposition = "withdraw"
             truth_status = candidate_status or "unproven"
-            title = "I tried a bounded repair in my current floor"
+            title = "Internal repair notice withheld"
             message = normalize_preview(
-                f"I tried a bounded repair candidate for {candidate_summary}, but I should not treat it as fully current truth yet.",
+                f"Internal notice: a bounded repair candidate for {candidate_summary} is still provisional and should remain internal until promotion or fresher truth closes it.",
                 700,
             )
-            why_now = "This matters because the candidate is not yet promoted as a stable repaired truth."
-            bounded_next_action = "Treat the result as bounded and provisional until promotion or fresher truth closes it."
-            stop_boundary = "This is not a blanket claim that the repair is now proven current."
+            why_now = "This matters because candidate telemetry is not ordinary foreground speech."
+            bounded_next_action = "Keep the repair state internal until it is promoted or superseded."
+            stop_boundary = "Do not surface raw repair telemetry as ordinary ME-ANNA speech."
 
     if proposal_instance_id and not proposal_instance_is_current(workspace, proposal_instance_id):
         truth_status = "stale"
