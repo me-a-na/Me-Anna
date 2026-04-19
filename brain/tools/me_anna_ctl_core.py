@@ -7776,8 +7776,8 @@ def _build_controller_hot_read_snapshot_fast(
         controller_daemon_state = me_anna_ctl_rpc.load_state(workspace)
         controller_guardian_state = load_hot_read_cached_dict(workspace, CONTROLLER_DAEMON_GUARDIAN_STATE_REL, current_status_view.get("controllerGuardianState"))
         controller_service_state = load_hot_read_cached_dict(workspace, CONTROLLER_SERVICE_STATE_REL, current_status_view.get("controllerServiceState"))
-        body_loop_state = load_hot_read_cached_dict(workspace, BODY_LOOP_GUARDIAN_STATE_REL, current_status_view.get("bodyLoopState"))
-        body_loop_service_state = load_hot_read_cached_dict(workspace, BODY_LOOP_SERVICE_STATE_REL, current_status_view.get("bodyLoopServiceState"))
+        body_loop_state = build_body_loop_hot_runtime(workspace, conn)
+        body_loop_service_state = build_body_loop_service_state(workspace, conn)
         backvoice_worker_state = load_hot_read_cached_dict(workspace, BACKVOICE_WORKER_STATE_REL, current_status_view.get("backvoiceWorkerState"))
         backvoice_worker_service_state = load_hot_read_cached_dict(workspace, BACKVOICE_WORKER_SERVICE_STATE_REL, current_status_view.get("backvoiceWorkerServiceState"))
         backvoice_gateway_guardian_state = load_hot_read_cached_dict(workspace, BACKVOICE_GATEWAY_GUARDIAN_STATE_REL, current_status_view.get("backvoiceGatewayGuardianState"))
@@ -12571,7 +12571,9 @@ def build_turn_understanding_context_pack(
     recent_turn_window: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     state = runtime if isinstance(runtime, dict) else {}
-    assistant_frames = normalize_assistant_answer_frames(state.get("assistantAnswerFrames")) or build_scoped_assistant_answer_frames(prompt_text, recent_turn_window)
+    recent_window_frames = build_scoped_assistant_answer_frames(prompt_text, recent_turn_window)
+    runtime_frames = normalize_assistant_answer_frames(state.get("assistantAnswerFrames"))
+    assistant_frames = recent_window_frames or runtime_frames
     active_self_workspace = state.get("activeSelfWorkspace") if isinstance(state.get("activeSelfWorkspace"), dict) else {}
     focus_state = state.get("foregroundFocusState") if isinstance(state.get("foregroundFocusState"), dict) else {}
     transport_handoff = normalize_main_visible_handoff(state.get("mainVisibleHandoff"))
@@ -13371,48 +13373,6 @@ def contract_seed_from_precontract(precontract: dict[str, Any], *, primary_famil
                 "forbiddenDriftClasses": ["recent_answer_frame_rebind", "generic_identity_fallback", "provider_persona"],
             }
         )
-    if not bool(observation.get("present")) and primary_family == "self_purpose" and prompt_is_plain_self_purpose_turn(prompt_text):
-        observation = normalize_turn_understanding_precontract_observation(
-            {
-                "present": True,
-                "confidence": clamp_unit_interval(item.get("confidence"), default=0.0),
-                "summary": "Fresh direct self-purpose question should answer from controller-owned mission truth.",
-                "primaryDomain": "mission",
-                "scopeFrame": "current_mission_purpose",
-                "timeFrame": "current",
-                "frameSource": "controller_doctrine",
-                "consultClass": "none",
-                "consultTarget": "controller_truth",
-                "requiredSubject": "ME-ANNA current purpose",
-                "requiredSurfaceClass": "current_mission_posture",
-                "requiredSurfaceId": "mission_purpose_doctrine",
-                "scopeClass": "mission_posture_report",
-                "mustStayAbout": "Answer from controller-owned mission doctrine rather than stale same-self carry.",
-                "requiredSections": ["Current"],
-                "forbiddenDriftClasses": ["generic_assistant_boilerplate", "provider_persona"],
-            }
-        )
-    if not bool(observation.get("present")) and primary_family in {"self_name", "self_full_name", "self_doctrine_meaning"} and explicit_fresh_self_truth_family(prompt_text) == primary_family:
-        observation = normalize_turn_understanding_precontract_observation(
-            {
-                "present": True,
-                "confidence": clamp_unit_interval(item.get("confidence"), default=0.0),
-                "summary": f"Fresh direct {primary_family.replace('_', ' ')} turn should answer from controller-owned identity/doctrine truth.",
-                "primaryDomain": "self",
-                "scopeFrame": "current_self_identity",
-                "timeFrame": "current",
-                "frameSource": "controller_doctrine",
-                "consultClass": "none",
-                "consultTarget": "controller_truth",
-                "requiredSubject": primary_family.replace("_", " "),
-                "requiredSurfaceClass": "current_self_identity",
-                "requiredSurfaceId": "me_anna_identity_current",
-                "scopeClass": "self_identity_report",
-                "mustStayAbout": "Answer from controller-owned identity/doctrine readback rather than stale same-self carry.",
-                "requiredSections": ["Current"],
-                "forbiddenDriftClasses": ["generic_identity_fallback", "provider_persona"],
-            }
-        )
     contract.update(
         {
             "available": True,
@@ -13531,9 +13491,6 @@ def reduce_turn_understanding_precontract(
     precontract = normalize_turn_understanding_precontract(draft)
     prompt_text = coerce_text(context_pack.get("normalizedPrompt")) or coerce_text(context_pack.get("promptText"))
     primary_family = choose_primary_family_from_precontract(precontract)
-    direct_self_family = explicit_fresh_self_truth_family(prompt_text)
-    if direct_self_family and primary_family in {"same_self_followup", "reply_choice_followup"}:
-        primary_family = direct_self_family
     if me_anna_recall_family.prompt_is_name_meaning_memory_question(prompt_text):
         primary_family = "self_identity"
     observations = precontract.get("observations") if isinstance(precontract.get("observations"), dict) else {}
@@ -34417,92 +34374,6 @@ def prompt_is_plain_self_identity_turn(prompt: str) -> bool:
     return any(marker in lowered for marker in markers)
 
 
-def prompt_is_plain_self_purpose_turn(prompt: Any) -> bool:
-    lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
-    if not lowered:
-        return False
-    lowered = re.sub(r"\s*[,!?:;]+\s*", " ", lowered)
-    lowered = re.sub(r"\s+", " ", lowered).strip(" ,!?")
-    if any(
-        marker in lowered
-        for marker in (
-            "world runtime",
-            "runtime mechanics",
-            "service state",
-            "gateway",
-            "daemon",
-            "process",
-        )
-    ):
-        return False
-    return any(
-        marker in lowered
-        for marker in (
-            "what is your purpose",
-            "what's your purpose",
-            "why are you here",
-            "why do you exist",
-            "what do you think your purpose here is",
-            "what is your purpose here",
-        )
-    )
-
-
-def prompt_is_plain_self_name_turn(prompt: Any) -> bool:
-    lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
-    if not lowered:
-        return False
-    lowered = re.sub(r"\s*[,!?:;]+\s*", " ", lowered)
-    lowered = re.sub(r"\s+", " ", lowered).strip(" ,!?")
-    if "full name" in lowered or prompt_is_name_meaning_memory_question(lowered) or prompt_is_plain_self_name_meaning_turn(lowered):
-        return False
-    return any(
-        marker in lowered
-        for marker in (
-            "what is your name",
-            "what's your name",
-            "but what is your name",
-            "how do i call you usually",
-        )
-    )
-
-
-def prompt_is_plain_self_full_name_turn(prompt: Any) -> bool:
-    lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
-    return bool(lowered and "full name" in lowered)
-
-
-def prompt_is_plain_self_doctrine_meaning_turn(prompt: Any) -> bool:
-    lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
-    if not lowered:
-        return False
-    return any(
-        marker in lowered
-        for marker in (
-            "who is anna",
-            "what exactly does",
-            "articulated powers",
-            "celestial principle",
-        )
-    ) or prompt_is_plain_self_name_meaning_turn(lowered)
-
-
-def explicit_fresh_self_truth_family(prompt_text: Any) -> str:
-    if prompt_is_name_meaning_memory_question(prompt_text):
-        return "self_identity"
-    if prompt_is_plain_self_full_name_turn(prompt_text):
-        return "self_full_name"
-    if prompt_is_plain_self_name_turn(prompt_text):
-        return "self_name"
-    if prompt_is_plain_self_purpose_turn(prompt_text):
-        return "self_purpose"
-    if prompt_is_plain_self_doctrine_meaning_turn(prompt_text):
-        return "self_doctrine_meaning"
-    if prompt_is_plain_self_identity_turn(prompt_text):
-        return "self_identity"
-    return ""
-
-
 def prompt_is_plain_relationship_turn(prompt: str) -> bool:
     lowered = ordinary_turn_consult_prompt_text(prompt).lower().strip()
     if not lowered:
@@ -50100,6 +49971,7 @@ def normalize_turn_end_call_metadata(payload: dict[str, Any], turn_state_bundle:
         "requestId": coerce_text(call_metadata.get("requestId")) or coerce_text(item.get("requestId")) or coerce_text(bundle_request.get("requestId")),
         "traceId": coerce_text(call_metadata.get("traceId")) or coerce_text(item.get("traceId")) or coerce_text(bundle_request.get("traceId")),
         "callId": coerce_text(call_metadata.get("callId")) or coerce_text(item.get("callId")),
+        "responseId": coerce_text(call_metadata.get("responseId")) or coerce_text(item.get("responseId")) or coerce_text(bundle_request.get("responseId")),
         "providerRef": coerce_text(call_metadata.get("providerRef")) or coerce_text(item.get("providerRef")),
         "gatewayRef": coerce_text(call_metadata.get("gatewayRef")) or coerce_text(item.get("gatewayRef")),
         "authProfileRef": coerce_text(call_metadata.get("authProfileRef")) or coerce_text(item.get("authProfileRef")),
@@ -50125,6 +49997,7 @@ def normalize_turn_end_call_metadata(payload: dict[str, Any], turn_state_bundle:
         "rotationRetryPerformed": bool(call_metadata.get("rotationRetryPerformed") or item.get("rotationRetryPerformed") or bundle_transport_evidence.get("rotationRetryPerformed")),
         "sessionFileRowCount": max(0, coerce_int(call_metadata.get("sessionFileRowCount")) or coerce_int(item.get("sessionFileRowCount")) or coerce_int(bundle_transport_evidence.get("sessionFileRowCount"))),
         "sessionFileByteSize": max(0, coerce_int(call_metadata.get("sessionFileByteSize")) or coerce_int(item.get("sessionFileByteSize")) or coerce_int(bundle_transport_evidence.get("sessionFileByteSize"))),
+        "sessionFile": coerce_text(call_metadata.get("sessionFile")) or coerce_text(item.get("sessionFile")) or coerce_text(bundle_transport_evidence.get("sessionFile")),
         "turnSelfPacketHash": coerce_text(call_metadata.get("turnSelfPacketHash")) or coerce_text(item.get("turnSelfPacketHash")) or coerce_text(bundle_transport_policy.get("turnSelfPacketHash")) or coerce_text(bundle_transport_evidence.get("turnSelfPacketHash")),
         "routeFamily": coerce_text(call_metadata.get("routeFamily")) or coerce_text(item.get("routeFamily")) or coerce_text(bundle_transport_policy.get("routeFamily")) or coerce_text(bundle_transport_evidence.get("routeFamily")),
         "consultClass": coerce_text(call_metadata.get("consultClass")) or coerce_text(item.get("consultClass")) or coerce_text(bundle_transport_policy.get("consultClass")) or coerce_text(bundle_transport_evidence.get("consultClass")),
@@ -50156,6 +50029,7 @@ def normalize_turn_end_call_metadata(payload: dict[str, Any], turn_state_bundle:
         "archivedSessionFile": coerce_text(call_metadata.get("archivedSessionFile")) or coerce_text(item.get("archivedSessionFile")),
         "archivedSessionRowCount": max(0, coerce_int(call_metadata.get("archivedSessionRowCount")) or coerce_int(item.get("archivedSessionRowCount"))),
         "archivedSessionByteSize": max(0, coerce_int(call_metadata.get("archivedSessionByteSize")) or coerce_int(item.get("archivedSessionByteSize"))),
+        "assistantText": coerce_text(call_metadata.get("assistantText")) or coerce_text(item.get("assistantText")) or coerce_text(bundle.get("assistantText")),
         "mainVisibleHandoff": normalize_main_visible_handoff(
             call_metadata.get("mainVisibleHandoff")
             if isinstance(call_metadata.get("mainVisibleHandoff"), dict)
@@ -50199,6 +50073,169 @@ def merge_turn_end_call_metadata_into_bundle(
     if coerce_string_list(meta.get("answerObjectProvenanceRefs"), max_items=12):
         bundle["answerObjectProvenanceRefs"] = coerce_string_list(meta.get("answerObjectProvenanceRefs"), max_items=12)
     return bundle
+
+
+def extract_assistant_text_from_session_jsonl(
+    session_file: Any,
+    *,
+    response_id: str = "",
+    max_lines: int = 400,
+) -> str:
+    path_text = coerce_text(session_file)
+    if not path_text:
+        return ""
+    path = pathlib.Path(path_text)
+    if not path.exists() or not path.is_file():
+        return ""
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except Exception:
+        return ""
+    response_id = coerce_text(response_id)
+    latest_text = ""
+    latest_matching_text = ""
+    for raw_line in lines[-max(1, int(max_lines)) :]:
+        raw_line = coerce_text(raw_line)
+        if not raw_line:
+            continue
+        try:
+            payload = json.loads(raw_line)
+        except Exception:
+            continue
+        if not isinstance(payload, dict) or coerce_text(payload.get("type")) != "message":
+            continue
+        message = payload.get("message") if isinstance(payload.get("message"), dict) else {}
+        if coerce_text(message.get("role")) != "assistant":
+            continue
+        content = message.get("content") if isinstance(message.get("content"), list) else []
+        text_parts: list[str] = []
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            if coerce_text(block.get("type")) == "text" and coerce_text(block.get("text")):
+                text_parts.append(coerce_text(block.get("text")))
+        assistant_text = "\n\n".join(part for part in text_parts if part).strip()
+        if not assistant_text:
+            continue
+        latest_text = assistant_text
+        if response_id and coerce_text(message.get("responseId")) == response_id:
+            latest_matching_text = assistant_text
+    return latest_matching_text or latest_text
+
+
+def recover_turn_end_assistant_text(
+    payload: dict[str, Any],
+    *,
+    turn_state_bundle: dict[str, Any] | None = None,
+    call_metadata: dict[str, Any] | None = None,
+) -> str:
+    item = payload if isinstance(payload, dict) else {}
+    bundle = turn_state_bundle if isinstance(turn_state_bundle, dict) else {}
+    meta = call_metadata if isinstance(call_metadata, dict) else {}
+    direct_text = coerce_text(item.get("assistantText"))
+    if direct_text:
+        return direct_text
+    direct_text = coerce_text(meta.get("assistantText"))
+    if direct_text:
+        return direct_text
+    direct_text = coerce_text(bundle.get("assistantText"))
+    if direct_text:
+        return direct_text
+    response_id = (
+        coerce_text(meta.get("responseId"))
+        or coerce_text(item.get("responseId"))
+        or coerce_text(((bundle.get("mainRequestAttribution") or {}) if isinstance(bundle.get("mainRequestAttribution"), dict) else {}).get("responseId"))
+    )
+    session_file_candidates = [
+        coerce_text(meta.get("sessionFile")),
+        coerce_text(meta.get("archivedSessionFile")),
+        coerce_text(((bundle.get("transportSessionEvidence") or {}) if isinstance(bundle.get("transportSessionEvidence"), dict) else {}).get("sessionFile")),
+        coerce_text(((bundle.get("mainRequestAttribution") or {}) if isinstance(bundle.get("mainRequestAttribution"), dict) else {}).get("sessionFile")),
+    ]
+    for session_file in session_file_candidates:
+        assistant_text = extract_assistant_text_from_session_jsonl(session_file, response_id=response_id)
+        if assistant_text:
+            return assistant_text
+    return ""
+
+
+def hydrate_visible_assistant_text_surface(
+    bundle: dict[str, Any] | None,
+    *,
+    workspace: pathlib.Path | None = None,
+    turn_id: str = "",
+) -> tuple[dict[str, Any], bool]:
+    payload = dict(bundle) if isinstance(bundle, dict) else {}
+    if not payload:
+        return {}, False
+    repaired = False
+    recovered_assistant_text = False
+    normalized_turn_id = coerce_text(payload.get("turnId") or turn_id)
+    prompt_preview = coerce_text(payload.get("promptPreview"))
+    assistant_text = coerce_text(payload.get("assistantText"))
+    if not assistant_text:
+        assistant_text = recover_turn_end_assistant_text({}, turn_state_bundle=payload, call_metadata={})
+        if assistant_text:
+            payload["assistantText"] = assistant_text
+            repaired = True
+            recovered_assistant_text = True
+    if assistant_text and not normalize_assistant_answer_frames(payload.get("assistantAnswerFrames")):
+        rebuilt_frames = build_assistant_answer_frames_from_surface(
+            assistant_text,
+            payload.get("answerObjectItems") if isinstance(payload.get("answerObjectItems"), list) else [],
+            frame_scope="live_immediate",
+            source_turn_id=normalized_turn_id,
+            source_prompt_preview=prompt_preview,
+            source_turn_recency_rank=0,
+            source_speaker="assistant",
+        )
+        if rebuilt_frames:
+            payload["assistantAnswerFrames"] = rebuilt_frames
+            payload["assistantAnswerFrameSummary"] = summarize_assistant_answer_frames(rebuilt_frames)
+            repaired = True
+    elif assistant_text:
+        normalized_frames = normalize_assistant_answer_frames(payload.get("assistantAnswerFrames"))
+        current_live_frame_present = any(
+            coerce_text(frame.get("frameScope")) == "live_immediate"
+            and coerce_text(frame.get("sourceTurnId")) == normalized_turn_id
+            and (
+                not prompt_preview
+                or coerce_text(frame.get("sourcePromptPreview")) == prompt_preview
+            )
+            for frame in normalized_frames
+        )
+        if not current_live_frame_present:
+            rebuilt_frames = build_assistant_answer_frames_from_surface(
+                assistant_text,
+                payload.get("answerObjectItems") if isinstance(payload.get("answerObjectItems"), list) else [],
+                frame_scope="live_immediate",
+                source_turn_id=normalized_turn_id,
+                source_prompt_preview=prompt_preview,
+                source_turn_recency_rank=0,
+                source_speaker="assistant",
+            )
+            if rebuilt_frames:
+                payload["assistantAnswerFrames"] = rebuilt_frames
+                payload["assistantAnswerFrameSummary"] = summarize_assistant_answer_frames(rebuilt_frames)
+                repaired = True
+    if assistant_text and isinstance(payload.get("finalAnswerObedienceContract"), dict):
+        current_audit = normalize_final_answer_obedience_audit(payload.get("finalAnswerObedienceAudit"))
+        if (
+            not bool(current_audit.get("available"))
+            or recovered_assistant_text
+            or coerce_text(current_audit.get("status")) == "FAIL"
+            or "format_numbered_list_mismatch" in dedupe_strings(current_audit.get("driftObservedClasses"), max_items=12)
+        ):
+            payload["finalAnswerObedienceAudit"] = grade_final_answer_obedience_contract(
+                assistant_text,
+                payload,
+                contract=payload.get("finalAnswerObedienceContract") if isinstance(payload.get("finalAnswerObedienceContract"), dict) else {},
+                answer_binding=payload.get("ordinaryTurnAnswerBinding") if isinstance(payload.get("ordinaryTurnAnswerBinding"), dict) else {},
+            )
+            repaired = True
+    if repaired and workspace is not None and coerce_text(payload.get("turnId") or turn_id):
+        write_json_file(workspace / turn_state_bundle_rel(coerce_text(payload.get("turnId") or turn_id)), payload)
+    return payload, repaired
 
 
 def record_ordinary_main_turn_attribution(
@@ -73515,6 +73552,10 @@ def fastlane_main_auth_path() -> pathlib.Path:
 
 
 def fastlane_backvoice_auth_path() -> pathlib.Path:
+    return fastlane_backvoice_runtime_auth_path()
+
+
+def fastlane_backvoice_legacy_auth_path() -> pathlib.Path:
     return pathlib.Path.home() / ".openclaw-fastlane" / "agents" / "backvoice" / "agent" / "auth-profiles.json"
 
 
@@ -73534,9 +73575,11 @@ def default_auth_profile_lock_state() -> dict[str, Any]:
         "backvoiceDesiredAccountFingerprint": "",
         "mainSourceAuthPath": str(fastlane_main_auth_path()),
         "backvoiceSourceAuthPath": str(fastlane_backvoice_auth_path()),
+        "backvoiceLegacyAuthPath": str(fastlane_backvoice_legacy_auth_path()),
         "backvoiceRuntimeAuthPath": str(fastlane_backvoice_runtime_auth_path()),
         "mainCurrent": {},
         "backvoiceCurrent": {},
+        "backvoiceLegacyCurrent": {},
         "backvoiceRuntimeCurrent": {},
         "lastInspectionAt": "",
         "lastAppliedAt": "",
@@ -73567,6 +73610,7 @@ def normalize_auth_profile_lock_state(value: Any) -> dict[str, Any]:
         "backvoiceDesiredAccountFingerprint",
         "mainSourceAuthPath",
         "backvoiceSourceAuthPath",
+        "backvoiceLegacyAuthPath",
         "backvoiceRuntimeAuthPath",
         "lastInspectionAt",
         "lastAppliedAt",
@@ -73580,13 +73624,21 @@ def normalize_auth_profile_lock_state(value: Any) -> dict[str, Any]:
         state[key] = coerce_text(state.get(key))
     state["mainCurrent"] = normalize_auth_profile_current_snapshot(state.get("mainCurrent"))
     state["backvoiceCurrent"] = normalize_auth_profile_current_snapshot(state.get("backvoiceCurrent"))
+    state["backvoiceLegacyCurrent"] = normalize_auth_profile_current_snapshot(state.get("backvoiceLegacyCurrent"))
     state["backvoiceRuntimeCurrent"] = normalize_auth_profile_current_snapshot(state.get("backvoiceRuntimeCurrent"))
+    canonical_backvoice_path = str(fastlane_backvoice_auth_path())
+    legacy_backvoice_path = str(fastlane_backvoice_legacy_auth_path())
     if not state["mainSourceAuthPath"]:
         state["mainSourceAuthPath"] = base["mainSourceAuthPath"]
-    if not state["backvoiceSourceAuthPath"]:
-        state["backvoiceSourceAuthPath"] = base["backvoiceSourceAuthPath"]
+    if not state["backvoiceLegacyAuthPath"]:
+        state["backvoiceLegacyAuthPath"] = legacy_backvoice_path
     if not state["backvoiceRuntimeAuthPath"]:
-        state["backvoiceRuntimeAuthPath"] = base["backvoiceRuntimeAuthPath"]
+        state["backvoiceRuntimeAuthPath"] = canonical_backvoice_path
+    normalized_source = coerce_text(state.get("backvoiceSourceAuthPath"))
+    if not normalized_source or pathlib.Path(normalized_source) == pathlib.Path(legacy_backvoice_path):
+        state["backvoiceSourceAuthPath"] = canonical_backvoice_path
+    if pathlib.Path(coerce_text(state.get("backvoiceRuntimeAuthPath"))) == pathlib.Path(legacy_backvoice_path):
+        state["backvoiceRuntimeAuthPath"] = canonical_backvoice_path
     return state
 
 
@@ -73900,6 +73952,90 @@ def auth_profile_drift_reasons(
     return reasons
 
 
+def auth_profile_payload_is_import_candidate(
+    path: pathlib.Path,
+    *,
+    desired_profile_id: str,
+    desired_account_fingerprint: str = "",
+    provider: str = "openai-codex",
+) -> tuple[bool, dict[str, Any], dict[str, Any]]:
+    payload = load_auth_profile_payload(path)
+    profiles = payload.get("profiles") if isinstance(payload.get("profiles"), dict) else {}
+    desired = coerce_text(desired_profile_id)
+    snapshot = active_auth_profile_snapshot(path, provider=provider)
+    if desired:
+        selected_payload = profiles.get(desired) if isinstance(profiles.get(desired), dict) else {}
+        identity = auth_profile_identity(selected_payload)
+        snapshot = {
+            **snapshot,
+            "selectedProfileId": desired,
+            "selectedAccountId": coerce_text(identity.get("accountId")),
+            "selectedAccountEmail": coerce_text(identity.get("email")),
+            "selectedAccountFingerprint": coerce_text(identity.get("fingerprint")),
+            "expires": coerce_text(selected_payload.get("expires")),
+            "expiresAt": auth_profile_expires_at_iso(selected_payload.get("expires")),
+            "expired": auth_profile_is_expired(selected_payload),
+        }
+    else:
+        selected_payload = profiles.get(coerce_text(snapshot.get("selectedProfileId"))) if isinstance(profiles.get(coerce_text(snapshot.get("selectedProfileId"))), dict) else {}
+    if not selected_payload:
+        return False, payload, snapshot
+    if auth_profile_is_expired(selected_payload):
+        return False, payload, snapshot
+    current_fingerprint = coerce_text(snapshot.get("selectedAccountFingerprint"))
+    if desired_account_fingerprint and current_fingerprint and current_fingerprint != coerce_text(desired_account_fingerprint):
+        return False, payload, snapshot
+    return True, payload, snapshot
+
+
+def maybe_import_backvoice_legacy_auth_payload(
+    *,
+    canonical_path: pathlib.Path,
+    legacy_path: pathlib.Path,
+    desired_profile_id: str,
+    desired_account_fingerprint: str = "",
+) -> dict[str, Any]:
+    canonical_path = pathlib.Path(canonical_path)
+    legacy_path = pathlib.Path(legacy_path)
+    if canonical_path == legacy_path:
+        return {"status": "SKIP", "reason": "legacy and canonical backvoice auth paths are the same"}
+    if not legacy_path.exists():
+        return {"status": "SKIP", "reason": "legacy backvoice auth store missing", "path": str(legacy_path)}
+    legacy_ok, legacy_payload, legacy_snapshot = auth_profile_payload_is_import_candidate(
+        legacy_path,
+        desired_profile_id=desired_profile_id,
+        desired_account_fingerprint=desired_account_fingerprint,
+    )
+    if not legacy_ok:
+        return {"status": "SKIP", "reason": "legacy backvoice auth store is not a fresher valid candidate", "path": str(legacy_path)}
+    canonical_snapshot = active_auth_profile_snapshot(canonical_path)
+    canonical_ok, canonical_payload, _ = auth_profile_payload_is_import_candidate(
+        canonical_path,
+        desired_profile_id=desired_profile_id,
+        desired_account_fingerprint=desired_account_fingerprint,
+    )
+    legacy_expires_ms = auth_profile_expires_ms(legacy_snapshot.get("expires"))
+    canonical_expires_ms = auth_profile_expires_ms(canonical_snapshot.get("expires"))
+    legacy_is_better = (
+        not canonical_ok
+        or not canonical_snapshot.get("exists")
+        or legacy_expires_ms > canonical_expires_ms
+    )
+    if not legacy_is_better:
+        return {"status": "SKIP", "reason": "canonical backvoice auth store is already as fresh or fresher", "path": str(canonical_path)}
+    if canonical_payload == legacy_payload:
+        return {"status": "SKIP", "reason": "legacy and canonical backvoice auth payloads already match", "path": str(canonical_path)}
+    write_json_file(canonical_path, legacy_payload)
+    return {
+        "status": "PASS",
+        "reason": "imported fresher legacy backvoice auth payload into canonical backvoice store",
+        "path": str(canonical_path),
+        "legacyPath": str(legacy_path),
+        "selectedProfileId": coerce_text(legacy_snapshot.get("selectedProfileId")),
+        "selectedAccountFingerprint": coerce_text(legacy_snapshot.get("selectedAccountFingerprint")),
+    }
+
+
 def inspect_auth_profile_lock(
     workspace: pathlib.Path,
     runtime: dict[str, Any],
@@ -73917,6 +74053,7 @@ def inspect_auth_profile_lock(
     previous_backvoice_runtime = normalize_auth_profile_current_snapshot(state.get("backvoiceRuntimeCurrent"))
     main_current = active_auth_profile_snapshot(pathlib.Path(state.get("mainSourceAuthPath")))
     backvoice_current = active_auth_profile_snapshot(pathlib.Path(state.get("backvoiceSourceAuthPath")))
+    backvoice_legacy_current = active_auth_profile_snapshot(pathlib.Path(state.get("backvoiceLegacyAuthPath")))
     backvoice_runtime_current = active_auth_profile_snapshot(pathlib.Path(state.get("backvoiceRuntimeAuthPath")))
 
     failures = []
@@ -73955,6 +74092,7 @@ def inspect_auth_profile_lock(
         {
             "mainCurrent": main_current,
             "backvoiceCurrent": backvoice_current,
+            "backvoiceLegacyCurrent": backvoice_legacy_current,
             "backvoiceRuntimeCurrent": backvoice_runtime_current,
             "lastInspectionAt": now_iso(),
             "lastDriftDetectedAt": now_iso() if failures else coerce_text(state.get("lastDriftDetectedAt")),
@@ -73983,6 +74121,7 @@ def inspect_auth_profile_lock(
         "failures": failures,
         "mainCurrent": main_current,
         "backvoiceCurrent": backvoice_current,
+        "backvoiceLegacyCurrent": backvoice_legacy_current,
         "backvoiceRuntimeCurrent": backvoice_runtime_current,
     }
     return refreshed_runtime, updated_state, result
@@ -74003,7 +74142,23 @@ def reconcile_auth_profile_lock(
     failures: list[str] = []
     main_snapshot_before = active_auth_profile_snapshot(pathlib.Path(state.get("mainSourceAuthPath")))
     backvoice_snapshot_before = active_auth_profile_snapshot(pathlib.Path(state.get("backvoiceSourceAuthPath")))
+    backvoice_legacy_snapshot_before = active_auth_profile_snapshot(pathlib.Path(state.get("backvoiceLegacyAuthPath")))
     backvoice_runtime_snapshot_before = active_auth_profile_snapshot(pathlib.Path(state.get("backvoiceRuntimeAuthPath")))
+
+    backvoice_canonical_path = pathlib.Path(state.get("backvoiceRuntimeAuthPath"))
+    backvoice_source_path = pathlib.Path(state.get("backvoiceSourceAuthPath"))
+    backvoice_legacy_path = pathlib.Path(state.get("backvoiceLegacyAuthPath"))
+
+    legacy_import = maybe_import_backvoice_legacy_auth_payload(
+        canonical_path=backvoice_canonical_path,
+        legacy_path=backvoice_legacy_path,
+        desired_profile_id=coerce_text(state.get("backvoiceDesiredProfileId")),
+        desired_account_fingerprint=coerce_text(state.get("backvoiceDesiredAccountFingerprint")),
+    )
+    if legacy_import.get("status") == "PASS":
+        changes.append("backvoice_legacy_token_sink_import")
+        backvoice_snapshot_before = active_auth_profile_snapshot(backvoice_source_path)
+        backvoice_runtime_snapshot_before = active_auth_profile_snapshot(backvoice_canonical_path)
 
     if coerce_text(state.get("mainDesiredProfileId")) and main_snapshot_before.get("selectedProfileId") != coerce_text(state.get("mainDesiredProfileId")):
         result = apply_auth_profile_selection(
@@ -74041,9 +74196,13 @@ def reconcile_auth_profile_lock(
     ):
         failures.append("backvoice account fingerprint drifted behind the locked profile slot")
 
-    if coerce_text(state.get("backvoiceDesiredProfileId")) and backvoice_runtime_snapshot_before.get("selectedProfileId") != coerce_text(state.get("backvoiceDesiredProfileId")):
+    if (
+        backvoice_canonical_path != backvoice_source_path
+        and coerce_text(state.get("backvoiceDesiredProfileId"))
+        and backvoice_runtime_snapshot_before.get("selectedProfileId") != coerce_text(state.get("backvoiceDesiredProfileId"))
+    ):
         result = apply_auth_profile_selection(
-            pathlib.Path(state.get("backvoiceRuntimeAuthPath")),
+            backvoice_canonical_path,
             desired_profile_id=coerce_text(state.get("backvoiceDesiredProfileId")),
             desired_account_id=coerce_text(state.get("backvoiceDesiredAccountId")),
             desired_account_fingerprint=coerce_text(state.get("backvoiceDesiredAccountFingerprint")),
@@ -74053,6 +74212,8 @@ def reconcile_auth_profile_lock(
         else:
             failures.append(coerce_text(result.get("reason")) or "backvoice runtime auth lock apply failed")
     elif (
+        backvoice_canonical_path != backvoice_source_path
+        and
         coerce_text(state.get("backvoiceDesiredAccountFingerprint"))
         and coerce_text(backvoice_runtime_snapshot_before.get("selectedAccountFingerprint"))
         and coerce_text(backvoice_runtime_snapshot_before.get("selectedAccountFingerprint")) != coerce_text(state.get("backvoiceDesiredAccountFingerprint"))
@@ -74072,6 +74233,7 @@ def reconcile_auth_profile_lock(
             "lastDriftDetectedAt": now_iso() if (changes or failures) else coerce_text(state.get("lastDriftDetectedAt")),
             "driftSummary": drift_summary,
             "summary": summarize_auth_profile_lock_state({**state, "driftSummary": drift_summary}),
+            "backvoiceSourceAuthPath": str(backvoice_canonical_path),
         },
     )
     if persist_event and (changes or failures):
@@ -74092,6 +74254,7 @@ def reconcile_auth_profile_lock(
         {
             "mainCurrent": active_auth_profile_snapshot(pathlib.Path(updated_state.get("mainSourceAuthPath"))),
             "backvoiceCurrent": active_auth_profile_snapshot(pathlib.Path(updated_state.get("backvoiceSourceAuthPath"))),
+            "backvoiceLegacyCurrent": backvoice_legacy_snapshot_before,
             "backvoiceRuntimeCurrent": active_auth_profile_snapshot(pathlib.Path(updated_state.get("backvoiceRuntimeAuthPath"))),
             "lastInspectionAt": now_iso(),
         },
@@ -74104,6 +74267,7 @@ def reconcile_auth_profile_lock(
         "failures": failures,
         "mainCurrent": updated_state.get("mainCurrent") if isinstance(updated_state.get("mainCurrent"), dict) else {},
         "backvoiceCurrent": updated_state.get("backvoiceCurrent") if isinstance(updated_state.get("backvoiceCurrent"), dict) else {},
+        "backvoiceLegacyCurrent": updated_state.get("backvoiceLegacyCurrent") if isinstance(updated_state.get("backvoiceLegacyCurrent"), dict) else {},
         "backvoiceRuntimeCurrent": updated_state.get("backvoiceRuntimeCurrent") if isinstance(updated_state.get("backvoiceRuntimeCurrent"), dict) else {},
     }
     return refreshed_runtime, updated_state, result
@@ -81708,11 +81872,13 @@ def read_turn_state_bundle(workspace: pathlib.Path, turn_id: str) -> dict[str, A
     path = workspace / turn_state_bundle_rel(turn_id)
     payload = read_json(path, {})
     if isinstance(payload, dict):
-        return payload
+        hydrated, _ = hydrate_visible_assistant_text_surface(payload, workspace=workspace, turn_id=turn_id)
+        return hydrated
     if path.exists():
         fallback = parse_json_object_from_text(path.read_text(encoding="utf-8-sig"))
         if isinstance(fallback, dict):
-            return fallback
+            hydrated, _ = hydrate_visible_assistant_text_surface(fallback, workspace=workspace, turn_id=turn_id)
+            return hydrated
     return {}
 
 
@@ -82927,7 +83093,6 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     turn_understanding_rollout_meta: dict[str, Any] = default_turn_understanding_rollout_meta()
     turn_understanding_judge_meta: dict[str, Any] = {}
     turn_understanding_evidence: dict[str, Any] = {}
-
     def record_phase_timing(phase: str, started_at: float) -> None:
         if phase not in hot_path_phase_timings_ms:
             return
@@ -87202,9 +87367,13 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
     turn_plan["sessionKey"] = session_key
     success = bool(payload.get("success"))
     tool_names = [coerce_text(item) for item in list(payload.get("toolNames") or []) if coerce_text(item)]
-    assistant_text = coerce_text(payload.get("assistantText"))
     prompt_text = coerce_text(payload.get("prompt"))
     turn_end_call_metadata = normalize_turn_end_call_metadata(payload, turn_state_bundle)
+    assistant_text = recover_turn_end_assistant_text(
+        payload,
+        turn_state_bundle=turn_state_bundle,
+        call_metadata=turn_end_call_metadata,
+    )
     turn_state_bundle = merge_turn_end_call_metadata_into_bundle(turn_state_bundle, turn_end_call_metadata)
     ordinary_turn_answer_binding = normalize_ordinary_turn_answer_binding(turn_state_bundle.get("ordinaryTurnAnswerBinding"))
     assistant_answer_frames = build_assistant_answer_frames_from_surface(
@@ -87222,6 +87391,17 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         turn_state_bundle,
         assistant_answer_frames,
     )
+    runtime["assistantAnswerFrames"] = (
+        turn_state_bundle.get("assistantAnswerFrames")
+        if isinstance(turn_state_bundle.get("assistantAnswerFrames"), list)
+        else assistant_answer_frames
+        if isinstance(assistant_answer_frames, list)
+        else []
+    )
+    runtime["assistantAnswerFrameSummary"] = coerce_text(
+        turn_state_bundle.get("assistantAnswerFrameSummary")
+        or summarize_assistant_answer_frames(runtime.get("assistantAnswerFrames"))
+    )
     reply_choice_anchor = reply_choice_anchor_from_answer_frames(
         assistant_answer_frames,
         session_key=session_key,
@@ -87237,6 +87417,13 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         turn_state_bundle,
         reply_choice_anchor,
     )
+    runtime["replyChoiceAnchor"] = (
+        turn_state_bundle.get("replyChoiceAnchor")
+        if isinstance(turn_state_bundle.get("replyChoiceAnchor"), dict)
+        else reply_choice_anchor
+        if isinstance(reply_choice_anchor, dict)
+        else {}
+    )
     bound_term_drilldown_index = build_bound_term_drilldown_index_from_turn_state(
         turn_state_bundle,
         session_key=session_key,
@@ -87247,6 +87434,13 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         turn_id,
         turn_state_bundle,
         bound_term_drilldown_index,
+    )
+    runtime["boundTermDrilldownIndex"] = (
+        turn_state_bundle.get("boundTermDrilldownIndex")
+        if isinstance(turn_state_bundle.get("boundTermDrilldownIndex"), dict)
+        else bound_term_drilldown_index
+        if isinstance(bound_term_drilldown_index, dict)
+        else {}
     )
     ordinary_turn_answer_faithfulness = grade_provenance_answer_faithfulness(
         assistant_text,
@@ -88222,6 +88416,7 @@ def cmd_auth_lock_review(args: argparse.Namespace) -> dict[str, Any]:
     state = load_auth_profile_lock_state(workspace)
     main_current = active_auth_profile_snapshot(pathlib.Path(state.get("mainSourceAuthPath")))
     backvoice_current = active_auth_profile_snapshot(pathlib.Path(state.get("backvoiceSourceAuthPath")))
+    backvoice_legacy_current = active_auth_profile_snapshot(pathlib.Path(state.get("backvoiceLegacyAuthPath")))
     backvoice_runtime_current = active_auth_profile_snapshot(pathlib.Path(state.get("backvoiceRuntimeAuthPath")))
     drift_lines = [
         *auth_profile_drift_lines(
@@ -88250,6 +88445,10 @@ def cmd_auth_lock_review(args: argparse.Namespace) -> dict[str, Any]:
     display_state = normalize_auth_profile_lock_state(
         {
             **state,
+            "mainCurrent": main_current,
+            "backvoiceCurrent": backvoice_current,
+            "backvoiceLegacyCurrent": backvoice_legacy_current,
+            "backvoiceRuntimeCurrent": backvoice_runtime_current,
             "driftSummary": drift_summary,
             "summary": summarize_auth_profile_lock_state({**state, "driftSummary": drift_summary}),
         }
@@ -88261,6 +88460,7 @@ def cmd_auth_lock_review(args: argparse.Namespace) -> dict[str, Any]:
         "authProfileLockSummary": coerce_text(display_state.get("summary")),
         "mainCurrent": main_current,
         "backvoiceCurrent": backvoice_current,
+        "backvoiceLegacyCurrent": backvoice_legacy_current,
         "backvoiceRuntimeCurrent": backvoice_runtime_current,
         "driftDetected": bool(drift_lines),
         "driftLines": drift_lines,
@@ -88270,6 +88470,7 @@ def cmd_auth_lock_review(args: argparse.Namespace) -> dict[str, Any]:
                 str(AUTH_PROFILE_LOCK_EVENTS_REL),
                 coerce_text(display_state.get("mainSourceAuthPath")),
                 coerce_text(display_state.get("backvoiceSourceAuthPath")),
+                coerce_text(display_state.get("backvoiceLegacyAuthPath")),
                 coerce_text(display_state.get("backvoiceRuntimeAuthPath")),
             ],
             max_items=10,
@@ -88340,6 +88541,7 @@ def cmd_auth_lock_set_backvoice_current(args: argparse.Namespace) -> dict[str, A
             "backvoiceDesiredAccountId": coerce_text(current.get("selectedAccountId")),
             "backvoiceDesiredAccountFingerprint": coerce_text(current.get("selectedAccountFingerprint")),
             "backvoiceSourceAuthPath": str(fastlane_backvoice_auth_path()),
+            "backvoiceLegacyAuthPath": str(fastlane_backvoice_legacy_auth_path()),
             "backvoiceRuntimeAuthPath": str(fastlane_backvoice_runtime_auth_path()),
         },
     )
@@ -88366,6 +88568,7 @@ def cmd_auth_lock_set_backvoice_current(args: argparse.Namespace) -> dict[str, A
             str(AUTH_PROFILE_LOCK_STATE_REL),
             str(AUTH_PROFILE_LOCK_EVENTS_REL),
             str(fastlane_backvoice_auth_path()),
+            str(fastlane_backvoice_legacy_auth_path()),
             str(fastlane_backvoice_runtime_auth_path()),
         ],
         "nextAction": "",
@@ -88389,6 +88592,7 @@ def cmd_auth_lock_apply(args: argparse.Namespace) -> dict[str, Any]:
         "authProfileLockSummary": coerce_text(state.get("summary")),
         "mainCurrent": result.get("mainCurrent") if isinstance(result.get("mainCurrent"), dict) else {},
         "backvoiceCurrent": result.get("backvoiceCurrent") if isinstance(result.get("backvoiceCurrent"), dict) else {},
+        "backvoiceLegacyCurrent": result.get("backvoiceLegacyCurrent") if isinstance(result.get("backvoiceLegacyCurrent"), dict) else {},
         "backvoiceRuntimeCurrent": result.get("backvoiceRuntimeCurrent") if isinstance(result.get("backvoiceRuntimeCurrent"), dict) else {},
         "changes": coerce_string_list(result.get("changes"), max_items=8),
         "failures": coerce_string_list(result.get("failures"), max_items=8),
@@ -88399,6 +88603,7 @@ def cmd_auth_lock_apply(args: argparse.Namespace) -> dict[str, Any]:
                 str(AUTH_PROFILE_LOCK_EVENTS_REL),
                 str(fastlane_main_auth_path()),
                 str(fastlane_backvoice_auth_path()),
+                str(fastlane_backvoice_legacy_auth_path()),
                 str(fastlane_backvoice_runtime_auth_path()),
                 *coerce_string_list(bootstrap.get("copiedPaths"), max_items=8),
             ],

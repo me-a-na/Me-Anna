@@ -584,8 +584,11 @@ switch ($Action) {
   }
   'start' {
     if (-not (Test-IsAdmin)) { throw "Administrator privileges are required to start the WinSW service." }
-    & $winswExePath start
     Clear-BodyGuardianResidue | Out-Null
+    & $winswExePath start
+    if (-not (Wait-BodyHealth -TimeoutSeconds 90 -RequireServiceRunning)) {
+      throw "Body loop did not become healthy after WinSW start."
+    }
     Start-BodyVisibleWindow
     Write-State (Build-State) | ConvertTo-Json -Depth 10
     break
@@ -599,11 +602,12 @@ switch ($Action) {
   'restart' {
     if (-not (Test-IsAdmin)) { throw "Administrator privileges are required to restart the WinSW service." }
     Render-WinSWConfig | Out-Null
-    & $winswExePath restart
+    try { & $winswExePath stop | Out-Null } catch {}
+    Clear-BodyGuardianResidue | Out-Null
+    & $winswExePath start
     if (-not (Wait-BodyHealth -TimeoutSeconds 90 -RequireServiceRunning)) {
       throw "Body loop did not become healthy after WinSW restart."
     }
-    Clear-BodyGuardianResidue | Out-Null
     Start-BodyVisibleWindow
     Write-State (Build-State) | ConvertTo-Json -Depth 10
     break

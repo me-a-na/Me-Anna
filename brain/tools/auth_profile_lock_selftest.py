@@ -262,6 +262,78 @@ def main() -> int:
     )
     assert_true(main_auth.read_text(encoding="utf-8") == expired_before, "expired apply refusal must not rewrite main auth")
 
+    # Legacy backvoice token sink should be import-only. If it is fresher than the
+    # canonical runtime sink, explicit reconcile may promote it once without
+    # treating both files as active writers forever.
+    write_json(
+        main_auth,
+        auth_payload(
+            "openai-codex:default",
+            "main-account-default",
+            "openai-codex:alt-main",
+            "main-account-alt",
+        ),
+    )
+    runtime = me_anna_ctl.default_runtime_state()
+    legacy_backvoice_auth = root / "legacy-backvoice-auth-profiles.json"
+    canonical_backvoice_auth = root / "canonical-backvoice-auth-profiles.json"
+    write_json(
+        legacy_backvoice_auth,
+        auth_payload(
+            "openai-codex:default",
+            "backvoice-account-default",
+            "openai-codex:profile-romeogmail",
+            "backvoice-account-romeo",
+        ),
+    )
+    expired_backvoice_payload = auth_payload(
+        "openai-codex:default",
+        "backvoice-account-default",
+        "openai-codex:profile-romeogmail",
+        "backvoice-account-romeo",
+    )
+    expired_backvoice_payload["profiles"]["openai-codex:profile-romeogmail"]["expires"] = 1
+    write_json(canonical_backvoice_auth, expired_backvoice_payload)
+    lock_with_legacy = me_anna_ctl.write_auth_profile_lock_state(
+        workspace,
+        {
+            "backvoiceDesiredProfileId": "openai-codex:profile-romeogmail",
+            "backvoiceDesiredAccountId": "backvoice-account-romeo",
+            "backvoiceDesiredAccountFingerprint": "account:backvoice-account-romeo|email:openai-codex_profile-romeogmail@example.test",
+            "backvoiceSourceAuthPath": str(canonical_backvoice_auth),
+            "backvoiceLegacyAuthPath": str(legacy_backvoice_auth),
+            "backvoiceRuntimeAuthPath": str(canonical_backvoice_auth),
+        },
+    )
+    assert_true(
+        str(lock_with_legacy.get("backvoiceSourceAuthPath")) == str(canonical_backvoice_auth),
+        "canonical backvoice source path should remain the runtime auth path",
+    )
+    _, imported_state, imported_result = me_anna_ctl.reconcile_auth_profile_lock(
+        workspace,
+        runtime,
+        source_ref="auth_profile_lock_selftest_legacy_import",
+        persist_event=False,
+    )
+    assert_true(str(imported_result.get("status")) == "PASS", "legacy backvoice import should be treated as a successful reconcile")
+    assert_true(
+        "backvoice_legacy_token_sink_import" in list(imported_result.get("changes") or []),
+        "legacy backvoice auth payload should be imported into the canonical sink",
+    )
+    canonical_after_import = read_json(canonical_backvoice_auth)
+    assert_true(
+        canonical_after_import["profiles"]["openai-codex:profile-romeogmail"]["refresh"] == "refresh-openai-codex:profile-romeogmail",
+        "canonical backvoice sink should inherit the fresher legacy token material",
+    )
+    assert_true(
+        me_anna_ctl.active_auth_profile_snapshot(canonical_backvoice_auth).get("expired") is False,
+        "canonical backvoice sink should no longer be expired after legacy import",
+    )
+    assert_true(
+        str(imported_state.get("backvoiceSourceAuthPath")) == str(canonical_backvoice_auth),
+        "lock state should stay collapsed to the canonical backvoice sink after import",
+    )
+
     print("PASS")
     return 0
 

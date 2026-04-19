@@ -97,7 +97,7 @@ def main() -> int:
         mutated_bundle["replyChoiceSelection"] = {"selectedReplyId": "choice-2"}
         mutated_bundle["boundTermDrilldownMatch"] = {"termId": "term-2"}
         mutated_bundle["sdkCutoverAttempt"] = {"status": "shadow"}
-        mutated_bundle["assistantText"] = "Visible final answer with numbered options."
+        mutated_bundle["assistantText"] = "Visible final answer.\n\n1. first option\n2. second option\n3. third option"
         mutated_bundle["directReplyText"] = "stale direct reply"
         mutated_bundle["finalAnswerObedienceAudit"] = {
             "available": True,
@@ -148,7 +148,9 @@ def main() -> int:
             failures,
         )
         expect(
-            me_anna_ctl_core.extract_assistant_text_from_turn_state_bundle(hydrated_bundle) == "Visible final answer with numbered options.",
+            "Visible final answer." in me_anna_ctl_core.extract_assistant_text_from_turn_state_bundle(hydrated_bundle)
+            and "1. first option" in me_anna_ctl_core.extract_assistant_text_from_turn_state_bundle(hydrated_bundle)
+            and "3. third option" in me_anna_ctl_core.extract_assistant_text_from_turn_state_bundle(hydrated_bundle),
             "recent turn extraction should prefer the persisted visible assistantText over stale directReplyText",
             failures,
         )
@@ -156,6 +158,19 @@ def main() -> int:
             isinstance(hydrated_bundle.get("finalAnswerObedienceAudit"), dict)
             and str((hydrated_bundle.get("finalAnswerObedienceAudit") or {}).get("status") or "") == "PASS",
             "persisted bundle should preserve an already-computed finalAnswerObedienceAudit instead of recomputing from stale direct reply text",
+            failures,
+        )
+        enumerated_frame = next(
+            (
+                frame
+                for frame in me_anna_ctl_core.normalize_assistant_answer_frames(hydrated_bundle.get("assistantAnswerFrames"))
+                if me_anna_ctl_core.coerce_text((frame if isinstance(frame, dict) else {}).get("frameKind")) == "enumerated_items"
+            ),
+            {},
+        )
+        expect(
+            bool(enumerated_frame),
+            "persisted bundle should retain the current-turn enumerated answer frame instead of collapsing to stale answer-object-only frames",
             failures,
         )
     finally:

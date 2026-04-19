@@ -970,3 +970,422 @@ The attached v4 plan is the governing handoff for current ME-ANNA repair. Its ce
   - CTL remains sole committer
   - child agents do not become inner selves
   - providers/hooks/plugins do not become truth owners
+
+### 2026-04-18 18:18 EEST
+- Landed the first Hermes-style freestyle prototype as a bounded controller-owned dry-run lane:
+  - `brain/tools/me_anna_semantic_conflict_adjudicator.py`
+- The prototype does **not** change committed turn truth yet.
+- Current scope:
+  - detects fresh direct self-truth vs followup collisions
+  - especially `self_purpose` / `self_identity` family drift into `same_self_followup` or `reply_choice_followup`
+  - packages compact adjudication input
+  - calls the existing local structured-contract transport in dry-run mode
+  - persists the result under `turnUnderstandingSemanticConflictAdjudication`
+  - keeps `acceptedByCtl = false`
+- Wired the dry-run state through `brain/tools/me_anna_ctl_core.py` into:
+  - runtime
+  - turn bundle
+  - debug bundle
+  - lean turn-start response
+- Added focused proof:
+  - `brain/tools/semantic_conflict_adjudicator_selftest.py`
+  - extended `brain/tools/turn_state_writer_discipline_selftest.py`
+- Remaining boundary:
+  - runtime-ready only; not yet live-turn proven on a fresh conflict prompt
+
+### 2026-04-18 20:58 EEST
+- Closed the next global owner for prompt-2 proof: final visible assistant text was present in the transport session JSONL, but `cmd_turn_end` only trusted `payload.assistantText`, so the canonical bundle sometimes persisted empty/stale answer text and then misgraded final answer obedience.
+- Patched `brain/tools/me_anna_ctl_core.py` so turn end now:
+  - normalizes `responseId` / `sessionFile` / `assistantText` into call metadata
+  - recovers missing `assistantText` from the transport session JSONL when the payload text is empty
+  - uses that recovered text for frame extraction, reply-choice surfaces, and final answer auditing
+- Added focused proof:
+  - `brain/tools/turn_end_assistant_text_capture_selftest.py`
+- This is intentionally general:
+  - it applies to any ordinary main turn where the final assistant text is missing from turn-end payload but still present in the transport session file
+- Remaining boundary:
+  - rerun the fresh live prompt-2 proof once more and inspect the new turn bundle to confirm the final answer audit now grades the actual visible answer
+
+### 2026-04-18 22:12 EEST
+- Fixed the next A7 owner family: `previous_answer_audit`.
+- Root cause:
+  - the judge was binding this family to the wrong prior frame via a generic `choose_latest_frame(...)`
+  - answer-object residue could outrank the actual immediately previous assistant answer frame
+  - the live path then re-emitted stale quoted answer content and the numbered tail instead of simply stating what the immediately previous answer was answering
+- Patched `brain/tools/codex_turn_understanding_contract_judge.py`:
+  - added a dedicated latest-previous-answer frame chooser for `previous_answer_audit`
+  - it now prefers the latest live-immediate enumerated answer frame with a real `sourcePromptPreview`, instead of answer-object residue
+  - `previous_answer_audit` now marks `mustPreserveFrameBinding = true`
+- Patched `brain/tools/me_anna_ctl_core.py`:
+  - added `build_previous_answer_audit_reply(...)`
+  - on this family, CTL can now answer in a bounded controller-owned way from the bound prior frame's `sourcePromptPreview`
+  - this controller reply is emitted before stale answer-object followup logic can fire
+  - the helper allows `shadow_contract_only` for this bounded family as long as the turn is not fail-closed
+- Added/updated proof:
+  - `turn_understanding_precontract_judge_selftest.py`
+  - `previous_answer_audit_reply_selftest.py`
+- Remaining boundary:
+  - rerun the live prompt-3 turn once more and inspect the new bundle before continuing A7
+
+### 2026-04-19 00:16 EEST
+- Found the deeper prerequisite under the prompt-3 miss: the immediately previous turn's canonical bundle could still carry stale older-carry `assistantAnswerFrames`, so even a repaired `previous_answer_audit` family could bind against the wrong prior frame on a contaminated thread.
+- Patched `brain/tools/me_anna_ctl_core.py` so bundle hydration now:
+  - recovers missing `assistantText` from the transport session file
+  - rebuilds the current turn's own live-immediate answer frames when the stored frame set belongs to older carry / wrong source turn
+  - keeps canonical turn bundles self-healing on read instead of preserving stale frame contamination forever
+- Focused proof stayed green:
+  - `turn_end_assistant_text_capture_selftest.py`
+  - `turn_understanding_precontract_judge_selftest.py`
+  - `previous_answer_audit_reply_selftest.py`
+- Current honest boundary:
+  - prompt 3 should now be testable on a clean fresh thread because the immediately previous prompt-2 bundle can self-heal to the correct live-immediate frames
+  - do not continue proving prompt 3 on the already contaminated thread
+
+### 2026-04-19 00:34 EEST
+- Found the deeper fresh-thread owner beneath prompt 3:
+  - prompt 2 turn end was building the correct numbered frame
+  - but it did not project the updated `assistantAnswerFrames` / `replyChoiceAnchor` / `boundTermDrilldownIndex` back into runtime before final persistence
+  - so the next turn's context pack could still inherit stale answer-object-only runtime frames
+- Patched `brain/tools/me_anna_ctl_core.py` so turn end now copies the persisted frame/reply-choice/bound-term surfaces back into runtime before final save/persistence.
+- This closes the owner where fresh prompt-2 bundles were losing the numbered frame in the next-turn context path.
+- Focused proof is green:
+  - `turn_end_assistant_text_capture_selftest.py`
+  - `turn_understanding_precontract_judge_selftest.py`
+  - `previous_answer_audit_reply_selftest.py`
+  - `turn_state_writer_discipline_selftest.py`
+- Remaining boundary:
+  - rerun the clean fresh-thread 1 -> 2 -> 3 sequence once more and inspect the new prompt-3 bundle
+
+### 2026-04-19 00:49 EEST
+- Found the actual live root cause behind prompt 3 even after the bundle fixes:
+  - on judge fallback, `build_turn_understanding_context_pack(...)` was still preferring stale `runtime["assistantAnswerFrames"]` over rebuilding from the recent-turn window
+  - so the fallback `previous_answer_audit` draft could still bind to an old answer-object frame even when the fresh prompt-2 bundle already had the correct numbered frame on disk
+- Patched `brain/tools/me_anna_ctl_core.py` so turn-understanding context packs now prefer `build_scoped_assistant_answer_frames(prompt_text, recent_turn_window)` first, with runtime frames only as fallback.
+- Added focused proof:
+  - `brain/tools/turn_understanding_context_pack_frame_priority_selftest.py`
+- This closes the frame-source precedence bug for prompt 3 under fallback-judge conditions.
+- Remaining boundary:
+  - rerun the clean fresh-thread 1 -> 2 -> 3 sequence once more and inspect the new prompt-3 live bundle
+
+### 2026-04-19 14:18 EEST
+- Performed the targeted semantic revert on `codex/hermes-adaptation`.
+- Reverted the compensatory semantic patches that were covering for the dead backvoice judge lane:
+  - removed prompt-local direct-self family overrides from `brain/tools/me_anna_ctl_core.py`
+  - removed wording/detector exception creep from `brain/tools/me_anna_visible_organism_seal.py`
+  - removed branch-local dry-run semantic adjudicator wiring and deleted the prototype files
+  - removed the controller-owned `previous_answer_audit` shortcut reply path
+  - reverted the fallback judge tweak in `brain/tools/codex_turn_understanding_contract_judge.py`
+- Kept the real controller hardening:
+  - turn-end assistant-text recovery from transport session files
+  - bundle hydration/self-healing
+  - projection of turn-end answer-frame/reply-choice/bound-term surfaces back into runtime
+  - context-pack precedence: recent-turn-window frames over stale runtime frames
+- Focused proof stayed green on the kept hardening:
+  - `turn_end_assistant_text_capture_selftest.py`
+  - `turn_understanding_context_pack_frame_priority_selftest.py`
+  - `turn_state_writer_discipline_selftest.py`
+- Remaining boundary:
+  - the branch is now cleaned of the compensatory semantic patches, but the real judge lane is still unhealthy on backvoice auth
+  - next highest-priority fix is restoring the backvoice judge auth path before any further semantic proof
+
+---
+
+# Collapse Backvoice Auth To One Canonical Token Sink
+
+## 1. Objective
+
+Repair the backvoice OAuth refresh owner so the lane no longer relies on two parallel auth stores for the same account. The repo should treat the backvoice runtime agentDir under `.openclaw-fastlane-backvoice` as the single canonical token sink, keep the old `.openclaw-fastlane/agents/backvoice/agent` file as legacy/import-only residue, and avoid reintroducing duplicate refresh-token writers that can invalidate each other.
+
+## 2. Why this work exists
+
+Backvoice judge failures are currently transport-auth failures, not semantics:
+- the stored backvoice OAuth token expired on 2026-04-18
+- repeated live failures report `OAuth token refresh failed for openai-codex`
+- main still works because it has one healthy auth store
+- backvoice is uniquely split across two token stores for the same account:
+  - `.openclaw-fastlane/agents/backvoice/agent/auth-profiles.json`
+  - `.openclaw-fastlane-backvoice/agents/backvoice/agent/auth-profiles.json`
+
+OpenClaw's OAuth docs explicitly warn that multiple sinks for the same app/account can invalidate older refresh tokens. The repo's current auth-lock code tracks selection drift only; it does not collapse backvoice to one canonical sink or import fresher token material safely.
+
+## 3. Constitutional constraints
+
+- One canonical owner per auth sink.
+- No silent authority widening.
+- Keep hot-path inspection read-only.
+- Explicit reconcile/apply may repair durable state; status/inspect must not rewrite auth files.
+- Do not replace backvoice's account with main's account.
+
+## 4. Evidence base
+
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/backvoice_gateway.py`
+- `brain/tools/me_anna_sdk_gateway.py`
+- `brain/tools/auth_profile_lock_selftest.py`
+- `brain/_state/lifecycle/auth-profile-lock-state.json`
+- `brain/_state/lifecycle/backvoice-lifecycle-events.jsonl`
+- `C:\Users\Ceausexu\.openclaw-fastlane\agents\backvoice\agent\auth-profiles.json`
+- `C:\Users\Ceausexu\.openclaw-fastlane-backvoice\agents\backvoice\agent\auth-profiles.json`
+- [OpenClaw OAuth](https://docs.openclaw.ai/oauth)
+- [OpenClaw Multi-Agent Routing](https://docs.openclaw.ai/multi-agent)
+
+## 5. Scope
+
+- Collapse repo-owned backvoice auth references to the canonical runtime sink.
+- Preserve the legacy backvoice auth file only as an import-only rescue source.
+- Add safe explicit-reconcile import from legacy -> canonical when legacy is fresher and matches the locked account.
+- Prove the behavior with focused selftests and live auth-lock review/apply commands.
+
+## 6. Non-goals
+
+- Do not re-auth the backvoice account automatically.
+- Do not patch OpenClaw provider internals under `AppData`.
+- Do not widen semantic routing or revive fallback heuristics.
+
+## 7. Owning surfaces
+
+- Canonical token sink:
+  - `C:\Users\Ceausexu\.openclaw-fastlane-backvoice\agents\backvoice\agent\auth-profiles.json`
+- Legacy residue/import source:
+  - `C:\Users\Ceausexu\.openclaw-fastlane\agents\backvoice\agent\auth-profiles.json`
+- Controller owner:
+  - `brain/tools/me_anna_ctl_core.py`
+- Proof surface:
+  - `brain/tools/auth_profile_lock_selftest.py`
+  - `python brain/tools/me_anna_ctl.py --workspace "C:\OpenClaw Brain FastLane\workspace" auth-lock-review`
+  - `python brain/tools/me_anna_ctl.py --workspace "C:\OpenClaw Brain FastLane\workspace" auth-lock-apply`
+
+## 8. Design
+
+- Repoint `fastlane_backvoice_auth_path()` to the runtime-root backvoice agentDir.
+- Introduce an explicit legacy helper for the old backvoice auth path.
+- Normalize auth-lock state so `backvoiceSourceAuthPath` collapses to the canonical runtime sink by default.
+- Keep legacy auth snapshots visible for diagnostics, but never treat the legacy file as a co-equal writer.
+- On explicit `reconcile_auth_profile_lock(...)`, import legacy token material into the canonical sink only when:
+  - the legacy desired profile exists
+  - the legacy selected account fingerprint matches the locked backvoice account
+  - the legacy profile is fresher/non-expired and the canonical sink is missing/staler/expired
+- When canonical source/runtime paths are the same file, avoid duplicate selection rewrites.
+
+## 9. Tranche order
+
+### Tranche A
+- Canonicalize backvoice auth paths and state normalization.
+
+### Tranche B
+- Add safe legacy->canonical import in explicit reconcile only.
+
+### Tranche C
+- Extend focused auth-lock proof and run live review/apply.
+
+## 10. Risks and rollback
+
+- Risk: accidentally import the wrong account from legacy residue.
+- Risk: mutate auth files during hot-path inspect.
+- Risk: keep duplicate active sinks under different names.
+- Rollback: revert only the auth-lock path/import tranche.
+
+## 11. Test plan
+
+- `python -m py_compile brain/tools/me_anna_ctl_core.py brain/tools/auth_profile_lock_selftest.py`
+- `python brain/tools/auth_profile_lock_selftest.py`
+- `python brain/tools/me_anna_ctl.py --workspace "C:\OpenClaw Brain FastLane\workspace" auth-lock-review`
+- `python brain/tools/me_anna_ctl.py --workspace "C:\OpenClaw Brain FastLane\workspace" auth-lock-apply`
+
+## 12. Live verification plan
+
+- Restart only the controller daemon after patching.
+- Verify `status` stays healthy.
+- Confirm auth-lock state now points backvoice source/runtime to the canonical runtime sink.
+- Confirm live boundary honestly if the current backvoice refresh token is already dead and still needs one manual login.
+
+## 13. Done definition
+
+- Repo-owned backvoice auth logic uses one canonical sink.
+- Legacy backvoice store is import-only, not a co-equal writer.
+- Focused auth-lock proof passes.
+- Live auth-lock review/apply reflects the new canonical ownership.
+- Remaining boundary is reduced to the currently dead refresh token itself, not recurring split-store drift.
+
+## 14. Open questions requiring user decision
+
+- If the current backvoice refresh token is permanently invalid, one manual backvoice re-auth will still be required after this patch. No user decision is needed to land the architectural fix itself.
+
+## 15. Execution log
+
+### 2026-04-19 17:46 EEST
+- Grounded the auth failure against the current runtime:
+  - backvoice auth expired on 2026-04-18T14:15:49Z
+  - repeated backvoice lifecycle events show `OAuth token refresh failed for openai-codex`
+  - main auth remains healthy
+- Verified the unique backvoice split-store condition:
+  - `.openclaw-fastlane/agents/backvoice/agent/auth-profiles.json`
+  - `.openclaw-fastlane-backvoice/agents/backvoice/agent/auth-profiles.json`
+- Next: collapse repo ownership to the canonical runtime sink and keep the legacy file as import-only rescue state.
+
+### 2026-04-19 17:59 EEST
+- Landed the auth-lock owner fix in `brain/tools/me_anna_ctl_core.py`:
+  - backvoice canonical auth path now points at `.openclaw-fastlane-backvoice/agents/backvoice/agent/auth-profiles.json`
+  - added explicit legacy helper for `.openclaw-fastlane/agents/backvoice/agent/auth-profiles.json`
+  - auth-lock state now collapses `backvoiceSourceAuthPath` onto the canonical runtime sink by default
+  - legacy backvoice auth stays visible for diagnostics only
+  - explicit reconcile can import legacy token material into the canonical sink when legacy is fresher, valid, and matches the locked backvoice account
+  - source/runtime same-path cases no longer double-apply or self-conflict during reconcile
+- Extended `brain/tools/auth_profile_lock_selftest.py` to prove:
+  - selection drift repair still works
+  - token material is preserved during order rewrites
+  - canonical backvoice sink can import a fresher legacy payload safely
+- Focused proof:
+  - `python -m py_compile brain/tools/me_anna_ctl_core.py brain/tools/auth_profile_lock_selftest.py`
+  - `python brain/tools/auth_profile_lock_selftest.py` -> `PASS`
+  - live `auth-lock-review` now shows:
+    - `backvoiceSourceAuthPath = C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice\\agents\\backvoice\\agent\\auth-profiles.json`
+    - `backvoiceRuntimeAuthPath = C:\\Users\\Ceausexu\\.openclaw-fastlane-backvoice\\agents\\backvoice\\agent\\auth-profiles.json`
+    - legacy backvoice path preserved separately as `backvoiceLegacyAuthPath`
+- Honest boundary:
+  - the currently stored backvoice refresh token is still expired/dead, so one manual backvoice re-auth is still required to restore live model calls
+  - the controller WinSW service could not be restarted from this shell because the helper requires Administrator privileges, so the hot daemon path has not yet reloaded the patch
+
+---
+
+# Clear Body Loop Singleton Residue Under WinSW
+
+## 1. Objective
+
+Restore a healthy single body-loop worker under WinSW so `status` no longer reports `body_loop_singleton_not_healthy`. The fix must target the real supervision owner, not semantics, and must preserve WinSW as the default Windows supervision model.
+
+## 2. Why this work exists
+
+The live runtime currently has a stopped `MEAnnaBodyLoop` WinSW service plus an orphaned `body_v1_tick_once.py --loop` worker still holding `brain/_state/body/body-v1-loop.lock`. The existing `body-loop-winsw.ps1 restart` path starts the service before clearing old loop residue, so the new WinSW child collides with the old lock-holder and never becomes healthy.
+
+## 3. Constitutional constraints
+
+- WinSW remains the default Windows supervision model.
+- Fix the smallest real owner first.
+- No new supervision system.
+- Keep hot-path status/read surfaces thin.
+
+## 4. Evidence base
+
+- `brain/tools/body-loop-winsw.ps1`
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/_state/body/body-v1-loop.lock`
+- `brain/_state/body/body-loop-guardian-state.json`
+- `brain/_state/lifecycle/body-loop-service-state.json`
+- live process table for `body_v1_tick_once.py --loop`
+
+## 5. Scope
+
+- Fix body-loop WinSW `start` / `restart` ordering so residue is cleared before service start.
+- Prove singleton recovery on the live workspace.
+
+## 6. Non-goals
+
+- No body-loop semantic changes.
+- No guardian-era redesign.
+- No broader runtime refactor.
+
+## 7. Owning surfaces
+
+- Supervisor owner:
+  - `brain/tools/body-loop-winsw.ps1`
+- Readback owner:
+  - `brain/tools/me_anna_ctl_core.py`
+- Live proof:
+  - `powershell -File brain/tools/body-loop-winsw.ps1 -Action restart`
+  - `python brain/tools/me_anna_ctl.py --workspace ... status`
+
+## 8. Design
+
+- Move body-loop residue cleanup ahead of WinSW start/restart.
+- For restart, stop the service, clear old loop/guardian residue, then start and wait for healthy body-loop state.
+- Leave post-start residue cleanup out of the hot path because it can kill the fresh service child after launch.
+
+## 9. Tranche order
+
+### Tranche A
+- Patch `start` / `restart` ordering in `body-loop-winsw.ps1`.
+
+### Tranche B
+- Run the live helper on the real workspace.
+
+### Tranche C
+- Verify `status` and service/runtime state agree on healthy singleton truth.
+
+## 10. Risks and rollback
+
+- Risk: kill the fresh service child after launch.
+- Risk: leave the service stopped if restart sequencing is wrong.
+- Rollback: revert only the helper ordering patch.
+
+## 11. Test plan
+
+- `powershell -NoProfile -ExecutionPolicy Bypass -File "C:\OpenClaw Brain FastLane\workspace\brain\tools\body-loop-winsw.ps1" -Action restart`
+- `python "C:\OpenClaw Brain FastLane\workspace\brain\tools\me_anna_ctl.py" --workspace "C:\OpenClaw Brain FastLane\workspace" status`
+- direct `build_body_loop_runtime(...)` / `build_body_loop_service_state(...)` sanity check
+
+## 12. Live verification plan
+
+- Restart only the body-loop WinSW service.
+- Verify one loop worker remains.
+- Verify lock PID equals canonical PID and singleton is healthy.
+- Verify `status` drops the `body_loop_singleton_not_healthy` warning.
+
+## 13. Done definition
+
+- Body-loop restart succeeds under WinSW.
+- Exactly one live `body_v1_tick_once.py --loop` worker remains.
+- `status` no longer reports `body_loop_singleton_not_healthy`.
+
+## 14. Open questions requiring user decision
+
+- None.
+
+## 15. Execution log
+
+### 2026-04-19 17:56 EEST
+- Confirmed the warning was caused by a real duplicate:
+  - orphaned `body_v1_tick_once.py --loop` worker `17100`
+  - fresh WinSW child `6160`
+- Existing `body-loop-winsw.ps1 restart` failed because the orphan still held the loop lock when WinSW restarted the service.
+- Next: patch helper ordering so cleanup happens before start/restart.
+
+### 2026-04-19 18:10 EEST
+- Patched `brain/tools/body-loop-winsw.ps1`:
+  - `start` now clears body-loop residue before service start and waits for healthy service-running state
+  - `restart` now performs stop -> residue cleanup -> start instead of starting before cleanup
+  - removed the old post-start cleanup ordering that could kill the fresh WinSW child after launch
+- Live runtime-floor proof on the real workspace:
+  - first patched restart reduced the floor from duplicate workers to one orphaned worker with the service stopped
+  - after the orphan finally cleared, the patched `start` path brought the service back cleanly
+  - helper output now reports:
+    - `workerPid = 26352`
+    - `canonicalPid = 26352`
+    - `singletonState = healthy`
+    - `summary = Body loop service is installed under WinSW and running.`
+- Restarted the controller daemon again so the hot `status` surface reloaded the fresh body-loop service state
+- Result:
+  - `python brain/tools/me_anna_ctl.py --workspace "C:\OpenClaw Brain FastLane\workspace" status`
+    now reports:
+    - `Body loop service is installed under WinSW and running.`
+    - no `body_loop_singleton_not_healthy` warning
+- Honest remaining boundary:
+  - the deep status payload still carries a stale legacy `bodyLoopState` object from the old guardian-state file even though `bodyLoopServiceState` and the user-facing `status` reason are now correct
+  - if needed later, that can be cleaned by making hot status prefer freshly built body-loop runtime truth over the old guardian-state file
+
+### 2026-04-19 18:26 EEST
+- Closed the remaining hot-read owner too:
+  - `brain/tools/me_anna_ctl_core.py`
+  - `_build_controller_hot_read_snapshot_fast(...)` now builds `bodyLoopState` and `bodyLoopServiceState` from fresh runtime/service truth instead of loading the retired guardian/body-loop service files as authoritative cache inputs
+- Forced a fresh hot-read rebuild after the body-loop service recovered.
+- Final live result:
+  - `status` now reports:
+    - `Controller daemon is ready. / Controller daemon service is installed under WinSW and running. / Body loop service is installed under WinSW and running.`
+  - `bodyLoopState.workerPid = 26352`
+  - `bodyLoopState.lockPid = 26352`
+  - `bodyLoopState.singletonState = healthy`
+  - `bodyLoopServiceState.workerPid = 26352`
+  - `bodyLoopServiceState.canonicalPid = 26352`
+  - `bodyLoopServiceState.singletonState = healthy`
+- Honest remaining boundary:
+  - `status-deep` is still heavy enough to hit tool timeout in this environment, but the forced hot-read file and ordinary `status` surface now agree on healthy body-loop truth
