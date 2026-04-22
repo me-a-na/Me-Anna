@@ -71,6 +71,29 @@ def main() -> int:
 
         boot = rpc.bootstrap_and_wait_ready(workspace)
         expect(str(boot.get("status")) == "PASS", "daemon bootstrap should succeed", failures)
+        state = rpc.load_state(workspace)
+        first_pid = int(state.get("pid") or 0)
+        daemon_script = pathlib.Path(__file__).resolve().parent / "me_anna_ctl_daemon.py"
+        duplicate = subprocess.run(
+            [
+                "python",
+                "-u",
+                str(daemon_script),
+                "--workspace",
+                str(workspace),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=20,
+            check=False,
+        )
+        refreshed_instances = rpc.running_daemon_instances(workspace)
+        refreshed_state = rpc.load_state(workspace)
+        expect(duplicate.returncode == 0, "duplicate daemon launch should exit cleanly", failures)
+        expect(int(refreshed_state.get("pid") or 0) == first_pid, "duplicate daemon launch should not replace canonical pid", failures)
+        expect(len(refreshed_instances) == 1, "duplicate daemon launch should not leave multiple live daemon instances", failures)
 
         health = rpc.call_method(workspace, "health.get", {}, timeout_seconds=10)
         expect(str(health.get("status")) == "PASS", "health.get should pass", failures)

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnswerClaimLedgerRow",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "claimId",
+    "claimType",
+    "claimText",
+    "supportingFactIds",
+    "allowedIfUnsupported",
+    "status"
+  ],
+  "properties": {
+    "claimId": { "type": "string" },
+    "claimType": { "type": "string" },
+    "claimText": { "type": "string" },
+    "requiresSourceRole": { "type": "string" },
+    "supportingFactIds": { "type": "array", "items": { "type": "string" } },
+    "allowedIfUnsupported": { "type": "boolean" },
+    "inventoryFieldRef": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["supported", "unsupported", "ambiguous"]
+    }
+  }
+}

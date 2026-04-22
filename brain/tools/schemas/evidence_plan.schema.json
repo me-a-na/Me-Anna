@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvidencePlan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "semanticOwner",
+    "initialUnderstanding",
+    "evidenceRequests",
+    "visibleAnswerScopeHint",
+    "backvoiceMayBeUseful",
+    "backvoiceReasonIfUseful"
+  ],
+  "properties": {
+    "semanticOwner": { "const": "main_ctl" },
+    "initialUnderstanding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primaryQuestion", "secondaryQuestionParts", "likelyFamilies", "uncertainty"],
+      "properties": {
+        "primaryQuestion": { "type": "string" },
+        "secondaryQuestionParts": { "type": "array", "items": { "type": "string" } },
+        "likelyFamilies": { "type": "array", "items": { "type": "string" } },
+        "uncertainty": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "evidenceRequests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "intent",
+          "whyNeeded",
+          "query",
+          "semanticQuery",
+          "allowedSources",
+          "requiredSourceRoles",
+          "excludedSourceRoles",
+          "requiredForCommit",
+          "optionalForVisibleAnswer",
+          "maxResults"
+        ],
+        "properties": {
+          "requestId": { "type": "string" },
+          "intent": { "type": "string" },
+          "whyNeeded": { "type": "string" },
+          "query": { "type": "string" },
+          "semanticQuery": { "type": "string" },
+          "allowedSources": { "type": "array", "items": { "type": "string" } },
+          "requiredSourceRoles": { "type": "array", "items": { "type": "string" } },
+          "excludedSourceRoles": { "type": "array", "items": { "type": "string" } },
+          "requiredForCommit": { "type": "boolean" },
+          "optionalForVisibleAnswer": { "type": "boolean" },
+          "maxResults": { "type": "integer", "minimum": 1, "maximum": 50 }
+        }
+      }
+    },
+    "visibleAnswerScopeHint": { "type": "string" },
+    "backvoiceMayBeUseful": { "type": "boolean" },
+    "backvoiceReasonIfUseful": { "type": "string" }
+  }
+}

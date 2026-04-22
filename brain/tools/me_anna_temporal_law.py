@@ -173,9 +173,9 @@ def write_json_file(path: pathlib.Path, payload: Any) -> None:
 
 
 def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
-    ensure_parent(path)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    import me_anna_jsonl_retention
+
+    me_anna_jsonl_retention.append_jsonl_with_retention(path, payload)
 
 
 def text_hash(text: str) -> str:

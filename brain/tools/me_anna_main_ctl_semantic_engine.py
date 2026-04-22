@@ -1,0 +1,1471 @@
+#!/usr/bin/env python3
+"""
+ME-ANNA Main-as-CTL semantic engine shadow path.
+
+This module is shadow-only in the current tranche. It must not become a
+parallel semantic committer. Current authoritative turn truth still stays with
+the existing turn-understanding owner until the shadow path proves clean.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+import json
+import re
+import time
+import uuid
+
+import me_anna_canonical_self_inventory
+import me_anna_sdk_gateway
+import me_anna_kernel_validators
+import me_anna_memory_promotion
+import me_anna_source_catalog
+import turn_understanding_openai_transport as transport
+
+
+SCHEMAS_DIR = Path(__file__).resolve().parent / "schemas"
+EVIDENCE_PLAN_SCHEMA_PATH = SCHEMAS_DIR / "evidence_plan.schema.json"
+EVIDENCE_DECK_SCHEMA_PATH = SCHEMAS_DIR / "evidence_deck.schema.json"
+MAIN_CTL_DECISION_SCHEMA_PATH = SCHEMAS_DIR / "main_ctl_decision.schema.json"
+
+DEFAULT_SOURCE_ROLE_LAW = {
+    "operator_history_claim_requires_source_role": "operator",
+    "assistant_claim_cannot_prove_operator_said": True,
+    "controller_artifact_excluded_from_default_user_history": True,
+    "codex_artifact_excluded_from_default_user_history": True,
+    "internal_11d_excluded_from_foreground_history": True,
+    "doctrine_state_can_answer_identity_doctrine": True,
+    "identity_state_can_answer_self_handle": True,
+    "episodic_archive_is_support_unless_promoted": True,
+}
+
+MAIN_CTL_PLANNER_TIMEOUT_SECONDS = 20
+MAIN_CTL_SYNTH_TIMEOUT_SECONDS = 25
+MAIN_CTL_SHADOW_THINKING_LEVEL = "low"
+MAIN_CTL_SHADOW_MAX_ATTEMPTS = 2
+EVIDENCE_SOURCE_ALIASES = {
+    "canonical_self_inventory": "canonical_self_inventory",
+    "canonicalSelfInventory": "canonical_self_inventory",
+    "identity_state": "identity_state",
+    "doctrine_ledger": "doctrine_ledger",
+    "operator_memory_write_state": "operator_sovereign_memory_write_state",
+    "operator_sovereign_memory_write_state": "operator_sovereign_memory_write_state",
+    "promoted_memory_facts": "promoted_memory_facts",
+    "promoted_fact_state": "promoted_memory_facts",
+    "recent_visible_answer_frames": "recent_visible_answer_frames",
+    "turn_bundle": "turn_bundle",
+    "runtime_state": "runtime_state",
+    "active_self_workspace": "active_self_workspace",
+}
+QUERY_STOPWORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "but",
+    "by",
+    "do",
+    "does",
+    "for",
+    "from",
+    "give",
+    "how",
+    "i",
+    "if",
+    "in",
+    "is",
+    "it",
+    "list",
+    "me",
+    "of",
+    "on",
+    "or",
+    "the",
+    "to",
+    "usually",
+    "what",
+    "who",
+    "why",
+    "you",
+    "your",
+}
+
+
+@dataclass
+class EvidenceRequest:
+    request_id: str
+    intent: str
+    why_needed: str
+    query: str
+    semantic_query: str | None
+    allowed_sources: list[str]
+    required_source_roles: list[str]
+    excluded_source_roles: list[str]
+    required_for_commit: bool
+    optional_for_visible_answer: bool
+    max_results: int = 12
+
+
+@dataclass
+class EvidenceFact:
+    fact_id: str
+    fact_kind: str
+    source_role: str
+    source_surface: str
+    source_turn_id: str | None
+    source_timestamp: str | None
+    text: str
+    confidence: float
+    durability_rank: int
+    recency_rank: int
+    answer_allowed: bool
+    can_support_operator_said_claim: bool
+    exclusion_reason: str | None = None
+
+
+@dataclass
+class EvidenceDeck:
+    turn_id: str
+    base_deck_ref: str
+    evidence_requests: list[EvidenceRequest]
+    facts: list[EvidenceFact]
+    excluded_facts: list[EvidenceFact]
+    unresolved_requests: list[EvidenceRequest]
+
+
+def coerce_text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def coerce_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except Exception:
+        return int(default)
+
+
+def coerce_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def canonical_request_source_role(value: Any) -> str:
+    raw = coerce_text(value).lower()
+    aliases = {
+        "controller": "controller_truth",
+        "controller_truth": "controller_truth",
+        "controller_self": "controller_self",
+        "runtime": "runtime",
+        "governed_memory": "governed_memory",
+        "operator": "operator",
+        "assistant": "assistant",
+        "internal": "internal",
+        "builder_artifact": "builder_artifact",
+        "archive": "archive",
+        "archive_summary": "archive_summary",
+        "archive_index": "archive_index",
+        "recent_context": "recent_context",
+    }
+    return aliases.get(raw, raw)
+
+
+def canonical_fact_source_role(source_role: Any, source_surface: Any) -> str:
+    raw = coerce_text(source_role).lower()
+    surface = normalize_source_name(source_surface)
+    if raw == "operator":
+        return "operator"
+    if raw == "assistant":
+        return "assistant"
+    if surface == "canonical_self_inventory":
+        return "controller_self"
+    if surface in {"identity_state", "doctrine_ledger"}:
+        return "controller_truth"
+    if surface in {"active_self_workspace", "runtime_state"}:
+        return "runtime"
+    if surface == "promoted_memory_facts":
+        return "governed_memory"
+    if surface == "operator_sovereign_memory_write_state":
+        return "operator"
+    if surface in {"recent_visible_answer_frames", "turn_bundle"} and raw in {"assistant", "operator"}:
+        return raw
+    return canonical_request_source_role(raw) or raw or "unknown"
+
+
+def normalize_preview(value: Any, max_chars: int = 220) -> str:
+    text = coerce_text(value)
+    if len(text) <= max_chars:
+        return text
+    if max_chars <= 3:
+        return text[:max_chars]
+    return text[: max_chars - 3].rstrip() + "..."
+
+
+def tokenize_query_text(value: Any) -> list[str]:
+    return [piece for piece in re.findall(r"[a-z0-9_]+", coerce_text(value).lower()) if piece]
+
+
+def synthetic_hidden_text(value: Any) -> bool:
+    lowered = coerce_text(value).lower()
+    return (
+        "[sdk-1 hidden synthetic" in lowered
+        or "[me-anna hidden synthetic" in lowered
+        or "[me-anna hidden request" in lowered
+        or "turn_understanding_judge" in lowered
+    )
+
+
+def sanitize_shadow_runtime_text(value: Any, max_chars: int = 220) -> str:
+    text = coerce_text(value)
+    if synthetic_hidden_text(text):
+        return ""
+    return normalize_preview(text, max_chars)
+
+
+def parse_shadow_json_object(text: str) -> tuple[dict[str, Any], str]:
+    payload_text = coerce_text(text)
+    if not payload_text:
+        return {}, "json object text missing"
+    try:
+        parsed = json.loads(payload_text)
+        return (parsed if isinstance(parsed, dict) else {}), ""
+    except Exception as exc:
+        sanitized = re.sub(r'\\([^"\\/bfnrtu])', r"\1", payload_text)
+        if sanitized != payload_text:
+            try:
+                parsed = json.loads(sanitized)
+                return (parsed if isinstance(parsed, dict) else {}), ""
+            except Exception:
+                pass
+        return {}, coerce_text(exc)
+
+
+def compact_frame(frame: dict[str, Any]) -> dict[str, Any]:
+    items = frame.get("items") if isinstance(frame.get("items"), list) else []
+    compact_items = []
+    for item in items[:3]:
+        if not isinstance(item, dict):
+            continue
+        compact_items.append(
+            {
+                "ordinal": max(0, coerce_int(item.get("ordinal"), 0)),
+                "label": normalize_preview(item.get("label"), 80),
+                "text": normalize_preview(item.get("text"), 140),
+            }
+        )
+    return {
+        "frameId": coerce_text(frame.get("frameId")),
+        "frameScope": coerce_text(frame.get("frameScope")),
+        "frameKind": coerce_text(frame.get("frameKind")),
+        "sourceTurnId": coerce_text(frame.get("sourceTurnId")),
+        "sourcePromptPreview": normalize_preview(frame.get("sourcePromptPreview"), 160),
+        "summary": normalize_preview(frame.get("summary"), 180),
+        "itemCount": len(items),
+        "topItems": compact_items,
+    }
+
+
+def compact_packet(payload: dict[str, Any] | None) -> dict[str, Any]:
+    item = payload if isinstance(payload, dict) else {}
+    return {
+        "summary": normalize_preview(item.get("summary"), 180),
+        "routeFamily": "",
+        "consultClass": "",
+        "consultTarget": "",
+        "typedActiveReferent": {},
+    }
+
+
+def read_json(path: Path, default: Any) -> Any:
+    try:
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return default
+
+
+def load_schema(path: Path) -> dict[str, Any]:
+    payload = read_json(path, {})
+    schema = payload if isinstance(payload, dict) else {}
+    return resolve_local_schema_refs(schema, path) if schema else {}
+
+
+def resolve_local_schema_refs(value: Any, schema_path: Path, _seen: set[str] | None = None) -> Any:
+    seen = set(_seen or set())
+    if isinstance(value, dict):
+        ref = coerce_text(value.get("$ref"))
+        if ref and not ref.startswith("#"):
+            target_path = (schema_path.parent / ref).resolve()
+            marker = str(target_path)
+            if marker in seen:
+                return {}
+            seen.add(marker)
+            target_payload = read_json(target_path, {})
+            target_schema = target_payload if isinstance(target_payload, dict) else {}
+            return resolve_local_schema_refs(target_schema, target_path, seen)
+        return {key: resolve_local_schema_refs(item, schema_path, seen) for key, item in value.items()}
+    if isinstance(value, list):
+        return [resolve_local_schema_refs(item, schema_path, seen) for item in value]
+    return value
+
+
+def default_main_ctl_transport_config() -> dict[str, Any]:
+    return {
+        "providerRef": "openai-codex",
+        "authProfileRef": "fastlane",
+        "agentId": "main",
+        "model": "openai-codex/gpt-5.4",
+        "reasoningEffort": "xhigh",
+        "timeoutSeconds": 90,
+        "transportMode": "sdk_chat_completions",
+        "sdkBaseUrl": "http://127.0.0.1:18890/v1",
+        "sdkHealthUrl": "http://127.0.0.1:18890/health",
+        "sdkModelAlias": "me-anna-main",
+        "clientProfile": "fastlane",
+        "fallbackMode": "none",
+        "apiBase": "https://api.openai.com/v1",
+    }
+
+
+def build_base_deck(
+    workspace: Path,
+    *,
+    turn_id: str,
+    prompt: str,
+    runtime: dict[str, Any] | None,
+    context_pack: dict[str, Any],
+    rollout_policy: dict[str, Any] | None = None,
+    recent_turn_window: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    state = runtime if isinstance(runtime, dict) else {}
+    source_catalog = me_anna_source_catalog.resolve_source_catalog(workspace, include_payload=False)
+    canonical_inventory = (
+        state.get("canonicalSelfInventory")
+        if isinstance(state.get("canonicalSelfInventory"), dict) and state.get("canonicalSelfInventory")
+        else me_anna_canonical_self_inventory.compile_canonical_self_inventory(
+            state,
+            workspace=workspace,
+            source_catalog=source_catalog,
+        )
+    )
+    recent_window = recent_turn_window if isinstance(recent_turn_window, list) else []
+    root_identity_summary = {
+        "summary": coerce_text(
+            (((context_pack.get("explicitSelfFactsBlock") or {}) if isinstance(context_pack.get("explicitSelfFactsBlock"), dict) else {}).get("summary"))
+        )
+        or coerce_text(((state.get("organismIdentityState") or {}) if isinstance(state.get("organismIdentityState"), dict) else {}).get("summary")),
+        "source": "controller_truth",
+    }
+    root_identity_summary["summary"] = normalize_preview(root_identity_summary.get("summary"), 180)
+    root_doctrine_summary = {
+        "identityDoctrine": coerce_text(
+            (((context_pack.get("identityDoctrineBlock") or {}) if isinstance(context_pack.get("identityDoctrineBlock"), dict) else {}).get("summary"))
+        ),
+        "missionPurpose": coerce_text(
+            (((context_pack.get("missionPurposeBlock") or {}) if isinstance(context_pack.get("missionPurposeBlock"), dict) else {}).get("summary"))
+        ),
+        "source": "controller_truth",
+    }
+    root_doctrine_summary["identityDoctrine"] = normalize_preview(root_doctrine_summary.get("identityDoctrine"), 180)
+    root_doctrine_summary["missionPurpose"] = normalize_preview(root_doctrine_summary.get("missionPurpose"), 180)
+    current_runtime_summary = {
+        "authorityProfile": coerce_text(
+            (((context_pack.get("authorityProfileBlock") or {}) if isinstance(context_pack.get("authorityProfileBlock"), dict) else {}).get("summary"))
+        ),
+        "activeFrontier": "",
+        "foregroundFocus": "",
+        "runtimeSummary": "",
+    }
+    available_sources = [
+        {"name": "canonical_self_inventory", "kind": "controller_self"},
+        {"name": "identity_state", "kind": "controller_truth"},
+        {"name": "doctrine_ledger", "kind": "controller_truth"},
+        {"name": "operator_sovereign_memory_write_state", "kind": "governed_memory"},
+        {"name": "promoted_memory_facts", "kind": "governed_memory"},
+        {"name": "active_self_workspace", "kind": "runtime"},
+        {"name": "episodic_archive", "kind": "archive"},
+        {"name": "memory_index", "kind": "archive_index"},
+        {"name": "episodic_summaries", "kind": "archive_summary"},
+        {"name": "recent_visible_answer_frames", "kind": "recent_context"},
+        {"name": "turn_bundle", "kind": "recent_context"},
+        {"name": "runtime_state", "kind": "runtime"},
+        {"name": "internal_event_log", "kind": "internal"},
+        {"name": "codex_transcript_artifacts", "kind": "builder_artifact"},
+    ]
+    return {
+        "turnId": turn_id,
+        "prompt": prompt,
+        "canonicalSelfInventory": canonical_inventory if isinstance(canonical_inventory, dict) else {},
+        "inventoryId": coerce_text(canonical_inventory.get("inventoryId")),
+        "sourceCatalog": source_catalog,
+        "rootIdentitySummary": root_identity_summary,
+        "rootDoctrineSummary": root_doctrine_summary,
+        "currentRuntimeSummary": current_runtime_summary,
+        "activeReferent": {
+            "summary": "",
+            "surfaceId": "",
+        },
+        "turnSelfPacket": compact_packet(state.get("turnSelfPacket") if isinstance(state.get("turnSelfPacket"), dict) else {}),
+        "authoritySeal": compact_packet(state.get("authoritySeal") if isinstance(state.get("authoritySeal"), dict) else {}),
+        "recentVisibleFrames": [
+            compact_frame(item)
+            for item in (context_pack.get("assistantAnswerFrames") if isinstance(context_pack.get("assistantAnswerFrames"), list) else [])[:4]
+            if isinstance(item, dict)
+        ],
+        "recentUserTurns": [
+            {
+                "turnId": coerce_text(item.get("turnId")),
+                "promptPreview": coerce_text(item.get("promptPreview")),
+                "turnRecencyRank": idx + 1,
+            }
+            for idx, item in enumerate(recent_window[:6])
+            if isinstance(item, dict) and coerce_text(item.get("promptPreview"))
+        ],
+        "recentAssistantTurns": [
+            {
+                "turnId": coerce_text(item.get("turnId")),
+                "assistantText": coerce_text(item.get("assistantText")),
+                "turnRecencyRank": idx + 1,
+            }
+            for idx, item in enumerate(recent_window[:6])
+            if isinstance(item, dict) and coerce_text(item.get("assistantText"))
+        ],
+        "availableEvidenceSources": available_sources,
+        "sourceRoleLaw": dict(DEFAULT_SOURCE_ROLE_LAW),
+        "rolloutPolicy": rollout_policy if isinstance(rollout_policy, dict) else {},
+        "contextPackHash": coerce_text(context_pack.get("contextPackHash")),
+    }
+
+
+def evidence_plan_instructions() -> str:
+    return "\n".join(
+        [
+            "You are ME-ANNA Main/CTL pass 1: EvidenceRequestPlanner.",
+            "You are the semantic owner for this shadow pass. semanticOwner must be main_ctl.",
+            "Read the user prompt and BaseDeck, then decide what evidence is required before answering.",
+            "Do not answer the user yet. Return JSON only matching the schema.",
+            "Do not classify by keyword table. Use the prompt plus BaseDeck context.",
+            "If the operator is issuing a doctrine write, directive write, runtime-policy write, or memory write, plan for that family directly instead of collapsing it into self-purpose or generic identity.",
+            "If operator-history proof is needed, require sourceRole=operator and exclude assistant/controller/codex/internal sources.",
+            "If no extra evidence is needed, evidenceRequests may be empty, but still fill initialUnderstanding and scope hints.",
+            "Backvoice may be useful only if Main/CTL itself would want a bounded second opinion; do not make it the default owner.",
+        ]
+    )
+
+
+def semantic_synth_instructions() -> str:
+    return "\n".join(
+        [
+            "You are ME-ANNA Main/CTL pass 2: SemanticSynthesizer.",
+            "You receive a deterministic BaseDeck and an EvidenceDeck. semanticOwner must be main_ctl.",
+            "Choose the semantic family, answer scope, required facts, optional facts, excluded facts, and candidate visible answer.",
+            "Do not let backvoice commit or speak. consultDecision is advisory-only.",
+            "Do not echo the prompt as the answer. Do not use generic provider-purpose drift for self/doctrine turns.",
+            "If the operator is issuing a write request, choose the correct writer family instead of self-purpose:",
+            "- operator_doctrine_write for operator-bestowed doctrine / identity write requests",
+            "- operator_directive_write for standing style or behavioral directives",
+            "- runtime_policy_write for bounded local runtime-authority/policy changes",
+            "- memory_write for explicit remember/store-memory requests",
+            "For writer families, preserve bounded controller-owned write intent. Do not reinterpret them as purpose, identity, or generic self turns merely because they mention ME-ANNA.",
+            "If evidence needed for an operator-history claim is missing, put it in unresolvedRequiredEvidence instead of inventing proof.",
+            "Return JSON only matching the schema.",
+        ]
+    )
+
+
+def build_main_ctl_shadow_prompt(*, instructions: str, context_pack: dict[str, Any], schema: dict[str, Any]) -> str:
+    compact_context = json.dumps(context_pack, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
+    schema_title = coerce_text(schema.get("title"))
+    if schema_title == "EvidencePlan" or schema_title == "ME-ANNA Main CTL Evidence Plan":
+        shape_brief = (
+            '{"semanticOwner":"main_ctl","initialUnderstanding":'
+            '{"primaryQuestion":"","secondaryQuestionParts":[],"likelyFamilies":[],"uncertainty":0.0},'
+            '"evidenceRequests":[{"requestId":"","intent":"","whyNeeded":"","query":"","semanticQuery":"","allowedSources":[],"requiredSourceRoles":[],"excludedSourceRoles":[],"requiredForCommit":true,"optionalForVisibleAnswer":false,"maxResults":12}],'
+            '"visibleAnswerScopeHint":"","backvoiceMayBeUseful":false,"backvoiceReasonIfUseful":""}'
+        )
+    elif schema_title == "MainCTLDecision" or schema_title == "ME-ANNA Main CTL Semantic Draft":
+        shape_brief = (
+            '{"semanticOwner":"main_ctl","inventoryId":"","primaryQuestion":"","secondaryQuestionParts":[],"semanticFamily":"",'
+            '"requiredSurfaces":[],"requiredFactsForAnswer":[],"supportingFacts":[],"relatedButOptionalFacts":[],"excludedFacts":[],"ambiguities":[],"unresolvedRequiredEvidence":[],"answerScope":"",'
+            '"forbiddenDrift":[],"styleObligations":[],"frameBinding":{},"sourceClaimLaw":{},"consultDecision":{"consultDecision":"none","consultReason":"","consultQuestion":"","maxConsults":0,"timeoutSeconds":0},'
+            '"provisionalAnswerContract":{},"answerClaimLedger":[],"candidateVisibleAnswer":""}'
+        )
+    else:
+        shape_brief = json.dumps(schema, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
+    return "\n".join(
+        [
+            "[ME-ANNA hidden synthetic main handshake]",
+            "Return exactly one raw JSON object with one key named answer.",
+            "The value of answer must be a JSON string whose decoded contents match the required inner shape exactly.",
+            "Do not use tools. Do not browse. Do not add markdown or explanation.",
+            "The first non-whitespace character must be '{' and the last must be '}'.",
+            "",
+            "Instructions:",
+            instructions,
+            "",
+            "Required inner JSON shape:",
+            shape_brief,
+            "",
+            'Required outer wrapper shape: {"answer":"<escaped inner JSON object>"}',
+            "",
+            "Context:",
+            compact_context,
+        ]
+    ).strip()
+
+
+def retryable_main_hidden_structured_failure(meta: dict[str, Any] | None) -> bool:
+    item = meta if isinstance(meta, dict) else {}
+    http_status = coerce_int(item.get("httpStatus"), 0)
+    response_status = coerce_text(item.get("responseStatus")).lower()
+    error_text = " ".join(
+        part
+        for part in [
+            coerce_text(item.get("error")),
+            coerce_text(item.get("summary")),
+            coerce_text(((item.get("responsePayload") or {}) if isinstance(item.get("responsePayload"), dict) else {}).get("error")),
+        ]
+        if part
+    ).lower()
+    if http_status >= 500:
+        return True
+    if response_status == "failed" and any(token in error_text for token in ("server_error", "api_error", "try again", "retry")):
+        return True
+    return False
+
+
+def call_main_structured_json(
+    workspace: Path,
+    *,
+    instructions: str,
+    context_pack: dict[str, Any],
+    schema: dict[str, Any],
+    request_kind: str,
+) -> dict[str, Any]:
+    gateway_config = me_anna_sdk_gateway.load_gateway_config(workspace)
+    timeout_seconds = MAIN_CTL_PLANNER_TIMEOUT_SECONDS if request_kind == "main_ctl_evidence_planner" else MAIN_CTL_SYNTH_TIMEOUT_SECONDS
+    gateway_config["requestTimeoutSeconds"] = timeout_seconds
+    base_turn_id = ""
+    if isinstance(context_pack.get("baseDeck"), dict):
+        base_turn_id = coerce_text(((context_pack.get("baseDeck") or {}) if isinstance(context_pack.get("baseDeck"), dict) else {}).get("turnId"))
+    request_id = f"{request_kind}_{base_turn_id or coerce_text(context_pack.get('turnId')) or uuid.uuid4().hex[:8]}"
+    trace_id = uuid.uuid4().hex
+    message = build_main_ctl_shadow_prompt(
+        instructions=instructions,
+        context_pack=context_pack,
+        schema=schema,
+    )
+    ok = False
+    meta: dict[str, Any] = {}
+    attempts: list[dict[str, Any]] = []
+    for attempt_index in range(MAIN_CTL_SHADOW_MAX_ATTEMPTS):
+        ok, meta = me_anna_sdk_gateway.call_main_lane(
+            workspace,
+            gateway_config,
+            message,
+            request_id,
+            trace_id,
+            synthetic_marker=request_kind,
+            thinking_level=MAIN_CTL_SHADOW_THINKING_LEVEL,
+            request_kind=request_kind,
+        )
+        meta = meta if isinstance(meta, dict) else {}
+        attempts.append(
+            {
+                "attempt": attempt_index + 1,
+                "status": "PASS" if ok else "FAIL",
+                "httpStatus": coerce_int(meta.get("httpStatus"), 0),
+                "responseStatus": coerce_text(meta.get("responseStatus")),
+                "latencyMs": max(0, coerce_int(meta.get("latencyMs"), 0)),
+                "error": normalize_preview(coerce_text(meta.get("error")) or coerce_text(meta.get("summary")), 220),
+            }
+        )
+        if ok or attempt_index >= MAIN_CTL_SHADOW_MAX_ATTEMPTS - 1 or not retryable_main_hidden_structured_failure(meta):
+            break
+        time.sleep(1.0)
+    content = coerce_text(meta.get("content")) if isinstance(meta, dict) else ""
+    first_json = transport.extract_first_json_object_text(content)
+    payload: dict[str, Any] = {}
+    parse_error = ""
+    if first_json:
+        try:
+            parsed = json.loads(first_json)
+            if isinstance(parsed, dict) and isinstance(parsed.get("answer"), str):
+                inner_text = transport.extract_first_json_object_text(coerce_text(parsed.get("answer")))
+                if inner_text:
+                    payload, parse_error = parse_shadow_json_object(inner_text)
+                    if not payload and not parse_error:
+                        parse_error = "inner json object did not decode to an object"
+                else:
+                    parse_error = "inner json object not found in main lane answer wrapper"
+            else:
+                payload = parsed if isinstance(parsed, dict) else {}
+        except Exception as exc:
+            parse_error = coerce_text(exc)
+    else:
+        parse_error = "json object not found in main lane reply"
+    schema_ok = False
+    schema_error = ""
+    if payload:
+        schema_ok, schema_error = transport.validate_contract_payload(payload, schema)
+    failure_class = ""
+    if not ok:
+        failure_class = "main_hidden_structured_route_unavailable"
+        if "timeout" in coerce_text((meta or {}).get("summary")).lower() or "timeout" in coerce_text((meta or {}).get("error")).lower():
+            failure_class = "main_hidden_structured_timeout"
+    elif not payload:
+        failure_class = "main_hidden_structured_json_not_found"
+    elif not schema_ok:
+        failure_class = "main_hidden_structured_schema_invalid"
+    return {
+        "ok": bool(ok and payload and schema_ok),
+        "reason": "" if ok and payload and schema_ok else schema_error or parse_error or coerce_text((meta or {}).get("error")) or coerce_text((meta or {}).get("summary")) or "main hidden structured route unavailable",
+        "failureClass": failure_class,
+        "latencyMs": max(0, coerce_int(meta.get("latencyMs"), 0)),
+        "pathUsed": "main_gateway_openresponses_http",
+        "transport": {
+            "agentId": "main",
+            "clientProfile": "fastlane",
+            "sdkModelAlias": "me-anna-main",
+            "retryCount": max(0, len(attempts) - 1),
+            "attempts": attempts,
+            **(meta if isinstance(meta, dict) else {}),
+        },
+        "contractPayload": payload,
+    }
+
+
+def normalize_source_name(value: Any) -> str:
+    return EVIDENCE_SOURCE_ALIASES.get(coerce_text(value), coerce_text(value))
+
+
+def request_query_terms(req: EvidenceRequest) -> set[str]:
+    merged = " ".join([req.intent, req.why_needed, req.query, req.semantic_query or ""]).lower()
+    parts = [
+        piece
+        for piece in tokenize_query_text(merged)
+        if len(piece) > 2 and piece not in QUERY_STOPWORDS
+    ]
+    return set(parts)
+
+
+def score_fact_for_request(fact: EvidenceFact, req: EvidenceRequest) -> int:
+    query_terms = request_query_terms(req)
+    if not query_terms:
+        return 1
+    text_terms = {
+        piece
+        for piece in tokenize_query_text(" ".join([fact.text, fact.fact_kind, fact.source_surface]).lower())
+        if len(piece) > 2 and piece not in QUERY_STOPWORDS
+    }
+    overlap = len(query_terms.intersection(text_terms))
+    return overlap if overlap > 0 else 0
+
+
+def evidence_fact_lookup(evidence_deck: EvidenceDeck) -> tuple[dict[str, EvidenceFact], list[EvidenceFact]]:
+    by_id: dict[str, EvidenceFact] = {}
+    all_facts: list[EvidenceFact] = []
+    for fact in [*evidence_deck.facts, *evidence_deck.excluded_facts]:
+        if not isinstance(fact, EvidenceFact):
+            continue
+        all_facts.append(fact)
+        if fact.fact_id:
+            by_id[fact.fact_id] = fact
+    return by_id, all_facts
+
+
+def match_fact_reference(value: Any, evidence_deck: EvidenceDeck) -> str:
+    text = coerce_text(value)
+    if not text:
+        return ""
+    by_id, all_facts = evidence_fact_lookup(evidence_deck)
+    if text in by_id:
+        return text
+    lowered = text.lower()
+    best_id = ""
+    best_score = 0
+    for fact in all_facts:
+        haystacks = [fact.text, fact.fact_kind, fact.source_surface, fact.fact_id]
+        score = 0
+        for hay in haystacks:
+            needle = coerce_text(hay).lower()
+            if not needle:
+                continue
+            if lowered == needle:
+                score = max(score, 100)
+            elif lowered in needle or needle in lowered:
+                score = max(score, 60)
+        if score > best_score:
+            best_score = score
+            best_id = fact.fact_id
+    return best_id if best_score >= 60 else ""
+
+
+def normalize_fact_reference_list(values: Any, evidence_deck: EvidenceDeck) -> list[str]:
+    out: list[str] = []
+    for item in values if isinstance(values, list) else []:
+        matched = match_fact_reference(item, evidence_deck)
+        if matched and matched not in out:
+            out.append(matched)
+    return out
+
+
+def infer_inventory_field_ref(semantic_family: str, basis: str) -> str:
+    lowered = basis.lower()
+    family = coerce_text(semantic_family)
+    if family == "self_purpose" or "mission" in lowered or "purpose" in lowered:
+        return "mission.summary"
+    if family in {"self_identity", "name_doctrine"} or "name" in lowered or "identity" in lowered:
+        return "canonicalName.nameMeaningSummary"
+    if family == "architect_mind" or "architect" in lowered:
+        return "architectMind.summary"
+    if family in {"self_topology", "organ_inventory"} or "organ" in lowered or "topology" in lowered:
+        return "organs.summary"
+    return ""
+
+
+def normalize_answer_claim_rows(rows: Any, *, semantic_family: str, evidence_deck: EvidenceDeck) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for idx, raw in enumerate(rows if isinstance(rows, list) else [], 1):
+        item = raw if isinstance(raw, dict) else {}
+        claim_text = coerce_text(item.get("claimText") or item.get("claim"))
+        if not claim_text:
+            continue
+        supporting = normalize_fact_reference_list(item.get("supportingFactIds"), evidence_deck)
+        if not supporting:
+            matched = match_fact_reference(item.get("basis"), evidence_deck)
+            if matched:
+                supporting = [matched]
+        status = coerce_text(item.get("status")).lower()
+        if status in {"uncommittable_without_missing_evidence", "missing_evidence", "insufficient_evidence", "limitations_only"}:
+            status = "ambiguous"
+        if status not in {"supported", "unsupported", "ambiguous"}:
+            status = "supported"
+        normalized = {
+            "claimId": coerce_text(item.get("claimId")) or f"claim_{idx}",
+            "claimType": coerce_text(item.get("claimType")) or (semantic_family if semantic_family in {"self_purpose", "self_identity", "name_doctrine", "self_topology", "architect_mind", "organ_inventory"} else "other"),
+            "claimText": claim_text,
+            "requiresSourceRole": coerce_text(item.get("requiresSourceRole")),
+            "supportingFactIds": supporting,
+            "allowedIfUnsupported": bool(item.get("allowedIfUnsupported")),
+            "inventoryFieldRef": coerce_text(item.get("inventoryFieldRef")) or infer_inventory_field_ref(semantic_family, coerce_text(item.get("basis"))),
+            "status": status,
+        }
+        out.append(normalized)
+    return out
+
+
+def normalize_unresolved_required_evidence(values: Any) -> list[str]:
+    out: list[str] = []
+    for item in values if isinstance(values, list) else []:
+        if isinstance(item, dict):
+            text = " / ".join(
+                part
+                for part in [
+                    coerce_text(item.get("requestId") or item.get("request_id")),
+                    coerce_text(item.get("missingProof") or item.get("need")),
+                    coerce_text(item.get("whyRequired") or item.get("reason")),
+                ]
+                if part
+            )
+        else:
+            text = coerce_text(item)
+        if text and text not in out:
+            out.append(normalize_preview(text, 320))
+    return out
+
+
+def source_record(base_deck: dict[str, Any], source_name: str) -> dict[str, Any]:
+    catalog = base_deck.get("sourceCatalog") if isinstance(base_deck.get("sourceCatalog"), dict) else {}
+    sources = catalog.get("sources") if isinstance(catalog.get("sources"), dict) else {}
+    aliases = {
+        "identity_state": "organism_identity_state",
+        "doctrine_ledger": "doctrine_registry",
+        "operator_sovereign_memory_write_state": "operator_memory_write_state",
+        "promoted_memory_facts": "promoted_fact_state",
+        "active_self_workspace": "active_self_workspace",
+        "canonical_self_inventory": "canonical_self_inventory",
+    }
+    key = aliases.get(source_name, source_name)
+    item = sources.get(key) if isinstance(sources.get(key), dict) else {}
+    return dict(item) if item else {}
+
+
+def load_source_json(base_deck: dict[str, Any], source_name: str) -> dict[str, Any]:
+    record = source_record(base_deck, source_name)
+    path_text = coerce_text(record.get("path"))
+    if not path_text:
+        return {}
+    return read_json(Path(path_text), {})
+
+
+def normalize_evidence_plan(value: Any) -> dict[str, Any]:
+    item = value if isinstance(value, dict) else {}
+    if isinstance(item.get("evidencePlan"), dict):
+        item = item.get("evidencePlan")
+    if not isinstance(item, dict) or not item:
+        return {}
+    requests: list[dict[str, Any]] = []
+    for raw in item.get("evidenceRequests") if isinstance(item.get("evidenceRequests"), list) else []:
+        if not isinstance(raw, dict):
+            continue
+        requests.append(
+            {
+                "requestId": coerce_text(raw.get("requestId")) or f"req_{uuid.uuid4().hex[:8]}",
+                "intent": coerce_text(raw.get("intent")),
+                "whyNeeded": coerce_text(raw.get("whyNeeded")),
+                "query": coerce_text(raw.get("query")),
+                "semanticQuery": coerce_text(raw.get("semanticQuery")),
+                "allowedSources": [normalize_source_name(item) for item in raw.get("allowedSources", []) if normalize_source_name(item)],
+                "requiredSourceRoles": [coerce_text(item) for item in raw.get("requiredSourceRoles", []) if coerce_text(item)],
+                "excludedSourceRoles": [coerce_text(item) for item in raw.get("excludedSourceRoles", []) if coerce_text(item)],
+                "requiredForCommit": bool(raw.get("requiredForCommit")),
+                "optionalForVisibleAnswer": bool(raw.get("optionalForVisibleAnswer")),
+                "maxResults": max(1, min(50, coerce_int(raw.get("maxResults"), 12))),
+            }
+        )
+    return {
+        "semanticOwner": coerce_text(item.get("semanticOwner")) or "main_ctl",
+        "initialUnderstanding": item.get("initialUnderstanding") if isinstance(item.get("initialUnderstanding"), dict) else {
+            "primaryQuestion": "",
+            "secondaryQuestionParts": [],
+            "likelyFamilies": [],
+            "uncertainty": 1.0,
+        },
+        "evidenceRequests": requests,
+        "visibleAnswerScopeHint": coerce_text(item.get("visibleAnswerScopeHint")),
+        "backvoiceMayBeUseful": bool(item.get("backvoiceMayBeUseful")),
+        "backvoiceReasonIfUseful": coerce_text(item.get("backvoiceReasonIfUseful")),
+    }
+
+
+def call_main_ctl_evidence_planner(workspace: Path, base_deck: dict[str, Any]) -> dict[str, Any]:
+    schema = load_schema(EVIDENCE_PLAN_SCHEMA_PATH)
+    result = call_main_structured_json(
+        workspace,
+        instructions=evidence_plan_instructions(),
+        context_pack={"baseDeck": base_deck},
+        schema=schema,
+        request_kind="main_ctl_evidence_planner",
+    )
+    payload = result.get("contractPayload") if isinstance(result.get("contractPayload"), dict) else {}
+    evidence_plan = normalize_evidence_plan(payload)
+    schema_ok, schema_error = transport.validate_contract_payload(evidence_plan, schema) if evidence_plan else (False, "evidence plan missing")
+    transport_failure_class = coerce_text(result.get("failureClass"))
+    route_ok = transport_failure_class not in {"main_hidden_structured_route_unavailable", "main_hidden_structured_timeout", "main_hidden_structured_json_not_found"}
+    passed = bool(route_ok and schema_ok)
+    return {
+        "status": "PASS" if passed else "FAIL",
+        "reason": "main_ctl_evidence_planner" if passed else (coerce_text(result.get("reason")) or schema_error or "main_ctl_evidence_planner"),
+        "failureClass": "" if passed else coerce_text(result.get("failureClass")),
+        "latencyMs": max(0, coerce_int(result.get("latencyMs"), 0)),
+        "pathUsed": coerce_text(result.get("pathUsed")),
+        "transport": result.get("transport") if isinstance(result.get("transport"), dict) else {},
+        "evidencePlan": evidence_plan,
+        "schemaValidated": bool(schema_ok),
+        "raw": payload,
+    }
+
+
+def call_main_ctl_semantic_synthesizer(
+    workspace: Path,
+    base_deck: dict[str, Any],
+    evidence_deck: EvidenceDeck,
+) -> dict[str, Any]:
+    schema = load_schema(MAIN_CTL_DECISION_SCHEMA_PATH)
+    result = call_main_structured_json(
+        workspace,
+        instructions=semantic_synth_instructions(),
+        context_pack={
+            "baseDeck": base_deck,
+            "evidenceDeck": {
+                "turnId": evidence_deck.turn_id,
+                "baseDeckRef": evidence_deck.base_deck_ref,
+                "evidenceRequests": [asdict(item) for item in evidence_deck.evidence_requests],
+                "facts": [asdict(item) for item in evidence_deck.facts],
+                "excludedFacts": [asdict(item) for item in evidence_deck.excluded_facts],
+                "unresolvedRequests": [asdict(item) for item in evidence_deck.unresolved_requests],
+            },
+        },
+        schema=schema,
+        request_kind="main_ctl_semantic_synthesizer",
+    )
+    payload = result.get("contractPayload") if isinstance(result.get("contractPayload"), dict) else {}
+    semantic_draft = payload.get("semanticDraft") if isinstance(payload.get("semanticDraft"), dict) else {}
+    decision = payload.get("mainCtlDecision") if isinstance(payload.get("mainCtlDecision"), dict) else payload if payload else {}
+    if semantic_draft and not decision:
+        decision = semantic_draft
+    if isinstance(decision, dict):
+        decision = normalize_main_ctl_decision(decision, base_deck=base_deck, evidence_deck=evidence_deck)
+    schema_ok, schema_error = transport.validate_contract_payload(decision, schema) if isinstance(decision, dict) and decision else (False, "main ctl decision missing")
+    transport_failure_class = coerce_text(result.get("failureClass"))
+    route_ok = transport_failure_class not in {"main_hidden_structured_route_unavailable", "main_hidden_structured_timeout", "main_hidden_structured_json_not_found"}
+    passed = bool(route_ok and isinstance(decision, dict) and bool(decision) and schema_ok)
+    return {
+        "status": "PASS" if passed else "FAIL",
+        "reason": "main_ctl_semantic_synthesizer" if passed else (coerce_text(result.get("reason")) or schema_error or "main_ctl_semantic_synthesizer"),
+        "failureClass": "" if passed else coerce_text(result.get("failureClass")),
+        "latencyMs": max(0, coerce_int(result.get("latencyMs"), 0)),
+        "pathUsed": coerce_text(result.get("pathUsed")),
+        "transport": result.get("transport") if isinstance(result.get("transport"), dict) else {},
+        "semanticDraft": semantic_draft if semantic_draft else decision if isinstance(decision, dict) else {},
+        "mainCtlDecision": decision if isinstance(decision, dict) else {},
+        "schemaValidated": bool(schema_ok),
+        "raw": payload,
+    }
+
+
+def normalize_fact(raw: dict[str, Any]) -> EvidenceFact:
+    return EvidenceFact(
+        fact_id=coerce_text(raw.get("factId")) or coerce_text(raw.get("id")) or f"fact_{uuid.uuid4().hex[:12]}",
+        fact_kind=coerce_text(raw.get("factKind")) or "memory_fact",
+        source_role=canonical_fact_source_role(raw.get("sourceRole"), raw.get("sourceSurface")),
+        source_surface=normalize_source_name(raw.get("sourceSurface")) or coerce_text(raw.get("sourceSurface")) or "unknown",
+        source_turn_id=coerce_text(raw.get("sourceTurnId")) or None,
+        source_timestamp=coerce_text(raw.get("sourceTimestamp")) or None,
+        text=coerce_text(raw.get("text") or raw.get("summary")),
+        confidence=float(raw.get("confidence") or 0.5),
+        durability_rank=max(0, coerce_int(raw.get("durabilityRank"), 50)),
+        recency_rank=max(0, coerce_int(raw.get("recencyRank"), 50)),
+        answer_allowed=bool(raw.get("answerAllowed", True)),
+        can_support_operator_said_claim=bool(raw.get("canSupportOperatorSaidClaim", False)),
+        exclusion_reason=coerce_text(raw.get("exclusionReason")) or None,
+    )
+
+
+def build_fact(
+    *,
+    fact_id: str,
+    fact_kind: str,
+    source_role: str,
+    source_surface: str,
+    text: str,
+    recency_rank: int = 50,
+    durability_rank: int = 50,
+    answer_allowed: bool = True,
+    can_support_operator_said_claim: bool = False,
+    source_turn_id: str | None = None,
+    source_timestamp: str | None = None,
+) -> EvidenceFact:
+    return EvidenceFact(
+        fact_id=fact_id,
+        fact_kind=fact_kind,
+        source_role=canonical_fact_source_role(source_role, source_surface),
+        source_surface=normalize_source_name(source_surface) or source_surface,
+        source_turn_id=source_turn_id,
+        source_timestamp=source_timestamp,
+        text=text,
+        confidence=0.8,
+        durability_rank=durability_rank,
+        recency_rank=recency_rank,
+        answer_allowed=answer_allowed,
+        can_support_operator_said_claim=can_support_operator_said_claim,
+        exclusion_reason=None,
+    )
+
+
+def source_role_allowed(fact: EvidenceFact, req: EvidenceRequest) -> bool:
+    fact_role = canonical_request_source_role(fact.source_role)
+    required_roles = [canonical_request_source_role(item) for item in req.required_source_roles if canonical_request_source_role(item)]
+    excluded_roles = [canonical_request_source_role(item) for item in req.excluded_source_roles if canonical_request_source_role(item)]
+    if required_roles and fact_role not in required_roles:
+        return False
+    if fact_role in excluded_roles:
+        return False
+    return True
+
+
+def canonical_inventory_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
+    inventory = base_deck.get("canonicalSelfInventory") if isinstance(base_deck.get("canonicalSelfInventory"), dict) else {}
+    if not inventory:
+        inventory = load_source_json(base_deck, "canonical_self_inventory")
+    facts: list[EvidenceFact] = []
+    identity_summary = coerce_text(inventory.get("identitySummary") or inventory.get("identityStatement"))
+    if identity_summary:
+        facts.append(build_fact(fact_id="canonical_self_inventory:identity", fact_kind="identity_fact", source_role="controller", source_surface="canonical_self_inventory", text=identity_summary, durability_rank=98, recency_rank=5))
+    name_summary = coerce_text(inventory.get("nameMeaningSummary"))
+    if name_summary:
+        facts.append(build_fact(fact_id="canonical_self_inventory:name_meaning", fact_kind="name_meaning_fact", source_role="controller", source_surface="canonical_self_inventory", text=name_summary, durability_rank=96, recency_rank=8))
+    mission_summary = coerce_text((((inventory.get("mission") or {}) if isinstance(inventory.get("mission"), dict) else {}).get("summary")) or inventory.get("missionSummary"))
+    if mission_summary:
+        facts.append(build_fact(fact_id="canonical_self_inventory:mission", fact_kind="purpose_fact", source_role="controller", source_surface="canonical_self_inventory", text=mission_summary, durability_rank=97, recency_rank=8))
+    architect_summary = coerce_text((((inventory.get("architectMind") or {}) if isinstance(inventory.get("architectMind"), dict) else {}).get("summary")) or inventory.get("architectMindDefinition"))
+    if architect_summary:
+        facts.append(build_fact(fact_id="canonical_self_inventory:architect_mind", fact_kind="architect_mind_fact", source_role="controller", source_surface="canonical_self_inventory", text=architect_summary, durability_rank=97, recency_rank=8))
+    authority_summary = coerce_text((((inventory.get("authorityLawBlock") or {}) if isinstance(inventory.get("authorityLawBlock"), dict) else {}).get("summary")) or inventory.get("authorityLaw"))
+    if authority_summary:
+        facts.append(build_fact(fact_id="canonical_self_inventory:authority", fact_kind="authority_fact", source_role="controller", source_surface="canonical_self_inventory", text=authority_summary, durability_rank=96, recency_rank=10))
+    organs = (((inventory.get("organs") or {}) if isinstance(inventory.get("organs"), dict) else {}).get("items")) if isinstance(((inventory.get("organs") or {}) if isinstance(inventory.get("organs"), dict) else {}).get("items"), list) else inventory.get("organInventory")
+    for idx, organ in enumerate(organs if isinstance(organs, list) else [], 1):
+        if not isinstance(organ, dict):
+            continue
+        summary = coerce_text(organ.get("summary"))
+        if summary:
+            facts.append(
+                build_fact(
+                    fact_id=coerce_text(organ.get("organId")) or f"canonical_self_inventory:organ:{idx}",
+                    fact_kind="organ_fact",
+                    source_role="controller",
+                    source_surface="canonical_self_inventory",
+                    text=summary,
+                    durability_rank=95,
+                    recency_rank=15 + idx,
+                )
+            )
+    return facts
+
+
+def promoted_memory_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
+    workspace = Path(coerce_text(((base_deck.get("sourceCatalog") or {}) if isinstance(base_deck.get("sourceCatalog"), dict) else {}).get("workspace")))
+    if not workspace:
+        return []
+    state = me_anna_memory_promotion.load_promoted_fact_state(workspace)
+    facts: list[EvidenceFact] = []
+    for item in state.get("facts") if isinstance(state.get("facts"), list) else []:
+        if not isinstance(item, dict):
+            continue
+        text = coerce_text(item.get("summary") or item.get("value"))
+        if not text:
+            continue
+        source_role = "operator" if coerce_text(item.get("sourceSpeakerRole")) == "operator" else "controller"
+        facts.append(
+            build_fact(
+                fact_id=coerce_text(item.get("factId")) or f"promoted_memory_fact:{uuid.uuid4().hex[:8]}",
+                fact_kind=coerce_text(item.get("factClass")) or "promoted_fact",
+                source_role=source_role,
+                source_surface=coerce_text(item.get("sourceSurface")) or "promoted_memory_facts",
+                text=text,
+                source_turn_id=coerce_text(item.get("sourceTurnId")) or None,
+                durability_rank=92,
+                recency_rank=20,
+                can_support_operator_said_claim=source_role == "operator",
+            )
+        )
+    return facts
+
+
+def operator_memory_write_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
+    state = load_source_json(base_deck, "operator_sovereign_memory_write_state")
+    facts: list[EvidenceFact] = []
+    writes = state.get("writes") if isinstance(state.get("writes"), list) else []
+    for idx, item in enumerate(writes[:8], 1):
+        if not isinstance(item, dict):
+            continue
+        text = " / ".join(
+            coerce_text(part)
+            for part in (item.get("normalizedStatements") if isinstance(item.get("normalizedStatements"), list) else [])
+            if coerce_text(part)
+        ) or coerce_text(item.get("summary")) or coerce_text(item.get("title"))
+        if not text:
+            continue
+        facts.append(
+            build_fact(
+                fact_id=coerce_text(item.get("writeId")) or f"operator_memory_write:{idx}",
+                fact_kind=coerce_text(item.get("memoryClass")) or "operator_memory_write",
+                source_role="operator",
+                source_surface="operator_memory_write_state",
+                text=text,
+                source_turn_id=coerce_text(item.get("sourceTurnId")) or None,
+                source_timestamp=coerce_text(item.get("createdAt")) or None,
+                durability_rank=90,
+                recency_rank=idx,
+                can_support_operator_said_claim=True,
+            )
+        )
+    return facts
+
+
+def active_self_workspace_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
+    state = load_source_json(base_deck, "active_self_workspace")
+    facts: list[EvidenceFact] = []
+    for key, fact_kind in (
+        ("identitySummary", "identity_fact"),
+        ("missionSummary", "purpose_fact"),
+        ("authoritySummary", "authority_fact"),
+        ("topologySummary", "topology_fact"),
+        ("elevenDSummary", "learning_state_fact"),
+    ):
+        text = coerce_text(state.get(key))
+        if text:
+            facts.append(build_fact(fact_id=f"active_self_workspace:{key}", fact_kind=fact_kind, source_role="controller", source_surface="active_self_workspace", text=text, durability_rank=75, recency_rank=25))
+    return facts
+
+
+def search_source(base_deck: dict[str, Any], source: str, req: EvidenceRequest) -> list[EvidenceFact]:
+    facts: list[EvidenceFact] = []
+    source = normalize_source_name(source)
+    if source == "canonical_self_inventory":
+        facts.extend(canonical_inventory_facts(base_deck))
+    elif source == "identity_state":
+        summary = coerce_text(((base_deck.get("rootIdentitySummary") or {}) if isinstance(base_deck.get("rootIdentitySummary"), dict) else {}).get("summary"))
+        if summary:
+            facts.append(build_fact(fact_id="identity_state:summary", fact_kind="identity_fact", source_role="controller", source_surface="identity_state", text=summary, durability_rank=95, recency_rank=10))
+    elif source == "doctrine_ledger":
+        root_doctrine = base_deck.get("rootDoctrineSummary") if isinstance(base_deck.get("rootDoctrineSummary"), dict) else {}
+        identity_text = coerce_text(root_doctrine.get("identityDoctrine"))
+        mission_text = coerce_text(root_doctrine.get("missionPurpose"))
+        if identity_text:
+            facts.append(build_fact(fact_id="doctrine_ledger:identity", fact_kind="doctrine_fact", source_role="controller", source_surface="doctrine_ledger", text=identity_text, durability_rank=95, recency_rank=15))
+        if mission_text:
+            facts.append(build_fact(fact_id="doctrine_ledger:mission", fact_kind="purpose_fact", source_role="controller", source_surface="doctrine_ledger", text=mission_text, durability_rank=95, recency_rank=15))
+    elif source == "runtime_state":
+        runtime_summary = base_deck.get("currentRuntimeSummary") if isinstance(base_deck.get("currentRuntimeSummary"), dict) else {}
+        for key in ("authorityProfile", "activeFrontier", "foregroundFocus", "runtimeSummary"):
+            text = coerce_text(runtime_summary.get(key))
+            if text:
+                facts.append(build_fact(fact_id=f"runtime_state:{key}", fact_kind="runtime_fact", source_role="controller", source_surface="runtime_state", text=text, durability_rank=70, recency_rank=20))
+    elif source == "recent_visible_answer_frames":
+        for idx, frame in enumerate(base_deck.get("recentVisibleFrames") if isinstance(base_deck.get("recentVisibleFrames"), list) else [], 1):
+            if not isinstance(frame, dict):
+                continue
+            text = coerce_text(frame.get("summary")) or coerce_text(frame.get("frameText")) or coerce_text(frame.get("sourcePromptPreview"))
+            if text:
+                facts.append(
+                    build_fact(
+                        fact_id=coerce_text(frame.get("frameId")) or f"recent_visible_answer_frames:{idx}",
+                        fact_kind="recent_frame",
+                        source_role="assistant",
+                        source_surface="recent_visible_answer_frames",
+                        text=text,
+                        source_turn_id=coerce_text(frame.get("sourceTurnId")) or None,
+                        recency_rank=idx,
+                        durability_rank=30,
+                    )
+                )
+    elif source == "turn_bundle":
+        for item in base_deck.get("recentUserTurns") if isinstance(base_deck.get("recentUserTurns"), list) else []:
+            if not isinstance(item, dict):
+                continue
+            prompt_preview = coerce_text(item.get("promptPreview"))
+            if prompt_preview:
+                facts.append(
+                    build_fact(
+                        fact_id=f"turn_bundle:user:{coerce_text(item.get('turnId')) or uuid.uuid4().hex[:8]}",
+                        fact_kind="recent_user_turn",
+                        source_role="operator",
+                        source_surface="turn_bundle",
+                        text=prompt_preview,
+                        source_turn_id=coerce_text(item.get("turnId")) or None,
+                        recency_rank=max(1, coerce_int(item.get("turnRecencyRank"), 50)),
+                        durability_rank=35,
+                        can_support_operator_said_claim=True,
+                    )
+                )
+        for item in base_deck.get("recentAssistantTurns") if isinstance(base_deck.get("recentAssistantTurns"), list) else []:
+            if not isinstance(item, dict):
+                continue
+            assistant_text = coerce_text(item.get("assistantText"))
+            if assistant_text:
+                facts.append(
+                    build_fact(
+                        fact_id=f"turn_bundle:assistant:{coerce_text(item.get('turnId')) or uuid.uuid4().hex[:8]}",
+                        fact_kind="recent_assistant_turn",
+                        source_role="assistant",
+                        source_surface="turn_bundle",
+                        text=assistant_text,
+                        source_turn_id=coerce_text(item.get("turnId")) or None,
+                        recency_rank=max(1, coerce_int(item.get("turnRecencyRank"), 50)),
+                        durability_rank=25,
+                    )
+                )
+    elif source == "promoted_memory_facts":
+        facts.extend(promoted_memory_facts(base_deck))
+    elif source == "operator_sovereign_memory_write_state":
+        facts.extend(operator_memory_write_facts(base_deck))
+    elif source == "active_self_workspace":
+        facts.extend(active_self_workspace_facts(base_deck))
+    scored: list[tuple[int, EvidenceFact]] = []
+    for fact in facts:
+        scored.append((score_fact_for_request(fact, req), fact))
+    scored.sort(
+        key=lambda item: (
+            -item[0],
+            item[1].recency_rank,
+            -item[1].durability_rank,
+            item[1].fact_id,
+        )
+    )
+    filtered = [fact for score, fact in scored if score > 0]
+    if not filtered:
+        filtered = [fact for _, fact in scored]
+    return filtered[: max(1, req.max_results)]
+
+
+def resolve_evidence_plan(base_deck: dict[str, Any], evidence_plan: dict[str, Any]) -> EvidenceDeck:
+    normalized_plan = normalize_evidence_plan(evidence_plan)
+    requests: list[EvidenceRequest] = []
+    for raw in normalized_plan.get("evidenceRequests", []) if isinstance(normalized_plan.get("evidenceRequests"), list) else []:
+        if not isinstance(raw, dict):
+            continue
+        requests.append(
+            EvidenceRequest(
+                request_id=coerce_text(raw.get("requestId")) or f"req_{uuid.uuid4().hex[:8]}",
+                intent=coerce_text(raw.get("intent")),
+                why_needed=coerce_text(raw.get("whyNeeded")),
+                query=coerce_text(raw.get("query")),
+                semantic_query=coerce_text(raw.get("semanticQuery")) or None,
+                allowed_sources=[normalize_source_name(item) for item in raw.get("allowedSources", []) if normalize_source_name(item)],
+                required_source_roles=[canonical_request_source_role(item) for item in raw.get("requiredSourceRoles", []) if canonical_request_source_role(item)],
+                excluded_source_roles=[canonical_request_source_role(item) for item in raw.get("excludedSourceRoles", []) if canonical_request_source_role(item)],
+                required_for_commit=bool(raw.get("requiredForCommit")),
+                optional_for_visible_answer=bool(raw.get("optionalForVisibleAnswer")),
+                max_results=max(1, min(50, coerce_int(raw.get("maxResults"), 12))),
+            )
+        )
+
+    facts: list[EvidenceFact] = []
+    excluded: list[EvidenceFact] = []
+    unresolved: list[EvidenceRequest] = []
+
+    for req in requests:
+        before = len(facts)
+        for source in req.allowed_sources:
+            for fact in search_source(base_deck, source, req):
+                if source_role_allowed(fact, req) and fact.answer_allowed:
+                    facts.append(fact)
+                else:
+                    fact.exclusion_reason = fact.exclusion_reason or "source_role_or_answer_allowed_filter"
+                    excluded.append(fact)
+        if req.required_for_commit and len(facts) == before:
+            unresolved.append(req)
+
+    deduped: list[EvidenceFact] = []
+    seen: set[str] = set()
+    for fact in sorted(
+        facts,
+        key=lambda item: (
+            0 if item.answer_allowed else 1,
+            item.recency_rank,
+            -item.durability_rank,
+            item.fact_id,
+        ),
+    ):
+        key = fact.fact_id or fact.text
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(fact)
+
+    evidence_deck_payload = {
+        "turnId": coerce_text(base_deck.get("turnId")) or "",
+        "baseDeckRef": coerce_text(base_deck.get("turnId")) or "",
+        "evidenceRequests": [request_payload(item) for item in requests],
+        "facts": [fact_payload(item) for item in deduped],
+        "excludedFacts": [fact_payload(item) for item in excluded],
+        "unresolvedRequests": [request_payload(item) for item in unresolved],
+    }
+    schema = load_schema(EVIDENCE_DECK_SCHEMA_PATH)
+    schema_ok, schema_error = transport.validate_contract_payload(evidence_deck_payload, schema)
+    if not schema_ok:
+        unresolved.append(
+            EvidenceRequest(
+                request_id="evidence_deck_schema_invalid",
+                intent="resolver_validation",
+                why_needed=schema_error,
+                query="",
+                semantic_query=None,
+                allowed_sources=[],
+                required_source_roles=[],
+                excluded_source_roles=[],
+                required_for_commit=True,
+                optional_for_visible_answer=False,
+                max_results=1,
+            )
+        )
+
+    return EvidenceDeck(
+        turn_id=coerce_text(base_deck.get("turnId")) or f"turn_{uuid.uuid4().hex[:8]}",
+        base_deck_ref=coerce_text(base_deck.get("turnId")) or "",
+        evidence_requests=requests,
+        facts=deduped,
+        excluded_facts=excluded,
+        unresolved_requests=unresolved,
+    )
+
+
+def validate_decision(decision: dict[str, Any], evidence_deck: EvidenceDeck, prompt_text: str = "", visible_answer: str | None = None) -> dict[str, Any]:
+    return me_anna_kernel_validators.validate_main_ctl_decision(
+        normalize_main_ctl_decision(decision, base_deck={"prompt": prompt_text}, evidence_deck=evidence_deck),
+        {
+            "facts": [fact_payload(fact) for fact in evidence_deck.facts],
+            "excludedFacts": [fact_payload(fact) for fact in evidence_deck.excluded_facts],
+            "unresolvedRequests": [request_payload(req) for req in evidence_deck.unresolved_requests],
+        },
+        {"prompt": prompt_text},
+        visible_answer=visible_answer,
+        authoritative=bool(evidence_deck.unresolved_requests),
+    )
+
+
+def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str, Any], evidence_deck: EvidenceDeck | None = None) -> dict[str, Any]:
+    item = dict(decision or {})
+    if not item:
+        return {}
+    inventory_id = coerce_text(item.get("inventoryId")) or coerce_text(base_deck.get("inventoryId"))
+    item["semanticOwner"] = coerce_text(item.get("semanticOwner")) or "main_ctl"
+    item["inventoryId"] = inventory_id
+    semantic_family = coerce_text(item.get("semanticFamily"))
+    deck = evidence_deck if isinstance(evidence_deck, EvidenceDeck) else EvidenceDeck(
+        turn_id=coerce_text(base_deck.get("turnId")) or "",
+        base_deck_ref=coerce_text(base_deck.get("turnId")) or "",
+        evidence_requests=[],
+        facts=[],
+        excluded_facts=[],
+        unresolved_requests=[],
+    )
+    item["requiredFactsForAnswer"] = normalize_fact_reference_list(item.get("requiredFactsForAnswer"), deck)
+    item["supportingFacts"] = normalize_fact_reference_list(item.get("supportingFacts"), deck)
+    item["relatedButOptionalFacts"] = normalize_fact_reference_list(item.get("relatedButOptionalFacts"), deck)
+    item["excludedFacts"] = normalize_fact_reference_list(item.get("excludedFacts"), deck)
+    item["unresolvedRequiredEvidence"] = normalize_unresolved_required_evidence(item.get("unresolvedRequiredEvidence"))
+    item["answerClaimLedger"] = normalize_answer_claim_rows(item.get("answerClaimLedger"), semantic_family=semantic_family, evidence_deck=deck)
+    if not coerce_text(item.get("finalAnswerOwnerSurface")) and semantic_family in {
+        "self_purpose",
+        "self_identity",
+        "name_doctrine",
+        "self_topology",
+        "architect_mind",
+        "organ_inventory",
+    }:
+        item["finalAnswerOwnerSurface"] = "canonical_self_inventory"
+    return item
+
+
+def fact_payload(fact: EvidenceFact) -> dict[str, Any]:
+    return {
+        "factId": fact.fact_id,
+        "factKind": fact.fact_kind,
+        "sourceRole": fact.source_role,
+        "sourceSurface": fact.source_surface,
+        "sourceTurnId": fact.source_turn_id,
+        "sourceTimestamp": fact.source_timestamp,
+        "text": fact.text,
+        "confidence": fact.confidence,
+        "durabilityRank": fact.durability_rank,
+        "recencyRank": fact.recency_rank,
+        "answerAllowed": fact.answer_allowed,
+        "canSupportOperatorSaidClaim": fact.can_support_operator_said_claim,
+        "exclusionReason": fact.exclusion_reason,
+    }
+
+
+def request_payload(req: EvidenceRequest) -> dict[str, Any]:
+    return {
+        "requestId": req.request_id,
+        "intent": req.intent,
+        "whyNeeded": req.why_needed,
+        "query": req.query,
+        "semanticQuery": req.semantic_query,
+        "allowedSources": req.allowed_sources,
+        "requiredSourceRoles": req.required_source_roles,
+        "excludedSourceRoles": req.excluded_source_roles,
+        "requiredForCommit": req.required_for_commit,
+        "optionalForVisibleAnswer": req.optional_for_visible_answer,
+        "maxResults": req.max_results,
+    }
+
+
+def shadow_summary(
+    *,
+    planner: dict[str, Any],
+    synth: dict[str, Any],
+    validation: dict[str, Any],
+) -> str:
+    semantic_draft = synth.get("semanticDraft") if isinstance(synth.get("semanticDraft"), dict) else {}
+    family = coerce_text(semantic_draft.get("semanticFamily"))
+    planner_status = coerce_text(planner.get("status")) or "FAIL"
+    synth_status = coerce_text(synth.get("status")) or "FAIL"
+    validation_status = coerce_text(validation.get("status")) or "FAIL"
+    parts = [
+        f"planner={planner_status.lower()}",
+        f"synth={synth_status.lower()}",
+        f"validation={validation_status.lower()}",
+    ]
+    if family:
+        parts.append(f"family={family}")
+    return " / ".join(parts)
+
+
+def run_shadow_turn(
+    workspace: Path,
+    *,
+    turn_id: str,
+    prompt: str,
+    runtime: dict[str, Any] | None,
+    context_pack: dict[str, Any],
+    rollout_policy: dict[str, Any] | None = None,
+    recent_turn_window: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    started = time.perf_counter()
+    base_deck = build_base_deck(
+        workspace,
+        turn_id=turn_id,
+        prompt=prompt,
+        runtime=runtime,
+        context_pack=context_pack,
+        rollout_policy=rollout_policy,
+        recent_turn_window=recent_turn_window,
+    )
+    planner = call_main_ctl_evidence_planner(workspace, base_deck)
+    evidence_plan = planner.get("evidencePlan") if isinstance(planner.get("evidencePlan"), dict) else {}
+    evidence_deck = resolve_evidence_plan(base_deck, evidence_plan)
+    synth: dict[str, Any] = {
+        "status": "SKIP",
+        "reason": "planner_failed",
+        "latencyMs": 0,
+        "pathUsed": "",
+        "transport": {},
+        "semanticDraft": {},
+        "failureClass": "",
+    }
+    if coerce_text(planner.get("status")) == "PASS":
+        synth = call_main_ctl_semantic_synthesizer(workspace, base_deck, evidence_deck)
+    semantic_draft = synth.get("semanticDraft") if isinstance(synth.get("semanticDraft"), dict) else {}
+    main_ctl_decision = synth.get("mainCtlDecision") if isinstance(synth.get("mainCtlDecision"), dict) else {}
+    validation = (
+        validate_decision(main_ctl_decision or semantic_draft, evidence_deck, prompt_text=prompt)
+        if coerce_text(synth.get("status")) == "PASS"
+        else {"status": "SKIP", "issues": ["planner_failed"] if coerce_text(planner.get("status")) != "PASS" else ["synth_failed"]}
+    )
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
+    return {
+        "available": True,
+        "semanticOwner": "main_ctl",
+        "mode": "shadow",
+        "transport": default_main_ctl_transport_config(),
+        "baseDeck": base_deck,
+        "evidencePlan": evidence_plan,
+        "evidenceDeck": {
+            "turnId": evidence_deck.turn_id,
+            "baseDeckRef": evidence_deck.base_deck_ref,
+            "evidenceRequests": [asdict(item) for item in evidence_deck.evidence_requests],
+            "facts": [asdict(item) for item in evidence_deck.facts],
+            "excludedFacts": [asdict(item) for item in evidence_deck.excluded_facts],
+            "unresolvedRequests": [asdict(item) for item in evidence_deck.unresolved_requests],
+        },
+        "semanticDraft": semantic_draft,
+        "mainCtlDecision": main_ctl_decision or semantic_draft,
+        "plannerMeta": {
+            "status": coerce_text(planner.get("status")),
+            "reason": coerce_text(planner.get("reason")),
+            "failureClass": coerce_text(planner.get("failureClass")),
+            "latencyMs": max(0, coerce_int(planner.get("latencyMs"), 0)),
+            "pathUsed": coerce_text(planner.get("pathUsed")),
+            "transport": planner.get("transport") if isinstance(planner.get("transport"), dict) else {},
+        },
+        "synthMeta": {
+            "status": coerce_text(synth.get("status")),
+            "reason": coerce_text(synth.get("reason")),
+            "failureClass": coerce_text(synth.get("failureClass")),
+            "latencyMs": max(0, coerce_int(synth.get("latencyMs"), 0)),
+            "pathUsed": coerce_text(synth.get("pathUsed")),
+            "transport": synth.get("transport") if isinstance(synth.get("transport"), dict) else {},
+        },
+        "validation": validation,
+        "summary": normalize_preview(shadow_summary(planner=planner, synth=synth, validation=validation), 220),
+        "latencyMs": elapsed_ms,
+    }

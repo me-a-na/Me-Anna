@@ -1,0 +1,89 @@
+{
+  "kind": "me_anna_jsonl_retention_policy_v1",
+  "defaultPolicy": {
+    "rotateMaxBytes": 2097152,
+    "rotateMaxAgeHours": 24,
+    "retentionDays": 30,
+    "maxArchiveFiles": 40,
+    "gzipArchives": true
+  },
+  "overrides": {
+    "temporal-awareness-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    },
+    "implementation-awareness-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    },
+    "backvoice-worker-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    },
+    "deferred-due-task-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    },
+    "temporal-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    },
+    "temporal-mirror-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    },
+    "outbound-action-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    },
+    "main-lifecycle-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    },
+    "controller-daemon-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    },
+    "semantic-control-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    },
+    "stage-resume-events.jsonl": {
+      "rotateMaxBytes": 8388608,
+      "rotateMaxAgeHours": 12,
+      "retentionDays": 21,
+      "maxArchiveFiles": 64,
+      "gzipArchives": true
+    }
+  }
+}

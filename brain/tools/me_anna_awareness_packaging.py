@@ -47,17 +47,23 @@ def normalize_operator_surface(value: Any) -> dict[str, Any]:
         "packagingSource": coerce_text(payload.get("packagingSource")) or PACKAGING_SOURCE_DEFAULT,
     }
 
+def _learning_v2_proposal_path(workspace: pathlib.Path, proposal_id: str) -> pathlib.Path:
+    return workspace / "brain" / "_state" / "learning_v2" / "proposals" / f"{proposal_id}.json"
 
-def _candidate_path(workspace: pathlib.Path, candidate_id: str) -> pathlib.Path:
-    return workspace / "brain" / "_state" / "learning" / "candidates" / f"{candidate_id}.json"
+
+def _learning_v2_proposal_record(workspace: pathlib.Path, source_ref: str) -> dict[str, Any]:
+    proposal_id = coerce_text(source_ref)
+    if not proposal_id:
+        return {}
+    payload = read_json(_learning_v2_proposal_path(workspace, proposal_id), {})
+    return payload if isinstance(payload, dict) else {}
 
 
 def _candidate_record(workspace: pathlib.Path, source_ref: str) -> dict[str, Any]:
-    candidate_id = coerce_text(source_ref)
-    if not candidate_id:
+    proposal_id = coerce_text(source_ref)
+    if not proposal_id:
         return {}
-    payload = read_json(_candidate_path(workspace, candidate_id), {})
-    return payload if isinstance(payload, dict) else {}
+    return _learning_v2_proposal_record(workspace, proposal_id)
 
 
 def _first_replay_case(candidate: dict[str, Any] | None) -> dict[str, Any]:
@@ -98,6 +104,21 @@ def _actual_request_phrase(actual_behavior: dict[str, Any] | None) -> str:
     if parser_class:
         return f"a {parser_class.replace('_', ' ')} interpretation"
     return "the wrong internal route"
+
+
+def _proposal_summary(proposal: dict[str, Any] | None, fallback: str = "") -> str:
+    payload = proposal if isinstance(proposal, dict) else {}
+    return coerce_text(payload.get("summary")) or coerce_text(fallback)
+
+
+def _proposal_domain(proposal: dict[str, Any] | None) -> str:
+    payload = proposal if isinstance(proposal, dict) else {}
+    return coerce_text(payload.get("domain")).lower()
+
+
+def _proposal_class(proposal: dict[str, Any] | None) -> str:
+    payload = proposal if isinstance(proposal, dict) else {}
+    return coerce_text(payload.get("proposalClass")).lower()
 
 
 def package_awareness_delta(
@@ -176,6 +197,40 @@ def package_awareness_delta(
             }
         )
     if delta_class in {"learning_notice", "regression_detected"}:
+        proposal_summary = _proposal_summary(candidate, summary)
+        proposal_domain = _proposal_domain(candidate)
+        proposal_class = _proposal_class(candidate)
+        if proposal_domain == "self_shape" or proposal_class == "self_shape_state_update":
+            target_field = coerce_text(candidate.get("targetField")) or "self shape"
+            return normalize_operator_surface(
+                {
+                    "title": "I noticed a possible self-shape refinement",
+                    "message": f"I noticed a possible self-shape refinement from recent turns: {proposal_summary}.",
+                    "whyNow": "This matters because repeated self-claims should only become stable self-truth after bounded review and commit.",
+                    "boundedNextAction": f"Review the bounded self-shape proposal for {target_field} and decide whether it belongs in SelfShapeState; no operator-facing send is implied.",
+                    "stopBoundary": "This is a learning/review notice, not a committed self-claim or authority change.",
+                }
+            )
+        if proposal_domain == "procedural_routine" or proposal_class == "procedural_routine_update":
+            return normalize_operator_surface(
+                {
+                    "title": "I noticed a possible routine refinement",
+                    "message": f"I noticed a possible refinement in how I act: {proposal_summary}.",
+                    "whyNow": "This matters because repeated action-style misses should be reviewed before they harden into routine behavior.",
+                    "boundedNextAction": "Review the bounded procedural-routine proposal and decide whether it belongs in the routine registry; no operator-facing send is implied.",
+                    "stopBoundary": "This is a learning/review notice, not a committed routine change or authority widening.",
+                }
+            )
+        if proposal_domain in {"prompt", "code"} or proposal_class in {"prompt_update", "code_update"}:
+            return normalize_operator_surface(
+                {
+                    "title": "I noticed a bounded learning candidate",
+                    "message": f"I noticed a bounded learning candidate from recent traces: {proposal_summary}.",
+                    "whyNow": "This matters because repeated misses can generate review-only prompt or code candidates before anything is changed.",
+                    "boundedNextAction": "Review the bounded proposal evidence and decide whether it should stay queued for review or be rejected; no operator-facing send is implied.",
+                    "stopBoundary": "This is a review notice only. No prompt or code mutation is committed by this notice.",
+                }
+            )
         expected_phrase = _expected_request_phrase(expected_behavior)
         actual_phrase = _actual_request_phrase(actual_behavior)
         if source_class == "11d_demotion":
@@ -186,6 +241,26 @@ def package_awareness_delta(
                     "whyNow": "This matters because the same route can keep distorting similar requests until it is corrected more carefully.",
                     "boundedNextAction": "Review the learning artifacts before trusting that route again.",
                     "stopBoundary": "This is a handling notice, not a claim that I should automatically perform the requested content.",
+                }
+            )
+        if proposal_domain in {"consult", "routing", "execution"} or proposal_class in {"consult_review", "routing_review", "execution_review"}:
+            return normalize_operator_surface(
+                {
+                    "title": "I noticed a recurring handling problem",
+                    "message": f"I noticed a recurring problem in how I handled one of your requests. I treated it like {actual_phrase} instead of {expected_phrase}.",
+                    "whyNow": "This matters because the same route mistake can keep distorting similar requests until the learning candidate is reviewed.",
+                    "boundedNextAction": "I opened a bounded learning candidate for review so that route can be tightened without widening authority.",
+                    "stopBoundary": "This is a notice about handling, not a claim that I should automatically send or endorse the requested content.",
+                }
+            )
+        if proposal_summary:
+            return normalize_operator_surface(
+                {
+                    "title": "I noticed a bounded learning candidate",
+                    "message": f"I noticed a bounded learning candidate from recent traces: {proposal_summary}.",
+                    "whyNow": "This matters because repeated misses should be reviewed before they become stable behavior or self-truth.",
+                    "boundedNextAction": "Review the bounded learning proposal and decide whether it should be committed, kept review-only, or rejected; no operator-facing send is implied.",
+                    "stopBoundary": "This is a learning/review notice, not a committed change or operator-facing send.",
                 }
             )
         return normalize_operator_surface(

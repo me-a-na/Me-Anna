@@ -192,6 +192,16 @@ def main() -> int:
                 "queued internal review should carry the packaged operator summary hint",
                 failures,
             )
+            expect(
+                str(((queue_item.get("detail") or {}) if isinstance(queue_item.get("detail"), dict) else {}).get("learningProposalDomain") or "") == "consult",
+                "queued internal review should carry the learning proposal domain for consult notices",
+                failures,
+            )
+            expect(
+                str(((queue_item.get("detail") or {}) if isinstance(queue_item.get("detail"), dict) else {}).get("learningProposalClass") or "") == "consult_review",
+                "queued internal review should carry the learning proposal class for consult notices",
+                failures,
+            )
             notice = me_anna_ctl_core.emit_11d_operator_notice(
                 conn,
                 workspace,

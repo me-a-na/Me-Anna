@@ -80,9 +80,9 @@ def write_json_file(path: pathlib.Path, payload: Any) -> None:
 
 
 def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
-    ensure_parent(path)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    import me_anna_jsonl_retention
+
+    me_anna_jsonl_retention.append_jsonl_with_retention(path, payload)
 
 
 def default_summary_freshness_state() -> dict[str, Any]:
@@ -156,38 +156,39 @@ def build_summary_freshness_state(
     *,
     replaced_fields: list[str] | None = None,
 ) -> dict[str, Any]:
-    learning_state = runtime.get("learningOpportunityState") if isinstance(runtime.get("learningOpportunityState"), dict) else {}
-    duplicate_count = max(0, coerce_int(learning_state.get("duplicateSuppressedCount")))
-    historical_count = max(0, coerce_int(learning_state.get("historicalSuppressedCount")))
-    live_group_count = max(0, coerce_int(learning_state.get("openAggregateCount") or learning_state.get("openCount")))
+    learning_review_queue = runtime.get("learningReviewQueue") if isinstance(runtime.get("learningReviewQueue"), dict) else {}
+    replay_state = runtime.get("learningReplayCorpusState") if isinstance(runtime.get("learningReplayCorpusState"), dict) else {}
+    proposal_state = runtime.get("learningProposalState") if isinstance(runtime.get("learningProposalState"), dict) else {}
+    review_count = len(learning_review_queue.get("items") if isinstance(learning_review_queue.get("items"), list) else [])
+    replay_count = max(0, coerce_int(replay_state.get("caseCount")))
+    proposal_count = max(0, coerce_int(proposal_state.get("count")))
     stale_keys: list[str] = []
-    if duplicate_count > 0:
-        stale_keys.append("learning_opportunity_duplicates")
-    if historical_count > 0:
-        stale_keys.append("learning_opportunity_historical_residue")
+    if review_count > 0:
+        stale_keys.append("learning_review_queue")
     live_keys: list[str] = []
-    if live_group_count > 0:
-        live_keys.append("learning_opportunity_rollup")
+    if proposal_count > 0:
+        live_keys.append("learning_proposals")
+    if replay_count > 0:
+        live_keys.append("learning_replay_corpus")
     if coerce_text(runtime.get("ordinaryTurnConsultTruthSummary")):
         live_keys.append("ordinary_turn_consult_truth")
     if coerce_text(((runtime.get("selfTopologySummary") or {}) if isinstance(runtime.get("selfTopologySummary"), dict) else {}).get("implementationSummary")):
         live_keys.append("self_topology_summary")
     residue_summary = normalize_preview(
-        coerce_text(learning_state.get("learningResidueSummary"))
-        or f"{duplicate_count} duplicate opportunity rows suppressed; {historical_count} historical groups hidden.",
+        f"{review_count} review item(s) pending; {proposal_count} proposal(s) tracked; {replay_count} replay case(s) available.",
         220,
     )
     summary = normalize_preview(
-        f"Summary freshness uses {live_group_count} live opportunity groups; suppressed {duplicate_count} duplicate rows and {historical_count} historical groups.",
+        f"Summary freshness uses {proposal_count} live learning proposal(s) and {replay_count} replay case(s); {review_count} review item(s) remain pending.",
         220,
     )
     return normalize_summary_freshness_state(
         {
             "available": True,
             "lastCleanupAt": now_iso(),
-            "suppressedDuplicateOpportunityCount": duplicate_count,
-            "suppressedHistoricalOpportunityCount": historical_count,
-            "liveOpportunityAggregateCount": live_group_count,
+            "suppressedDuplicateOpportunityCount": 0,
+            "suppressedHistoricalOpportunityCount": 0,
+            "liveOpportunityAggregateCount": proposal_count,
             "staleContributorKeys": stale_keys,
             "liveContributorKeys": live_keys,
             "replacedSummaryFields": dedupe_strings(list(replaced_fields or []), max_items=16),
@@ -203,33 +204,28 @@ def sync_learning_rollup_counts(
 ) -> dict[str, Any]:
     current = load_summary_freshness_state(workspace)
     learning = learning_state if isinstance(learning_state, dict) else {}
-    duplicate_count = max(0, coerce_int(learning.get("duplicateSuppressedCount")))
-    historical_count = max(0, coerce_int(learning.get("historicalSuppressedCount")))
-    live_group_count = max(0, coerce_int(learning.get("openAggregateCount") or learning.get("openCount")))
+    review_count = len(learning.get("items") if isinstance(learning.get("items"), list) else [])
     residue_summary = normalize_preview(
-        coerce_text(learning.get("learningResidueSummary"))
-        or f"{duplicate_count} duplicate opportunity rows suppressed; {historical_count} historical groups hidden.",
+        f"{review_count} review item(s) pending.",
         220,
     )
     stale_keys = []
-    if duplicate_count > 0:
-        stale_keys.append("learning_opportunity_duplicates")
-    if historical_count > 0:
-        stale_keys.append("learning_opportunity_historical_residue")
+    if review_count > 0:
+        stale_keys.append("learning_review_queue")
     live_keys = []
-    if live_group_count > 0:
-        live_keys.append("learning_opportunity_rollup")
+    if review_count > 0:
+        live_keys.append("learning_review_queue")
     summary = normalize_preview(
-        f"Summary freshness uses {live_group_count} live opportunity groups; suppressed {duplicate_count} duplicate rows and {historical_count} historical groups.",
+        f"Summary freshness tracks {review_count} pending learning review item(s).",
         220,
     )
     patched = {
         **current,
         "available": True,
         "lastCleanupAt": now_iso(),
-        "suppressedDuplicateOpportunityCount": duplicate_count,
-        "suppressedHistoricalOpportunityCount": historical_count,
-        "liveOpportunityAggregateCount": live_group_count,
+        "suppressedDuplicateOpportunityCount": 0,
+        "suppressedHistoricalOpportunityCount": 0,
+        "liveOpportunityAggregateCount": review_count,
         "staleContributorKeys": dedupe_strings([*coerce_string_list(current.get('staleContributorKeys'), max_items=16), *stale_keys], max_items=16),
         "liveContributorKeys": dedupe_strings([*coerce_string_list(current.get('liveContributorKeys'), max_items=16), *live_keys], max_items=16),
         "learningResidueSummary": residue_summary,

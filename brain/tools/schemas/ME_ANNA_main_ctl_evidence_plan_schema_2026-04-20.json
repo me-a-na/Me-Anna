@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ME-ANNA Main CTL Evidence Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "evidencePlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "semanticOwner": {
+          "const": "main_ctl"
+        },
+        "initialUnderstanding": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "primaryQuestion": {
+              "type": "string"
+            },
+            "secondaryQuestionParts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "likelyFamilies": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "uncertainty": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "primaryQuestion",
+            "secondaryQuestionParts",
+            "likelyFamilies",
+            "uncertainty"
+          ]
+        },
+        "evidenceRequests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "requestId": {
+                "type": "string"
+              },
+              "intent": {
+                "type": "string"
+              },
+              "whyNeeded": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              },
+              "semanticQuery": {
+                "type": "string"
+              },
+              "allowedSources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "requiredSourceRoles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "excludedSourceRoles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "requiredForCommit": {
+                "type": "boolean"
+              },
+              "optionalForVisibleAnswer": {
+                "type": "boolean"
+              },
+              "maxResults": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50
+              }
+            },
+            "required": [
+              "requestId",
+              "intent",
+              "whyNeeded",
+              "query",
+              "semanticQuery",
+              "allowedSources",
+              "requiredSourceRoles",
+              "excludedSourceRoles",
+              "requiredForCommit",
+              "optionalForVisibleAnswer",
+              "maxResults"
+            ]
+          }
+        },
+        "visibleAnswerScopeHint": {
+          "type": "string"
+        },
+        "backvoiceMayBeUseful": {
+          "type": "boolean"
+        },
+        "backvoiceReasonIfUseful": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "semanticOwner",
+        "initialUnderstanding",
+        "evidenceRequests",
+        "visibleAnswerScopeHint",
+        "backvoiceMayBeUseful",
+        "backvoiceReasonIfUseful"
+      ]
+    }
+  },
+  "required": [
+    "evidencePlan"
+  ]
+}

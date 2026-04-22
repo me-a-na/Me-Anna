@@ -45,12 +45,23 @@ Shared self-awareness does not widen authority.
   - Use live tests at tranche boundaries or when the failure cannot be honestly proved any other way.
   - Keep live tests minimal, targeted, and evidence-bearing.
 - For self-runtime answers, current bindable packet / controller truth wins; advisory lanes may enrich but must not gate facts the controller already owns.
+- All ingress, processing, and egress inside ME-ANNA must be shaped by one compiled `CanonicalSelfInventory` before synthesis or commit.
+- Selfhood may not be answered directly from lane-local or surface-local fragments such as `current_self_identity`, `current_self_topology`, `current_mission_posture`, quoted artifact forensics, recent followup carry, or raw episodic memory.
+- Those subordinate self-related surfaces are evidence only. They may enrich or justify a compiled inventory, but they may not act as independent selfhood owners.
+- If a self-claim, call-name, doctrine statement, organ fact, or architect-mind claim is not allowed by the current `CanonicalSelfInventory`, it must not surface in visible answers, hidden deliberation, or internal commits.
 - For selfhood work, prefer controller-owned carriers over prompt-local heuristics:
   1. packet / seal
   2. typed referent
   3. minimal graph
   4. compiled proposal
   5. only then broader expansion if it still earns its keep
+- For canonical selfhood authority specifically, prefer this order:
+  1. CanonicalSelfInventory
+  2. packet / seal
+  3. typed referent
+  4. minimal graph
+  5. compiled proposal
+  6. only then broader expansion if it still earns its keep
 - Treat old semantic self-family logic as fallback / audit only once packet-owned turn truth exists; do not let it silently rewrite protected self-turn semantics.
 - Future self-relevant organs/features must ship on day 0 with:
   - explicit self facts

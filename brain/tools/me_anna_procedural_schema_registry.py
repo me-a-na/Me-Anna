@@ -52,9 +52,9 @@ def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
 
 
 def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
-    ensure_parent(path)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    import me_anna_jsonl_retention
+
+    me_anna_jsonl_retention.append_jsonl_with_retention(path, payload)
 
 
 def dedupe_strings(values: list[Any] | tuple[Any, ...], *, max_items: int = 12) -> list[str]:

@@ -61,6 +61,14 @@ def main() -> int:
     expect(str(runtime.get("semanticFamily")) == "self_runtime_introspection", "runtime introspection should map to self_runtime_introspection", failures)
     expect(str(((runtime.get("answerSeed") or {}) if isinstance(runtime.get("answerSeed"), dict) else {}).get("requiredSurfaceClass")) == "current_self_runtime", "runtime introspection should bind current_self_runtime surface", failures)
 
+    full_name = judge.derive_contract({"normalizedPrompt": "give me your full name", "rawPrompt": "give me your full name"})
+    expect(str(full_name.get("semanticFamily")) == "name_doctrine", "full-name prompt should collapse into name_doctrine", failures)
+    expect(str(full_name.get("identityQueryKind")) == "full_name", "full-name prompt should preserve full_name query subtype", failures)
+
+    doctrine_meaning = judge.derive_contract({"normalizedPrompt": "what does your name mean?", "rawPrompt": "what does your name mean?"})
+    expect(str(doctrine_meaning.get("semanticFamily")) == "name_doctrine", "name-meaning prompt should collapse into name_doctrine", failures)
+    expect(str(doctrine_meaning.get("identityQueryKind")) == "name_meaning", "name-meaning prompt should preserve name_meaning query subtype", failures)
+
     topology = judge.derive_contract({"normalizedPrompt": "what is temporal in your topology", "rawPrompt": "what is temporal in your topology"})
     expect(str(topology.get("semanticFamily")) == "self_topology", "topology question should map to self_topology", failures)
     expect(str(((topology.get("answerSeed") or {}) if isinstance(topology.get("answerSeed"), dict) else {}).get("requiredSurfaceClass")) == "current_self_topology", "topology question should bind current_self_topology surface", failures)
@@ -110,7 +118,7 @@ def main() -> int:
     expect(str(reciprocity.get("semanticFamily")) == "operator_reciprocity_resolution", "reciprocity repair question should map to operator_reciprocity_resolution", failures)
 
     impl_accept = judge.derive_contract({"normalizedPrompt": "accept implementation truth", "rawPrompt": "accept implementation truth"})
-    expect(str(impl_accept.get("semanticFamily")) == "implementation_truth_acceptance", "implementation truth phrase should map to implementation_truth_acceptance", failures)
+    expect(str(impl_accept.get("semanticFamily")) == "ordinary_execute", "implementation truth phrase should stay ordinary_execute while preserving its writer intent", failures)
     writer_intents = impl_accept.get("writerIntents") if isinstance(impl_accept.get("writerIntents"), list) else []
     first_intent = writer_intents[0] if writer_intents and isinstance(writer_intents[0], dict) else {}
     expect(str(first_intent.get("writerKey")) == "implementation_truth", "implementation truth acceptance should emit implementation_truth writer intent", failures)

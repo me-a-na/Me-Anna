@@ -1040,9 +1040,9 @@ def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
 
 
 def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    import me_anna_jsonl_retention
+
+    me_anna_jsonl_retention.append_jsonl_with_retention(path, payload)
 
 
 def find_rate_limit_signatures(text: str) -> list[str]:
@@ -4347,39 +4347,22 @@ def temporal_reconcile_gate(workspace: pathlib.Path) -> tuple[bool, dict[str, An
 
 
 def learning_reconcile_gate(workspace: pathlib.Path) -> tuple[bool, dict[str, Any], dict[str, Any], str]:
-    reconcile_state = me_anna_11d.load_reconcile_state(workspace)
-    opportunity_state = me_anna_11d.load_opportunity_state(workspace)
+    runtime_state = me_anna_11d.build_runtime_state(workspace)
+    reconcile_state = runtime_state.get("learningDecisionState") if isinstance(runtime_state.get("learningDecisionState"), dict) else {}
+    review_queue = runtime_state.get("learningReviewQueue") if isinstance(runtime_state.get("learningReviewQueue"), dict) else {}
     now_dt = now_utc()
-    last_run_dt = parse_iso(reconcile_state.get("lastRunAt"))
+    runtime_meta = me_anna_11d.load_reconcile_state(workspace)
+    last_run_dt = parse_iso(runtime_meta.get("lastReconcileAt"))
     if last_run_dt is None or last_run_dt <= now_dt - timedelta(minutes=30):
-        return True, reconcile_state, opportunity_state, "stale_11d_reconcile"
-    groups = [
-        item
-        for item in (opportunity_state.get("recentOpenOpportunityGroups") if isinstance(opportunity_state.get("recentOpenOpportunityGroups"), list) else [])
-        if isinstance(item, dict)
-    ]
-    actionable = [
-        str(item.get("progressState") or "").strip()
-        for item in groups
-        if str(item.get("progressState") or "").strip() in ACTIONABLE_11D_PROGRESS_STATES
-    ]
-    if actionable:
-        return True, reconcile_state, opportunity_state, f"actionable_progress:{','.join(sorted(set(actionable)))}"
-    urgent_outbound_miss = next(
-        (
-            item
-            for item in groups
-            if str(item.get("status") or "").strip() == "open"
-            and str(item.get("opportunityClass") or "").strip() == "outbound_action_miss"
-            and str(item.get("highestSeverity") or "").strip() == "high"
-            and parse_iso(item.get("lastOpenedAt")) is not None
-            and parse_iso(item.get("lastOpenedAt")) >= now_dt - timedelta(minutes=45)
-        ),
-        {},
-    )
-    if urgent_outbound_miss:
-        return True, reconcile_state, opportunity_state, f"fresh_outbound_action_miss:{str(urgent_outbound_miss.get('aggregateKey') or '')}"
-    return False, reconcile_state, opportunity_state, "gated_no_actionable_11d_progress"
+        return True, runtime_meta, review_queue, "stale_11d_reconcile"
+    review_items = review_queue.get("items") if isinstance(review_queue.get("items"), list) else []
+    if review_items:
+        return True, runtime_meta, review_queue, "review_queue_pending"
+    actionable_learning_proposal = runtime_state.get("actionableLearningProposal") if isinstance(runtime_state.get("actionableLearningProposal"), dict) else {}
+    actionable_proposal_id = str(actionable_learning_proposal.get("proposalId") or "").strip()
+    if actionable_proposal_id:
+        return True, runtime_meta, review_queue, f"actionable_learning_proposal:{actionable_proposal_id}"
+    return False, runtime_meta, review_queue, "gated_no_actionable_learning_v2_progress"
 
 
 def run_controller_deliver_operator_messages(
@@ -4563,7 +4546,7 @@ def plan_internal_voice_tick(
     )
     outbound_status = str(outbound_action_reconcile.get("status") or "SKIP").upper()
     outbound_reason = str(outbound_action_reconcile.get("reason") or "")
-    learning_should_run, learning_reconcile_state, learning_opportunity_state, learning_gate_reason = learning_reconcile_gate(workspace)
+    learning_should_run, learning_reconcile_state, learning_review_queue, learning_gate_reason = learning_reconcile_gate(workspace)
     if learning_should_run:
         learning_reconcile = run_controller_11d_reconcile(
             workspace,
@@ -4581,10 +4564,10 @@ def plan_internal_voice_tick(
             "reason": learning_gate_reason,
             "gated": True,
             "learningReconcileState": learning_reconcile_state,
-            "learningOpportunityState": learning_opportunity_state,
+            "learningReviewQueue": learning_review_queue,
             "evidencePaths": [
-                str(me_anna_11d.LEARNING_RECONCILE_STATE_REL),
-                str(me_anna_11d.LEARNING_OPPORTUNITY_STATE_REL),
+                str(me_anna_11d.LEARNING_V2_RUNTIME_STATE_REL),
+                str(me_anna_11d.LEARNING_V2_REVIEW_QUEUE_REL),
             ],
         }
     learning_status = str(learning_reconcile.get("status") or "SKIP").upper()
@@ -6685,6 +6668,13 @@ def main() -> int:
         print(json.dumps(payload, ensure_ascii=True))
         return 2
     atexit.register(release_loop_lock, lock_path, token)
+    try:
+        import me_anna_jsonl_retention
+
+        me_anna_jsonl_retention.ensure_default_policy_file(workspace)
+        me_anna_jsonl_retention.sweep_directory(workspace / "brain" / "_state" / "lifecycle")
+    except Exception:
+        pass
 
     while True:
         try:

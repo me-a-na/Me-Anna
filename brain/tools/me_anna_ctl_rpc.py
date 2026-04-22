@@ -159,9 +159,9 @@ def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
 
 
 def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
-    ensure_parent(path)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    import me_anna_jsonl_retention
+
+    me_anna_jsonl_retention.append_jsonl_with_retention(path, payload)
 
 
 def token_hash(token: str) -> str:
@@ -331,6 +331,34 @@ def controller_service_observation(workspace: pathlib.Path) -> dict[str, Any]:
         "serviceState": coerce_text((detail if direct_service_matches_workspace and isinstance(detail, dict) else {}).get("state") or (persisted if persisted_service_matches_workspace and isinstance(persisted, dict) else {}).get("serviceState")),
         "servicePath": coerce_text(direct_service_path if direct_service_matches_workspace else persisted_service_path if persisted_service_matches_workspace else ""),
         "serviceUser": coerce_text((detail if direct_service_matches_workspace and isinstance(detail, dict) else {}).get("startName") or (persisted if persisted_service_matches_workspace and isinstance(persisted, dict) else {}).get("serviceUser")),
+        "canonicalDaemonPid": max(0, int((persisted if isinstance(persisted, dict) else {}).get("canonicalDaemonPid") or 0)),
+        "rogueDaemonPids": [
+            max(0, int(item or 0))
+            for item in (((persisted if isinstance(persisted, dict) else {}).get("rogueDaemonPids")) if isinstance((persisted if isinstance(persisted, dict) else {}).get("rogueDaemonPids"), list) else [])
+            if max(0, int(item or 0)) > 0
+        ],
+        "winswExePath": winsw_exe,
+        "helperPath": str(controller_winsw_helper_path(workspace)),
+    }
+
+
+def lightweight_controller_service_observation(workspace: pathlib.Path) -> dict[str, Any]:
+    persisted = read_json(workspace / CONTROLLER_SERVICE_STATE_REL, {})
+    winsw_exe = coerce_text((persisted if isinstance(persisted, dict) else {}).get("winswExePath")) or str(controller_winsw_exe_path(workspace))
+    persisted_service_path = coerce_text((persisted if isinstance(persisted, dict) else {}).get("servicePath"))
+    persisted_service_matches_workspace = (
+        bool((persisted if isinstance(persisted, dict) else {}).get("serviceExists"))
+        and normalize_windows_match_text(persisted_service_path).find(normalize_windows_match_text(winsw_exe)) >= 0
+    )
+    service_exists = bool(persisted_service_matches_workspace)
+    manager = "winsw_service" if service_exists else coerce_text((persisted if isinstance(persisted, dict) else {}).get("manager")) or "manual"
+    return {
+        "manager": manager,
+        "serviceExists": service_exists,
+        "serviceStarted": bool((persisted if isinstance(persisted, dict) else {}).get("serviceStarted")) if persisted_service_matches_workspace else False,
+        "serviceState": coerce_text((persisted if isinstance(persisted, dict) else {}).get("serviceState")) if persisted_service_matches_workspace else "",
+        "servicePath": persisted_service_path if persisted_service_matches_workspace else "",
+        "serviceUser": coerce_text((persisted if isinstance(persisted, dict) else {}).get("serviceUser")) if persisted_service_matches_workspace else "",
         "canonicalDaemonPid": max(0, int((persisted if isinstance(persisted, dict) else {}).get("canonicalDaemonPid") or 0)),
         "rogueDaemonPids": [
             max(0, int(item or 0))
@@ -615,7 +643,7 @@ def lightweight_daemon_observation(
 
 
 def hot_call_daemon_observation(workspace: pathlib.Path) -> dict[str, Any]:
-    service_state = controller_service_observation(workspace)
+    service_state = lightweight_controller_service_observation(workspace)
     state = load_state(workspace)
     service_managed = workspace_is_service_managed(workspace, service_state)
     state_pid = max(0, int(state.get("pid") or 0))

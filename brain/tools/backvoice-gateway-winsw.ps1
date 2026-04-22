@@ -392,11 +392,12 @@ function Get-RunningGatewayProcesses {
 function Get-GatewayServiceWrapperProcesses {
   $winswExe = $winswExePath.ToLower().Replace('/','\')
   $wrapperName = ([System.IO.Path]::GetFileName($winswExePath)).ToLower()
+  $probeNames = @('powershell.exe','pwsh.exe','cmd.exe','conhost.exe')
   $items = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
     Where-Object {
       $name = ([string]$_.Name).ToLower()
       $cmd = ([string]$_.CommandLine).ToLower().Replace('/','\')
-      ($name -eq $wrapperName) -or ($winswExe -and $cmd.Contains($winswExe))
+      ($name -eq $wrapperName) -or (($winswExe -and $cmd.Contains($winswExe)) -and ($probeNames -notcontains $name))
     } |
     Sort-Object CreationDate
   return @($items)
@@ -577,6 +578,17 @@ function Start-BackvoiceGatewayVisibleWindow {
   }
 }
 
+function Stop-BackvoiceGatewayVisibleWindow {
+  if (-not (Test-Path -LiteralPath $visibleWindowScriptPath)) {
+    return
+  }
+  try {
+    & "powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $visibleWindowScriptPath -WorkspaceRoot $workspace -Stop | Out-Null
+  }
+  catch {
+  }
+}
+
 function Disable-GatewayTask {
   Disable-ScheduledTask -TaskName (Gateway-TaskName) -ErrorAction SilentlyContinue | Out-Null
 }
@@ -590,11 +602,14 @@ function Start-GatewayTask {
 }
 
 function Retire-GatewayLegacyArtifacts {
+  param([switch]$RetireOrphansWithoutService)
   $service = Get-ServiceDetail
-  if (-not ($service -and [bool]$service.started)) {
+  $serviceStarted = [bool]($service -and [bool]$service.started)
+  if (-not $serviceStarted -and -not $RetireOrphansWithoutService) {
     return $false
   }
   Disable-GatewayTask
+  Stop-BackvoiceGatewayVisibleWindow
   $lockPayload = Read-JsonFile $guardianLockPath
   $guardianPid = if ($lockPayload -and $lockPayload.pid) { [int]$lockPayload.pid } else { 0 }
   if ($guardianPid -gt 0) {
@@ -733,6 +748,7 @@ function Invoke-Install {
   }
   & $exe install
   Stop-GuardianManagedBackvoiceGateway
+  Retire-GatewayLegacyArtifacts -RetireOrphansWithoutService | Out-Null
   if (-not (Wait-BackvoiceGatewayStopped -TimeoutSeconds 20)) {
     Invoke-Rollback | Out-Null
     throw "Guardian-managed backvoice gateway did not stop before WinSW start."
@@ -745,7 +761,6 @@ function Invoke-Install {
     Retire-GatewayLegacyArtifacts | Out-Null
     Clear-BackvoiceGatewayGuardianResidue | Out-Null
     Render-WinSWConfig | Out-Null
-    Start-BackvoiceGatewayVisibleWindow
   }
 
 function Invoke-Rollback {
@@ -772,9 +787,10 @@ switch ($Action) {
   }
   'start' {
     if (-not (Test-IsAdmin)) { throw "Administrator privileges are required to start the WinSW service." }
+    Retire-GatewayLegacyArtifacts -RetireOrphansWithoutService | Out-Null
     & $winswExePath start
+    Retire-GatewayLegacyArtifacts | Out-Null
     Clear-BackvoiceGatewayGuardianResidue | Out-Null
-    Start-BackvoiceGatewayVisibleWindow
     Write-State (Build-State) | ConvertTo-Json -Depth 8
     break
   }
@@ -787,9 +803,10 @@ switch ($Action) {
   'restart' {
     if (-not (Test-IsAdmin)) { throw "Administrator privileges are required to restart the WinSW service." }
     Render-WinSWConfig | Out-Null
+    Retire-GatewayLegacyArtifacts -RetireOrphansWithoutService | Out-Null
     & $winswExePath restart
+    Retire-GatewayLegacyArtifacts | Out-Null
     Clear-BackvoiceGatewayGuardianResidue | Out-Null
-    Start-BackvoiceGatewayVisibleWindow
     Write-State (Build-State) | ConvertTo-Json -Depth 8
     break
   }
@@ -804,10 +821,10 @@ switch ($Action) {
     Write-State (Invoke-Rollback) | ConvertTo-Json -Depth 8
     break
   }
-    'cleanup' {
-      Retire-GatewayLegacyArtifacts | Out-Null
-      Clear-BackvoiceGatewayGuardianResidue | Out-Null
-      Write-State (Build-State) | ConvertTo-Json -Depth 8
-      break
-    }
+  'cleanup' {
+    Retire-GatewayLegacyArtifacts -RetireOrphansWithoutService | Out-Null
+    Clear-BackvoiceGatewayGuardianResidue | Out-Null
+    Write-State (Build-State) | ConvertTo-Json -Depth 8
+    break
+  }
   }

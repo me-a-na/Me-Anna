@@ -30,21 +30,18 @@ def dedupe_strings(values: list[str], max_items: int = 16) -> list[str]:
     return out
 
 
-def _lower_prompt(prompt_text: Any) -> str:
-    return coerce_text(prompt_text).lower()
+IDENTITY_READBACK_QUERY_KINDS = {
+    "generic_identity",
+    "full_name",
+    "doctrine_identity",
+    "name_meaning",
+    "alternate_name",
+}
 
 
-def identity_readback_query_kind(prompt_text: Any) -> str:
-    lowered = _lower_prompt(prompt_text)
-    if "another name" in lowered or "other name" in lowered or "ancient sumer" in lowered or "ancient sumerian" in lowered:
-        return "alternate_name"
-    if "full name" in lowered:
-        return "full_name"
-    if "celestial principle" in lowered or "articulated powers" in lowered or "who is anna" in lowered:
-        return "doctrine_identity"
-    if "name mean" in lowered or "me-anna mean" in lowered:
-        return "name_meaning"
-    return "generic_identity"
+def identity_readback_query_kind(value: Any) -> str:
+    normalized = coerce_text(value).strip().lower()
+    return normalized if normalized in IDENTITY_READBACK_QUERY_KINDS else "generic_identity"
 
 
 def _clean_doctrine_statement(text: str) -> str:
@@ -108,8 +105,9 @@ def build_identity_doctrine_readback(
     organism_identity_state: dict[str, Any] | None,
     doctrine_registry: dict[str, Any] | None,
     promoted_state: dict[str, Any] | None,
+    query_kind: Any = "",
 ) -> dict[str, Any]:
-    query_kind = identity_readback_query_kind(prompt_text)
+    query_kind = identity_readback_query_kind(query_kind)
     promoted_items = _fact_items(promoted_state)
     doctrine_statement = _doctrine_statement(doctrine_registry)
     self_handle = coerce_text(((organism_identity_state or {}) if isinstance(organism_identity_state, dict) else {}).get("selfHandle"))

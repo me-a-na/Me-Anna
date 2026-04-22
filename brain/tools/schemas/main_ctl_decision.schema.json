@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MainCTLDecision",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "semanticOwner",
+    "inventoryId",
+    "semanticFamily",
+    "answerClaimLedger",
+    "candidateVisibleAnswer",
+    "consultDecision"
+  ],
+  "properties": {
+    "semanticOwner": { "const": "main_ctl" },
+    "inventoryId": { "type": "string" },
+    "semanticFamily": { "type": "string" },
+    "primaryQuestion": { "type": "string" },
+    "secondaryQuestionParts": { "type": "array", "items": { "type": "string" } },
+    "requiredFactsForAnswer": { "type": "array", "items": { "type": "string" } },
+    "supportingFacts": { "type": "array", "items": { "type": "string" } },
+    "relatedButOptionalFacts": { "type": "array", "items": { "type": "string" } },
+    "excludedFacts": { "type": "array", "items": { "type": "string" } },
+    "unresolvedRequiredEvidence": { "type": "array", "items": { "type": "string" } },
+    "answerScope": { "type": "string" },
+    "answerClaimLedger": {
+      "type": "array",
+      "items": { "$ref": "answer_claim_ledger.schema.json" }
+    },
+    "consultDecision": { "type": "object" },
+    "candidateVisibleAnswer": { "type": "string" }
+  }
+}

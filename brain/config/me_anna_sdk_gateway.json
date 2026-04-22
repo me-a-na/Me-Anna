@@ -8,6 +8,7 @@
   "loopbackOnly": true,
   "requestTimeoutSeconds": 150,
   "mainGatewayUrl": "ws://127.0.0.1:18790",
+  "mainGatewayResponsesUrl": "http://127.0.0.1:18790/v1/responses",
   "backvoiceGatewayUrl": "ws://127.0.0.1:18789",
   "syntheticMainSessionKeyPrefix": "anon:sdk-gateway-main:",
   "syntheticBackvoiceSessionKeyPrefix": "agent:backvoice:sdk-handshake:",

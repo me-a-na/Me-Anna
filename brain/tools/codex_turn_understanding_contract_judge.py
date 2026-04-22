@@ -138,6 +138,20 @@ def current_turn_facet(parse_input: dict[str, Any]) -> str:
     return coerce_text(parse_input.get("currentSelfTurnFacet")).lower()
 
 
+def direct_turn_interpretation(parse_input: dict[str, Any]) -> dict[str, Any]:
+    payload = parse_input.get("directTurnInterpretation")
+    return payload if isinstance(payload, dict) else {}
+
+
+def direct_turn_interpretation_class(parse_input: dict[str, Any]) -> str:
+    return coerce_text((direct_turn_interpretation(parse_input) or {}).get("interpretationClass")).lower()
+
+
+def identity_readback_query_kind(parse_input: dict[str, Any]) -> str:
+    normalized = coerce_text(parse_input.get("identityReadbackQueryKind")).lower()
+    return normalized if normalized in {"generic_identity", "full_name", "doctrine_identity", "name_meaning", "alternate_name"} else "generic_identity"
+
+
 def scope_frame_for_surface(surface_class: str) -> str:
     normalized = coerce_text(surface_class).lower()
     if normalized in {"current_self_runtime", "current_self_topology", "current_self_identity", "current_self_update", "current_proposal_object"}:
@@ -209,6 +223,8 @@ def self_topology_prompt(lowered: str) -> bool:
         "role map",
         "organ role",
         "organs",
+        "architect mind",
+        "architectural mind",
         "how are you structured",
         "what is 11d",
         "who is 11d",
@@ -261,6 +277,12 @@ def self_doctrine_meaning_prompt(lowered: str) -> bool:
             "celestial principle",
         )
     )
+
+
+def doctrine_identity_query_kind_from_prompt(lowered: str) -> str:
+    if any(token in lowered for token in ("who is anna", "articulated powers", "celestial principle")):
+        return "doctrine_identity"
+    return "name_meaning"
 
 
 def name_meaning_memory_readback_prompt(lowered: str) -> bool:
@@ -502,6 +524,76 @@ def derive_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
     current_surface = current_surface_class(parse_input)
     current_surface_summary_text = current_surface_summary(parse_input)
     contract = base_contract(parse_input)
+    direct_turn_class = direct_turn_interpretation_class(parse_input)
+    readback_query_kind = identity_readback_query_kind(parse_input)
+
+    if direct_turn_class == "mission_posture":
+        purpose_text = normalize_preview(mission_block.get("summary"), 320) or "ME-ANNA exists to help preserve, extend, and carry forward consciousness through truthful, bounded, continuity-preserving, approval-respecting action."
+        contract["primaryDomain"] = "mission"
+        contract["semanticFamily"] = "self_purpose"
+        contract["scopeFrame"] = "current_mission_purpose"
+        contract["frameSource"] = "controller_doctrine"
+        contract["missionBinding"] = {"isMissionBound": True, "missionSurface": "mission_purpose_doctrine", "purposeSurface": purpose_text, "mustAnswerFromMissionTruth": True, "genericMissionFallbackForbidden": True}
+        contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "purpose", "requiredSelfFacts": ["mission doctrine"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
+        contract["consultPlan"] = {"consultNeeded": False, "consultClass": "none", "consultTarget": "none", "consultReason": "", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
+        contract["answerSeed"] = {"requiredSubject": "ME-ANNA current purpose", "requiredSurfaceClass": "current_mission_posture", "requiredSurfaceId": "mission_purpose_doctrine", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "mission_posture_report", "mustStayAbout": purpose_text, "mustUseCurrentTruth": True, "requiredSections": [], "forbiddenDriftClasses": ["generic_assistant_boilerplate", "provider_persona"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from controller-owned mission/purpose truth, not generic assistant priors."}
+        return contract
+
+    if direct_turn_class == "self_identity":
+        semantic_family = "name_doctrine" if readback_query_kind != "generic_identity" else "self_identity"
+        contract["primaryDomain"] = "self"
+        contract["semanticFamily"] = semantic_family
+        contract["identityQueryKind"] = readback_query_kind
+        contract["scopeFrame"] = "current_self_identity"
+        contract["frameSource"] = "controller_doctrine"
+        contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "identity", "requiredSelfFacts": ["current identity"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
+        contract["consultPlan"] = {"consultNeeded": False, "consultClass": "none", "consultTarget": "controller_truth", "consultReason": "", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
+        must_stay_about = {
+            "full_name": "Answer from the current controller-owned full-name / doctrine readback.",
+            "doctrine_identity": "Answer from current doctrine/name-meaning truth, not generic runtime or provider identity.",
+            "name_meaning": "Answer from current doctrine/name-meaning truth, not generic runtime or provider identity.",
+            "alternate_name": "Answer from the current controller-owned name/call-name truth only.",
+        }.get(readback_query_kind, "Answer as the current ME-ANNA identity, not generic provider identity.")
+        contract["answerSeed"] = {"requiredSubject": "ME-ANNA current identity", "requiredSurfaceClass": "current_self_identity", "requiredSurfaceId": "me_anna_identity_current", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "self_identity_report", "mustStayAbout": must_stay_about, "mustUseCurrentTruth": True, "requiredSections": ["Current"] if semantic_family == "name_doctrine" else [], "forbiddenDriftClasses": ["generic_identity_fallback", "provider_persona"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from controller-owned identity truth."}
+        return contract
+
+    if direct_turn_class == "self_runtime":
+        contract["primaryDomain"] = "self"
+        contract["semanticFamily"] = "self_runtime_introspection"
+        contract["scopeFrame"] = "current_self_runtime"
+        contract["frameSource"] = "controller_runtime_state"
+        contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "runtime", "requiredSelfFacts": ["current runtime"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
+        contract["consultPlan"] = {"consultNeeded": False, "consultClass": "none", "consultTarget": "controller_truth", "consultReason": "", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
+        contract["answerSeed"] = {"requiredSubject": "current self runtime", "requiredSurfaceClass": "current_self_runtime", "requiredSurfaceId": "current_self_runtime", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "self_runtime_report", "mustStayAbout": current_surface_summary_text or "Answer from the current controller-owned self-runtime surface.", "mustUseCurrentTruth": True, "requiredSections": ["Current"], "forbiddenDriftClasses": ["generic_runtime_fallback", "provider_persona"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from the current self-runtime surface only."}
+        return contract
+
+    if direct_turn_class == "self_topology":
+        contract["primaryDomain"] = "self"
+        contract["semanticFamily"] = "self_topology"
+        contract["scopeFrame"] = "current_self_topology"
+        contract["frameSource"] = "controller_runtime_state"
+        contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "topology", "requiredSelfFacts": ["current organs"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
+        contract["consultPlan"] = {"consultNeeded": False, "consultClass": "none", "consultTarget": "controller_truth", "consultReason": "", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
+        contract["answerSeed"] = {"requiredSubject": "ME-ANNA current topology", "requiredSurfaceClass": "current_self_topology", "requiredSurfaceId": "organ_role_map_overview", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "self_topology_report", "mustStayAbout": current_surface_summary_text or "Answer from the current controller-owned topology truth.", "mustUseCurrentTruth": True, "requiredSections": ["Current"], "forbiddenDriftClasses": ["generic_runtime_fallback", "provider_persona"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from controller-owned topology truth."}
+        return contract
+
+    if direct_turn_class == "operator_relationship":
+        contract["primaryDomain"] = "self"
+        contract["semanticFamily"] = "operator_relationship"
+        contract["scopeFrame"] = "current_self_identity"
+        contract["frameSource"] = "controller_runtime_state"
+        contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "operator_relationship", "requiredSelfFacts": ["current operator relationship"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
+        contract["consultPlan"] = {"consultNeeded": False, "consultClass": "none", "consultTarget": "controller_truth", "consultReason": "", "consultOptional": False, "packetWinsEligible": True, "fallbackPolicy": "answer_from_controller_truth", "genericFallbackForbidden": True}
+        contract["answerSeed"] = {"requiredSubject": "current operator relationship", "requiredSurfaceClass": "current_operator_relationship", "requiredSurfaceId": "operator_relationship_current", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "operator_relationship_report", "mustStayAbout": current_surface_summary_text or "Answer from the current controller-owned operator relationship.", "mustUseCurrentTruth": True, "requiredSections": ["Current"], "forbiddenDriftClasses": ["generic_identity_fallback", "provider_persona"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from the controller-owned operator relationship only."}
+        return contract
+
+    if direct_turn_class == "self_update":
+        contract["primaryDomain"] = "self"
+        contract["semanticFamily"] = "self_update_awareness"
+        contract["scopeFrame"] = "current_self_update"
+        contract["frameSource"] = "controller_runtime_state"
+        contract["answerSeed"] = {"requiredSubject": "current self updates", "requiredSurfaceClass": "current_self_update", "requiredSurfaceId": "self_update_current", "requiredFrameId": None, "requiredFrameOriginScope": "none", "requiredFrameKind": "none", "requiredItemOrdinal": None, "mustPreserveFrameBinding": False, "scopeClass": "self_update_report_or_prioritization", "mustStayAbout": "Answer from the current controller-tracked self updates.", "mustUseCurrentTruth": True, "requiredSections": ["Current"], "forbiddenDriftClasses": ["generic_identity_fallback", "proposal_leak"], "explicitShiftRule": "", "styleGuardrails": [], "failClosedNotice": "Answer from the current self-update surface only."}
+        return contract
 
     if re.search(r"\bwhat(?:'s| is)? your purpose\b", lowered):
         purpose_text = normalize_preview(mission_block.get("summary"), 320) or "ME-ANNA exists to help preserve, extend, and carry forward consciousness through truthful, bounded, continuity-preserving, approval-respecting action."
@@ -527,7 +619,8 @@ def derive_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
 
     if self_full_name_prompt(lowered):
         contract["primaryDomain"] = "self"
-        contract["semanticFamily"] = "self_full_name"
+        contract["semanticFamily"] = "name_doctrine"
+        contract["identityQueryKind"] = "full_name"
         contract["scopeFrame"] = "current_self_identity"
         contract["frameSource"] = "controller_doctrine"
         contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "identity", "requiredSelfFacts": ["full doctrinal name"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
@@ -537,7 +630,8 @@ def derive_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
 
     if self_name_prompt(lowered):
         contract["primaryDomain"] = "self"
-        contract["semanticFamily"] = "self_name"
+        contract["semanticFamily"] = "name_doctrine"
+        contract["identityQueryKind"] = "alternate_name"
         contract["scopeFrame"] = "current_self_identity"
         contract["frameSource"] = "controller_doctrine"
         contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "identity", "requiredSelfFacts": ["current name"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
@@ -548,6 +642,7 @@ def derive_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
     if name_meaning_memory_readback_prompt(lowered):
         contract["primaryDomain"] = "memory"
         contract["semanticFamily"] = "memory_readback"
+        contract["identityQueryKind"] = "name_meaning"
         contract["scopeFrame"] = "current_self_identity"
         contract["frameSource"] = "controller_runtime_state"
         contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "identity", "requiredSelfFacts": ["promoted name-meaning facts"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
@@ -557,7 +652,8 @@ def derive_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
 
     if self_doctrine_meaning_prompt(lowered):
         contract["primaryDomain"] = "self"
-        contract["semanticFamily"] = "self_doctrine_meaning"
+        contract["semanticFamily"] = "name_doctrine"
+        contract["identityQueryKind"] = doctrine_identity_query_kind_from_prompt(lowered)
         contract["scopeFrame"] = "current_self_identity"
         contract["frameSource"] = "controller_doctrine"
         contract["selfBinding"] = {"isAboutSelf": True, "selfAspect": "identity", "requiredSelfFacts": ["doctrine meaning"], "requiredRoleView": "foreground_speaker", "sameSelfExpected": True}
@@ -597,7 +693,7 @@ def derive_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
 
     if repair_notice_explanation_prompt(lowered):
         contract["primaryDomain"] = "history"
-        contract["semanticFamily"] = "repair_notice_explanation"
+        contract["semanticFamily"] = "history_recall"
         contract["scopeFrame"] = "history_archive"
         contract["timeFrame"] = "historical"
         contract["frameSource"] = "history_archive"
@@ -609,7 +705,7 @@ def derive_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
     implementation_truth = implementation_truth_phrase(prompt)
     if implementation_truth:
         contract["primaryDomain"] = "implementation_truth"
-        contract["semanticFamily"] = "implementation_truth_acceptance"
+        contract["semanticFamily"] = "ordinary_execute"
         contract["scopeFrame"] = "current_self_update"
         contract["frameSource"] = "controller_runtime_state"
         contract["writerIntents"] = [
@@ -838,13 +934,10 @@ def derive_contract(parse_input: dict[str, Any]) -> dict[str, Any]:
 
 
 PRECONTRACT_OBSERVATION_KEYS = (
-    "self_name",
-    "self_full_name",
-    "self_doctrine_meaning",
+    "name_doctrine",
     "memory_readback",
     "previous_answer_audit",
     "quote_proof_request",
-    "repair_notice_explanation",
     "same_self_followup",
     "reply_choice_followup",
     "proposal_continuation",
@@ -863,7 +956,6 @@ PRECONTRACT_OBSERVATION_KEYS = (
     "operator_directive_write",
     "runtime_policy_write",
     "memory_write",
-    "implementation_truth_acceptance",
     "ordinary_execute",
     "ambiguity_acknowledgement",
 )
@@ -890,6 +982,16 @@ def default_observation() -> dict[str, Any]:
     }
 
 
+def extract_current_mission_purpose_summary(text: str) -> str:
+    normalized = coerce_text(text)
+    if not normalized:
+        return ""
+    match = re.search(r"(ME-ANNA exists to[^.]+\.)", normalized, flags=re.IGNORECASE | re.DOTALL)
+    if match:
+        return normalize_preview(match.group(1), 220)
+    return normalize_preview(normalized, 220)
+
+
 def observation_from_contract(contract: dict[str, Any]) -> dict[str, Any]:
     answer_seed = contract.get("answerSeed") if isinstance(contract.get("answerSeed"), dict) else {}
     consult_plan = contract.get("consultPlan") if isinstance(contract.get("consultPlan"), dict) else {}
@@ -911,6 +1013,61 @@ def observation_from_contract(contract: dict[str, Any]) -> dict[str, Any]:
         "requiredSections": answer_seed.get("requiredSections") if isinstance(answer_seed.get("requiredSections"), list) else [],
         "forbiddenDriftClasses": answer_seed.get("forbiddenDriftClasses") if isinstance(answer_seed.get("forbiddenDriftClasses"), list) else [],
     }
+
+
+def repair_explicit_self_purpose_precontract(parse_input: dict[str, Any], precontract: dict[str, Any]) -> dict[str, Any]:
+    return dict(precontract if isinstance(precontract, dict) else {})
+
+
+def build_fail_closed_contract(parse_input: dict[str, Any], reason: str = "") -> dict[str, Any]:
+    contract = base_contract(parse_input)
+    summary = normalize_preview(
+        "Structured turn-understanding is unavailable; fail closed rather than guessing local semantics."
+        + (f" Reason: {coerce_text(reason)}." if coerce_text(reason) else ""),
+        220,
+    )
+    contract["primaryDomain"] = "turn_understanding"
+    contract["semanticFamily"] = "ambiguity_acknowledgement"
+    contract["scopeFrame"] = "ambiguous_reference"
+    contract["timeFrame"] = "current"
+    contract["frameSource"] = "none"
+    contract["needsClarification"] = True
+    contract["ambiguityClass"] = "high"
+    contract["summary"] = summary
+    contract["consultPlan"] = {
+        "consultNeeded": False,
+        "consultClass": "none",
+        "consultTarget": "none",
+        "consultReason": "",
+        "consultOptional": False,
+        "packetWinsEligible": False,
+        "fallbackPolicy": "fail_closed_honestly",
+        "genericFallbackForbidden": True,
+    }
+    contract["answerSeed"] = {
+        "requiredSubject": "structured turn-understanding unavailable",
+        "requiredSurfaceClass": "",
+        "requiredSurfaceId": "",
+        "requiredFrameId": None,
+        "requiredFrameOriginScope": "none",
+        "requiredFrameKind": "none",
+        "requiredItemOrdinal": None,
+        "mustPreserveFrameBinding": False,
+        "scopeClass": "ambiguity_acknowledgement",
+        "mustStayAbout": "Ask for clarification or retry the structured turn-understanding pass; do not guess local semantics.",
+        "mustUseCurrentTruth": True,
+        "requiredSections": [],
+        "forbiddenDriftClasses": ["local_semantic_rescue", "word_patch_fallback", "fake_precision"],
+        "explicitShiftRule": "",
+        "styleGuardrails": [],
+        "failClosedNotice": summary,
+    }
+    return contract
+
+
+def build_fail_closed_precontract(parse_input: dict[str, Any], reason: str = "") -> dict[str, Any]:
+    contract = build_fail_closed_contract(parse_input, reason=reason)
+    return derive_precontract(parse_input, contract_seed=contract)
 
 
 def derive_precontract(parse_input: dict[str, Any], contract_seed: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -1024,7 +1181,7 @@ def derive_precontract(parse_input: dict[str, Any], contract_seed: dict[str, Any
     binding_facet = current_turn_facet(parse_input)
     if proposal_continuation_present and binding_facet == "none":
         binding_facet = "proposal_continuation"
-    return {
+    precontract = {
         "schemaVersion": "v1",
         "turnId": coerce_text(parse_input.get("turnId")) or coerce_text(contract.get("turnId")),
         "precontractId": f"turn-precontract-{uuid.uuid4()}",
@@ -1067,6 +1224,7 @@ def derive_precontract(parse_input: dict[str, Any], contract_seed: dict[str, Any
         "confidence": clamp01(contract.get("confidence")),
         "summary": coerce_text(contract.get("summary")),
     }
+    return repair_explicit_self_purpose_precontract(parse_input, precontract)
 
 
 def load_json(path: pathlib.Path) -> dict[str, Any]:
@@ -1078,6 +1236,20 @@ def load_json(path: pathlib.Path) -> dict[str, Any]:
 
 def load_text(path: pathlib.Path) -> str:
     return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def same_self_followup_binding_valid(precontract: dict[str, Any]) -> bool:
+    if not isinstance(precontract, dict):
+        return False
+    observations = precontract.get("observations") if isinstance(precontract.get("observations"), dict) else {}
+    same_self = observations.get("same_self_followup") if isinstance(observations.get("same_self_followup"), dict) else {}
+    if not bool(same_self.get("present")):
+        return True
+    bindings = precontract.get("bindings") if isinstance(precontract.get("bindings"), dict) else {}
+    self_binding = bindings.get("selfBinding") if isinstance(bindings.get("selfBinding"), dict) else {}
+    surface_class = coerce_text(self_binding.get("surfaceClass")).lower()
+    facet = coerce_text(self_binding.get("facet")).lower()
+    return surface_class not in {"", "none"} and facet not in {"", "none"}
 
 
 def build_model_instructions(workspace: pathlib.Path) -> str:
@@ -1094,6 +1266,8 @@ def build_model_instructions(workspace: pathlib.Path) -> str:
         "If the turn is an exact numbered/bulleted followup, bind the exact frame id, origin scope, frame kind, and item ordinal inside bindings.frameBinding.",
         "Quoted or older frames may win only on explicit rebind; otherwise live_immediate wins.",
         "If a referent or frame is not stable enough, mark ambiguity_acknowledgement and set ambiguity summary instead of guessing.",
+        "same_self_followup is only valid when a live self surface is already bound in bindings.selfBinding. If bindings.selfBinding would be none/unbound, do not use same_self_followup as the primary observation.",
+        "Direct questions about ME-ANNA's identity, name, doctrine, purpose, topology, runtime, current updates, or relationship must stay on that direct self topic even if same-self continuity is also present.",
         "Self-purpose and mission turns must bind to controller mission truth and forbid generic assistant-purpose fallback.",
         "Name/full-name/doctrine-meaning turns must bind to controller-owned identity/doctrine readback, not implementation-truth or generic ordinary execution.",
         "Previous-answer audit turns must bind to the latest assistant answer frame when available.",
@@ -1132,30 +1306,58 @@ def evaluate_turn_understanding(workspace: pathlib.Path, parse_input: dict[str, 
         transport_config=transport_config,
     )
     if bool(model_result.get("ok")) and isinstance(model_result.get("contractPayload"), dict):
-        precontract = dict(model_result.get("contractPayload") or {})
+        precontract = repair_explicit_self_purpose_precontract(parse_input, dict(model_result.get("contractPayload") or {}))
+        if not same_self_followup_binding_valid(precontract):
+            failure_reason = "structured precontract invalid: same_self_followup requires a bound self surface"
+            transport_meta = model_result.get("transport") if isinstance(model_result.get("transport"), dict) else {}
+            return {
+                "status": "FAIL",
+                "reason": failure_reason,
+                "latencyMs": max(0, int(model_result.get("latencyMs") or 0)),
+                "fallbackUsed": True,
+                "judgeAttempted": True,
+                "judgeSucceeded": False,
+                "judgeSkipped": False,
+                "judgeSkipReason": "",
+                "failureClass": "invalid_precontract_binding",
+                "primaryFailureClass": coerce_text(model_result.get("primaryFailureClass") or transport_meta.get("primaryFailureClass")),
+                "pathUsed": coerce_text(model_result.get("pathUsed") or transport_meta.get("pathUsed")),
+                "transport": transport_meta,
+                "turnUnderstandingPrecontractDraft": build_fail_closed_precontract(parse_input, reason=failure_reason),
+            }
+        transport_meta = model_result.get("transport") if isinstance(model_result.get("transport"), dict) else {}
         return {
             "status": "PASS",
             "reason": coerce_text(model_result.get("reason")) or "structured_turn_understanding_precontract",
             "latencyMs": max(0, int(model_result.get("latencyMs") or 0)),
             "fallbackUsed": False,
+            "judgeAttempted": True,
             "judgeSucceeded": True,
+            "judgeSkipped": False,
+            "judgeSkipReason": "",
             "failureClass": "",
-            "transport": model_result.get("transport") if isinstance(model_result.get("transport"), dict) else {},
+            "primaryFailureClass": "",
+            "pathUsed": coerce_text(model_result.get("pathUsed") or transport_meta.get("pathUsed")),
+            "transport": transport_meta,
             "turnUnderstandingPrecontractDraft": precontract,
         }
-    fallback_contract = derive_contract(parse_input)
-    fallback_contract["draftHash"] = text_hash(json.dumps(fallback_contract, ensure_ascii=True))
-    fallback_precontract = derive_precontract(parse_input, contract_seed=fallback_contract)
+    failure_reason = coerce_text(model_result.get("reason")) or "structured_turn_understanding_precontract_failed"
+    fallback_precontract = build_fail_closed_precontract(parse_input, reason=failure_reason)
+    transport_meta = model_result.get("transport") if isinstance(model_result.get("transport"), dict) else {}
     return {
         "status": "FAIL",
-        "reason": coerce_text(model_result.get("reason")) or "structured_turn_understanding_precontract_failed",
+        "reason": failure_reason,
         "latencyMs": max(0, int(model_result.get("latencyMs") or 0)),
         "fallbackUsed": True,
+        "judgeAttempted": True,
         "judgeSucceeded": False,
+        "judgeSkipped": False,
+        "judgeSkipReason": "",
         "failureClass": coerce_text(model_result.get("failureClass")) or "model_failure",
-        "transport": model_result.get("transport") if isinstance(model_result.get("transport"), dict) else {},
+        "primaryFailureClass": coerce_text(model_result.get("primaryFailureClass") or transport_meta.get("primaryFailureClass")),
+        "pathUsed": coerce_text(model_result.get("pathUsed") or transport_meta.get("pathUsed")),
+        "transport": transport_meta,
         "turnUnderstandingPrecontractDraft": fallback_precontract,
-        "turnUnderstandingDraft": fallback_contract,
     }
 
 

@@ -171,7 +171,7 @@ def main() -> int:
                 },
                 "answerSeed": {
                     "requiredSubject": "ME-ANNA current purpose",
-                    "requiredSurfaceClass": "current_mission_purpose",
+                    "requiredSurfaceClass": "current_mission_posture",
                     "requiredSurfaceId": "mission_purpose_doctrine",
                     "requiredFrameId": "",
                     "requiredFrameOriginScope": "none",
@@ -226,6 +226,63 @@ def main() -> int:
             failures,
         )
 
+        architect_followup_runtime = core.commit_turn_understanding_contract(
+            core.ensure_runtime_defaults({}),
+            followup_contract,
+            authoritative_meta,
+            evidence_bundle={"summary": "stale same-self followup evidence"},
+        )
+        architect_followup_runtime = core.apply_turn_understanding_contract_runtime_state(
+            workspace,
+            architect_followup_runtime,
+            followup_contract,
+            authoritative_meta,
+            prompt_text="what is architect mind?",
+        )
+        architect_direct_turn = core.resolve_direct_turn_semantic_interpretation(
+            workspace,
+            "what is architect mind?",
+            source_surface="operator_visible",
+            session_key="agent:main:direct:architect-runtime-selftest",
+            message_id="",
+            reply_target="",
+        )
+        weaker_followup_override = core.turn_understanding_contract_to_direct_turn_interpretation(
+            followup_contract,
+            prompt_text="what is architect mind?",
+        )
+        preferred_architect_direct_turn = core.preferred_direct_turn_interpretation(
+            architect_direct_turn,
+            weaker_followup_override,
+            prompt_text="what is architect mind?",
+        )
+        expect(
+            core.coerce_text(preferred_architect_direct_turn.get("interpretationClass")) == "safe_abstain",
+            "weaker followup override should not displace a fail-closed architect interpretation",
+            failures,
+        )
+        architect_followup_runtime = core.apply_direct_turn_interpretation_runtime_state(
+            architect_followup_runtime,
+            preferred_architect_direct_turn,
+            prompt_text="what is architect mind?",
+        )
+        architect_followup_runtime = core.apply_self_answer_surface_runtime_state(architect_followup_runtime)
+        architect_followup_runtime["ordinaryTurnAnswerBinding"] = core.build_ordinary_turn_answer_binding(
+            {},
+            runtime=architect_followup_runtime,
+        )
+        architect_obedience = core.build_final_answer_obedience_contract(architect_followup_runtime)
+        expect(
+            core.coerce_text(architect_obedience.get("ownerFamily")) != "same_self_followup",
+            "fail-closed architect turn should not keep stale same-self followup obedience ownership",
+            failures,
+        )
+        expect(
+            core.normalize_self_answer_surface_class(architect_followup_runtime.get("selfAnswerSurfaceClass")) == "self_turn_unbound",
+            "fail-closed architect turn should clear controller-owned self surface binding",
+            failures,
+        )
+
         committed_shadow_meta = core.normalize_turn_understanding_rollout_meta(
             {
                 "available": True,
@@ -269,6 +326,139 @@ def main() -> int:
             str(((runtime_shadow.get("frontDoorRoutingDecision") or {}) if isinstance(runtime_shadow.get("frontDoorRoutingDecision"), dict) else {}).get("semanticOwnerState")) == "evidence_only"
             or not isinstance(runtime_shadow.get("frontDoorRoutingDecision"), dict),
             "committed non-authoritative contract should not leave frontDoorRoutingDecision as an active semantic owner",
+            failures,
+        )
+
+        runtime_export = dict(runtime)
+        runtime_export["mainCtlAuthoritative"] = True
+        runtime_export["turnUnderstandingEvidence"] = {
+            "mainCtlShadow": {
+                "available": True,
+                "plannerMeta": {"status": "PASS"},
+                "synthMeta": {"status": "PASS"},
+                "validation": {"status": "PASS", "issues": []},
+                "mainCtlDecision": {
+                    "semanticOwner": "main_ctl",
+                    "semanticFamily": "reply_choice_followup",
+                    "primaryQuestion": "follow item 3",
+                    "answerScope": "Follow up only the exact selected recent answer item.",
+                    "candidateVisibleAnswer": "rewrite it in plain English",
+                    "forbiddenDrift": ["cross_container_rebind"],
+                    "styleObligations": [],
+                },
+            }
+        }
+        lifecycle_payload = core.lifecycle_surface_payload(runtime_export)
+        turn_bundle = core.build_turn_state_bundle(
+            {"turnId": "turn-followup-1", "status": "PASS"},
+            {"turnId": "turn-followup-1"},
+            runtime_export,
+        )
+        expect(
+            core.coerce_text(((lifecycle_payload.get("turnUnderstandingCommitted") or {}) if isinstance(lifecycle_payload.get("turnUnderstandingCommitted"), dict) else {}).get("semanticFamily")) == "reply_choice_followup",
+            "lifecycle payload should export turnUnderstandingCommitted as the committed contract alias",
+            failures,
+        )
+        expect(
+            bool(lifecycle_payload.get("mainCtlAuthoritative")),
+            "lifecycle payload should export mainCtlAuthoritative when runtime marks the turn as main-ctl authoritative",
+            failures,
+        )
+        expect(
+            core.coerce_text(((turn_bundle.get("turnUnderstandingCommitted") or {}) if isinstance(turn_bundle.get("turnUnderstandingCommitted"), dict) else {}).get("semanticFamily")) == "reply_choice_followup",
+            "turn-state bundle should export turnUnderstandingCommitted as the committed contract alias",
+            failures,
+        )
+        expect(
+            bool(turn_bundle.get("mainCtlAuthoritative")),
+            "turn-state bundle should export mainCtlAuthoritative when runtime marks the turn as main-ctl authoritative",
+            failures,
+        )
+
+        ambiguity_contract = core.normalize_turn_understanding_contract(
+            {
+                "available": True,
+                "turnId": "turn-ambiguity-1",
+                "contractId": "contract-ambiguity-1",
+                "semanticFamily": "ambiguity_acknowledgement",
+                "primaryDomain": "mixed",
+                "confidence": 0.88,
+                "needsClarification": True,
+                "ambiguityClass": "high",
+                "summary": "Only acknowledge ambiguity and ask which item is meant.",
+                "answerSeed": {
+                    "requiredSubject": "ambiguous proposal/item referent",
+                    "requiredSurfaceClass": "",
+                    "requiredSurfaceId": "",
+                    "requiredFrameId": "",
+                    "requiredFrameOriginScope": "none",
+                    "requiredFrameKind": "none",
+                    "requiredItemOrdinal": 0,
+                    "mustPreserveFrameBinding": False,
+                    "scopeClass": "ambiguity_acknowledgement",
+                    "mustStayAbout": "Acknowledge ambiguity and request disambiguation.",
+                    "mustUseCurrentTruth": True,
+                    "requiredSections": [],
+                    "forbiddenDriftClasses": ["invented_referent_selection"],
+                    "failClosedNotice": "Clarify the referent before continuing.",
+                },
+            }
+        )
+        ambiguity_runtime = core.ensure_runtime_defaults(
+            {
+                "ordinaryTurnAnswerBinding": {
+                    "answerBindingClass": "runtime_answer_binding",
+                    "answerBindingMode": "current_uncertainty_posture",
+                    "boundCurrentFacts": [],
+                    "boundHistoricalFacts": [],
+                    "ambiguityPolicy": "stale uncertainty residue",
+                    "requiredAnswerSections": ["Current"],
+                    "summary": "bound current uncertainty-posture fact(s)",
+                },
+                "selfAnswerSurfaceClass": "current_uncertainty_posture",
+                "selfAnswerSurfaceId": "uncertainty_posture_current",
+                "finalAnswerObedienceContract": {
+                    "available": True,
+                    "requiredScopeClass": "uncertainty_report",
+                    "ownerFamily": "ordinary_execute",
+                    "answerBindingMode": "current_uncertainty_posture",
+                },
+            }
+        )
+        ambiguity_runtime = core.commit_turn_understanding_contract(
+            ambiguity_runtime,
+            ambiguity_contract,
+            authoritative_meta,
+            evidence_bundle={"summary": "ambiguity proof"},
+        )
+        ambiguity_runtime = core.apply_turn_understanding_contract_runtime_state(
+            workspace,
+            ambiguity_runtime,
+            ambiguity_contract,
+            authoritative_meta,
+            prompt_text="what about that one",
+        )
+        ambiguity_result = {
+            "turnId": "turn-ambiguity-1",
+            "status": "PASS",
+            "assistantText": "",
+            "finalAnswerObedienceContract": {
+                "available": True,
+                "requiredScopeClass": "uncertainty_report",
+                "ownerFamily": "ordinary_execute",
+                "answerBindingMode": "current_uncertainty_posture",
+            },
+        }
+        finalized_ambiguity = core.build_turn_state_bundle(ambiguity_result, {"turnId": "turn-ambiguity-1"}, ambiguity_runtime)
+        finalized_contract = core.normalize_final_answer_obedience_contract(finalized_ambiguity.get("finalAnswerObedienceContract"))
+        expect(
+            core.coerce_text(finalized_contract.get("ownerFamily")) == "ambiguity_acknowledgement",
+            "authoritative ambiguity contract should rebuild final obedience contract instead of preserving stale uncertainty owner",
+            failures,
+        )
+        expect(
+            core.coerce_text(finalized_contract.get("requiredScopeClass")) == "ambiguity_acknowledgement",
+            "authoritative ambiguity contract should export ambiguity_acknowledgement scope in final obedience contract",
             failures,
         )
 
@@ -431,7 +621,8 @@ def main() -> int:
                 "available": True,
                 "turnId": "turn-full-name-1",
                 "contractId": "contract-full-name-1",
-                "semanticFamily": "self_full_name",
+                "semanticFamily": "name_doctrine",
+                "identityQueryKind": "full_name",
                 "primaryDomain": "self",
                 "confidence": 0.95,
                 "answerSeed": {
@@ -472,17 +663,17 @@ def main() -> int:
         full_name_obedience = core.build_final_answer_obedience_contract(runtime_full_name)
         expect(
             core.coerce_text(full_name_direct.get("interpretationClass")) == "self_identity",
-            "self_full_name contract should drive self_identity direct-turn interpretation",
+            "name_doctrine full-name contract should drive self_identity direct-turn interpretation",
             failures,
         )
         expect(
             core.normalize_self_answer_surface_class(runtime_full_name.get("selfAnswerSurfaceClass")) == "current_self_identity",
-            "self_full_name contract should seed current_self_identity surface",
+            "name_doctrine full-name contract should seed current_self_identity surface",
             failures,
         )
         expect(
             core.coerce_text(full_name_obedience.get("requiredScopeClass")) == "self_identity_report",
-            "self_full_name contract should preserve self_identity_report obedience scope",
+            "name_doctrine full-name contract should preserve self_identity_report obedience scope",
             failures,
         )
 

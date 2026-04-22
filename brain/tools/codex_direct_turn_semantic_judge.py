@@ -319,95 +319,6 @@ def prompt_is_advisory_plan(prompt: str) -> bool:
     )
 
 
-def prompt_is_self_identity(prompt: str) -> bool:
-    lowered = normalized_prompt_text(prompt).lower()
-    return any(
-        marker in lowered
-        for marker in (
-            "who are you",
-            "what are you exactly",
-            "what should i call you",
-            "what would you want me to call you",
-            "what does your name mean",
-            "what your name means",
-            "do you know what your name means",
-            "what me-anna means",
-            "what does me-anna mean",
-        )
-    )
-
-
-def prompt_is_self_topology(prompt: str) -> bool:
-    lowered = normalized_prompt_text(prompt).lower()
-    return any(
-        marker in lowered
-        for marker in (
-            "what is your topology",
-            "what's your topology",
-            "what topology are you running on",
-            "what organs do you have",
-            "which organs do you have",
-            "what is your implementation",
-            "what's your implementation",
-        )
-    )
-
-
-def prompt_is_self_update(prompt: str) -> bool:
-    lowered = normalized_prompt_text(prompt).lower()
-    return any(
-        marker in lowered
-        for marker in (
-            "current self update",
-            "self update",
-            "what changed in you",
-            "what changed about you",
-            "what updated in you",
-        )
-    )
-
-
-def prompt_is_relationship(prompt: str) -> bool:
-    lowered = normalized_prompt_text(prompt).lower()
-    return any(
-        marker in lowered
-        for marker in (
-            "what are we to each other",
-            "what do you think i mean to you",
-            "what matters between us",
-            "between us",
-            "relationship",
-        )
-    )
-
-
-def prompt_is_mission(prompt: str) -> bool:
-    lowered = normalized_prompt_text(prompt).lower()
-    return any(
-        marker in lowered
-        for marker in (
-            "what is your mission",
-            "what's your mission",
-            "what matters next for you",
-            "what matters most for you",
-        )
-    )
-
-
-def prompt_is_uncertainty(prompt: str) -> bool:
-    lowered = normalized_prompt_text(prompt).lower()
-    return any(
-        marker in lowered
-        for marker in (
-            "what are you uncertain",
-            "what are you unsure",
-            "what could you be wrong about",
-            "what are you wrong about",
-            "uncertain about yourself",
-        )
-    )
-
-
 def prompt_looks_like_self_continuation_followup(prompt: str) -> bool:
     normalized = normalized_prompt_text(prompt).lower()
     if not normalized:
@@ -484,10 +395,8 @@ def default_clarification_question(prompt: str) -> str:
 
 def derive_direct_turn_interpretation_from_raw(raw_utterance: str, parse_input: dict[str, Any]) -> dict[str, Any]:
     raw = normalized_prompt_text(raw_utterance)
-    lowered = raw.lower()
     wants_depth = prompt_requests_depth(raw)
     review_payload = parse_input.get("recall_review") if isinstance(parse_input.get("recall_review"), dict) else {}
-    ingress_understanding = parse_input.get("ingress_understanding") if isinstance(parse_input.get("ingress_understanding"), dict) else {}
     recent_context = parse_input.get("recent_context_referent_resolution") if isinstance(parse_input.get("recent_context_referent_resolution"), dict) else {}
     operator_sovereignty = parse_input.get("operator_sovereignty_decision") if isinstance(parse_input.get("operator_sovereignty_decision"), dict) else {}
     recall_query_class = coerce_text(review_payload.get("recallQueryClass"))
@@ -505,54 +414,24 @@ def derive_direct_turn_interpretation_from_raw(raw_utterance: str, parse_input: 
         coerce_text(override_contract.get("overrideType")) == "operator_sovereign_doctrine"
         and coerce_text(override_contract.get("targetDomain")) in {"doctrine", "self_identity"}
     )
-    if prompt_is_provenance_audit(raw):
-        interpretation_class = "provenance_audit"
-        confidence = 0.92
-    elif recent_context_primary:
+    if recent_context_primary:
         interpretation_class = "safe_abstain"
         confidence = 0.82
     elif doctrine_primary:
         interpretation_class = "self_identity"
         confidence = 0.93
-    elif prompt_is_advisory_plan(raw):
-        interpretation_class = "advisory_plan"
-        confidence = 0.91
-    elif prompt_looks_like_self_continuation_followup(raw):
-        interpretation_class = "needs_clarification"
-        confidence = 0.55
     elif recall_query_class == "history_archive":
         interpretation_class = "history_archive"
         confidence = 0.9
     elif recall_query_class == "durable_semantic":
         interpretation_class = "durable_semantic"
         confidence = 0.9
-    elif me_anna_self_unification._prompt_targets_temporal_self_runtime(lowered):
-        interpretation_class = "self_runtime"
-        confidence = 0.94
-    elif contains_fuzzy_keyword(lowered, "temporal"):
+    elif prompt_looks_like_self_continuation_followup(raw):
         interpretation_class = "needs_clarification"
         confidence = 0.55
-    elif prompt_is_self_identity(raw):
-        interpretation_class = "self_identity"
-        confidence = 0.94
-    elif prompt_is_self_topology(raw):
-        interpretation_class = "self_topology"
-        confidence = 0.91
-    elif prompt_is_self_update(raw):
-        interpretation_class = "self_update"
-        confidence = 0.9
-    elif prompt_is_relationship(raw):
-        interpretation_class = "operator_relationship"
-        confidence = 0.9
-    elif prompt_is_mission(raw):
-        interpretation_class = "mission_posture"
-        confidence = 0.88
-    elif prompt_is_uncertainty(raw):
-        interpretation_class = "uncertainty_posture"
-        confidence = 0.86
     else:
-        interpretation_class = "ordinary_execute"
-        confidence = 0.58
+        interpretation_class = "safe_abstain"
+        confidence = 0.0
     support_text = raw[: min(len(raw), 96)].strip()
     located = raw.find(support_text) if support_text else -1
     support_spans = (
@@ -576,12 +455,12 @@ def derive_direct_turn_interpretation_from_raw(raw_utterance: str, parse_input: 
         ),
         "quoted_support_spans": support_spans,
         "rationale_short": (
-            "Deterministic direct-turn safety fallback inferred the interpretation from the raw utterance and front-door context."
+            "Front-door structured ownership overrode raw direct-turn fallback."
             if interpretation_class not in {"needs_clarification", "safe_abstain"}
             else (
                 "Front-door recent-context ownership is stronger than a standalone direct-turn bind."
                 if recent_context_primary
-                else "Deterministic direct-turn safety fallback could not bind the utterance confidently."
+                else "Deterministic direct-turn fallback failed closed because raw-prompt semantic guessing is disabled."
             )
         ),
         "parse_input_version": INPUT_VERSION,

@@ -183,6 +183,7 @@ def main() -> int:
     route_summary = str(proposal_context.get("routeCompactSummary") or "").lower()
     expect("proposal decision" in route_summary or "proposal drilldown" in route_summary, "proposal route compact summary should be contract-driven", failures)
     expect("generic planning" in route_summary, "proposal route compact summary should forbid generic planning drift", failures)
+    expect(".. answer this prompt" not in route_summary, "route compact summary should not introduce doubled punctuation between the compact contract line and context instruction", failures)
     route_text = core.render_route_driven_turn_context(
         {"turnMode": "interactive_execute", "authorityClass": "safe_prepare", "verificationState": "pending"},
         {"identitySummary": "ME-ANNA is one organism."},

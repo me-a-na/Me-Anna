@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ME-ANNA Main CTL Semantic Draft",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "semanticDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "semanticOwner": {
+          "const": "main_ctl"
+        },
+        "primaryQuestion": {
+          "type": "string"
+        },
+        "secondaryQuestionParts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "semanticFamily": {
+          "type": "string"
+        },
+        "requiredSurfaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requiredFactsForAnswer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "supportingFacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "relatedButOptionalFacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excludedFacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ambiguities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unresolvedRequiredEvidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "answerScope": {
+          "type": "string"
+        },
+        "forbiddenDrift": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "styleObligations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "frameBinding": {
+          "type": "object"
+        },
+        "sourceClaimLaw": {
+          "type": "object"
+        },
+        "consultDecision": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "consultDecision": {
+              "type": "string"
+            },
+            "consultReason": {
+              "type": "string"
+            },
+            "consultQuestion": {
+              "type": "string"
+            },
+            "maxConsults": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120
+            }
+          },
+          "required": [
+            "consultDecision",
+            "consultReason",
+            "consultQuestion",
+            "maxConsults",
+            "timeoutSeconds"
+          ]
+        },
+        "provisionalAnswerContract": {
+          "type": "object"
+        },
+        "candidateVisibleAnswer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "semanticOwner",
+        "primaryQuestion",
+        "secondaryQuestionParts",
+        "semanticFamily",
+        "requiredSurfaces",
+        "requiredFactsForAnswer",
+        "supportingFacts",
+        "relatedButOptionalFacts",
+        "excludedFacts",
+        "ambiguities",
+        "unresolvedRequiredEvidence",
+        "answerScope",
+        "forbiddenDrift",
+        "styleObligations",
+        "frameBinding",
+        "sourceClaimLaw",
+        "consultDecision",
+        "provisionalAnswerContract",
+        "candidateVisibleAnswer"
+      ]
+    }
+  },
+  "required": [
+    "semanticDraft"
+  ]
+}

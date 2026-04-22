@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PromotedFact",
+  "type": "object",
+  "required": [
+    "factId",
+    "factKind",
+    "canonicalText",
+    "sourceFactIds",
+    "sourceRoles",
+    "sourceSurfaces"
+  ],
+  "properties": {
+    "factId": { "type": "string" },
+    "factKind": { "type": "string" },
+    "canonicalText": { "type": "string" },
+    "sourceFactIds": { "type": "array", "items": { "type": "string" } },
+    "sourceRoles": { "type": "array", "items": { "type": "string" } },
+    "sourceSurfaces": { "type": "array", "items": { "type": "string" } },
+    "supersedes": { "type": "array", "items": { "type": "string" } },
+    "supersededBy": { "type": "array", "items": { "type": "string" } }
+  }
+}

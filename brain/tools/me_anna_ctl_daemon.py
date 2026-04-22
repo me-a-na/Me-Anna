@@ -41,6 +41,22 @@ HOT_READ_RPC_METHODS = {
 }
 
 
+def existing_ready_daemon_instance(workspace: pathlib.Path, *, current_pid: int) -> dict[str, Any]:
+    service_state = me_anna_ctl_rpc.controller_service_observation(workspace)
+    instances = [
+        item
+        for item in me_anna_ctl_rpc.running_daemon_instances(workspace, service_state=service_state)
+        if isinstance(item, dict) and max(0, int(item.get("pid") or 0)) > 0 and max(0, int(item.get("pid") or 0)) != current_pid
+    ]
+    if not instances:
+        return {}
+    canonical = me_anna_ctl_rpc.choose_canonical_daemon_instance(workspace, instances=instances, service_state=service_state)
+    if isinstance(canonical, dict) and max(0, int(canonical.get("pid") or 0)) > 0 and (bool(canonical.get("ready")) or max(0, int(canonical.get("port") or 0)) > 0):
+        return dict(canonical)
+    ready = [item for item in instances if bool(item.get("ready"))]
+    return dict(ready[0]) if ready else {}
+
+
 def resolve_rpc_lock_class(method: str) -> str:
     normalized = me_anna_ctl_rpc.coerce_text(method)
     if normalized in TURN_START_RPC_METHODS:
@@ -269,13 +285,13 @@ class ControllerDaemon:
                         "pid": __import__("os").getpid(),
                     },
                 )
-            self._stop.wait(1.0)
+            self._stop.wait(5.0)
 
     def _maintenance_loop(self) -> None:
         while not self._stop.is_set():
             try:
                 with self._maintenance_handler_lock:
-                    me_anna_ctl_runtime.maintain_hot_read_cache(self.workspace, {})
+                    me_anna_ctl_runtime.maintain_hot_read_cache(self.workspace, {"background": True})
             except Exception as exc:  # pragma: no cover - background guard
                 me_anna_ctl_rpc.append_event(
                     self.workspace,
@@ -300,6 +316,13 @@ class ControllerDaemon:
         self._pick_port()
         os.environ[me_anna_ctl_probe_cache.ENV_USE_PROBE_CACHE] = "1"
         os.environ[me_anna_ctl_probe_cache.ENV_PROBE_CACHE_PATH] = str(me_anna_ctl_probe_cache.cache_path(self.workspace))
+        try:
+            import me_anna_jsonl_retention
+
+            me_anna_jsonl_retention.ensure_default_policy_file(self.workspace)
+            retention_sweep = me_anna_jsonl_retention.sweep_directory(self.workspace / "brain" / "_state" / "lifecycle")
+        except Exception as exc:  # pragma: no cover - startup guard
+            retention_sweep = {"status": "FAIL", "reason": str(exc)}
         daemon = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -407,6 +430,29 @@ class ControllerDaemon:
                 "pid": __import__("os").getpid(),
             },
         )
+        if int(retention_sweep.get("rotatedCount") or 0) > 0 or int(retention_sweep.get("prunedCount") or 0) > 0:
+            me_anna_ctl_rpc.append_event(
+                self.workspace,
+                {
+                    "eventType": "controller_lifecycle_retention_startup_sweep",
+                    "summary": "Controller lifecycle retention startup sweep rotated or pruned lifecycle logs.",
+                    "rotatedCount": int(retention_sweep.get("rotatedCount") or 0),
+                    "prunedCount": int(retention_sweep.get("prunedCount") or 0),
+                    "port": self.port,
+                    "pid": __import__("os").getpid(),
+                },
+            )
+        elif str(retention_sweep.get("status") or "") == "FAIL":
+            me_anna_ctl_rpc.append_event(
+                self.workspace,
+                {
+                    "eventType": "controller_lifecycle_retention_startup_sweep_failed",
+                    "summary": "Controller lifecycle retention startup sweep failed.",
+                    "reason": me_anna_ctl_rpc.normalize_preview(retention_sweep.get("reason"), 220),
+                    "port": self.port,
+                    "pid": __import__("os").getpid(),
+                },
+            )
         self._heartbeat_thread = threading.Thread(target=self._heartbeat_loop, name="me-anna-controller-heartbeat", daemon=True)
         self._heartbeat_thread.start()
         me_anna_ctl_probe_cache.write_cache(
@@ -424,7 +470,7 @@ class ControllerDaemon:
         self._maintenance_thread.start()
         try:
             with self._maintenance_handler_lock:
-                me_anna_ctl_runtime.maintain_hot_read_cache(self.workspace, {})
+                me_anna_ctl_runtime.maintain_hot_read_cache(self.workspace, {"background": True})
         except Exception as exc:  # pragma: no cover - startup guard
             me_anna_ctl_rpc.append_event(
                 self.workspace,
@@ -459,8 +505,44 @@ class ControllerDaemon:
 def main() -> int:
     args = parse_args()
     workspace = pathlib.Path(args.workspace).resolve()
-    daemon = ControllerDaemon(workspace, args.host, args.port, args.heartbeat_seconds)
-    daemon.start()
+    me_anna_ctl_rpc.clear_stale_bootstrap_lock(workspace)
+    acquired, _ = me_anna_ctl_rpc.acquire_bootstrap_lock(workspace)
+    if not acquired:
+        deadline = time.time() + 10.0
+        while time.time() < deadline:
+            existing = existing_ready_daemon_instance(workspace, current_pid=os.getpid())
+            if existing:
+                me_anna_ctl_rpc.append_event(
+                    workspace,
+                    {
+                        "eventType": "controller_daemon_duplicate_start_blocked",
+                        "summary": f"Blocked duplicate controller daemon start because pid {int(existing.get('pid') or 0)} is already live.",
+                        "reason": f"existing_pid={int(existing.get('pid') or 0)} origin={me_anna_ctl_rpc.coerce_text(existing.get('origin'))} port={int(existing.get('port') or 0)}",
+                        "pid": os.getpid(),
+                        "port": int(existing.get("port") or 0),
+                    },
+                )
+                return 0
+            time.sleep(0.5)
+        return 0
+    try:
+        existing = existing_ready_daemon_instance(workspace, current_pid=os.getpid())
+        if existing:
+            me_anna_ctl_rpc.append_event(
+                workspace,
+                {
+                    "eventType": "controller_daemon_duplicate_start_blocked",
+                    "summary": f"Blocked duplicate controller daemon start because pid {int(existing.get('pid') or 0)} is already live.",
+                    "reason": f"existing_pid={int(existing.get('pid') or 0)} origin={me_anna_ctl_rpc.coerce_text(existing.get('origin'))} port={int(existing.get('port') or 0)}",
+                    "pid": os.getpid(),
+                    "port": int(existing.get("port") or 0),
+                },
+            )
+            return 0
+        daemon = ControllerDaemon(workspace, args.host, args.port, args.heartbeat_seconds)
+        daemon.start()
+    finally:
+        me_anna_ctl_rpc.release_bootstrap_lock(workspace)
     daemon.serve()
     return 0
 

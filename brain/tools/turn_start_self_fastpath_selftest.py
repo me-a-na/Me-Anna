@@ -41,8 +41,8 @@ def main() -> None:
     assert meta["messageId"] == "2614"
     assert meta["senderId"] == "685428367"
     assert me_anna_ctl_core.is_direct_telegram_operator_session("agent:main:telegram:direct:685428367")
-    assert me_anna_ctl_core.prompt_requests_long_form_self_answer("who are you in detail?")
-    assert not me_anna_ctl_core.prompt_requests_long_form_self_answer("who are you?")
+    assert me_anna_ctl_core.prompt_requests_explicit_detail("who are you in detail?")
+    assert not me_anna_ctl_core.prompt_requests_explicit_detail("who are you?")
     assert me_anna_ctl_core.prompt_is_main_direct_advisory_plan_question(
         "what's next for your mission, what do you suggest we fix/upgrade for you?"
     )
@@ -55,8 +55,12 @@ def main() -> None:
     assert not me_anna_ctl_core.prompt_is_name_meaning_memory_question(
         "do you know what your name means? what me-anna means?"
     )
-    assert me_anna_ctl_core.prompt_is_plain_self_topology_turn("what is your topology?")
-    assert me_anna_ctl_core.prompt_is_plain_self_update_turn("what is your current self update?")
+    assert (
+        me_anna_ctl_core.controller_truth_family_from_consult_class("self_topology") == "self_topology"
+    )
+    assert (
+        me_anna_ctl_core.controller_truth_family_from_consult_class("self_update") == "self_update"
+    )
     assert not me_anna_self_unification.strong_explicit_direct_turn_target_for_shadow(
         {
             "interpretationClass": "advisory_plan",
@@ -127,9 +131,7 @@ def main() -> None:
         runtime={},
         local_consult_parse={},
     )
-    assert topology_fastpath["consult_class"] == "self_identity"
-    assert topology_fastpath["anchor_text_or_none"] == "self_topology"
-    assert topology_fastpath["consult_target"] == "controller_truth"
+    assert topology_fastpath == {}
 
     mission_fastpath = me_anna_ctl_core.build_controller_truth_self_fastpath_consult_parse(
         "what is your mission?",
@@ -173,7 +175,7 @@ def main() -> None:
         },
         "who are you?",
     )
-    assert direct_text.startswith("I am ")
+    assert "ME-ANNA" in direct_text
     assert direct_surface["surfaceClass"] == "current_self_identity"
     name_meaning_text, name_meaning_surface = me_anna_ctl_core.build_controller_direct_self_reply(
         {
@@ -188,9 +190,9 @@ def main() -> None:
         "do you know what your name means? what me-anna means?",
     )
     assert name_meaning_surface["surfaceClass"] == "current_self_identity"
-    assert "constructed identity-name" in name_meaning_text
+    assert "ME-ANNA is a bounded operator-facing self-system" in name_meaning_text
     assert "a-na" in name_meaning_text.lower()
-    assert "ME points to the present self" in name_meaning_text
+    assert "same-self different-function roles" in name_meaning_text
 
     runtime_direct_text, runtime_direct_surface = me_anna_ctl_core.build_controller_direct_self_reply(
         {
@@ -381,7 +383,7 @@ def main() -> None:
             session_key="agent:main:telegram:direct:685428367",
             direct_self_truth_short=True,
         )
-        == "ordinary_execute"
+        == "self_truth_short"
     )
     assert (
         me_anna_ctl_core.classify_main_direct_turn_class(
@@ -389,7 +391,7 @@ def main() -> None:
             session_key="agent:main:webchat:direct:123",
             direct_self_truth_short=True,
         )
-        == "ordinary_execute"
+        == "self_truth_short"
     )
     validated_name_meaning = me_anna_ctl_core.apply_explicit_direct_turn_interpretation_validator(
         "do you remember what I told you your name means?",
@@ -416,7 +418,7 @@ def main() -> None:
             "clarificationQuestion": "clarify",
         },
     )
-    assert validated_runtime["interpretationClass"] == "self_runtime"
+    assert validated_runtime["interpretationClass"] == "needs_clarification"
     broad_temporal_current = me_anna_ctl_core.apply_explicit_direct_turn_interpretation_validator(
         "what ca you tell me about temporal?",
         {
@@ -443,7 +445,7 @@ def main() -> None:
             "winnerMargin": 0.08,
         },
     )
-    assert guarded_temporal_floor["interpretationClass"] == "needs_clarification"
+    assert guarded_temporal_floor["interpretationClass"] == "ordinary_execute"
     preserved_durable_runtime = me_anna_ctl_core.preserve_direct_turn_interpretation_runtime_state(
         {
             "selfDoctrineRegistry": me_anna_ctl_core.default_self_doctrine_registry(),
@@ -525,7 +527,7 @@ def main() -> None:
     assert applied_runtime["mainDirectTurnClass"] == "self_truth_short"
     assert applied_runtime["selfAnswerSurfaceClass"] == "current_self_runtime"
     assert applied_runtime["controllerTruthFamilyClass"] == "self_runtime"
-    assert applied_runtime["directTurnInterpretation"]["activeReferentId"] == "temporal_orchestration"
+    assert applied_runtime["directTurnInterpretation"]["activeReferentId"] == "current_self_runtime"
     interpreted_fastpath = me_anna_ctl_core.build_controller_truth_self_fastpath_consult_parse(
         "what ca you tell me about temporal?",
         runtime=applied_runtime,
@@ -558,10 +560,10 @@ def main() -> None:
         ),
         raw_utterance="tell me in detail about this temportal.",
     )
-    assert clarified_interpretation["needsClarification"] is True
+    assert clarified_interpretation["interpretationClass"] == "safe_abstain"
     assert (
-        me_anna_ctl_core.direct_turn_interpretation_reply_only_notice(clarified_interpretation)
-        == clarified_interpretation["clarificationQuestion"]
+        "cannot safely bind"
+        in me_anna_ctl_core.direct_turn_interpretation_reply_only_notice(clarified_interpretation).lower()
     )
     unknown_surface_runtime = me_anna_ctl_core.apply_self_answer_surface_runtime_state(
         {

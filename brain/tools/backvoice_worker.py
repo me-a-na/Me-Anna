@@ -135,9 +135,9 @@ def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
 
 
 def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    import me_anna_jsonl_retention
+
+    me_anna_jsonl_retention.append_jsonl_with_retention(path, payload)
 
 
 def process_lock_path(workspace: pathlib.Path) -> pathlib.Path:
@@ -634,6 +634,55 @@ def retire_terminal_request_files(workspace: pathlib.Path, policy: dict[str, Any
         )
         moved += 1
     return moved
+
+
+def retire_stale_processing_requests(workspace: pathlib.Path, policy: dict[str, Any], *, limit: int = 64) -> int:
+    stale_seconds = max(
+        10,
+        coerce_int(((policy.get("queue") or {}) if isinstance(policy.get("queue"), dict) else {}).get("staleProcessingSeconds"), 150),
+    )
+    now_dt = now_utc()
+    retired = 0
+    for path in list_request_files(workspace, policy):
+        if retired >= max(1, int(limit)):
+            break
+        payload = read_json(path, {})
+        if not isinstance(payload, dict):
+            continue
+        request_id = coerce_text(payload.get("requestId")) or path.stem
+        if not request_id or coerce_text(payload.get("status")).lower() != "processing":
+            continue
+        anchor = parse_iso(payload.get("startedAt")) or parse_iso(payload.get("createdAt"))
+        if not anchor:
+            continue
+        age_seconds = int(max(0, (now_dt - anchor).total_seconds()))
+        if age_seconds <= stale_seconds:
+            continue
+        reason = f"stale processing request retired after {age_seconds}s without a completed reply"
+        failure_reply = synthetic_timeout_reply(payload, policy, reason=reason)
+        write_json(reply_path(workspace, request_id, policy), failure_reply)
+        _archived_payload, archived_path = finalize_request_terminal_status(
+            workspace,
+            request_id,
+            policy,
+            status="failed",
+            completedAt=now_iso(),
+            replyPath=str(reply_path(workspace, request_id, policy).relative_to(workspace)).replace("\\", "/"),
+            reason=reason,
+            causeClass="stale_reply",
+        )
+        append_event(
+            workspace,
+            {
+                "eventType": "stale_processing_request_retired",
+                "requestId": request_id,
+                "reason": reason,
+                "ageSeconds": age_seconds,
+                "requestPath": str(archived_path.relative_to(workspace)).replace("\\", "/"),
+            },
+        )
+        retired += 1
+    return retired
 
 
 def count_pending_requests(workspace: pathlib.Path, policy: dict[str, Any]) -> int:
@@ -1343,6 +1392,7 @@ def process_pending_request_once(
 
 def heartbeat(workspace: pathlib.Path, policy: dict[str, Any] | None = None) -> dict[str, Any]:
     active = policy or load_policy(workspace)
+    retired_stale_processing = retire_stale_processing_requests(workspace, active, limit=128)
     retired_terminal = retire_terminal_request_files(workspace, active, limit=512)
     current = build_runtime_state(workspace, active)
     health = coerce_text(current.get("workerHealthClass")) or "warming"
@@ -1353,6 +1403,8 @@ def heartbeat(workspace: pathlib.Path, policy: dict[str, Any] | None = None) -> 
         if health in {"desktop_absent", "provider_timeout", "auth_expired", "rate_limited", "stale_reply"}
         else "Backvoice worker is ready." if health == "ready" else "Backvoice worker is warming."
     )
+    if retired_stale_processing > 0:
+        summary = normalize_preview(f"{summary} Retired {retired_stale_processing} stale processing request(s).", 220)
     if retired_terminal > 0:
         summary = normalize_preview(f"{summary} Retired {retired_terminal} terminal request artifact(s) from the active queue.", 220)
     written = write_state(
@@ -1375,6 +1427,7 @@ def heartbeat(workspace: pathlib.Path, policy: dict[str, Any] | None = None) -> 
         {
             "eventType": "worker_heartbeat_pass",
             "workerHealthClass": written.get("workerHealthClass"),
+            "retiredStaleProcessingRequests": retired_stale_processing,
             "retiredTerminalRequests": retired_terminal,
         },
     )
@@ -1394,6 +1447,7 @@ def run_loop(workspace: pathlib.Path, *, once: bool, heartbeat_only: bool) -> in
         )
         return 0
     try:
+        retire_stale_processing_requests(workspace, policy, limit=2048)
         retire_terminal_request_files(workspace, policy, limit=2048)
         write_state(
             workspace,

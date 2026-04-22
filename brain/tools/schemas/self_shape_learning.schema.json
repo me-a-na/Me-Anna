@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SelfShapeLearningObjects",
+  "type": "object",
+  "properties": {
+    "SelfShapeFinding": { "type": "object" },
+    "SelfShapeProposal": { "type": "object" },
+    "PromotedFact": { "type": "object" }
+  }
+}

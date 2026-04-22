@@ -112,7 +112,50 @@ def main() -> int:
         expect(bool(failed.get("fallbackUsed")), "failed model-backed judge should mark fallbackUsed", failures)
         expect(not bool(failed.get("judgeSucceeded")), "failed model-backed judge should mark judgeSucceeded false", failures)
         expect(str(failed.get("failureClass")) == "auth_expired", "failed model-backed judge should preserve failure class", failures)
-        expect(bool(((fallback_observations.get("ordinary_execute") or {}) if isinstance(fallback_observations.get("ordinary_execute"), dict) else {}).get("present")), "heuristic fallback should still normalize generic turns to ordinary_execute precontract observation", failures)
+        expect(bool(((fallback_observations.get("ambiguity_acknowledgement") or {}) if isinstance(fallback_observations.get("ambiguity_acknowledgement"), dict) else {}).get("present")), "failed model-backed judge should fail closed to ambiguity_acknowledgement instead of local semantic rescue", failures)
+        expect(not isinstance(failed.get("turnUnderstandingDraft"), dict), "failed model-backed judge should not emit a heuristic contract draft", failures)
+
+        invalid_same_self = {
+            "schemaVersion": "v1",
+            "turnId": "turn-invalid-1",
+            "precontractId": "pre-invalid-1",
+            "contextPackHash": "ctx-invalid-1",
+            "observations": {
+                "same_self_followup": {
+                    "present": True,
+                    "confidence": 0.99,
+                    "summary": "invalid same-self carry",
+                }
+            },
+            "bindings": {
+                "frameBinding": {"frameId": "", "frameOriginScope": "none", "frameKind": "none", "itemOrdinal": 0},
+                "referentBinding": {"referentId": "", "referentKind": "none", "referentLabel": ""},
+                "selfBinding": {"surfaceClass": "none", "surfaceId": "", "facet": "none"},
+                "proposalBinding": {"proposalId": "", "proposalInstanceId": "", "boundaryId": ""},
+                "historyBinding": {"historyMode": "none", "historicalRequested": False, "currentRequested": False},
+            },
+            "writerIntents": [],
+            "ambiguity": {"ambiguityClass": "none", "needsClarification": False, "summary": ""},
+            "confidence": 0.99,
+            "summary": "invalid same-self carry",
+        }
+        judge.transport.request_structured_contract = lambda **kwargs: {
+            "ok": True,
+            "reason": "structured_turn_understanding_precontract",
+            "latencyMs": 12,
+            "transport": {
+                "providerRef": "openai-codex",
+                "authProfileRef": "fastlane-backvoice",
+                "agentId": "backvoice",
+            },
+            "contractPayload": invalid_same_self,
+        }
+        invalid = judge.evaluate_turn_understanding(workspace, parse_input)
+        invalid_observations = ((invalid.get("turnUnderstandingPrecontractDraft") or {}) if isinstance(invalid.get("turnUnderstandingPrecontractDraft"), dict) else {}).get("observations")
+        invalid_observations = invalid_observations if isinstance(invalid_observations, dict) else {}
+        expect(str(invalid.get("status")) == "FAIL", "invalid same-self followup contract should fail instead of silently committing", failures)
+        expect(str(invalid.get("failureClass")) == "invalid_precontract_binding", "invalid same-self followup contract should surface binding failure", failures)
+        expect(bool(((invalid_observations.get("ambiguity_acknowledgement") or {}) if isinstance(invalid_observations.get("ambiguity_acknowledgement"), dict) else {}).get("present")), "invalid same-self followup contract should fall closed to ambiguity_acknowledgement", failures)
     finally:
         judge.transport.request_structured_contract = original_request
         shutil.rmtree(tmp, ignore_errors=True)

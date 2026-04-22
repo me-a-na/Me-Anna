@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Reality-grounded kernel validation helpers for Main/CTL structured decisions."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+SELF_RELATED_FAMILIES = {
+    "self_purpose",
+    "self_identity",
+    "name_doctrine",
+    "self_topology",
+    "architect_mind",
+    "organ_inventory",
+}
+
+LOCAL_SELF_SURFACES = {
+    "current_self_identity",
+    "current_self_topology",
+    "quoted_artifact_forensics",
+    "recent_followup_carry",
+    "legacy_fallback",
+    "self_turn_unbound",
+}
+
+
+def coerce_text(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value.strip()
+    return str(value).strip()
+
+
+def coerce_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def main_ctl_decision_from_runtime(runtime: dict[str, Any] | None) -> dict[str, Any]:
+    state = runtime if isinstance(runtime, dict) else {}
+    decision = state.get("mainCtlDecision")
+    if isinstance(decision, dict) and decision:
+        return decision
+    shadow = state.get("mainCtlShadow") if isinstance(state.get("mainCtlShadow"), dict) else {}
+    decision = shadow.get("mainCtlDecision")
+    if isinstance(decision, dict) and decision:
+        return decision
+    decision = shadow.get("semanticDraft")
+    if isinstance(decision, dict) and decision:
+        return decision
+    return {}
+
+
+def evidence_deck_from_runtime(runtime: dict[str, Any] | None) -> dict[str, Any]:
+    state = runtime if isinstance(runtime, dict) else {}
+    deck = state.get("evidenceDeck")
+    if isinstance(deck, dict) and deck:
+        return deck
+    shadow = state.get("mainCtlShadow") if isinstance(state.get("mainCtlShadow"), dict) else {}
+    deck = shadow.get("evidenceDeck")
+    if isinstance(deck, dict):
+        return deck
+    return {"facts": [], "excludedFacts": [], "unresolvedRequests": []}
+
+
+def base_deck_from_runtime(runtime: dict[str, Any] | None) -> dict[str, Any]:
+    state = runtime if isinstance(runtime, dict) else {}
+    deck = state.get("baseDeck")
+    if isinstance(deck, dict) and deck:
+        return deck
+    shadow = state.get("mainCtlShadow") if isinstance(state.get("mainCtlShadow"), dict) else {}
+    deck = shadow.get("baseDeck")
+    if isinstance(deck, dict):
+        return deck
+    return {"prompt": coerce_text(state.get("prompt"))}
+
+
+def validate_claim(claim: dict[str, Any], facts: dict[str, dict[str, Any]], base_deck: dict[str, Any]) -> list[str]:
+    issues: list[str] = []
+    claim_id = coerce_text(claim.get("claimId")) or "<unknown>"
+    required_role = coerce_text(claim.get("requiresSourceRole"))
+    supporting = [coerce_text(item) for item in coerce_list(claim.get("supportingFactIds")) if coerce_text(item)]
+    if required_role and not supporting and not bool(claim.get("allowedIfUnsupported")):
+        issues.append(f"claim_unsupported:{claim_id}")
+    for fact_id in supporting:
+        fact = facts.get(fact_id)
+        if not isinstance(fact, dict):
+            issues.append(f"claim_fact_missing:{claim_id}:{fact_id}")
+            continue
+        if required_role and coerce_text(fact.get("sourceRole")) != required_role:
+            issues.append(
+                f"claim_source_role_violation:{claim_id}:{fact_id}:{coerce_text(fact.get('sourceRole'))}!={required_role}"
+            )
+    inventory_ref = coerce_text(claim.get("inventoryFieldRef"))
+    if (
+        coerce_text(claim.get("claimType")) in {"self_identity", "self_purpose", "name_meaning", "topology_claim"}
+        and not inventory_ref
+        and not bool(claim.get("allowedIfUnsupported"))
+    ):
+        issues.append(f"self_claim_missing_inventory_ref:{claim_id}")
+    if required_role == "operator" and not supporting and not bool(claim.get("allowedIfUnsupported")):
+        issues.append(f"operator_claim_missing_operator_fact:{claim_id}")
+    return issues
+
+
+def decision_explicitly_limits_due_to_missing_evidence(decision: dict[str, Any]) -> bool:
+    item = decision if isinstance(decision, dict) else {}
+    provisional = item.get("provisionalAnswerContract") if isinstance(item.get("provisionalAnswerContract"), dict) else {}
+    status = coerce_text(provisional.get("status")).lower()
+    answer_mode = coerce_text(provisional.get("answerMode")).lower()
+    candidate = coerce_text(item.get("candidateVisibleAnswer")).lower()
+    if status == "insufficient_evidence":
+        return True
+    if answer_mode == "limitations_only":
+        return True
+    if answer_mode == "bounded_insufficient_evidence" and bool(provisional.get("mustInclude")) and bool(provisional.get("mustNotInclude")):
+        return True
+    if bool(provisional.get("allowedBecauseEvidenceMissing")):
+        return True
+    if bool(provisional.get("mustAcknowledgeMissingProof")):
+        return True
+    if bool(provisional.get("mustAcknowledgeMissingSpecifics")):
+        return True
+    if coerce_text(provisional.get("allowed")) and (coerce_text(provisional.get("notAllowed")) or coerce_text(provisional.get("disallowed"))):
+        return True
+    if bool(provisional.get("mayAnswerNow")) and coerce_text(provisional.get("answerType")).lower() in {"clarifying_repair_invitation", "bounded_repair_guidance"}:
+        return True
+    if bool(provisional.get("canAnswerNow")) and coerce_text(provisional.get("answerType")).lower() == "bounded conditional guidance" and bool(provisional.get("mustIncludeRequestForSpecificDisputedClaim")):
+        return True
+    if bool(provisional.get("mustAcknowledgeMissingContext")) and bool(provisional.get("mustRequestSpecificDisagreementDetails")):
+        return True
+    if bool(coerce_list(provisional.get("canCommit"))) and bool(coerce_list(provisional.get("cannotCommit"))) and coerce_text(provisional.get("visibleAnswerGoal")):
+        return True
+    if coerce_text(provisional.get("mode")).lower() == "clarify_before_commit" and (
+        (coerce_text(provisional.get("allowedClaimLevel")) and coerce_text(provisional.get("disallowedClaimLevel")))
+        or (bool(provisional.get("mayStateLikelyCandidate")) and bool(provisional.get("mustAvoidDefiniteReferentClaim")) and bool(provisional.get("shouldRequestUserDisambiguation")))
+    ):
+        return True
+    if coerce_text(provisional.get("goal")) and bool(provisional.get("mustInclude")) and bool(provisional.get("mustAvoid")) and any(
+        token in candidate for token in ("i don't have", "i don’t have", "i do not have", "missing context", "missing details", "do not invent", "don’t invent")
+    ):
+        return True
+    if coerce_text(provisional.get("visibleOutcome")).lower() == "cannot_prove_from_current_evidence":
+        return True
+    if provisional.get("mayAnswerDirectly") is False and coerce_text(provisional.get("otherwise")):
+        return True
+    if bool(provisional.get("mayAnswerThenAsUnresolved")):
+        return True
+    if bool(provisional.get("mustQualifyHistoricalGap")):
+        return True
+    if any(token in candidate for token in ("i can't", "i can’t", "i cannot", "isn't present", "not available in the evidence", "shouldn't guess", "won't fabricate", "won’t fabricate")):
+        return True
+    return False
+
+
+def validate_main_ctl_decision(
+    decision: dict[str, Any],
+    evidence_deck: dict[str, Any],
+    base_deck: dict[str, Any],
+    *,
+    visible_answer: str | None = None,
+    authoritative: bool = False,
+) -> dict[str, Any]:
+    issues: list[str] = []
+    item = decision if isinstance(decision, dict) else {}
+    if not item:
+        return {"status": "FAIL", "issues": ["decision_missing"]}
+
+    semantic_owner = coerce_text(item.get("semanticOwner"))
+    if semantic_owner != "main_ctl":
+        issues.append("semantic_owner_not_main_ctl")
+
+    family = coerce_text(item.get("semanticFamily"))
+    inventory_id = coerce_text(item.get("inventoryId"))
+    if family in SELF_RELATED_FAMILIES and not inventory_id:
+        issues.append("self_related_missing_inventoryId")
+    base_inventory_id = coerce_text(base_deck.get("inventoryId"))
+    if inventory_id and base_inventory_id and inventory_id != base_inventory_id:
+        issues.append("inventory_mismatch_against_base_deck")
+
+    owner_surface = coerce_text(item.get("finalAnswerOwnerSurface"))
+    if owner_surface in LOCAL_SELF_SURFACES:
+        issues.append(f"local_self_surface_direct_owner:{owner_surface}")
+
+    facts = {
+        coerce_text(fact.get("factId")): fact
+        for fact in coerce_list(evidence_deck.get("facts"))
+        if isinstance(fact, dict) and coerce_text(fact.get("factId"))
+    }
+    for claim in coerce_list(item.get("answerClaimLedger")):
+        if isinstance(claim, dict):
+            issues.extend(validate_claim(claim, facts, base_deck))
+
+    unresolved = coerce_list(evidence_deck.get("unresolvedRequests"))
+    unresolved.extend(coerce_list(item.get("unresolvedRequiredEvidence")))
+    if authoritative and unresolved and not decision_explicitly_limits_due_to_missing_evidence(item):
+        issues.append("unresolved_required_evidence_authoritative")
+
+    candidate_answer = coerce_text(item.get("candidateVisibleAnswer") or item.get("finalCandidateAnswer"))
+    prompt_text = coerce_text(base_deck.get("prompt"))
+    if not candidate_answer:
+        issues.append("candidate_visible_answer_empty")
+    if visible_answer is not None and not coerce_text(visible_answer):
+        issues.append("assistantText_empty")
+    if candidate_answer and prompt_text and candidate_answer == prompt_text:
+        issues.append("prompt_echo_fail_closed")
+
+    used_fact_ids = {
+        coerce_text(fact_id)
+        for fact_id in [*coerce_list(item.get("requiredFactsForAnswer")), *coerce_list(item.get("supportingFacts"))]
+        if coerce_text(fact_id)
+    }
+    lowered_candidate = candidate_answer.lower()
+    for fact_id in used_fact_ids:
+        fact = facts.get(fact_id)
+        if not isinstance(fact, dict):
+            issues.append(f"used_fact_not_found:{fact_id}")
+            continue
+        if "you said" in lowered_candidate and not bool(fact.get("canSupportOperatorSaidClaim")):
+            issues.append(f"operator_claim_uses_non_operator_proof:{fact_id}")
+
+    return {"status": "PASS" if not issues else "FAIL", "issues": issues}
+
+
+def audit_final_visible_answer(runtime: dict[str, Any] | None, visible_answer: str) -> dict[str, Any]:
+    decision = main_ctl_decision_from_runtime(runtime)
+    if not decision:
+        return {"status": "SKIP", "issues": ["main_ctl_decision_missing"], "applicable": False}
+    evidence_deck = evidence_deck_from_runtime(runtime)
+    base_deck = base_deck_from_runtime(runtime)
+    result = validate_main_ctl_decision(
+        decision,
+        evidence_deck,
+        base_deck,
+        visible_answer=visible_answer,
+        authoritative=bool(((runtime or {}).get("mainCtlAuthoritative"))),
+    )
+    return {
+        "status": result.get("status"),
+        "issues": coerce_list(result.get("issues")),
+        "applicable": True,
+    }

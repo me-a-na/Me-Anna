@@ -27,6 +27,11 @@ def main() -> int:
         conn = core.connect_db(workspace)
         runtime = core.ensure_runtime_defaults({})
 
+        expect(core.canonical_ingress_writer_key("identity_doctrine_write") == "self_doctrine_identity", "identity_doctrine_write alias should normalize to self_doctrine_identity", failures)
+        expect(core.canonical_ingress_writer_key("interaction_style_short_paragraphs") == "operator_directive", "interaction_style_short_paragraphs alias should normalize to operator_directive", failures)
+        expect(core.canonical_ingress_writer_key("runtime_policy_write") == "runtime_policy", "runtime_policy_write alias should normalize to runtime_policy", failures)
+        expect(core.canonical_ingress_writer_key("operator_memory_write") == "memory_write", "operator_memory_write alias should normalize to memory_write", failures)
+
         contract = core.normalize_turn_understanding_contract(
             {
                 "available": True,

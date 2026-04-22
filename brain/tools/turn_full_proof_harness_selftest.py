@@ -97,6 +97,22 @@ def main() -> int:
             "available": True,
             "turnId": "turn-proof-1",
             "sessionKey": "agent:main:test-proof",
+            "activeSelfWorkspace": {
+                "available": True,
+                "selfShapeId": "self_shape_test",
+                "canonicalSelfInventoryId": "canonical_self_inventory_test",
+                "canonicalSelfSummary": "ME-ANNA canonical summary.",
+                "summary": "Synthetic active self workspace for proof harness.",
+            },
+            "turnSelfPacket": {
+                "available": True,
+                "turnId": "turn-proof-1",
+                "sessionKey": "agent:main:test-proof",
+                "selfShapeId": "self_shape_test",
+                "canonicalSelfInventoryId": "",
+                "canonicalSelfSummary": "",
+                "packetHash": "packet-proof-1",
+            },
             "turnUnderstandingContract": contract,
             "turnUnderstandingRolloutMeta": meta,
             "turnUnderstandingAudit": {
@@ -165,6 +181,12 @@ def main() -> int:
         expect(core.coerce_text(result.get("assistantTextSource")) == "override", "proof harness should record assistant-text override source", failures)
         expect(core.coerce_text((turn_end.get("status") or "")).upper() == "PASS", "turn_end should pass inside the harness", failures)
         expect(core.coerce_text(((turn_state.get("finalAnswerObedienceContract") or {}) if isinstance(turn_state.get("finalAnswerObedienceContract"), dict) else {}).get("requiredScopeClass")) == "mission_posture_report", "persisted turn state should carry mission_posture_report scope", failures)
+        turn_packet = turn_state.get("turnSelfPacket") if isinstance(turn_state.get("turnSelfPacket"), dict) else {}
+        exported_inventory_id = core.coerce_text(turn_state.get("canonicalSelfInventoryId"))
+        packet_inventory_id = core.coerce_text(turn_packet.get("canonicalSelfInventoryId"))
+        expect(bool(exported_inventory_id), "persisted turn state should export top-level canonicalSelfInventoryId", failures)
+        expect(bool(packet_inventory_id), "persisted turn packet should be repaired with canonicalSelfInventoryId", failures)
+        expect(exported_inventory_id == packet_inventory_id, "persisted turn state and repaired packet should agree on canonicalSelfInventoryId", failures)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

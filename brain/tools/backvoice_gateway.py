@@ -101,9 +101,9 @@ def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
 
 
 def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    import me_anna_jsonl_retention
+
+    me_anna_jsonl_retention.append_jsonl_with_retention(path, payload)
 
 
 def parse_json_output(raw: str) -> dict[str, Any] | None:
@@ -376,8 +376,8 @@ process.stdout.write(JSON.stringify({ signature: b64url(sig), publicKey: b64url(
         return signature, public_key
 
 
-def gateway_ws_connect_params(workspace: pathlib.Path, token: str, nonce: str) -> dict[str, Any]:
-    runtime_root = client_runtime_root_for_profile(coerce_text(load_gateway_policy(workspace).get("clientProfile")) or "fastlane-backvoice")
+def gateway_ws_connect_params_common(client_profile: str, token: str, nonce: str) -> dict[str, Any]:
+    runtime_root = client_runtime_root_for_profile(client_profile)
     identity = operator_device_identity(runtime_root) if runtime_root is not None else {}
     device_id = coerce_text(identity.get("deviceId"))
     paired = paired_operator_device(runtime_root, device_id) if runtime_root is not None and device_id else {}
@@ -442,15 +442,28 @@ def gateway_ws_connect_params(workspace: pathlib.Path, token: str, nonce: str) -
     return params
 
 
-def gateway_ws_call_json(
+def gateway_ws_connect_params(workspace: pathlib.Path, token: str, nonce: str) -> dict[str, Any]:
+    return gateway_ws_connect_params_common(
+        coerce_text(load_gateway_policy(workspace).get("clientProfile")) or "fastlane-backvoice",
+        token,
+        nonce,
+    )
+
+
+def gateway_ws_connect_params_for_profile(client_profile: str, token: str, nonce: str) -> dict[str, Any]:
+    return gateway_ws_connect_params_common(client_profile, token, nonce)
+
+
+def gateway_ws_call_json_with_profile(
     workspace: pathlib.Path,
     *,
+    client_profile: str,
+    ws_url: str,
+    token: str,
     method: str,
     params: dict[str, Any],
     timeout_seconds: int,
 ) -> tuple[dict[str, Any] | None, str, int]:
-    ws_url = gateway_ws_url(workspace)
-    token = gateway_token(workspace)
     started = time.perf_counter()
     try:
         with websocket_connect(
@@ -471,7 +484,11 @@ def gateway_ws_call_json(
                         "type": "req",
                         "id": connect_id,
                         "method": "connect",
-                        "params": gateway_ws_connect_params(workspace, token, coerce_text(((challenge.get("payload") or {}) if isinstance(challenge.get("payload"), dict) else {}).get("nonce"))),
+                        "params": gateway_ws_connect_params_for_profile(
+                            client_profile,
+                            token,
+                            coerce_text(((challenge.get("payload") or {}) if isinstance(challenge.get("payload"), dict) else {}).get("nonce")),
+                        ),
                     },
                     ensure_ascii=True,
                 )
@@ -519,6 +536,24 @@ def gateway_ws_call_json(
         return None, normalize_preview(str(exc), 320), latency_ms
     latency_ms = int((time.perf_counter() - started) * 1000)
     return None, f"gateway {method} timed out", latency_ms
+
+
+def gateway_ws_call_json(
+    workspace: pathlib.Path,
+    *,
+    method: str,
+    params: dict[str, Any],
+    timeout_seconds: int,
+) -> tuple[dict[str, Any] | None, str, int]:
+    return gateway_ws_call_json_with_profile(
+        workspace,
+        client_profile=coerce_text(load_gateway_policy(workspace).get("clientProfile")) or "fastlane-backvoice",
+        ws_url=gateway_ws_url(workspace),
+        token=gateway_token(workspace),
+        method=method,
+        params=params,
+        timeout_seconds=timeout_seconds,
+    )
 
 
 def terminate_process_tree(pid: int) -> None:

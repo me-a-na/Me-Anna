@@ -8,6 +8,8 @@ import json
 import os
 import pathlib
 import socket
+import threading
+import time
 import textwrap
 from datetime import datetime, timezone
 from typing import Any
@@ -19,9 +21,12 @@ CONTROLLER_PROBE_CACHE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "c
 ENV_USE_PROBE_CACHE = "ME_ANNA_CTL_USE_PROBE_CACHE"
 ENV_PROBE_CACHE_PATH = "ME_ANNA_CTL_PROBE_CACHE_PATH"
 
-PROCESS_REFRESH_SECONDS = 10
-LOOPBACK_REFRESH_SECONDS = 5
+PROCESS_REFRESH_SECONDS = 60
+LOOPBACK_REFRESH_SECONDS = 15
 TASK_REFRESH_SECONDS = 60
+WRITE_RETRY_ATTEMPTS = 5
+WRITE_RETRY_DELAY_SECONDS = 0.1
+_WRITE_LOCK = threading.Lock()
 
 
 def now_iso() -> str:
@@ -51,9 +56,30 @@ def read_json(path: pathlib.Path, default: Any) -> Any:
 
 def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
     ensure_parent(path)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
+    base_name = path.name
+    pid = os.getpid()
+    tid = threading.get_ident()
+    last_exc: Exception | None = None
+    with _WRITE_LOCK:
+        for attempt in range(WRITE_RETRY_ATTEMPTS):
+            tmp = path.with_name(f"{base_name}.{pid}.{tid}.{attempt}.tmp")
+            try:
+                tmp.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+                os.replace(tmp, path)
+                return
+            except PermissionError as exc:
+                last_exc = exc
+            except OSError as exc:
+                last_exc = exc
+            finally:
+                try:
+                    if tmp.exists():
+                        tmp.unlink()
+                except Exception:
+                    pass
+            time.sleep(WRITE_RETRY_DELAY_SECONDS * (attempt + 1))
+    if last_exc is not None:
+        raise last_exc
 
 
 def cache_path(workspace: pathlib.Path) -> pathlib.Path:
@@ -592,13 +618,12 @@ def refresh_tasks(workspace: pathlib.Path, task_names: list[str]) -> dict[str, A
 
 
 def refresh_processes(workspace: pathlib.Path) -> dict[str, Any]:
-    rows = all_process_rows_live(workspace)
-    pid_set = sorted({max(0, int(item.get("pid") or item.get("processId") or 0)) for item in rows if int(item.get("pid") or item.get("processId") or 0) > 0})
+    pid_set = collect_pid_set_live(workspace)
     return {
         "pidSet": pid_set,
-        "gatewayPortGuardianProcesses": _filter_gateway_port_guardian_rows(rows, workspace),
-        "bodyLoopWorkerProcesses": _filter_body_loop_worker_rows(rows, workspace),
-        "backvoiceDrainProcesses": _filter_backvoice_drain_rows(rows),
+        "gatewayPortGuardianProcesses": gateway_port_guardian_processes_live(workspace),
+        "bodyLoopWorkerProcesses": body_loop_worker_processes_live(workspace),
+        "backvoiceDrainProcesses": backvoice_drain_processes_live(workspace),
         "refreshedAt": now_iso(),
     }
 

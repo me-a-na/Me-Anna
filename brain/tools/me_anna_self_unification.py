@@ -122,9 +122,9 @@ def read_jsonl(path: pathlib.Path, *, limit: int = 0) -> list[dict[str, Any]]:
 
 
 def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    import me_anna_jsonl_retention
+
+    me_anna_jsonl_retention.append_jsonl_with_retention(path, payload)
 
 
 def now_iso() -> str:
@@ -473,6 +473,9 @@ def default_active_self_workspace() -> dict[str, Any]:
     return {
         "kind": "me_anna_active_self_workspace_v1",
         "available": False,
+        "selfShapeId": "",
+        "canonicalSelfInventoryId": "",
+        "canonicalSelfSummary": "",
         "identitySummary": "",
         "sameSelfStatus": "",
         "currentForegroundFocus": {},
@@ -499,6 +502,9 @@ def default_active_self_workspace() -> dict[str, Any]:
         "elevenDSummary": "",
         "elevenDOpenGroups": [],
         "elevenDOpenGroupsSummary": "",
+        "activeLearningProposal": {},
+        "learningReviewQueue": {},
+        "learningReplayCorpusState": {},
         "stopBoundarySummary": "",
         "currentTurnAnchor": "",
         "summary": "",
@@ -512,6 +518,9 @@ def normalize_active_self_workspace(value: Any) -> dict[str, Any]:
     return {
         "kind": "me_anna_active_self_workspace_v1",
         "available": bool(payload.get("available")),
+        "selfShapeId": coerce_text(payload.get("selfShapeId")),
+        "canonicalSelfInventoryId": coerce_text(payload.get("canonicalSelfInventoryId")),
+        "canonicalSelfSummary": normalize_preview(payload.get("canonicalSelfSummary"), 220),
         "identitySummary": normalize_preview(payload.get("identitySummary"), 220),
         "sameSelfStatus": coerce_text(payload.get("sameSelfStatus")),
         "currentForegroundFocus": payload.get("currentForegroundFocus") if isinstance(payload.get("currentForegroundFocus"), dict) else {},
@@ -538,6 +547,9 @@ def normalize_active_self_workspace(value: Any) -> dict[str, Any]:
         "elevenDSummary": normalize_preview(payload.get("elevenDSummary"), 220),
         "elevenDOpenGroups": payload.get("elevenDOpenGroups") if isinstance(payload.get("elevenDOpenGroups"), list) else [],
         "elevenDOpenGroupsSummary": normalize_preview(payload.get("elevenDOpenGroupsSummary"), 220),
+        "activeLearningProposal": payload.get("activeLearningProposal") if isinstance(payload.get("activeLearningProposal"), dict) else {},
+        "learningReviewQueue": payload.get("learningReviewQueue") if isinstance(payload.get("learningReviewQueue"), dict) else {},
+        "learningReplayCorpusState": payload.get("learningReplayCorpusState") if isinstance(payload.get("learningReplayCorpusState"), dict) else {},
         "stopBoundarySummary": normalize_preview(payload.get("stopBoundarySummary"), 220),
         "currentTurnAnchor": normalize_preview(payload.get("currentTurnAnchor"), 220),
         "summary": normalize_preview(payload.get("summary"), 220),
@@ -561,10 +573,13 @@ def build_active_self_workspace(
     subjective = state.get("subjectiveState") if isinstance(state.get("subjectiveState"), dict) else {}
     capability_gap_queue = state.get("capabilityGapQueue") if isinstance(state.get("capabilityGapQueue"), dict) else {}
     organism_identity = state.get("organismIdentityState") if isinstance(state.get("organismIdentityState"), dict) else {}
+    self_shape_state = state.get("selfShapeState") if isinstance(state.get("selfShapeState"), dict) else {}
+    canonical_self_inventory = state.get("canonicalSelfInventory") if isinstance(state.get("canonicalSelfInventory"), dict) else {}
     learning_summary = coerce_text(state.get("learningSummary"))
-    ledger_census_open_groups = state.get("ledgerCensusOpenGroups") if isinstance(state.get("ledgerCensusOpenGroups"), list) else []
-    ledger_census_open_groups_summary = coerce_text(state.get("ledgerCensusOpenGroupsSummary"))
-    active_learning_candidate = state.get("activeLearningCandidate") if isinstance(state.get("activeLearningCandidate"), dict) else {}
+    learning_review_queue = state.get("learningReviewQueue") if isinstance(state.get("learningReviewQueue"), dict) else {}
+    learning_review_items = learning_review_queue.get("items") if isinstance(learning_review_queue.get("items"), list) else []
+    active_learning_proposal = state.get("activeLearningProposal") if isinstance(state.get("activeLearningProposal"), dict) else {}
+    learning_replay_corpus_state = state.get("learningReplayCorpusState") if isinstance(state.get("learningReplayCorpusState"), dict) else {}
     findings = recent_findings if isinstance(recent_findings, list) else []
     deltas = (
         recent_self_deltas
@@ -652,6 +667,9 @@ def build_active_self_workspace(
     return normalize_active_self_workspace(
         {
             "available": True,
+            "selfShapeId": coerce_text(self_shape_state.get("selfShapeId")),
+            "canonicalSelfInventoryId": coerce_text(canonical_self_inventory.get("inventoryId")),
+            "canonicalSelfSummary": coerce_text(canonical_self_inventory.get("summary")),
             "identitySummary": coerce_text(self_model.get("identitySummary")) or coerce_text(organism_identity.get("summary")),
             "sameSelfStatus": coerce_text(organism_identity.get("sameSelfStatus")),
             "currentForegroundFocus": focus_state.get("currentFocusObject") if isinstance(focus_state.get("currentFocusObject"), dict) else {},
@@ -705,13 +723,17 @@ def build_active_self_workspace(
                 " / ".join(
                     [
                         learning_summary,
-                        coerce_text(active_learning_candidate.get("summary")),
+                        coerce_text(active_learning_proposal.get("summary")),
+                        coerce_text(learning_review_queue.get("summary")),
                     ]
                 ),
                 220,
             ),
-            "elevenDOpenGroups": ledger_census_open_groups[:8],
-            "elevenDOpenGroupsSummary": normalize_preview(ledger_census_open_groups_summary, 220),
+            "elevenDOpenGroups": [],
+            "elevenDOpenGroupsSummary": "",
+            "activeLearningProposal": active_learning_proposal,
+            "learningReviewQueue": learning_review_queue,
+            "learningReplayCorpusState": learning_replay_corpus_state,
             "stopBoundarySummary": stop_boundary_summary,
             "currentTurnAnchor": coerce_text(((focus_state.get("currentFocusObject") or {}) if isinstance(focus_state.get("currentFocusObject"), dict) else {}).get("promptPreview")),
             "summary": summary,
@@ -1101,7 +1123,6 @@ def recent_deltas_from_runtime(runtime: dict[str, Any] | None, *, limit: int = 8
         coerce_text(((state.get("activeSelfWorkspace") or {}) if isinstance(state.get("activeSelfWorkspace"), dict) else {}).get("elevenDSummary"))
         or coerce_text(state.get("elevenDSummary"))
         or coerce_text(state.get("learningSummary"))
-        or coerce_text(state.get("ledgerCensusSummary"))
     )
     if learning_summary:
         add_delta(
@@ -1114,7 +1135,7 @@ def recent_deltas_from_runtime(runtime: dict[str, Any] | None, *, limit: int = 8
                 "salienceClass": "medium",
                 "affectedArea": "self_runtime_learning",
                 "suggestedConsequence": "queue_for_deliberation",
-                "truthRefs": ["brain/_state/learning/ledger-census-state.json"],
+                "truthRefs": ["brain/_state/learning_v2/runtime-state.json", "brain/_state/learning_v2/decision-ledger.jsonl"],
             }
         )
     return out[: max(1, int(limit))]
@@ -1607,8 +1628,8 @@ def build_authority_profile(
     mutation_request = state.get("mutationRequestState") if isinstance(state.get("mutationRequestState"), dict) else {}
     approval_boundary = state.get("approvalBoundaryResolutionState") if isinstance(state.get("approvalBoundaryResolutionState"), dict) else {}
     consult_family = state.get("consultFamilyCandidatesState") if isinstance(state.get("consultFamilyCandidatesState"), dict) else {}
-    active_candidate = state.get("activeLearningCandidate") if isinstance(state.get("activeLearningCandidate"), dict) else {}
-    channels = ["selfFinding", "11D_candidates"]
+    active_learning_proposal = state.get("activeLearningProposal") if isinstance(state.get("activeLearningProposal"), dict) else {}
+    channels = ["selfFinding", "11D_learning"]
     if proposals:
         channels.append("capability_gap_queue")
     if max(0, int(consult_family.get("pendingReviewCount") or 0)) > 0:
@@ -1628,8 +1649,8 @@ def build_authority_profile(
                     else ""
                 ),
                 (
-                    f"Active bounded learning candidate: {coerce_text(active_candidate.get('candidateId')) or coerce_text(active_candidate.get('summary'))}."
-                    if coerce_text(active_candidate.get("candidateId")) or coerce_text(active_candidate.get("summary"))
+                    f"Active bounded learning proposal: {coerce_text(active_learning_proposal.get('proposalId')) or coerce_text(active_learning_proposal.get('summary'))}."
+                    if coerce_text(active_learning_proposal.get("proposalId")) or coerce_text(active_learning_proposal.get("summary"))
                     else ""
                 ),
             ]

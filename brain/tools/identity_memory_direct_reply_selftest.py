@@ -59,8 +59,8 @@ def main() -> int:
     )
     direct_text, surface = core.build_controller_direct_self_reply(runtime, "do you remember what i told you your name means?")
     expect(bool(direct_text), "name-meaning memory prompt should produce a direct controller reply", failures)
-    expect("a-na is the controller self-handle" in str(direct_text or ""), "direct controller reply should use controller self-handle", failures)
-    expect(core.coerce_text(surface.get("surfaceClass")) == "current_self_identity", "name-meaning memory direct reply should bind current_self_identity surface", failures)
+    expect("outward calling name" in str(direct_text or ""), "direct controller reply should use canonical name meaning summary", failures)
+    expect(core.coerce_text(surface.get("surfaceClass")) == "canonical_self_inventory", "name-meaning memory direct reply should bind canonical_self_inventory surface", failures)
     if failures:
         raise SystemExit("FAIL identity_memory_direct_reply_selftest\n- " + "\n- ".join(failures))
     print("PASS identity_memory_direct_reply_selftest")

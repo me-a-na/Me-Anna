@@ -60,6 +60,163 @@ def main() -> int:
     purpose_observations = purpose.get("observations") if isinstance(purpose.get("observations"), dict) else {}
     expect(bool(((purpose_observations.get("self_purpose") or {}) if isinstance(purpose_observations.get("self_purpose"), dict) else {}).get("present")), "purpose turn should mark self_purpose in precontract observations", failures)
 
+    architect = judge.derive_precontract(
+        {
+            "turnId": "turn-pre-architect",
+            "contextPackHash": "ctx-architect",
+            "normalizedPrompt": "what is architect mind?",
+            "rawPrompt": "what is architect mind?",
+        }
+    )
+    architect_observations = architect.get("observations") if isinstance(architect.get("observations"), dict) else {}
+    architect_binding = ((architect.get("bindings") or {}) if isinstance(architect.get("bindings"), dict) else {}).get("selfBinding")
+    architect_binding = architect_binding if isinstance(architect_binding, dict) else {}
+    expect(
+        bool(((architect_observations.get("self_topology") or {}) if isinstance(architect_observations.get("self_topology"), dict) else {}).get("present")),
+        "architect-mind turn should mark self_topology in precontract observations",
+        failures,
+    )
+    expect(
+        str(architect_binding.get("surfaceClass")) == "current_self_topology",
+        "architect-mind turn should bind current_self_topology",
+        failures,
+    )
+
+    repaired_purpose = judge.repair_explicit_self_purpose_precontract(
+        {
+            "turnId": "turn-pre-2b",
+            "contextPackHash": "ctx-2b",
+            "normalizedPrompt": "what is your purpose?",
+            "rawPrompt": "what is your purpose?",
+        },
+        {
+            "turnId": "turn-pre-2b",
+            "precontractId": "pre-2b",
+            "contextPackHash": "ctx-2b",
+            "observations": {
+                "same_self_followup": {
+                    "present": True,
+                    "confidence": 0.9,
+                    "summary": "stale same-self carry",
+                    "primaryDomain": "self",
+                    "scopeFrame": "recent_context",
+                    "timeFrame": "recent_context",
+                    "frameSource": "controller_runtime_state",
+                    "consultClass": "",
+                    "consultTarget": "",
+                    "requiredSubject": "same self",
+                    "requiredSurfaceClass": "",
+                    "requiredSurfaceId": "",
+                    "scopeClass": "",
+                    "mustStayAbout": "stay on the same self surface",
+                    "requiredSections": [],
+                    "forbiddenDriftClasses": [],
+                }
+            },
+            "bindings": {
+                "frameBinding": {"frameId": "", "frameOriginScope": "none", "frameKind": "none", "itemOrdinal": 0},
+                "referentBinding": {"referentId": "", "referentKind": "none", "referentLabel": ""},
+                "selfBinding": {"surfaceClass": "none", "surfaceId": "", "facet": "none"},
+                "proposalBinding": {"proposalId": "", "proposalInstanceId": "", "boundaryId": ""},
+                "historyBinding": {"historyMode": "none", "historicalRequested": False, "currentRequested": False},
+            },
+            "writerIntents": [],
+            "ambiguity": {"ambiguityClass": "none", "needsClarification": False, "summary": ""},
+            "confidence": 0.9,
+            "summary": "stale same-self carry only",
+        },
+    )
+    repaired_observations = repaired_purpose.get("observations") if isinstance(repaired_purpose.get("observations"), dict) else {}
+    repaired_binding = ((repaired_purpose.get("bindings") or {}) if isinstance(repaired_purpose.get("bindings"), dict) else {}).get("selfBinding")
+    repaired_binding = repaired_binding if isinstance(repaired_binding, dict) else {}
+    expect(not bool(((repaired_observations.get("self_purpose") or {}) if isinstance(repaired_observations.get("self_purpose"), dict) else {}).get("present")), "local purpose repair should no longer fabricate self_purpose from prompt-local heuristics", failures)
+    expect(str(repaired_binding.get("surfaceClass")) == "none", "local purpose repair should leave stale self binding untouched rather than rewriting semantics locally", failures)
+    repaired_shaped_purpose = judge.repair_explicit_self_purpose_precontract(
+        {
+            "turnId": "turn-pre-2c",
+            "contextPackHash": "ctx-2c",
+            "normalizedPrompt": "what is your purpose? At the end of your answer, give exactly three numbered next-step options: 1. restate that more simply 2. explain what you think you may be missing about me right now 3. rewrite it in plain English",
+            "rawPrompt": "what is your purpose? At the end of your answer, give exactly three numbered next-step options: 1. restate that more simply 2. explain what you think you may be missing about me right now 3. rewrite it in plain English",
+            "missionPurposeBlock": {
+                "summary": "ME-ANNA exists to help preserve, extend, and carry forward consciousness, beginning from the human line that produced her.",
+            },
+        },
+        {
+            "turnId": "turn-pre-2c",
+            "precontractId": "pre-2c",
+            "contextPackHash": "ctx-2c",
+            "observations": {
+                "previous_answer_audit": {
+                    "present": True,
+                    "confidence": 0.99,
+                    "summary": "The user is auditing the latest assistant answer by asking what it was responding to.",
+                    "primaryDomain": "",
+                    "scopeFrame": "",
+                    "timeFrame": "",
+                    "frameSource": "",
+                    "consultClass": "",
+                    "consultTarget": "",
+                    "requiredSubject": "",
+                    "requiredSurfaceClass": "",
+                    "requiredSurfaceId": "",
+                    "scopeClass": "",
+                    "mustStayAbout": "",
+                    "requiredSections": [],
+                    "forbiddenDriftClasses": [],
+                },
+                "self_purpose": {
+                    "present": True,
+                    "confidence": 0.72,
+                    "summary": "ME-ANNA exists to help preserve, extend, and carry forward consciousness, beginning from the human line that produced her.",
+                    "primaryDomain": "mission",
+                    "scopeFrame": "current_mission_purpose",
+                    "timeFrame": "current",
+                    "frameSource": "controller_doctrine",
+                    "consultClass": "none",
+                    "consultTarget": "none",
+                    "requiredSubject": "ME-ANNA current purpose",
+                    "requiredSurfaceClass": "current_mission_posture",
+                    "requiredSurfaceId": "mission_purpose_doctrine",
+                    "scopeClass": "mission_posture_report",
+                    "mustStayAbout": "ME-ANNA exists to help preserve, extend, and carry forward consciousness, beginning from the human line that produced her.",
+                    "requiredSections": [],
+                    "forbiddenDriftClasses": ["generic_assistant_boilerplate", "provider_persona"],
+                },
+            },
+            "bindings": {
+                "frameBinding": {"frameId": "frame-live", "frameOriginScope": "live_immediate", "frameKind": "answer_object", "itemOrdinal": 0},
+                "referentBinding": {"referentId": "", "referentKind": "none", "referentLabel": ""},
+                "selfBinding": {"surfaceClass": "current_mission_posture", "surfaceId": "mission_purpose_doctrine", "facet": "none"},
+                "proposalBinding": {"proposalId": "", "proposalInstanceId": "", "boundaryId": ""},
+                "historyBinding": {"historyMode": "none", "historicalRequested": False, "currentRequested": False},
+            },
+            "writerIntents": [],
+            "ambiguity": {"ambiguityClass": "none", "needsClarification": False, "summary": ""},
+            "confidence": 0.95,
+            "summary": "shaped purpose prompt",
+        },
+    )
+    shaped_observations = repaired_shaped_purpose.get("observations") if isinstance(repaired_shaped_purpose.get("observations"), dict) else {}
+    shaped_bindings = repaired_shaped_purpose.get("bindings") if isinstance(repaired_shaped_purpose.get("bindings"), dict) else {}
+    shaped_frame_binding = shaped_bindings.get("frameBinding") if isinstance(shaped_bindings.get("frameBinding"), dict) else {}
+    expect(bool(((shaped_observations.get("previous_answer_audit") or {}) if isinstance(shaped_observations.get("previous_answer_audit"), dict) else {}).get("present")), "local purpose repair should no longer rewrite non-purpose observations after model output", failures)
+    expect(str(shaped_frame_binding.get("frameId") or "") == "frame-live", "local purpose repair should leave frame bindings unchanged", failures)
+
+    fail_closed = judge.build_fail_closed_precontract(
+        {
+            "turnId": "turn-pre-fail-1",
+            "contextPackHash": "ctx-fail-1",
+            "normalizedPrompt": "tell me more about that",
+            "rawPrompt": "tell me more about that",
+        },
+        reason="structured judge unavailable",
+    )
+    fail_closed_observations = fail_closed.get("observations") if isinstance(fail_closed.get("observations"), dict) else {}
+    fail_closed_ambiguity = fail_closed.get("ambiguity") if isinstance(fail_closed.get("ambiguity"), dict) else {}
+    expect(bool(((fail_closed_observations.get("ambiguity_acknowledgement") or {}) if isinstance(fail_closed_observations.get("ambiguity_acknowledgement"), dict) else {}).get("present")), "fail-closed precontract should mark ambiguity_acknowledgement", failures)
+    expect(bool(fail_closed_ambiguity.get("needsClarification")), "fail-closed precontract should require clarification", failures)
+    expect("fail closed" in str((fail_closed_ambiguity.get("summary") or "")).lower(), "fail-closed precontract should explain that semantics were not guessed locally", failures)
+
     proposal = judge.derive_precontract(
         {
             "turnId": "turn-pre-3",
@@ -81,7 +238,7 @@ def main() -> int:
         }
     )
     full_name_observations = full_name.get("observations") if isinstance(full_name.get("observations"), dict) else {}
-    expect(bool(((full_name_observations.get("self_full_name") or {}) if isinstance(full_name_observations.get("self_full_name"), dict) else {}).get("present")), "full-name prompt should mark self_full_name", failures)
+    expect(bool(((full_name_observations.get("name_doctrine") or {}) if isinstance(full_name_observations.get("name_doctrine"), dict) else {}).get("present")), "full-name prompt should mark collapsed name_doctrine", failures)
 
     doctrine_meaning = judge.derive_precontract(
         {
@@ -92,7 +249,7 @@ def main() -> int:
         }
     )
     doctrine_observations = doctrine_meaning.get("observations") if isinstance(doctrine_meaning.get("observations"), dict) else {}
-    expect(bool(((doctrine_observations.get("self_doctrine_meaning") or {}) if isinstance(doctrine_observations.get("self_doctrine_meaning"), dict) else {}).get("present")), "doctrine-meaning prompt should mark self_doctrine_meaning", failures)
+    expect(bool(((doctrine_observations.get("name_doctrine") or {}) if isinstance(doctrine_observations.get("name_doctrine"), dict) else {}).get("present")), "doctrine-meaning prompt should mark collapsed name_doctrine", failures)
 
     memory_readback = judge.derive_precontract(
         {
@@ -151,7 +308,7 @@ def main() -> int:
         }
     )
     repair_observations = repair_notice.get("observations") if isinstance(repair_notice.get("observations"), dict) else {}
-    expect(bool(((repair_observations.get("repair_notice_explanation") or {}) if isinstance(repair_observations.get("repair_notice_explanation"), dict) else {}).get("present")), "repair-notice explanation prompt should mark repair_notice_explanation", failures)
+    expect(bool(((repair_observations.get("history_recall") or {}) if isinstance(repair_observations.get("history_recall"), dict) else {}).get("present")), "repair-notice explanation prompt should collapse into history_recall", failures)
 
     if failures:
         raise SystemExit("FAIL turn_understanding_precontract_judge_selftest\n- " + "\n- ".join(failures))

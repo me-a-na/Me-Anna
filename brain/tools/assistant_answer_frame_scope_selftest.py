@@ -117,6 +117,49 @@ def main() -> int:
         )
         cold_chosen = cold_resolution.get("chosenReferent") if isinstance(cold_resolution.get("chosenReferent"), dict) else {}
         expect(not core.coerce_text(cold_chosen.get("referentId")), "cold point 3 prompt should stay unresolved without a frame", failures)
+
+        answer_object_window = [
+            {
+                "turnId": "turn-answer-object",
+                "speaker": "assistant",
+                "promptPreview": "what is the approval boundary for that proposal",
+                "assistantText": "",
+                "answerObjectItems": [
+                    {"label": "Speaking and reflective lanes", "detail": "Main Lane / Codex Backvoice / OpenClaw Backvoice"},
+                    {"label": "Thinking and continuity organs", "detail": "Continuity Spine / Self Model / Awareness Router"},
+                ],
+                "ordinaryTurnConsultClass": "none",
+                "ordinaryTurnConsultTarget": "none",
+                "selfTurnFacet": "proposal_continuation",
+                "selfAnswerSurfaceClass": "current_proposal_object",
+                "answerObjectClass": "organ_overview",
+                "updatedAt": core.now_iso(),
+                "turnRecencyRank": 0,
+            }
+        ]
+        generic_frames = core.build_scoped_assistant_answer_frames("what about that one", answer_object_window)
+        generic_answer_object_frames = [
+            item
+            for item in generic_frames
+            if isinstance(item, dict) and core.coerce_text(item.get("frameKind")) == "answer_object"
+        ]
+        expect(
+            not generic_answer_object_frames,
+            "generic recent-context followups should not inherit organ_overview answer-object frames",
+            failures,
+        )
+
+        demonstrative_frames = core.build_scoped_assistant_answer_frames("what are these", answer_object_window)
+        demonstrative_answer_object_frames = [
+            item
+            for item in demonstrative_frames
+            if isinstance(item, dict) and core.coerce_text(item.get("frameKind")) == "answer_object"
+        ]
+        expect(
+            bool(demonstrative_answer_object_frames),
+            "explicit answer-object demonstratives should still see answer-object frames",
+            failures,
+        )
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

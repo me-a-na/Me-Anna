@@ -109,6 +109,10 @@ def main() -> int:
         expect(int(body_state.get("canonicalPid") or 0) == os.getpid(), "body runtime should promote the live worker to canonicalPid", failures)
         expect(str(body_state.get("singletonState") or "") == "healthy", "body runtime should report singletonState=healthy when one worker owns the lock", failures)
         expect(str(body_state.get("canonicalSource") or "") == "lock_pid_match", "body runtime should prefer lock_pid_match as canonical source when lock and worker agree", failures)
+        repaired_loop_state = me_anna_ctl_core.read_json(workspace / me_anna_ctl_core.BODY_LOOP_STATE_REL, {})
+        expect(int((repaired_loop_state if isinstance(repaired_loop_state, dict) else {}).get("workerPid") or 0) == os.getpid(), "body runtime should repair stale body-loop-state workerPid to the live worker", failures)
+        expect(int((repaired_loop_state if isinstance(repaired_loop_state, dict) else {}).get("canonicalPid") or 0) == os.getpid(), "body runtime should repair stale body-loop-state canonicalPid to the live worker", failures)
+        expect(str((repaired_loop_state if isinstance(repaired_loop_state, dict) else {}).get("singletonState") or "") == "healthy", "body runtime should repair stale body-loop-state singleton truth", failures)
 
         service_state = me_anna_ctl_core.build_body_loop_service_state(workspace, None)
         expect(str(service_state.get("manager") or "") == "scheduled_task_guardian", "body service state should report scheduled_task_guardian before cutover", failures)

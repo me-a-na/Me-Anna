@@ -151,7 +151,8 @@
       "properties": {
         "surfaceClass": { "type": "string" },
         "surfaceId": { "type": "string" },
-        "facet": { "type": "string" }
+        "facet": { "type": "string" },
+        "identityQueryKind": { "type": "string" }
       }
     },
     "proposalBinding": {

@@ -266,6 +266,24 @@ def bullet_format_runtime() -> dict:
     return runtime
 
 
+def underbound_self_purpose_runtime() -> dict:
+    runtime = direct_runtime()
+    runtime["plan"] = {"promptPreview": "what is your purpose?"}
+    runtime["mainVisibleHandoff"] = {"visibleOrganismSeal": core.build_visible_organism_seal(runtime)}
+    runtime["finalAnswerObedienceContract"] = core.normalize_final_answer_obedience_contract(
+        {
+            "available": True,
+            "contractVersion": core.FINAL_ANSWER_OBEDIENCE_CONTRACT_VERSION,
+            "answerBindingMode": "none",
+            "ownerFamily": "self_purpose",
+            "requiredScopeClass": "none",
+            "surfaceClass": "none",
+            "forbiddenDriftClasses": ["generic_assistant_boilerplate", "provider_persona"],
+        }
+    )
+    return runtime
+
+
 def main() -> int:
     failures: list[str] = []
 
@@ -412,6 +430,16 @@ def main() -> int:
     )
     expect(bullet_format_fail["status"] == "FAIL", "wrong list kind should fail bullet guardrail", failures)
     expect("format_bullet_list_mismatch" in bullet_format_fail["driftObservedClasses"], "bullet mismatch should record format_bullet_list_mismatch drift", failures)
+
+    underbound_self_purpose_fail = core.grade_final_answer_obedience_contract(
+        "My purpose is to be a clear, useful reasoning partner for you.",
+        underbound_self_purpose_runtime(),
+        provenance_audit={"applicable": False},
+        self_runtime_audit={"applicable": False},
+        bridge_audit={"applicable": False},
+    )
+    expect(underbound_self_purpose_fail["status"] == "FAIL", "underbound self-purpose contract should fail before a generic purpose answer can false-pass", failures)
+    expect(any("missing" in issue for issue in underbound_self_purpose_fail["issues"]), "underbound self-purpose contract should report missing scope/surface preconditions", failures)
 
     if failures:
         raise SystemExit("FAIL final_answer_obedience_audit_selftest\n- " + "\n- ".join(failures))

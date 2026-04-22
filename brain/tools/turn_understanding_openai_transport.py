@@ -32,7 +32,7 @@ DEFAULT_SDK_MODEL_ALIAS = "me-anna-backvoice"
 DEFAULT_CLIENT_PROFILE = "fastlane-backvoice"
 DEFAULT_FALLBACK_MODE = "backvoice_cli"
 DEFAULT_GATEWAY_RESPONSES_URL = "http://127.0.0.1:18789/v1/responses"
-LEGACY_CLI_SAFE_PROMPT_CHARS = 8000
+LEGACY_CLI_SAFE_PROMPT_CHARS = 16000
 DEFAULT_SYNTHETIC_MARKER = "turn_understanding_judge"
 DEFAULT_REQUEST_KIND = "turn_understanding_judge"
 SUPPORTED_REASONING_EFFORTS = {"minimal", "low", "medium", "high", "xhigh"}
@@ -453,9 +453,7 @@ def canonical_semantic_family(value: Any) -> str:
     raw = coerce_text(value).lower()
     allowed = {
         "self_identity",
-        "self_name",
-        "self_full_name",
-        "self_doctrine_meaning",
+        "name_doctrine",
         "self_purpose",
         "self_runtime_introspection",
         "self_topology",
@@ -463,7 +461,6 @@ def canonical_semantic_family(value: Any) -> str:
         "memory_readback",
         "previous_answer_audit",
         "quote_proof_request",
-        "repair_notice_explanation",
         "same_self_followup",
         "proposal_continuation",
         "proposal_boundary_drilldown",
@@ -477,7 +474,6 @@ def canonical_semantic_family(value: Any) -> str:
         "historical_plus_current_split",
         "operator_relationship",
         "operator_reciprocity_resolution",
-        "implementation_truth_acceptance",
         "ambiguity_acknowledgement",
         "ordinary_execute",
     }
@@ -493,7 +489,12 @@ def canonical_semantic_family(value: Any) -> str:
         "policy_write": "runtime_policy_write",
         "runtime_policy_override": "runtime_policy_write",
         "memory_store": "memory_write",
-        "implementation_truth_accept": "implementation_truth_acceptance",
+        "self_name": "name_doctrine",
+        "self_full_name": "name_doctrine",
+        "self_doctrine_meaning": "name_doctrine",
+        "repair_notice_explanation": "history_recall",
+        "implementation_truth_accept": "ordinary_execute",
+        "implementation_truth_acceptance": "ordinary_execute",
     }
     return mapping.get(raw, raw or "ordinary_execute")
 
@@ -741,11 +742,11 @@ def canonical_runtime_surface_class(value: Any, semantic_family: Any) -> str:
     if "current_turn" in raw or "whole_turn" in raw:
         if family == "self_purpose":
             return "current_mission_posture"
-        if family in {"self_identity", "self_name", "self_full_name", "self_doctrine_meaning"}:
+        if family in {"self_identity", "name_doctrine"}:
             return "current_self_identity"
         if family == "proposal_continuation":
             return "current_proposal_object"
-        if family in {"history_recall", "quote_proof_request", "repair_notice_explanation"}:
+        if family in {"history_recall", "quote_proof_request"}:
             return "history_archive"
         if family == "operator_doctrine_write":
             return "current_doctrine_registry"
@@ -757,7 +758,7 @@ def canonical_runtime_surface_class(value: Any, semantic_family: Any) -> str:
             return "current_operator_relationship"
     if "mission" in raw or family == "self_purpose":
         return "current_mission_posture"
-    if "identity" in raw or family in {"self_identity", "self_name", "self_full_name", "self_doctrine_meaning"}:
+    if "identity" in raw or family in {"self_identity", "name_doctrine"}:
         return "current_self_identity"
     if "topology" in raw:
         return "current_self_topology"
@@ -891,10 +892,9 @@ def canonicalize_model_contract_payload(contract_payload: dict[str, Any]) -> dic
             " ".join(coerce_text((item or {}).get("requestedOutcome")).lower() for item in (payload.get("acts") or []) if isinstance(item, dict)),
         ]
     )
-    if payload["semanticFamily"] == "implementation_truth_acceptance":
-        if doctrine_write_requested or doctrine_writer_intent:
-            payload["semanticFamily"] = "operator_doctrine_write"
-            payload["primaryDomain"] = "doctrine"
+    if payload["semanticFamily"] == "ordinary_execute":
+        if summary_text.startswith("accept implementation truth") or summary_text.startswith("reject implementation truth"):
+            payload["primaryDomain"] = "implementation_truth"
     if payload["semanticFamily"] == "ordinary_execute":
         if doctrine_write_requested or doctrine_writer_intent or "self_doctrine_identity" in chosen_referent_text or ("doctrine" in summary_text and "remember" in summary_text):
             payload["semanticFamily"] = "operator_doctrine_write"

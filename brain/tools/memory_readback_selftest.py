@@ -62,6 +62,7 @@ def main() -> int:
         organism_identity_state=organism_identity_state,
         doctrine_registry=doctrine_registry,
         promoted_state=promoted_state,
+        query_kind="name_meaning",
     )
     expect(name_meaning.get("available") is True, "name meaning readback should be available", failures)
     expect("a-na is the controller self-handle" in str(name_meaning.get("replyText") or ""), "name meaning readback should include self-handle", failures)
@@ -72,6 +73,7 @@ def main() -> int:
         organism_identity_state=organism_identity_state,
         doctrine_registry=doctrine_registry,
         promoted_state=promoted_state,
+        query_kind="full_name",
     )
     expect(full_name.get("queryKind") == "full_name", "full name prompt should map to full_name query kind", failures)
     expect("articulated powers/principles of anna under the celestial principle" in str(full_name.get("replyText") or ""), "full name readback should use doctrine statement", failures)
@@ -81,6 +83,7 @@ def main() -> int:
         organism_identity_state=organism_identity_state,
         doctrine_registry=doctrine_registry,
         promoted_state=promoted_state,
+        query_kind="alternate_name",
     )
     expect(alternate.get("unresolved") is True, "alternate-name readback should stay unresolved when exact token is not promoted", failures)
     expect("exact token is not currently promoted" in str(alternate.get("replyText") or ""), "alternate-name readback should not hallucinate a token", failures)

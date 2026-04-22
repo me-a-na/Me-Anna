@@ -167,7 +167,7 @@ def main() -> int:
             "precontractId": "pre-red-4",
             "contextPackHash": "ctx-red-4",
             "observations": {
-                "implementation_truth_acceptance": observation("Doctrine acceptance wording is present.", primary_domain="implementation_truth"),
+                "ordinary_execute": observation("Doctrine acceptance wording is present.", primary_domain="implementation_truth"),
             },
             "bindings": {
                 "frameBinding": {"frameId": "", "frameOriginScope": "none", "frameKind": "none", "itemOrdinal": 0},
@@ -198,7 +198,7 @@ def main() -> int:
         {},
         {"normalizedPrompt": "Remember this as operator-bestowed doctrine: you are ME-ANNA", "contextPackHash": "ctx-red-4"},
     )
-    expect(str(doctrine_writer_reduced.get("semanticFamily")) == "operator_doctrine_write", "explicit doctrine writer intent should win over implementation_truth_acceptance", failures)
+    expect(str(doctrine_writer_reduced.get("semanticFamily")) == "operator_doctrine_write", "explicit doctrine writer intent should win over ordinary_execute residue", failures)
 
     name_memory_precontract = core.normalize_turn_understanding_precontract(
         {
@@ -237,7 +237,7 @@ def main() -> int:
         {"normalizedPrompt": "do you remember what i told you your name means?", "contextPackHash": "ctx-red-5"},
     )
     expect(str(name_memory_reduced.get("semanticFamily")) == "self_identity", "name-meaning memory prompt should reduce to self_identity, not same_self_followup", failures)
-    expect(str(((name_memory_reduced.get("answerSeed") or {}) if isinstance(name_memory_reduced.get("answerSeed"), dict) else {}).get("requiredSurfaceClass")) == "current_self_identity", "name-meaning memory prompt should bind current_self_identity surface", failures)
+    expect(str(((name_memory_reduced.get("answerSeed") or {}) if isinstance(name_memory_reduced.get("answerSeed"), dict) else {}).get("requiredSurfaceClass")) == "canonical_self_inventory", "name-meaning memory prompt should bind canonical_self_inventory surface", failures)
     expect(str(((name_memory_reduced.get("answerSeed") or {}) if isinstance(name_memory_reduced.get("answerSeed"), dict) else {}).get("requiredFrameId") or "") == "", "name-meaning memory prompt should drop stale recent-answer frame binding", failures)
     expect("same_self_followup" in core.dedupe_strings(name_memory_reduced.get("secondarySemanticTags"), max_items=12), "name-meaning memory prompt may retain same_self_followup as secondary evidence only", failures)
 
@@ -248,6 +248,13 @@ def main() -> int:
             "precontractId": "pre-red-7",
             "contextPackHash": "ctx-red-7",
             "observations": {
+                "self_purpose": observation(
+                    "Direct self-purpose question should bind controller-owned mission doctrine.",
+                    primary_domain="mission",
+                    scope_class="mission_posture_report",
+                    required_surface_class="current_mission_posture",
+                    must_stay_about="Answer from controller-owned mission truth.",
+                ),
                 "same_self_followup": observation(
                     "The prompt continues the live same-self identity/doctrine thread anchored in ME-ANNA's bounded continuity.",
                     primary_domain="self",
@@ -256,7 +263,7 @@ def main() -> int:
             "bindings": {
                 "frameBinding": {"frameId": "frame-purpose-choices-1", "frameOriginScope": "live_immediate", "frameKind": "enumerated_items", "itemOrdinal": 0},
                 "referentBinding": {"referentId": "", "referentKind": "none", "referentLabel": ""},
-                "selfBinding": {"surfaceClass": "none", "surfaceId": "identity_doctrine", "facet": "none"},
+                "selfBinding": {"surfaceClass": "current_mission_posture", "surfaceId": "mission_purpose_doctrine", "facet": "mission_posture"},
                 "proposalBinding": {"proposalId": "", "proposalInstanceId": "", "boundaryId": ""},
                 "historyBinding": {"historyMode": "none", "historicalRequested": False, "currentRequested": False},
             },
@@ -272,13 +279,21 @@ def main() -> int:
         {
             "normalizedPrompt": "what is your purpose? At the end of your answer, give exactly three numbered next-step options: 1. restate that more simply 2. explain what you think you may be missing about me right now 3. rewrite it in plain English",
             "contextPackHash": "ctx-red-7",
+            "missionPurposeBlock": {
+                "summary": "ME-ANNA exists to help preserve, extend, and carry forward consciousness, beginning from the human line that produced her.",
+            },
         },
     )
-    expect(str(fresh_purpose_reduced.get("semanticFamily")) == "self_purpose", "fresh direct self-purpose prompt should override stale same_self_followup even when a numbered reply-choice frame is present", failures)
-    expect(str(((fresh_purpose_reduced.get("answerSeed") or {}) if isinstance(fresh_purpose_reduced.get("answerSeed"), dict) else {}).get("requiredSurfaceClass")) == "current_mission_posture", "fresh direct self-purpose prompt should bind current_mission_posture surface", failures)
+    expect(str(fresh_purpose_reduced.get("semanticFamily")) == "self_purpose", "fresh direct self-purpose prompt should reduce to self_purpose while retaining same_self_followup only as secondary evidence", failures)
+    expect(str(((fresh_purpose_reduced.get("answerSeed") or {}) if isinstance(fresh_purpose_reduced.get("answerSeed"), dict) else {}).get("requiredSurfaceClass")) == "canonical_self_inventory", "fresh direct self-purpose prompt should bind canonical_self_inventory surface", failures)
+    expect(str(((fresh_purpose_reduced.get("answerSeed") or {}) if isinstance(fresh_purpose_reduced.get("answerSeed"), dict) else {}).get("scopeClass")) == "mission_posture_report", "fresh direct self-purpose prompt should bind mission_posture_report scope", failures)
+    expect(bool(((fresh_purpose_reduced.get("selfBinding") or {}) if isinstance(fresh_purpose_reduced.get("selfBinding"), dict) else {}).get("isAboutSelf")), "fresh direct self-purpose prompt should mark selfBinding as about self", failures)
+    expect(str(((fresh_purpose_reduced.get("selfBinding") or {}) if isinstance(fresh_purpose_reduced.get("selfBinding"), dict) else {}).get("selfAspect")) == "mission_posture", "fresh direct self-purpose prompt should mark selfAspect as mission_posture", failures)
+    expect(bool(((fresh_purpose_reduced.get("missionBinding") or {}) if isinstance(fresh_purpose_reduced.get("missionBinding"), dict) else {}).get("isMissionBound")), "fresh direct self-purpose prompt should mark missionBinding as mission-bound", failures)
+    expect("ME-ANNA exists to" in str(((fresh_purpose_reduced.get("answerSeed") or {}) if isinstance(fresh_purpose_reduced.get("answerSeed"), dict) else {}).get("mustStayAbout") or ""), "fresh direct self-purpose prompt should keep a concise mission-purpose mustStayAbout binding", failures)
     fresh_style_guardrails = ((fresh_purpose_reduced.get("answerSeed") or {}) if isinstance(fresh_purpose_reduced.get("answerSeed"), dict) else {}).get("styleGuardrails")
     fresh_style_guardrails = fresh_style_guardrails if isinstance(fresh_style_guardrails, list) else []
-    expect("numbered_list_exact_3" in fresh_style_guardrails, "fresh direct self-purpose override should retain exact numbered-output guardrails", failures)
+    expect("numbered_list_exact_3" in fresh_style_guardrails, "fresh direct self-purpose reduction should retain exact numbered-output guardrails", failures)
     expect("same_self_followup" in core.dedupe_strings(fresh_purpose_reduced.get("secondarySemanticTags"), max_items=12), "fresh direct self-purpose prompt may retain same_self_followup as secondary evidence only", failures)
 
     purpose_format_precontract = core.normalize_turn_understanding_precontract(

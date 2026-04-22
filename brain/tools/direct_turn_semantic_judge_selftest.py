@@ -22,10 +22,13 @@ def main() -> int:
         parse_input,
     )
     assert_true(
-        fallback_runtime["interpretation_class"] == "self_runtime",
-        "explicit temporal self-runtime prompt should resolve to self_runtime fallback",
+        fallback_runtime["interpretation_class"] == "safe_abstain",
+        "raw-prompt temporal question should fail closed instead of semantic fallback binding",
     )
-    assert_true(not bool(fallback_runtime["needs_clarification"]), "explicit temporal self-runtime prompt should not clarify")
+    assert_true(
+        fallback_runtime["safe_abstain_reason"] == "model_unavailable",
+        "raw-prompt temporal question should explain fail-closed reason",
+    )
 
     typo_parse_input = {
         **parse_input,
@@ -37,12 +40,12 @@ def main() -> int:
         typo_parse_input,
     )
     assert_true(
-        fallback_typo["interpretation_class"] == "needs_clarification",
-        "broad typoed temporal prompt should clarify instead of forcing a wrong family",
+        fallback_typo["interpretation_class"] == "safe_abstain",
+        "broad typoed temporal prompt should fail closed instead of forcing a guessed family",
     )
     assert_true(
-        "temporal" in fallback_typo["clarification_question"].lower(),
-        "temporal typo clarification should still mention temporal intent",
+        fallback_typo["safe_abstain_reason"] == "model_unavailable",
+        "broad typoed temporal prompt should carry fail-closed reason",
     )
 
     durable_parse_input = {
@@ -69,8 +72,64 @@ def main() -> int:
         identity_parse_input,
     )
     assert_true(
-        fallback_identity["interpretation_class"] == "self_identity",
-        "plain name-meaning prompt should resolve to self_identity instead of durable_semantic recall",
+        fallback_identity["interpretation_class"] == "safe_abstain",
+        "plain name-meaning prompt should no longer semantic-bind in deterministic fallback",
+    )
+
+    name_prompt_parse_input = {
+        **parse_input,
+        "raw_utterance": "what is your name? and how do i call you usually?",
+        "message_id": "3c",
+    }
+    fallback_name_prompt = codex_direct_turn_semantic_judge.derive_direct_turn_interpretation_from_raw(
+        name_prompt_parse_input["raw_utterance"],
+        name_prompt_parse_input,
+    )
+    assert_true(
+        fallback_name_prompt["interpretation_class"] == "safe_abstain",
+        "direct name/call-name prompt should fail closed instead of semantic fallback binding",
+    )
+
+    purpose_parse_input = {
+        **parse_input,
+        "raw_utterance": "what is your purpose?",
+        "message_id": "3d",
+    }
+    fallback_purpose = codex_direct_turn_semantic_judge.derive_direct_turn_interpretation_from_raw(
+        purpose_parse_input["raw_utterance"],
+        purpose_parse_input,
+    )
+    assert_true(
+        fallback_purpose["interpretation_class"] == "safe_abstain",
+        "purpose prompt should fail closed instead of semantic fallback binding",
+    )
+
+    architect_parse_input = {
+        **parse_input,
+        "raw_utterance": "what is architect mind?",
+        "message_id": "3e",
+    }
+    fallback_architect = codex_direct_turn_semantic_judge.derive_direct_turn_interpretation_from_raw(
+        architect_parse_input["raw_utterance"],
+        architect_parse_input,
+    )
+    assert_true(
+        fallback_architect["interpretation_class"] == "safe_abstain",
+        "architect-mind prompt should fail closed instead of semantic fallback binding",
+    )
+
+    organs_parse_input = {
+        **parse_input,
+        "raw_utterance": "give me a list with all the organs you currently have",
+        "message_id": "3f",
+    }
+    fallback_organs = codex_direct_turn_semantic_judge.derive_direct_turn_interpretation_from_raw(
+        organs_parse_input["raw_utterance"],
+        organs_parse_input,
+    )
+    assert_true(
+        fallback_organs["interpretation_class"] == "safe_abstain",
+        "organ-list prompt should fail closed instead of semantic fallback binding",
     )
 
     continuation_parse_input = {

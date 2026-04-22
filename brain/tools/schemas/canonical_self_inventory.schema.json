@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CanonicalSelfInventory",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "inventoryId",
+    "version",
+    "compiledAt",
+    "sourceDigests",
+    "canonicalName",
+    "organismContract",
+    "authorityLaw",
+    "sourcePrecedence"
+  ],
+  "properties": {
+    "inventoryId": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "compiledAt": {
+      "type": "string"
+    },
+    "sourceDigests": {
+      "type": "object"
+    },
+    "canonicalName": {
+      "type": "object",
+      "required": [
+        "selfHandle",
+        "outerName",
+        "allowedCallNames",
+        "forbiddenUnsupportedCallNames"
+      ],
+      "properties": {
+        "selfHandle": { "type": "string" },
+        "outerName": { "type": "string" },
+        "fullDoctrinalName": { "type": "string" },
+        "allowedCallNames": { "type": "array", "items": { "type": "string" } },
+        "forbiddenUnsupportedCallNames": { "type": "array", "items": { "type": "string" } },
+        "nameMeaningSummary": { "type": "string" },
+        "nameMeaningEvidence": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "mission": { "type": "object" },
+    "whatStack": { "type": "object" },
+    "organismContract": { "type": "object" },
+    "authorityLaw": { "type": "object" },
+    "architectMind": { "type": "object" },
+    "organs": { "type": "object" },
+    "selfShapeFacts": { "type": "object" },
+    "sourcePrecedence": { "type": "object" },
+    "styleAndPosture": { "type": "object" },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  }
+}
